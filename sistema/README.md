@@ -40,6 +40,28 @@ Servicios de `docker-compose.yml`:
 | `plazos` | Corre `manage.py revisar_plazos` cada 24 h (bucle simple, sin cron ni Celery). |
 | `pruebas` | Perfil aparte: pytest + Playwright con Chromium (etapa `pruebas` del Dockerfile). |
 
+## Ejercicios: inicio y fin de cada programa y años futuros
+
+Cada programa se opera por **ejercicio** (programa + año, `nucleo.Ejercicio`) con sus propias reglas. El ejercicio guarda
+su **fecha de inicio** (publicación de la Convocatoria) y su **fecha de fin** (cierre del ejercicio fiscal, supuesto por
+confirmar con el cliente), tomadas del bloque `"vigencia"` de `reglas/<CLAVE>.json`; sin ese bloque van del 1 de enero al
+31 de diciembre y quedan marcadas como supuesto (`vigencia_supuesta`).
+
+Para preparar un **año futuro** antes de que se publiquen sus Reglas de Operación:
+
+```bash
+docker compose exec web python manage.py generar_ejercicio CC 2027        # un programa
+docker compose exec web python manage.py generar_ejercicio todos 2027     # todos los que tienen reglas
+```
+
+(en Windows, con `wsl` delante). También desde la administración (`/admin/nucleo/ejercicio/`, acción «Generar el
+ejercicio del año siguiente»). Copia del ejercicio anterior los tipos de persona, modalidades, requisitos, plazos, formatos,
+montos y ministraciones, recorre cada fecha al año nuevo (también el inicio, el fin y el calendario de la Convocatoria) y
+lo deja **en preparación** (`vigente=False`, no aparece en el registro de solicitudes) y marcado como proyectado
+(`generado_de`). Los plazos y montos se ajustan en la administración; para abrir el registro, se marca como vigente (o se
+genera con `--vigente`). Cuando se publiquen las ROP del año, su archivo `reglas/<CLAVE>_<AAAA>.json` se carga encima con
+`manage.py cargar_reglas` y sustituye lo proyectado. Código: `nucleo/ejercicios.py`; pruebas: `test_nucleo_ejercicios.py`.
+
 ## Cómo probar
 
 Desde `sistema/` (en Windows, desde PowerShell, con `wsl` delante: `wsl docker compose ...`).

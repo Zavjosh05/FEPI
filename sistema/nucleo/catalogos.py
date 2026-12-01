@@ -1,6 +1,7 @@
 """Carga de catálogos y reglas desde archivos JSON (los usan los comandos y las pruebas)."""
 import json
 import unicodedata
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
@@ -183,6 +184,20 @@ def _numeral(d):
     return (d.get("numeral") or "")[:200]
 
 
+def vigencia(datos):
+    """(fecha de inicio, fecha de fin, si es supuesta) del bloque «vigencia» del archivo de reglas. Sin él: del 1 de enero
+    al 31 de diciembre del ejercicio, marcadas como supuesto."""
+    anio = int(datos["ejercicio"])
+    bloque = datos.get("vigencia") or {}
+    inicio, fin = bloque.get("inicio") or {}, bloque.get("fin") or {}
+    fecha_inicio = date.fromisoformat(inicio["fecha"]) if inicio.get("fecha") else date(anio, 1, 1)
+    fecha_fin = date.fromisoformat(fin["fecha"]) if fin.get("fecha") else date(anio, 12, 31)
+    if fecha_fin < fecha_inicio:
+        raise ValueError(f"La vigencia de {datos['clave']} {anio} termina antes de empezar.")
+    supuesta = not inicio.get("fecha") or not fin.get("fecha") or bool(inicio.get("supuesto") or fin.get("supuesto"))
+    return fecha_inicio, fecha_fin, supuesta
+
+
 def cargar_reglas_programa(ruta, sistema=None):
     """Carga (o actualiza) las reglas de un programa-ejercicio desde ``reglas/<CLAVE>.json``."""
     sistema = sistema or datos_sistema()
@@ -199,6 +214,7 @@ def cargar_reglas_programa(ruta, sistema=None):
         ejercicio.datos = {k: v for k, v in datos.items() if k not in {
             "requisitos", "plazos", "formatos", "tipos_persona", "modalidades", "montos", "ministraciones"}}
         ejercicio.reglas_cargadas = timezone.now()
+        ejercicio.fecha_inicio, ejercicio.fecha_fin, ejercicio.vigencia_supuesta = vigencia(datos)
         ejercicio.save()
 
         tipos = {}
@@ -279,4 +295,7 @@ def cargar_reglas_disponibles():
             cargados.append(cargar_reglas_programa(ruta, sistema))
         else:
             faltantes.append(p["clave"])
+        # Reglas de otros años del mismo programa: reglas/<CLAVE>_<AAAA>.json (cuando se publiquen las ROP de ese año).
+        for otra in sorted(settings.REGLAS_DIR.glob(f"{p['clave']}_[0-9][0-9][0-9][0-9].json")):
+            cargados.append(cargar_reglas_programa(otra, sistema))
     return cargados, faltantes

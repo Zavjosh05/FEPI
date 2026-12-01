@@ -581,6 +581,58 @@
      "descripcion": "Resto del archivo de reglas (consulta).",
      "verbose": "datos",
      "omision": "dict()"
+    },
+    {
+     "nombre": "fecha_inicio",
+     "columna": "fecha_inicio",
+     "tipo_django": "DateField",
+     "tipo_bd": "date",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Inicio del programa en este ejercicio (publicación de la Convocatoria), del bloque «vigencia» del archivo de reglas.",
+     "verbose": "fecha inicio"
+    },
+    {
+     "nombre": "fecha_fin",
+     "columna": "fecha_fin",
+     "tipo_django": "DateField",
+     "tipo_bd": "date",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Fin del programa en este ejercicio (por omisión, el cierre del ejercicio fiscal).",
+     "verbose": "fecha fin"
+    },
+    {
+     "nombre": "vigencia_supuesta",
+     "columna": "vigencia_supuesta",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Alguna de las dos fechas no viene de las ROP: es un supuesto por confirmar o se proyectó de otro año.",
+     "verbose": "vigencia supuesta",
+     "omision": false
+    },
+    {
+     "nombre": "generado_de",
+     "columna": "generado_de_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Ejercicio del que se copiaron las reglas al generar éste para un año futuro.",
+     "verbose": "generado de",
+     "fk": {
+      "tabla": "nucleo_ejercicio",
+      "modelo": "Ejercicio",
+      "al_borrar": "SET_NULL",
+      "uno_a_uno": false
+     },
+     "indice": true
     }
    ],
    "muchos_a_muchos": [],

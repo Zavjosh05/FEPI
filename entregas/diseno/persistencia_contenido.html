@@ -76,6 +76,7 @@ GeoJSON) y se transforman a UTM 14N solo para medir hectáreas, que así coincid
 <tr><td>Las reglas de operación como datos</td><td>Programa, ejercicio, requisitos por tipo de persona y modalidad, plazos,
 montos, ministraciones y formatos viven en tablas que se cargan de <code>sistema/reglas/&lt;CLAVE&gt;.json</code> (con el
 numeral y la línea de las ROP). Un cambio de reglas en 2027 es un archivo nuevo, no código nuevo.</td></tr>
+<tr><td>Cada programa por ejercicio, con inicio y fin</td><td>Un programa se opera por año (<code>nucleo_ejercicio</code>: programa + año) con sus propias reglas y su vigencia (<code>fecha_inicio</code>: publicación de la Convocatoria; <code>fecha_fin</code>: cierre del ejercicio, supuesto por confirmar). El ejercicio de un año futuro se genera copiando las reglas del anterior con las fechas recorridas (<code>manage.py generar_ejercicio CC 2027</code> o la acción de la administración): queda en preparación y marcado como proyectado (<code>generado_de</code>, <code>vigencia_supuesta</code>) hasta que se carguen las reglas publicadas de ese año (<code>reglas/&lt;CLAVE&gt;_&lt;AAAA&gt;.json</code>).</td></tr>
 <tr><td>El trámite como máquina de estados en tablas</td><td><code>Estado</code> y <code>Transicion</code> (con la unidad que
 puede hacer cada paso) deciden qué se puede hacer con un expediente; <code>Expediente.cambiar_estado</code> exige que la
 transición exista, bloquea la fila y deja el <code>Evento</code> en la bitácora.</td></tr>
