@@ -44,4 +44,5 @@ def sistema(request):
         "menu_extra": armar_menu(usuario, unidad, url_activa),
         "unidad_actual": unidad,
         "MAPA_TESELAS_URL": settings.MAPA_TESELAS_URL,
+        "CALCULADORA_URL": settings.CALCULADORA_URL,
     }

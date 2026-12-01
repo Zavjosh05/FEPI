@@ -122,6 +122,8 @@ REGLAS_DIR = BASE_DIR / "reglas"
 DATOS_DIR = BASE_DIR / "datos"
 
 MAPA_TESELAS_URL = _env("MAPA_TESELAS_URL", "https://tile.openstreetmap.org/{z}/{x}/{y}.png")
+# Calculadora forestal (página estática de docs/calculadora): Nginx la sirve en /calculadora/ (docker/nginx.conf).
+CALCULADORA_URL = _env("CALCULADORA_URL", "/calculadora/")
 
 SESSION_COOKIE_HTTPONLY = True
 X_FRAME_OPTIONS = "DENY"

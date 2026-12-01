@@ -976,7 +976,7 @@ Puntos que conviene recordar:
 
 ## 13. Calculadora forestal (M7)
 
-Ábrela como dice la Guía de inicio, sección 2 ([`GUIA_DE_INICIO.md`](GUIA_DE_INICIO.md)). Muestra la **superficie con
+Con el sistema levantado, ábrela desde la pantalla de entrada o el menú («Calculadora forestal», http://localhost:8080/calculadora/); sin él, como dice la Guía de inicio, sección 2 ([`GUIA_DE_INICIO.md`](GUIA_DE_INICIO.md)). Muestra la **superficie con
 cobertura arbórea** (hectáreas de bosque) dentro de la zona forestal del Estado de México, medida con imágenes
 Sentinel-2 de noviembre y diciembre de cada año, de 2023 a 2025. No necesita iniciar sesión ni Docker.
 
