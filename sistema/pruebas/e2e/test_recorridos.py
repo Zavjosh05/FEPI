@@ -1,4 +1,4 @@
-"""Recorridos de Playwright, uno por historia, con capturas en entregas/sprint_1/capturas/."""
+"""Recorridos de Playwright, uno por historia, con capturas en documentacion/3_sprints/sprint_1/capturas/."""
 import json
 import re
 

@@ -7,7 +7,7 @@ import pytest
 from pruebas.conftest import asegurar_catalogos
 
 # Las capturas solo se guardan con CAPTURAS=1; la carpeta se elige con CAPTURAS_DIR (por omisión, la del sprint 1).
-CAPTURAS = Path(os.environ.get("CAPTURAS_DIR", Path(__file__).resolve().parents[3] / "entregas" / "sprint_1" / "capturas"))
+CAPTURAS = Path(os.environ.get("CAPTURAS_DIR", Path(__file__).resolve().parents[3] / "documentacion" / "3_sprints" / "sprint_1" / "capturas"))
 
 
 def capturas_activas():

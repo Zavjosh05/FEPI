@@ -106,10 +106,10 @@ services:
       ARCHIVOS_RAIZ: /tmp/archivos_pruebas
       # Capturas: solo con CAPTURAS=1 (docker compose ... run --rm -e CAPTURAS=1 pruebas); carpeta por sprint.
       CAPTURAS: ${CAPTURAS:-0}
-      CAPTURAS_DIR: ${CAPTURAS_DIR:-/entregas/sprint_1/capturas}
+      CAPTURAS_DIR: ${CAPTURAS_DIR:-/documentacion/3_sprints/sprint_1/capturas}
     volumes:
       - .:/app
-      - ../entregas:/entregas
+      - ../documentacion:/documentacion
     depends_on:
       bd:
         condition: service_healthy

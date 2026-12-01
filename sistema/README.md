@@ -20,7 +20,7 @@ público (`/padron/`). Cómo recorrerlo de punta a punta: «Recorrer el sistema 
 ## Cómo levantar
 
 Paso a paso, con la instalación de Docker en WSL, los usuarios y qué hacer si algo falla:
-[`GUIA_DE_INICIO.md`](../GUIA_DE_INICIO.md). Aquí, lo esencial.
+[`GUIA_DE_INICIO.md`](../documentacion/4_usuarios/GUIA_DE_INICIO.md). Aquí, lo esencial.
 
 Requisitos: Docker con Compose 2.24 o posterior. En Windows, Docker vive en WSL: desde PowerShell, en la carpeta
 `sistema/`, cada comando lleva `wsl` delante (corre en Ubuntu en la misma carpeta, sin escribir rutas `/mnt/c/...`):
@@ -91,7 +91,7 @@ invocaciones simultáneas chocarían en los nombres de las bases de prueba.
 | Recorridos de navegador | `... pruebas pytest -m navegador -n 3` | 31 pruebas, 4 min 14 s | 2 min 31 s (`-n 2`: 2 min 58 s) |
 | Todo (rápidas, y luego navegador) | `docker compose --profile pruebas run --rm pruebas` | 396 pruebas, ~8 min 40 s | 4 min 46 s a 5 min 3 s (tres repeticiones, todas en verde) |
 | **Antes de cada entrega**: todo con los PDF reales | `docker compose --profile pruebas run --rm -e PDF_REAL=1 pruebas` | ~14 min | 8 min 10 s (364 pasaron y 1 se omite por diseño) |
-| Todo y regenerar capturas | `docker compose --profile pruebas run --rm -e CAPTURAS=1 -e CAPTURAS_DIR=/entregas/sprint_2/capturas pruebas` | igual que «todo» | igual que «todo» |
+| Todo y regenerar capturas | `docker compose --profile pruebas run --rm -e CAPTURAS=1 -e CAPTURAS_DIR=/documentacion/3_sprints/sprint_2/capturas pruebas` | igual que «todo» | igual que «todo» |
 | Una historia o un archivo (en serie) | `docker compose --profile pruebas run --rm pruebas pytest pruebas/test_hu_2_3.py` | ~10–25 s | igual |
 | **Depurar en serie** | `... pruebas pytest -n 0 ...` (o `-e PRUEBAS_N=0 -e PRUEBAS_N_NAVEGADOR=0` para todo) | | |
 
@@ -111,8 +111,8 @@ comprobar el documento verdadero, basta `@pytest.mark.pdf_real`. Además, las pr
 Los recorridos de Playwright (todo lo que usa `page` o `live_server`, en `pruebas/e2e/`) llevan el marcador
 `navegador` (registrado en `pytest.ini`) y corren al final. **Las capturas solo se guardan con `CAPTURAS=1`**; sin
 esa variable la fixture `captura` no escribe nada y `git status` queda limpio. Van a `CAPTURAS_DIR`
-(por omisión `/entregas/sprint_1/capturas`, la carpeta `entregas/` de la raíz del repositorio montada en el
-contenedor); para otro sprint: `-e CAPTURAS_DIR=/entregas/sprint_2/capturas`. Para regenerar solo algunas:
+(por omisión `/documentacion/3_sprints/sprint_1/capturas`, la carpeta `documentacion/` de la raíz del repositorio montada en el
+contenedor); para otro sprint: `-e CAPTURAS_DIR=/documentacion/3_sprints/sprint_2/capturas`. Para regenerar solo algunas:
 `... run --rm -e CAPTURAS=1 pruebas pytest pruebas/e2e/test_recorrido_hu_2_3.py`.
 
 Las pruebas unitarias y de criterios corren con pytest-django contra PostGIS. Las historias, sus criterios y las
@@ -681,7 +681,7 @@ los **acuerdos del Comité** que le toca cumplir (HU-2.4).
   alta de una nueva con el ejercicio elegido. «Por atender» y «Todos los míos» quedan arriba, con conteo, y la
   bandeja vacía invita a ver «Todos los míos». Acuses y documentos se ven o se descargan (`?descargar=1`,
   `Content-Disposition: attachment`); la descarga se prueba con Playwright
-  (`pruebas/e2e/test_recorrido_tropiezos_s2.py`, capturas `s2_02_*` en `entregas/sprint_2/capturas/`).
+  (`pruebas/e2e/test_recorrido_tropiezos_s2.py`, capturas `s2_02_*` en `documentacion/3_sprints/sprint_2/capturas/`).
 
 ### M3 · HU-3.1 Publicación y notificaciones
 
@@ -1124,7 +1124,7 @@ vales y pagos quedan sin renglones en esa prueba (el generador llega hasta la pu
   Modalidad uno toma la fecha límite de conclusión de octubre (30-oct-2026) y la entrega de la verificación corre desde ahí (17-nov-2026);
   los demás conceptos siguen en septiembre (10.1 t, líneas 3588 a 3592).
 - **Pruebas.** `pruebas/test_hu_4_1.py` (criterios, tipos por programa, plazos, caso fortuito, MFS, PEG, permisos, bandeja, portal y
-  consulta sin cuenta) y el recorrido `pruebas/e2e/test_recorrido_hu_4_1.py` (capturas `hu_4_1_*` en `entregas/sprint_3/capturas/`);
+  consulta sin cuenta) y el recorrido `pruebas/e2e/test_recorrido_hu_4_1.py` (capturas `hu_4_1_*` en `documentacion/3_sprints/sprint_3/capturas/`);
   fixtures `pruebas/fixtures_m4.py` (`pagada`, `cuenta_portal`).
 
 ### M4 · HU-4.2 Verificación en campo
@@ -1374,7 +1374,7 @@ vales y pagos quedan sin renglones en esa prueba (el generador llega hasta la pu
   (omisión vencida, cancelación, Listado de Incumplidas, requerimiento, depósito y cierre) y reasignación a la lista de espera hasta la
   firma de la reasignada y su alta en el padrón.
 - **Recorrido completo por la interfaz** (`pruebas/e2e/test_recorrido_sprint_3_completo.py`, capturas `s3_11_*` en
-  `entregas/sprint_3/capturas/`): Capturando Carbono de la firma al padrón público con un cambio de usuario en cada relevo (incluida la
+  `documentacion/3_sprints/sprint_3/capturas/`): Capturando Carbono de la firma al padrón público con un cambio de usuario en cada relevo (incluida la
   persona en el portal: primer acceso, envíos y consulta con folio y código) y el ciclo de reportes de Guardabosques (aviso «Por
   vencer», reporte por el portal, revisión, evaluación, validación del CASPEG y pago). Cada paso ocurre en su fecha con el reloj
   simulado.
@@ -1416,7 +1416,7 @@ vales y pagos quedan sin renglones en esa prueba (el generador llega hasta la pu
    `solicitud_pago_fiduciaria`, `entrega_cheque`), monto y ministraciones con `nucleo.montos.monto_aprobado`,
    acuses con `nucleo.acuses.emitir_acuse`.
 5. **Pruebas** `pruebas/test_hu_3_x.py` / `test_hu_5_x.py` y su recorrido en `pruebas/e2e/`; capturas del
-   sprint 2 con `-e CAPTURAS_DIR=/entregas/sprint_2/capturas`.
+   sprint 2 con `-e CAPTURAS_DIR=/documentacion/3_sprints/sprint_2/capturas`.
 
 ## Diferencias con la especificación (mandan las ROP)
 

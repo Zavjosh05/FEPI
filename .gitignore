@@ -7,18 +7,18 @@ __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
 
-# Capas descargadas de IDEFOR (se regeneran con src/descargar_capas.py)
-datos/edomex/
+# Capas descargadas de IDEFOR (se regeneran con calculadora/src/descargar_capas.py)
+calculadora/datos/edomex/
 
 # Resultados de corridas: solo se versionan el piloto y el estado completo (sin bitácoras)
-resultados/*
-!resultados/piloto_2023_2024/
-!resultados/edomex_serie_2023_2025/
-!resultados/edomex_2025_2026_sepoct/
-!resultados/validacion_hansen/
-!resultados/anteriores_0.5/
-resultados/**/tiempo.txt
-resultados/**/*.log
+calculadora/resultados/*
+!calculadora/resultados/piloto_2023_2024/
+!calculadora/resultados/edomex_serie_2023_2025/
+!calculadora/resultados/edomex_2025_2026_sepoct/
+!calculadora/resultados/validacion_hansen/
+!calculadora/resultados/anteriores_0.5/
+calculadora/resultados/**/tiempo.txt
+calculadora/resultados/**/*.log
 
 # Archivos auxiliares de QGIS / GDAL / GeoPackage
 *.aux.xml
@@ -40,3 +40,6 @@ sistema/.env
 sistema/archivos_locales/
 sistema/estaticos_recolectados/
 sistema/.pytest_cache/
+
+# Videos de los sprints: el MP4 se guarda fuera de git (pesa); en la carpeta video/ quedan su índice y el guion
+documentacion/3_sprints/*/video/*.mp4
