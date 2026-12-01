@@ -155,6 +155,14 @@ class Ejercicio(models.Model):
     archivo_reglas = models.CharField(max_length=200, blank=True)
     reglas_cargadas = models.DateTimeField(null=True, blank=True)
     datos = models.JSONField(default=dict, blank=True, help_text="Resto del archivo de reglas (consulta).")
+    fecha_inicio = models.DateField(null=True, blank=True, help_text="Inicio del programa en este ejercicio (publicación de "
+                                    "la Convocatoria), del bloque «vigencia» del archivo de reglas.")
+    fecha_fin = models.DateField(null=True, blank=True, help_text="Fin del programa en este ejercicio (por omisión, el "
+                                 "cierre del ejercicio fiscal).")
+    vigencia_supuesta = models.BooleanField(default=False, help_text="Alguna de las dos fechas no viene de las ROP: es un "
+                                            "supuesto por confirmar o se proyectó de otro año.")
+    generado_de = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="generados",
+                                    help_text="Ejercicio del que se copiaron las reglas al generar éste para un año futuro.")
 
     class Meta:
         unique_together = [("programa", "anio")]
@@ -166,6 +174,12 @@ class Ejercicio(models.Model):
     @property
     def tiene_reglas(self):
         return self.reglas_cargadas is not None
+
+    def en_vigor(self, fecha):
+        """El programa está entre su fecha de inicio y su fecha de fin (sin fechas, no se puede decir: None)."""
+        if not (self.fecha_inicio and self.fecha_fin):
+            return None
+        return self.fecha_inicio <= fecha <= self.fecha_fin
 
     def plazo(self, clave):
         """El plazo de las reglas con esa clave. Si los plazos del ejercicio se trajeron con ``prefetch_related("plazos")``

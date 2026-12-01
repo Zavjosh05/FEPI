@@ -65,9 +65,28 @@ class ProgramaAdmin(admin.ModelAdmin):
 
 @admin.register(models.Ejercicio)
 class EjercicioAdmin(admin.ModelAdmin):
-    list_display = ["programa", "anio", "vigente", "reglas_cargadas", "archivo_reglas"]
+    list_display = ["programa", "anio", "fecha_inicio", "fecha_fin", "vigente", "vigencia_supuesta", "generado_de",
+                    "reglas_cargadas", "archivo_reglas"]
+    list_filter = ["programa", "anio", "vigente"]
     inlines = [PlazoEnLinea, RequisitoEnLinea]
-    readonly_fields = ["reglas_cargadas", "datos"]
+    readonly_fields = ["reglas_cargadas", "generado_de", "datos"]
+    actions = ["generar_anio_siguiente"]
+
+    @admin.action(description="Generar el ejercicio del año siguiente (copia las reglas con las fechas recorridas)")
+    def generar_anio_siguiente(self, request, queryset):
+        from django.contrib import messages
+        from django.core.exceptions import ValidationError
+
+        from .ejercicios import generar_ejercicio
+
+        for ej in queryset.select_related("programa"):
+            try:
+                nuevo = generar_ejercicio(ej.programa, ej.anio + 1, desde=ej.anio)
+            except ValidationError as e:
+                self.message_user(request, f"{ej}: {' '.join(e.messages)}", messages.WARNING)
+                continue
+            self.message_user(request, f"{nuevo} generado del {nuevo.fecha_inicio:%d/%m/%Y} al {nuevo.fecha_fin:%d/%m/%Y}, en "
+                                       "preparación: revise sus plazos y márquelo como vigente para abrir el registro.")
 
 
 @admin.register(models.Requisito)

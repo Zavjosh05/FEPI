@@ -2,6 +2,20 @@
   "clave": "PEG",
   "nombre": "Programa Estatal de Guardabosques (PEG)",
   "ejercicio": 2026,
+  "vigencia": {
+    "_nota": "Inicio y fin del programa en este ejercicio (nucleo_ejercicio.fecha_inicio y fecha_fin). Los pasos y plazos del año se cuentan dentro de este periodo; un año nuevo se genera con «manage.py generar_ejercicio <CLAVE> <AAAA>» o con su propio archivo <CLAVE>_<AAAA>.json.",
+    "inicio": {
+      "fecha": "2026-03-23",
+      "descripcion": "Publicación de las Reglas de Operación y de la Convocatoria del PEG en la Gaceta del Gobierno (dadas en Metepec el 19-mar-2026); la recepción de solicitudes abre el día hábil siguiente.",
+      "linea": 9144,
+      "supuesto": false
+    },
+    "fin": {
+      "fecha": "2026-12-31",
+      "descripcion": "Cierre del ejercicio fiscal 2026 (supuesto por confirmar con el cliente: las ROP no fijan una fecha de término del programa; su último paso es la entrega de los informes y comprobaciones del ejercicio).",
+      "supuesto": true
+    }
+  },
   "fuente": {
     "documento": "Acuerdo del Director General de PROBOSQUE por el que se emiten las Reglas de Operación del Programa Estatal de Guardabosques (Gaceta del Gobierno, lunes 23-mar-2026, dado en Metepec el 19-mar-2026), más la Convocatoria a los Núcleos Agrarios que cuenten con superficie forestal a participar en el PEG (bases primera a octava). Las Reglas fueron aprobadas por el CASPEG (acuerdo CASPEG/002-1/17022026, 17-feb-2026, línea 9317) y la Convocatoria validada por la Unidad Jurídica (Oficio 225C0201000100S/0007/2026) y por el CASPEG (acuerdo CASPEG/003-1/17022026, líneas 9598-9602)",
     "fecha_publicacion": "2026-03-23",

@@ -2,6 +2,20 @@
   "clave": "PS",
   "nombre": "Plantaciones Sustentables",
   "ejercicio": 2026,
+  "vigencia": {
+    "_nota": "Inicio y fin del programa en este ejercicio (nucleo_ejercicio.fecha_inicio y fecha_fin). Los pasos y plazos del año se cuentan dentro de este periodo; un año nuevo se genera con «manage.py generar_ejercicio <CLAVE> <AAAA>» o con su propio archivo <CLAVE>_<AAAA>.json.",
+    "inicio": {
+      "fecha": "2026-01-27",
+      "descripcion": "Publicación de la Convocatoria y de las ROP en la Gaceta del Gobierno; la recepción de solicitudes abre el día hábil siguiente.",
+      "linea": 973,
+      "supuesto": false
+    },
+    "fin": {
+      "fecha": "2026-12-31",
+      "descripcion": "Cierre del ejercicio fiscal 2026 (supuesto por confirmar con el cliente: las ROP no fijan una fecha de término del programa; su último paso es la entrega de los informes y comprobaciones del ejercicio).",
+      "supuesto": true
+    }
+  },
   "fuente": {
     "documento": "Acuerdo del Director General de PROBOSQUE por el que se emiten las modificaciones a las Reglas de Operación del Programa Plantaciones Sustentables (Gaceta del Gobierno, 27-ene-2026), más la Convocatoria 2026 (bases tercera a sexta) y el Manual de formatos (FO-PB-501-A y FO-PB-502)",
     "fecha_publicacion": "2026-01-27",
