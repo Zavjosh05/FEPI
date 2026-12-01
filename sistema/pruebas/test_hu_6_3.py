@@ -1,7 +1,7 @@
 """HU-6.3 · Cierre del ejercicio: resultados finales que coinciden con las verificaciones y los pagos (con la comprobación que
 señala cada diferencia), cierre del expediente (también «sin recurso por devolver»), padrón de personas beneficiarias publicado
 sin cuenta y actualizado solo, e informe anual al Comité con la fecha y la hora de su envío y de su recepción."""
-from datetime import date
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -267,6 +267,14 @@ def test_hu_6_3_el_informe_anual_queda_con_la_fecha_y_la_hora_del_envio_y_de_su_
     with pytest.raises(PermissionDenied):
         cierre.registrar_recepcion(usuarios["dir_drff"], informe)
     sesion = _sesion(usuarios, ej)
+    anterior = timezone.make_aware(datetime(2026, 12, 14, 10, 0))
+    type(sesion).objects.filter(pk=sesion.pk).update(fecha_hora=anterior)      # una sesión previa al envío no sirve
+    sesion.refresh_from_db()
+    assert sesion not in cierre.sesiones_para_informe(informe)
+    with pytest.raises(ValidationError, match="anterior al envío"):
+        cierre.registrar_recepcion(usuarios["comite"], informe, sesion)
+    type(sesion).objects.filter(pk=sesion.pk).update(fecha_hora=anterior + timedelta(days=4))
+    sesion.refresh_from_db()
     with reloj.en("2026-12-16 11:00"):
         cierre.registrar_recepcion(usuarios["comite"], informe, sesion, "Se presentará en la siguiente sesión.")
     informe.refresh_from_db()
@@ -348,3 +356,17 @@ def test_hu_6_3_trazabilidad_del_cierre_del_expediente(pagada, usuarios):
     assert c.history.get(history_type="+").history_user == usuarios["dir_drff"]
     filas = _filas_de(exp, "Cierre del expediente")
     assert filas and filas[0]["usuario"] == usuarios["dir_drff"]
+
+
+def test_hu_6_3_el_recurso_liberado_del_ejercicio_incluye_las_bajas_antes_de_firmar(notificadas, usuarios):
+    """Una baja antes de firmar no es persona beneficiaria (no va en las filas), pero su recurso liberado sí cuenta en el del
+    ejercicio: liberado = reasignado + por reasignar."""
+    from decimal import Decimal
+
+    from seguimiento import reasignacion
+
+    _, (uno, _, _) = notificadas("CC", cuantas=3, presupuesto=12000)
+    reasignacion.registrar_recurso(uno, "cancelacion", Decimal("12000"), usuarios["dir_drff"], "prueba")
+    filas, total = cierre.resultados_ejercicio(uno.ejercicio)
+    assert uno.folio not in [f["folio"] for f in filas]
+    assert total["liberado_ejercicio"] == Decimal("12000.00") == total["reasignado"] + total["por_reasignar"]

@@ -20,7 +20,7 @@
     <div class="col-6 col-md-3"><div class="text-secondary">Aprobado ajustado a lo verificado</div><strong data-total="ajustado">{{ total.ajustado|moneda }}</strong></div>
     <div class="col-6 col-md-3"><div class="text-secondary">Pagado</div><strong data-total="pagado">{{ total.pagado|moneda }}</strong></div>
     <div class="col-6 col-md-3"><div class="text-secondary">Reintegrado</div><strong data-total="reintegrado">{{ total.reintegrado|moneda }}</strong></div>
-    <div class="col-6 col-md-3"><div class="text-secondary">Recurso liberado</div><strong data-total="liberado">{{ total.liberado|moneda }}</strong></div>
+    <div class="col-6 col-md-3"><div class="text-secondary">Recurso liberado</div><strong data-total="liberado">{{ total.liberado_ejercicio|moneda }}</strong>{% if total.liberado_ejercicio != total.liberado %}<div class="small text-secondary">{{ total.liberado|moneda }} de personas beneficiarias; el resto, de bajas antes de firmar</div>{% endif %}</div>
     <div class="col-6 col-md-3"><div class="text-secondary">Reasignado a la lista de espera</div><strong data-total="reasignado">{{ total.reasignado|moneda }}</strong></div>
     <div class="col-6 col-md-3"><div class="text-secondary">Liberado por reasignar</div><strong data-total="por_reasignar">{{ total.por_reasignar|moneda }}</strong></div>
     <div class="col-6 col-md-3"><div class="text-secondary">Expedientes</div><strong>{{ total.cerrados }} cerrados de {{ total.expedientes }}</strong> · {{ total.con_diferencias }} con diferencias</div>

@@ -165,6 +165,21 @@ def test_hu_6_1_el_comite_puede_no_aprobar_la_reasignacion_y_el_recurso_queda_di
     assert dos.estado.clave == "lista_espera" and reasignacion.calcular(uno.ejercicio)["total"] == Decimal("12000.00")
 
 
+def test_hu_6_1_el_acuerdo_no_se_registra_en_una_sesion_anterior_a_la_propuesta(notificadas, usuarios):
+    """Una sesión de seguimiento del pasado no resuelve una propuesta de hoy: no se ofrece y el servicio la rechaza."""
+    _, (uno, _, _) = notificadas("CC", cuantas=3, presupuesto=12000)
+    pasada = _sesion(usuarios, uno.ejercicio)
+    type(pasada).objects.filter(pk=pasada.pk).update(fecha_hora=timezone.now() - timedelta(days=8))
+    pasada.refresh_from_db()
+    reasignacion.registrar_recurso(uno, "cancelacion", Decimal("12000"), usuarios["dir_drff"], "prueba")
+    p = reasignacion.proponer_reasignacion(usuarios["dir_drff"], uno.ejercicio)
+    futura = _sesion(usuarios, uno.ejercicio)
+    assert list(reasignacion.sesiones_para(p)) == [futura]
+    with pytest.raises(ValidationError, match="anterior a la propuesta"):
+        reasignacion.llevar_a_sesion(usuarios["comite"], p, pasada)
+    reasignacion.llevar_a_sesion(usuarios["comite"], p, futura)
+
+
 # ----------------------------------------------------------------------------- criterio 2
 def test_hu_6_1_la_sustitucion_por_fallecimiento_tiene_su_acuse_y_su_plazo_de_30_dias_habiles(contratadas, usuarios):
     _, (exp,) = contratadas("CC")

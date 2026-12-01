@@ -213,7 +213,7 @@ Al terminar, `docker compose down`. Las variantes (solo las rápidas, con captur
 
 La página ya está generada en el repositorio. No hace falta correr la calculadora para verla.
 
-**Con el sistema levantado** (sección 1.3), está en **http://localhost:8080/calculadora/**: la pantalla de entrada tiene el enlace «Calculadora forestal» y el menú del sistema también. No pide iniciar sesión. Sin el sistema, cualquiera de estas dos opciones:
+**Con el sistema levantado** (sección 1.3), está en **http://localhost:8080/calculadora/**: la pantalla de entrada tiene el enlace «Calculadora forestal» y el pie de cada página del sistema también. No pide iniciar sesión. Sin el sistema, cualquiera de estas dos opciones:
 
 **Opción A, archivo único.** Abre [`docs/mapa_edomex.html`](../../docs/mapa_edomex.html) con doble clic. Trae todos los
 datos adentro (unos 3.6 MB) y funciona sin servidor.

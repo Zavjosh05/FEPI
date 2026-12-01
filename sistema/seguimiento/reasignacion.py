@@ -566,9 +566,17 @@ def propuestas_por_llevar(ejercicio=None):
     return qs.filter(ejercicio=ejercicio) if ejercicio is not None else qs
 
 
+def _inicio_del_dia(momento):
+    from datetime import datetime, time
+    return timezone.make_aware(datetime.combine(timezone.localtime(momento).date(), time.min))
+
+
 def sesiones_para(propuesta):
-    return propuesta.ejercicio.sesiones.filter(tipo=TipoSesion.SEGUIMIENTO, convocatoria_enviada__isnull=False).exclude(
-        estado=EstadoSesion.CELEBRADA).order_by("fecha_hora")
+    """Sesiones de seguimiento convocadas y sin cerrar, desde el día de la propuesta: un acuerdo no puede ser anterior a la
+    propuesta que resuelve."""
+    return propuesta.ejercicio.sesiones.filter(
+        tipo=TipoSesion.SEGUIMIENTO, convocatoria_enviada__isnull=False,
+        fecha_hora__gte=_inicio_del_dia(propuesta.creada_en)).exclude(estado=EstadoSesion.CELEBRADA).order_by("fecha_hora")
 
 
 @registra_usuario
@@ -580,6 +588,9 @@ def llevar_a_sesion(usuario, propuesta, sesion, aprueba=True, descripcion=""):
         raise ValidationError("La propuesta ya se llevó al Comité.")
     if sesion.ejercicio_id != propuesta.ejercicio_id:
         raise ValidationError("La sesión debe ser del programa y ejercicio de la propuesta.")
+    if sesion.fecha_hora < _inicio_del_dia(propuesta.creada_en):
+        raise ValidationError(f"La sesión {sesion.numero} es anterior a la propuesta: el acuerdo se registra en una sesión "
+                              "del día de la propuesta o posterior.")
     tipo = datos_seguimiento()["propuestas"]["tipos"][propuesta.tipo]["acuerdo"]
     texto = (descripcion or "").strip() or (("Se aprueba: " if aprueba else "No se aprueba: ") + propuesta.descripcion)
     with transaction.atomic():

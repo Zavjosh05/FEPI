@@ -1165,7 +1165,8 @@ vales y pagos quedan sin renglones en esa prueba (el generador llega hasta la pu
   en los estados donde puede existir verificación (la prueba de volumen no crece).
 - **Estados.** `pagos.solicitudes` admite solicitar desde `verificada`. El área responsable puede **devolver la comprobación** con motivo
   (`comprobacion_enviada → en_ejecucion`; la Delegación notifica las observaciones) y **dar por concluidas las actividades**
-  (`verificada → concluida`) cuando no quedan ministraciones por pagar (pago único de CC). No se agregaron transiciones. El aviso «Por
+  (`verificada → concluida`, o `pagada`/`cheque_entregado → concluida` con la última ministración pagada después de la
+  verificación; D-45) cuando no quedan ministraciones por pagar. No se agregaron transiciones. El aviso «Por
   vencer» de `entrega_comprobacion` cubre también `comprobacion_enviada` (falta el documento de verificación).
 - **Pantallas.** Pestaña «Ejecución» (resultado con su acuse, documento, ajuste, sobrevivencia, importe ajustado e incidencias; formulario
   con hasta dos incidencias; devolver y concluir), siguiente paso de la Delegación (o del área en MFS) y la página

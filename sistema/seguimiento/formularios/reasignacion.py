@@ -1,6 +1,7 @@
 """HU-6.1 · Formularios: solicitud de sustitución, desistimiento o aviso de fallecimiento; propuesta al Comité; acuerdo de la
 Secretaría Técnica; prórroga por causa externa (MFS)."""
 from django import forms
+from django.utils import timezone
 
 from recepcion.forms import Bs
 
@@ -63,7 +64,7 @@ class AcuerdoPropuestaForm(Bs, forms.Form):
 
     def __init__(self, *args, sesiones=(), **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["sesion"].choices = [(s.pk, f"{s.numero} · {s.fecha_hora:%d/%m/%Y %H:%M}") for s in sesiones]
+        self.fields["sesion"].choices = [(s.pk, f"{s.numero} · {timezone.localtime(s.fecha_hora):%d/%m/%Y %H:%M}") for s in sesiones]
 
 
 class ProrrogaForm(Bs, forms.Form):

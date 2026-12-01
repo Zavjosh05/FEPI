@@ -198,6 +198,9 @@ def resultados_ejercicio(ejercicio):
     total = {k: sum((f[k] for f in filas), CERO) for k in ("aprobado", "ajustado", "pagado", "reintegrado", "liberado")}
     recurso = dictamen_seguimiento.totales_recurso(ejercicio)
     total["reasignado"] = recurso["reasignado"]
+    # El del ejercicio: incluye lo que liberaron las bajas antes de firmar (no son personas beneficiarias ni van en las filas);
+    # así liberado = reasignado + por reasignar, y la columna de las filas suma solo lo de las personas beneficiarias.
+    total["liberado_ejercicio"] = recurso["liberado"]
     total["por_reasignar"] = max(CERO, recurso["liberado"] - recurso["reasignado"])
     total["cerrados"] = sum(1 for f in filas if f["cierre"] is not None)
     total["expedientes"] = len(filas)
@@ -306,11 +309,25 @@ def situacion_en_padron(expediente):
     if clave in SIN_RESOLVER or (cierre is not None and cierre.tipo in ("reintegrada", "sin_recurso")):
         return "cancelada", "Baja por cancelación del apoyo"
     if clave in ("recurso_liberado", "baja"):
-        return "baja", ("Baja por contrato sin firma en plazo" if clave == "recurso_liberado"
-                        else "Baja de la Lista de Personas Beneficiarias (desistimiento, fallecimiento o caso fortuito)")
+        if clave == "recurso_liberado":
+            return "baja", "Baja por contrato sin firma en plazo"
+        return "baja", "Baja de la Lista de Personas Beneficiarias" + _motivo_baja(expediente)
     if clave == "suspendida":
         return "suspendida", "Apoyo suspendido temporalmente"
     return "vigente", "Vigente"
+
+
+def _motivo_baja(expediente):
+    """P-41: el motivo registrado de la baja (desistimiento, fallecimiento, caso fortuito…), no los tres posibles."""
+    from dictamen.models import MovimientoListado, TipoMovimiento
+    from dictamen.comun import datos_dictamen
+
+    mov = (MovimientoListado.objects.filter(expediente=expediente, movimiento=TipoMovimiento.SALE)
+           .order_by("-fecha_hora", "-id").first())
+    if mov is None or not mov.origen:
+        return ""
+    nombre = datos_dictamen()["movimientos"]["origenes"].get(mov.origen, "")
+    return f" ({nombre[0].lower() + nombre[1:]})" if nombre else ""
 
 
 def config_padron(ejercicio):
@@ -449,7 +466,7 @@ def informes_por_recibir():
 
 
 def _resumen_informe(filas, total):
-    claves = ("aprobado", "ajustado", "pagado", "reintegrado", "liberado", "reasignado", "por_reasignar")
+    claves = ("aprobado", "ajustado", "pagado", "reintegrado", "liberado", "liberado_ejercicio", "reasignado", "por_reasignar")
     return {"totales": {k: str(total[k]) for k in claves}, "expedientes": total["expedientes"], "cerrados": total["cerrados"],
             "con_diferencias": total["con_diferencias"],
             "diferencias": [{"folio": f["folio"], "nombre": d["nombre"], "detalle": d["detalle"]} for f in filas for d in f["diferencias"]]}
@@ -491,8 +508,15 @@ def enviar_informe(usuario, ejercicio, momento=None):
     return informe
 
 
+def _desde_el_dia(momento):
+    from datetime import datetime, time
+    return timezone.make_aware(datetime.combine(timezone.localtime(momento).date(), time.min))
+
+
 def sesiones_para_informe(informe):
-    return SesionComite.objects.filter(ejercicio__programa=informe.ejercicio.programa).order_by("-fecha_hora")
+    """Sesiones del Comité del programa desde el día del envío: el informe no se presenta en una sesión anterior."""
+    return SesionComite.objects.filter(ejercicio__programa=informe.ejercicio.programa,
+                                       fecha_hora__gte=_desde_el_dia(informe.enviado_en)).order_by("fecha_hora")
 
 
 @registra_usuario
@@ -503,6 +527,9 @@ def registrar_recepcion(usuario, informe, sesion=None, observaciones="", momento
         raise ValidationError("La recepción del informe ya está registrada.")
     if sesion is not None and sesion.ejercicio.programa_id != informe.ejercicio.programa_id:
         raise ValidationError("La sesión debe ser del Comité del mismo programa.")
+    if sesion is not None and sesion.fecha_hora < _desde_el_dia(informe.enviado_en):
+        raise ValidationError(f"La sesión {sesion.numero} es anterior al envío del informe: se presenta en una sesión del día "
+                              "del envío o posterior.")
     ahora = momento or timezone.now()
     ej = informe.ejercicio
     with transaction.atomic():

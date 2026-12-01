@@ -5,14 +5,14 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 
 ## Siguiente paso
 
-> **Observaciones del profesor integradas en `prototipos` (25-nov-2026)**: la rama `sprint-2` (correcciones del sprint 1
-> y su adaptación a M3 y M5) quedó unida al sprint 3 y conciliada con él (tabla «Integración en prototipos», abajo; D-33 a
-> D-36 de la bitácora). Sigue la revisión de Joshua: unir `prototipos` a `main` y subirla, y las decisiones del cliente
-> (sección 9 del resumen del sprint 3; en la bitácora, estado «Por decidir»).
+> **Desde el 30-nov-2026 se trabaja solo en `main`** (W-29); las ramas `sprint-1` y `sprint-2` quedan congeladas con sus
+> entregas. Las 26 historias están construidas y la documentación de los tres sprints está completa (planeación, tareas
+> por persona, datos y secuencia de prueba, video y resumen; tabla «Trabajo en main», abajo). Sigue la revisión de Joshua
+> y las decisiones del cliente (sección 9 del resumen del sprint 3; en la bitácora, estado «Por decidir»).
 
 ## Cómo retomar un trabajo interrumpido
 
-1. `git status` y `git log --oneline -5` en la rama `prototipos`: lo commiteado está verificado; lo que
+1. `git status` y `git log --oneline -5` en la rama `main`: lo commiteado está verificado; lo que
    aparezca sin commitear es la tarea que quedó a medias.
 2. Leer «Siguiente paso» y la tabla del sprint en curso: la tarea «En curso» es la que hay que terminar.
 3. Correr las pruebas rápidas (abajo). Si pasan, lo que hay en el árbol sirve: se completa, se verifica y
@@ -170,3 +170,17 @@ M5) se unió a `prototipos`, que tiene el sprint 3. Decisiones en la bitácora (
 | I-5 | Historias de M1 a M6 en `modelo.json` (redacción de las observaciones y criterio de trazabilidad) y en la propuesta | Hecho | `a0c0d78` |
 | I-6 | Manual de usuario, README del sistema y modelo de datos | Hecho | `4451923` |
 | I-7 | Batería completa (también con PDF reales) y Calculadora | Hecho | 614 rápidas + 40 de navegador; con PDF reales 613 + 40 (1 omitida a propósito); Calculadora 77 |
+
+## Trabajo en main (desde el 30-nov-2026)
+
+Desde la reorganización de carpetas todo se trabaja en `main` (W-29). Decisiones en la bitácora.
+
+| Tarea | Qué | Estado | Commit |
+| --- | --- | --- | --- |
+| M-1 | Diseño completo de la capa de persistencia y base de datos programada desde el sprint 1 (D-39, D-40) | Hecho | `3560d92`, `f2ee79f` |
+| M-2 | Inicio y fin de cada programa por ejercicio y ejercicios de años futuros (D-41) | Hecho | `2863f84` |
+| M-3 | Reorganización de carpetas: `sistema`, `calculadora`, `docs`, `documentacion` y `herramientas` (W-29) | Hecho | `cf9bf76` |
+| M-4 | Calculadora forestal enlazada desde la entrada y el pie de página del sistema (D-42, D-44) | Hecho | `bf0239a` |
+| M-5 | Documentación del sprint 3 como la de los sprints 1 y 2: planeación, tareas por persona, datos y secuencia de prueba y video (D-43) | Hecho | este commit |
+| M-6 | Revisión de inconsistencias: horas en UTC, panel de oficios, textos (P-41), generador de datos del sprint 1, estados de la bitácora y este tablero (D-44) | Hecho | este commit |
+| M-7 | Correcciones al recorrer la secuencia del sprint 3: concluir con la segunda ministración pagada, sesiones anteriores a la propuesta o al informe, inscripción en el Listado tras el cierre, recurso liberado del ejercicio (D-45) | Hecho | este commit |

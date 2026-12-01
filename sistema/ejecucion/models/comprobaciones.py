@@ -58,7 +58,7 @@ class Comprobacion(models.Model):
         verbose_name_plural = "comprobaciones"
 
     def __str__(self):
-        return f"{self.expediente.folio} · {self.nombre} ({self.enviada_en:%d/%m/%Y})"
+        return f"{self.expediente.folio} · {self.nombre} ({timezone.localtime(self.enviada_en):%d/%m/%Y})"
 
     @property
     def por_portal(self):

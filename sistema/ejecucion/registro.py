@@ -7,6 +7,7 @@ de Protección Forestal y del CASPEG) y el ajuste del monto a lo verificado (HU-
 ``contrato/registro.py`` y ``pagos/registro.py``.
 """
 from django.urls import reverse
+from django.utils import timezone
 
 from nucleo import extensiones, plazos
 from nucleo.models import TipoUnidad
@@ -42,11 +43,11 @@ def siguiente_paso(usuario, exp):
         por_revisar = reportes.por_revisar(usuario).filter(expediente=exp).first()  # HU-4.3: reportes y acuses de PEG
         if por_revisar is not None:
             return {"texto": f"Revisar el reporte recibido: {por_revisar.nombre.lower()}{' ' + por_revisar.periodo if por_revisar.periodo else ''}",
-                    "url": _pestana(exp), "ayuda": f"Llegó el {por_revisar.enviada_en:%d/%m/%Y}: revisado, con observaciones o devuelto para corregir."}
+                    "url": _pestana(exp), "ayuda": f"Llegó el {timezone.localtime(por_revisar.enviada_en):%d/%m/%Y}: revisado, con observaciones o devuelto para corregir."}
         pendiente = comprobaciones.por_revisar(usuario).filter(expediente=exp).order_by("enviada_en").first()
         if pendiente is not None:
             return {"texto": f"Revisar lo recibido por el portal: {pendiente.nombre.lower()}", "url": _pestana(exp),
-                    "ayuda": f"Llegó el {pendiente.enviada_en:%d/%m/%Y} con el acuse {pendiente.acuse.folio if pendiente.acuse else ''}."}
+                    "ayuda": f"Llegó el {timezone.localtime(pendiente.enviada_en):%d/%m/%Y} con el acuse {pendiente.acuse.folio if pendiente.acuse else ''}."}
     if reportes.puede_evaluar(usuario, exp):
         por_evaluar = next((f for f in reportes.historial(exp) if f["estado"] == reportes.POR_EVALUAR), None)
         if por_evaluar is not None:
@@ -62,7 +63,7 @@ def siguiente_paso(usuario, exp):
         return {"texto": "Registrar el resultado de la verificación en campo" if cfg["registra"] == "delegacion"
                 else "Revisar el entregable y registrar el resultado", "url": _pestana(exp),
                 "ayuda": f"Entrega del documento de verificación: {v.texto}." if v else ""}
-    if usuario.tipo_unidad == TipoUnidad.DIRECCION and exp.estado.clave == "verificada":
+    if usuario.tipo_unidad == TipoUnidad.DIRECCION and exp.estado.clave in verificacion.ESTADOS_PARA_CONCLUIR:
         v = verificacion.vigente(exp)
         if v is not None and v.resultado != "incumplimiento" and not verificacion.ministraciones_pendientes(exp):
             return {"texto": "Dar por concluidas las actividades", "url": _pestana(exp),
@@ -79,7 +80,7 @@ def panel_por_revisar(request):
     if not pendientes:
         return None
     filas = [{"url": _pestana(c.expediente), "texto": c.expediente.folio,
-              "detalle": f"{c.nombre} · {c.enviada_en:%d/%m/%Y %H:%M} h"} for c in pendientes[:6]]
+              "detalle": f"{c.nombre} · {timezone.localtime(c.enviada_en):%d/%m/%Y %H:%M} h"} for c in pendientes[:6]]
     return {"plantilla": "pagos/_panel.html", "contexto": {
         "clave": "panel-comprobaciones-por-revisar", "titulo": "Comprobaciones recibidas por el portal, por revisar",
         "total": len(pendientes), "filas": filas, "enlace": reverse("ejecucion:comprobaciones"),
@@ -95,7 +96,7 @@ def panel_reportes_por_revisar(request):
     if not pendientes:
         return None
     filas = [{"url": reverse("ejecucion:reportes"), "texto": c.expediente.folio,
-              "detalle": f"{c.nombre}{' ' + c.periodo if c.periodo else ''} · {c.enviada_en:%d/%m/%Y %H:%M} h"} for c in pendientes[:6]]
+              "detalle": f"{c.nombre}{' ' + c.periodo if c.periodo else ''} · {timezone.localtime(c.enviada_en):%d/%m/%Y %H:%M} h"} for c in pendientes[:6]]
     return {"plantilla": "pagos/_panel.html", "contexto": {
         "clave": "panel-reportes-por-revisar", "titulo": "Reportes de Guardabosques por revisar", "total": len(pendientes),
         "filas": filas, "enlace": reverse("ejecucion:reportes"),
@@ -131,7 +132,7 @@ def panel_evaluaciones_por_validar(request):
         return None
     filas = [{"url": reverse("ejecucion:reportes") + f"?ejercicio={e.ejercicio_id}&periodo={e.periodo}",
               "texto": f"{e.nombre_periodo} · {e.ejercicio.programa.nombre}",
-              "detalle": f"{len(sin)} Guardabosque(s) por validar · enviada el {e.enviado_en:%d/%m/%Y %H:%M} h"} for e, sin in pendientes[:6]]
+              "detalle": f"{len(sin)} Guardabosque(s) por validar · enviada el {timezone.localtime(e.enviado_en):%d/%m/%Y %H:%M} h"} for e, sin in pendientes[:6]]
     return {"plantilla": "pagos/_panel.html", "contexto": {
         "clave": "panel-evaluaciones-por-validar", "titulo": "Evaluaciones de reportes por validar", "total": len(pendientes), "filas": filas,
         "enlace": reverse("ejecucion:reportes"), "ayuda": "Se validan con un acuerdo de la sesión de seguimiento (periodo y expedientes).",

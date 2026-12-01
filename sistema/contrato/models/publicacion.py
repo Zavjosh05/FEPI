@@ -37,7 +37,7 @@ class Publicacion(models.Model):
         verbose_name_plural = "publicaciones de resultados"
 
     def __str__(self):
-        return f"Publicación {self.sesion.numero} ({self.publicada_en:%d/%m/%Y})"
+        return f"Publicación {self.sesion.numero} ({timezone.localtime(self.publicada_en):%d/%m/%Y})"
 
     @property
     def situacion_fecha(self):

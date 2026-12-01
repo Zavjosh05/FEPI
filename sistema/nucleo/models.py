@@ -671,7 +671,7 @@ class Evento(models.Model):
         verbose_name_plural = "bitácora"
 
     def __str__(self):
-        return f"{self.fecha_hora:%Y-%m-%d %H:%M} {self.tipo}"
+        return f"{timezone.localtime(self.fecha_hora):%Y-%m-%d %H:%M} {self.tipo}"
 
     @classmethod
     def registrar(cls, expediente, usuario, tipo, descripcion, **campos):
@@ -779,7 +779,7 @@ class Hito(models.Model):
         verbose_name_plural = "hitos del trámite"
 
     def __str__(self):
-        return f"{self.expediente.folio} · {self.clave} {self.fecha_hora:%Y-%m-%d}"
+        return f"{self.expediente.folio} · {self.clave} {timezone.localtime(self.fecha_hora):%Y-%m-%d}"
 
 
 # ----------------------------------------------------------------------------- permisos por unidad

@@ -1,0 +1,3 @@
+﻿archivo,municipio,superficie_ha,que_debe_pasar
+08_amecameca_dos_parcelas_multipoligono.geojson,Amecameca,7.00,Se acepta como un solo polígono del predio con dos parcelas (multipolígono); la superficie es la suma: 7 ha.
+09_amecameca_utm14n_shapefile.zip,Amecameca,9.00,"Shapefile en otra proyección (UTM 14N, con su .prj): se reproyecta y queda «Dentro del municipio», 9 ha."

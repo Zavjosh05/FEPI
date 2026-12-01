@@ -110,7 +110,7 @@ def contexto_verificacion_exp(request, exp):
         "puede_verificar": puede, "motivo_sin_verificar": motivo, "form_verificacion": _form(exp) if puede else None,
         "sobrevivencia_minima": verificacion.sobrevivencia_minima(exp),
         "puede_devolver": es_area and exp.estado.clave == "comprobacion_enviada", "form_devolucion": DevolucionForm(),
-        "puede_concluir": es_area and exp.estado.clave == "verificada" and lista
+        "puede_concluir": es_area and exp.estado.clave in verificacion.ESTADOS_PARA_CONCLUIR and lista
                           and lista[0].resultado != "incumplimiento" and not verificacion.ministraciones_pendientes(exp),
         "plazo_entrega": plazos.vencimiento(exp, "entrega_comprobacion"),
     }

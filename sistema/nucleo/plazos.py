@@ -120,7 +120,10 @@ class Vencimiento:
             return f"{SIN_PLAZO}" + (f" ({self.fundamento})" if self.fundamento else "")
         if not self.tiene_fecha:
             return f"{SIN_FECHA} (corre desde {self.nombre_evento})"
-        texto = f"{self.vencimiento:%d/%m/%Y} ({self.texto_plazo} desde {self.nombre_evento}"
+        plazo = self.texto_plazo
+        if self.plazo is not None and self.plazo.unidad == "otro" and self.plazo.cantidad is None:
+            plazo = "plazo que describen las reglas,"   # P-41: no la etiqueta interna «otro (ver descripción)»
+        texto = f"{self.vencimiento:%d/%m/%Y} ({plazo} desde {self.nombre_evento}"
         if self.topado:
             texto += f", sin pasar del {self.tope:%d/%m/%Y}"
         return texto + ")"

@@ -63,7 +63,7 @@ class Verificacion(models.Model):
         verbose_name_plural = "verificaciones en campo"
 
     def __str__(self):
-        return f"{self.expediente.folio} · {self.get_resultado_display()} ({self.registrada_en:%d/%m/%Y})"
+        return f"{self.expediente.folio} · {self.get_resultado_display()} ({timezone.localtime(self.registrada_en):%d/%m/%Y})"
 
     @property
     def situacion_plazo(self):

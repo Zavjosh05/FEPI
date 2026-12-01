@@ -275,3 +275,23 @@ def test_hu_5_1_trazabilidad_del_oficio_y_de_la_solicitud(solicitada, usuarios):
     assert sol.history.filter(estado=EstadoSolicitud.ENVIADA, history_user=usuarios["dir_drff"]).exists()
     filas = _filas_de(exp, "Solicitud de pago")
     assert filas and all(f["usuario"] == usuarios["dir_drff"] for f in filas)
+
+
+def test_hu_5_1_oficios_por_emitir_solo_donde_el_pago_lo_pide_y_queda_por_pagar(contratadas, usuarios):  # noqa: F811
+    """El panel de oficios por emitir no muestra Guardabosques (su pago no lleva oficio) ni contratos que ya no tienen nada
+    por pagar (cancelados, reintegrados, concluidos o con el ejercicio cerrado); emitirlo ahí tampoco se admite."""
+    from nucleo.models import Estado
+
+    _, (cc,) = contratadas("CC")
+    _, (peg,) = contratadas("PEG")
+    deleg_cc, deleg_peg = delegado_de(usuarios, cc), delegado_de(usuarios, peg)
+    assert solicitudes.pide_oficio(cc.programa) and not solicitudes.pide_oficio(peg.programa)
+    assert cc in solicitudes.sin_oficio(deleg_cc)
+    assert peg not in solicitudes.sin_oficio(deleg_peg)
+    with pytest.raises(ValidationError, match="no lleva el oficio"):
+        solicitudes.emitir_oficio(deleg_peg, peg)
+    type(cc).objects.filter(pk=cc.pk).update(estado=Estado.objects.get(clave="ejercicio_cerrado"))
+    cc.refresh_from_db()
+    assert cc not in solicitudes.sin_oficio(deleg_cc)
+    with pytest.raises(ValidationError, match="ya no tiene recurso por pagar"):
+        solicitudes.emitir_oficio(deleg_cc, cc)

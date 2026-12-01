@@ -356,6 +356,11 @@ def ministraciones_pendientes(expediente):
     return [m.numero for m in monto.ministraciones if m.numero not in pagadas and m.importe > 0]
 
 
+# Estados desde los que se concluye (flujo_tramite.json): verificada, o con la última ministración ya pagada después de la
+# verificación (PS, RHF y MFS pagan la segunda con ella; en PSAHEM, el cheque entregado).
+ESTADOS_PARA_CONCLUIR = ("verificada", "pagada", "cheque_entregado")
+
+
 @registra_usuario
 def dar_por_concluida(usuario, expediente):
     """Verificado el cumplimiento y sin ministraciones por pagar, el área responsable da por concluidas las actividades."""
@@ -364,8 +369,9 @@ def dar_por_concluida(usuario, expediente):
     exigir_programa(usuario, expediente)
     expediente.refresh_from_db()
     v = vigente(expediente)
-    if expediente.estado.clave != "verificada" or v is None:
-        raise ValidationError("Se concluye con la verificación registrada (estado «verificada»).")
+    if expediente.estado.clave not in ESTADOS_PARA_CONCLUIR or v is None:
+        raise ValidationError("Se concluye con la verificación registrada (verificada, o con la última ministración "
+                              "pagada después de ella).")
     if v.resultado == ResultadoVerificacion.INCUMPLIMIENTO:
         raise ValidationError("La verificación registró un incumplimiento: lo atiende el seguimiento de incumplimientos.")
     pendientes = ministraciones_pendientes(expediente)

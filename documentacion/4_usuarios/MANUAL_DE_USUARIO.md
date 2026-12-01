@@ -686,8 +686,8 @@ pasa a «Verificada».
 ![Formulario del resultado con superficie e incidencia](../3_sprints/sprint_3/capturas/hu_4_2_02_formulario_del_resultado_con_superficie_e_incidencia.png)
 
 El área responsable también puede **Devolver la comprobación** (con observaciones para la persona beneficiaria; la
-Delegación las notifica) o **Dar por concluidas las actividades** cuando no queda ministración por pagar (por
-ejemplo, el pago único de CC).
+Delegación las notifica) o **Dar por concluidas las actividades** cuando no queda ministración por pagar: enseguida en el pago único de CC, o
+después de pagar la segunda ministración (PS, RHF y MFS; en PSAHEM, con el cheque entregado).
 
 **Segunda ministración: pago proporcional.** Donde las ROP dicen «la parte proporcional del porcentaje realizado» (CC,
 PS y RHF), la ministración que depende de la verificación paga la superficie verificada por el monto por hectárea
@@ -976,7 +976,7 @@ Puntos que conviene recordar:
 
 ## 13. Calculadora forestal (M7)
 
-Con el sistema levantado, ábrela desde la pantalla de entrada o el menú («Calculadora forestal», http://localhost:8080/calculadora/); sin él, como dice la Guía de inicio, sección 2 ([`GUIA_DE_INICIO.md`](GUIA_DE_INICIO.md)). Muestra la **superficie con
+Con el sistema levantado, ábrela desde la pantalla de entrada o el pie de cada página («Calculadora forestal», http://localhost:8080/calculadora/); sin él, como dice la Guía de inicio, sección 2 ([`GUIA_DE_INICIO.md`](GUIA_DE_INICIO.md)). Muestra la **superficie con
 cobertura arbórea** (hectáreas de bosque) dentro de la zona forestal del Estado de México, medida con imágenes
 Sentinel-2 de noviembre y diciembre de cada año, de 2023 a 2025. No necesita iniciar sesión ni Docker.
 

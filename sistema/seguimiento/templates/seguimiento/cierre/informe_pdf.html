@@ -18,7 +18,7 @@
 <tr><th>Personas beneficiarias (contrato firmado)</th><td class="n">{{ total.expedientes }}</td><th>Expedientes cerrados</th><td class="n">{{ total.cerrados }}</td></tr>
 <tr><th>Aprobado</th><td class="n">{{ total.aprobado|moneda }}</td><th>Aprobado ajustado a lo verificado</th><td class="n">{{ total.ajustado|moneda }}</td></tr>
 <tr><th>Pagado</th><td class="n">{{ total.pagado|moneda }}</td><th>Reintegrado</th><td class="n">{{ total.reintegrado|moneda }}</td></tr>
-<tr><th>Recurso liberado</th><td class="n">{{ total.liberado|moneda }}</td><th>Reasignado a la lista de espera</th><td class="n">{{ total.reasignado|moneda }}</td></tr>
+<tr><th>Recurso liberado</th><td class="n">{{ total.liberado_ejercicio|moneda }}</td><th>Reasignado a la lista de espera</th><td class="n">{{ total.reasignado|moneda }}</td></tr>
 <tr><th>Liberado por reasignar</th><td class="n">{{ total.por_reasignar|moneda }}</td><th>Padrón</th><td>{% if padron %}publicado el {{ padron.publicada_en|date:"d/m/Y H:i" }} h{% else %}sin publicar{% endif %}</td></tr>
 </tbody></table>
 <h2>Diferencias entre lo aprobado, verificado, pagado y reintegrado ({{ diferencias|length }})</h2>

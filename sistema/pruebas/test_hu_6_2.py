@@ -339,3 +339,20 @@ def test_hu_6_2_trazabilidad_del_aviso_el_senalamiento_y_el_requerimiento(pagada
     assert exp.requerimientos.get().history.filter(history_type="+").exists()
     assert any(f["usuario"] == drff for f in _filas_de(exp, "Aviso de omisiones"))
     assert len(_filas_de(exp, "Señalamiento del sistema")) >= 2 and _filas_de(exp, "Requerimiento de devolución")
+
+
+def test_hu_6_2_la_inscripcion_en_el_listado_se_ve_tambien_con_el_expediente_cerrado(pagada, usuarios, client, contrasena):
+    """Cerrado el expediente cancelado (ejercicio cerrado), su pestaña sigue mostrando la inscripción vigente en el Listado de
+    Personas Beneficiarias Incumplidas."""
+    from nucleo.models import Estado
+    from seguimiento.models import CierreExpediente
+
+    exp = pagada("CC")
+    _cumplir(usuarios, reasignacion.proponer(usuarios["dir_drff"], exp, "cancelacion"))
+    exp.refresh_from_db()
+    CierreExpediente.objects.create(expediente=exp, tipo="reintegrada", cerrado_por=usuarios["dir_drff"],
+                                    acuse=exp.acuses.order_by("-pk").first())
+    type(exp).objects.filter(pk=exp.pk).update(estado=Estado.objects.get(clave="ejercicio_cerrado"))
+    client.login(username="juridica", password=contrasena)
+    html = client.get(reverse("recepcion:expediente", args=[exp.folio]) + "?pestana=seguimiento").content.decode()
+    assert 'data-prueba="inscripcion-listado"' in html

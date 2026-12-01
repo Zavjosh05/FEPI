@@ -7,6 +7,7 @@ contrato sin firma (``extensiones.AL_LIBERAR_RECURSO``), la notificación de las
 demostración, igual que ``contrato/registro.py`` y ``pagos/registro.py``.
 """
 from django.urls import reverse
+from django.utils import timezone
 
 from nucleo import extensiones, montos, plazos
 from nucleo.models import TipoUnidad
@@ -118,7 +119,7 @@ def panel_solicitudes(request):
         return None
     return _panel("panel-solicitudes-por-proponer", "Sustituciones y desistimientos por proponer al Comité", len(pendientes),
                   [{"url": _pestana(s.expediente), "texto": s.expediente.folio,
-                    "detalle": f"{s.nombre} · {s.presentada_en:%d/%m/%Y %H:%M} h"} for s in pendientes[:6]],
+                    "detalle": f"{s.nombre} · {timezone.localtime(s.presentada_en):%d/%m/%Y %H:%M} h"} for s in pendientes[:6]],
                   reverse("seguimiento:pagina"), "Cada una ya tiene su acuse con la fecha y la hora; analícela y propóngala al Comité.",
                   "Abrir el seguimiento")
 
@@ -134,7 +135,7 @@ def panel_propuestas(request):
         return None
     return _panel("panel-propuestas-por-llevar", "Propuestas del área responsable por llevar a sesión", len(pendientes),
                   [{"url": reverse("seguimiento:pagina"), "texto": f"{p.nombre_tipo} · {p.ejercicio.programa.nombre}",
-                    "detalle": f"{p.creada_en:%d/%m/%Y %H:%M} h · {p.acuse.folio if p.acuse_id else ''}"} for p in pendientes[:6]],
+                    "detalle": f"{timezone.localtime(p.creada_en):%d/%m/%Y %H:%M} h · {p.acuse.folio if p.acuse_id else ''}"} for p in pendientes[:6]],
                   reverse("seguimiento:pagina"), "Regístrelas como acuerdo en una sesión de seguimiento convocada.",
                   "Ver las propuestas")
 
@@ -185,7 +186,7 @@ def panel_informes(request):
     return _panel("panel-informes-por-recibir", "Informes anuales por recibir en el Comité", len(pendientes),
                   [{"url": reverse("seguimiento:cierre_detalle", args=[i.ejercicio.pk]),
                     "texto": f"{i.ejercicio.programa.nombre} {i.ejercicio.anio}",
-                    "detalle": f"Enviado el {i.enviado_en:%d/%m/%Y %H:%M} h · {i.acuse.folio if i.acuse_id else ''}"} for i in pendientes[:6]],
+                    "detalle": f"Enviado el {timezone.localtime(i.enviado_en):%d/%m/%Y %H:%M} h · {i.acuse.folio if i.acuse_id else ''}"} for i in pendientes[:6]],
                   reverse("seguimiento:cierre"), "Registre su recepción y la sesión del Comité en que se presenta.",
                   "Ver los informes")
 

@@ -225,8 +225,12 @@ def test_sprint_2_una_solicitud_se_publica_se_contrata_y_cobra_su_primera_minist
     # Delegación: la solicitud la genera la Instancia Ejecutora (ROP PEG 10.1 fr. XIII).
     with pytest.raises(ValidationError, match="Comprobante" if programa == "PEG" else "Oficio de solicitud de pago"):
         solicitudes.enviar_solicitud(dir_, exp, 1)
-    oficio = solicitudes.emitir_oficio(deleg, exp)
-    assert oficio.folio.startswith(f"OFP-{programa}-2026-") and oficio.acuse.tipo == "oficio_solicitud_pago"
+    if programa == "PEG":                                          # sin oficio: emitirlo no se admite (D-44)
+        with pytest.raises(ValidationError, match="no lleva el oficio"):
+            solicitudes.emitir_oficio(deleg, exp)
+    else:
+        oficio = solicitudes.emitir_oficio(deleg, exp)
+        assert oficio.folio.startswith(f"OFP-{programa}-2026-") and oficio.acuse.tipo == "oficio_solicitud_pago"
     exp.refresh_from_db()
     estado_previo = exp.estado.clave
     assert estado_previo == ("planta_entregada" if programa in ("PS", "RHF") else "contratada")   # el oficio no cambia el estado
@@ -365,6 +369,7 @@ def test_sprint_2_una_solicitud_se_publica_se_contrata_y_cobra_su_primera_minist
     momentos = [e.fecha_hora for e in exp.eventos.order_by("fecha_hora", "pk")]
     assert momentos == sorted(momentos)
     tipos = {a.tipo for a in exp.acuses.all()}
-    assert {"envio_notificacion_resultados", "envio_contrato", "firma_contrato", "oficio_solicitud_pago", "solicitud_pago"} <= tipos
+    assert {"envio_notificacion_resultados", "envio_contrato", "firma_contrato", "solicitud_pago"} <= tipos
+    assert ("oficio_solicitud_pago" in tipos) == (programa != "PEG")
     assert ("pago_ministracion" in tipos) == (programa != "PSA")
     assert ("entrega_cheque" in tipos) == (programa == "PSA")

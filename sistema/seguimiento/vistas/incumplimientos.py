@@ -11,7 +11,7 @@ from django.views.decorators.http import require_POST
 from ejecucion.vistas.comun import expediente_visible, mensajes_error, responder_archivo
 from nucleo.models import Programa, TipoUnidad
 
-from .. import incumplimientos
+from .. import cierre, incumplimientos
 from ..formularios.incumplimientos import AvisoOmisionForm, CuentaForm, DepositoForm, RequerimientoForm, SubsanarForm
 from ..models import AvisoOmision, Requerimiento, Senalamiento
 
@@ -202,7 +202,8 @@ def contexto_incumplimientos_exp(request, exp):
         "planta_aplica": incumplimientos.planta_aplica(exp), "fundamento_planta": incumplimientos.fundamento_planta(exp),
         "form_requerimiento": RequerimientoForm(), "form_deposito": DepositoForm(),
         "cuenta_programa": incumplimientos.cuenta_vigente(exp.programa) if reqs else None,
-        "inscripcion_listado": _inscripcion(exp) if exp.estado.clave in ("cancelada", "en_devolucion", "reintegrada") else None,
+        # También después del cierre del ejercicio: la inscripción sigue vigente aunque el expediente ya esté cerrado.
+        "inscripcion_listado": _inscripcion(exp) if cierre.situacion_en_padron(exp)[0] == "cancelada" else None,
     }
 
 

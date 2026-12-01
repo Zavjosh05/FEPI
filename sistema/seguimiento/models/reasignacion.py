@@ -46,7 +46,7 @@ class Propuesta(models.Model):
         verbose_name_plural = "propuestas al Comité"
 
     def __str__(self):
-        return f"{self.nombre_tipo} ({self.creada_en:%d/%m/%Y})"
+        return f"{self.nombre_tipo} ({timezone.localtime(self.creada_en):%d/%m/%Y})"
 
     @property
     def nombre_tipo(self):
@@ -138,4 +138,4 @@ class Prorroga(models.Model):
         verbose_name_plural = "prórrogas por causa externa"
 
     def __str__(self):
-        return f"{self.expediente.folio} · prórroga ({self.solicitada_en:%d/%m/%Y})"
+        return f"{self.expediente.folio} · prórroga ({timezone.localtime(self.solicitada_en):%d/%m/%Y})"

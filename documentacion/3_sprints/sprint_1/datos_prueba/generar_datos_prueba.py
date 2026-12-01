@@ -20,7 +20,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from shapely.geometry import Polygon  # noqa: E402
 
-RAIZ = pathlib.Path(__file__).resolve().parents[2]
+RAIZ = pathlib.Path(__file__).resolve().parents[4]
 SALIDA = pathlib.Path(__file__).resolve().parent
 UTM = 32614
 

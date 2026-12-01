@@ -73,7 +73,7 @@ def con_soportes(contratadas, usuarios, pdf, monkeypatch):
         _, exps = contratadas(programa, cuantas=cuantas)
         for exp in exps:
             deleg = delegado_de(usuarios, exp)
-            if oficio:
+            if oficio and solicitudes.pide_oficio(exp.programa):     # PEG no lleva oficio (D-44)
                 solicitudes.emitir_oficio(deleg, exp)
             if comprobante and any(s["clave"] == "comprobante_cuenta" for s in solicitudes.soportes_requeridos(exp, 1)):
                 solicitudes.adjuntar_comprobante(deleg, exp, pdf("cuenta.pdf"))

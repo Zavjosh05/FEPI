@@ -280,3 +280,24 @@ def test_hu_4_2_trazabilidad_de_la_verificacion_y_sus_incidencias(pagada, usuari
     filas = _filas_de(exp, "Verificación en campo")
     assert filas and all(f["usuario"] == deleg for f in filas)
     assert any(c["despues"].startswith("5.4") for f in filas for c in f["cambios"])
+
+
+def test_hu_4_2_con_la_segunda_ministracion_pagada_despues_de_verificar_se_concluye(pagada, usuarios):
+    """PS (y RHF, MFS): verificada, la segunda ministración se solicita y se paga; el expediente queda «pagada» y desde ahí
+    el área da por concluidas las actividades (transición pagada → concluida del flujo), con el botón en la pestaña."""
+    from pagos import pagos
+
+    exp = _por_verificar(pagada, usuarios, "PS")
+    with reloj.en("2026-10-05 10:00"):
+        verificacion.registrar_verificacion(delegado_de(usuarios, exp), exp, "formato_verificacion", _archivo("f.pdf"),
+                                            superficie_verificada="4")
+    with reloj.en("2026-10-06 10:00"):
+        sol = solicitudes.enviar_solicitud(usuarios["dir_drff"], exp, 2)
+        pagos.revisar_solicitud(usuarios["finanzas"], sol, "aceptada")
+        sol.refresh_from_db()
+        pagos.registrar_pago(usuarios["finanzas"], sol, "SPEI-M2", date(2026, 10, 6))
+    exp.refresh_from_db()
+    assert exp.estado.clave == "pagada" and not verificacion.ministraciones_pendientes(exp)
+    verificacion.dar_por_concluida(usuarios["dir_drff"], exp)
+    exp.refresh_from_db()
+    assert exp.estado.clave == "concluida"

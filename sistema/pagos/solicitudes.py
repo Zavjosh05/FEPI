@@ -250,10 +250,28 @@ def por_solicitar(usuario):
     return filas
 
 
+# Estados en que el contrato ya no tiene nada por pagar: no se pide el oficio de solicitud de pago.
+SIN_PAGO_PENDIENTE = ("sin_firma_en_plazo", "recurso_liberado", "baja", "cancelada", "en_devolucion", "reintegrada",
+                      "concluida", "ejercicio_cerrado")
+
+
+def pide_oficio(programa):
+    """Si el pago del programa lleva como soporte el oficio de solicitud de pago de la Delegación (en Guardabosques no)."""
+    d = datos_pagos()
+    cfg = d["programas"].get(programa.clave, {}).get("soportes") or d["por_omision"].get("soportes", {})
+    claves = set()
+    for valor in cfg.values():
+        for lista in (valor.values() if isinstance(valor, dict) else [valor]):
+            claves.update(s if isinstance(s, str) else s["clave"] for s in lista)
+    return "oficio_delegacion" in claves
+
+
 def sin_oficio(usuario):
-    """Para la Delegación: contratos firmados cuyo oficio de solicitud de pago aún no se emite."""
-    return (expedientes_visibles(usuario).filter(firma_contrato__isnull=False, oficio_pago__isnull=True)
-            .exclude(estado__clave__in=("sin_firma_en_plazo", "recurso_liberado", "baja")).order_by("fecha_recepcion"))
+    """Para la Delegación: contratos firmados cuyo oficio de solicitud de pago aún no se emite, en los programas que lo
+    piden y mientras quede algo por pagar."""
+    qs = (expedientes_visibles(usuario).filter(firma_contrato__isnull=False, oficio_pago__isnull=True)
+          .exclude(estado__clave__in=SIN_PAGO_PENDIENTE).select_related("ejercicio__programa").order_by("fecha_recepcion"))
+    return [e for e in qs if pide_oficio(e.ejercicio.programa)]
 
 
 def solicitudes_visibles(usuario):
@@ -283,8 +301,10 @@ def emitir_oficio(usuario, expediente, momento=None):
         raise ValidationError("El oficio de solicitud de pago se emite en cuanto el contrato está firmado: este contrato "
                               "todavía no se firma.")
     exigir_vigente(expediente, "ya no se emite el oficio de solicitud de pago")
-    if expediente.estado.clave in ("sin_firma_en_plazo", "recurso_liberado", "baja"):
+    if expediente.estado.clave in SIN_PAGO_PENDIENTE:
         raise ValidationError("Este contrato ya no tiene recurso por pagar.")
+    if not pide_oficio(expediente.programa):
+        raise ValidationError(f"El pago de {expediente.programa.nombre} no lleva el oficio de solicitud de pago de la Delegación.")
     if hasattr(expediente, "oficio_pago"):
         raise ValidationError(f"La Delegación ya emitió el oficio {expediente.oficio_pago.folio}.")
     ahora = momento or timezone.now()

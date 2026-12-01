@@ -256,7 +256,8 @@ def _acuse(c, expediente, t, usuario, portal, persona, nombre_periodo):
         renglones.append(("Fundamento", t["fundamento"]))
     nota = ("Fuera de plazo: se registra igual y queda señalado." if c.en_plazo is False else
             "El mismo registro vale para lo que se envía por el portal y lo que se entrega en la Delegación.")
-    return emitir_acuse(expediente, "comprobacion", f"Acuse de {t['nombre'][:180]}", usuario, renglones,
+    titulo = t["nombre"] if t["nombre"].startswith("Acuse") else f"Acuse de {t['nombre']}"  # no «Acuse de Acuse de…»
+    return emitir_acuse(expediente, "comprobacion", titulo[:189], usuario, renglones,
                         destinatario=expediente.delegacion.nombre, nota=nota, referencia=t["clave"])
 
 
