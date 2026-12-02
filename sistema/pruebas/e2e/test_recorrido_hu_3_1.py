@@ -54,7 +54,7 @@ def test_hu_3_1_recorrido_publicacion_y_notificaciones(datos_e2e, aprobadas, pag
     page.goto(f"{live_server.url}/entrar/")
     expect(page.locator("[data-prueba=enlace-resultados]")).to_be_visible()
     captura("hu_3_1_10_inicio_de_sesion_con_enlace_a_resultados")
-    page.click("a:has-text('Consulte los resultados publicados')")
+    page.click("[data-prueba=enlace-resultados]")
     expect(page.locator("[data-prueba=indice-publico]")).to_contain_text("Plantaciones Sustentables")
     captura("hu_3_1_11_pagina_publica_indice")
     page.click("a:has-text('Ver listados')")

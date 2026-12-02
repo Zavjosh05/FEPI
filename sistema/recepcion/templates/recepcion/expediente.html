@@ -8,25 +8,28 @@
 {% block contenido %}
 <div class="tarjeta encabezado-exp mb-3">
   <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
-    <div>
-      <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+    <div class="d-grid gap-1">
+      <div class="d-flex flex-wrap align-items-center gap-2">
         <span class="chip-programa chip-programa-oscuro">{{ exp.ejercicio.programa.clave }} · {{ exp.ejercicio.anio }}</span>
         <span class="subtitulo-institucional">{{ exp.ejercicio.programa.nombre }}{% if exp.es_refrendo %} · Refrendo{% endif %}</span>
       </div>
-      <h1>Expediente <span class="dato-mono">{{ exp.folio }}</span></h1>
-      <div class="dato">
-        Predio <strong class="dato-mono">{{ exp.predio.folio }}</strong> · <strong>{{ exp.predio.nombre }}</strong>, {{ exp.predio.municipio.nombre }} · {{ exp.solicitante.nombre }}
+      <h1>{{ exp.predio.nombre }} <span class="folio-titulo">{{ exp.folio }}</span></h1>
+      <div class="dato d-flex flex-wrap column-gap-3 row-gap-1">
+        <span>Predio <strong class="dato-mono texto-bosque">{{ exp.predio.folio }}</strong></span>
+        <span>{{ exp.predio.municipio.nombre }}</span>
+        <span>Titular: <strong class="texto-bosque">{{ exp.solicitante.nombre }}</strong></span>
+        {% if exp.superficie_solicitada_ha %}<span class="dato-mono dato-cifra">{{ exp.superficie_solicitada_ha|floatformat:2 }} ha</span>{% endif %}
+        <span>{{ exp.delegacion.nombre }}</span>
       </div>
     </div>
-    <div class="text-md-end">
+    <div class="d-grid gap-2 justify-items-md-end text-md-end columna-estado">
       <div class="d-flex flex-wrap justify-content-md-end align-items-center gap-1">
-        <span class="badge fs-6 text-bg-{{ exp.estado.color }}" data-prueba="estado">{{ exp.estado.nombre }}</span>
-        {% if exp.estado.flujo_alterno %}<span class="badge text-bg-light border dato-mono">Flujo alterno {{ exp.estado.flujo_alterno }}</span>{% endif %}
+        <span class="badge pildora-estado text-bg-{{ exp.estado.color }}" data-prueba="estado">{{ exp.estado.nombre }}</span>
+        {% if exp.estado.flujo_alterno %}<span class="badge text-bg-secondary dato-mono">Flujo alterno {{ exp.estado.flujo_alterno }}</span>{% endif %}
       </div>
-      <div class="dato mt-1">{{ exp.delegacion.nombre }}</div>
-      <div class="dato dato-mono">Recibida el {{ exp.fecha_recepcion|date:"d/m/Y H:i:s" }} h</div>
-      {% if siguiente_paso %}<div class="mt-2" data-prueba="siguiente-paso">
-        <a class="btn btn-guinda btn-sm" href="{{ siguiente_paso.url }}">{{ siguiente_paso.texto }}</a>
+      <div class="dato-mono recibida">Recibida: {{ exp.fecha_recepcion|date:"d/m/Y H:i:s" }} h</div>
+      {% if siguiente_paso %}<div data-prueba="siguiente-paso">
+        <a class="btn btn-guinda btn-sm btn-siguiente-paso" href="{{ siguiente_paso.url }}">{{ siguiente_paso.texto }}</a>
         {% if siguiente_paso.ayuda %}<div class="small text-secondary mt-1">{{ siguiente_paso.ayuda }}</div>{% endif %}
       </div>{% endif %}
     </div>

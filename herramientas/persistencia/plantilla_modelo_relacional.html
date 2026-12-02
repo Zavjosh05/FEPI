@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modelo relacional PROBOSQUE</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='1' width='30' height='30' rx='4' fill='%232A6F4B'/%3E%3Cpath d='M16 5 9.5 15h3.5L8.2 22.5h15.6L19 15h3.5Z' fill='%23FCFBF8'/%3E%3C/svg%3E">
+<style>
+/* Barra de herramientas arriba, lienzo del diagrama a toda la altura y panel de la tabla elegida flotando abajo. */
+:root {
+  --bg: #F3F5F4; --surface: #FFFFFF; --fg: #1E2A26; --muted: #5C6B66; --line: #D5DDDA;
+  --accent: #1F6B4F; --accent-fg: #FFFFFF; --chip: #E6EEEA; --paper: #FFFFFF;
+  --font-ui: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --font-code: ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121816; --surface: #1A2320; --fg: #E3EBE8; --muted: #93A39D; --line: #2D3A36;
+    --accent: #5DBB94; --accent-fg: #0E1714; --chip: #22302B; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121816; --surface: #1A2320; --fg: #E3EBE8; --muted: #93A39D; --line: #2D3A36;
+  --accent: #5DBB94; --accent-fg: #0E1714; --chip: #22302B; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.4 var(--font-ui); display: flex; flex-direction: column; overflow: hidden; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.brand { display: flex; flex-direction: column; min-width: 0; margin-right: auto; }
+.brand h1 { margin: 0; font-size: 16px; font-weight: 600; }
+.brand p { margin: 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.search input { font: 13px var(--font-code); width: 16em; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+button, .toggle { font: inherit; font-size: 13px; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; line-height: 1.1; }
+button:hover, .toggle:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, .toggle:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.zoom { display: inline-flex; }
+.zoom button { border-radius: 0; min-width: 34px; justify-content: center; }
+.zoom button:first-child { border-radius: 6px 0 0 6px; }
+.zoom button:last-child { border-radius: 0 6px 6px 0; }
+.zoom button + button { border-left: 0; }
+.toggle input { accent-color: var(--accent); margin: 0; }
+.sub { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 6px 16px 8px; background: var(--surface); border-bottom: 1px solid var(--line); font-size: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-area { font-size: 12px; padding: 3px 9px; border-radius: 999px; }
+.chip-area .punto { width: 9px; height: 9px; border-radius: 50%; background: var(--c); display: inline-block; }
+.chip-area[aria-pressed="true"] { background: var(--f); border-color: var(--c); color: #1E2A26; }
+.leyenda { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); margin-left: auto; }
+.ley { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-code); font-size: 11px; }
+.ley i { width: 18px; height: 3px; border-radius: 2px; display: inline-block; }
+.ley i.raya { background: repeating-linear-gradient(90deg, var(--c) 0 6px, transparent 6px 9px); }
+.stage { position: relative; flex: 1; min-height: 0; background: var(--paper); touch-action: none; cursor: grab; }
+.stage.dragging { cursor: grabbing; }
+.stage svg { width: 100%; height: 100%; display: block; user-select: none; -webkit-user-select: none; }
+.hint { position: absolute; left: 12px; bottom: 12px; margin: 0; font-size: 12px; color: #4D5A55; background: rgba(255,255,255,.9); padding: 4px 8px; border-radius: 4px; pointer-events: none; max-width: calc(100% - 24px); }
+.incluye { position: relative; font-size: 12px; }
+.incluye summary { cursor: pointer; color: var(--muted); }
+.incluye p { position: absolute; z-index: 5; left: 0; top: 22px; width: min(420px, 80vw); margin: 0; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+/* resaltado */
+.node.tabla { cursor: pointer; }
+svg .edge, svg .node, svg .modulo { transition: opacity .15s ease; }
+svg.focus .edge:not(.on) { opacity: .05; }
+svg.focus .node:not(.on) { opacity: .2; }
+svg.focus .modulo:not(.on) { opacity: .45; }
+svg .edge .hit { pointer-events: stroke; cursor: pointer; }
+svg .edge .halo, svg .edge .ln, svg .edge .punta { pointer-events: none; }
+svg.peek .edge:not(.peek-on) { opacity: .08; }
+svg.peek .node:not(.peek-on) { opacity: .3; }
+svg .edge.peek-on path.ln { stroke-width: 3; }
+svg .edge.on path.ln { stroke-width: 2.4; }
+svg.hide-sec .edge.sec { display: none; }
+svg .node.sel > rect.caja { stroke-width: 3.2; }
+@media (prefers-reduced-motion: reduce) { svg .edge, svg .node, svg .modulo { transition: none; } }
+/* panel */
+.panel { position: absolute; right: 12px; bottom: 12px; width: min(380px, calc(100% - 24px)); max-height: 60%; overflow: auto; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.18); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.panel[hidden], .hint[hidden] { display: none; }
+.panel header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.panel h2 { margin: 0; font: 600 15px var(--font-code); overflow-wrap: anywhere; }
+.panel .mod { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.panel .doc { margin: 0; font-size: 13px; }
+.panel .meta { margin: 0; font-size: 12px; color: var(--muted); }
+.panel h3 { margin: 0 0 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.panel ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.panel li button { width: 100%; justify-content: space-between; background: var(--chip); border-color: transparent; font: 12px var(--font-code); text-align: left; gap: 10px; }
+.panel li button span:last-child { color: var(--muted); font: 11px var(--font-ui); white-space: nowrap; }
+.panel .close { padding: 2px 8px; }
+.panel p.none { margin: 0; color: var(--muted); font-size: 12px; }
+@media (max-width: 640px) {
+  .brand p, .leyenda { display: none; }
+  .search input { width: 10em; }
+  .toggle span { font-size: 12px; }
+}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="brand">
+    <h1>PROBOSQUE · Modelo relacional del Sistema de programas</h1>
+    <p>{{RESUMEN}}</p>
+  </div>
+  <div class="controls">
+    <form class="search" id="buscar" autocomplete="off">
+      <input id="q" list="tablas" placeholder="Buscar tabla…" aria-label="Buscar tabla">
+      <datalist id="tablas"></datalist>
+    </form>
+    <label class="toggle"><input type="checkbox" id="sec"> <span>Autoría y acuses</span></label>
+    <div class="zoom" role="group" aria-label="Zoom">
+      <button type="button" id="zout" aria-label="Alejar">−</button>
+      <button type="button" id="fit">Ajustar</button>
+      <button type="button" id="zin" aria-label="Acercar">+</button>
+    </div>
+  </div>
+</div>
+<div class="sub">
+  <div class="chips" role="group" aria-label="Áreas">{{CHIPS}}</div>
+  <details class="incluye"><summary>Qué incluye</summary><p>{{NOTA}}</p></details>
+  <div class="leyenda" aria-label="Color de las líneas según la tabla a la que apuntan">{{LEYENDA}}</div>
+</div>
+<div class="stage" id="stage">
+<svg id="er" class="hide-sec" viewBox="{{VISTA}}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+<rect x="-100000" y="-100000" width="200000" height="200000" fill="white"/>
+<g id="areas">
+{{AREAS}}
+</g>
+<g id="lineas">
+{{LINEAS}}
+</g>
+<g id="tablas-svg">
+{{TABLAS}}
+</g>
+</svg>
+  <p class="hint" id="hint">Arrastra para moverte; rueda o pellizco para acercar. Toca una tabla para ver sus relaciones o pasa el cursor sobre una línea para verla completa. PK llave primaria · FK llave foránea · UQ única · ∅ admite vacío.</p>
+  <aside class="panel" id="panel" hidden>
+    <header>
+      <div><div class="mod" id="p-mod"></div><h2 id="p-name"></h2></div>
+      <button type="button" class="close" id="p-close" aria-label="Cerrar">×</button>
+    </header>
+    <p class="doc" id="p-doc"></p>
+    <p class="meta" id="p-meta"></p>
+    <section><h3>Apunta a</h3><ul id="p-out"></ul></section>
+    <section><h3>Referenciada por</h3><ul id="p-in"></ul></section>
+  </aside>
+</div>
+<script>
+const FKS = {{FKS}};
+const INFO = {{INFO}};
+const svg = document.getElementById("er");
+const stage = document.getElementById("stage");
+const panel = document.getElementById("panel");
+const hint = document.getElementById("hint");
+const sec = document.getElementById("sec");
+const nodo = t => document.getElementById("t_" + t);
+const inicial = svg.viewBox.baseVal;
+let vista = { x: inicial.x, y: inicial.y, w: inicial.width, h: inicial.height };
+const total = { ...vista };
+
+function aplicar() { svg.setAttribute("viewBox", `${vista.x} ${vista.y} ${vista.w} ${vista.h}`); }
+function escala() {
+  const r = stage.getBoundingClientRect();
+  return Math.min(r.width / vista.w, r.height / vista.h);
+}
+function aPunto(cx, cy) {
+  const p = svg.createSVGPoint(); p.x = cx; p.y = cy;
+  return p.matrixTransform(svg.getScreenCTM().inverse());
+}
+function zoom(factor, cx, cy) {
+  const r = stage.getBoundingClientRect();
+  if (cx === undefined) { cx = r.left + r.width / 2; cy = r.top + r.height / 2; }
+  const p = aPunto(cx, cy);
+  const w = Math.min(total.w * 1.5, Math.max(200, vista.w / factor));
+  const k = w / vista.w;
+  vista = { x: p.x - (p.x - vista.x) * k, y: p.y - (p.y - vista.y) * k, w, h: vista.h * k };
+  aplicar();
+}
+function encuadrar(caja, margen = 60) {
+  const r = stage.getBoundingClientRect();
+  const w = caja.width + 2 * margen, h = caja.height + 2 * margen;
+  const asp = r.width / r.height;
+  let vw = w, vh = h;
+  if (w / h > asp) vh = w / asp; else vw = h * asp;
+  vista = { x: caja.x + caja.width / 2 - vw / 2, y: caja.y + caja.height / 2 - vh / 2, w: vw, h: vh };
+  aplicar();
+}
+function ajustar() { vista = { ...total }; aplicar(); }
+
+// Arrastre y pellizco
+const punteros = new Map();
+let arrastre = null, pellizco = null, movido = false;
+stage.addEventListener("pointerdown", e => {
+  if (e.target.closest(".panel")) return;
+  punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  stage.setPointerCapture(e.pointerId);
+  movido = false;
+  if (punteros.size === 1) arrastre = { x: e.clientX, y: e.clientY, v: { ...vista } };
+  if (punteros.size === 2) {
+    const [a, b] = [...punteros.values()];
+    pellizco = { d: Math.hypot(a.x - b.x, a.y - b.y) }; arrastre = null;
+  }
+});
+stage.addEventListener("pointermove", e => {
+  if (!punteros.has(e.pointerId)) return;
+  punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pellizco && punteros.size === 2) {
+    const [a, b] = [...punteros.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    zoom(d / pellizco.d, (a.x + b.x) / 2, (a.y + b.y) / 2); pellizco.d = d; movido = true; return;
+  }
+  if (!arrastre) return;
+  const dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y;
+  if (Math.abs(dx) + Math.abs(dy) > 4) { movido = true; stage.classList.add("dragging"); }
+  const s = escala();
+  vista.x = arrastre.v.x - dx / s; vista.y = arrastre.v.y - dy / s; aplicar();
+});
+function soltar(e) {
+  punteros.delete(e.pointerId);
+  if (punteros.size < 2) pellizco = null;
+  if (punteros.size === 0) { arrastre = null; stage.classList.remove("dragging"); }
+}
+stage.addEventListener("pointerup", soltar);
+stage.addEventListener("pointercancel", soltar);
+stage.addEventListener("wheel", e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+
+document.getElementById("zin").onclick = () => zoom(1.4);
+document.getElementById("zout").onclick = () => zoom(1 / 1.4);
+document.getElementById("fit").onclick = () => { limpiar(); ajustar(); };
+sec.onchange = () => { svg.classList.toggle("hide-sec", !sec.checked); if (actual) elegir(actual, false); };
+
+// Selección
+let actual = null;
+function limpiar() {
+  actual = null;
+  svg.classList.remove("focus");
+  svg.querySelectorAll(".on, .sel").forEach(n => n.classList.remove("on", "sel"));
+  document.querySelectorAll(".chip-area").forEach(c => c.setAttribute("aria-pressed", "false"));
+  panel.hidden = true; hint.hidden = false;
+}
+function boton(tabla, detalle) {
+  const li = document.createElement("li");
+  const b = document.createElement("button"); b.type = "button";
+  const a = document.createElement("span"); a.textContent = tabla;
+  const c = document.createElement("span"); c.textContent = detalle;
+  b.append(a, c); b.onclick = () => elegir(tabla, true); li.append(b); return li;
+}
+function visibles(f) { return sec.checked || !f.sec; }
+function elegir(tabla, mover) {
+  limpiar(); actual = tabla;
+  const n = nodo(tabla); if (!n) return;
+  svg.classList.add("focus");
+  n.classList.add("on", "sel");
+  const sale = FKS.filter(f => f.src === tabla && visibles(f));
+  const llega = FKS.filter(f => f.dst === tabla && visibles(f));
+  for (const f of [...sale, ...llega]) {
+    document.getElementById(f.id)?.classList.add("on");
+    nodo(f.src)?.classList.add("on"); nodo(f.dst)?.classList.add("on");
+  }
+  const i = INFO[tabla];
+  document.getElementById("p-mod").textContent = `Área ${i.area} · ${i.areaNombre}`;
+  document.getElementById("p-name").textContent = tabla;
+  document.getElementById("p-doc").textContent = i.doc;
+  const meta = [`${i.columnas} columnas`];
+  if (i.modelo && !i.intermedia) meta.push(`modelo ${i.modelo}`);
+  if (i.sprint) meta.push(`desde el sprint ${i.sprint}`);
+  if (i.historial) meta.push("con historial de cambios");
+  document.getElementById("p-meta").textContent = meta.join(" · ");
+  const out = document.getElementById("p-out"), inn = document.getElementById("p-in");
+  out.replaceChildren(...sale.map(f => boton(f.dst, f.col + (f.nulo ? " · opcional" : ""))));
+  inn.replaceChildren(...llega.map(f => boton(f.src, f.col)));
+  if (!sale.length) out.innerHTML = '<p class="none">Ninguna tabla.</p>';
+  if (!llega.length) inn.innerHTML = '<p class="none">Ninguna tabla.</p>';
+  const ocultas = FKS.filter(f => (f.src === tabla || f.dst === tabla) && !visibles(f)).length;
+  if (ocultas) document.getElementById("p-meta").textContent += ` · ${ocultas} relaciones de autoría o acuse ocultas`;
+  panel.hidden = false; hint.hidden = true;
+  if (mover) {
+    const cajas = [...svg.querySelectorAll(".node.on")].map(x => x.getBBox());
+    const x0 = Math.min(...cajas.map(c => c.x)), y0 = Math.min(...cajas.map(c => c.y));
+    const x1 = Math.max(...cajas.map(c => c.x + c.width)), y1 = Math.max(...cajas.map(c => c.y + c.height));
+    encuadrar({ x: x0, y: y0, width: x1 - x0, height: y1 - y0 });
+  }
+}
+svg.addEventListener("click", e => {
+  if (movido) return;
+  const t = e.target.closest(".node.tabla");
+  if (t) { elegir(t.dataset.tabla, false); return; }
+  if (!e.target.closest(".edge")) limpiar();
+});
+document.getElementById("p-close").onclick = limpiar;
+document.addEventListener("keydown", e => { if (e.key === "Escape") limpiar(); });
+
+// Línea bajo el cursor
+svg.addEventListener("pointerover", e => {
+  const g = e.target.closest(".edge"); if (!g) return;
+  svg.classList.add("peek"); g.classList.add("peek-on");
+  const f = FKS.find(x => x.id === g.id);
+  if (f) { nodo(f.src)?.classList.add("peek-on"); nodo(f.dst)?.classList.add("peek-on"); }
+});
+svg.addEventListener("pointerout", e => {
+  const g = e.target.closest(".edge"); if (!g) return;
+  svg.classList.remove("peek");
+  svg.querySelectorAll(".peek-on").forEach(n => n.classList.remove("peek-on"));
+});
+
+// Áreas
+document.querySelectorAll(".chip-area").forEach(c => c.onclick = () => {
+  const ya = c.getAttribute("aria-pressed") === "true";
+  limpiar(); if (ya) return;
+  c.setAttribute("aria-pressed", "true");
+  const area = Number(c.dataset.area);
+  svg.classList.add("focus");
+  const m = document.getElementById("m_" + area); m.classList.add("on");
+  for (const [t, i] of Object.entries(INFO)) if (i.area === area) nodo(t)?.classList.add("on");
+  for (const f of FKS) if (INFO[f.src].area === area && INFO[f.dst].area === area && visibles(f)) document.getElementById(f.id)?.classList.add("on");
+  encuadrar(m.getBBox(), 30);
+});
+
+// Búsqueda
+const lista = document.getElementById("tablas");
+Object.keys(INFO).sort().forEach(t => { const o = document.createElement("option"); o.value = t; lista.append(o); });
+document.getElementById("buscar").onsubmit = e => {
+  e.preventDefault();
+  const q = document.getElementById("q").value.trim().toLowerCase(); if (!q) return;
+  const t = Object.keys(INFO).find(x => x === q) || Object.keys(INFO).find(x => x.includes(q));
+  if (t) elegir(t, true);
+};
+document.getElementById("q").addEventListener("change", e => { if (INFO[e.target.value]) elegir(e.target.value, true); });
+</script>
+</body>
+</html>

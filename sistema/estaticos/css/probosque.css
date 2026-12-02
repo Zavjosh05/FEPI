@@ -86,14 +86,22 @@ body {
 /* --------------------------------------------------------------------------
    Tipografía editorial y datos tabulares
    -------------------------------------------------------------------------- */
-h1, .h1, h2, .h2, h3, .h3, .titulo-editorial {
+h1, .h1, h2, .h2, h3, .h3, h4, .h4, h5, .h5, h6, .h6, .titulo-editorial {
   font-family: var(--pb-serif);
+  font-weight: 700;
   color: var(--pb-bosque);
   letter-spacing: -0.01em;
 }
 
-h1, .h1 {
-  font-weight: 700;
+/* Título de pantalla (propuesta 4: serif 24 px, negrita); los h1 de las demás pantallas, en la misma escala */
+h1.h3, h1.h4 {
+  font-size: 1.5rem;
+}
+
+.titulo-pantalla {
+  font-size: 1.5rem;
+  line-height: 1.15;
+  margin: .15rem 0 0;
 }
 
 .dato-mono,
@@ -126,8 +134,9 @@ a {
 .barra-probosque {
   background: var(--pb-bosque);
   border-bottom: 1px solid var(--pb-bosque-oscuro);
-  padding-top: .34rem;
-  padding-bottom: .34rem;
+  min-height: 58px;
+  padding-top: .3rem;
+  padding-bottom: .3rem;
 }
 
 .barra-probosque .navbar-brand {
@@ -146,22 +155,28 @@ a {
 }
 
 .barra-probosque .emblema-nav {
-  width: 24px;
-  height: 24px;
+  width: 30px;
+  height: 30px;
   flex-shrink: 0;
   display: block;
+}
+
+.barra-probosque .marca-bloque {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
 }
 
 .barra-probosque .marca {
   font-family: var(--pb-serif);
   font-weight: 700;
-  letter-spacing: .07em;
-  font-size: .98rem;
-  line-height: 1.1;
+  letter-spacing: .08em;
+  font-size: .875rem;
+  color: var(--pb-superficie);
 }
 
 .barra-probosque .submarca {
-  font-size: .78rem;
+  font-size: .6875rem;
   color: #bbd0c4;
   font-weight: 400;
   letter-spacing: .01em;
@@ -169,14 +184,15 @@ a {
 
 .barra-probosque .navbar-nav {
   border-left: 1px solid rgba(255, 255, 255, .14);
-  padding-left: .45rem;
-  gap: .1rem;
+  padding-left: .75rem;
+  margin-left: .2rem;
+  gap: .25rem;
 }
 
 .barra-probosque .navbar-nav .nav-link {
-  padding: .34rem .36rem;
-  font-size: .86rem;
-  color: #cddbd2;
+  padding: .375rem .6rem;
+  font-size: .78rem;
+  color: #c7d6cd;
   border-radius: 3px;
   transition: background-color .15s ease, color .15s ease;
 }
@@ -187,10 +203,11 @@ a {
   background: rgba(255, 255, 255, .08);
 }
 
-.barra-probosque .navbar-nav .nav-link.active {
+.barra-probosque .navbar-nav .nav-link.active,
+.barra-probosque .navbar-nav .show > .nav-link {
   color: #ffffff;
   font-weight: 600;
-  background: rgba(42, 111, 75, .45);
+  background: rgba(42, 111, 75, .42);
   box-shadow: inset 0 -2px 0 var(--pb-arena);
   border-radius: 3px 3px 0 0;
 }
@@ -230,10 +247,15 @@ a {
 
 .barra-probosque .usuario-barra {
   flex-shrink: 0;
+  font-size: .75rem;
+}
+
+.barra-probosque .usuario-barra .fw-semibold {
+  color: var(--pb-superficie);
 }
 
 .barra-probosque .unidad-barra {
-  max-width: 9.5rem;
+  max-width: 11rem;
   color: #a8c5b4;
 }
 
@@ -264,8 +286,8 @@ a {
 
 @media (min-width: 1200px) and (max-width: 1399.98px) {
   .barra-probosque .navbar-brand { margin-right: .45rem; gap: .4rem; }
-  .barra-probosque .navbar-nav { padding-left: .35rem; gap: 0; }
-  .barra-probosque .navbar-nav .nav-link { padding-left: .3rem; padding-right: .3rem; font-size: .83rem; }
+  .barra-probosque .navbar-nav { padding-left: .5rem; gap: .1rem; }
+  .barra-probosque .navbar-nav .nav-link { padding-left: .45rem; padding-right: .45rem; }
   .barra-probosque .usuario-barra { gap: .6rem !important; }
 }
 
@@ -505,21 +527,24 @@ a {
 
 /* Badges semánticos de alto contraste */
 .badge {
+  font-size: .75rem;
   font-weight: 600;
   letter-spacing: .015em;
   border-radius: 999px;
-  padding: .34em .68em;
+  padding: .2em .7em;
 }
 
+/* Píldoras de situación (propuesta 4): contorno de color y fondo claro, nunca rellenas */
 .badge.text-bg-primary {
-  background-color: var(--pb-bosque) !important;
-  color: var(--pb-superficie) !important;
-}
-
-.badge.text-bg-success {
   background-color: var(--pb-verde-suave) !important;
   color: var(--pb-bosque) !important;
   border: 1px solid var(--pb-verde);
+}
+
+.badge.text-bg-success {
+  background-color: #edf2ee !important;
+  color: var(--pb-bosque) !important;
+  border: 1px solid #8da697;
 }
 
 .badge.text-bg-warning {
@@ -541,14 +566,28 @@ a {
 }
 
 .badge.text-bg-secondary {
-  background-color: #ecefe9 !important;
-  color: #36423a !important;
-  border: 1px solid #a8b3a8;
+  background-color: #efebe2 !important;
+  color: #4f4636 !important;
+  border: 1px solid #cfc5b2;
 }
 
 .badge.text-bg-dark {
-  background-color: #243029 !important;
-  color: var(--pb-superficie) !important;
+  background-color: #ecefe9 !important;
+  color: #243029 !important;
+  border: 1px solid #6b7e73;
+}
+
+/* Situación del expediente en su encabezado: píldora mono en mayúsculas con punto */
+.pildora-estado {
+  font-family: var(--pb-mono);
+  font-size: .78rem;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  padding: .3em .8em;
+}
+
+.pildora-estado::before {
+  content: "● ";
 }
 
 .badge.text-bg-light {
@@ -738,7 +777,7 @@ a {
 
 .kpi-valor {
   font-family: var(--pb-mono);
-  font-size: 1.55rem;
+  font-size: 1.625rem;
   font-weight: 700;
   line-height: 1;
   color: var(--pb-bosque);
@@ -749,17 +788,105 @@ a {
 .kpi-tarjeta.kpi-ambar .kpi-valor { color: var(--pb-ambar); }
 .kpi-tarjeta.kpi-guinda .kpi-valor { color: var(--pb-guinda); }
 
-@media (max-width: 767.98px) {
+/* Debajo de 992 px las tres tarjetas no caben a lo ancho sin partir sus etiquetas: van una bajo otra */
+@media (max-width: 991.98px) {
   .kpi-bandeja {
     grid-template-columns: 1fr;
+    gap: .5rem;
+  }
+
+  .kpi-tarjeta {
+    padding: .65rem .9rem;
   }
 }
 
+/* Filtros en una sola línea, como cabecera de la tarjeta de la tabla */
 .barra-filtros {
   background: var(--pb-superficie-alt);
-  border: 1px solid var(--pb-borde);
-  border-radius: 4px;
-  padding: .9rem 1.05rem;
+  border-bottom: 1px solid #cfd6ce;
+  padding: .75rem .875rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .625rem;
+  font-size: .75rem;
+}
+
+.barra-filtros .segmentado {
+  display: inline-flex;
+  border: 1px solid var(--pb-bosque);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.barra-filtros .segmentado .btn {
+  border: 0;
+  border-radius: 0;
+  font-size: .75rem;
+  padding: .375rem .75rem;
+}
+
+.barra-filtros .segmentado .badge {
+  border-radius: 2px;
+  font-size: .72rem;
+  padding: .1em .35em;
+  margin-left: .3rem;
+}
+
+.btn-check:not(:checked) + .btn-outline-primary .badge {
+  background-color: #e5e9e3 !important;
+  color: var(--pb-bosque) !important;
+  border: 0 !important;
+}
+
+.barra-filtros .buscador {
+  flex: 1 1 210px;
+  min-width: 210px;
+}
+
+.barra-filtros .form-control,
+.barra-filtros .form-select {
+  font-size: .75rem;
+  padding-top: .3rem;
+  padding-bottom: .3rem;
+}
+
+.barra-filtros .form-select {
+  width: auto;
+  max-width: 14rem;
+  font-weight: 600;
+  color: #2b3830;
+}
+
+.tarjeta-bandeja .pie-tabla {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .5rem;
+  font-size: .6875rem;
+  border-top-color: #cfd6ce;
+}
+
+.tabla-bandeja .celda-folio a {
+  color: var(--pb-bosque);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.tabla-bandeja .municipio-predio {
+  color: var(--pb-tinta-suave);
+  font-size: .8rem;
+}
+
+/* Avisos y tareas de la unidad, debajo de la lista */
+.avisos-bandeja > .tarjeta + .tarjeta {
+  margin-top: 0;
+}
+
+.kpi-enlace {
+  color: var(--pb-bosque);
+  font-weight: 600;
+  text-decoration: underline;
 }
 
 /* --------------------------------------------------------------------------
@@ -771,7 +898,7 @@ a {
 
 .encabezado-exp h1 {
   font-family: var(--pb-serif);
-  font-size: 1.45rem;
+  font-size: 1.5rem;
   font-weight: 700;
   color: var(--pb-bosque);
   margin: .15rem 0 .25rem;
@@ -780,14 +907,28 @@ a {
 
 .encabezado-exp .folio-titulo {
   font-family: var(--pb-mono);
-  font-size: .95rem;
+  font-size: .875rem;
   font-weight: 600;
   color: var(--pb-tinta-sec);
+  margin-left: .35rem;
+  white-space: nowrap;
 }
 
 .encabezado-exp .dato {
-  font-size: .84rem;
+  font-size: .78rem;
   color: var(--pb-tinta-sec);
+}
+
+.encabezado-exp .texto-bosque { color: var(--pb-bosque); }
+.encabezado-exp .dato-cifra { color: var(--pb-verde); font-weight: 700; }
+
+.encabezado-exp .recibida {
+  font-size: .6875rem;
+  color: var(--pb-tinta-suave);
+}
+
+@media (min-width: 768px) {
+  .encabezado-exp .columna-estado { justify-items: end; }
 }
 
 /* Riel visual de las 6 etapas del trámite */
@@ -912,12 +1053,14 @@ a {
   border: 1px solid var(--pb-borde);
   border-bottom: 1px solid var(--pb-borde);
   border-radius: 4px 4px 0 0;
-  padding: .3rem .35rem 0;
+  padding: .5rem .875rem 0;
+  gap: .25rem;
 }
 
 .pestanas-exp .nav-link {
-  padding: .42rem .58rem;
-  font-size: .86rem;
+  padding: .5rem .66rem;
+  font-size: .8rem;
+  color: #525f57;
   margin-bottom: -1px;
 }
 
@@ -995,6 +1138,23 @@ a {
   color: var(--pb-bosque);
 }
 
+/* Periodo del programa en el ejercicio (D-47); fuera de él, el recuadro se apaga. */
+.item-programa .periodo-programa {
+  margin-top: .15rem;
+  font-size: .72rem;
+  color: var(--pb-verde);
+  font-variant-numeric: tabular-nums;
+}
+
+.item-programa.fuera-de-periodo {
+  border-left-color: #9aa59f;
+  opacity: .75;
+}
+
+.item-programa.fuera-de-periodo .periodo-programa {
+  color: var(--pb-guinda, #6E2C36);
+}
+
 .tarjeta-ventanilla {
   background: var(--pb-superficie);
   border: 1px solid var(--pb-borde);
@@ -1006,6 +1166,33 @@ a {
 
 .tarjeta-ventanilla.acento-guinda {
   border-left-color: var(--pb-guinda);
+}
+
+.tarjeta-ventanilla .subtitulo-institucional {
+  font-size: .6875rem;
+  letter-spacing: .06em;
+}
+
+.titulo-tarjeta {
+  font-size: 1rem;
+}
+
+.titulo-enlace {
+  font-size: .94rem;
+  line-height: 1.3;
+}
+
+.titulo-enlace a {
+  color: var(--pb-bosque);
+}
+
+.titulo-enlace a:hover {
+  color: var(--pb-guinda);
+  text-decoration: underline !important;
+}
+
+.texto-calculadora {
+  color: #2d4839;
 }
 
 .tarjeta-calculadora {
@@ -1100,3 +1287,116 @@ tbody.req-fila:target > tr:first-child {
   .encabezado-exp h1 { font-size: 1.18rem; }
   .usuario-barra { justify-content: space-between; padding: .5rem 0; }
 }
+
+/* Botón «Siguiente paso: … →» del encabezado del expediente (propuesta 4). El prefijo y la flecha van en CSS para que
+   el texto del enlace siga siendo solo la acción. */
+.btn-siguiente-paso::before {
+  content: "Siguiente paso: ";
+  font-weight: 500;
+}
+
+.btn-siguiente-paso::after {
+  content: " →";
+}
+
+/* Teléfonos: las etiquetas largas y la columna de situación del encabezado no empujan la página a los lados */
+.etiqueta-provisional {
+  white-space: normal;
+  text-align: left;
+}
+
+@media (max-width: 767.98px) {
+  .encabezado-exp .columna-estado {
+    width: 100%;
+    justify-items: start;
+  }
+
+  .encabezado-exp h1 .folio-titulo {
+    display: inline-block;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .badge {
+    white-space: normal;
+    text-align: left;
+  }
+
+  .table:not(.tabla-bandeja) td,
+  .table:not(.tabla-bandeja) th {
+    overflow-wrap: anywhere;
+  }
+
+  .tabla-bandeja .badge {
+    line-height: 1.25;
+  }
+
+  .barra-filtros .form-select {
+    max-width: none;
+    flex: 1 1 45%;
+  }
+}
+
+/* Avisos plegables de la bandeja: cerrados muestran solo su título y su número */
+details.aviso-bandeja {
+  padding-top: .7rem;
+  padding-bottom: .7rem;
+}
+
+details.aviso-bandeja > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+details.aviso-bandeja > summary::-webkit-details-marker {
+  display: none;
+}
+
+details.aviso-bandeja > summary::before {
+  content: "▸";
+  font-family: var(--pb-mono);
+  color: var(--pb-tinta-suave);
+  transition: transform .15s ease;
+}
+
+details.aviso-bandeja[open] > summary {
+  margin-bottom: .75rem;
+  padding-bottom: .45rem;
+  border-bottom: 1px solid var(--pb-borde-suave);
+}
+
+details.aviso-bandeja[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+details.aviso-bandeja > summary:hover {
+  color: var(--pb-guinda);
+}
+
+details.aviso-bandeja > summary:focus-visible {
+  outline: 2px solid var(--pb-verde);
+  outline-offset: 3px;
+}
+
+/* En la lista de avisos los paneles van sobre fondo claro; el color de su tipo queda en el filete superior */
+.avisos-bandeja details.aviso-bandeja.border-warning,
+.avisos-bandeja details.aviso-bandeja.border-danger {
+  background: var(--pb-superficie);
+}
+
+.avisos-bandeja details.aviso-bandeja.border-info {
+  border-top: 3px solid var(--pb-info) !important;
+}
+
+.avisos-bandeja > details.aviso-bandeja {
+  margin-bottom: .5rem !important;
+}
+

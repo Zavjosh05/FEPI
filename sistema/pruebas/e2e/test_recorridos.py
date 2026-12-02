@@ -46,6 +46,9 @@ def test_hu_1_1_recorrido_registro_de_la_solicitud(datos_e2e, page, live_server,
     page.fill("#id_correo", correo)
     for programa in ("PEG", "CC"):
         ejercicio = Ejercicio.objects.get(programa__clave=programa, anio=2026)
+        # Se espera a que htmx procese el formulario recién cambiado: si se elige antes, el cambio no llega a la petición.
+        page.wait_for_function("() => { const s = document.querySelector('#id_ejercicio');"
+                               " return !!(s && s['htmx-internal-data'] && s['htmx-internal-data'].initHash); }")
         with page.expect_response(lambda respuesta: "/registrar/campos/" in respuesta.url) as recarga:
             page.select_option("#id_ejercicio", str(ejercicio.pk))
         assert recarga.value.status == 200 and recarga.value.request.method == "POST"

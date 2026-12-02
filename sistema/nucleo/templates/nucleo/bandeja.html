@@ -1,78 +1,81 @@
 {% extends "base.html" %}
+{% load static %}
 {% block titulo %}Bandeja{% endblock %}
 {% block contenido %}
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
   <div>
-    <div class="subtitulo-institucional">{% if unidad_actual %}{{ unidad_actual.get_tipo_display }} · Seguimiento operativo{% else %}Bandeja operativa{% endif %}</div>
-    <h1 class="h3 mb-0">Bandeja{% if unidad_actual %} de {{ unidad_actual.nombre }}{% endif %}</h1>
-    <div class="text-secondary small">Expedientes cuyo estado le toca atender a su unidad.</div>
+    <div class="subtitulo-institucional">{% if unidad_actual.es_delegacion %}{{ unidad_actual.get_tipo_display }} · Ventanilla{% elif unidad_actual %}{{ unidad_actual.get_tipo_display }} · Bandeja operativa{% else %}Bandeja operativa{% endif %}</div>
+    <h1 class="titulo-pantalla">Bandeja{% if unidad_actual %} de {{ unidad_actual.nombre_corto }}{% endif %}</h1>
   </div>
   {% if unidad_actual.es_delegacion %}
-  <a class="btn btn-operativo" href="{% url 'recepcion:registrar' %}">Registrar solicitud</a>
+  <a class="btn btn-operativo btn-sm px-3" href="{% url 'recepcion:registrar' %}">+ Registrar solicitud</a>
   {% endif %}
 </div>
 
 <div class="kpi-bandeja" data-prueba="resumen-bandeja">
   <div class="kpi-tarjeta">
     <div>
-      <div class="kpi-etiqueta">Por atender</div>
-      <div class="kpi-ayuda">Expedientes en etapa de su unidad</div>
+      <div class="kpi-etiqueta">Expedientes en mi etapa</div>
+      <div class="kpi-ayuda">Por atender en {{ unidad_actual.nombre_corto|default:"su unidad" }}</div>
     </div>
     <div class="kpi-valor" id="kpi-por-atender">{{ total_por_atender }}</div>
   </div>
-  <div class="kpi-tarjeta kpi-verde">
+  <div class="kpi-tarjeta{% if por_vencer %} kpi-ambar{% endif %}" data-prueba="kpi-por-vencer">
     <div>
-      <div class="kpi-etiqueta">Todos los míos</div>
-      <div class="kpi-ayuda">Expedientes consultables por su unidad</div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="kpi-etiqueta">Plazos por vencer</span><span class="chip-alerta">≤ 5 DÍAS</span>
+      </div>
+      <div class="kpi-ayuda">{% with f=por_vencer.filas.0 %}{% if f %}<a class="kpi-enlace dato-mono" href="{{ f.url }}">{{ f.folio }}</a> · {{ f.vence|date:"d/m/Y" }}{% else %}Ningún plazo vence en 5 días hábiles{% endif %}{% endwith %}</div>
     </div>
-    <div class="kpi-valor" id="kpi-todos">{{ total_todos }}</div>
+    <div class="kpi-valor">{{ por_vencer.total|default:0 }}</div>
   </div>
-  <div class="kpi-tarjeta {% if paneles %}kpi-ambar{% else %}kpi-guinda{% endif %}">
+  <div class="kpi-tarjeta kpi-guinda">
     <div>
       <div class="kpi-etiqueta">Avisos y tareas</div>
-      <div class="kpi-ayuda">{% if paneles %}Paneles con acciones o plazos activos{% else %}Sin avisos pendientes en este momento{% endif %}</div>
+      <div class="kpi-ayuda">{% if paneles %}<a class="kpi-enlace" href="#avisos-bandeja">Ver debajo de la lista ↓</a>{% else %}Sin avisos pendientes{% endif %}</div>
     </div>
     <div class="kpi-valor">{{ paneles|length }}</div>
   </div>
 </div>
 
-{% for panel in paneles %}{% include panel.plantilla with panel=panel.contexto %}{% endfor %}
-
-<form class="barra-filtros mb-3" hx-get="{% url 'nucleo:bandeja' %}" hx-target="#tabla-bandeja" hx-push-url="true"
-      hx-trigger="change, input changed delay:350ms from:#filtro-q" hx-indicator="#cargando">
-  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-    <div class="btn-group flex-wrap" role="group" aria-label="Alcance de la bandeja" data-prueba="alcance">
+<div class="tarjeta p-0 overflow-hidden tarjeta-bandeja mb-3">
+  <form class="barra-filtros" hx-get="{% url 'nucleo:bandeja' %}" hx-target="#tabla-bandeja" hx-push-url="true"
+        hx-trigger="change, input changed delay:350ms from:#filtro-q" hx-indicator="#cargando">
+    <div class="segmentado" role="group" aria-label="Alcance de la bandeja" data-prueba="alcance"
+         title="«Por atender»: expedientes en la etapa de su unidad · «Todos los míos»: todos los que puede consultar">
       <input type="radio" class="btn-check" name="alcance" id="alcance-bandeja" value="bandeja" {% if filtros.alcance == "bandeja" %}checked{% endif %}>
-      <label class="btn btn-outline-primary btn-sm px-3" for="alcance-bandeja">Por atender <span class="badge text-bg-light border ms-1 dato-mono" id="cuenta-bandeja">{{ total_por_atender }}</span></label>
+      <label class="btn btn-outline-primary" for="alcance-bandeja">Por atender<span class="badge text-bg-light dato-mono" id="cuenta-bandeja">{{ total_por_atender }}</span></label>
       <input type="radio" class="btn-check" name="alcance" id="alcance-todos" value="todos" {% if filtros.alcance == "todos" %}checked{% endif %}>
-      <label class="btn btn-outline-primary btn-sm px-3" for="alcance-todos">Todos los míos <span class="badge text-bg-light border ms-1 dato-mono" id="cuenta-todos">{{ total_todos }}</span></label>
+      <label class="btn btn-outline-primary" for="alcance-todos">Todos los míos<span class="badge text-bg-light dato-mono" id="cuenta-todos">{{ total_todos }}</span></label>
     </div>
-    <div class="small text-secondary">«Por atender»: expedientes en su etapa · «Todos los míos»: todos los que puede consultar.</div>
-  </div>
-  <div class="row g-2 align-items-end">
-    <div class="col-12 col-md-5">
-      <label class="form-label small mb-1" for="filtro-q">Buscar</label>
-      <input class="form-control form-control-sm" type="search" name="q" id="filtro-q" value="{{ filtros.q }}" placeholder="Folio, predio, solicitante o municipio">
-    </div>
-    <div class="col-6 col-md-2">
-      <label class="form-label small mb-1" for="filtro-programa">Programa</label>
-      <select class="form-select form-select-sm" name="programa" id="filtro-programa">
-        <option value="">Todos</option>
-        {% for p in programas %}<option value="{{ p.clave }}" {% if filtros.programa == p.clave %}selected{% endif %}>{{ p.clave }}</option>{% endfor %}
-      </select>
-    </div>
-    <div class="col-6 col-md-5">
-      <label class="form-label small mb-1" for="filtro-estado">Estado</label>
-      <select class="form-select form-select-sm" name="estado" id="filtro-estado">
-        <option value="">Todos</option>
-        {% for e in estados %}<option value="{{ e.clave }}" {% if filtros.estado == e.clave %}selected{% endif %}>{{ e.nombre }}</option>{% endfor %}
-      </select>
-    </div>
-  </div>
-</form>
-
-<div class="position-relative">
-  <div id="cargando" class="htmx-indicator position-absolute top-0 end-0 small text-secondary pe-2 pt-1">Actualizando…</div>
+    <label class="visually-hidden" for="filtro-q">Buscar</label>
+    <input class="form-control buscador" type="search" name="q" id="filtro-q" value="{{ filtros.q }}" placeholder="Buscar folio, predio, solicitante o municipio…">
+    <label class="visually-hidden" for="filtro-programa">Programa</label>
+    <select class="form-select" name="programa" id="filtro-programa">
+      <option value="">Programa: Todos</option>
+      {% for p in programas %}<option value="{{ p.clave }}" {% if filtros.programa == p.clave %}selected{% endif %}>Programa: {{ p.clave }}</option>{% endfor %}
+    </select>
+    <label class="visually-hidden" for="filtro-estado">Estado</label>
+    <select class="form-select" name="estado" id="filtro-estado">
+      <option value="">Estado: Todos</option>
+      {% for e in estados %}<option value="{{ e.clave }}" {% if filtros.estado == e.clave %}selected{% endif %}>{{ e.nombre }}</option>{% endfor %}
+    </select>
+    <span id="cargando" class="htmx-indicator small text-secondary">Actualizando…</span>
+  </form>
   <div id="tabla-bandeja">{% include "nucleo/_tabla_bandeja.html" %}</div>
 </div>
+
+{% if paneles %}
+<section class="avisos-bandeja" id="avisos-bandeja" aria-label="Avisos y tareas de su unidad">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <h2 class="h5 mb-0">Avisos y tareas <span class="badge text-bg-secondary dato-mono ms-1">{{ paneles|length }}</span></h2>
+    <div class="d-flex align-items-center gap-2">
+      <span class="small text-secondary d-none d-sm-inline">Pulse un aviso para ver su detalle.</span>
+      <button type="button" class="btn btn-outline-primary btn-sm" data-prueba="alternar-avisos" aria-controls="avisos-bandeja">Abrir todos</button>
+    </div>
+  </div>
+  {% for panel in paneles %}{% include panel.plantilla with panel=panel.contexto %}{% endfor %}
+</section>
+{% endif %}
 {% endblock %}
+{% block scripts %}<script src="{% static 'js/avisos.js' %}"></script>{% endblock %}

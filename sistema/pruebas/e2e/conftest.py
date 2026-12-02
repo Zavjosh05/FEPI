@@ -33,6 +33,15 @@ def browser_context_args(browser_context_args):
 
 
 @pytest.fixture
+def context(context):
+    """Los avisos de la bandeja se pliegan y cada navegador recuerda cuáles abrió (D-49). Los recorridos usan los
+    botones y enlaces de adentro, así que su navegador tiene la preferencia «todos abiertos»; el plegado por omisión
+    lo prueba ``test_bandeja_avisos_plegables``."""
+    context.add_init_script("try { localStorage.setItem('probosque.avisos-abiertos', '[\"*\"]'); } catch (e) {}")
+    return context
+
+
+@pytest.fixture
 def captura(page):
     activas = capturas_activas()
     if activas:

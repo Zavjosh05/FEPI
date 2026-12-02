@@ -3,8 +3,8 @@
 > El MP4 (`Video_sprint_3_historias_de_usuario.mp4`) no se versiona por su tamaño: va en esta carpeta (git lo ignora).
 > `grabacion/` trae los scripts para volver a grabarlo.
 
-Archivo: `Video_sprint_3_historias_de_usuario.mp4` · 9 min 54 s · 1280×720 · 17 MB · sin audio: la explicación va en
-subtítulos dentro del video. Grabado el 30-nov-2026 sobre `main`. Las historias y sus criterios se toman de
+Archivo: `Video_sprint_3_historias_de_usuario.mp4` · 9 min 39 s · 1280×720 · 18 MB · sin audio: la explicación va en
+subtítulos dentro del video. Grabado el 2-dic-2026 sobre `main`, con la interfaz de la propuesta 4 (D-48) y los avisos plegables (D-49). Las historias y sus criterios se toman de
 `sistema/especificacion/modelo.json`; los responsables, de
 `documentacion/3_sprints/sprint_3/planeacion/TAREAS_POR_PERSONA_SPRINT_3.md`.
 
@@ -23,17 +23,17 @@ la Calculadora, el destino de la pérdida y las especies. Cada historia tiene tr
 | --- | --- | --- |
 | 00:00 | Presentación | — |
 | 00:19 | El equipo y sus tareas | Joshua, Omar, Cin y Angel |
-| 00:40 | HU-4.1 · Envío de comprobaciones (primer acceso al portal, aviso e Informe Final con acuse; entrega en ventanilla) | Omar |
-| 01:50 | HU-4.2 · Verificación en campo (5.4 de 6 ha, helada con su acta, segunda ministración ajustada) | Omar |
-| 02:44 | Trazabilidad en M4 y M6 (pestaña «Trazabilidad» con filtro por registro) | Joshua |
-| 03:01 | HU-4.3 · Evaluación de reportes (revisión de la Delegación, evaluación por Guardabosque, «no entregó», validación del CASPEG) | Cin |
-| 04:06 | HU-6.1 · Lista de espera y sustituciones (desistimiento con acuse, recurso liberado y reasignación en orden) | Angel |
-| 05:22 | HU-6.2 · Incumplimientos y reintegros (omisión con plazo, señalamiento, cancelación, Listado de Incumplidas y requerimiento) | Cin |
-| 06:55 | HU-6.3 · Cierre del ejercicio (resultados finales, padrón publicado e informe anual al Comité) | Joshua |
-| 07:57 | HU-7.4 · Cambio de uso del suelo (destino de la pérdida 2024 → 2025, exactitud y año sin dato) | Angel |
-| 08:38 | HU-7.5 · Especies por municipio (Luvianos con su lista; Acolman sin registros) | Cin |
-| 09:22 | Cómo se comprobó | — |
-| 09:34 | Estado final del proyecto | — |
+| 00:39 | HU-4.1 · Envío de comprobaciones (primer acceso al portal, aviso e Informe Final con acuse; entrega en ventanilla) | Omar |
+| 01:47 | HU-4.2 · Verificación en campo (5.4 de 6 ha, helada con su acta, segunda ministración ajustada) | Omar |
+| 02:41 | Trazabilidad en M4 y M6 (pestaña «Trazabilidad» con filtro por registro) | Joshua |
+| 02:56 | HU-4.3 · Evaluación de reportes (revisión de la Delegación, evaluación por Guardabosque, «no entregó», validación del CASPEG) | Cin |
+| 04:00 | HU-6.1 · Lista de espera y sustituciones (desistimiento con acuse, recurso liberado y reasignación en orden) | Angel |
+| 05:15 | HU-6.2 · Incumplimientos y reintegros (omisión con plazo, señalamiento, cancelación, Listado de Incumplidas y requerimiento) | Cin |
+| 06:44 | HU-6.3 · Cierre del ejercicio (resultados finales, padrón publicado e informe anual al Comité) | Joshua |
+| 07:44 | HU-7.4 · Cambio de uso del suelo (destino de la pérdida 2024 → 2025, exactitud y año sin dato) | Angel |
+| 08:24 | HU-7.5 · Especies por municipio (Luvianos con su lista; Acolman sin registros) | Cin |
+| 09:06 | Cómo se comprobó | — |
+| 09:18 | Estado final del proyecto | — |
 
 Los capítulos del MP4 tienen los mismos nombres y minutos.
 

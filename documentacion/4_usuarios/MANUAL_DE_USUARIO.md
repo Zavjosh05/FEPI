@@ -120,13 +120,23 @@ Quién atiende los estados principales:
 
 ### Entrar y salir
 
-Abre **http://localhost:8080/entrar/**, escribe tu usuario y contraseña y pulsa **Entrar**. Para cambiar de unidad
+Abre **http://localhost:8080/entrar/**, escribe tu usuario y contraseña y pulsa **Entrar al sistema →**. Para cambiar de unidad
 pulsa **Salir** (arriba a la derecha) y entra con otro usuario. Los usuarios de demostración están en la Guía de
 inicio (sección 1.4); la contraseña de todos es `Probosque2026`.
 
 Las personas beneficiarias **no** entran por aquí: tienen su propio portal (sección 9). Cada entrada rechaza a las
-cuentas de la otra y trae un enlace hacia ella. La pantalla de entrada del personal también enlaza a los resultados
-publicados, al padrón y al portal.
+cuentas de la otra y trae un enlace hacia ella.
+
+La pantalla de entrada tiene dos columnas. A la izquierda está el acceso del personal; a la derecha:
+
+- **Los seis programas con su periodo.** Cada recuadro muestra del inicio al fin del programa en el ejercicio, por
+  ejemplo `27/01–31/12/2026`. El inicio es la publicación de la Convocatoria y de las Reglas de Operación. El fin es
+  el cierre del ejercicio fiscal: las Reglas no fijan una fecha de término, así que es un supuesto por confirmar (lo
+  dice el recuadro al pasar el cursor). Fuera de su periodo, el recuadro se apaga y dice **por iniciar** o
+  **concluido**; en ese caso la ventanilla no recibe solicitudes de ese programa (sección 3.1).
+- Los enlaces al **Portal de seguimiento** (personas beneficiarias), a los **Resultados** publicados y al **Padrón
+  público**.
+- La tarjeta de la **Calculadora forestal**.
 
 ![Inicio de sesión](../3_sprints/sprint_1/capturas/hu_1_1_01_inicio_de_sesion.png)
 
@@ -134,18 +144,33 @@ publicados, al padrón y al portal.
 
 ![Bandeja de la Delegación](../3_sprints/sprint_1/capturas/hu_1_1_02_bandeja_delegacion.png)
 
-- **Por atender**: lo que tu unidad debe hacer ahora. **Todos los míos**: también lo que ya pasó a otra unidad pero
-  sigue siendo de tu Delegación o programa.
-- **Buscar**, **Programa** y **Estado** filtran la lista. El folio abre el expediente.
-- Una Delegación ve solo sus expedientes; una Dirección, los de los programas que tiene a su cargo.
-- **Paneles de la bandeja.** Arriba de la lista aparecen, si los hay, paneles con lo pendiente de tu unidad; cada uno
-  trae un botón que abre la pantalla donde se hace. Algunos ejemplos: «Contratos firmados por entregar su Vale de
+Arriba hay tres tarjetas con el resumen de tu unidad:
+
+- **Expedientes en mi etapa**: cuántos le toca atender a tu unidad.
+- **Plazos por vencer** (≤ 5 días): cuántos plazos vencen pronto o ya vencieron, con el folio del más próximo.
+- **Avisos y tareas**: cuántos paneles de pendientes hay, con un enlace a ellos.
+
+La lista va en una sola tarjeta. Su cabecera es una barra de filtros en una línea:
+
+- **Por atender** (lo que tu unidad debe hacer ahora) o **Todos los míos** (también lo que ya pasó a otra unidad pero
+  sigue siendo de tu Delegación o programa), cada uno con su número.
+- **Buscar** (folio, predio, solicitante o municipio), **Programa** y **Estado**.
+
+Cada renglón lleva a la izquierda el color de su programa, el folio (que abre el expediente), el predio con su
+municipio, la persona solicitante, la clave del programa, la **situación** y la fecha de recepción. El pie dice
+cuántos expedientes hay en vista. Una Delegación ve solo sus expedientes; una Dirección, los de los programas que
+tiene a su cargo.
+
+- **Avisos y tareas.** Debajo de la lista aparecen, si los hay, los avisos con lo pendiente de tu unidad. Cada uno
+  es un renglón plegado con su título y su número: púlsalo para ver el detalle y el botón que abre la pantalla donde
+  se hace. **Abrir todos** / **Cerrar todos** los despliega o pliega de una vez. El navegador recuerda cuáles dejaste
+  abiertos. Algunos ejemplos: «Contratos firmados por entregar su Vale de
   Planta», «Contratos firmados por emitir el oficio de solicitud de pago», «Ministraciones por solicitar»,
   «Comprobaciones recibidas por el portal, por revisar», «Reportes de Guardabosques por revisar», «Evaluación de
   reportes por periodo», «Pagos por solicitar a la Fiduciaria» y «Vales de Planta vigentes por surtir».
 - **Acuerdos del Comité** que le toca cumplir a tu unidad (sección 4.4).
 
-#### El panel «Por vencer»
+#### El aviso «Por vencer»
 
 Avisa los plazos de ejecución y seguimiento que vencen en **5 días hábiles o menos**, o que ya vencieron: la fecha
 límite de conclusión, la entrega de comprobaciones, los reportes mensuales, el aviso de caso fortuito, las omisiones
@@ -173,8 +198,25 @@ abres una pantalla que no le toca a tu unidad, aparece **Acceso no permitido** c
 
 ### El expediente
 
-Arriba están el programa, el folio, el predio, la persona solicitante, el estado y la fecha y hora de recepción;
-debajo, **el siguiente paso** que le toca a tu unidad, con su botón. Abajo, las pestañas:
+El título es el nombre del predio, con el folio del expediente a su lado. Arriba van el programa y el ejercicio;
+debajo, el folio del predio, el municipio, la persona titular, la superficie y la Delegación. A la derecha están la
+situación del expediente, la fecha y hora de recepción y el botón **Siguiente paso: … →** con lo que le toca a tu
+unidad.
+
+Debajo va el **riel de las seis etapas** del trámite: Recepción, Dictamen, Contrato, Pagos, Ejecución y Cierre. La
+marca de cada etapa dice en qué va:
+
+| Marca | Significado |
+| --- | --- |
+| ✓ | Etapa terminada |
+| ● | Etapa actual |
+| ◆ | Camino alterno: faltantes, lista de espera, prórroga, omisión por subsanar… |
+| ✕ | Trámite detenido en esa etapa: desechada, no factible, baja, cancelada… |
+| · | Etapa que todavía no empieza |
+
+El portal de la persona beneficiaria muestra el mismo riel en su expediente.
+
+Abajo, las pestañas:
 
 | Pestaña | Qué contiene | Sección |
 | --- | --- | --- |
@@ -199,7 +241,11 @@ Los botones de cada pestaña aparecen solo cuando a tu unidad le toca ese paso.
 
 ### 3.1 Registrar la solicitud
 
-Usuario de ejemplo: `del_amecameca`. En la bandeja, pulsa **Registrar solicitud** y llena:
+Usuario de ejemplo: `del_amecameca`. En la bandeja, pulsa **Registrar solicitud** y llena los datos.
+
+**Programa y ejercicio** solo ofrece los programas que están en su periodo ese día, y debajo dice cuándo recibe
+solicitudes el programa elegido (por ejemplo, «El programa recibe solicitudes del 27/01/2026 al 31/12/2026»). Si el
+programa aún no empieza o ya terminó, el sistema no registra la solicitud y explica por qué. Los datos son:
 
 - **Datos específicos del programa**: programa y ejercicio, tipo de persona, modalidad, si es refrendo, si se
   solicita por medio de representante legal y observaciones de la ventanilla.

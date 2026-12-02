@@ -1,5 +1,5 @@
-<div class="tarjeta mb-3 border-info" data-prueba="por-sesionar">
-  <div class="titulo-seccion">Solicitudes dictaminadas por llevar a sesión de aprobación</div>
+<details class="tarjeta mb-3 aviso-bandeja border-info" data-prueba="por-sesionar">
+  <summary class="titulo-seccion">Solicitudes dictaminadas por llevar a sesión de aprobación</summary>
   <div class="d-flex flex-column gap-2">
     {% for g in panel.grupos %}
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -8,4 +8,4 @@
     </div>
     {% endfor %}
   </div>
-</div>
+</details>

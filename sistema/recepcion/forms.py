@@ -57,7 +57,9 @@ class RegistroSolicitudForm(Bs, forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.beneficiaria = None
-        ejercicios = Ejercicio.objects.filter(vigente=True, reglas_cargadas__isnull=False).select_related("programa")
+        # Solo los programas en vigor hoy: entre su inicio y su fin del ejercicio (D-47).
+        ejercicios = (Ejercicio.objects.filter(vigente=True, reglas_cargadas__isnull=False)
+                      .filter(Ejercicio.en_vigor_el(timezone.localdate())).select_related("programa"))
         self.fields["ejercicio"].queryset = ejercicios
         self.fields["ejercicio"].label_from_instance = lambda e: f"{e.programa.nombre} {e.anio}"
         ejercicio = None
@@ -70,6 +72,8 @@ class RegistroSolicitudForm(Bs, forms.Form):
         ejercicio = ejercicio or ejercicios.first()
         if ejercicio:
             self.fields["ejercicio"].initial = ejercicio.pk
+            if ejercicio.periodo_texto:
+                self.fields["ejercicio"].help_text = f"El programa recibe solicitudes {ejercicio.periodo_texto}."
             self.fields["tipo_persona"].queryset = reglas.tipos_persona_seleccionables(ejercicio)
             self.beneficiaria = reglas.persona_beneficiaria_distinta(ejercicio)
             if self.beneficiaria:

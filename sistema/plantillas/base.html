@@ -19,8 +19,10 @@
         <path d="M16 5 L9.5 15 H13 L8.2 22.5 H23.8 L19 15 H22.5 Z" fill="#FCFBF8"/>
         <rect x="14.9" y="22.5" width="2.2" height="4.5" fill="#D9B684"/>
       </svg>
-      <span class="marca">PROBOSQUE</span>
-      <span class="submarca d-none d-xxl-inline">Sistema de programas</span>
+      <span class="marca-bloque">
+        <span class="marca">PROBOSQUE</span>
+        <span class="submarca">Protectora de Bosques · 2026</span>
+      </span>
     </a>
     {% if user.is_authenticated %}
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-controls="menu" aria-expanded="false" aria-label="Menú">
@@ -76,8 +78,8 @@
 </main>
 <footer class="contenedor px-3 pb-4 small">
   <div class="pie-probosque d-flex flex-wrap justify-content-between align-items-center gap-2">
-    <span><span class="marca-pie">PROBOSQUE</span> · Sistema de programas · Reglas de Operación 2026 · Hora del centro de México</span>
-    <a href="{{ CALCULADORA_URL }}" target="_blank" rel="noopener" data-prueba="menu-calculadora">Calculadora forestal ↗</a>
+    <span><span class="marca-pie">PROBOSQUE</span> · Sistema de programas 2026 · Hora del centro de México</span>
+    <a class="enlace-pie dato-mono" href="{{ CALCULADORA_URL }}" target="_blank" rel="noopener" data-prueba="menu-calculadora">Calculadora forestal ↗</a>
   </div>
 </footer>
 <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>

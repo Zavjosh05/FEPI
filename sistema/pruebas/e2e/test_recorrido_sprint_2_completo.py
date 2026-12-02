@@ -140,7 +140,7 @@ def test_sprint_2_ps_de_aprobada_al_pago_por_la_interfaz(  # noqa: F811
 
     # ---- 2. Cualquier persona: página pública sin sesión y búsqueda por folio --------------------------------------
     page.click("button:has-text('Salir')")
-    page.click("a:has-text('Consulte los resultados publicados')")
+    page.click("[data-prueba=enlace-resultados]")
     expect(page.locator("[data-prueba=indice-publico]")).to_contain_text("Plantaciones Sustentables")
     page.click("a:has-text('Ver listados')")
     expect(page.locator("[data-listado=beneficiaria]")).to_contain_text(exp.solicitante.nombre)

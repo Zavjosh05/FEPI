@@ -66,6 +66,12 @@ class Unidad(models.Model):
     def es_direccion(self):
         return self.tipo == TipoUnidad.DIRECCION
 
+    @property
+    def nombre_corto(self):
+        """Nombre para títulos: «Amecameca» en vez de «Delegación Regional Forestal Amecameca»."""
+        prefijo = "Delegación Regional Forestal "
+        return self.nombre[len(prefijo):] if self.es_delegacion and self.nombre.startswith(prefijo) else self.nombre
+
 
 class Usuario(AbstractUser):
     unidad = models.ForeignKey(Unidad, null=True, blank=True, on_delete=models.PROTECT, related_name="usuarios")
@@ -180,6 +186,20 @@ class Ejercicio(models.Model):
         if not (self.fecha_inicio and self.fecha_fin):
             return None
         return self.fecha_inicio <= fecha <= self.fecha_fin
+
+    @property
+    def periodo_texto(self):
+        """«del 27/01/2026 al 31/12/2026», con la aclaración si alguna fecha es un supuesto ("" sin fechas)."""
+        if not (self.fecha_inicio and self.fecha_fin):
+            return ""
+        texto = f"del {self.fecha_inicio:%d/%m/%Y} al {self.fecha_fin:%d/%m/%Y}"
+        return texto + (" (alguna fecha es un supuesto por confirmar)" if self.vigencia_supuesta else "")
+
+    @classmethod
+    def en_vigor_el(cls, fecha):
+        """Filtro de los ejercicios cuyo programa está en vigor ese día (los que no tienen fechas no se excluyen)."""
+        return ((models.Q(fecha_inicio__isnull=True) | models.Q(fecha_inicio__lte=fecha))
+                & (models.Q(fecha_fin__isnull=True) | models.Q(fecha_fin__gte=fecha)))
 
     def plazo(self, clave):
         """El plazo de las reglas con esa clave. Si los plazos del ejercicio se trajeron con ``prefetch_related("plazos")``

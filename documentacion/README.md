@@ -27,6 +27,7 @@ extraídas de ese texto, están en [`sistema/reglas/`](../sistema/reglas/).
 | --- | --- |
 | [`arquitectura.svg`](2_diseno/arquitectura.svg) | Arquitectura del sistema. |
 | [`persistencia/Diseno_capa_de_persistencia.pdf`](2_diseno/persistencia/Diseno_capa_de_persistencia.pdf) | Base de datos completa: decisiones, diagramas entidad-relación por área, diccionario de datos de las 78 tablas e historial. |
+| [`persistencia/Modelo_relacional.html`](2_diseno/persistencia/Modelo_relacional.html) | Modelo relacional interactivo de toda la base (abrir en el navegador): las tablas con sus columnas dentro de su área, cada llave foránea de columna a columna, búsqueda de tablas, panel con lo que apunta a cada tabla y lo que la referencia, y las relaciones de autoría y acuses ocultables. |
 | [`historias_e_interfaces/Historias_de_usuario_e_interfaces.pdf`](2_diseno/historias_e_interfaces/Historias_de_usuario_e_interfaces.pdf) | Cada historia de usuario con sus pantallas. |
 | [`../sistema/README.md`](../sistema/README.md) | Detalle técnico del sistema: módulos, decisiones por historia, cómo probar. |
 | [`../sistema/docs/modelo_datos.md`](../sistema/docs/modelo_datos.md) | Diagrama entidad-relación generado desde el código. |
@@ -72,4 +73,5 @@ Desde la raíz del repositorio, con la imagen de pruebas del sistema:
 | Un Markdown (guía, manual, planeación) | `docker run --rm -v $PWD:/repo -w /repo --entrypoint sh probosque-sistema-pruebas:0.1 -c 'pip install -q markdown; python herramientas/md_a_pdf.py ARCHIVO.md'` |
 | Historias e interfaces | `docker run --rm -v $PWD:/repo -w /repo --entrypoint python probosque-sistema-pruebas:0.1 herramientas/generar_historias_interfaces.py` |
 | Diseño de persistencia | ver `herramientas/persistencia/generar_diseno_persistencia.py` (se corre desde `sistema/`) |
+| Modelo relacional | `python herramientas/persistencia/generar_modelo_relacional.py --elk <carpeta>/node_modules/elkjs` desde la raíz, después de `extraer_persistencia.py` (necesita Node y `npm install elkjs@0.9.3 --prefix <carpeta>`, fuera del repositorio) |
 | Propuesta | ver `herramientas/propuesta/actualizar_propuesta.py` |

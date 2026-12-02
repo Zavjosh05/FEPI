@@ -10,12 +10,16 @@
         <span class="chip-programa chip-programa-oscuro">{{ exp.ejercicio.programa.clave }} · {{ exp.ejercicio.anio }}</span>
         <span class="subtitulo-institucional">{{ exp.ejercicio.programa.nombre }}</span>
       </div>
-      <h1 class="h4 mb-1" data-prueba="folio-portal"><span class="dato-mono">{{ exp.folio }}</span> · {{ exp.ejercicio.programa.nombre }} {{ exp.ejercicio.anio }}</h1>
-      <div class="dato">Predio <strong>{{ exp.predio.nombre }}</strong> (<span class="dato-mono">{{ exp.predio.folio }}</span>), {{ exp.predio.municipio.nombre }} · {{ exp.delegacion.nombre }}</div>
-      <div class="dato">Persona beneficiaria: <strong>{{ exp.beneficiaria.nombre }}</strong></div>
+      <h1 data-prueba="folio-portal">{{ exp.predio.nombre }} <span class="folio-titulo">{{ exp.folio }}</span></h1>
+      <div class="dato d-flex flex-wrap column-gap-3 row-gap-1">
+        <span>Predio <strong class="dato-mono texto-bosque">{{ exp.predio.folio }}</strong></span>
+        <span>{{ exp.predio.municipio.nombre }}</span>
+        <span>Persona beneficiaria: <strong class="texto-bosque">{{ exp.beneficiaria.nombre }}</strong></span>
+        <span>{{ exp.delegacion.nombre }}</span>
+      </div>
     </div>
     <div class="text-md-end">
-      <span class="badge fs-6 text-bg-{{ exp.estado.color }}" data-prueba="estado-portal">{{ exp.estado.nombre }}</span>
+      <span class="badge pildora-estado text-bg-{{ exp.estado.color }}" data-prueba="estado-portal">{{ exp.estado.nombre }}</span>
     </div>
   </div>
   <div class="riel-etapas" aria-label="Etapas del trámite" data-prueba="riel-etapas">

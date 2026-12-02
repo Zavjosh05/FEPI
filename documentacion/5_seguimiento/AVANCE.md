@@ -184,4 +184,9 @@ Desde la reorganización de carpetas todo se trabaja en `main` (W-29). Decisione
 | M-5 | Documentación del sprint 3 como la de los sprints 1 y 2: planeación, tareas por persona, datos y secuencia de prueba y video (D-43) | Hecho | este commit |
 | M-6 | Revisión de inconsistencias: horas en UTC, panel de oficios, textos (P-41), generador de datos del sprint 1, estados de la bitácora y este tablero (D-44) | Hecho | este commit |
 | M-7 | Correcciones al recorrer la secuencia del sprint 3: concluir con la segunda ministración pagada, sesiones anteriores a la propuesta o al informe, inscripción en el Listado tras el cierre, recurso liberado del ejercicio (D-45) | Hecho | este commit |
-| M-8 | Rediseño visual «Bitácora Operativa» (Propuesta 4) en todo el sistema, portal y riel de seis etapas del expediente (D-46) | Por verificar | este commit |
+| M-8 | Rediseño visual «Bitácora Operativa» (Propuesta 4) en todo el sistema, portal y riel de seis etapas del expediente (D-46) | Hecho (verificado con la batería completa, W-38) | `b1f67f8` |
+| M-9 | El inicio y el fin de cada programa se aplican: la ventanilla solo recibe solicitudes en el periodo y la entrada muestra el periodo de cada programa (D-47) | Hecho | este commit |
+| M-10 | Modelo relacional interactivo de toda la base, en una sola página (W-37) | Hecho | este commit |
+| M-12 | Interfaz ajustada a la propuesta 4 de la maqueta: barra, bandeja, expediente, portal y entrada (D-48) | Hecho | este commit |
+| M-13 | Avisos de la bandeja plegables e interfaz revisada de 360 a 1920 px (D-49) | Hecho | este commit |
+| M-11 | Documentación con la interfaz nueva: capturas de los tres sprints, manual, resúmenes y video del sprint 3 (W-38) | Hecho | este commit |

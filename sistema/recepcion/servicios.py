@@ -103,6 +103,12 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
     delegacion = usuario.unidad
     if not datos.ejercicio.tiene_reglas:
         raise ValidationError(f"{datos.ejercicio} aún no tiene reglas cargadas; no se pueden recibir solicitudes.")
+    hoy = timezone.localdate()
+    if datos.ejercicio.en_vigor(hoy) is False:
+        cuando = "aún no empieza" if hoy < datos.ejercicio.fecha_inicio else "ya terminó"
+        raise ValidationError(
+            f"{datos.ejercicio.programa.nombre} {datos.ejercicio.anio} {cuando}: el programa va "
+            f"{datos.ejercicio.periodo_texto} y hoy es {hoy:%d/%m/%Y}. No se reciben solicitudes fuera de ese periodo.")
     corresponde = delegacion_que_corresponde(datos.municipio)
     if corresponde != delegacion:
         destino = corresponde.nombre if corresponde else "ninguna Delegación (municipio sin asignar)"

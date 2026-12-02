@@ -7,7 +7,7 @@
       <div class="tarjeta tarjeta-acceso p-4 h-100 d-flex flex-column justify-content-between gap-3">
         <div>
           <div class="subtitulo-institucional mb-1">Acceso institucional</div>
-          <h1 class="h3 mb-1">Iniciar sesión</h1>
+          <h1 class="titulo-pantalla mb-1">Iniciar sesión</h1>
           <p class="text-secondary small mb-3">Personal de Delegaciones Regionales, Direcciones Ejecutoras, Unidad Jurídica, Comité y Finanzas.</p>
           {% if form.errors %}
           <div class="alert alert-danger py-2 small">El usuario o la contraseña no son correctos.</div>
@@ -23,7 +23,7 @@
               <input class="form-control" type="password" name="password" id="id_password" autocomplete="current-password" required>
             </div>
             <input type="hidden" name="next" value="{{ next }}">
-            <button class="btn btn-primary w-100 py-2" type="submit">Entrar</button>
+            <button class="btn btn-primary w-100 py-2" type="submit">Entrar al sistema →</button>
           </form>
         </div>
         <div class="d-flex justify-content-between pt-3 border-top small text-secondary dato-mono">
@@ -36,16 +36,20 @@
     <div class="col-12 col-lg-7 d-flex flex-column gap-3">
       <div class="tarjeta p-3 p-md-4">
         <div class="d-flex justify-content-between align-items-center mb-2">
-          <h2 class="h6 mb-0">Programas forestales vigentes 2026</h2>
+          <h2 class="titulo-tarjeta mb-0">Programas forestales vigentes 2026</h2>
           <span class="dato-mono small fw-bold" style="color:var(--pb-verde);">ROP · EDOMEX</span>
         </div>
         <div class="grid-programas">
-          <div class="item-programa"><div class="clave">CC</div><div class="text-secondary">Capturando Carbono</div></div>
-          <div class="item-programa"><div class="clave">MFS</div><div class="text-secondary">Manejo Forestal</div></div>
-          <div class="item-programa"><div class="clave">PS</div><div class="text-secondary">Plantaciones</div></div>
-          <div class="item-programa"><div class="clave">RHF</div><div class="text-secondary">Restauración</div></div>
-          <div class="item-programa"><div class="clave">PSAHEM</div><div class="text-secondary">Servicios Ambientales</div></div>
-          <div class="item-programa"><div class="clave">PEG</div><div class="text-secondary">Guardabosques</div></div>
+          {% for p in programas_entrada %}
+          <div class="item-programa{% if p.en_vigor is False %} fuera-de-periodo{% endif %}" data-prueba="programa-{{ p.clave }}">
+            <div class="clave">{{ p.clave }}</div><div class="text-secondary">{{ p.nombre }}</div>
+            {% if p.ejercicio.fecha_inicio %}
+            <div class="periodo-programa dato-mono" title="Periodo del programa en el ejercicio {{ p.ejercicio.anio }}{% if p.ejercicio.vigencia_supuesta %}; alguna fecha es un supuesto por confirmar{% endif %}">
+              {{ p.ejercicio.fecha_inicio|date:"d/m" }}–{{ p.ejercicio.fecha_fin|date:"d/m/Y" }}{% if p.en_vigor is False %} · {% if p.por_iniciar %}por iniciar{% else %}concluido{% endif %}{% endif %}
+            </div>
+            {% endif %}
+          </div>
+          {% endfor %}
         </div>
       </div>
 
@@ -53,25 +57,28 @@
         <div class="col-12 col-md-6">
           <div class="tarjeta-ventanilla" data-prueba="enlace-portal">
             <div class="subtitulo-institucional mb-1" style="color:var(--pb-verde);">Personas beneficiarias</div>
-            <h2 class="h6 mb-1"><a class="text-decoration-none" href="{% url 'portal:entrar' %}">Portal de personas beneficiarias →</a></h2>
-            <p class="small text-secondary mb-0">Comprobaciones, reportes mensuales y seguimiento para contratos firmados.</p>
+            <h2 class="titulo-enlace mb-1"><a class="text-decoration-none" href="{% url 'portal:entrar' %}">Portal de seguimiento →</a></h2>
+            <p class="small text-secondary mb-0">Envío de comprobaciones, reportes mensuales y consulta con folio.</p>
           </div>
         </div>
         <div class="col-12 col-md-6">
           <div class="tarjeta-ventanilla acento-guinda">
-            <div class="subtitulo-institucional mb-1">Consulta pública abierta</div>
-            <p class="small mb-2" data-prueba="enlace-resultados"><a class="fw-semibold" href="{% url 'contrato:resultados' %}">Resultados publicados →</a><br><span class="text-secondary">Listas aprobadas y en espera, sin contraseña.</span></p>
-            <p class="small mb-0" data-prueba="enlace-padron"><a class="fw-semibold" href="{% url 'padron:indice' %}">Padrón de personas beneficiarias →</a><br><span class="text-secondary">Consulta por programa y ejercicio fiscal.</span></p>
+            <div class="subtitulo-institucional mb-1">Consulta ciudadana</div>
+            <h2 class="titulo-enlace mb-1">
+              <a class="text-decoration-none" href="{% url 'contrato:resultados' %}" data-prueba="enlace-resultados">Resultados</a> y
+              <a class="text-decoration-none" href="{% url 'padron:indice' %}" data-prueba="enlace-padron">Padrón público →</a>
+            </h2>
+            <p class="small text-secondary mb-0">Listados publicados por programa y padrón abierto sin contraseña.</p>
           </div>
         </div>
       </div>
 
       <div class="tarjeta-calculadora d-flex flex-wrap justify-content-between align-items-center gap-2" data-prueba="enlace-calculadora">
         <div>
-          <h2 class="h6 mb-1">Calculadora forestal del Estado de México</h2>
-          <div class="small text-secondary">Cobertura arbórea Sentinel-2, balance anual, pérdida por incendios y especies por municipio.</div>
+          <h2 class="titulo-enlace mb-1">Calculadora forestal del Estado de México</h2>
+          <div class="small texto-calculadora">Cobertura arbórea Sentinel-2, balance anual, pérdida por incendios y especies por municipio.</div>
         </div>
-        <a class="btn btn-primary btn-sm dato-mono text-nowrap" href="{{ CALCULADORA_URL }}">Abrir Calculadora ↗</a>
+        <a class="btn btn-primary btn-sm dato-mono text-nowrap" href="{{ CALCULADORA_URL }}">Abrir ↗</a>
       </div>
     </div>
   </div>

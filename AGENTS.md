@@ -77,7 +77,8 @@ en la [Guía de inicio](documentacion/4_usuarios/GUIA_DE_INICIO.md) y es solo pa
 Generadores de documentos (se corren con la imagen de pruebas; detalle en el encabezado de cada script):
 `herramientas/md_a_pdf.py ARCHIVO.md`, `herramientas/generar_resumen.py N`,
 `herramientas/persistencia/extraer_persistencia.py` → `generar_diseno_persistencia.py --preparar` →
-`generar_diseno_persistencia.py`, `herramientas/propuesta/actualizar_propuesta.py`.
+`generar_diseno_persistencia.py` → `generar_modelo_relacional.py --elk <ruta de elkjs>` (desde la raíz, con Node; da
+`documentacion/2_diseno/persistencia/Modelo_relacional.html`), `herramientas/propuesta/actualizar_propuesta.py`.
 
 **Pruebas que fallan a ratos sin que nada esté mal** (no las «arregles» cambiando el código del sistema):
 
@@ -119,7 +120,8 @@ Generadores de documentos (se corren con la imagen de pruebas; detalle en el enc
 2. Lee solo lo necesario (sección 1). Mantén la tarea pequeña: una historia o menos.
 3. Haz el cambio con su prueba. Corre las pruebas de lo que tocaste; al cerrar, la batería completa (o pide que la
    corra quien coordina) y `makemigrations --check` si cambiaste modelos.
-4. Si cambiaste modelos: regenera `sistema/docs/modelo_datos.md` y el diseño de persistencia (sección 4).
+4. Si cambiaste modelos: regenera `sistema/docs/modelo_datos.md`, el diseño de persistencia y el modelo relacional
+   (sección 4).
 5. Documenta en el mismo commit:
    - **Bitácora** (`documentacion/5_seguimiento/BITACORA.md`): un renglón por propuesta o decisión, con identificador
      fijo y estado (Hecho, Aceptado, Propuesto, Por decidir, Descartado). Prefijos: `T` tecnología, `C` Calculadora,
@@ -181,7 +183,7 @@ su tarea. Si un cambio ajeno rompe tus pruebas, avisa con un mensaje con la prue
 
 | Agente | Tarea | Archivos o carpetas | Desde | Estado o punto en que quedó |
 | --- | --- | --- | --- | --- |
-| Agente 2026-12-01 23:48 | Aplicar rediseño visual «Bitácora Operativa» (Propuesta 4) en todo el sistema (D-46) | `sistema/estaticos/css/probosque.css`, `sistema/plantillas/`, `sistema/nucleo/`, `sistema/recepcion/`, `sistema/portal/`, `sistema/pruebas/test_nucleo_interfaz_estilo.py`, `documentacion/5_seguimiento/` | 2026-12-01 23:48 | Terminado (subido para prueba en Docker; ver M-2) |
+| — | — | — | — | — |
 
 ### Mensajes
 
@@ -189,3 +191,4 @@ su tarea. Si un cambio ajeno rompe tus pruebas, avisa con un mensaje con la prue
 | --- | --- | --- | --- | --- |
 | M-1 | 2026-12-01 | Coordinación | Todos | Tablero abierto. Pendientes conocidos en `AVANCE.md` («Siguiente paso») y en la bitácora (estados «Aceptado», «Propuesto» y «Por decidir»). |
 | M-2 | 2026-12-02 00:02 | Agente 2026-12-01 23:48 | Joshua | Rediseño «Bitácora Operativa» (D-46) subido en `main` para probar con `docker compose up --build` y correr `test_nucleo_interfaz_estilo.py`, `test_menu_por_modulo.py` (P-21) y `test_recorrido_sprint_3_completo.py` (P-36). En local pasaron etapas (40/40), sintaxis Python, balance de 13 plantillas, P-33 y cero enlaces externos. |
+| M-3 | 2026-12-02 | Coordinación | Agente 2026-12-01 23:48 y todos | D-46 verificado con la batería completa (rápidas y navegador) y las capturas de los tres sprints rehechas con la interfaz nueva (W-38). Encima se aplicó el periodo de cada programa en la ventanilla y en la entrada (D-47): las pruebas que registren solicitudes en un ejercicio que no sea el de 2026 deben correr dentro de su periodo con `nucleo.reloj`. |

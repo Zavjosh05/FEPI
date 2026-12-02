@@ -1,8 +1,8 @@
-<div class="tarjeta mb-3 border-warning" data-prueba="panel-por-vencer">
-  <div class="titulo-seccion d-flex flex-wrap justify-content-between align-items-center gap-2">
+<details class="tarjeta mb-3 aviso-bandeja border-warning" data-prueba="panel-por-vencer">
+  <summary class="titulo-seccion">
     <span>Por vencer <span class="badge text-bg-warning dato-mono ms-1">{{ panel.total }}</span></span>
-    <span class="chip-alerta">≤ 5 DÍAS HÁBILES</span>
-  </div>
+    <span class="chip-alerta ms-auto">≤ 5 DÍAS HÁBILES</span>
+  </summary>
   <div class="small text-secondary mb-2">Plazos de ejecución y seguimiento que vencen en 5 días hábiles o menos, o ya vencieron. Solo es aviso: el sistema no cambia nada por sí mismo.</div>
   <div class="table-responsive">
     <table class="table table-sm small mb-0">
@@ -13,4 +13,4 @@
       </tr>{% endfor %}</tbody>
     </table>
   </div>
-</div>
+</details>

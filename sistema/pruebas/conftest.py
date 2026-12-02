@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.utils import timezone
 
 from nucleo.catalogos import cargar_catalogos, cargar_reglas_disponibles
 from nucleo.demo import CONTRASENA_DEMO, _pdf_demo, crear_usuarios
@@ -34,6 +35,10 @@ def asegurar_catalogos():
     if not Municipio.objects.exists():
         cargar_catalogos()
         cargar_reglas_disponibles()
+        # Las pruebas usan las reglas de 2026 con la fecha del día: si se corren después del fin del programa (D-47),
+        # se alarga en la base de pruebas para que la ventanilla siga recibiendo solicitudes.
+        hoy = timezone.localdate()
+        Ejercicio.objects.filter(fecha_fin__lt=hoy).update(fecha_fin=hoy.replace(year=hoy.year + 1))
     if not Usuario.objects.filter(username="del_amecameca").exists():
         crear_usuarios()
 

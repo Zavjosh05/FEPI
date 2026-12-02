@@ -159,6 +159,8 @@ def test_zz_video_sprint_3(segmento, datos_e2e, browser, live_server, contrasena
         opciones.update(record_video_dir=str(crudo), record_video_size={"width": ANCHO, "height": ALTO})
     ctx = browser.new_context(**opciones)
     ctx.add_init_script(INIT)
+    # Los avisos de la bandeja se pliegan (D-49); el video los muestra abiertos para usar sus botones.
+    ctx.add_init_script("try { localStorage.setItem('probosque.avisos-abiertos', '[\"*\"]'); } catch (e) {}")
     page = ctx.new_page()
     page.set_default_timeout(20000)
     t0 = time.monotonic()

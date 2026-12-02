@@ -10,8 +10,10 @@ from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
-from .models import Acuse, Documento, Estado, Programa, bandeja, expedientes_visibles, puede_ver_expediente
+from .models import (Acuse, Documento, Ejercicio, Estado, Programa, bandeja, expedientes_visibles,
+                     puede_ver_expediente)
 
 
 class FormularioEntrarPersonal(AuthenticationForm):
@@ -23,10 +25,34 @@ class FormularioEntrarPersonal(AuthenticationForm):
             raise ValidationError("Las personas beneficiarias entran por el portal.", code="externo")
 
 
+# Programas de la pantalla de entrada: (clave en la base, clave que se muestra, nombre corto).
+PROGRAMAS_ENTRADA = [("CC", "CC", "Capturando Carbono"), ("MFS", "MFS", "Manejo Forestal"), ("PS", "PS", "Plantaciones"),
+                     ("RHF", "RHF", "Restauración"), ("PSA", "PSAHEM", "Servicios Ambientales"),
+                     ("PEG", "PEG", "Guardabosques")]
+
+
 class Entrar(auth_views.LoginView):
     template_name = "nucleo/entrar.html"
     redirect_authenticated_user = True
     authentication_form = FormularioEntrarPersonal
+
+    def get_context_data(self, **kwargs):
+        """Cada programa con el periodo de su ejercicio vigente (D-47): del inicio al fin y si hoy está en vigor."""
+        contexto = super().get_context_data(**kwargs)
+        hoy = timezone.localdate()
+        # Si un programa tiene varios ejercicios vigentes, se muestra el que está en vigor hoy; si ninguno, el más reciente.
+        ejercicios = {}
+        for e in Ejercicio.objects.filter(vigente=True).select_related("programa").order_by("anio"):
+            actual = ejercicios.get(e.programa.clave)
+            if actual is None or actual.en_vigor(hoy) is not True:
+                ejercicios[e.programa.clave] = e
+        contexto["programas_entrada"] = [
+            {"clave": mostrada, "nombre": nombre, "ejercicio": ejercicios.get(clave),
+             "en_vigor": ejercicios[clave].en_vigor(hoy) if clave in ejercicios else None,
+             "por_iniciar": clave in ejercicios and bool(ejercicios[clave].fecha_inicio)
+             and hoy < ejercicios[clave].fecha_inicio}
+            for clave, mostrada, nombre in PROGRAMAS_ENTRADA]
+        return contexto
 
 
 def salud(request):
@@ -69,6 +95,9 @@ def ver_bandeja(request):
     from .extensiones import PANELES_BANDEJA
 
     contexto["paneles"] = [p for p in (f(request) for f in PANELES_BANDEJA) if p]
+    # Resumen de la propuesta 4: los plazos por vencer y el número de avisos van en las tarjetas de arriba.
+    contexto["por_vencer"] = next((p["contexto"] for p in contexto["paneles"]
+                                   if p["plantilla"] == "nucleo/_panel_por_vencer.html"), None)
     if request.headers.get("HX-Request") and request.headers.get("HX-Target") == "tabla-bandeja":
         return render(request, "nucleo/_tabla_bandeja.html", {**contexto, "oob": True})
     if request.user.unidad is None and not request.user.is_superuser:

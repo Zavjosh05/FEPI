@@ -97,6 +97,51 @@ def test_hu_1_1_programa_sin_reglas_no_recibe_solicitudes(catalogos, usuarios):
         servicios.registrar_solicitud(usuarios["del_amecameca"], datos)
 
 
+@pytest.mark.parametrize("dia, mensaje", [("2026-01-20 10:00", "aún no empieza"), ("2027-01-04 10:00", "ya terminó")])
+def test_hu_1_1_fuera_del_periodo_del_programa_no_se_reciben_solicitudes(cc, usuarios, dia, mensaje):
+    """D-47: CC 2026 va del 27/01/2026 (publicación de la Convocatoria) al 31/12/2026; antes o después la ventanilla
+    no registra solicitudes ni ofrece el programa."""
+    from datetime import date
+
+    from nucleo import reloj
+    from recepcion.forms import RegistroSolicitudForm
+
+    # Las fechas de las reglas (la batería las alarga si se corre después de 2026: ver conftest).
+    cc.fecha_inicio, cc.fecha_fin = date(2026, 1, 27), date(2026, 12, 31)
+    cc.save()
+    datos = servicios.DatosSolicitud(
+        ejercicio=cc, municipio=Municipio.objects.get(nombre="Amecameca"), nombre_predio="X",
+        tipo_persona=cc.tipos_persona.get(clave="fisica"), modalidad=cc.modalidades.get(clave="reforestacion"),
+        solicitante_nombre="Y", solicitante_tipo="fisica",
+    )
+    with reloj.en(dia):
+        with pytest.raises(ValidationError, match=mensaje):
+            servicios.registrar_solicitud(usuarios["del_amecameca"], datos)
+        assert cc not in RegistroSolicitudForm().fields["ejercicio"].queryset
+    with reloj.en("2026-01-27 09:00"):
+        assert cc in RegistroSolicitudForm().fields["ejercicio"].queryset
+        exp = servicios.registrar_solicitud(usuarios["del_amecameca"], datos)
+        ayuda = RegistroSolicitudForm(initial={"ejercicio": cc.pk}).fields["ejercicio"].help_text
+    assert exp.folio and "recibe solicitudes del 27/01/2026 al 31/12/2026" in ayuda
+
+
+def test_hu_1_1_la_entrada_muestra_el_periodo_de_cada_programa(client, cc):
+    """D-47: la pantalla de entrada muestra del inicio al fin de cada programa y marca los que no están en vigor."""
+    from datetime import date
+
+    from nucleo import reloj
+
+    cc.fecha_inicio, cc.fecha_fin = date(2026, 1, 27), date(2026, 12, 31)
+    cc.save()
+    with reloj.en("2026-06-01 10:00"):
+        pagina = client.get("/entrar/").content.decode()
+    assert 'data-prueba="programa-CC"' in pagina and 'data-prueba="programa-PEG"' in pagina
+    assert "27/01–31/12/2026" in pagina and "27/01–31/12/2026 · concluido" not in pagina
+    with reloj.en("2027-01-04 10:00"):
+        pagina = client.get("/entrar/").content.decode()
+    assert "27/01–31/12/2026 · concluido" in pagina
+
+
 def test_hu_1_1_predio_ya_registrado_conserva_su_folio(nueva_solicitud, cc, usuarios):
     primero = nueva_solicitud()
     datos = servicios.DatosSolicitud(

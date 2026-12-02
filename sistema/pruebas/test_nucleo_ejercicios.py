@@ -82,6 +82,7 @@ def test_las_reglas_publicadas_de_un_anio_nuevo_se_cargan_de_su_propio_archivo(c
         shutil.copy(f, tmp_path / f.name)
     datos = json.loads((tmp_path / "CC.json").read_text(encoding="utf-8"))
     datos["ejercicio"] = 2027
+    datos["vigencia"]["inicio"]["fecha"], datos["vigencia"]["fin"]["fecha"] = "2027-01-26", "2027-12-31"
     datos["vigencia"] = {"inicio": {"fecha": "2027-01-26"}, "fin": {"fecha": "2027-12-31"}}
     (tmp_path / "CC_2027.json").write_text(json.dumps(datos, ensure_ascii=False), encoding="utf-8")
     settings.REGLAS_DIR = tmp_path
@@ -95,16 +96,21 @@ def test_publicar_reglas_retira_las_claves_obsoletas_y_conserva_el_expediente(cc
     from recepcion.forms import RegistroSolicitudForm
     from recepcion.servicios import DatosSolicitud, registrar_solicitud, requisitos_aplicables
 
+    from nucleo import reloj
+
     proyeccion = generar_ejercicio("CC", 2027, vigente=True)
     tipo = proyeccion.tipos_persona.get(clave="fisica")
     modalidad = proyeccion.modalidades.get(clave="reforestacion")
-    exp = registrar_solicitud(usuarios["del_amecameca"], DatosSolicitud(
-        ejercicio=proyeccion, tipo_persona=tipo, modalidad=modalidad, municipio=Municipio.objects.get(nombre="Amecameca"),
-        solicitante_nombre="Persona de prueba", nombre_predio="Predio de prueba", solicitante_tipo="fisica"))
+    with reloj.en("2027-02-01 10:00"):  # dentro del periodo de CC 2027 (D-47)
+        exp = registrar_solicitud(usuarios["del_amecameca"], DatosSolicitud(
+            ejercicio=proyeccion, tipo_persona=tipo, modalidad=modalidad,
+            municipio=Municipio.objects.get(nombre="Amecameca"), solicitante_nombre="Persona de prueba",
+            nombre_predio="Predio de prueba", solicitante_tipo="fisica"))
     revision = exp.revisiones.first()
     clave_req = revision.requisito.clave
     datos = json.loads((settings.REGLAS_DIR / "CC.json").read_text(encoding="utf-8"))
     datos["ejercicio"] = 2027
+    datos["vigencia"]["inicio"]["fecha"], datos["vigencia"]["fin"]["fecha"] = "2027-01-26", "2027-12-31"
     ruta = tmp_path / "CC_2027.json"
     completo = json.dumps(datos)
     claves_retiradas = {"tipos_persona": tipo.clave, "modalidades": modalidad.clave,
@@ -115,7 +121,9 @@ def test_publicar_reglas_retira_las_claves_obsoletas_y_conserva_el_expediente(cc
     for _ in range(2):
         oficial = cargar_reglas_programa(ruta)
     assert oficial.generado_de is None and oficial.plazo("recepcion_solicitudes") is None
-    form = RegistroSolicitudForm(initial={"ejercicio": oficial.pk})
+    with reloj.en("2027-02-01 10:00"):
+        form = RegistroSolicitudForm(initial={"ejercicio": oficial.pk})
+    assert form.fields["ejercicio"].initial == oficial.pk
     assert not form.fields["tipo_persona"].queryset.filter(pk=tipo.pk).exists()
     assert not form.fields["modalidad"].queryset.filter(pk=modalidad.pk).exists()
     assert not requisitos_aplicables(oficial, tipo, modalidad).filter(pk=revision.requisito_id).exists()
