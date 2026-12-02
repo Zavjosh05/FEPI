@@ -112,11 +112,14 @@
     /* Tarjetas selectoras de propuesta */
     .theme-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 10px;
     }
 
-    @media (max-width: 960px) {
+    @media (max-width: 1120px) {
+      .theme-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
       .theme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 560px) {
@@ -367,6 +370,34 @@
     @media (max-width: 720px) { .p3-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
     /* =====================================================================
+       PROPUESTA 4 · BITÁCORA OPERATIVA (INTERMEDIA: HERBARIO + ESTACIÓN)
+       ===================================================================== */
+    .p4-canvas { background: #eef0eb; color: #19241e; }
+    .p4-ribbon { height: 4px; width: 100%; background: linear-gradient(90deg, #6e2c36 0%, #6e2c36 58%, #2a6f4b 58%, #2a6f4b 100%); }
+    .p4-nav { background: #173429; color: #faf9f5; border-bottom: 1px solid #0f241c; }
+    .p4-nav-inner { height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .p4-menu { display: flex; align-items: center; gap: 6px; border-left: 1px solid rgba(255,255,255,0.14); padding-left: 14px; font-size: 12px; }
+    .p4-menu span { padding: 6px 10px; border-radius: 3px; color: #c7d6cd; white-space: nowrap; }
+    .p4-menu .is-active { background: rgba(42, 111, 75, 0.42); color: #ffffff; font-weight: 600; border-bottom: 2px solid #d9b684; border-radius: 3px 3px 0 0; }
+    .p4-card { background: #fcfbf8; border: 1px solid #c3cbc2; border-radius: 4px; }
+    .p4-btn-primary {
+      background: #173429; color: #fcfbf8; border: 1px solid #0f241c;
+      padding: 8px 16px; border-radius: 3px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .p4-btn-verde {
+      background: #2a6f4b; color: #ffffff; border: 1px solid #1d5236;
+      padding: 8px 16px; border-radius: 3px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .p4-btn-guinda {
+      background: #6e2c36; color: #fcfbf8; border: 1px solid #521f27;
+      padding: 7px 14px; border-radius: 3px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .p4-pill { padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; display: inline-block; }
+    .p4-chip { padding: 2px 7px; border-radius: 3px; font-size: 11px; font-weight: 700; display: inline-block; letter-spacing: 0.03em; }
+    .p4-rail { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding-top: 12px; border-top: 1px solid #dadfd7; font-size: 12px; }
+    @media (max-width: 720px) { .p4-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    /* =====================================================================
        REFERENCIA · DISEÑO ACTUAL (BOOTSTRAP 5 ESTÁNDAR)
        ===================================================================== */
     .act-canvas { background: #f5f6f4; color: #212529; }
@@ -375,7 +406,7 @@
     .act-card { background: #ffffff; border: 1px solid #dde2dc; border-radius: 8px; padding: 16px; }
 
     @media (max-width: 860px) {
-      .p1-menu, .p2-menu, .p3-menu { display: none; }
+      .p1-menu, .p2-menu, .p3-menu, .p4-menu { display: none; }
     }
   </style>
 </head>
@@ -387,7 +418,7 @@
         <div class="eyebrow">Explorador interactivo de propuestas · PROBOSQUE 2026</div>
         <h1 class="shell-title">Propuestas de rediseño de interfaz</h1>
         <p class="shell-sub">
-          Compara tres direcciones visuales con identidad propia de PROBOSQUE frente al diseño actual.
+          Compara cuatro direcciones visuales con identidad propia de PROBOSQUE (incluida la propuesta intermedia entre Herbario y Estación) frente al diseño actual.
           Todas conservan intacta la funcionalidad, los selectores de pruebas y cero dependencias externas.
         </p>
       </div>
@@ -401,7 +432,7 @@
 
     <!-- Selector de propuesta -->
     <section class="theme-grid" role="tablist" aria-label="Propuesta visual">
-      <button class="theme-card" data-theme="p1" aria-selected="true">
+      <button class="theme-card" data-theme="p1" aria-selected="false">
         <div class="theme-card-top">
           <span class="theme-card-title">Propuesta 1 · Carta Topográfica</span>
           <span class="swatches-mini">
@@ -437,6 +468,18 @@
         <p class="theme-card-desc">Señalética operativa, alto contraste, riel visual de 6 etapas y sintonía con la Calculadora.</p>
       </button>
 
+      <button class="theme-card" data-theme="p4" aria-selected="true">
+        <div class="theme-card-top">
+          <span class="theme-card-title">Propuesta 4 · Bitácora Operativa</span>
+          <span class="swatches-mini">
+            <span style="background:#173429"></span>
+            <span style="background:#2A6F4B"></span>
+            <span style="background:#6E2C36"></span>
+          </span>
+        </div>
+        <p class="theme-card-desc"><strong>Intermedia (2 + 3):</strong> sobriedad editorial y filete guinda con KPIs, alto contraste y riel de 6 etapas.</p>
+      </button>
+
       <button class="theme-card" data-theme="actual" aria-selected="false">
         <div class="theme-card-top">
           <span class="theme-card-title">Referencia · Diseño actual</span>
@@ -467,7 +510,7 @@
   </div>
 
 <script>
-  let activeTheme = "p1";
+  let activeTheme = "p4";
   let activeScreen = "bandeja";
 
   const SPECS = {
@@ -510,6 +553,19 @@
       typo: "Títulos condensados de alto impacto (en sintonía directa con la Calculadora forestal) + cuerpo técnico de alta densidad y datos monoespaciados.",
       why: "Señalética de parque nacional y estación operativa. Alto contraste, lectura inmediata de vencimientos y riel visual de avance de las 6 etapas del trámite en el expediente."
     },
+    p4: {
+      title: "Propuesta 4 · Bitácora Operativa (Intermedia 2 + 3)",
+      palette: [
+        { name: "Bosque institucional", hex: "#173429" },
+        { name: "Verde operativo", hex: "#2A6F4B" },
+        { name: "Guinda Edomex", hex: "#6E2C36" },
+        { name: "Ámbar alerta", hex: "#C4631E" },
+        { name: "Piedra cálida", hex: "#EEF0EB" },
+        { name: "Blanco archivo", hex: "#FCFBF8" }
+      ],
+      typo: "Serif editorial (Georgia / Cambria) en encabezados y predios + sans operativa limpia en tablas y filtros + monoespaciada tabular para folios, hectáreas, montos y plazos.",
+      why: "Equilibra la sobriedad institucional de Herbario y Bitácora (filete guinda, tarjetas KPI, papel cálido sin sombras duras) con la claridad operativa de Estación Forestal (alto contraste, filtros compactos, parrilla de programas y riel visual de 6 etapas en sintonía con la Calculadora)."
+    },
     actual: {
       title: "Referencia · Diseño actual",
       palette: [
@@ -551,6 +607,13 @@
       <rect width="32" height="32" rx="2" fill="#2D7A4F"/>
       <path d="M16 4 L8 16 H13 L7 25 H25 L19 16 H24 Z" fill="#FFFFFF"/>
       <rect x="14.5" y="25" width="3" height="4" fill="#11261B"/>
+    </svg>`;
+
+  const LOGO_HIBRIDO = `
+    <svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <rect x="1" y="1" width="30" height="30" rx="4" fill="#2A6F4B" stroke="#D9B684" stroke-width="1.3"/>
+      <path d="M16 5 L9.5 15 H13 L8.2 22.5 H23.8 L19 15 H22.5 Z" fill="#FCFBF8"/>
+      <rect x="14.9" y="22.5" width="2.2" height="4.5" fill="#D9B684"/>
     </svg>`;
 
   /* ---------------- PROPUESTA 1 · CARTA TOPOGRÁFICA ---------------- */
@@ -1275,6 +1338,315 @@
       </div>`;
   }
 
+  /* ---------------- PROPUESTA 4 · BITÁCORA OPERATIVA (2 + 3) ---------------- */
+  function renderP4(screen) {
+    const nav = (authed) => `
+      <div>
+        <div class="p4-ribbon"></div>
+        <nav class="p4-nav f-sans">
+          <div class="m-wrap p4-nav-inner">
+            <div style="display:flex;align-items:center;gap:14px;min-width:0;">
+              <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
+                ${LOGO_HIBRIDO}
+                <div style="line-height:1.15;">
+                  <div class="f-serif" style="font-weight:700;letter-spacing:0.08em;font-size:14px;color:#FCFBF8;">PROBOSQUE</div>
+                  <div style="font-size:11px;color:#BBD0C4;">Protectora de Bosques · 2026</div>
+                </div>
+              </div>
+              ${authed ? `
+              <div class="p4-menu">
+                <span class="${screen === 'bandeja' ? 'is-active' : ''}">Bandeja</span>
+                <span>Registrar</span>
+                <span>Publicación y contrato ▾</span>
+                <span>Pagos ▾</span>
+                <span>Ejecución ▾</span>
+              </div>` : ""}
+            </div>
+            ${authed ? `
+            <div style="display:flex;align-items:center;gap:12px;flex-shrink:0;font-size:12px;">
+              <div style="text-align:right;line-height:1.2;">
+                <div style="font-weight:600;color:#FCFBF8;">Laura Mendoza Ruiz</div>
+                <div style="color:#A8C5B4;">Delegación Amecameca</div>
+              </div>
+              <button style="padding:5px 10px;background:rgba(255,255,255,0.06);border:1px solid rgba(217,182,132,0.55);color:#FCFBF8;border-radius:3px;font-size:12px;cursor:pointer;">Salir</button>
+            </div>` : `<span class="f-mono" style="font-size:11px;padding:3px 9px;background:rgba(42,111,75,0.35);border:1px solid rgba(217,182,132,0.4);color:#E9DEC7;border-radius:3px;">REGLAS DE OPERACIÓN · 2026</span>`}
+          </div>
+        </nav>
+      </div>`;
+
+    const footer = `
+      <footer class="m-wrap m-flex-between" style="padding:14px 18px 20px;border-top:1px solid #C3CBC2;font-size:12px;color:#4E5A52;">
+        <span><span class="f-serif" style="font-style:italic;color:#173429;">PROBOSQUE</span> · Sistema de programas 2026 · Hora del centro de México</span>
+        <span class="f-mono" style="color:#6E2C36;font-weight:700;text-decoration:underline;">Calculadora forestal ↗</span>
+      </footer>`;
+
+    if (screen === "entrar") {
+      return `
+        <div class="p4-canvas f-sans">
+          ${nav(false)}
+          <div class="m-main" style="max-width:1040px;padding-top:28px;padding-bottom:28px;">
+            <div class="m-grid-12" style="align-items:stretch;">
+              <div class="col-5 p4-card" style="padding:24px;border-top:4px solid #173429;display:flex;flex-direction:column;justify-content:space-between;gap:18px;">
+                <div style="display:grid;gap:13px;">
+                  <div>
+                    <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:#6E2C36;font-weight:700;">Acceso institucional</div>
+                    <h2 class="f-serif" style="margin:3px 0 4px;font-size:24px;color:#173429;line-height:1.15;">Iniciar sesión</h2>
+                    <p style="margin:0;font-size:12px;color:#525F57;">Personal de Delegaciones Regionales, Direcciones, Unidad Jurídica, Comité y Finanzas.</p>
+                  </div>
+                  <div>
+                    <label class="m-label" style="color:#2B3830;">Usuario</label>
+                    <input readonly value="del_amecameca" class="m-input f-mono" style="background:#FFFFFF;border:1px solid #9EABA0;border-radius:3px;color:#173429;">
+                  </div>
+                  <div>
+                    <label class="m-label" style="color:#2B3830;">Contraseña</label>
+                    <input readonly type="password" value="Probosque2026" class="m-input" style="background:#FFFFFF;border:1px solid #9EABA0;border-radius:3px;color:#173429;">
+                  </div>
+                  <button class="p4-btn-primary" style="width:100%;padding:10px;">Entrar al sistema →</button>
+                </div>
+                <div class="m-flex-between f-mono" style="padding-top:12px;border-top:1px solid #DCE1DA;font-size:11px;color:#5B6860;">
+                  <span>6 PROGRAMAS · POSTGIS</span><span>EJERCICIO 2026</span>
+                </div>
+              </div>
+
+              <div class="col-7" style="display:grid;gap:14px;">
+                <div class="p4-card" style="padding:18px;">
+                  <div class="m-flex-between" style="margin-bottom:10px;">
+                    <h3 class="f-serif" style="margin:0;font-size:16px;color:#173429;">Programas forestales vigentes 2026</h3>
+                    <span class="f-mono" style="font-size:11px;color:#2A6F4B;font-weight:700;">ROP · EDOMEX</span>
+                  </div>
+                  <div class="m-grid-3" style="gap:8px;font-size:12px;">
+                    ${[["CC","Capturando Carbono"],["MFS","Manejo Forestal"],["PS","Plantaciones"],["RHF","Restauración"],["PSAHEM","Servicios Ambientales"],["PEG","Guardabosques"]].map(([k,n]) =>
+                      `<div style="padding:9px 10px;background:#F4F5F1;border:1px solid #CFD6CE;border-left:3px solid #2A6F4B;border-radius:3px;"><div class="f-mono" style="font-weight:700;color:#173429;">${k}</div><div style="color:#4E5A52;margin-top:2px;">${n}</div></div>`
+                    ).join("")}
+                  </div>
+                </div>
+
+                <div class="m-grid-2">
+                  <div class="p4-card" style="padding:15px;border-left:4px solid #173429;font-size:12px;">
+                    <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:#2A6F4B;font-weight:700;">Personas beneficiarias</div>
+                    <div class="f-serif" style="font-size:15px;font-weight:700;color:#173429;margin:2px 0 4px;">Portal de seguimiento →</div>
+                    <div style="color:#525F57;">Envío de comprobaciones, reportes mensuales y consulta con folio.</div>
+                  </div>
+                  <div class="p4-card" style="padding:15px;border-left:4px solid #6E2C36;font-size:12px;">
+                    <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.06em;color:#6E2C36;font-weight:700;">Consulta ciudadana</div>
+                    <div class="f-serif" style="font-size:15px;font-weight:700;color:#173429;margin:2px 0 4px;">Resultados y Padrón público →</div>
+                    <div style="color:#525F57;">Listados publicados por programa y padrón abierto sin contraseña.</div>
+                  </div>
+                </div>
+
+                <div class="m-flex-between" style="background:#E6F0EA;border:1px solid #2A6F4B;border-left:4px solid #2A6F4B;border-radius:4px;padding:14px 16px;font-size:12px;">
+                  <div>
+                    <div class="f-serif" style="font-size:15px;font-weight:700;color:#173429;">Calculadora forestal del Estado de México</div>
+                    <div style="color:#2D4839;margin-top:2px;">Serie satelital Sentinel-2, balance anual, pérdida por incendios y especies por municipio.</div>
+                  </div>
+                  <span class="f-mono" style="padding:6px 12px;background:#173429;color:#FCFBF8;border-radius:3px;font-weight:700;white-space:nowrap;">Abrir ↗</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          ${footer}
+        </div>`;
+    }
+
+    if (screen === "bandeja") {
+      return `
+        <div class="p4-canvas f-sans">
+          ${nav(true)}
+          <main class="m-main">
+            <div class="m-flex-end">
+              <div>
+                <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.1em;color:#6E2C36;font-weight:700;">Delegación Regional Forestal · Ventanilla</div>
+                <h2 class="f-serif" style="margin:2px 0 0;font-size:24px;color:#173429;">Bandeja de Amecameca</h2>
+              </div>
+              <button class="p4-btn-verde">+ Registrar solicitud</button>
+            </div>
+
+            <div class="m-grid-3" style="font-size:12px;">
+              <div class="p4-card m-flex-between" style="padding:14px 16px;border-top:3px solid #173429;">
+                <div>
+                  <div style="font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#4E5A52;">Expedientes en mi etapa</div>
+                  <div style="color:#5B6860;margin-top:3px;">Asignados a esta Delegación</div>
+                </div>
+                <div class="f-mono" style="font-size:26px;font-weight:700;color:#173429;">3</div>
+              </div>
+
+              <div class="m-flex-between" style="background:#FDF5EE;border:1px solid #E2B796;border-top:3px solid #C4631E;border-radius:4px;padding:14px 16px;">
+                <div>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <strong style="text-transform:uppercase;letter-spacing:0.04em;color:#8E3F0B;">Plazos por vencer</strong>
+                    <span class="p4-chip f-mono" style="background:#C4631E;color:#FFFFFF;">≤ 5 DÍAS</span>
+                  </div>
+                  <div style="color:#5D412C;margin-top:3px;"><strong class="f-mono" style="text-decoration:underline;">PEG-2026-AME-0001</strong> · 30/06/2026</div>
+                </div>
+                <div class="f-mono" style="font-size:26px;font-weight:700;color:#C4631E;">1</div>
+              </div>
+
+              <div class="p4-card m-flex-between" style="padding:14px 16px;border-top:3px solid #6E2C36;">
+                <div>
+                  <div style="font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#6E2C36;">Oficios por emitir</div>
+                  <div style="color:#5B6860;margin-top:3px;">Ejido San Juan · <span style="color:#173429;font-weight:600;text-decoration:underline;">Abrir pagos</span></div>
+                </div>
+                <div class="f-mono" style="font-size:26px;font-weight:700;color:#6E2C36;">1</div>
+              </div>
+            </div>
+
+            <div class="p4-card" style="overflow:hidden;">
+              <div style="padding:12px 14px;background:#F4F5F1;border-bottom:1px solid #CFD6CE;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:12px;">
+                <div style="display:inline-flex;border:1px solid #173429;border-radius:3px;overflow:hidden;">
+                  <span style="padding:6px 12px;background:#173429;color:#FCFBF8;font-weight:600;">Por atender <span class="f-mono" style="margin-left:5px;padding:1px 5px;background:#2A6F4B;color:#fff;border-radius:2px;">3</span></span>
+                  <span style="padding:6px 12px;background:#FCFBF8;color:#173429;font-weight:600;">Todos los míos <span class="f-mono" style="margin-left:5px;padding:1px 5px;background:#E5E9E3;color:#173429;border-radius:2px;">14</span></span>
+                </div>
+                <input readonly placeholder="Buscar folio, predio, solicitante o municipio..." style="flex:1;min-width:210px;padding:6px 10px;background:#FFFFFF;border:1px solid #AEB9AE;border-radius:3px;font-size:12px;">
+                <span style="padding:6px 10px;background:#FFFFFF;border:1px solid #AEB9AE;border-radius:3px;font-weight:600;color:#2B3830;">Programa: Todos ▾</span>
+                <span style="padding:6px 10px;background:#FFFFFF;border:1px solid #AEB9AE;border-radius:3px;font-weight:600;color:#2B3830;">Estado: Todos ▾</span>
+              </div>
+
+              <div style="overflow-x:auto;">
+                <table class="m-table">
+                  <thead style="background:#173429;color:#FAF9F5;text-transform:uppercase;letter-spacing:0.04em;">
+                    <tr><th>Folio</th><th>Predio / Municipio</th><th>Solicitante</th><th>Prog.</th><th>Situación</th><th style="text-align:right;">Recepción</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr style="border-bottom:1px solid #E1E5DF;">
+                      <td class="f-mono" style="border-left:3px solid #2A6F4B;font-weight:700;color:#173429;text-decoration:underline;">CC-2026-AME-0001</td>
+                      <td><div class="f-serif" style="font-weight:700;font-size:14px;color:#173429;">Predio Agua Blanca</div><div style="color:#5B6860;">Amecameca</div></td>
+                      <td>Ejido San Rafael</td>
+                      <td><span class="p4-chip f-mono" style="background:#E6F0EA;color:#173429;border:1px solid #B3CEBD;">CC</span></td>
+                      <td><span class="p4-pill" style="background:#E6F0EA;color:#173429;border:1px solid #2A6F4B;">En dictamen</span></td>
+                      <td class="f-mono" style="text-align:right;color:#4E5A52;">14/10/2026</td>
+                    </tr>
+                    <tr style="border-bottom:1px solid #E1E5DF;">
+                      <td class="f-mono" style="border-left:3px solid #C4631E;font-weight:700;color:#173429;text-decoration:underline;">RHF-2026-AME-0004</td>
+                      <td><div class="f-serif" style="font-weight:700;font-size:14px;color:#173429;">Paraje El Rocío</div><div style="color:#5B6860;">Tlalmanalco</div></td>
+                      <td>Rosa Robles Díaz</td>
+                      <td><span class="p4-chip f-mono" style="background:#FDF5EE;color:#8E3F0B;border:1px solid #E2B796;">RHF</span></td>
+                      <td><span class="p4-pill" style="background:#FDF5EE;color:#8E3F0B;border:1px solid #C4631E;">Por firmar</span></td>
+                      <td class="f-mono" style="text-align:right;color:#4E5A52;">22/10/2026</td>
+                    </tr>
+                    <tr>
+                      <td class="f-mono" style="border-left:3px solid #6E2C36;font-weight:700;color:#173429;text-decoration:underline;">PS-2026-AME-0002</td>
+                      <td><div class="f-serif" style="font-weight:700;font-size:14px;color:#173429;">Plantación Los Pinos</div><div style="color:#5B6860;">Atlautla</div></td>
+                      <td>Martín Juárez Lara</td>
+                      <td><span class="p4-chip f-mono" style="background:#F7ECEE;color:#6E2C36;border:1px solid #D9B4BB;">PS</span></td>
+                      <td><span class="p4-pill" style="background:#EDF2EE;color:#173429;border:1px solid #8DA697;">Aprobada</span></td>
+                      <td class="f-mono" style="text-align:right;color:#4E5A52;">02/11/2026</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="m-flex-between f-mono" style="padding:8px 14px;background:#F4F5F1;border-top:1px solid #CFD6CE;font-size:11px;color:#525F57;">
+                <span>3 EXPEDIENTES EN VISTA · DELEGACIÓN AMECAMECA</span>
+                <span>ORDENADOS POR RECEPCIÓN</span>
+              </div>
+            </div>
+          </main>
+          ${footer}
+        </div>`;
+    }
+
+    const etapas = [
+      { n: "1", label: "Recepción", done: true },
+      { n: "2", label: "Dictamen", current: true },
+      { n: "3", label: "Contrato", done: false },
+      { n: "4", label: "Pagos", done: false },
+      { n: "5", label: "Ejecución", done: false },
+      { n: "6", label: "Cierre", done: false }
+    ];
+
+    return `
+      <div class="p4-canvas f-sans">
+        ${nav(true)}
+        <main class="m-main">
+          <div class="p4-card" style="padding:18px;border-left:5px solid #173429;display:grid;gap:14px;">
+            <div class="m-flex-start">
+              <div style="display:grid;gap:5px;">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;">
+                  <span class="p4-chip f-mono" style="background:#173429;color:#E9DEC7;">CC · 2026</span>
+                  <span style="font-size:11px;text-transform:uppercase;letter-spacing:0.08em;color:#6E2C36;font-weight:700;">Capturando Carbono · Refrendo</span>
+                </div>
+                <h2 class="f-serif" style="margin:0;font-size:24px;color:#173429;line-height:1.15;">
+                  Predio Agua Blanca
+                  <span class="f-mono" style="font-size:14px;font-weight:600;color:#4E5A52;margin-left:6px;">CC-2026-AME-0001</span>
+                </h2>
+                <div style="font-size:12px;color:#4E5A52;display:flex;flex-wrap:wrap;gap:12px;">
+                  <span>Predio <strong class="f-mono" style="color:#173429;">PRED-000014</strong></span>
+                  <span>Amecameca</span>
+                  <span>Titular: <strong style="color:#173429;">Ejido San Rafael</strong></span>
+                  <span class="f-mono" style="color:#2A6F4B;font-weight:700;">42.50 ha · $26,000.00</span>
+                </div>
+              </div>
+              <div style="text-align:right;display:grid;gap:8px;justify-items:end;">
+                <span class="p4-pill f-mono" style="background:#E6F0EA;color:#173429;border:1px solid #2A6F4B;padding:4px 11px;">● VALIDADA · EN DICTAMEN</span>
+                <div class="f-mono" style="font-size:11px;color:#5B6860;">Recibida: 14/10/2026 10:22 h</div>
+                <button class="p4-btn-guinda">Siguiente paso: Dictamen técnico →</button>
+              </div>
+            </div>
+
+            <div class="p4-rail">
+              ${etapas.map(e => {
+                const bg = e.current ? "#173429" : e.done ? "#E6F0EA" : "#F4F5F1";
+                const fg = e.current ? "#FCFBF8" : e.done ? "#173429" : "#67746B";
+                const bd = e.current ? "#173429" : e.done ? "#2A6F4B" : "#D3DAD2";
+                const markColor = e.current ? "#D9B684" : e.done ? "#2A6F4B" : "#9AA69E";
+                return `<div class="m-flex-between" style="padding:6px 10px;background:${bg};color:${fg};border:1px solid ${bd};border-radius:3px;font-weight:${e.current ? '700' : '600'};"><span><span class="f-mono" style="opacity:0.75;margin-right:4px;">${e.n}.</span>${e.label}</span><span class="f-mono" style="color:${markColor};">${e.done ? '✓' : e.current ? '●' : '·'}</span></div>`;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="p4-card" style="overflow:hidden;">
+            <div style="display:flex;flex-wrap:wrap;gap:4px;padding:8px 14px 0;background:#F4F5F1;border-bottom:1px solid #C3CBC2;font-size:12px;">
+              <span style="padding:8px 11px;color:#525F57;">Solicitud</span>
+              <span style="padding:8px 11px;background:#FCFBF8;font-weight:700;color:#173429;border:1px solid #C3CBC2;border-bottom:2px solid #6E2C36;border-radius:3px 3px 0 0;margin-bottom:-1px;">Requisitos (11/11)</span>
+              <span style="padding:8px 11px;color:#525F57;">Ubicación</span>
+              <span style="padding:8px 11px;color:#525F57;">Validación</span>
+              <span style="padding:8px 11px;color:#525F57;">Dictamen</span>
+              <span style="padding:8px 11px;color:#525F57;">Contrato</span>
+              <span style="padding:8px 11px;color:#525F57;">Pagos</span>
+              <span style="padding:8px 11px;color:#525F57;">Trazabilidad</span>
+            </div>
+
+            <div style="padding:18px;display:grid;gap:10px;font-size:12px;">
+              <div class="m-flex-between" style="padding-bottom:10px;border-bottom:1px solid #E1E5DF;">
+                <div>
+                  <h3 class="f-serif" style="margin:0;font-size:16px;color:#173429;">Lista de cotejo documental · ROP 2026</h3>
+                  <div style="color:#5B6860;margin-top:2px;">Numeral 8.1.1.2 · Documentación completa con acuse digitalizado</div>
+                </div>
+                <span class="p4-chip f-mono" style="background:#E6F0EA;color:#173429;border:1px solid #B3CEBD;padding:4px 9px;">11 / 11 ACREDITADOS</span>
+              </div>
+
+              <div class="m-flex-between" style="padding:10px 12px;background:#F6F8F5;border:1px solid #DDE3DC;border-left:4px solid #2A6F4B;border-radius:3px;">
+                <div>
+                  <strong class="f-mono" style="color:#6E2C36;margin-right:8px;">01</strong>
+                  <strong>Solicitud de apoyo FO-PB-509-A</strong>
+                  <div style="color:#5B6860;margin-top:2px;">Acuse <span class="f-mono">AC-2026-000142</span> · <span class="f-mono" style="color:#173429;text-decoration:underline;">solicitud_firmada.pdf</span></div>
+                </div>
+                <span class="p4-pill" style="background:#E6F0EA;color:#173429;border:1px solid #2A6F4B;">Entregado</span>
+              </div>
+
+              <div class="m-flex-between" style="padding:10px 12px;background:#F6F8F5;border:1px solid #DDE3DC;border-left:4px solid #6E2C36;border-radius:3px;">
+                <div>
+                  <strong class="f-mono" style="color:#6E2C36;margin-right:8px;">02</strong>
+                  <strong>Acreditación de la propiedad o legal posesión</strong>
+                  <div style="color:#5B6860;margin-top:2px;">Obra vigente en archivo de PROBOSQUE (refrendo 2024)</div>
+                </div>
+                <span class="p4-pill" style="background:#EFEBE2;color:#4F4636;border:1px solid #CFC5B2;">Vigente</span>
+              </div>
+
+              <div class="m-flex-between" style="padding:10px 12px;background:#F6F8F5;border:1px solid #DDE3DC;border-left:4px solid #2A6F4B;border-radius:3px;">
+                <div>
+                  <strong class="f-mono" style="color:#6E2C36;margin-right:8px;">03</strong>
+                  <strong>Polígono georreferenciado del predio (UTM 14N)</strong>
+                  <div style="color:#5B6860;margin-top:2px;">Levantado en campo · <span class="f-mono" style="color:#173429;text-decoration:underline;">agua_blanca.geojson</span></div>
+                </div>
+                <span class="p4-pill" style="background:#E6F0EA;color:#173429;border:1px solid #2A6F4B;">Verificado</span>
+              </div>
+            </div>
+          </div>
+        </main>
+        ${footer}
+      </div>`;
+  }
+
   /* ---------------- REFERENCIA · DISEÑO ACTUAL ---------------- */
   function renderActual(screen) {
     const nav = (authed) => `
@@ -1357,6 +1729,7 @@
     if (activeTheme === "p1") stage.innerHTML = renderP1(activeScreen);
     else if (activeTheme === "p2") stage.innerHTML = renderP2(activeScreen);
     else if (activeTheme === "p3") stage.innerHTML = renderP3(activeScreen);
+    else if (activeTheme === "p4") stage.innerHTML = renderP4(activeScreen);
     else stage.innerHTML = renderActual(activeScreen);
 
     document.querySelectorAll(".screen-btn").forEach(b => {
