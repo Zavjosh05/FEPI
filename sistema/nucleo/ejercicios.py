@@ -17,7 +17,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from .models import Ejercicio, Formato, Ministracion, Modalidad, MontoApoyo, Plazo, Programa, Requisito, TipoPersona
+from .models import Ejercicio, Ministracion, Modalidad, MontoApoyo, Plazo, Programa, Requisito, TipoPersona
 
 FECHA = re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")
 
@@ -117,8 +117,6 @@ def generar_ejercicio(programa, anio, desde=None, vigente=False):
             cantidad=p.cantidad, unidad=p.unidad, fecha_fin=mover_fecha(p.fecha_fin, anios),
             corre_desde=_mover_texto(p.corre_desde, origen.anio, anios), responsable=p.responsable,
             fundamento=p.fundamento, linea_rop=p.linea_rop, datos=_mover_datos(p.datos, anios))
-    for f in origen.formatos.all():
-        Formato.objects.create(ejercicio=nuevo, clave=f.clave, nombre=f.nombre, uso=f.uso, linea_rop=f.linea_rop, orden=f.orden)
     for m in origen.montos.all():
         MontoApoyo.objects.create(ejercicio=nuevo, concepto=m.concepto, monto=m.monto, unidad=m.unidad,
                                   modalidad=modalidades.get(m.modalidad_id), fundamento=m.fundamento,

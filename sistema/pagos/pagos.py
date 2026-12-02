@@ -15,6 +15,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from dictamen.comun import exigir_acceso, exigir_unidad
@@ -25,7 +26,7 @@ from nucleo.notificaciones import emitir_notificacion
 
 from . import solicitudes
 from .models import (
-    EstadoSolicitud, Pago, RemisionFiduciaria, ResultadoRevision, RevisionSolicitud, SolicitudPago, TipoPagoRegistrado,
+    EstadoSolicitud, Pago, ResultadoRevision, RevisionSolicitud, SolicitudPago, TipoPagoRegistrado,
 )
 from nucleo.trazabilidad import registra_usuario
 
@@ -181,7 +182,7 @@ def registrar_pago(usuario, solicitud, referencia, fecha_pago, importe=None, tip
             raise ValidationError("El pago no puede ser anterior al envío de la solicitud "
                                   f"({timezone.localtime(solicitud.enviada_en):%d/%m/%Y}).")
         ahora = momento or timezone.now()
-        pago = Pago(solicitud=solicitud, expediente=exp, ministracion=solicitud.ministracion, importe=importe, tipo=tipo,
+        pago = Pago(solicitud=solicitud, importe=importe, tipo=tipo,
                     referencia=referencia, fecha_pago=fecha_pago, motivo_cheque=motivo_cheque, registrado_por=usuario,
                     registrado_en=ahora)
         pago.save()
@@ -223,7 +224,7 @@ def remitir_a_fiduciaria(usuario, solicitud, oficio="", observaciones="", moment
         exigir_acceso(usuario, exp)
         if not es_fiduciaria(exp):
             raise ValidationError(f"{exp.programa.nombre} no paga por la Fiduciaria: solo PSAHEM (ROP PSAHEM 10.1 fr. X).")
-        if hasattr(solicitud, "remision"):
+        if solicitud.remision is not None:
             raise ValidationError(f"La ministración {solicitud.ministracion} ya se remitió a la Fiduciaria "
                                   f"el {timezone.localtime(solicitud.remision.remitida_en):%d/%m/%Y}.")
         if solicitud.estado == EstadoSolicitud.ENVIADA:
@@ -237,10 +238,10 @@ def remitir_a_fiduciaria(usuario, solicitud, oficio="", observaciones="", moment
         venc = plazos.vencimiento(exp, USO_REMISION, fecha_evento=solicitud.enviada_en)
         vence = venc.vencimiento if venc is not None else None
         en_plazo = vence is None or timezone.localtime(ahora).date() <= vence
-        remision = RemisionFiduciaria(
-            solicitud=solicitud, expediente=exp, ministracion=solicitud.ministracion, remitida_por=usuario,
-            remitida_en=ahora, recibida_en=solicitud.enviada_en, vence_el=vence, en_plazo=en_plazo,
-            oficio=(oficio or "").strip(), observaciones=(observaciones or "").strip())
+        remision = Pago(
+            solicitud=solicitud, importe=solicitud.importe, tipo=TipoPagoRegistrado.CHEQUE_FIDUCIARIA,
+            remitida_por=usuario, remitida_en=ahora, recibida_en=solicitud.enviada_en, vence_remision=vence,
+            en_plazo=en_plazo, oficio_remision=(oficio or "").strip(), observaciones_remision=(observaciones or "").strip())
         remision.save()
         renglones = [("Solicitud de pago", solicitud.folio), ("Expediente", exp.folio),
                      ("Persona beneficiaria", exp.solicitante.nombre),
@@ -274,7 +275,8 @@ def revisar_remisiones(hoy):
     solicitar el pago a la Fiduciaria ya vencieron sin remisión."""
     senaladas = 0
     pendientes = SolicitudPago.objects.filter(
-        estado__in=(EstadoSolicitud.ENVIADA, EstadoSolicitud.ACEPTADA), remision__isnull=True).select_related(
+        estado__in=(EstadoSolicitud.ENVIADA, EstadoSolicitud.ACEPTADA),
+    ).filter(Q(pago__isnull=True) | Q(pago__remitida_en__isnull=True)).select_related(
         "expediente__ejercicio__programa", "expediente__estado")
     for sol in pendientes:
         if not es_fiduciaria(sol.expediente):

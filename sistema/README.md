@@ -544,7 +544,7 @@ los **acuerdos del Comité** que le toca cumplir (HU-2.4).
   acuse. Con coincidencias, el **servicio** rechaza el dictamen procedente. Un predio sancionado con el
   reintegro hecho deja de impedir el apoyo (CC 8.1.1.1, inelegibles fr. III). En refrendo se pide el
   dictamen igual (CC 10.1 fr. IV). Cada documento legal se marca válido o no válido (con su observación).
-  La **propiedad o legal posesión** del predio (`RevisionPropiedad`) se acredita con un documento de los
+  La **propiedad o legal posesión** del predio (campos integrados en `DictamenJuridico`) se acredita con un documento de los
   que admiten las ROP (`datos/dictamen.json` → `propiedad.tipos_documento`, CC 8.1.1.2 fr. VII), a nombre
   del titular, que ampare la superficie del polígono vigente (o la solicitada), vigente si es constancia de
   posesión o contrato (usufructo o arrendamiento, máximo 5 años) y sin evidencia de conflicto (8.1.1.1
@@ -755,9 +755,10 @@ los **acuerdos del Comité** que le toca cumplir (HU-2.4).
 
 ### M3 · HU-3.3 Firma del contrato
 
-- **Organización.** `contrato/models/firma.py` (migración `0003_hu_3_3_firma`: `FirmaContrato`, `ElementoFormalizacion`,
-  `SinFirma`), servicio `contrato/firma.py`, vistas `vistas/firma.py`, formularios `formularios/firma.py` y
-  `templates/contrato/firma/`. Los datos por programa y por tipo de persona están en `datos/contrato.json`.
+- **Organización.** La firma, sus elementos de formalización y el vencimiento sin firma viven integrados en `contrato.Contrato`
+  (campos de firma y de liberación) y en `nucleo.Documento` (elementos de formalización de MFS y PEG; consolidación D-50,
+  migraciones `nucleo 0011` y `contrato 0006`); servicio `contrato/firma.py`, vistas `vistas/firma.py`, formularios
+  `formularios/firma.py` y `templates/contrato/firma/`. Los datos por programa y por tipo de persona están en `datos/contrato.json`.
 - **Registrar la firma.** `firma.registrar_firma`: solo la Delegación del expediente, con el contrato ya enviado
   (`contrato_en_delegacion`). Pide la fecha y hora de la firma (por omisión, ahora; ni futura ni anterior al envío del
   contrato), quién firma (la persona o su representante), el contrato firmado digitalizado (PDF, JPG o PNG, obligatorio) y la
@@ -781,7 +782,7 @@ los **acuerdos del Comité** que le toca cumplir (HU-2.4).
   Comisariado, sello del núcleo agrario y PROBOSQUE (10.1 fr. XII, líneas 9021 a 9023).
 - **Sin firma al vencer (criterio 3, P-08).** `manage.py revisar_plazos` (`firma.revisar_firmas`) señala los contratos de
   solicitudes publicadas, notificadas, con contrato elaborado o en la Delegación cuyo vencimiento para liberar el recurso ya
-  pasó: estado `sin_firma_en_plazo`, renglón en la bitácora sin persona (el sistema), registro `SinFirma` y aviso en la
+  pasó: estado `sin_firma_en_plazo`, renglón en la bitácora sin persona (el sistema), marca de señalamiento en el `Contrato` y aviso en la
   bandeja de la Dirección (panel «Sin firma en plazo»). Para esto `Expediente.cambiar_estado` acepta `por_sistema=True` sin
   usuario (solo si la transición existe). **Liberar el recurso no es automático:** una persona de la Dirección del programa
   lo confirma con un motivo (`firma.liberar_recurso`; estado `recurso_liberado` y acuse). Una firma que llegue cuando ya está
@@ -795,8 +796,9 @@ los **acuerdos del Comité** que le toca cumplir (HU-2.4).
 
 ### M3 · HU-3.4 Entrega de planta
 
-- **Organización.** `contrato/models/planta.py` (migración `0004_hu_3_4_planta`: `Especie`, `Vivero`, `ValePlanta`, `RenglonVale`,
-  `SalidaPlanta`), servicio `contrato/planta.py`, vistas `vistas/planta.py`, formularios y `templates/contrato/planta/`. Las reglas
+- **Organización.** `contrato/models/planta.py` (`Especie`, `ValePlanta`, `RenglonVale`, `SalidaPlanta`; los viveros viven en
+  `nucleo.Unidad` con `tipo='vivero'` y `SalidaPlanta` referencia únicamente a `RenglonVale`, consolidación D-50), servicio
+  `contrato/planta.py`, vistas `vistas/planta.py`, formularios y `templates/contrato/planta/`. Las reglas
   por programa (reposición, carta compromiso, planta por hectárea, modalidades sin planta) están en `datos/contrato.json` →
   `vale_de_planta`; los catálogos de demostración, en `catalogos_planta` (se mantienen en el admin).
 - **Vale de Planta (solo PS y RHF).** `planta.emitir_vale`: la Delegación del expediente lo entrega con especie(s) y cantidad
@@ -816,7 +818,7 @@ los **acuerdos del Comité** que le toca cumplir (HU-2.4).
   anterior, solo cubre lo no entregado por especie y pide confirmar la disponibilidad. PS no la prevé: el texto de 8.1.7 inciso e
   (líneas 5931 y 5932) solo fija los 30 días; la pantalla lo dice citando la regla y queda como duda para el cliente (R-13).
 - **Salida de planta del vivero.** `planta.validar_vale` y `planta.registrar_salida`: solo el personal del vivero del vale
-  (unidad ligada al `Vivero`), con especie, cantidad, fecha y hora y acuse; hay salidas parciales y nunca más de lo autorizado
+  (`nucleo.Unidad` de tipo `vivero`), con especie, cantidad, fecha y hora y acuse; hay salidas parciales y nunca más de lo autorizado
   por especie; no antes de la entrega del vale ni en el futuro. Al completarse, `vale_entregado → planta_entregada`.
 - **Pantallas.** «Vales» (Delegación y Dirección): contratos firmados por entregar vale, vencidos y emitidos; emisión y
   reposición; detalle del vale con sus salidas y el PDF; «Planta» (vivero): validar un vale por su folio, vales vigentes por
@@ -829,9 +831,10 @@ los **acuerdos del Comité** que le toca cumplir (HU-2.4).
 
 ### M5 · HU-5.1 Solicitud de pago
 
-- **Organización.** `pagos/models/solicitudes.py` (migración `0001_hu_5_1_solicitudes`: `OficioPago`, `ComprobanteCuenta`,
-  `SolicitudPago`), servicio `pagos/solicitudes.py`, vistas `vistas/solicitudes.py`, formularios `formularios/solicitudes.py`,
-  plantillas `templates/pagos/solicitudes/` y los datos por programa en `datos/pagos.json`.
+- **Organización.** `pagos/models/solicitudes.py` (`SolicitudPago`; el oficio de pago de la Delegación y el comprobante de
+  cuenta bancaria se almacenan unificados en `nucleo.Documento`, consolidación D-50), servicio `pagos/solicitudes.py`, vistas
+  `vistas/solicitudes.py`, formularios `formularios/solicitudes.py`, plantillas `templates/pagos/solicitudes/` y los datos por
+  programa en `datos/pagos.json`.
 - **Oficio de la Delegación.** `solicitudes.emitir_oficio`: solo la Delegación del expediente y solo con el contrato firmado
   (HU-3.3); uno por solicitud (folio `OFP-<programa>-<año>-NNNN`), PDF con plantilla propia marcada «BORRADOR» (las ROP no traen el
   formato, R-07), acuse y renglón de bitácora. No cambia el estado del expediente.
@@ -866,9 +869,9 @@ los **acuerdos del Comité** que le toca cumplir (HU-2.4).
 
 ### M5 · HU-5.2 Pago de la ministración
 
-- **Organización.** `pagos/models/pagos.py` (migración `0002_hu_5_2_pagos`: `RevisionSolicitud`, `Pago`, `RemisionFiduciaria`; y
-  `nucleo/0007_tipo_notificacion_pago`, el tipo de notificación «Aviso de pago»), servicio `pagos/pagos.py`, vistas
-  `vistas/pagos.py`, formularios y `templates/pagos/pagos/`. Las acciones se hacen en la pestaña «Pagos» del expediente y en la pantalla
+- **Organización.** `pagos/models/pagos.py` (`RevisionSolicitud`, `Pago`, que integra también la remisión a la Fiduciaria y el
+  ciclo del cheque en PSAHEM; consolidación D-50, migración `pagos 0005`), servicio `pagos/pagos.py`, vistas `vistas/pagos.py`,
+  formularios y `templates/pagos/pagos/`. Las acciones se hacen en la pestaña «Pagos» del expediente y en la pantalla
   «Pagos» del menú de Administración y Finanzas y de la Secretaría Técnica.
 - **Revisión.** `pagos.revisar_solicitud`: solo Administración y Finanzas, solo una solicitud enviada. **Acepta** (vuelve a comprobar los
   soportes y el importe: se paga solo lo comprobado) o **devuelve** con observaciones obligatorias (acuse; el expediente vuelve a
@@ -902,8 +905,8 @@ los **acuerdos del Comité** que le toca cumplir (HU-2.4).
 
 ### M5 · HU-5.3 Entrega de cheques (PSAHEM)
 
-- **Organización.** `pagos/models/cheques.py` (migración `0003_hu_5_3_cheques`: `Cheque`), servicio `pagos/cheques.py`, vistas
-  `vistas/cheques.py`, formularios y `templates/pagos/cheques/`. Acciones en la pestaña «Pagos» del expediente y en «Cheques» del menú
+- **Organización.** Los datos del cheque (emisión, envío, entrega y cobro) viven integrados en `pagos.Pago` (consolidación
+  D-50, migración `pagos 0005`); servicio `pagos/cheques.py`, vistas `vistas/cheques.py`, formularios y `templates/pagos/cheques/`. Acciones en la pestaña «Pagos» del expediente y en «Cheques» del menú
   (Fiduciaria, Delegación y Administración y Finanzas).
 - **Emisión.** `cheques.emitir_cheque`: solo la Fiduciaria y solo de una solicitud ya remitida (antes ni la ve): número de cheque
   (único), importe igual al solicitado y fecha de emisión; el cheque queda ligado a la persona beneficiaria, a la solicitud y a la
@@ -1179,9 +1182,10 @@ vales y pagos quedan sin renglones en esa prueba (el generador llega hasta la pu
 
 ### M4 · HU-4.3 Evaluación de reportes (Guardabosques)
 
-- **Organización.** `ejecucion/models/reportes.py` (migración `0003_hu_4_3_reportes`: `RevisionReporte`, `EvaluacionPeriodo`,
-  `EnvioEvaluacion`), servicio `ejecucion/reportes.py`, vistas `vistas/reportes.py`, formularios `formularios/reportes.py`, plantillas
-  `templates/ejecucion/reportes/` y lo del programa en `datos/ejecucion.json` → `reportes` (con su fundamento). Solo aplica a
+- **Organización.** `ejecucion/models/reportes.py` (`EvaluacionPeriodo`, `EnvioEvaluacion`; la revisión de cada reporte mensual
+  en Delegación vive integrada en `ejecucion.Comprobacion`, consolidación D-50), servicio `ejecucion/reportes.py`, vistas
+  `vistas/reportes.py`, formularios `formularios/reportes.py`, plantillas `templates/ejecucion/reportes/` y lo del programa en
+  `datos/ejecucion.json` → `reportes` (con su fundamento). Solo aplica a
   **Guardabosques (PEG)**: en los demás programas `reportes.config` es None.
 - **Quién hace qué (ROP PEG).** La **Delegación** revisa cada reporte mensual y cada acuse de depósito que recibe de los Guardabosques de su
   zona (8.1.7 l, líneas 8814 y 8815; Convocatoria base quinta VII, líneas 9534 a 9538; 10.1 fr. XV, línea 9028): «revisado», «revisado con
@@ -1342,14 +1346,14 @@ vales y pagos quedan sin renglones en esa prueba (el generador llega hasta la pu
   el requerimiento «sin recurso por devolver»; queda `ejercicio_cerrado` con su acuse y la copia de los resultados (`CierreExpediente`).
   **No se agregó ninguna transición**: las siete que usa ya estaban en `datos/flujo_tramite.json` (marcadas HU-6.3). «Cerrar los que ya
   cuadran» lo hace por ejercicio.
-- **Padrón público** (`/padron/`, sin cuenta; `seguimiento/vistas/padron.py`, `PadronPublicacion`): el área responsable lo publica con su
+- **Padrón público** (`/padron/`, sin cuenta; `seguimiento/vistas/padron.py`, `CierreEjercicio`): el área responsable lo publica con su
   acuse y después **se calcula en cada consulta**, así que refleja solo las bajas, cancelaciones, desistimientos, suspensiones y
   sustituciones de HU-6.1 y 6.2. Columnas por programa en `cierre.padron.programas` (CC, PS, RHF, PSAHEM, MFS: folio, persona, municipio, predio,
   modalidad, monto del apoyo, situación y alta; 8.1.5 de cada programa, líneas 4600, 5892, 3231, 1989 y 7760). **Nunca** se publican CURP, RFC,
   domicilio, teléfono, correo, cuenta ni representante. **PEG** (8.1.5, línea 8750; 14, línea 9091): muestra el núcleo agrario y **no el nombre
   del Guardabosque** (información clasificada para quien sea vulnerable; decisión propia por confirmar) y agrega la tabla de **altas, bajas y
   sustituciones** (9.4.3 a, b y d; 10.2). Exporta a CSV. El enlace está en la pantalla de entrada.
-- **Informe anual al Comité** (`enviar_informe`, `InformeAnual`): PDF con el resumen de resultados finales y las diferencias, con el acuse del
+- **Informe anual al Comité** (`enviar_informe`, `CierreEjercicio`): PDF con el resumen de resultados finales y las diferencias, con el acuse del
   envío (**fecha y hora**, `nucleo.acuses`); la Secretaría Técnica **registra su recepción** (acuse con fecha y hora) y la sesión del Comité
   en que se presenta, y el informe queda entre los documentos de la sesión. Panel «Informes anuales por recibir» en su bandeja. Fundamento:
   informe anual a la Instancia Normativa (PSAHEM 16.1, línea 2367; RHF 15, línea 3659; CC 15, línea 4948; PS 15, línea 6258; MFS 15, línea 8160;
@@ -1466,10 +1470,19 @@ vales y pagos quedan sin renglones en esa prueba (el generador llega hasta la pu
 ## Modelo de datos y recorrido completo
 
 - [`docs/modelo_datos.md`](docs/modelo_datos.md): diagrama entidad-relación por áreas (núcleo, recepción,
-  dictamen, contrato, pagos, portal, ejecución y seguimiento: 76 tablas, ocho áreas; en las dos últimas, solo las tablas
-  principales), generado desde los modelos con `herramientas/diagrama_er.py`
+  dictamen, contrato, pagos, portal, ejecución y seguimiento: **65 tablas propias**, 822 columnas, 218 llaves foráneas,
+  44 tablas de historial y ocho áreas; consolidado y normalizado en 3FN, decisión D-50, reduciendo
+  de 78 a 65 tablas), generado desde los modelos con `herramientas/diagrama_er.py`
   (`herramientas/regenerar_modelo_datos.py` rehace todos los diagramas); el completo, con todos los
   campos, está en `docs/modelo_datos.mmd`.
+- **Consolidación 3FN (D-50):** unificación documental en `nucleo.Documento` (sesiones, formalización,
+  oficios de pago y comprobantes bancarios), integración de firma/sin firma en `contrato.Contrato`, remisión a Fiduciaria
+  y cheque en `pagos.Pago`, revisión de propiedad en `dictamen.DictamenJuridico`, viveros en `nucleo.Unidad`
+  (`tipo='vivero'`), formatos oficiales en `Ejercicio.datos["formatos"]`, revisión de reportes PEG en
+  `ejecucion.Comprobacion`, publicación del padrón e informe anual en `seguimiento.CierreEjercicio`, retiro de llaves
+  foráneas transitivas (`SalidaPlanta`, `Incidencia`, `Pago`) y normalización de `PersonaIncumplida.programa` como FK. Las migraciones trasladan los datos de cada tabla
+  eliminada a la que la absorbe (pasos `RunPython` con los auxiliares de `nucleo/migraciones_util.py`), así que una base
+  con datos migra sin perderlos; el historial de las tablas eliminadas no se traslada (W-39).
 - `pruebas/test_sprint_1_recorrido_completo.py` y `test_sprint_2_recorrido_completo.py` (parametrizadas con los seis programas: CC,
   PS, RHF, PSAHEM, MFS y PEG; lo propio de MFS y PEG se prueba además en `test_nucleo_mfs_peg.py`): una sola solicitud recorre el registro, los requisitos, el
   polígono, el envío, el aviso de faltantes y su reenvío, la validación, los dos dictámenes, la sesión de

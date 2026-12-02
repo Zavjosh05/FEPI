@@ -6,12 +6,18 @@ from django.db import models
 from django.utils import timezone
 from simple_history.models import HistoricalRecords
 
-from nucleo.models import Acuse, Expediente
+from nucleo.models import Acuse, Expediente, Unidad
 
 
 class MedioEnvio(models.TextChoices):
     PORTAL = "portal", "Portal de personas beneficiarias"
     VENTANILLA = "ventanilla", "En persona, en la Delegación"
+
+
+class ResultadoRevision(models.TextChoices):
+    REVISADO = "revisado", "Revisado"
+    CON_OBSERVACIONES = "con_observaciones", "Revisado con observaciones"
+    DEVUELTO = "devuelto", "Devuelto para corregir"
 
 
 def ruta_comprobacion(instancia, nombre):
@@ -49,6 +55,10 @@ class Comprobacion(models.Model):
     revisada_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
                                      related_name="+", help_text="La Delegación revisó lo recibido por el portal.")
     revisada_en = models.DateTimeField(null=True, blank=True)
+    revision_resultado = models.CharField(max_length=20, choices=ResultadoRevision.choices, blank=True,
+                                          help_text="PEG: resultado de la revisión del reporte o acuse por la Delegación.")
+    revision_observaciones = models.TextField(blank=True)
+    revision_unidad = models.ForeignKey(Unidad, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     datos = models.JSONField(default=dict, blank=True)
     history = HistoricalRecords()
 
@@ -73,6 +83,17 @@ class Comprobacion(models.Model):
         from nucleo.models import Estado
 
         return Estado.objects.filter(clave=self.cambio_estado).values_list("nombre", flat=True).first() or self.cambio_estado
+
+    @property
+    def resultado(self):
+        return self.revision_resultado
+
+    @property
+    def observaciones(self):
+        return self.revision_observaciones
+
+    def get_resultado_display(self):
+        return self.get_revision_resultado_display()
 
     @property
     def situacion_plazo(self):

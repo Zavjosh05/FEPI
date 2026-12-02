@@ -82,8 +82,7 @@ informe anual del ejercicio, para cerrar el ejercicio y cumplir con la Ley de Tr
   Guardabosque (decisión propia por confirmar).
 - **Informe anual** en PDF con acuse del envío y de la recepción por la Secretaría Técnica.
 
-**Cómo se ejecutó.** `seguimiento/cierre.py`, `seguimiento/models/cierre.py` (`CierreExpediente`, `PadronPublicacion`,
-`InformeAnual`), `vistas/cierre.py`, `vistas/padron.py` y sus plantillas; pantalla «Cierre del ejercicio» y enlace al padrón en
+**Cómo se ejecutó.** `seguimiento/cierre.py`, `seguimiento/models/cierre.py` (`CierreExpediente`, `CierreEjercicio` —unifica la publicación del padrón y el informe anual, consolidación D-50—), `vistas/cierre.py`, `vistas/padron.py` y sus plantillas; pantalla «Cierre del ejercicio» y enlace al padrón en
 la pantalla de entrada. No se agregaron transiciones.
 
 **Cómo se comprobó.** 14 pruebas en `test_hu_6_3.py` y el recorrido `e2e/test_recorrido_hu_6_3.py` (capturas `hu_6_3_*`).
@@ -233,7 +232,7 @@ Guardabosque, para que el CASPEG valide la evaluación antes de cada pago.
   ministración no lo dicen las reglas: reparto configurable desde el mes de la firma (1, 2, 2 y el resto), dicho en pantalla.
 - **No cambia el estado del expediente:** un Guardabosque tiene periodos en etapas distintas a la vez.
 
-**Cómo se ejecutó.** `ejecucion/models/reportes.py` (`RevisionReporte`, `EvaluacionPeriodo`, `EnvioEvaluacion`),
+**Cómo se ejecutó.** `ejecucion/models/reportes.py` (`EvaluacionPeriodo`, `EnvioEvaluacion`; revisión de reportes integrada en `ejecucion.Comprobacion`, consolidación D-50),
 `ejecucion/reportes.py`, menú «Evaluación de reportes» y la fuente `evaluacion_reportes` de los soportes de pago.
 
 **Cómo se comprobó.** 15 pruebas en `test_hu_4_3.py` y el recorrido `e2e/test_recorrido_hu_4_3.py` (capturas `hu_4_3_*`).

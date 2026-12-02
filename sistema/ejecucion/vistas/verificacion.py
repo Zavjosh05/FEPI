@@ -91,7 +91,7 @@ def archivo(request, pk):
 
 @login_required
 def archivo_incidencia(request, pk):
-    i = Incidencia.objects.filter(pk=pk).select_related("expediente").first()
+    i = Incidencia.objects.filter(pk=pk).select_related("verificacion__expediente").first()
     if i is None:
         raise Http404
     expediente_visible(request, i.expediente.folio)

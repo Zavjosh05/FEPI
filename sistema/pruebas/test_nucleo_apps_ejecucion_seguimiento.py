@@ -50,15 +50,17 @@ def test_nucleo_demo_de_mfs_y_peg_lista_para_comprobar_e_idempotente(catalogos):
     assert {e.predio.nombre for e in pagadas} == {"Bosque Los Volcanes", "Aserradero La Cumbre", "Ejido San Juan",
                                                   "Ejido San Bartolo"}
     volcanes = pagadas.get(predio__nombre="Bosque Los Volcanes")
+    from pagos.models import Pago
     # HU-4.1 y HU-4.2: Los Volcanes entrega su Bitácora en la Delegación, el área la revisa y se paga la segunda ministración.
     assert volcanes.comprobaciones.get().tipo == "bitacora_etf" and volcanes.verificaciones.get().resultado == "cumple"
-    assert [p.importe for p in volcanes.pagos.order_by("solicitud__ministracion")] == [Decimal("21000.00"), Decimal("9000.00")]
+    assert [p.importe for p in Pago.objects.filter(solicitud__expediente=volcanes).order_by("solicitud__ministracion")] == [Decimal("21000.00"), Decimal("9000.00")]
     assert volcanes.poligonos.get(vigente=True).levantado_por == "prestador"
-    assert pagadas.get(predio__nombre="Aserradero La Cumbre").pagos.get().importe == Decimal("70000.00")  # 50 % FSC
+    assert Pago.objects.get(solicitud__expediente=pagadas.get(predio__nombre="Aserradero La Cumbre")).importe == Decimal("70000.00")  # 50 % FSC
     san_juan = pagadas.get(predio__nombre="Ejido San Juan")
-    pago = san_juan.pagos.order_by("solicitud__ministracion").first()   # la segunda (22-sep) la cobra con la evaluación de HU-4.3
-    assert san_juan.pagos.count() == 2 and pago.tipo == "deposito" and pago.importe == Decimal("6387.50")
-    assert san_juan.pagos.count() == 2 and ejecucion_reportes.periodos_senalados(san_juan) == []
+    pagos_sj = Pago.objects.filter(solicitud__expediente=san_juan).order_by("solicitud__ministracion")
+    pago = pagos_sj.first()   # la segunda (22-sep) la cobra con la evaluación de HU-4.3
+    assert pagos_sj.count() == 2 and pago.tipo == "deposito" and pago.importe == Decimal("6387.50")
+    assert pagos_sj.count() == 2 and ejecucion_reportes.periodos_senalados(san_juan) == []
     assert [e.resultado for e in ejecucion_reportes.periodos_senalados(pagadas.get(predio__nombre="Ejido San Bartolo"))] == ["no_entrego"]
     assert san_juan.beneficiaria.nombre == "Margarito Sánchez Ruiz"
     assert CuentaExterna.objects.get(usuario__username="SARM800101HMCNZR09").activada_en

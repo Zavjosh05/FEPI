@@ -10,7 +10,7 @@ from django.utils import timezone
 from nucleo import extensiones, notificaciones
 from nucleo.models import Hito, bandeja
 from pagos import cheques, pagos
-from pagos.models import Cheque, EstadoSolicitud
+from pagos.models import EstadoSolicitud, Pago
 
 from .conftest import historia
 from .fixtures_m2 import *  # noqa: F401,F403
@@ -70,7 +70,7 @@ def test_hu_5_3_un_cheque_por_persona_y_ministracion_con_importe_igual_al_solici
     cheques.emitir_cheque(fid, sol, "CHQ-1")
     with pytest.raises(ValidationError, match="un cheque por persona y ministración"):
         cheques.emitir_cheque(fid, sol, "CHQ-2")
-    assert Cheque.objects.count() == 1
+    assert Pago.objects.filter(numero_cheque__isnull=False).count() == 1
 
 
 def test_hu_5_3_solo_se_emite_lo_remitido_y_solo_la_fiduciaria(aceptada, remitida, usuarios):
@@ -81,7 +81,7 @@ def test_hu_5_3_solo_se_emite_lo_remitido_y_solo_la_fiduciaria(aceptada, remitid
     for quien in ("finanzas", "dir_drff", "comite"):
         with pytest.raises(PermissionDenied):
             cheques.emitir_cheque(usuarios[quien], sol, "CHQ-1")
-    assert not Cheque.objects.exists()
+    assert not Pago.objects.filter(numero_cheque__isnull=False).exists()
 
 
 def test_hu_5_3_solo_la_fiduciaria_envia_y_una_vez(remitida, usuarios):
@@ -206,7 +206,7 @@ def test_hu_5_3_pantallas_de_la_fiduciaria_y_de_la_delegacion(client, remitida, 
     r = client.post(f"/pagos/cheques/solicitud/{sol.pk}/emitir/", {
         "numero": "CHQ-8001", "importe": "73500.00", "fecha_emision": timezone.localdate().isoformat()}, follow=True)
     assert 'data-prueba="cheque-m1"' in r.content.decode() and "CHQ-8001" in r.content.decode()
-    c = Cheque.objects.get()
+    c = Pago.objects.get(numero_cheque__isnull=False)
     r = client.post(f"/pagos/cheques/{c.pk}/enviar/", follow=True)
     assert 'data-prueba="envio-cheque"' in r.content.decode()
     client.login(username=delegado_de(usuarios, exp).username, password=contrasena)
@@ -225,7 +225,7 @@ def test_hu_5_3_pantalla_rechaza_cheque_con_importe_distinto(client, remitida, u
     client.login(username="fiduciaria", password=contrasena)
     r = client.post(f"/pagos/cheques/solicitud/{sol.pk}/emitir/", {
         "numero": "CHQ-1", "importe": "5.00", "fecha_emision": timezone.localdate().isoformat()}, follow=True)
-    assert "debe ser igual al solicitado" in r.content.decode() and not Cheque.objects.exists()
+    assert "debe ser igual al solicitado" in r.content.decode() and not Pago.objects.filter(numero_cheque__isnull=False).exists()
 
 
 def test_hu_5_3_otras_unidades_ven_los_cheques_pero_no_actuan(client, entregado, usuarios, contrasena):
@@ -249,8 +249,8 @@ def test_hu_5_3_trazabilidad_del_cheque(entregado, usuarios):
     """Criterio 3: la emisión y el envío (Fiduciaria) y la entrega (Delegación) del cheque quedan en el historial."""
     exp, c = entregado()
     historial = c.history.order_by("history_date", "history_id")
-    assert historial.first().history_type == "+" and historial.first().history_user == usuarios["fiduciaria"]
+    assert historial.filter(numero_cheque=c.numero, history_user=usuarios["fiduciaria"]).exists()
     entrega = historial.last()
     assert entrega.history_user == delegado_de(usuarios, exp) and entrega.entregado_en is not None
-    filas = _filas_de(exp, "Cheque")
+    filas = _filas_de(exp, "Pago")
     assert {f["usuario"] for f in filas} >= {usuarios["fiduciaria"], delegado_de(usuarios, exp)}

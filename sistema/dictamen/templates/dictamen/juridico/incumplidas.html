@@ -13,7 +13,7 @@
         <tbody>
         {% for p in personas %}
         <tr class="{% if not p.activa %}text-secondary text-decoration-line-through{% endif %}">
-          <td class="ps-3 fw-semibold">{{ p.nombre }}<div class="fw-normal text-secondary">{{ p.programa }}</div></td>
+          <td class="ps-3 fw-semibold">{{ p.nombre }}<div class="fw-normal text-secondary">{% if p.programa %}{{ p.programa }}{% if p.anio %} {{ p.anio }}{% endif %}{% endif %}</div></td>
           <td>{{ p.curp|default:"—" }}<div>{{ p.rfc }}</div></td>
           <td>{{ p.motivo|truncatechars:90 }}{% if p.acuerdo %}<div class="text-secondary">{{ p.acuerdo }}</div>{% endif %}</td>
           <td class="text-nowrap">{{ p.fecha_inscripcion|date:"d/m/Y" }}</td>

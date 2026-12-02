@@ -9,7 +9,8 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.urls import reverse
 from django.utils import timezone
 
-from dictamen.models import DocumentoSesion, PersonaIncumplida
+from dictamen.models import PersonaIncumplida
+from nucleo.models import Documento, TipoDocumento
 from ejecucion import verificacion
 from nucleo import extensiones, reloj
 from nucleo.models import Evento
@@ -279,7 +280,7 @@ def test_hu_6_3_el_informe_anual_queda_con_la_fecha_y_la_hora_del_envio_y_de_su_
         cierre.registrar_recepcion(usuarios["comite"], informe, sesion, "Se presentará en la siguiente sesión.")
     informe.refresh_from_db()
     assert timezone.localtime(informe.recibido_en).strftime("%d/%m/%Y %H:%M") == "16/12/2026 11:00" and informe.sesion == sesion
-    assert DocumentoSesion.objects.filter(sesion=sesion, nombre__startswith="Informe anual").exists() and informe.acuse_recepcion.folio
+    assert Documento.objects.filter(sesion=sesion, tipo=TipoDocumento.SESION, nombre__startswith="Informe anual").exists() and informe.acuse_recepcion.folio
     with pytest.raises(ValidationError, match="ya está registrada"):
         cierre.registrar_recepcion(usuarios["comite"], informe, sesion)
     # El cierre del ejercicio: expedientes cerrados, padrón, informe y recepción.

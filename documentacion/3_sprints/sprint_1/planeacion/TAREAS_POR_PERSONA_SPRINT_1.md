@@ -96,8 +96,8 @@ corre con `docker compose --profile pruebas run --rm pruebas`.
 
 **Cómo se ejecutó.**
 
-- `nucleo/models.py`: Unidad, Usuario, Municipio, DiaInhabil, Programa, Ejercicio, TipoPersona, Modalidad,
-  Requisito, Plazo, Formato, MontoApoyo, Ministracion, Estado, Transicion, Persona, Predio, Expediente, Documento,
+- `nucleo/models.py`: Unidad, Usuario, Municipio, DiaInhabil, Programa, Ejercicio (con formatos oficiales en `Ejercicio.datos`), TipoPersona, Modalidad,
+  Requisito, Plazo, MontoApoyo, Ministracion, Estado, Transicion, Persona, Predio, Expediente, Documento,
   Acuse y Evento.
 - `dias_habiles.py`, `acuses.py` con su plantilla PDF, `catalogos.py`.
 - Las vistas de entrada y bandeja.
@@ -149,7 +149,7 @@ corre con `docker compose --profile pruebas run --rm pruebas`.
 - `dictamen/sesiones.py` (integrantes, crear sesión, agregar documento, anticipación requerida, enviar convocatoria).
 - `dictamen/aprobacion.py` (criterios de priorización, orden, monto por hectárea, candidatas, proponer listados,
   ajustar, registrar acta).
-- Modelos `SesionComite`, `DocumentoSesion` y `ResolucionSesion`.
+- Modelos `SesionComite` y `ResolucionSesion` (los documentos de sesión se unificaron en `nucleo.Documento`).
 - Vistas y plantillas de la sesión, y el acta en PDF.
 
 **Cómo se comprobó.** 11 pruebas en `test_hu_2_3.py`: anticipación ordinaria y extraordinaria, documentos
@@ -599,7 +599,7 @@ parte de quien construyó la historia; los puntos de las historias no cambiaron.
 | --- | --- | --- | --- |
 | Omar | T16 · HU-1.4 | Observación de la Dirección en cada requisito faltante (obligatoria), en el aviso, la notificación y la pestaña Requisitos | `recepcion/models.py` (`ObservacionValidacion`), `recepcion/servicios.py`, `validar.html`, `pruebas/test_hu_1_4.py` |
 | Cin | T17 · HU-2.1 y HU-2.2 | Documento PDF de cada dictamen (folio DT-/DJ-, firmas, huella), adjunto al expediente | `dictamen/documentos.py`, `templates/dictamen/pdf/`, `pruebas/test_hu_2_1.py` y `test_hu_2_2.py` |
-| Cin | T18 · HU-2.2 | Revisión de la documentación legal y de la propiedad o legal posesión del predio; sin propiedad acreditada no hay procedente | `dictamen/juridico.py`, `RevisionPropiedad`, `datos/dictamen.json` (`propiedad`), `juridico/dictaminar.html` |
+| Cin | T18 · HU-2.2 | Revisión de la documentación legal y de la propiedad o legal posesión del predio; sin propiedad acreditada no hay procedente | `dictamen/juridico.py`, `DictamenJuridico`, `datos/dictamen.json` (`propiedad`), `juridico/dictaminar.html` |
 | Angel | T19 · HU-2.4 | «Reasignaciones e incidentes»: causa, baja que libera recurso, reasignación en el orden de la lista de espera, sustitución, `MovimientoListado` | `dictamen/seguimiento.py`, `datos/dictamen.json` (`efecto`), `datos/flujo_tramite.json` (estado `baja`), `pruebas/test_hu_2_4.py` |
 | Joshua | T20 · HU-2.3 | Vistas de Candidatos y Beneficiarios (menú «Listados», CSV) | `dictamen/listados.py`, `vistas/listados.py`, `templates/dictamen/listados/` |
 | Joshua | T21 · todas | Trazabilidad: usuario en el historial, `save()` en lugar de `update()`, pestaña «Trazabilidad»; criterio en las 21 historias del sistema | `nucleo/trazabilidad.py`, `extensiones.TRAZABILIDAD`, `pestanas/trazabilidad.html`, `especificacion/modelo.json` |

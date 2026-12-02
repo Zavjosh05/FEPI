@@ -23,7 +23,6 @@ Ganchos que ya existen y que estas historias llenan (no hay que tocar el núcleo
 - Superficie verificada: ``extensiones.SUPERFICIE_APROBADA`` admite una función que dé la superficie verificada para que
   ``nucleo.montos`` ajuste la segunda ministración.
 """
-from .comprobaciones import Comprobacion, MedioEnvio  # noqa: E402,F401
+from .comprobaciones import Comprobacion, MedioEnvio, ResultadoRevision  # noqa: E402,F401
 from .verificacion import Incidencia, ResultadoVerificacion, Verificacion  # noqa: E402,F401
-from .reportes import (EnvioEvaluacion, EvaluacionPeriodo, ResultadoEvaluacion, ResultadoRevision,  # noqa: E402,F401
-                       RevisionReporte)
+from .reportes import EnvioEvaluacion, EvaluacionPeriodo, ResultadoEvaluacion  # noqa: E402,F401

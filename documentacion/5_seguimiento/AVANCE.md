@@ -190,3 +190,5 @@ Desde la reorganización de carpetas todo se trabaja en `main` (W-29). Decisione
 | M-12 | Interfaz ajustada a la propuesta 4 de la maqueta: barra, bandeja, expediente, portal y entrada (D-48) | Hecho | este commit |
 | M-13 | Avisos de la bandeja plegables e interfaz revisada de 360 a 1920 px (D-49) | Hecho | este commit |
 | M-11 | Documentación con la interfaz nueva: capturas de los tres sprints, manual, resúmenes y video del sprint 3 (W-38) | Hecho | este commit |
+| M-14 | Consolidación y normalización 3FN de la base de datos: 78 → 65 tablas, bloques C1–C6 y N1, con su documentación (D-50) | Hecho | `0b4f7ae`, `4457cf6` (rama `nueva-bd`) |
+| M-15 | Revisión e integración de la rama `nueva-bd` en `main` (W-39) | Hecho | este commit |

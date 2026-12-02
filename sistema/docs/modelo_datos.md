@@ -2,7 +2,7 @@
 
 Diagrama entidad-relación del Sistema de programas, generado a partir de los modelos de Django con
 `herramientas/diagrama_er.py` (no se dibuja a mano: si cambia un modelo, se vuelve a generar). Son
-78 tablas propias en ocho apps (`nucleo`, `recepcion`, `dictamen`, `contrato`, `pagos`, `portal`, `ejecucion` y
+65 tablas propias en ocho apps (`nucleo`, `recepcion`, `dictamen`, `contrato`, `pagos`, `portal`, `ejecucion` y
 `seguimiento`) sobre PostgreSQL + PostGIS, en ocho áreas (secciones 1 a 8). El diagrama
 completo, con todos los campos, está en [`modelo_datos.mmd`](modelo_datos.mmd).
 
@@ -20,13 +20,13 @@ docker compose --profile pruebas run --rm --no-deps --entrypoint python pruebas 
 ## 1. Reglas por programa y catálogos (núcleo)
 
 Lo que cambia de un programa a otro vive aquí como datos: requisitos por tipo de persona y modalidad,
-plazos, formatos, montos y ministraciones de cada ejercicio; los estados del trámite y sus transiciones
-permitidas; las unidades con sus usuarios y los municipios que atiende cada Delegación.
+plazos, montos y ministraciones de cada ejercicio (y los formatos oficiales en `Ejercicio.datos`); los estados del trámite
+y sus transiciones permitidas; las unidades (incluidos los viveros con `tipo='vivero'`) con sus usuarios y los municipios
+que atiende cada Delegación.
 
 ```mermaid
 erDiagram
   Ejercicio |o--o{ Ejercicio : generado_de
-  Ejercicio ||--o{ Formato : ejercicio
   Ejercicio ||--o{ Ministracion : ejercicio
   Ejercicio ||--o{ Modalidad : ejercicio
   Ejercicio ||--o{ MontoApoyo : ejercicio
@@ -36,6 +36,7 @@ erDiagram
   Estado ||--o{ Transicion : destino
   Estado ||--o{ Transicion : origen
   Modalidad |o--o{ MontoApoyo : modalidad
+  Municipio |o--o{ Unidad : municipio
   Programa |o--o{ Transicion : programa
   Programa ||--o{ Ejercicio : programa
   Requisito }o--o{ Modalidad : modalidades
@@ -69,15 +70,6 @@ erDiagram
     texto visible_para
     texto flujo_alterno
     bool final
-  }
-  Formato {
-    int id PK
-    int ejercicio_id FK
-    texto clave
-    texto nombre
-    texto uso
-    int linea_rop
-    int orden
   }
   Ministracion {
     int id PK
@@ -167,6 +159,7 @@ erDiagram
     texto nombre
     texto tipo
     texto sede
+    int municipio_id FK
     texto domicilio
     texto telefono
     bool asignacion_confirmada
@@ -190,6 +183,7 @@ los usan todos los módulos.
 
 ```mermaid
 erDiagram
+  Acuse |o--o{ Documento : acuse
   Acuse |o--o{ Evento : acuse
   Acuse |o--o{ Notificacion : acuse_envio
   Acuse |o--o{ Notificacion : acuse_notificacion
@@ -202,13 +196,14 @@ erDiagram
   Estado |o--o{ Evento : estado_origen
   Estado ||--o{ Expediente : estado
   Expediente |o--o{ Acuse : expediente
-  Expediente ||--o{ Documento : expediente
+  Expediente |o--o{ Documento : expediente
   Expediente ||--o{ Evento : expediente
   Expediente ||--o{ Hito : expediente
   Expediente ||--o{ Notificacion : expediente
   Expediente ||--o{ Poligono : expediente
   Expediente ||--o{ RevisionRequisito : expediente
   Expediente ||--o{ Validacion : expediente
+  Municipio |o--o{ Unidad : municipio
   Municipio ||--o{ Predio : municipio
   Notificacion ||--o| Validacion : notificacion
   Persona |o--o{ Expediente : persona_beneficiaria
@@ -247,10 +242,13 @@ erDiagram
     int expediente_id FK
     texto tipo
     int requisito_id FK
+    texto clave
     texto nombre
     archivo archivo
+    texto huella
     fecha_hora fecha_entrega
     int unidad_id FK
+    int acuse_id FK
   }
   Ejercicio {
     int id PK
@@ -367,6 +365,7 @@ erDiagram
     texto nombre
     texto tipo
     texto sede
+    int municipio_id FK
     texto domicilio
     texto telefono
     bool asignacion_confirmada
@@ -418,20 +417,20 @@ erDiagram
 
 ## 3. Dictamen y Comité (M2)
 
-Un dictamen técnico y uno jurídico por expediente, el Listado de Personas Beneficiarias Incumplidas y los
-predios sancionados, las sesiones del Comité con sus documentos, la resolución de cada expediente en la
-sesión de aprobación y los acuerdos de seguimiento con su área responsable. Cada dictamen guarda su folio, su
-documento PDF (`Documento` de tipo «dictamen») y su huella; el jurídico, la revisión de la propiedad o legal posesión
-(`RevisionPropiedad`). `MovimientoListado` es el registro único de las bajas (`sale`), las reasignaciones (`entra`) y el
-recurso liberado sin salida de la lista (`libera`: ajuste de superficie y reintegro), con su origen y referencia, sean del
-acuerdo directo del Comité (HU-2.4) o de la propuesta del área (HU-6.1 y HU-6.2); va sin acuerdo cuando el recurso lo liberó
-la Dirección por un contrato sin firma en plazo (HU-3.3), la verificación o el reintegro.
+Un dictamen técnico y uno jurídico por expediente, el Listado de Personas Beneficiarias Incumplidas (con llave foránea a
+`Programa` y `anio`) y los predios sancionados, las sesiones del Comité (cuyos documentos viven en `nucleo.Documento`), la
+resolución de cada expediente en la sesión de aprobación y los acuerdos de seguimiento con su área responsable. Cada dictamen
+guarda su folio, su documento PDF (`Documento` de tipo «dictamen») y su huella; el jurídico integra además la revisión de la
+propiedad o legal posesión del predio (documento, titular, superficie, vigencia, conflicto y resultado). `MovimientoListado`
+es el registro único de las bajas (`sale`), las reasignaciones (`entra`) y el recurso liberado sin salida de la lista
+(`libera`: ajuste de superficie y reintegro), con su origen y referencia, sean del acuerdo directo del Comité (HU-2.4) o de
+la propuesta del área (HU-6.1 y HU-6.2); va sin acuerdo cuando el recurso lo liberó la Dirección por un contrato sin firma en
+plazo (HU-3.3), la verificación o el reintegro.
 
 ```mermaid
 erDiagram
   Acuerdo |o--o{ MovimientoListado : acuerdo
   Acuerdo }o--o{ Expediente : expedientes
-  DictamenJuridico ||--o| RevisionPropiedad : dictamen
   Ejercicio |o--o{ Ejercicio : generado_de
   Ejercicio ||--o{ Expediente : ejercicio
   Ejercicio ||--o{ SesionComite : ejercicio
@@ -446,7 +445,6 @@ erDiagram
   Predio |o--o{ PredioSancionado : predio
   Predio ||--o{ Expediente : predio
   SesionComite ||--o{ Acuerdo : sesion
-  SesionComite ||--o{ DocumentoSesion : sesion
   SesionComite ||--o{ ResolucionSesion : sesion
   Unidad ||--o{ Acuerdo : unidad_responsable
   Unidad ||--o{ Expediente : delegacion
@@ -483,13 +481,6 @@ erDiagram
     fecha fecha_limite
     texto folio UK
   }
-  DocumentoSesion {
-    int id PK
-    int sesion_id FK
-    texto nombre
-    archivo archivo
-    fecha_hora fecha_hora
-  }
   MovimientoListado {
     int id PK
     int acuerdo_id FK
@@ -507,7 +498,7 @@ erDiagram
     texto curp
     texto rfc
     int persona_id FK
-    texto programa
+    int anio
     texto motivo
     texto acuerdo
   }
@@ -531,16 +522,6 @@ erDiagram
     int orden_propuesto
     decimal monto
     json criterios
-  }
-  RevisionPropiedad {
-    int id PK
-    int dictamen_id FK
-    texto tipo_documento
-    texto nombre_documento
-    texto numero_documento
-    fecha fecha_documento
-    texto titular_documento
-    bool titular_coincide
   }
   SesionComite {
     int id PK
@@ -611,33 +592,27 @@ erDiagram
 
 La publicación de resultados de una sesión de aprobación con acta (`Publicacion`, con un `ResultadoPublicado` por solicitud: lo que
 ve el público), el modelo de contrato por programa con sus versiones validadas por la Unidad Jurídica (`ModeloContrato`,
-`VersionModelo`), el contrato elaborado por solicitud (`Contrato`, con su huella y su `Adendum` para ampliar plazos), la firma
-con sus elementos de formalización y el señalamiento de las que vencen sin firma (`FirmaContrato`, `ElementoFormalizacion`,
-`SinFirma`) y el Vale de Planta con sus renglones y las salidas del vivero (`ValePlanta`, `RenglonVale`, `SalidaPlanta`, con los
-catálogos `Especie` y `Vivero`). Los avisos a la persona no tienen tabla propia: son `Notificacion` del núcleo, igual que los hitos
-que arrancan los plazos.
+`VersionModelo`), el contrato elaborado por solicitud (`Contrato`, con su huella, su `Adendum` para ampliar plazos, y los
+campos integrados de la firma en Delegación y del señalamiento y liberación por vencimiento sin firma; los elementos de
+formalización propios de MFS y PEG se almacenan en `nucleo.Documento`) y el Vale de Planta con sus renglones y las salidas
+del vivero (`ValePlanta`, `RenglonVale`, `SalidaPlanta`, ligados al catálogo `Especie` y a `nucleo.Unidad` de tipo `vivero`).
+Los avisos a la persona no tienen tabla propia: son `Notificacion` del núcleo, igual que los hitos que arrancan los plazos.
 
 ```mermaid
 erDiagram
   Contrato ||--o{ Adendum : contrato
-  Contrato ||--o| FirmaContrato : contrato
   Especie ||--o{ RenglonVale : especie
   Expediente ||--o{ Notificacion : expediente
   Expediente ||--o{ ResultadoPublicado : expediente
   Expediente ||--o{ ValePlanta : expediente
   Expediente ||--o| Contrato : expediente
-  Expediente ||--o| FirmaContrato : expediente
-  Expediente ||--o| SinFirma : expediente
-  FirmaContrato ||--o{ ElementoFormalizacion : firma
   ModeloContrato ||--o{ VersionModelo : modelo
   Publicacion ||--o{ ResultadoPublicado : publicacion
   RenglonVale ||--o{ SalidaPlanta : renglon
   ValePlanta |o--o{ ValePlanta : repone
   ValePlanta ||--o{ RenglonVale : vale
-  ValePlanta ||--o{ SalidaPlanta : vale
   VersionModelo |o--o{ Adendum : version_modelo
-  VersionModelo ||--o{ Contrato : version_modelo
-  Vivero ||--o{ ValePlanta : vivero
+  VersionModelo |o--o{ Contrato : version_modelo
   Adendum {
     int id PK
     int contrato_id FK
@@ -660,31 +635,11 @@ erDiagram
     texto huella
     fecha_hora elaborado_en
   }
-  ElementoFormalizacion {
-    int id PK
-    int firma_id FK
-    texto clave
-    texto nombre
-    texto dato_etiqueta
-    texto dato
-    archivo archivo
-  }
   Especie {
     int id PK
     texto nombre UK
     texto nombre_cientifico
     bool activa
-  }
-  FirmaContrato {
-    int id PK
-    int contrato_id FK
-    int expediente_id FK
-    fecha_hora firmado_en
-    texto firmante
-    texto firmante_nombre
-    archivo archivo
-    texto huella
-    json verificacion
   }
   ModeloContrato {
     int id PK
@@ -721,26 +676,15 @@ erDiagram
   SalidaPlanta {
     int id PK
     int renglon_id FK
-    int vale_id FK
     int cantidad
     fecha_hora salido_en
     fecha_hora registrada_en
     texto observaciones
   }
-  SinFirma {
-    int id PK
-    int expediente_id FK
-    fecha vencio_el
-    fecha_hora senalado_en
-    texto motivo
-    fecha_hora liberado_en
-    texto motivo_liberacion
-  }
   ValePlanta {
     int id PK
     texto folio UK
     int expediente_id FK
-    int vivero_id FK
     fecha_hora entregado_en
     fecha vence_el
     texto vigencia_texto
@@ -758,13 +702,6 @@ erDiagram
     fecha_hora creada_en
     fecha_hora revisada_en
     texto observaciones
-  }
-  Vivero {
-    int id PK
-    texto clave UK
-    texto nombre
-    texto municipio
-    bool activo
   }
   Expediente {
     int id PK
@@ -790,28 +727,19 @@ erDiagram
 
 ## 5. Pagos (M5)
 
-El oficio de la Delegación y el comprobante de la cuenta bancaria (`OficioPago`, `ComprobanteCuenta`), la solicitud de cada
-ministración con su lista de soportes (`SolicitudPago`), la revisión de Administración y Finanzas, que acepta o devuelve
-(`RevisionSolicitud`), el pago registrado (`Pago`, uno por solicitud aceptada), la remisión a la Fiduciaria en PSAHEM
-(`RemisionFiduciaria`) y el cheque de cada ministración (`Cheque`). El aviso de pago a la persona es una `Notificacion`
-del núcleo.
+La solicitud de cada ministración con su lista de soportes (`SolicitudPago`), la revisión de Administración y Finanzas, que
+acepta o devuelve (`RevisionSolicitud`), y el pago registrado (`Pago`, uno por solicitud aceptada, que integra también la
+remisión a la Fiduciaria y el ciclo del cheque —emisión, envío, entrega y cobro— en PSAHEM). El oficio de la Delegación y el
+comprobante de la cuenta bancaria se almacenan unificados en `nucleo.Documento`, y el aviso de pago a la persona es una
+`Notificacion` del núcleo.
 
 ```mermaid
 erDiagram
-  Expediente ||--o{ Cheque : expediente
-  Expediente ||--o{ ComprobanteCuenta : expediente
   Expediente ||--o{ Notificacion : expediente
-  Expediente ||--o{ Pago : expediente
-  Expediente ||--o{ RemisionFiduciaria : expediente
   Expediente ||--o{ SolicitudPago : expediente
-  Expediente ||--o| OficioPago : expediente
-  Notificacion |o--o{ Cheque : aviso
   Notificacion |o--o{ Pago : aviso
-  RemisionFiduciaria ||--o| Cheque : remision
   SolicitudPago ||--o{ RevisionSolicitud : solicitud
-  SolicitudPago ||--o| Cheque : solicitud
   SolicitudPago ||--o| Pago : solicitud
-  SolicitudPago ||--o| RemisionFiduciaria : solicitud
   Expediente {
     int id PK
     texto folio UK
@@ -832,58 +760,17 @@ erDiagram
     texto medio
     texto observaciones
   }
-  Cheque {
-    int id PK
-    int solicitud_id FK
-    int remision_id FK
-    int expediente_id FK
-    int ministracion
-    texto numero UK
-    decimal importe
-    fecha emitido_en
-    fecha_hora registrado_en
-    fecha_hora enviado_en
-    int aviso_id FK
-    fecha_hora entregado_en
-  }
-  ComprobanteCuenta {
-    int id PK
-    int expediente_id FK
-    archivo archivo
-    texto descripcion
-    texto huella
-    fecha_hora subido_en
-  }
-  OficioPago {
-    int id PK
-    int expediente_id FK
-    texto folio UK
-    fecha_hora emitido_en
-    archivo archivo
-    texto huella
-  }
   Pago {
     int id PK
     int solicitud_id FK
-    int expediente_id FK
-    int ministracion
     decimal importe
     texto tipo
     texto referencia
     fecha fecha_pago
     texto motivo_cheque
+    fecha_hora registrado_en
     int aviso_id FK
-  }
-  RemisionFiduciaria {
-    int id PK
-    int solicitud_id FK
-    int expediente_id FK
-    int ministracion
-    fecha_hora remitida_en
-    fecha_hora recibida_en
-    fecha vence_el
-    bool en_plazo
-    texto oficio
+    texto numero_cheque UK
   }
   RevisionSolicitud {
     int id PK
@@ -984,22 +871,20 @@ erDiagram
 ## 7. Ejecución y verificación (M4)
 
 Lo que la persona beneficiaria (o el Guardabosque, o el prestador con RFN) envía desde el portal o entrega en la Delegación, con
-su acuse y el medio (`Comprobacion`); el resultado de la verificación en campo con la superficie verificada, su ajuste y lo
-ministrado de más (`Verificacion`) y las incidencias con su tipo y documento (`Incidencia`). En Guardabosques, la revisión de la
-Delegación de cada reporte mensual (`RevisionReporte`), la evaluación interna por Guardabosque y por periodo
-(`EvaluacionPeriodo`) y su envío al CASPEG (`EnvioEvaluacion`), que lo valida con un `Acuerdo` de su sesión de seguimiento.
+su acuse y el medio (`Comprobacion`, que integra también la revisión de la Delegación para los reportes mensuales de
+Guardabosques); el resultado de la verificación en campo con la superficie verificada, su ajuste y lo ministrado de más
+(`Verificacion`) y las incidencias con su tipo y documento (`Incidencia`, ligada a su verificación). En Guardabosques, la
+evaluación interna por Guardabosque y por periodo (`EvaluacionPeriodo`) y su envío al CASPEG (`EnvioEvaluacion`), que lo valida
+con un `Acuerdo` de su sesión de seguimiento.
 
 ```mermaid
 erDiagram
   Acuerdo }o--o{ Expediente : expedientes
   Comprobacion |o--o{ EvaluacionPeriodo : comprobacion
   Comprobacion |o--o{ Verificacion : comprobacion
-  Comprobacion ||--o{ RevisionReporte : comprobacion
   EnvioEvaluacion |o--o{ EvaluacionPeriodo : envio
   Expediente ||--o{ Comprobacion : expediente
   Expediente ||--o{ EvaluacionPeriodo : expediente
-  Expediente ||--o{ Incidencia : expediente
-  Expediente ||--o{ RevisionReporte : expediente
   Expediente ||--o{ Verificacion : expediente
   Verificacion ||--o{ Incidencia : verificacion
   Acuerdo {
@@ -1045,22 +930,12 @@ erDiagram
   Incidencia {
     int id PK
     int verificacion_id FK
-    int expediente_id FK
     texto tipo
     texto descripcion
     archivo archivo
     texto huella
     fecha_hora registrada_en
     fecha_hora atendida_en
-  }
-  RevisionReporte {
-    int id PK
-    int comprobacion_id FK
-    int expediente_id FK
-    texto periodo
-    texto resultado
-    texto observaciones
-    fecha_hora revisada_en
   }
   Verificacion {
     int id PK
@@ -1206,26 +1081,25 @@ erDiagram
   }
 ```
 
-**Cierre del ejercicio.** La copia de los resultados finales de cada expediente al cerrarlo (`CierreExpediente`), la publicación del
-padrón por programa y ejercicio (`PadronPublicacion`; el padrón se calcula en cada consulta) y el informe anual al Comité con la
-fecha y la hora de su envío y de su recepción, y la sesión en que se presenta (`InformeAnual`).
+**Cierre del ejercicio.** La copia de los resultados finales de cada expediente al cerrarlo (`CierreExpediente`) y el registro
+consolidado por programa y ejercicio (`CierreEjercicio`), que agrupa la publicación del padrón (el padrón se calcula en cada
+consulta) y el informe anual al Comité con la fecha y la hora de su envío y de su recepción, y la sesión en que se presenta.
 
 ```mermaid
 erDiagram
+  Acuse |o--o{ CierreEjercicio : acuse_informe
+  Acuse |o--o{ CierreEjercicio : acuse_padron
+  Acuse |o--o{ CierreEjercicio : acuse_recepcion
   Acuse |o--o{ CierreExpediente : acuse
-  Acuse |o--o{ InformeAnual : acuse
-  Acuse |o--o{ InformeAnual : acuse_recepcion
-  Acuse |o--o{ PadronPublicacion : acuse
   Acuse |o--o{ SesionComite : acuse_acta
   Acuse |o--o{ SesionComite : acuse_convocatoria
   Ejercicio |o--o{ Ejercicio : generado_de
   Ejercicio ||--o{ Expediente : ejercicio
   Ejercicio ||--o{ SesionComite : ejercicio
-  Ejercicio ||--o| InformeAnual : ejercicio
-  Ejercicio ||--o| PadronPublicacion : ejercicio
+  Ejercicio ||--o| CierreEjercicio : ejercicio
   Expediente |o--o{ Acuse : expediente
   Expediente ||--o| CierreExpediente : expediente
-  SesionComite |o--o{ InformeAnual : sesion
+  SesionComite |o--o{ CierreEjercicio : sesion
   SesionComite {
     int id PK
     int ejercicio_id FK
@@ -1270,6 +1144,20 @@ erDiagram
     fecha_hora enviado_direccion
     texto observaciones
   }
+  CierreEjercicio {
+    int id PK
+    int ejercicio_id FK
+    fecha_hora publicada_en
+    int acuse_padron_id FK
+    texto fundamento
+    json resumen
+    archivo archivo
+    texto huella
+    fecha_hora enviado_en
+    int acuse_informe_id FK
+    int sesion_id FK
+    int acuse_recepcion_id FK
+  }
   CierreExpediente {
     int id PK
     int expediente_id FK
@@ -1278,25 +1166,5 @@ erDiagram
     texto motivo
     fecha_hora cerrado_en
     int acuse_id FK
-  }
-  InformeAnual {
-    int id PK
-    int ejercicio_id FK
-    json resumen
-    archivo archivo
-    texto huella
-    fecha_hora enviado_en
-    int acuse_id FK
-    int sesion_id FK
-    fecha_hora recibido_en
-    int acuse_recepcion_id FK
-    texto observaciones
-  }
-  PadronPublicacion {
-    int id PK
-    int ejercicio_id FK
-    fecha_hora publicada_en
-    int acuse_id FK
-    texto fundamento
   }
 ```

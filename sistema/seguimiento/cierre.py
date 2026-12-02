@@ -26,7 +26,7 @@ from django.utils import timezone
 
 from dictamen import seguimiento as dictamen_seguimiento
 from dictamen.comun import exigir_programa, exigir_unidad
-from dictamen.models import DocumentoSesion, EstadoSesion, SesionComite, TipoMovimiento
+from dictamen.models import EstadoSesion, SesionComite, TipoMovimiento
 from ejecucion import verificacion
 from nucleo import acuses, montos
 from nucleo.acuses import emitir_acuse
@@ -36,7 +36,7 @@ from nucleo.trazabilidad import registra_usuario
 from pagos import solicitudes
 
 from . import reasignacion
-from .models import CierreExpediente, EstadoRequerimiento, InformeAnual, PadronPublicacion
+from .models import CierreEjercicio, CierreExpediente, EstadoRequerimiento
 
 CERO = Decimal("0")
 CENTAVO = Decimal("0.01")
@@ -66,7 +66,7 @@ def ejercicios_de(usuario):
     """Ejercicios con personas beneficiarias (contrato firmado) que el usuario puede consultar."""
     if not puede_ver(usuario):
         return Ejercicio.objects.none()
-    qs = Ejercicio.objects.filter(expedientes__firma_contrato__isnull=False).select_related("programa").distinct()
+    qs = Ejercicio.objects.filter(expedientes__contrato__firmado_en__isnull=False).select_related("programa").distinct()
     if usuario.tipo_unidad == TipoUnidad.DIRECCION:
         qs = qs.filter(programa__in=usuario.unidad.programas.all())
     return qs.order_by("programa__nombre", "-anio")
@@ -74,9 +74,9 @@ def ejercicios_de(usuario):
 
 def expedientes_de(ejercicio):
     """Personas beneficiarias del ejercicio: expedientes con el contrato firmado (aunque luego causen baja)."""
-    return (Expediente.objects.filter(ejercicio=ejercicio, firma_contrato__isnull=False)
+    return (Expediente.objects.filter(ejercicio=ejercicio, contrato__firmado_en__isnull=False)
             .select_related("ejercicio__programa", "predio__municipio", "solicitante", "persona_beneficiaria", "estado",
-                            "firma_contrato", "cierre", "modalidad").order_by("folio"))
+                            "contrato", "cierre", "modalidad").order_by("folio"))
 
 
 # ----------------------------------------------------------------------------- montos de un expediente
@@ -167,7 +167,9 @@ def comprobar_expediente(expediente, pagado_=None, aprobado_=None, reintegrado_=
             and not requerimiento_resuelto(expediente):
         difs.append(_diferencia("cancelado_sin_requerimiento", f"Se ministraron {formato_moneda(pagado_)}; el requerimiento "
                                                                  "no está depositado ni resuelto sin monto."))
-    for pago in expediente.pagos.select_related("solicitud"):
+    from pagos.models import Pago
+
+    for pago in Pago.objects.filter(solicitud__expediente=expediente).select_related("solicitud"):
         if pago.importe != pago.solicitud.importe:
             difs.append(_diferencia("pago_distinto_solicitud", f"Ministración {pago.ministracion}: pagado "
                                     f"{formato_moneda(pago.importe)}, solicitado {formato_moneda(pago.solicitud.importe)}."))
@@ -341,7 +343,7 @@ def _fila_padron(e, columnas):
     sit = situacion_en_padron(e)
     valores = {"folio": e.folio, "persona": e.beneficiaria.nombre, "nucleo": e.solicitante.nombre, "predio": e.predio.nombre,
                "municipio": e.predio.municipio.nombre, "modalidad": e.modalidad.nombre if e.modalidad_id else "—",
-               "situacion": sit[1], "alta": timezone.localtime(e.firma_contrato.firmado_en).date()}
+               "situacion": sit[1], "alta": timezone.localtime(e.contrato.firmado_en).date()}
     if "monto" in columnas:
         valores["monto"] = aprobado(e)
     fila = {c: valores[c] for c in columnas}
@@ -357,7 +359,7 @@ def movimientos(ejercicio):
 
     exps = list(expedientes_de(ejercicio))
     por_pk = {e.pk: e for e in exps}
-    filas = [{"fecha": timezone.localtime(e.firma_contrato.firmado_en).date(), "tipo": "Alta", "folio": e.folio,
+    filas = [{"fecha": timezone.localtime(e.contrato.firmado_en).date(), "tipo": "Alta", "folio": e.folio,
               "detalle": "Incorporación al padrón con el contrato firmado."} for e in exps]
     eventos = list(Evento.objects.filter(expediente__in=exps, tipo__in=("sustitucion_beneficiaria", "baja_por_acuerdo", "cancelacion")))
     acuerdos = Acuerdo.objects.in_bulk([ev.datos.get("acuerdo") for ev in eventos if ev.datos.get("acuerdo")])
@@ -410,11 +412,11 @@ def padron_csv(ejercicio):
 
 
 def padron_publicado(ejercicio):
-    return PadronPublicacion.objects.filter(ejercicio=ejercicio).select_related("acuse").first()
+    return CierreEjercicio.objects.filter(ejercicio=ejercicio, publicada_en__isnull=False).select_related("acuse_padron").first()
 
 
 def padrones_publicos():
-    return PadronPublicacion.objects.select_related("ejercicio__programa").order_by("ejercicio__programa__nombre", "-ejercicio__anio")
+    return CierreEjercicio.objects.filter(publicada_en__isnull=False).select_related("ejercicio__programa").order_by("ejercicio__programa__nombre", "-ejercicio__anio")
 
 
 @registra_usuario
@@ -438,8 +440,11 @@ def publicar_padron(usuario, ejercicio, momento=None):
              ("No se publica", ", ".join(cfg["no_se_publica"])), ("Fundamento", fundamento),
              ("Publica", usuario.unidad.nombre), ("Fecha y hora", _fmt(ahora))],
             referencia=f"Padrón {ejercicio.programa.clave} {ejercicio.anio}", nota=cfg["fundamento_general"]["texto"])
-        return PadronPublicacion.objects.create(ejercicio=ejercicio, publicada_por=usuario, publicada_en=ahora, acuse=acuse,
-                                                fundamento=fundamento)
+        cierre_ej, _ = CierreEjercicio.objects.get_or_create(ejercicio=ejercicio)
+        cierre_ej.publicada_por, cierre_ej.publicada_en = usuario, ahora
+        cierre_ej.acuse_padron, cierre_ej.fundamento = acuse, fundamento
+        cierre_ej.save()
+        return cierre_ej
 
 
 # ----------------------------------------------------------------------------- informe anual al Comité
@@ -458,11 +463,11 @@ def nombre_comite(ejercicio):
 
 
 def informe_de(ejercicio):
-    return InformeAnual.objects.filter(ejercicio=ejercicio).select_related("acuse", "sesion", "acuse_recepcion").first()
+    return CierreEjercicio.objects.filter(ejercicio=ejercicio, enviado_en__isnull=False).select_related("acuse_informe", "sesion", "acuse_recepcion").first()
 
 
 def informes_por_recibir():
-    return InformeAnual.objects.filter(recibido_en__isnull=True).select_related("ejercicio__programa", "acuse")
+    return CierreEjercicio.objects.filter(enviado_en__isnull=False, recibido_en__isnull=True).select_related("ejercicio__programa", "acuse_informe")
 
 
 def _resumen_informe(filas, total):
@@ -501,8 +506,9 @@ def enviar_informe(usuario, ejercicio, momento=None):
              ("Fundamento", f"{ejercicio.programa.clave} {cfg.get('numeral', '')} (línea {cfg.get('linea', '')})"),
              ("Envía", usuario.unidad.nombre), ("Fecha y hora del envío", _fmt(ahora))],
             destinatario=comite, referencia=f"Informe anual {ejercicio.programa.clave} {ejercicio.anio}", nota=cfg.get("texto", ""))
-        informe = InformeAnual(ejercicio=ejercicio, resumen=_resumen_informe(filas, total), enviado_por=usuario, enviado_en=ahora,
-                               acuse=acuse, huella=hashlib.sha256(contenido).hexdigest())
+        informe, _ = CierreEjercicio.objects.get_or_create(ejercicio=ejercicio)
+        informe.resumen, informe.enviado_por, informe.enviado_en = _resumen_informe(filas, total), usuario, ahora
+        informe.acuse_informe, informe.huella = acuse, hashlib.sha256(contenido).hexdigest()
         informe.archivo.save(f"informe_anual_{ejercicio.programa.clave}_{ejercicio.anio}.pdf", ContentFile(contenido), save=False)
         informe.save()
     return informe
@@ -536,7 +542,7 @@ def registrar_recepcion(usuario, informe, sesion=None, observaciones="", momento
         acuse = emitir_acuse(
             None, "informe_recibido", f"Recepción del informe anual · {ej.programa.nombre} {ej.anio}", usuario,
             [("Programa y ejercicio", f"{ej.programa.nombre} {ej.anio}"), ("Informe enviado", _fmt(informe.enviado_en)),
-             ("Acuse del envío", informe.acuse.folio if informe.acuse_id else "—"),
+             ("Acuse del envío", informe.acuse_informe.folio if informe.acuse_informe_id else "—"),
              ("Sesión del Comité", f"{sesion.numero} ({timezone.localtime(sesion.fecha_hora):%d/%m/%Y})" if sesion else "Sin sesión indicada"),
              ("Recibe", usuario.unidad.nombre), ("Fecha y hora de la recepción", _fmt(ahora))],
             referencia=f"Informe anual {ej.programa.clave} {ej.anio}", destinatario=nombre_comite(ej), nota=observaciones or "")
@@ -545,9 +551,15 @@ def registrar_recepcion(usuario, informe, sesion=None, observaciones="", momento
         informe.save()
         if sesion is not None and sesion.estado != EstadoSesion.CELEBRADA \
                 and not sesion.documentos.filter(nombre=f"Informe anual {ej.programa.clave} {ej.anio}").exists():
+            from nucleo.models import Documento, TipoDocumento
+
             with informe.archivo.open("rb") as f:
-                DocumentoSesion.objects.create(sesion=sesion, nombre=f"Informe anual {ej.programa.clave} {ej.anio}", registrado_por=usuario,
-                                               archivo=ContentFile(f.read(), name=f"informe_anual_{ej.programa.clave}_{ej.anio}.pdf"))
+                Documento.objects.create(
+                    sesion=sesion, tipo=TipoDocumento.SESION,
+                    nombre=f"Informe anual {ej.programa.clave} {ej.anio}",
+                    registrado_por=usuario, unidad=getattr(usuario, "unidad", None),
+                    archivo=ContentFile(f.read(), name=f"informe_anual_{ej.programa.clave}_{ej.anio}.pdf"),
+                )
     return informe
 
 

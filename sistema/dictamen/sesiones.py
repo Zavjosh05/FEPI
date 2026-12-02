@@ -12,11 +12,11 @@ from django.utils import timezone
 from nucleo import dias_habiles
 from nucleo.acuses import emitir_acuse
 from nucleo.catalogos import leer_json
-from nucleo.models import Consecutivo, TipoUnidad
+from nucleo.models import Consecutivo, Documento, TipoDocumento, TipoUnidad
 from nucleo.trazabilidad import registra_usuario
 
 from .comun import datos_dictamen, exigir_unidad
-from .models import CaracterSesion, DocumentoSesion, EstadoSesion, SesionComite
+from .models import CaracterSesion, EstadoSesion, SesionComite
 
 
 def _invitados(comite):
@@ -73,8 +73,10 @@ def agregar_documento(usuario, sesion, archivo, nombre=""):
     exigir_unidad(usuario, TipoUnidad.SECRETARIA_COMITE)
     if sesion.estado == EstadoSesion.CELEBRADA:
         raise ValidationError("La sesión ya tiene acta; no se agregan documentos.")
-    return DocumentoSesion.objects.create(sesion=sesion, nombre=nombre or archivo.name, archivo=archivo,
-                                          registrado_por=usuario)
+    return Documento.objects.create(
+        sesion=sesion, tipo=TipoDocumento.SESION, nombre=nombre or archivo.name, archivo=archivo,
+        registrado_por=usuario, unidad=getattr(usuario, "unidad", None),
+    )
 
 
 def anticipacion_requerida(sesion):

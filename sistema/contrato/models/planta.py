@@ -5,7 +5,7 @@ from django.db import models
 from django.utils import timezone
 from simple_history.models import HistoricalRecords
 
-from nucleo.models import Acuse, Expediente, Unidad
+from nucleo.models import Acuse, Expediente, TipoUnidad, Unidad
 
 
 class Especie(models.Model):
@@ -26,25 +26,6 @@ class Especie(models.Model):
         return self.nombre if not self.nombre_cientifico else f"{self.nombre} ({self.nombre_cientifico})"
 
 
-class Vivero(models.Model):
-    """Vivero forestal de PROBOSQUE. Su personal es el de la ``unidad`` (tipo vivero), si ya tiene usuarios."""
-
-    clave = models.CharField(max_length=30, unique=True)
-    nombre = models.CharField(max_length=200)
-    unidad = models.OneToOneField(Unidad, null=True, blank=True, on_delete=models.SET_NULL, related_name="vivero",
-                                  help_text="Unidad (tipo vivero) cuyo personal registra las salidas de planta.")
-    municipio = models.CharField(max_length=120, blank=True)
-    activo = models.BooleanField(default=True)
-
-    history = HistoricalRecords()
-
-    class Meta:
-        ordering = ["nombre"]
-
-    def __str__(self):
-        return self.nombre
-
-
 def ruta_vale(instancia, nombre):
     exp = instancia.expediente
     return f"vales/{exp.ejercicio.anio}/{exp.folio}/{nombre}"
@@ -55,7 +36,8 @@ class ValePlanta(models.Model):
 
     folio = models.CharField(max_length=40, unique=True, editable=False)
     expediente = models.ForeignKey(Expediente, on_delete=models.PROTECT, related_name="vales")
-    vivero = models.ForeignKey(Vivero, on_delete=models.PROTECT, related_name="vales")
+    vivero = models.ForeignKey(Unidad, on_delete=models.PROTECT, related_name="vales",
+                               limit_choices_to={"tipo": TipoUnidad.VIVERO})
     entregado_en = models.DateTimeField(default=timezone.now, help_text="Fecha y hora de la entrega del vale.")
     entregado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     acuse = models.ForeignKey(Acuse, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
@@ -118,6 +100,10 @@ class ValePlanta(models.Model):
     def total_pendiente(self):
         return self.total_autorizado - self.total_entregado
 
+    @property
+    def salidas(self):
+        return SalidaPlanta.objects.filter(renglon__vale=self)
+
 
 class RenglonVale(models.Model):
     """Especie y cantidad autorizadas en un vale."""
@@ -148,7 +134,6 @@ class SalidaPlanta(models.Model):
     """Salida de planta del vivero contra un vale: especie, cantidad, fecha y hora, con acuse."""
 
     renglon = models.ForeignKey(RenglonVale, on_delete=models.PROTECT, related_name="salidas")
-    vale = models.ForeignKey(ValePlanta, on_delete=models.PROTECT, related_name="salidas")
     cantidad = models.PositiveIntegerField()
     salido_en = models.DateTimeField(default=timezone.now, help_text="Fecha y hora de la salida de planta.")
     registrada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
@@ -165,6 +150,14 @@ class SalidaPlanta(models.Model):
 
     def __str__(self):
         return f"{self.vale.folio}: {self.renglon.especie.nombre} × {self.cantidad}"
+
+    @property
+    def vale(self):
+        return self.renglon.vale
+
+    @property
+    def vale_id(self):
+        return self.renglon.vale_id
 
     @property
     def especie(self):

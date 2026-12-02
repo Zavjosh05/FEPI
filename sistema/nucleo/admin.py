@@ -103,7 +103,7 @@ class PlazoAdmin(admin.ModelAdmin):
     list_filter = ["ejercicio", "unidad"]
 
 
-for m in [models.TipoPersona, models.Modalidad, models.Formato, models.MontoApoyo, models.Ministracion]:
+for m in [models.TipoPersona, models.Modalidad, models.MontoApoyo, models.Ministracion]:
     admin.site.register(m)
 
 

@@ -360,9 +360,9 @@ def test_zz_video_sprint_2(datos_e2e, browser, live_server, contrasena, monkeypa
 
 
 def _recorrido(A):
-    from contrato.models import ModeloContrato, ValePlanta, Vivero
+    from contrato.models import ModeloContrato, ValePlanta
     from dictamen.models import SesionComite, TipoSesion
-    from nucleo.models import Ejercicio, Expediente
+    from nucleo.models import Ejercicio, Expediente, TipoUnidad, Unidad
 
     page, base = A.page, A.base
     nota, resaltar, clic, escribir, elegir, esperar = A.nota, A.resaltar, A.clic, A.escribir, A.elegir, A.esperar
@@ -376,7 +376,7 @@ def _recorrido(A):
     folio = cumbres.folio
     persona = cumbres.solicitante.nombre
     pedregal = exp("Rancho El Pedregal")   # enviada dos días hábiles antes de la fecha de corte: la remisión queda en plazo
-    vivero = Vivero.objects.filter(unidad__isnull=False).first()
+    vivero = Unidad.objects.filter(tipo=TipoUnidad.VIVERO).first()
     sesiones_ps = list(SesionComite.objects.filter(ejercicio=ps, tipo=TipoSesion.APROBACION).order_by("pk"))
     s_cumbres = sesiones_ps[-2]
     seg = SesionComite.objects.filter(ejercicio=ps, tipo=TipoSesion.SEGUIMIENTO).exclude(estado="celebrada").order_by("-pk")[0]

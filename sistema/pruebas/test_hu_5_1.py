@@ -9,7 +9,8 @@ from django.utils import timezone
 from nucleo import extensiones, montos
 from nucleo.models import Evento, Hito, bandeja
 from pagos import solicitudes
-from pagos.models import EstadoSolicitud, OficioPago, SolicitudPago
+from nucleo.models import Documento, TipoDocumento
+from pagos.models import EstadoSolicitud, SolicitudPago
 
 from .conftest import historia
 from .fixtures_m2 import *  # noqa: F401,F403
@@ -122,7 +123,7 @@ def test_hu_5_1_el_comprobante_solo_se_acepta_como_pdf_o_imagen(con_soportes, us
     with pytest.raises(ValidationError, match="Falta el archivo"):
         solicitudes.adjuntar_comprobante(deleg, exp, None)
     c = solicitudes.adjuntar_comprobante(deleg, exp, pdf("cuenta.pdf"), "Banco de prueba")
-    assert c.huella and exp.comprobantes_cuenta.count() == 1
+    assert c.huella and solicitudes.comprobantes_de(exp).count() == 1
 
 
 # ----------------------------------------------------------------------------- criterio 2: fecha y hora del envío
@@ -225,7 +226,7 @@ def test_hu_5_1_pantallas_de_la_delegacion_y_del_area_responsable(client, contra
     assert 'data-prueba="panel-oficios-por-emitir"' in bandeja_html and exp.folio in bandeja_html
     assert "Emitir el oficio de solicitud de pago" in client.get(f"/recepcion/expediente/{exp.folio}/").content.decode()
     r = client.post(f"/pagos/oficio/{exp.folio}/emitir/", follow=True)
-    assert "emitido" in r.content.decode() and OficioPago.objects.filter(expediente=exp).exists()
+    assert "emitido" in r.content.decode() and Documento.objects.filter(expediente=exp, tipo=TipoDocumento.OFICIO_PAGO).exists()
     assert client.get(f"/pagos/oficio/{exp.folio}/pdf/").status_code == 200
     assert client.get("/pagos/solicitudes/").status_code == 200
     client.login(username="dir_drff", password=contrasena)
@@ -268,7 +269,7 @@ def _filas_de(exp, registro):
 def test_hu_5_1_trazabilidad_del_oficio_y_de_la_solicitud(solicitada, usuarios):
     """Criterio 3: el oficio (Delegación) y la solicitud de pago con su envío (área responsable) quedan en el historial."""
     exp = solicitada("CC")
-    oficio = OficioPago.objects.get(expediente=exp)
+    oficio = Documento.objects.get(expediente=exp, tipo=TipoDocumento.OFICIO_PAGO)
     assert oficio.history.get(history_type="+").history_user == delegado_de(usuarios, exp)
     sol = SolicitudPago.objects.get(expediente=exp, ministracion=1)
     assert sol.history.filter(history_user=usuarios["dir_drff"]).exists()

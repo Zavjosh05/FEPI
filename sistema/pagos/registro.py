@@ -37,7 +37,7 @@ def siguiente_paso(usuario, exp):
     from . import pagos, solicitudes
 
     estado, tipo = exp.estado.clave, usuario.tipo_unidad
-    firmado = getattr(exp, "firma_contrato", None) is not None
+    firmado = getattr(getattr(exp, "contrato", None), "firmado", False)
     if estado == "ministracion_solicitada":
         sol = exp.solicitudes_pago.exclude(estado__in=("borrador", "devuelta", "pagada")).order_by("-ministracion").first()
         if sol is not None and tipo == TipoUnidad.ADMIN_FINANZAS and sol.estado == "enviada":
@@ -63,7 +63,7 @@ def siguiente_paso(usuario, exp):
         if aviso is not None:
             return {"texto": "Notificar el pago a la persona beneficiaria", "url": reverse("contrato:notificaciones"),
                     "ayuda": "Registre la fecha, la hora y el medio de la notificación."}
-    if tipo == TipoUnidad.DELEGACION and firmado and getattr(exp, "oficio_pago", None) is None and estado not in (
+    if tipo == TipoUnidad.DELEGACION and firmado and solicitudes.oficio_de(exp) is None and estado not in (
             "sin_firma_en_plazo", "recurso_liberado", "baja"):
         return {"texto": "Emitir el oficio de solicitud de pago", "url": _pestana(exp),
                 "ayuda": "El contrato ya está firmado: el oficio de la Delegación es soporte de la solicitud de pago."}
@@ -225,18 +225,13 @@ def extra_secretaria_comite(usuario):
 
 def fuentes_trazabilidad(expediente):
     """Registros del módulo M5 en la pestaña «Trazabilidad» (HU-5.1 a HU-5.3)."""
-    from .models import (Cheque, ComprobanteCuenta, OficioPago, Pago, RemisionFiduciaria, RevisionSolicitud,
-                         SolicitudPago)
+    from .models import Pago, RevisionSolicitud, SolicitudPago
 
     solicitudes = list(SolicitudPago.objects.filter(expediente=expediente).values_list("pk", flat=True))
     return [
-        ("Oficio de pago", OficioPago.history.filter(expediente_id=expediente.pk)),
-        ("Comprobante de cuenta", ComprobanteCuenta.history.filter(expediente_id=expediente.pk)),
         ("Solicitud de pago", SolicitudPago.history.filter(expediente_id=expediente.pk)),
         ("Revisión de la solicitud de pago", RevisionSolicitud.history.filter(solicitud_id__in=solicitudes)),
-        ("Pago", Pago.history.filter(expediente_id=expediente.pk)),
-        ("Remisión a la Fiduciaria", RemisionFiduciaria.history.filter(expediente_id=expediente.pk)),
-        ("Cheque", Cheque.history.filter(expediente_id=expediente.pk)),
+        ("Pago", Pago.history.filter(solicitud_id__in=solicitudes)),
     ]
 
 

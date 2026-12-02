@@ -20,7 +20,7 @@ from nucleo.models import Evento, TipoNotificacion, TipoUnidad, expedientes_visi
 from nucleo.notificaciones import emitir_notificacion
 
 from . import pagos
-from .models import Cheque, EstadoSolicitud, SolicitudPago
+from .models import EstadoSolicitud, Pago, SolicitudPago
 from nucleo.trazabilidad import registra_usuario
 
 USO_COBRO = "cobro_cheque"
@@ -31,17 +31,21 @@ def _fmt(v):
 
 
 def cheques_visibles(usuario):
-    return Cheque.objects.filter(expediente__in=expedientes_visibles(usuario)).select_related(
-        "expediente__predio__municipio", "expediente__solicitante", "solicitud", "acuse_emision", "acuse_envio",
-        "acuse_entrega", "delegacion")
+    return Pago.objects.filter(
+        solicitud__expediente__in=expedientes_visibles(usuario), numero_cheque__isnull=False,
+    ).select_related(
+        "solicitud__expediente__predio__municipio", "solicitud__expediente__solicitante",
+        "solicitud__expediente__delegacion", "solicitud", "acuse_emision", "acuse_envio", "acuse_entrega",
+    ).order_by("-cheque_registrado_en", "-id")
 
 
 def por_emitir(usuario):
     if usuario.tipo_unidad != TipoUnidad.FIDUCIARIA:
         return []
     return list(SolicitudPago.objects.filter(
-        expediente__in=expedientes_visibles(usuario), estado=EstadoSolicitud.REMITIDA, cheque__isnull=True
-    ).select_related("expediente__predio__municipio", "expediente__solicitante", "remision").order_by("remision__remitida_en"))
+        expediente__in=expedientes_visibles(usuario), estado=EstadoSolicitud.REMITIDA,
+        pago__remitida_en__isnull=False, pago__numero_cheque__isnull=True,
+    ).select_related("expediente__predio__municipio", "expediente__solicitante", "pago").order_by("pago__remitida_en"))
 
 
 def por_enviar(usuario):
@@ -54,7 +58,7 @@ def por_entregar(usuario):
     if usuario.tipo_unidad != TipoUnidad.DELEGACION:
         return []
     return list(cheques_visibles(usuario).filter(enviado_en__isnull=False, entregado_en__isnull=True,
-                                                 delegacion=usuario.unidad))
+                                                 solicitud__expediente__delegacion=usuario.unidad))
 
 
 def vencimiento_cobro(cheque):
@@ -79,19 +83,20 @@ def emitir_cheque(usuario, solicitud, numero, importe=None, fecha_emision=None, 
     exigir_unidad(usuario, TipoUnidad.FIDUCIARIA)
     numero = (numero or "").strip()
     with transaction.atomic():
-        solicitud = SolicitudPago.objects.select_related("expediente__solicitante", "expediente__ejercicio__programa").get(
-            pk=solicitud.pk)
+        solicitud = SolicitudPago.objects.select_related(
+            "expediente__solicitante", "expediente__ejercicio__programa", "expediente__delegacion", "pago",
+        ).get(pk=solicitud.pk)
         exp = solicitud.expediente
         exp.refresh_from_db()
         exigir_acceso(usuario, exp)
-        if hasattr(solicitud, "cheque"):
+        if solicitud.cheque is not None:
             raise ValidationError("Ya hay un cheque de esta persona beneficiaria para esta ministración: un cheque por "
                                   "persona y ministración.")
-        if solicitud.estado != EstadoSolicitud.REMITIDA or not hasattr(solicitud, "remision"):
+        if solicitud.estado != EstadoSolicitud.REMITIDA or solicitud.remision is None:
             raise ValidationError("Solo se emite el cheque de una solicitud que la Secretaría Técnica ya solicitó a la Fiduciaria.")
         if not numero:
             raise ValidationError("Indique el número de cheque.")
-        if Cheque.objects.filter(numero=numero).exists():
+        if Pago.objects.filter(numero_cheque=numero).exists():
             raise ValidationError(f"El número de cheque {numero} ya está registrado.")
         importe = solicitud.importe if importe in (None, "") else importe
         if importe != solicitud.importe:
@@ -103,9 +108,14 @@ def emitir_cheque(usuario, solicitud, numero, importe=None, fecha_emision=None, 
         if fecha_emision < timezone.localtime(solicitud.remision.remitida_en).date():
             raise ValidationError("El cheque no puede emitirse antes de que se solicite el pago a la Fiduciaria.")
         ahora = momento or timezone.now()
-        cheque = Cheque(solicitud=solicitud, remision=solicitud.remision, expediente=exp, persona=exp.solicitante,
-                        ministracion=solicitud.ministracion, numero=numero, importe=importe, emitido_en=fecha_emision,
-                        emitido_por=usuario, registrado_en=ahora, delegacion=exp.delegacion)
+        cheque = solicitud.pago
+        cheque.numero_cheque = numero
+        cheque.referencia = numero
+        cheque.importe = importe
+        cheque.emitido_en = fecha_emision
+        cheque.emitido_por = usuario
+        cheque.cheque_registrado_en = ahora
+        cheque._change_reason = f"Emisión del cheque {numero}"
         cheque.save()
         cheque.acuse_emision = emitir_acuse(
             exp, "emision_cheque", f"Emisión del cheque {numero}", usuario,
@@ -126,14 +136,14 @@ def emitir_cheque(usuario, solicitud, numero, importe=None, fecha_emision=None, 
 def enviar_a_delegacion(usuario, cheque, momento=None):
     exigir_unidad(usuario, TipoUnidad.FIDUCIARIA)
     with transaction.atomic():
-        cheque = Cheque.objects.select_related("expediente__solicitante").get(pk=cheque.pk)
+        cheque = Pago.objects.select_related("solicitud__expediente__solicitante", "solicitud__expediente__delegacion").get(pk=cheque.pk)
         exp = cheque.expediente
         exp.refresh_from_db()
         exigir_acceso(usuario, exp)
         if cheque.enviado:
             raise ValidationError(f"El cheque {cheque.numero} ya se envió a la Delegación.")
         ahora = momento or timezone.now()
-        if ahora < cheque.registrado_en:
+        if cheque.cheque_registrado_en and ahora < cheque.cheque_registrado_en:
             raise ValidationError("El envío no puede ser anterior a la emisión del cheque.")
         cheque.enviado_en, cheque.enviado_por = ahora, usuario
         cheque.acuse_envio = emitir_acuse(
@@ -161,7 +171,7 @@ def registrar_entrega(usuario, cheque, recibe_nombre, entregado_en=None, momento
     exigir_unidad(usuario, TipoUnidad.DELEGACION)
     recibe_nombre = (recibe_nombre or "").strip()
     with transaction.atomic():
-        cheque = Cheque.objects.select_related("expediente__solicitante", "solicitud", "delegacion").get(pk=cheque.pk)
+        cheque = Pago.objects.select_related("solicitud__expediente__solicitante", "solicitud__expediente__delegacion", "solicitud").get(pk=cheque.pk)
         exp = cheque.expediente
         exp.refresh_from_db()
         exigir_acceso(usuario, exp)
@@ -205,7 +215,7 @@ def registrar_entrega(usuario, cheque, recibe_nombre, entregado_en=None, momento
 def registrar_cobro(usuario, cheque, fecha_cobro=None):
     exigir_unidad(usuario, TipoUnidad.FIDUCIARIA, TipoUnidad.DELEGACION)
     with transaction.atomic():
-        cheque = Cheque.objects.get(pk=cheque.pk)
+        cheque = Pago.objects.select_related("solicitud__expediente__delegacion").get(pk=cheque.pk)
         exigir_acceso(usuario, cheque.expediente)
         if usuario.tipo_unidad == TipoUnidad.DELEGACION and usuario.unidad_id != cheque.delegacion_id:
             raise ValidationError("El cheque corresponde a otra Delegación.")
@@ -233,8 +243,8 @@ def revisar_cobros(hoy):
     """``manage.py revisar_plazos``: avisa (bitácora, una vez por situación) de los cheques entregados sin cobro que están por
     vencer (5 días hábiles o menos) o vencidos. Solo aviso: la baja por cheque vencido es del sprint 3."""
     avisados = 0
-    for c in Cheque.objects.filter(entregado_en__isnull=False, cobrado_en__isnull=True).select_related(
-            "expediente__ejercicio__programa"):
+    for c in Pago.objects.filter(numero_cheque__isnull=False, entregado_en__isnull=False, cobrado_en__isnull=True).select_related(
+            "solicitud__expediente__ejercicio__programa"):
         v = vencimiento_cobro(c)
         if v is None or not v.tiene_fecha:
             continue

@@ -3,7 +3,7 @@
     "pruebas_sistema": "432",
     "pruebas_calculadora": "43",
     "capturas": "120",
-    "tablas": "56",
+    "tablas": "48",
     "tiempo_rapidas": "3 minutos",
     "tiempo_completa": "5 minutos, y 8 con todos los PDF reales"
   },
@@ -102,11 +102,11 @@
         "ModeloContrato",
         "VersionModelo",
         "Contrato",
-        "FirmaContrato",
+        "Adendum",
         "ValePlanta",
         "RenglonVale",
         "SalidaPlanta",
-        "Vivero"
+        "Especie"
       ]
     },
     "er_pagos": {
@@ -114,13 +114,10 @@
       "campos": 5,
       "entidades": [
         "Expediente",
-        "OficioPago",
-        "ComprobanteCuenta",
         "SolicitudPago",
         "RevisionSolicitud",
         "Pago",
-        "RemisionFiduciaria",
-        "Cheque"
+        "Notificacion"
       ]
     }
   },

@@ -163,9 +163,9 @@ def contexto_planta_exp(request, exp):
     tipo = request.user.tipo_unidad
     aplica, razon = planta.aplica(exp)
     vales = list(ValePlanta.objects.filter(expediente=exp).select_related("vivero", "acuse", "repone").prefetch_related(
-        "renglones__especie", "renglones__salidas", "reposiciones", "salidas__renglon__especie", "salidas__acuse"))
+        "renglones__especie", "renglones__salidas__acuse", "reposiciones"))
     if tipo == TipoUnidad.VIVERO:
-        vales = [v for v in vales if v.vivero.unidad_id == request.user.unidad_id]
+        vales = [v for v in vales if v.vivero_id == request.user.unidad_id]
     situacion = planta.situacion_para_emitir(exp) if aplica else {"puede": False, "motivo": razon, "tipo": "", "repone": None}
     return {
         "aplica_vale": aplica, "razon_sin_vale": razon, "vales": [{"v": v, "situacion": v.situacion()} for v in vales],

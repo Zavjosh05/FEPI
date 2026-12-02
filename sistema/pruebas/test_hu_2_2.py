@@ -8,7 +8,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.utils import timezone
 
 from dictamen import documentos, juridico
-from dictamen.models import DictamenJuridico, PersonaIncumplida, PredioSancionado, RevisionPropiedad
+from dictamen.models import DictamenJuridico, PersonaIncumplida, PredioSancionado
 from nucleo.models import TipoDocumento
 
 from .conftest import historia
@@ -89,8 +89,8 @@ def test_hu_2_2_propiedad_acreditada_y_vigente(validada, usuarios):
     d = _dictaminar(usuarios, exp, "procedente", "Constancia de posesión vigente del comisariado",
                     tipo_documento="constancia_posesion", superficie_documento_ha=Decimal("6.5"),
                     vigente_hasta=timezone.localdate() + timedelta(days=200))
-    p = RevisionPropiedad.objects.get(dictamen=d)
-    assert p.acreditada and p.vigente and p.superficie_suficiente and p.titular_coincide and p.motivos == []
+    p = d.propiedad
+    assert d.propiedad_acreditada and p.acreditada and p.vigente and p.superficie_suficiente and p.titular_coincide and p.motivos == []
     assert p.superficie_predio_ha == exp.poligonos.get(vigente=True).superficie_ha
 
 
@@ -176,12 +176,11 @@ def test_hu_2_2_trazabilidad(validada, usuarios):
     """Criterio 4: el dictamen, la revisión de la propiedad y el documento quedan en el historial con su usuario."""
     exp = validada()
     d = _dictaminar(usuarios, exp, "procedente", "Todo en orden")
-    assert d.history.filter(history_type="+", history_user=usuarios["juridica"]).exists()
+    assert d.history.filter(history_type="+", history_user=usuarios["juridica"], propiedad_acreditada=True).exists()
     assert d.history.filter(folio=d.folio, history_change_reason__startswith="Se expide").exists()
-    assert d.propiedad.history.get().history_user == usuarios["juridica"]
     from nucleo.trazabilidad import historial_expediente
     registros = {f["registro"] for f in historial_expediente(exp) if f["usuario"] == usuarios["juridica"]}
-    assert {"Dictamen jurídico", "Propiedad o posesión", "Documento"} <= registros
+    assert {"Dictamen jurídico", "Documento"} <= registros
 
 
 def _post_dictamen(exp, **extra):

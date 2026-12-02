@@ -216,7 +216,8 @@ def elementos_propios(expediente, dato="RFN-PRUEBA-01"):
 def catalogo_planta(catalogos):
     """Especies y viveros de demostración; devuelve ``(vivero_con_usuario, {nombre: especie})``."""
     from contrato import planta
-    from contrato.models import Especie, Vivero
+    from contrato.models import Especie
+    from nucleo.models import Unidad
 
     planta.cargar_catalogo()
-    return Vivero.objects.get(clave="VIV-DEMO-01"), {e.nombre: e for e in Especie.objects.all()}
+    return Unidad.objects.get(clave="VIVERO-DEMO"), {e.nombre: e for e in Especie.objects.all()}

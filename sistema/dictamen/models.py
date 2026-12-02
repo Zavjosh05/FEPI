@@ -13,7 +13,7 @@ from django.contrib.gis.db import models
 from django.utils import timezone
 from simple_history.models import HistoricalRecords
 
-from nucleo.models import Acuse, Documento, Ejercicio, Expediente, Municipio, Persona, Predio, Unidad
+from nucleo.models import Acuse, Documento, Ejercicio, Expediente, Municipio, Persona, Predio, Programa, Unidad
 
 
 # ----------------------------------------------------------------------------- HU-2.1
@@ -54,6 +54,18 @@ class ResultadoJuridico(models.TextChoices):
     NO_PROCEDENTE = "no_procedente", "No procedente"
 
 
+class _VistaPropiedad:
+    """Vista de lectura de los campos de propiedad integrados en ``DictamenJuridico`` (C4)."""
+
+    __slots__ = ("_d",)
+
+    def __init__(self, dictamen):
+        self._d = dictamen
+
+    def __getattr__(self, nombre):
+        return getattr(self._d, f"propiedad_{nombre}")
+
+
 class DictamenJuridico(models.Model):
     expediente = models.OneToOneField(Expediente, on_delete=models.CASCADE, related_name="dictamen_juridico")
     resultado = models.CharField(max_length=20, choices=ResultadoJuridico.choices)
@@ -68,6 +80,33 @@ class DictamenJuridico(models.Model):
     documento = models.ForeignKey(Documento, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
                                   help_text="Documento del dictamen en PDF, adjunto al expediente.")
     huella = models.CharField(max_length=64, blank=True, help_text="SHA-256 del PDF del dictamen.")
+    # Acreditación de la propiedad o legal posesión del predio (CC 8.1.1.2 fr. VII; inelegibles 8.1.1.1 fr. VII).
+    propiedad_tipo_documento = models.CharField(max_length=40, blank=True,
+                                                help_text="Clave de datos/dictamen.json → propiedad.tipos_documento.")
+    propiedad_nombre_documento = models.CharField(max_length=200, blank=True,
+                                                  help_text="Nombre del tipo de documento al dictaminar.")
+    propiedad_numero_documento = models.CharField(max_length=120, blank=True,
+                                                  help_text="Número de escritura, certificado, inscripción o folio del documento.")
+    propiedad_fecha_documento = models.DateField(null=True, blank=True)
+    propiedad_titular_documento = models.CharField(max_length=250, blank=True,
+                                                   help_text="Nombre que aparece como propietario o poseedor.")
+    propiedad_titular_coincide = models.BooleanField(default=False,
+                                                     help_text="El documento está a nombre del titular de la solicitud.")
+    propiedad_superficie_documento_ha = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True,
+                                                            help_text="Superficie que ampara el documento.")
+    propiedad_superficie_predio_ha = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True,
+                                                         help_text="Superficie del polígono vigente (o la solicitada) al dictaminar.")
+    propiedad_superficie_suficiente = models.BooleanField(default=False,
+                                                          help_text="El documento ampara la superficie que se apoya.")
+    propiedad_vigente_hasta = models.DateField(null=True, blank=True,
+                                               help_text="Vigencia (constancia de posesión, usufructo, arrendamiento).")
+    propiedad_vigente = models.BooleanField(default=False, help_text="El documento está vigente para el ejercicio.")
+    propiedad_sin_conflicto = models.BooleanField(default=False,
+                                                  help_text="No hay evidencia de conflicto de propiedad, posesión o representación.")
+    propiedad_observaciones = models.TextField(blank=True)
+    propiedad_acreditada = models.BooleanField(default=False,
+                                               help_text="Se acredita la propiedad o legal posesión (todas las condiciones).")
+    propiedad_motivos = models.JSONField(default=list, blank=True, help_text="Por qué no se acredita, si es el caso.")
     history = HistoricalRecords()
 
     class Meta:
@@ -77,42 +116,9 @@ class DictamenJuridico(models.Model):
     def __str__(self):
         return f"{self.expediente.folio} · {self.get_resultado_display()}"
 
-
-class RevisionPropiedad(models.Model):
-    """HU-2.2 · Acreditación de la propiedad o legal posesión del predio (CC 8.1.1.2 fr. VII; inelegibles 8.1.1.1 fr. VII).
-
-    La revisa la Unidad Jurídica al dictaminar. Está acreditada cuando el documento es de los que admiten las reglas, está a
-    nombre del titular, ampara al menos la superficie del predio que se apoya, está vigente (constancia de posesión,
-    usufructo o arrendamiento) y no hay evidencia de conflicto de propiedad, posesión o representación. Si no lo está, el
-    dictamen jurídico no puede ser procedente."""
-
-    dictamen = models.OneToOneField(DictamenJuridico, on_delete=models.CASCADE, related_name="propiedad")
-    tipo_documento = models.CharField(max_length=40, help_text="Clave de datos/dictamen.json → propiedad.tipos_documento.")
-    nombre_documento = models.CharField(max_length=200, help_text="Nombre del tipo de documento al dictaminar.")
-    numero_documento = models.CharField(max_length=120, blank=True,
-                                        help_text="Número de escritura, certificado, inscripción o folio del documento.")
-    fecha_documento = models.DateField(null=True, blank=True)
-    titular_documento = models.CharField(max_length=250, help_text="Nombre que aparece como propietario o poseedor.")
-    titular_coincide = models.BooleanField(help_text="El documento está a nombre del titular de la solicitud.")
-    superficie_documento_ha = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True,
-                                                  help_text="Superficie que ampara el documento.")
-    superficie_predio_ha = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True,
-                                               help_text="Superficie del polígono vigente (o la solicitada) al dictaminar.")
-    superficie_suficiente = models.BooleanField(help_text="El documento ampara la superficie que se apoya.")
-    vigente_hasta = models.DateField(null=True, blank=True, help_text="Vigencia (constancia de posesión, usufructo, arrendamiento).")
-    vigente = models.BooleanField(help_text="El documento está vigente para el ejercicio.")
-    sin_conflicto = models.BooleanField(help_text="No hay evidencia de conflicto de propiedad, posesión o representación.")
-    observaciones = models.TextField(blank=True)
-    acreditada = models.BooleanField(help_text="Se acredita la propiedad o legal posesión (todas las condiciones).")
-    motivos = models.JSONField(default=list, blank=True, help_text="Por qué no se acredita, si es el caso.")
-    history = HistoricalRecords()
-
-    class Meta:
-        verbose_name = "revisión de la propiedad o posesión"
-        verbose_name_plural = "revisiones de la propiedad o posesión"
-
-    def __str__(self):
-        return f"{self.dictamen.expediente.folio} · {self.nombre_documento}: {'acreditada' if self.acreditada else 'no acreditada'}"
+    @property
+    def propiedad(self):
+        return _VistaPropiedad(self) if self.propiedad_tipo_documento else None
 
 
 class PersonaIncumplida(models.Model):
@@ -122,7 +128,9 @@ class PersonaIncumplida(models.Model):
     curp = models.CharField("CURP", max_length=18, blank=True)
     rfc = models.CharField("RFC", max_length=13, blank=True)
     persona = models.ForeignKey(Persona, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
-    programa = models.CharField(max_length=120, blank=True, help_text="Programa y ejercicio del incumplimiento.")
+    programa = models.ForeignKey(Programa, null=True, blank=True, on_delete=models.SET_NULL, related_name="incumplidas",
+                                 help_text="Programa del incumplimiento.")
+    anio = models.PositiveSmallIntegerField("Año", null=True, blank=True, help_text="Ejercicio del incumplimiento.")
     motivo = models.TextField()
     acuerdo = models.CharField(max_length=200, blank=True, help_text="Acuerdo del Comité que ordenó la inscripción.")
     fecha_inscripcion = models.DateField(default=timezone.localdate)
@@ -221,21 +229,8 @@ class SesionComite(models.Model):
 
 
 def ruta_documento_sesion(instancia, nombre):
+    """Compatibilidad con migraciones históricas (consolidado en ``nucleo.Documento``)."""
     return f"sesiones/{instancia.sesion.ejercicio.anio}/{instancia.sesion.pk}/{nombre}"
-
-
-class DocumentoSesion(models.Model):
-    sesion = models.ForeignKey(SesionComite, on_delete=models.CASCADE, related_name="documentos")
-    nombre = models.CharField(max_length=250)
-    archivo = models.FileField(upload_to=ruta_documento_sesion, max_length=300)
-    fecha_hora = models.DateTimeField(default=timezone.now)
-    registrado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
-
-    class Meta:
-        ordering = ["fecha_hora"]
-
-    def __str__(self):
-        return self.nombre
 
 
 class ResultadoListado(models.TextChoices):

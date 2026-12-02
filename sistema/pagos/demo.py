@@ -33,14 +33,14 @@ from django.db import transaction
 
 from contrato import contratos, planta, publicacion
 from contrato.demo import _delegacion, _firmar_demo, _modelo_validado, dictaminar_lote
-from contrato.models import Especie, Vivero
+from contrato.models import Especie
 from dictamen import seguimiento, sesiones
 from dictamen.demo import paso, sesion_aprobacion
 from dictamen.models import TipoSesion
 from nucleo.demo import _pdf_demo, archivo_demo
 from nucleo.demo_calendario import (con_corte, cuando, entrega_cheque_por_vencer, fecha_corte, habil, habil_antes, reciente,
                                     trasladar)
-from nucleo.models import Ejercicio, Expediente, Unidad, Usuario
+from nucleo.models import Ejercicio, Expediente, TipoUnidad, Unidad, Usuario
 
 from . import cheques, pagos, solicitudes
 from .models import EstadoSolicitud, SolicitudPago
@@ -157,7 +157,8 @@ def _planta_completa(u, exp, fecha):
     """PS con Vale: la planta se entrega completa para poder solicitar la ministración."""
     with paso(fecha, 10):
         planta.cargar_catalogo()
-        vivero = Vivero.objects.filter(unidad__isnull=False).first()
+        vivero = (Unidad.objects.filter(tipo=TipoUnidad.VIVERO, usuarios__isnull=False).first()
+                  or Unidad.objects.filter(clave="VIVERO-DEMO").first())
         especie = Especie.objects.get(nombre="Pino patula")
         vale = planta.emitir_vale(_delegacion(u, exp), exp, vivero, [(especie, 900)], motivo_ajuste="Cantidad de demostración.")
     with paso(habil(fecha, 2), 12):
@@ -243,8 +244,9 @@ def _cheques(u):
     """HU-5.3: cheques emitidos, enviados y entregados de las solicitudes remitidas a la Fiduciaria."""
     fid = u["fiduciaria"]
     hechas = 0
-    for sol in SolicitudPago.objects.filter(estado=EstadoSolicitud.REMITIDA, cheque__isnull=True).select_related(
-            "expediente__predio"):
+    for sol in SolicitudPago.objects.filter(
+            estado=EstadoSolicitud.REMITIDA, pago__remitida_en__isnull=False, pago__numero_cheque__isnull=True,
+    ).select_related("expediente__predio"):
         destino = DESTINOS.get(sol.expediente.predio.nombre)
         if destino not in ("cheque_emitido", "cheque_enviado", "cheque_entregado", "cheque_por_vencer"):
             continue

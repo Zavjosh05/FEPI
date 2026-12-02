@@ -26,8 +26,9 @@ extraídas de ese texto, están en [`sistema/reglas/`](../sistema/reglas/).
 | Documento | Para qué |
 | --- | --- |
 | [`arquitectura.svg`](2_diseno/arquitectura.svg) | Arquitectura del sistema. |
-| [`persistencia/Diseno_capa_de_persistencia.pdf`](2_diseno/persistencia/Diseno_capa_de_persistencia.pdf) | Base de datos completa: decisiones, diagramas entidad-relación por área, diccionario de datos de las 78 tablas e historial. |
+| [`persistencia/Diseno_capa_de_persistencia.pdf`](2_diseno/persistencia/Diseno_capa_de_persistencia.pdf) | Base de datos completa: decisiones, diagramas entidad-relación por área, diccionario de datos de las 65 tablas e historial. |
 | [`persistencia/Modelo_relacional.html`](2_diseno/persistencia/Modelo_relacional.html) | Modelo relacional interactivo de toda la base (abrir en el navegador): las tablas con sus columnas dentro de su área, cada llave foránea de columna a columna, búsqueda de tablas, panel con lo que apunta a cada tabla y lo que la referencia, y las relaciones de autoría y acuses ocultables. |
+| [`persistencia/Analisis_normalizacion_y_propuesta_bd.pdf`](2_diseno/persistencia/Analisis_normalizacion_y_propuesta_bd.pdf) | Estudio de normalización 3FN y consolidación del esquema (78 → 65 tablas, D-50). |
 | [`historias_e_interfaces/Historias_de_usuario_e_interfaces.pdf`](2_diseno/historias_e_interfaces/Historias_de_usuario_e_interfaces.pdf) | Cada historia de usuario con sus pantallas. |
 | [`../sistema/README.md`](../sistema/README.md) | Detalle técnico del sistema: módulos, decisiones por historia, cómo probar. |
 | [`../sistema/docs/modelo_datos.md`](../sistema/docs/modelo_datos.md) | Diagrama entidad-relación generado desde el código. |

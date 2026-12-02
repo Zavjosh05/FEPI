@@ -3,7 +3,7 @@
     "pruebas_sistema": "155",
     "pruebas_calculadora": "15",
     "capturas": "71",
-    "tablas": "36"
+    "tablas": "33"
   },
   "situacion_programa": {
     "CC": "Con reglas cargadas; es el programa con el que se demostró el sprint",
@@ -98,7 +98,6 @@
         "Documento",
         "DictamenTecnico",
         "DictamenJuridico",
-        "RevisionPropiedad",
         "PersonaIncumplida",
         "PredioSancionado",
         "SesionComite",

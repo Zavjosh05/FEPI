@@ -129,7 +129,7 @@ def cargar_demo():
     with paso("2026-02-03", 12):
         PersonaIncumplida.objects.get_or_create(
             curp="BANR600101HMCTXG09", defaults={
-                "nombre": "Rogelio Bautista Núñez", "programa": "Capturando Carbono 2024",
+                "nombre": "Rogelio Bautista Núñez", "programa": ejercicio.programa, "anio": 2024,
                 "motivo": "No realizó las actividades comprometidas ni reintegró el recurso (8.1.8.1 fr. I).",
                 "acuerdo": "CAS-CC/02.ORD/007/2025", "fecha_inscripcion": timezone.localdate() - timedelta(days=300),
                 "registrado_por": uj})

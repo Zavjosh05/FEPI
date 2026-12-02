@@ -72,16 +72,16 @@ que solo puede resolver el cliente quedan anotadas (sección 9).
 
 ### Diseño de la capa de persistencia
 
-La base de datos completa (78 tablas en ocho áreas) está programada desde el sprint 1; en este sprint no se crean tablas.
-Las historias empiezan a usar las 19 de la columna «Desde el sprint 3» (portal de personas beneficiarias, ejecución y
+La base de datos completa (65 tablas propias en ocho áreas, consolidada en 3FN, decisión D-50) está programada desde el sprint 1; en este sprint no se crean tablas.
+Las historias empiezan a usar las 17 de la columna «Desde el sprint 3» (portal de personas beneficiarias, ejecución y
 verificación, seguimiento y cierre). El detalle (arquitectura, decisiones, diagrama entidad-relación de cada área,
 diccionario de datos de cada tabla e historial) está en `documentacion/2_diseno/persistencia/Diseno_capa_de_persistencia.pdf`.
 
-| Área | Se usan desde el sprint 1 (36 tablas) | Desde el sprint 2 (23) | Desde el sprint 3 (19) |
+| Área | Se usan desde el sprint 1 (33 tablas) | Desde el sprint 2 (15) | Desde el sprint 3 (17) |
 | --- | --- | --- | --- |
 | 6. Portal de personas beneficiarias | — | — | AccesoExpediente, CodigoConsulta, CuentaExterna |
-| 7. Ejecución y verificación (M4 · HU-4.1 a HU-4.3) | — | — | Comprobacion, EnvioEvaluacion, EvaluacionPeriodo, Incidencia, RevisionReporte, Verificacion |
-| 8. Seguimiento y cierre (M6 · HU-6.1 a HU-6.3) | — | — | AvisoOmision, CierreExpediente, CuentaReintegro, InformeAnual, PadronPublicacion, Propuesta, Prorroga, Requerimiento, Senalamiento, SolicitudPersona |
+| 7. Ejecución y verificación (M4 · HU-4.1 a HU-4.3) | — | — | Comprobacion, EnvioEvaluacion, EvaluacionPeriodo, Incidencia, Verificacion |
+| 8. Seguimiento y cierre (M6 · HU-6.1 a HU-6.3) | — | — | AvisoOmision, CierreEjercicio, CierreExpediente, CuentaReintegro, Propuesta, Prorroga, Requerimiento, Senalamiento, SolicitudPersona |
 
 Las otras cinco áreas (núcleo, recepción, dictamen, contrato y pagos) siguen como en los sprints 1 y 2; el mapa completo
 está en el documento de persistencia.
@@ -242,7 +242,7 @@ registrados en `documentacion/5_seguimiento/BITACORA.md`:
 | Trazabilidad de M4 y M6 | Historial en todos sus modelos y en la pestaña «Trazabilidad» | D-35 | `9f5fd39` |
 | Demostración «fresca» | La fecha de corte es el día en que se carga la demostración, también en M4 y M6 | D-37 | `c3b9d80` |
 | Detalles vistos al grabar el video del sprint 2 | Plantilla base sin «BORRADOR» al validarse, plazos de PSAHEM, fecha de firma de PS, título del aviso de lista de espera | D-38 | `a7b7e51` |
-| Base de datos completa desde el sprint 1 | Las 78 tablas programadas desde el primer sprint y documento de persistencia | D-39, D-40 | `3560d92`, `f2ee79f` |
+| Base de datos completa desde el sprint 1 y consolidación 3FN | Base completa programada desde el primer sprint y consolidada en 3FN de 78 a 65 tablas, con documento de persistencia al día | D-39, D-40, D-50 | `3560d92`, `f2ee79f`, `0b4f7ae` |
 | Inicio y fin de cada programa y años futuros | Fechas por ejercicio y `generar_ejercicio` para preparar un año nuevo | D-41 | `2863f84` |
 | Calculadora desde el sistema | En `/calculadora/`, enlazada en la pantalla de entrada y el pie de cada página (D-44) | D-42 | `bf0239a` |
 | Organización de carpetas | `sistema/`, `calculadora/`, `docs/`, `documentacion/` y `herramientas/`; todo en `main` | W-29 | `cf9bf76` |

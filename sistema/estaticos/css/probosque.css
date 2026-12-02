@@ -1097,12 +1097,12 @@ a {
    Pantalla de inicio de sesión (2 columnas) y portal
    -------------------------------------------------------------------------- */
 .pantalla-entrar {
-  max-width: 440px;
+  max-width: 27.5rem;
   margin: 2.5rem auto;
 }
 
 .pantalla-entrar-grid {
-  max-width: 1060px;
+  max-width: 66rem;
   margin: 1.5rem auto 2rem;
 }
 
@@ -1400,3 +1400,30 @@ details.aviso-bandeja > summary:focus-visible {
   margin-bottom: .5rem !important;
 }
 
+
+/* Pantallas grandes (hasta 2K): el contenido se ensancha y, desde 2200 px, la letra base sube a 18 px para que la
+   página no quede como una columna angosta con texto diminuto. Todo lo que mide en rem crece con ella. */
+@media (min-width: 1800px) {
+  .contenedor {
+    max-width: 1600px;
+  }
+}
+
+@media (min-width: 2200px) {
+  html {
+    font-size: 112.5%;
+  }
+
+  .contenedor {
+    max-width: 1840px;
+  }
+
+  .barra-probosque {
+    min-height: 64px;
+  }
+
+  .barra-probosque .emblema-nav {
+    width: 34px;
+    height: 34px;
+  }
+}

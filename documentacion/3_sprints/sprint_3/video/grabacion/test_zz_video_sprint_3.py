@@ -852,7 +852,7 @@ def _cierre(A):
     A.marca("Estado final del proyecto")
     A.tarjeta("<div class='cuerpo'><ul class='grande'>"
               "<li>Las <b>26 historias</b> de los siete módulos construidas y probadas.</li>"
-              "<li>La base de datos completa (78 tablas) y la Calculadora en <code>/calculadora/</code>.</li>"
+              "<li>La base de datos completa (65 tablas en 3FN) y la Calculadora en <code>/calculadora/</code>.</li>"
               "<li>Cada año nuevo se prepara con sus fechas de inicio y fin (<code>generar_ejercicio</code>).</li>"
               "<li>Las dudas de las Reglas de Operación quedan para el cliente, anotadas en la bitácora.</li></ul>"
               "<p style='font-size:22px;margin-top:30px'><b>Gracias.</b></p></div>"

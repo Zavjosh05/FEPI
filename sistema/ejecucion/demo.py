@@ -258,7 +258,7 @@ def _reportes_san_juan():
 def _comprobaciones(u):
     """HU-4.1: envíos por el portal y entregas en ventanilla, cada uno en su fecha (idempotente por expediente)."""
     def exp_de(nombre):
-        return Expediente.objects.filter(predio__nombre=nombre, firma_contrato__isnull=False).first()
+        return Expediente.objects.filter(predio__nombre=nombre, contrato__firmado_en__isnull=False).first()
 
     volcanes = exp_de("Bosque Los Volcanes")
     if volcanes is not None and not volcanes.comprobaciones.exists():
@@ -372,7 +372,7 @@ def _evaluaciones(u):
     if ejercicio is None:
         return
     direccion = u["dir_dpf"]
-    exps = {e.predio.nombre: e for e in Expediente.objects.filter(ejercicio=ejercicio, firma_contrato__isnull=False)
+    exps = {e.predio.nombre: e for e in Expediente.objects.filter(ejercicio=ejercicio, contrato__firmado_en__isnull=False)
             .select_related("predio")}
     if not {"Ejido San Juan", "Ejido San Bartolo", "Ejido Santa Ana"} <= set(exps):
         return

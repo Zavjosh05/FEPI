@@ -35,7 +35,7 @@ def candidatos(ejercicio, expedientes, situacion=""):
     estados = [v[0] for k, v in SITUACIONES_CANDIDATO.items() if not situacion or k == situacion]
     qs = (expedientes.filter(ejercicio=ejercicio, estado__clave__in=estados)
           .select_related("predio__municipio", "solicitante", "estado", "delegacion", "dictamen_tecnico",
-                          "dictamen_juridico__propiedad", "modalidad"))
+                          "dictamen_juridico", "modalidad"))
     filas = []
     for exp in qs:
         tecnico = getattr(exp, "dictamen_tecnico", None)

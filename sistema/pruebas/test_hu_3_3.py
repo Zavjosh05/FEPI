@@ -8,7 +8,7 @@ from django.core.management import call_command
 from django.utils import timezone
 
 from contrato import firma
-from contrato.models import ElementoFormalizacion, FirmaContrato, SinFirma
+from contrato.models import Contrato
 from nucleo import extensiones, plazos
 from nucleo.models import Evento, Hito, Notificacion, bandeja
 
@@ -61,7 +61,7 @@ def test_hu_3_3_existe_el_contrato_firmado_con_fecha_hora_y_dentro_del_plazo(en_
     exp.refresh_from_db()
     assert exp.estado.clave == "contratada"
     assert f.firmado_en >= antes and f.firmado_en <= timezone.now() and f.dentro_de_plazo
-    assert f.archivo.read().startswith(b"%PDF") and len(f.huella) == 64
+    assert f.archivo_firmado.read().startswith(b"%PDF") and len(f.huella_firma) == 64
     assert f.contrato == exp.contrato and f.firmante == "persona"
     assert f.acuse and f.acuse.tipo == "firma_contrato" and f.acuse.archivo
     hito = exp.hitos.get(clave="firma_contrato")
@@ -84,7 +84,7 @@ def test_hu_3_3_la_firma_no_puede_ser_futura_ni_anterior_al_envio_del_contrato(e
         firmar(usuarios, exp, pdf, firmado_en=timezone.now() + timedelta(hours=2))
     with pytest.raises(ValidationError, match="anterior al envío"):
         firmar(usuarios, exp, pdf, firmado_en=exp.contrato.enviado_en - timedelta(hours=1))
-    assert not FirmaContrato.objects.exists() and exp.estado.clave == "contrato_en_delegacion"
+    assert not Contrato.objects.filter(firmado_en__isnull=False).exists() and exp.estado.clave == "contrato_en_delegacion"
 
 
 def test_hu_3_3_el_contrato_firmado_digitalizado_es_obligatorio(en_delegacion, usuarios, pdf):
@@ -173,7 +173,7 @@ def test_hu_3_3_firma_despues_del_vencimiento_para_liberar_el_recurso_no_se_reci
     with pytest.raises(ValidationError, match="vencimiento para liberar el recurso"):
         firmar(usuarios, exp, pdf)
     exp.refresh_from_db()
-    assert exp.estado.clave == "contrato_en_delegacion" and not FirmaContrato.objects.exists()
+    assert exp.estado.clave == "contrato_en_delegacion" and not Contrato.objects.filter(firmado_en__isnull=False).exists()
 
 
 def test_hu_3_3_los_dias_que_faltan_cuentan_dias_habiles(en_delegacion):
@@ -199,7 +199,7 @@ def test_hu_3_3_mfs_exige_contrato_de_servicios_tecnicos_con_rfn_y_carta_comprom
     solo_contrato = {"contrato_servicios_tecnicos": {"archivo": pdf(), "dato": "RFN-45"}}
     with pytest.raises(ValidationError, match="Carta compromiso"):
         firma.registrar_firma(deleg, exp, elementos=solo_contrato, **base)
-    assert exp.estado.clave == "contrato_en_delegacion" or not FirmaContrato.objects.exists()
+    assert exp.estado.clave == "contrato_en_delegacion" or not Contrato.objects.filter(firmado_en__isnull=False).exists()
     completos = {"contrato_servicios_tecnicos": {"archivo": pdf(), "dato": "RFN-45"}, "carta_compromiso_psf": {"archivo": pdf(), "dato": ""}}
     f = firma.registrar_firma(deleg, exp, elementos=completos, **base)
     exp.refresh_from_db()
@@ -237,7 +237,7 @@ def test_hu_3_3_un_contrato_sin_firma_al_vencer_el_plazo_queda_senalado_para_lib
     assert n == 1
     vigente.refresh_from_db(); vencido.refresh_from_db()
     assert vigente.estado.clave == "contrato_en_delegacion" and vencido.estado.clave == "sin_firma_en_plazo"
-    s = SinFirma.objects.get()
+    s = Contrato.objects.get(senalado_en__isnull=False)
     assert s.expediente == vencido and s.vencio_el < timezone.localdate() and not s.liberado
     ev = vencido.eventos.get(tipo="sin_firma_en_plazo")
     assert ev.usuario is None and "Venció el" in ev.motivo and ev.estado_destino.clave == "sin_firma_en_plazo"
@@ -430,15 +430,15 @@ def test_hu_3_3_trazabilidad_de_la_firma_y_de_la_liberacion(en_delegacion, usuar
     """Criterio 4: la firma (Delegación), el señalamiento (sistema) y la liberación (Dirección) quedan en el historial."""
     _, (firmado, vencido) = en_delegacion("PS", cuantas=2)
     f = firmar(usuarios, firmado, pdf)
-    assert f.history.get(history_type="+").history_user == delegado_de(usuarios, firmado)
-    assert any(x["usuario"] == delegado_de(usuarios, firmado) for x in _filas_de(firmado, "Firma del contrato"))
+    assert f.history.filter(firmado_en__isnull=False, history_user=delegado_de(usuarios, firmado)).exists()
+    assert any(x["usuario"] == delegado_de(usuarios, firmado) for x in _filas_de(firmado, "Contrato"))
     vencer(vencido)
     firma.revisar_firmas(timezone.localdate())
-    s = SinFirma.objects.get(expediente=vencido)
-    assert s.history.get(history_type="+").history_user is None          # lo señaló el sistema
+    s = Contrato.objects.get(expediente=vencido, senalado_en__isnull=False)
+    assert s.history.filter(senalado_en__isnull=False, history_user__isnull=True).exists()  # lo señaló el sistema
     firma.liberar_recurso(usuarios["dir_drff"], vencido, "La persona no acudió a firmar.")
     cambio = s.history.filter(history_type="~").latest("history_date")
     assert cambio.history_user == usuarios["dir_drff"] and cambio.motivo_liberacion == "La persona no acudió a firmar."
-    filas = _filas_de(vencido, "Sin firma en plazo")
+    filas = _filas_de(vencido, "Contrato")
     assert any(x["usuario"] == usuarios["dir_drff"] and any(c["despues"] == "La persona no acudió a firmar."
                                                            for c in x["cambios"]) for x in filas)

@@ -72,10 +72,13 @@ def _puede(usuario, expediente, destino):
 def cheques_vencidos(expediente, hoy=None):
     """Cheques entregados que vencieron sin cobrarse (PSAHEM): no cuentan como ministrado."""
     from pagos.cheques import vencimiento_cobro
+    from pagos.models import Pago
 
     hoy = hoy or timezone.localdate()
     lista = []
-    for c in expediente.cheques.filter(entregado_en__isnull=False, cobrado_en__isnull=True):
+    for c in Pago.objects.filter(
+            solicitud__expediente=expediente, numero_cheque__isnull=False, entregado_en__isnull=False, cobrado_en__isnull=True,
+    ).select_related("solicitud__expediente"):
         v = vencimiento_cobro(c)
         if v is not None and v.tiene_fecha and v.estado(hoy) == "vencido":
             lista.append(c)
@@ -285,9 +288,11 @@ def revisar(hoy):
         n += senalar(aviso.expediente, "omision_vencida", f"aviso-{aviso.pk}",
                      f"Venció el {aviso.vence:%d/%m/%Y} el plazo para subsanar las omisiones avisadas ({aviso.acuse.folio if aviso.acuse_id else ''}) "
                      "sin que se subsanaran.", _sancion(aviso.expediente, "suspension_temporal"), {"aviso": aviso.pk}) is not None
-    from pagos.models import Cheque
+    from pagos.models import Pago
 
-    for c in Cheque.objects.filter(entregado_en__isnull=False, cobrado_en__isnull=True).select_related("expediente__estado"):
+    for c in Pago.objects.filter(
+            numero_cheque__isnull=False, entregado_en__isnull=False, cobrado_en__isnull=True,
+    ).select_related("solicitud__expediente__estado"):
         if c.expediente.estado.final or c.expediente.estado.clave in ("cancelada", "en_devolucion", "reintegrada"):
             continue
         if c in cheques_vencidos(c.expediente, hoy):
@@ -393,7 +398,7 @@ def inscribir_en_listado(usuario, expediente, acuerdo, motivo):
     persona = expediente.beneficiaria
     registro = juridico.registrar_incumplida(
         usuario, nombre=persona.nombre, curp=persona.curp or "", rfc=persona.rfc or "", persona=persona,
-        programa=f"{expediente.programa.nombre} {expediente.ejercicio.anio}", motivo=motivo[:2000],
+        programa=expediente.programa, anio=expediente.ejercicio.anio, motivo=motivo[:2000],
         acuerdo=f"Acuerdo {acuerdo.numero} ({acuerdo.sesion.numero})")
     Evento.registrar(expediente, usuario, "inscripcion_incumplidas",
                      f"{persona.nombre} inscrita en el Listado de Personas Beneficiarias Incumplidas (acuerdo {acuerdo.numero}).",

@@ -50,8 +50,13 @@ class DictamenJuridicoForm(Bs, forms.Form):
 class PersonaIncumplidaForm(Bs, forms.ModelForm):
     class Meta:
         model = PersonaIncumplida
-        fields = ["nombre", "curp", "rfc", "programa", "motivo", "acuerdo", "fecha_inscripcion"]
+        fields = ["nombre", "curp", "rfc", "programa", "anio", "motivo", "acuerdo", "fecha_inscripcion"]
         widgets = {"motivo": forms.Textarea(attrs={"rows": 2}), "fecha_inscripcion": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["programa"].required = False
+        self.fields["anio"].required = False
 
 
 class PredioSancionadoForm(Bs, forms.ModelForm):

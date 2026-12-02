@@ -13,7 +13,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import (
-    DiaInhabil, Ejercicio, Estado, Formato, Ministracion, Modalidad, MontoApoyo, Municipio, Plazo, Programa,
+    DiaInhabil, Ejercicio, Estado, Ministracion, Modalidad, MontoApoyo, Municipio, Plazo, Programa,
     Requisito, TipoPersona, TipoUnidad, Transicion, Unidad,
 )
 
@@ -213,7 +213,7 @@ def cargar_reglas_programa(ruta, sistema=None):
         ejercicio.generado_de = None
         ejercicio.archivo_reglas = Path(ruta).name
         ejercicio.datos = {k: v for k, v in datos.items() if k not in {
-            "requisitos", "plazos", "formatos", "tipos_persona", "modalidades", "montos", "ministraciones"}}
+            "requisitos", "plazos", "tipos_persona", "modalidades", "montos", "ministraciones"}}
         ejercicio.reglas_cargadas = timezone.now()
         ejercicio.fecha_inicio, ejercicio.fecha_fin, ejercicio.vigencia_supuesta = vigencia(datos)
         ejercicio.save()
@@ -263,10 +263,6 @@ def cargar_reglas_programa(ruta, sistema=None):
                     "numeral", "linea"}},
             })
         ejercicio.plazos.exclude(clave__in=[p["clave"] for p in datos.get("plazos", [])]).delete()
-        ejercicio.formatos.all().delete()
-        for i, f in enumerate(datos.get("formatos", [])):
-            Formato.objects.create(ejercicio=ejercicio, clave=f.get("clave") or "", nombre=f["nombre"][:300],
-                                   uso=f.get("uso", ""), linea_rop=f.get("linea"), orden=i)
         ejercicio.montos.all().delete()
         # La modalidad del monto viene del archivo de reglas o, si no la trae, de ajustes_reglas
         # (prefijo del concepto -> modalidad); sin ninguna, el monto vale para todas.

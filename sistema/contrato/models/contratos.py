@@ -87,6 +87,14 @@ class VersionModelo(models.Model):
 class EstadoContrato(models.TextChoices):
     ELABORADO = "elaborado", "Elaborado"
     ENVIADO = "enviado", "Enviado a la Delegación"
+    FIRMADO = "firmado", "Firmado"
+    SIN_FIRMA = "sin_firma", "Sin firma en plazo"
+    LIBERADO = "liberado", "Recurso liberado"
+
+
+class Firmante(models.TextChoices):
+    PERSONA = "persona", "La persona beneficiaria"
+    REPRESENTANTE = "representante", "Su representante"
 
 
 def ruta_contrato(instancia, nombre):
@@ -94,37 +102,122 @@ def ruta_contrato(instancia, nombre):
     return f"contratos/{exp.ejercicio.anio}/{nombre}"
 
 
+def ruta_firma(instancia, nombre):
+    exp = getattr(instancia, "expediente", None) or instancia.contrato.expediente
+    return f"contratos/{exp.ejercicio.anio}/firmados/{exp.folio}/{nombre}"
+
+
 class Contrato(models.Model):
-    """El contrato (o convenio) de una solicitud aprobada: uno por expediente."""
+    """El contrato (o convenio) de una solicitud aprobada: elaboración, envío, firma y control de plazo (uno por expediente)."""
 
     expediente = models.OneToOneField(Expediente, on_delete=models.PROTECT, related_name="contrato")
-    folio = models.CharField(max_length=40, unique=True, editable=False)
-    version_modelo = models.ForeignKey(VersionModelo, on_delete=models.PROTECT, related_name="contratos")
-    tipo = models.CharField(max_length=30, choices=TipoModelo.choices)
-    texto = models.TextField(help_text="Texto del modelo con los datos del expediente (copia de lo elaborado).")
+    folio = models.CharField(max_length=40, unique=True, null=True, blank=True, editable=False)
+    version_modelo = models.ForeignKey(VersionModelo, null=True, blank=True, on_delete=models.PROTECT, related_name="contratos")
+    tipo = models.CharField(max_length=30, choices=TipoModelo.choices, blank=True)
+    texto = models.TextField(blank=True, help_text="Texto del modelo con los datos del expediente (copia de lo elaborado).")
     datos = models.JSONField(default=dict, blank=True, help_text="Datos con los que se llenó el modelo.")
-    archivo = models.FileField(upload_to=ruta_contrato, max_length=300)
+    archivo = models.FileField(upload_to=ruta_contrato, max_length=300, blank=True)
     huella = models.CharField(max_length=64, blank=True, help_text="SHA-256 del PDF.")
-    elaborado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
-    elaborado_en = models.DateTimeField(default=timezone.now)
+    elaborado_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    elaborado_en = models.DateTimeField(null=True, blank=True)
     rehechos = models.PositiveIntegerField(default=0, help_text="Veces que se rehízo antes de enviarlo.")
     estado = models.CharField(max_length=12, choices=EstadoContrato.choices, default=EstadoContrato.ELABORADO)
     enviado_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
                                     related_name="+")
     enviado_en = models.DateTimeField(null=True, blank=True, help_text="Fecha y hora del envío a la Delegación.")
     acuse_envio = models.ForeignKey(Acuse, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    # Firma del contrato (HU-3.3)
+    firmado_en = models.DateTimeField(null=True, blank=True, help_text="Fecha y hora de la firma.")
+    firmante = models.CharField(max_length=15, choices=Firmante.choices, blank=True)
+    firmante_nombre = models.CharField(max_length=250, blank=True)
+    archivo_firmado = models.FileField(upload_to=ruta_firma, max_length=300, blank=True, help_text="Contrato firmado, digitalizado.")
+    huella_firma = models.CharField(max_length=64, blank=True, help_text="SHA-256 del archivo firmado.")
+    verificacion_firma = models.JSONField(default=list, blank=True, help_text="Puntos verificados: clave, texto y si se cumple.")
+    fecha_programada = models.DateField(null=True, blank=True, help_text="Fecha programada de firma (R-03).")
+    fecha_liberacion = models.DateField(null=True, blank=True, help_text="Vencimiento para liberar el recurso (R-03).")
+    en_fecha_programada = models.BooleanField(default=True)
+    dentro_de_plazo = models.BooleanField(default=True, help_text="La firma es anterior al vencimiento para liberar.")
+    observaciones_firma = models.TextField(blank=True)
+    firma_registrada_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
+                                             related_name="+")
+    firma_registrada_en = models.DateTimeField(null=True, blank=True)
+    acuse_firma = models.ForeignKey(Acuse, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    # Contrato sin firma en plazo y liberación del recurso (HU-3.3, P-08)
+    vencio_el = models.DateField(null=True, blank=True, help_text="Vencimiento para liberar el recurso que pasó.")
+    senalado_en = models.DateTimeField(null=True, blank=True)
+    motivo_sin_firma = models.TextField(blank=True)
+    liberado_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
+                                     related_name="+")
+    liberado_en = models.DateTimeField(null=True, blank=True)
+    motivo_liberacion = models.TextField(blank=True)
+    acuse_liberacion = models.ForeignKey(Acuse, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
     history = HistoricalRecords()
 
     class Meta:
-        ordering = ["-elaborado_en"]
+        ordering = ["-elaborado_en", "-senalado_en", "-id"]
 
     def __str__(self):
-        return f"{self.folio} · {self.expediente.folio}"
+        return f"{self.folio or 'Sin firma'} · {self.expediente.folio}"
+
+    @property
+    def elaborado(self):
+        return bool(self.folio)
 
     @property
     def enviado(self):
         return self.enviado_en is not None
+
+    @property
+    def firmado(self):
+        return self.firmado_en is not None
+
+    @property
+    def sin_firma(self):
+        return self.senalado_en is not None
+
+    @property
+    def liberado(self):
+        return self.liberado_en is not None
+
+    @property
+    def situacion(self):
+        """«En la fecha programada» o «Fuera de la fecha programada» (antes del vencimiento para liberar)."""
+        return "En la fecha programada" if self.en_fecha_programada else "Fuera de la fecha programada"
+
+    @property
+    def contrato(self):
+        return self
+
+    @property
+    def acuse(self):
+        return self.acuse_firma
+
+    @property
+    def verificacion(self):
+        return self.verificacion_firma
+
+    @property
+    def observaciones(self):
+        return self.observaciones_firma
+
+    @property
+    def registrada_por(self):
+        return self.firma_registrada_por
+
+    @property
+    def registrada_en(self):
+        return self.firma_registrada_en
+
+    @property
+    def motivo(self):
+        return self.motivo_sin_firma
+
+    @property
+    def elementos(self):
+        from nucleo.models import TipoDocumento
+
+        return self.expediente.documentos.filter(tipo=TipoDocumento.FORMALIZACION).order_by("id")
 
 
 class Adendum(models.Model):

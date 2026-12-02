@@ -8,11 +8,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from nucleo.models import TipoUnidad
+from nucleo.models import Documento, TipoDocumento, TipoUnidad
 
 from .. import firma
 from ..formularios.firma import FirmaForm, LiberarForm
-from ..models import ElementoFormalizacion, FirmaContrato, SinFirma
+from ..models import Contrato
 from .comun import expediente_visible, mensajes_error
 
 TIPOS_QUE_VEN_FIRMAS = (TipoUnidad.DELEGACION, TipoUnidad.DIRECCION, TipoUnidad.JURIDICA)
@@ -69,7 +69,8 @@ def firmar(request, folio):
     return render(request, "contrato/firma/firmar.html", {
         "exp": exp, "form": form, "puede": puede, "contrato": getattr(exp, "contrato", None),
         "programada": programada, "liberacion": liberacion, "formalizacion": formalizacion,
-        "faltan": firma.dias_que_faltan(liberacion), "sin_firma": SinFirma.objects.filter(expediente=exp).first(),
+        "faltan": firma.dias_que_faltan(liberacion),
+        "sin_firma": Contrato.objects.filter(expediente=exp, senalado_en__isnull=False).first(),
     })
 
 
@@ -96,12 +97,12 @@ def liberar(request, folio):
 @login_required
 def archivo_firmado(request, folio, clave="contrato"):
     exp = expediente_visible(request, folio)
-    f = get_object_or_404(FirmaContrato, expediente=exp)
+    f = get_object_or_404(Contrato, expediente=exp, firmado_en__isnull=False)
     if clave == "contrato":
-        archivo, nombre = f.archivo, f"{f.contrato.folio}_firmado"
+        archivo, nombre = f.archivo_firmado, f"{f.folio}_firmado"
     else:
-        e = get_object_or_404(ElementoFormalizacion, firma=f, clave=clave)
-        archivo, nombre = e.archivo, f"{f.contrato.folio}_{clave}"
+        e = get_object_or_404(Documento, expediente=exp, tipo=TipoDocumento.FORMALIZACION, clave=clave)
+        archivo, nombre = e.archivo, f"{f.folio}_{clave}"
     if not archivo:
         raise Http404("No hay archivo.")
     extension = archivo.name.rsplit(".", 1)[-1].lower()
@@ -114,10 +115,11 @@ def archivo_firmado(request, folio, clave="contrato"):
 # ----------------------------------------------------------------------------- pestaña «Contrato»
 def contexto_firma_exp(request, exp):
     tipo = request.user.tipo_unidad
-    f = FirmaContrato.objects.filter(expediente=exp).select_related("acuse", "registrada_por").prefetch_related(
-        "elementos").first()
-    senal = SinFirma.objects.filter(expediente=exp).select_related("liberado_por", "acuse_liberacion").first()
-    contrato = getattr(exp, "contrato", None)
+    contrato = Contrato.objects.filter(expediente=exp).select_related(
+        "acuse_firma", "firma_registrada_por", "liberado_por", "acuse_liberacion",
+    ).first()
+    f = contrato if (contrato is not None and contrato.firmado) else None
+    senal = contrato if (contrato is not None and contrato.sin_firma) else None
     programada = liberacion = None
     if f is None and contrato is not None and contrato.enviado or exp.estado.clave == "sin_firma_en_plazo":
         programada, liberacion = firma.fechas_de_firma(exp)

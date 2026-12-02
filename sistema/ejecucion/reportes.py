@@ -37,7 +37,7 @@ from nucleo.models import Evento, Expediente, TipoUnidad
 from nucleo.trazabilidad import registra_usuario
 
 from . import comprobaciones
-from .models import (EnvioEvaluacion, EvaluacionPeriodo, ResultadoEvaluacion, ResultadoRevision, RevisionReporte)
+from .models import EnvioEvaluacion, EvaluacionPeriodo, ResultadoEvaluacion, ResultadoRevision
 
 SIN_REPORTE, POR_REVISAR, DEVUELTO, POR_EVALUAR = "sin_reporte", "por_revisar", "devuelto", "por_evaluar"
 ETIQUETAS = {
@@ -71,7 +71,8 @@ def _fecha(texto):
 
 def periodos(expediente):
     """Periodos que debe reportar el Guardabosque: los del ejercicio desde el mes de la firma de su contrato."""
-    firma = getattr(expediente, "firma_contrato", None)
+    contrato = getattr(expediente, "contrato", None)
+    firma = contrato if (contrato is not None and contrato.firmado) else None
     if config(expediente) is None or firma is None:
         return []
     desde = timezone.localtime(firma.firmado_en).date()
@@ -109,7 +110,7 @@ def reporte_vigente(expediente, periodo):
 
 
 def revision_vigente(comprobacion):
-    return comprobacion.revisiones.order_by("-revisada_en", "-id").first() if comprobacion else None
+    return comprobacion if (comprobacion and comprobacion.revision_resultado) else None
 
 
 def hay_envio_vigente(expediente, tipo, periodo):
@@ -174,7 +175,7 @@ def guardabosques(ejercicio, usuario=None):
     from nucleo.models import expedientes_visibles
 
     base = expedientes_visibles(usuario) if usuario is not None else Expediente.objects.all()
-    qs = base.filter(ejercicio=ejercicio, firma_contrato__isnull=False)
+    qs = base.filter(ejercicio=ejercicio, contrato__firmado_en__isnull=False)
     return _activos(qs).select_related("solicitante", "persona_beneficiaria", "delegacion", "estado", "ejercicio__programa").order_by("folio")
 
 
@@ -220,7 +221,7 @@ def por_revisar(usuario):
     tipos = sorted({t for c in datos_reportes()["programas"].values() for t in c["tipos_revisables"]})
     claves = list(datos_reportes()["programas"])
     return (comprobaciones.comprobaciones_visibles(usuario).filter(tipo__in=tipos, expediente__ejercicio__programa__clave__in=claves,
-                                                                  revisiones__isnull=True)
+                                                                  revision_resultado="")
             .exclude(expediente__estado__final=True).order_by("enviada_en"))
 
 
@@ -269,7 +270,7 @@ def revisar(usuario, comprobacion, resultado, observaciones="", momento=None):
     observaciones = (observaciones or "").strip()
     if resultado != ResultadoRevision.REVISADO and not observaciones:
         raise ValidationError("Escriba las observaciones: qué se debe corregir o qué se observó.")
-    if comprobacion.revisiones.exists():
+    if comprobacion.revision_resultado:
         raise ValidationError("Este envío ya se revisó.")
     if comprobacion.periodo:
         vigente = reporte_vigente(exp, comprobacion.periodo)
@@ -280,21 +281,21 @@ def revisar(usuario, comprobacion, resultado, observaciones="", momento=None):
     ahora = momento or timezone.now()
     nombre = comprobacion.nombre + (f" de {_nombre(exp, comprobacion.periodo)}" if comprobacion.periodo else "")
     with transaction.atomic():
-        r = RevisionReporte.objects.create(comprobacion=comprobacion, expediente=exp, periodo=comprobacion.periodo,
-                                           resultado=resultado, observaciones=observaciones, revisada_por=usuario,
-                                           unidad=usuario.unidad, revisada_en=ahora)
-        if comprobacion.revisada_en is None:
-            comprobacion.revisada_por, comprobacion.revisada_en = usuario, ahora
-            comprobacion.save(update_fields=["revisada_por", "revisada_en"])
+        comprobacion.revision_resultado = resultado
+        comprobacion.revision_observaciones = observaciones
+        comprobacion.revision_unidad = usuario.unidad
+        comprobacion.revisada_por = usuario
+        comprobacion.revisada_en = ahora
+        comprobacion.save()
         Evento.registrar(exp, usuario, "reporte_revisado",
-                         f"{nombre}: {r.get_resultado_display().lower()} por {usuario.unidad.nombre}."
-                         + (f" {observaciones}" if observaciones else ""), datos={"comprobacion": comprobacion.pk, "revision": r.pk})
+                         f"{nombre}: {comprobacion.get_resultado_display().lower()} por {usuario.unidad.nombre}."
+                         + (f" {observaciones}" if observaciones else ""), datos={"comprobacion": comprobacion.pk})
         if resultado == ResultadoRevision.DEVUELTO:
             notificaciones.emitir_notificacion(
                 exp, "otro", f"{nombre} devuelto para corregir", usuario, observaciones=observaciones,
                 destinatario=exp.beneficiaria, renglones=[("Observaciones", observaciones),
                                                          ("Qué hacer", "Corrija el reporte y envíelo de nuevo por el portal o en la Delegación.")])
-    return r
+    return comprobacion
 
 
 def _nombre(expediente, clave):

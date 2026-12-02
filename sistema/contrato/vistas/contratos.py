@@ -118,7 +118,7 @@ def lista(request):
     return render(request, "contrato/contratos/lista.html", {
         "por_elaborar": contratos.por_elaborar(request.user).order_by("fecha_recepcion"),
         "por_enviar": contratos.por_enviar(request.user).select_related("contrato"),
-        "enviados": contratos.contratos_visibles(request.user).filter(estado="enviado").order_by("-enviado_en")[:100],
+        "enviados": contratos.contratos_visibles(request.user).filter(enviado_en__isnull=False).order_by("-enviado_en")[:100],
         "es_area": request.user.tipo_unidad == TipoUnidad.DIRECCION,
     })
 
@@ -129,7 +129,7 @@ def elaborar(request, folio):
     destino = reverse("recepcion:expediente", args=[folio]) + "?pestana=contrato"
     if request.user.tipo_unidad != TipoUnidad.DIRECCION:
         raise PermissionDenied("El contrato lo elabora el área responsable del programa.")
-    contrato = getattr(exp, "contrato", None)
+    contrato = Contrato.objects.filter(expediente=exp, folio__isnull=False).first()
     elegibles = contratos.modelos_elegibles(exp)
     form = ElaborarForm(request.POST or None, modelos=elegibles)
     if request.method == "POST" and form.is_valid():
@@ -167,7 +167,7 @@ def enviar(request, folio):
 @login_required
 def pdf(request, folio):
     exp = expediente_visible(request, folio)
-    contrato = get_object_or_404(Contrato, expediente=exp)
+    contrato = get_object_or_404(Contrato, expediente=exp, folio__isnull=False)
     if request.user.tipo_unidad == TipoUnidad.DELEGACION and not contrato.enviado:
         raise Http404("El contrato todavía no se envía a la Delegación.")
     return FileResponse(contrato.archivo.open("rb"), filename=f"{contrato.folio}.pdf",
@@ -176,7 +176,8 @@ def pdf(request, folio):
 
 # ----------------------------------------------------------------------------- pestaña «Contrato»
 def contexto_contrato_exp(request, exp):
-    contrato = Contrato.objects.filter(expediente=exp).select_related("version_modelo__modelo", "acuse_envio").first()
+    contrato = Contrato.objects.filter(expediente=exp, folio__isnull=False).select_related(
+        "version_modelo__modelo", "acuse_envio").first()
     tipo = request.user.tipo_unidad
     ve_pdf = contrato is not None and (tipo != TipoUnidad.DELEGACION or contrato.enviado)
     return {

@@ -94,7 +94,6 @@ class Incidencia(models.Model):
     atiende el área responsable con el seguimiento de incumplimientos (HU-6.2, ``extensiones.AL_INCIDENCIA``)."""
 
     verificacion = models.ForeignKey(Verificacion, on_delete=models.CASCADE, related_name="incidencias")
-    expediente = models.ForeignKey(Expediente, on_delete=models.PROTECT, related_name="incidencias")
     tipo = models.CharField(max_length=30, help_text="Clave de datos/ejecucion.json (verificacion.tipos_incidencia).")
     descripcion = models.TextField()
     archivo = models.FileField(upload_to=ruta_incidencia, max_length=300)
@@ -111,6 +110,14 @@ class Incidencia(models.Model):
 
     def __str__(self):
         return f"{self.expediente.folio} · {self.tipo}"
+
+    @property
+    def expediente(self):
+        return self.verificacion.expediente
+
+    @property
+    def expediente_id(self):
+        return self.verificacion.expediente_id
 
     @property
     def nombre_tipo(self):

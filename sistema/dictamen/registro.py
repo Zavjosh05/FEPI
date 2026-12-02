@@ -93,15 +93,12 @@ def superficie_factible(exp):
 
 def fuentes_trazabilidad(expediente):
     """Registros del módulo M2 en la pestaña «Trazabilidad»."""
-    from .models import (Acuerdo, DictamenJuridico, DictamenTecnico, MovimientoListado, ResolucionSesion,
-                         RevisionPropiedad)
+    from .models import Acuerdo, DictamenJuridico, DictamenTecnico, MovimientoListado, ResolucionSesion
 
     acuerdos = list(expediente.acuerdos_comite.values_list("pk", flat=True))
     return [
         ("Dictamen técnico", DictamenTecnico.history.filter(expediente_id=expediente.pk)),
         ("Dictamen jurídico", DictamenJuridico.history.filter(expediente_id=expediente.pk)),
-        ("Propiedad o posesión", RevisionPropiedad.history.filter(
-            dictamen_id__in=list(DictamenJuridico.objects.filter(expediente=expediente).values_list("pk", flat=True)))),
         ("Listados del Comité", ResolucionSesion.history.filter(expediente_id=expediente.pk)),
         ("Acuerdo del Comité", Acuerdo.history.filter(id__in=acuerdos)),
         ("Movimiento de listado", MovimientoListado.history.filter(expediente_id=expediente.pk)),

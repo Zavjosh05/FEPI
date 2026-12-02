@@ -4,7 +4,7 @@ El texto está en `persistencia_contenido.html` (se escribe a mano) y los datos 
 `extraer_persistencia.py` de los modelos de Django del sistema completo. Lo demás se genera aquí:
 
 - el mapa de tablas por área y sprint, el diagrama entidad-relación de cada área (Mermaid, dibujado con el Chromium de
-  Playwright), el diccionario de datos de las 78 tablas y la lista de tablas de historial;
+  Playwright), el diccionario de datos de las 65 tablas y la lista de tablas de historial;
 - `fragmento_resumen.html` y `fragmento_planeacion.md`: el mapa de tablas por área y sprint para los resúmenes y las
   planeaciones de los sprints.
 
@@ -16,8 +16,8 @@ Pasos (desde `sistema/`, con la imagen de pruebas del sistema completo):
 
 `--preparar` agrega a cada tabla su área (de `sistema/docs/modelo_datos.md`), el sprint desde el que la usan las
 pantallas y servicios (`sprint`; de `nombres_sprint_1.txt` y `nombres_sprint_2.txt`: las tablas que usaban las historias de
-las ramas `sprint-1` y `sprint-2` antes de programar en ellas la base completa) y la descripción de las tablas cuyo modelo
-no la trae. Las 78 tablas están programadas desde el sprint 1 en las tres ramas. Con `--sin-diagramas` reutiliza los PNG ya dibujados.
+los sprints 1 y 2) y la descripción de las tablas cuyo modelo
+no la trae. Las 65 tablas están programadas desde el sprint 1 en la arquitectura consolidada. Con `--sin-diagramas` reutiliza los PNG ya dibujados.
 """
 import html
 import json
@@ -47,9 +47,10 @@ AREA_EXTRA = {"Consecutivo": 1, "Prorroga": 8}
 # Descripción de las tablas cuyo modelo no trae docstring.
 DESCRIPCIONES = {
     "DiaInhabil": "Días inhábiles del calendario oficial, con su fuente; cuentan para los plazos en días hábiles.",
-    "Documento": "Archivo del expediente (requisito entregado, dictamen u otro): tipo, requisito al que responde, nombre, "
-                 "ruta en el almacén de archivos, fecha de entrega, quién lo registró y su unidad.",
-    "Formato": "Formato oficial de un programa-ejercicio (clave FO-PB-…, nombre, para qué se usa y línea de las ROP).",
+    "Documento": "Archivo digital unificado del sistema (requisito del expediente, dictamen, documento de sesión del Comité, "
+                 "elemento de formalización, oficio de solicitud de pago, comprobante bancario u otro): tipo, clave, "
+                 "expediente o sesión a la que pertenece, ruta en el almacén, huella SHA-256, vigencia, quién lo registró "
+                 "y su unidad.",
     "Modalidad": "Modalidad o concepto de apoyo de un programa-ejercicio: clave, nombre, fundamento y si la persona "
                  "solicitante puede elegirla.",
     "Municipio": "Municipio del Estado de México con su geometría (PostGIS) y la Delegación Regional Forestal que lo atiende.",
@@ -73,10 +74,10 @@ DESCRIPCIONES = {
     "Acuerdo": "Acuerdo de una sesión del Comité (incidente, reasignación, instrucción de pago…): causa, expedientes, "
                "unidad que lo cumple, montos liberado y reasignado, y su cumplimiento.",
     "DictamenJuridico": "Dictamen jurídico de la Unidad Jurídica: procedente o no procedente, motivo, cotejo con los "
-                        "catálogos, revisión de la documentación y su documento en PDF (folio DJ-… y huella SHA-256).",
+                        "catálogos, revisión de la documentación legal, acreditación de la propiedad o legal posesión "
+                        "del predio y su documento en PDF (folio DJ-… y huella SHA-256).",
     "DictamenTecnico": "Dictamen técnico del área responsable: factible o no factible, superficie factible, verificación "
                        "de criterios, análisis cartográfico, plazo y su documento en PDF (folio DT-… y huella SHA-256).",
-    "DocumentoSesion": "Documento de una sesión del Comité (convocatoria, acta u otro), con su archivo.",
     "SesionComite": "Sesión del Comité (de aprobación o de seguimiento): número, fecha y hora, lugar, orden del día, "
                     "integrantes, presupuesto, acta y si autoriza publicar los listados.",
     "VersionModelo": "Versión del texto de un modelo de contrato y su revisión por la Unidad Jurídica (validada o "
@@ -185,7 +186,7 @@ def mapa_html(datos, con_leyenda=True):
                      + "".join(f"<td>{c}</td>" for c in celdas) + "</tr>")
     cuenta = {s: sum(1 for t in datos["tablas"] if t["sprint"] == s) for s in (1, 2, 3)}
     leyenda = (f"<p class='meta'>Cada cuadro es una tabla (el nombre del modelo de Django; la tabla en PostgreSQL es "
-               "<code>&lt;app&gt;_&lt;modelo&gt;</code>). Las {len(datos['tablas'])} están programadas desde el sprint 1; el "
+               f"<code>&lt;app&gt;_&lt;modelo&gt;</code>). Las {len(datos['tablas'])} tablas están programadas desde el sprint 1; el "
                "color dice desde qué sprint las usan las pantallas y servicios: <span class='s1'>sprint 1</span> "
                "<span class='s2'>sprint 2</span> <span class='s3'>sprint 3</span></p>") if con_leyenda else ""
     return (leyenda + "<table class='mapa'><thead><tr><th>Área</th>"

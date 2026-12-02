@@ -30,9 +30,9 @@ from dictamen.seguimiento import exigir_vigente
 from nucleo import montos, plazos
 from nucleo.acuses import _pdf, emitir_acuse
 from nucleo.catalogos import leer_json
-from nucleo.models import Consecutivo, Evento, TipoUnidad, Unidad, expedientes_visibles
+from nucleo.models import Consecutivo, Documento, Evento, TipoDocumento, TipoUnidad, Unidad, expedientes_visibles
 
-from .models import ComprobanteCuenta, EstadoSolicitud, OficioPago, SolicitudPago
+from .models import EstadoSolicitud, SolicitudPago
 from nucleo.trazabilidad import registra_usuario
 
 ESTADOS_PARA_SOLICITAR = ("contratada", "planta_entregada", "pagada", "cheque_entregado", "verificada")  # verificada: HU-4.2
@@ -81,15 +81,24 @@ def soportes_requeridos(expediente, numero):
 
 # ----------------------------------------------------------------------------- fuentes de los soportes
 def _contrato_firmado(exp, numero):
-    firma = getattr(exp, "firma_contrato", None)
+    contrato = getattr(exp, "contrato", None)
+    firma = contrato if (contrato is not None and contrato.firmado) else None
     if firma is None:
         return False, "Falta el contrato firmado.", "", ""
-    return (True, f"Firmado el {timezone.localtime(firma.firmado_en):%d/%m/%Y %H:%M} h.", firma.contrato.folio,
+    return (True, f"Firmado el {timezone.localtime(firma.firmado_en):%d/%m/%Y %H:%M} h.", firma.folio,
             reverse("contrato:firma_archivo", args=[exp.folio, "contrato"]))
 
 
+def oficio_de(exp):
+    return exp.documentos.filter(tipo=TipoDocumento.OFICIO_PAGO).order_by("-fecha_entrega", "-id").first()
+
+
+def comprobantes_de(exp):
+    return exp.documentos.filter(tipo=TipoDocumento.COMPROBANTE_CUENTA).order_by("-fecha_entrega", "-id")
+
+
 def _oficio_delegacion(exp, numero):
-    oficio = getattr(exp, "oficio_pago", None)
+    oficio = oficio_de(exp)
     if oficio is None:
         return False, "La Delegación aún no emite su oficio de solicitud de pago.", "", ""
     return (True, f"Emitido el {timezone.localtime(oficio.emitido_en):%d/%m/%Y %H:%M} h.", oficio.folio,
@@ -97,7 +106,7 @@ def _oficio_delegacion(exp, numero):
 
 
 def _comprobante_cuenta(exp, numero):
-    c = exp.comprobantes_cuenta.first()
+    c = comprobantes_de(exp).first()
     if c is None:
         return False, "Falta el comprobante de la cuenta bancaria.", "", ""
     return (True, f"Recibido el {timezone.localtime(c.subido_en):%d/%m/%Y}.", f"Comprobante {c.pk}",
@@ -217,7 +226,7 @@ def puede_solicitar(expediente, numero):
     ministracion = next((m for m in monto.ministraciones if m.numero == numero), None)
     if ministracion is None:
         return False, f"La solicitud no tiene la ministración {numero}."
-    if getattr(expediente, "firma_contrato", None) is None:
+    if not getattr(getattr(expediente, "contrato", None), "firmado", False):
         return False, "Sin contrato firmado no se puede solicitar el pago."
     existente = expediente.solicitudes_pago.filter(ministracion=numero).first()
     if existente is not None and existente.estado in EN_CURSO:
@@ -242,7 +251,7 @@ def siguiente_por_solicitar(expediente):
 def por_solicitar(usuario):
     """Para la Dirección: expedientes con una ministración por solicitar o por corregir."""
     filas = []
-    qs = expedientes_visibles(usuario).filter(estado__clave__in=ESTADOS_PARA_SOLICITAR, firma_contrato__isnull=False)
+    qs = expedientes_visibles(usuario).filter(estado__clave__in=ESTADOS_PARA_SOLICITAR, contrato__firmado_en__isnull=False)
     for exp in qs.order_by("fecha_recepcion"):
         fila = siguiente_por_solicitar(exp)
         if fila is not None and fila["puede"]:
@@ -269,7 +278,8 @@ def pide_oficio(programa):
 def sin_oficio(usuario):
     """Para la Delegación: contratos firmados cuyo oficio de solicitud de pago aún no se emite, en los programas que lo
     piden y mientras quede algo por pagar."""
-    qs = (expedientes_visibles(usuario).filter(firma_contrato__isnull=False, oficio_pago__isnull=True)
+    qs = (expedientes_visibles(usuario).filter(contrato__firmado_en__isnull=False)
+          .exclude(documentos__tipo=TipoDocumento.OFICIO_PAGO)
           .exclude(estado__clave__in=SIN_PAGO_PENDIENTE).select_related("ejercicio__programa").order_by("fecha_recepcion"))
     return [e for e in qs if pide_oficio(e.ejercicio.programa)]
 
@@ -296,7 +306,8 @@ def emitir_oficio(usuario, expediente, momento=None):
     exigir_unidad(usuario, TipoUnidad.DELEGACION)
     exigir_acceso(usuario, expediente)
     expediente.refresh_from_db()
-    firma = getattr(expediente, "firma_contrato", None)
+    contrato = getattr(expediente, "contrato", None)
+    firma = contrato if (contrato is not None and contrato.firmado) else None
     if firma is None:
         raise ValidationError("El oficio de solicitud de pago se emite en cuanto el contrato está firmado: este contrato "
                               "todavía no se firma.")
@@ -305,8 +316,9 @@ def emitir_oficio(usuario, expediente, momento=None):
         raise ValidationError("Este contrato ya no tiene recurso por pagar.")
     if not pide_oficio(expediente.programa):
         raise ValidationError(f"El pago de {expediente.programa.nombre} no lleva el oficio de solicitud de pago de la Delegación.")
-    if hasattr(expediente, "oficio_pago"):
-        raise ValidationError(f"La Delegación ya emitió el oficio {expediente.oficio_pago.folio}.")
+    existente = oficio_de(expediente)
+    if existente is not None:
+        raise ValidationError(f"La Delegación ya emitió el oficio {existente.folio}.")
     ahora = momento or timezone.now()
     monto = montos.monto_si_aprobado(expediente)
     clave, anio = expediente.programa.clave, expediente.ejercicio.anio
@@ -318,8 +330,12 @@ def emitir_oficio(usuario, expediente, momento=None):
             "monto": monto, "direccion": direccion, "delegacion": usuario.unidad,
             "tipo_pago": nombre_tipo_pago(tipo_pago(expediente))})
         pdf = _pdf(html)
-        oficio = OficioPago(expediente=expediente, folio=folio, emitido_por=usuario, emitido_en=ahora,
-                            huella=hashlib.sha256(pdf).hexdigest())
+        oficio = Documento(
+            expediente=expediente, tipo=TipoDocumento.OFICIO_PAGO, clave=folio,
+            nombre=f"Oficio de solicitud de pago {folio}",
+            registrado_por=usuario, unidad=usuario.unidad, fecha_entrega=ahora,
+            huella=hashlib.sha256(pdf).hexdigest(),
+        )
         oficio.archivo.save(f"{folio}.pdf", ContentFile(pdf), save=False)
         oficio.save()
         oficio.acuse = emitir_acuse(
@@ -357,9 +373,14 @@ def adjuntar_comprobante(usuario, expediente, archivo, descripcion="", momento=N
     if not contenido:
         raise ValidationError("El archivo del comprobante está vacío.")
     nombre = archivo.name.rsplit("/", 1)[-1]
+    desc = (descripcion or "").strip()
     with transaction.atomic():
-        c = ComprobanteCuenta(expediente=expediente, descripcion=(descripcion or "").strip(), subido_por=usuario,
-                              subido_en=momento or timezone.now(), huella=hashlib.sha256(contenido).hexdigest())
+        c = Documento(
+            expediente=expediente, tipo=TipoDocumento.COMPROBANTE_CUENTA,
+            nombre=desc or f"Comprobante de cuenta bancaria ({nombre})",
+            registrado_por=usuario, unidad=usuario.unidad, fecha_entrega=momento or timezone.now(),
+            huella=hashlib.sha256(contenido).hexdigest(), datos={"descripcion": desc},
+        )
         c.archivo.save(f"comprobante_cuenta_{nombre}", ContentFile(contenido), save=True)
         Evento.registrar(expediente, usuario, "comprobante_cuenta", "Comprobante de la cuenta bancaria recibido.",
                          datos={"comprobante": c.pk})

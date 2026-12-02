@@ -1,7 +1,9 @@
 """HU-3.4 · Formularios del Vale de Planta y de la salida de planta del vivero."""
 from django import forms
 
-from ..models import Especie, Vivero
+from nucleo.models import TipoUnidad, Unidad
+
+from ..models import Especie
 from .base import Bs
 from .firma import FECHA_HORA
 
@@ -10,7 +12,7 @@ class ValeForm(Bs, forms.Form):
     """Emisión del vale: vivero, cantidad por especie (campos dinámicos, uno por especie del catálogo), carta compromiso
     si es antes de la firma y motivo si la cantidad se aparta de la propuesta."""
 
-    vivero = forms.ModelChoiceField(label="Vivero que entrega la planta", queryset=Vivero.objects.none(), empty_label=None)
+    vivero = forms.ModelChoiceField(label="Vivero que entrega la planta", queryset=Unidad.objects.none(), empty_label=None)
     fecha_hora = forms.DateTimeField(
         label="Fecha y hora de entrega del vale", required=False, widget=FECHA_HORA,
         help_text="Si se deja vacía se usa el momento actual; no puede ser futura.")
@@ -24,7 +26,7 @@ class ValeForm(Bs, forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["vivero"].queryset = Vivero.objects.filter(activo=True)
+        self.fields["vivero"].queryset = Unidad.objects.filter(tipo=TipoUnidad.VIVERO, activa=True)
         self.especies = list(Especie.objects.filter(activa=True))
         for e in self.especies:
             self.fields[f"esp_{e.pk}"] = forms.IntegerField(label=str(e), required=False, min_value=0)

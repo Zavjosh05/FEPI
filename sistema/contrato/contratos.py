@@ -272,10 +272,10 @@ def elaborar_contrato(usuario, expediente, modelo, momento=None):
     expediente.refresh_from_db()
     existente = Contrato.objects.filter(expediente=expediente).first()
     estado = expediente.estado.clave
-    if existente and existente.enviado:
+    if existente and existente.elaborado and existente.enviado:
         raise ValidationError("El contrato ya se envió a la Delegación; no se rehace.")
     exigir_vigente(expediente, "ya no se elabora su contrato")
-    if existente is None and estado != "notificada":
+    if (existente is None or not existente.elaborado) and estado != "notificada":
         if estado == "aprobada":
             raise ValidationError("La solicitud está aprobada pero sus resultados aún no se publican.")
         if estado == "publicada":
@@ -369,6 +369,6 @@ def por_enviar(usuario):
 
 
 def contratos_visibles(usuario):
-    return Contrato.objects.filter(expediente__in=expedientes_visibles(usuario)).select_related(
+    return Contrato.objects.filter(expediente__in=expedientes_visibles(usuario), folio__isnull=False).select_related(
         "expediente__predio__municipio", "expediente__ejercicio__programa", "expediente__solicitante",
         "version_modelo__modelo", "acuse_envio")

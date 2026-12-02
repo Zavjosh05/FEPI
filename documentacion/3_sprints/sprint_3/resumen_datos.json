@@ -3,7 +3,7 @@
     "pruebas_sistema": "604",
     "pruebas_calculadora": "77",
     "capturas": "75",
-    "tablas": "76",
+    "tablas": "65",
     "tiempo_rapidas": "5 minutos",
     "tiempo_completa": "7 minutos, y 14 con todos los PDF reales"
   },
@@ -107,7 +107,6 @@
         "Comprobacion",
         "Verificacion",
         "Incidencia",
-        "RevisionReporte",
         "EvaluacionPeriodo",
         "EnvioEvaluacion",
         "Acuerdo"
@@ -119,14 +118,14 @@
       "entidades": [
         "Expediente",
         "Propuesta",
-        "RecursoLiberado",
+        "MovimientoListado",
         "SolicitudPersona",
         "AvisoOmision",
+        "Senalamiento",
         "Requerimiento",
         "CuentaReintegro",
         "CierreExpediente",
-        "PadronPublicacion",
-        "InformeAnual"
+        "CierreEjercicio"
       ]
     }
   },

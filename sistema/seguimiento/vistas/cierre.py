@@ -13,7 +13,7 @@ from nucleo.models import Ejercicio, TipoUnidad
 
 from .. import cierre
 from ..formularios.cierre import RecepcionInformeForm
-from ..models import InformeAnual
+from ..models import CierreEjercicio
 
 AVISO_ACCESO = ("Los resultados finales los consulta el área responsable, la Secretaría Técnica, la Unidad Jurídica y "
                 "Administración y Finanzas.")
@@ -114,7 +114,7 @@ def publicar_padron(request, pk):
     except (ValidationError, PermissionDenied) as e:
         _errores(request, e)
     else:
-        messages.success(request, f"Padrón publicado (acuse {p.acuse.folio}): la página pública se actualiza sola.")
+        messages.success(request, f"Padrón publicado (acuse {p.acuse_padron.folio}): la página pública se actualiza sola.")
     return redirect("seguimiento:cierre_detalle", pk)
 
 
@@ -127,14 +127,14 @@ def enviar_informe(request, pk):
     except (ValidationError, PermissionDenied) as e:
         _errores(request, e)
     else:
-        messages.success(request, f"Informe anual enviado al Comité (acuse {i.acuse.folio}).")
+        messages.success(request, f"Informe anual enviado al Comité (acuse {i.acuse_informe.folio}).")
     return redirect("seguimiento:cierre_detalle", pk)
 
 
 @login_required
 def informe_archivo(request, pk):
     ej = _ejercicio(request, pk)
-    informe = InformeAnual.objects.filter(ejercicio=ej).first()
+    informe = CierreEjercicio.objects.filter(ejercicio=ej, enviado_en__isnull=False).first()
     if informe is None:
         raise Http404("El informe anual todavía no se envía.")
     return responder_archivo(request, informe.archivo)
@@ -144,7 +144,7 @@ def informe_archivo(request, pk):
 @require_POST
 def recepcion_informe(request, pk):
     ej = _ejercicio(request, pk)
-    informe = get_object_or_404(InformeAnual, ejercicio=ej)
+    informe = get_object_or_404(CierreEjercicio, ejercicio=ej, enviado_en__isnull=False)
     form = RecepcionInformeForm(request.POST, sesiones=cierre.sesiones_para_informe(informe))
     if not form.is_valid():
         messages.error(request, "Revise la sesión elegida.")
@@ -162,7 +162,7 @@ def recepcion_informe(request, pk):
 
 def contexto_cierre_exp(request, exp):
     """Pestaña «Seguimiento» del expediente: sus resultados finales y, para el área responsable, el cierre."""
-    if not hasattr(exp, "firma_contrato"):
+    if not getattr(getattr(exp, "contrato", None), "firmado", False):
         return {"cierre_exp": None}
     fila = cierre.resultado_expediente(exp)
     area = request.user.tipo_unidad == TipoUnidad.DIRECCION and cierre.es_area_responsable(request.user, exp.ejercicio)
