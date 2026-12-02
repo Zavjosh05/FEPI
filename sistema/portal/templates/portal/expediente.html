@@ -2,35 +2,56 @@
 {% load moneda %}
 {% block titulo %}{{ exp.folio }}{% endblock %}
 {% block contenido %}
-{% if con_cuenta %}<a class="small" href="{% url 'portal:inicio' %}">← Mis expedientes</a>{% endif %}
-<h1 class="h4 mt-1" data-prueba="folio-portal">{{ exp.folio }} · {{ exp.ejercicio.programa.nombre }} {{ exp.ejercicio.anio }}</h1>
+{% if con_cuenta %}<a class="small fw-semibold" href="{% url 'portal:inicio' %}">← Mis expedientes</a>{% endif %}
+<div class="tarjeta encabezado-exp mt-2 mb-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+    <div>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+        <span class="chip-programa chip-programa-oscuro">{{ exp.ejercicio.programa.clave }} · {{ exp.ejercicio.anio }}</span>
+        <span class="subtitulo-institucional">{{ exp.ejercicio.programa.nombre }}</span>
+      </div>
+      <h1 class="h4 mb-1" data-prueba="folio-portal"><span class="dato-mono">{{ exp.folio }}</span> · {{ exp.ejercicio.programa.nombre }} {{ exp.ejercicio.anio }}</h1>
+      <div class="dato">Predio <strong>{{ exp.predio.nombre }}</strong> (<span class="dato-mono">{{ exp.predio.folio }}</span>), {{ exp.predio.municipio.nombre }} · {{ exp.delegacion.nombre }}</div>
+      <div class="dato">Persona beneficiaria: <strong>{{ exp.beneficiaria.nombre }}</strong></div>
+    </div>
+    <div class="text-md-end">
+      <span class="badge fs-6 text-bg-{{ exp.estado.color }}" data-prueba="estado-portal">{{ exp.estado.nombre }}</span>
+    </div>
+  </div>
+  <div class="riel-etapas" aria-label="Etapas del trámite" data-prueba="riel-etapas">
+    {% for etapa in riel_etapas %}
+    <div class="riel-paso {{ etapa.clase }}" data-etapa="{{ etapa.numero }}">
+      <span><span class="riel-num">{{ etapa.numero }}.</span>{{ etapa.nombre }}</span>
+      <span class="riel-marca" aria-hidden="true">{{ etapa.marca }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
 <div class="row g-3">
   <div class="col-12 col-lg-6">
     <div class="tarjeta">
-      <div class="titulo-seccion">Situación</div>
-      <div class="fs-5" data-prueba="estado-portal">{{ exp.estado.nombre }}</div>
+      <div class="titulo-seccion">Situación actual</div>
       <div class="small text-secondary">{{ exp.estado.descripcion }}</div>
-      <div class="small mt-2">Predio {{ exp.predio.nombre }} ({{ exp.predio.folio }}), {{ exp.predio.municipio.nombre }} · {{ exp.delegacion.nombre }}</div>
-      <div class="small">Persona beneficiaria: {{ exp.beneficiaria.nombre }}</div>
     </div>
     {% if monto %}<div class="tarjeta">
       <div class="titulo-seccion">Apoyo aprobado</div>
-      <div>{{ monto.texto_calculo }}</div>
-      <ul class="small mb-0">{% for m in monto.ministraciones %}<li>{{ m.numero }}.ª ministración: {{ m.porcentaje|floatformat:"-2" }} % · {{ m.importe|moneda }}{% if m.supuesto %} (reparto por confirmar){% endif %}</li>{% endfor %}</ul>
+      <div class="mb-2">{{ monto.texto_calculo }}</div>
+      <ul class="small mb-0">{% for m in monto.ministraciones %}<li>{{ m.numero }}.ª ministración: <span class="dato-mono">{{ m.porcentaje|floatformat:"-2" }} %</span> · <strong class="dato-mono">{{ m.importe|moneda }}</strong>{% if m.supuesto %} (reparto por confirmar){% endif %}</li>{% endfor %}</ul>
     </div>{% endif %}
   </div>
   <div class="col-12 col-lg-6">
     <div class="tarjeta">
       <div class="titulo-seccion">Plazos</div>
-      <ul class="small mb-0">{% for v in vencimientos %}<li>{{ v.nombre }}: {{ v.texto }}</li>{% empty %}<li class="text-secondary">Sin plazos con fecha.</li>{% endfor %}</ul>
+      <ul class="small mb-0">{% for v in vencimientos %}<li><strong>{{ v.nombre }}:</strong> {{ v.texto }}</li>{% empty %}<li class="text-secondary">Sin plazos con fecha.</li>{% endfor %}</ul>
     </div>
     <div class="tarjeta">
       <div class="titulo-seccion">Notificaciones recibidas</div>
-      <ul class="small mb-0">{% for n in notificaciones %}<li>{{ n.notificada_en|date:"d/m/Y H:i" }} · {{ n.asunto }}</li>{% empty %}<li class="text-secondary">Ninguna todavía.</li>{% endfor %}</ul>
+      <ul class="small mb-0">{% for n in notificaciones %}<li><span class="dato-mono">{{ n.notificada_en|date:"d/m/Y H:i" }}</span> · {{ n.asunto }}</li>{% empty %}<li class="text-secondary">Ninguna todavía.</li>{% endfor %}</ul>
     </div>
     <div class="tarjeta">
       <div class="titulo-seccion">Acuses</div>
-      <ul class="small mb-0" data-prueba="acuses-portal">{% for a in acuses %}<li><a href="{% url 'portal:acuse' exp.folio a.folio %}">{{ a.folio }}</a> · {{ a.titulo }} · {{ a.fecha_hora|date:"d/m/Y H:i" }}</li>{% empty %}<li class="text-secondary">Sin acuses.</li>{% endfor %}</ul>
+      <ul class="small mb-0" data-prueba="acuses-portal">{% for a in acuses %}<li><a class="dato-mono fw-semibold" href="{% url 'portal:acuse' exp.folio a.folio %}">{{ a.folio }}</a> · {{ a.titulo }} · <span class="dato-mono">{{ a.fecha_hora|date:"d/m/Y H:i" }}</span></li>{% empty %}<li class="text-secondary">Sin acuses.</li>{% endfor %}</ul>
     </div>
   </div>
 </div>

@@ -9,6 +9,7 @@ from django.template.loader import render_to_string
 from django.views.decorators.http import require_POST
 
 from nucleo import extensiones, montos, plazos
+from nucleo.etapas import riel_etapas
 from nucleo.models import Acuse
 
 from . import cuentas
@@ -87,7 +88,7 @@ def expediente(request, folio):
         "exp": exp, "monto": montos.monto_si_aprobado(exp), "vencimientos": venc,
         "acuses": exp.acuses.exclude(tipo="alta_portal").order_by("fecha_hora"),
         "notificaciones": exp.notificaciones.filter(notificada_en__isnull=False).order_by("notificada_en"),
-        "con_cuenta": con_cuenta, "secciones": secciones,
+        "con_cuenta": con_cuenta, "secciones": secciones, "riel_etapas": riel_etapas(exp.estado),
     })
 
 

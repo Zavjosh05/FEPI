@@ -1,23 +1,26 @@
-<div class="tarjeta p-0">
+<div class="tarjeta p-0 overflow-hidden">
   <div class="table-responsive">
     <table class="table table-hover table-sm mb-0 tabla-bandeja">
-      <thead class="table-light">
+      <thead class="encabezado-bandeja">
         <tr>
           <th class="ps-3">Folio</th><th>Predio</th><th class="d-none d-md-table-cell">Municipio</th>
           <th class="d-none d-lg-table-cell">Persona solicitante</th><th class="d-none d-sm-table-cell">Programa</th><th>Estado</th>
-          <th class="d-none d-md-table-cell">Recepción</th>
+          <th class="d-none d-md-table-cell text-end pe-3">Recepción</th>
         </tr>
       </thead>
       <tbody>
       {% for e in expedientes %}
-        <tr>
-          <td class="ps-3"><a href="{% url 'recepcion:expediente' e.folio %}" class="fw-semibold text-nowrap">{{ e.folio }}</a>{% if e.es_refrendo %} <span class="badge text-bg-light border">Refrendo</span>{% endif %}</td>
-          <td>{{ e.predio.nombre }}</td>
-          <td class="d-none d-md-table-cell">{{ e.predio.municipio.nombre }}</td>
+        <tr class="fila-prog-{{ e.ejercicio.programa.clave }}">
+          <td class="ps-3 celda-folio">
+            <a href="{% url 'recepcion:expediente' e.folio %}" class="fw-semibold text-nowrap dato-mono">{{ e.folio }}</a>
+            {% if e.es_refrendo %} <span class="badge text-bg-light border">Refrendo</span>{% endif %}
+          </td>
+          <td><span class="nombre-predio">{{ e.predio.nombre }}</span></td>
+          <td class="d-none d-md-table-cell text-secondary">{{ e.predio.municipio.nombre }}</td>
           <td class="d-none d-lg-table-cell">{{ e.solicitante.nombre }}</td>
-          <td class="d-none d-sm-table-cell">{{ e.ejercicio.programa.clave }} {{ e.ejercicio.anio }}</td>
+          <td class="d-none d-sm-table-cell"><span class="chip-programa chip-programa-{{ e.ejercicio.programa.clave }}">{{ e.ejercicio.programa.clave }} {{ e.ejercicio.anio }}</span></td>
           <td><span class="badge text-bg-{{ e.estado.color }}">{{ e.estado.nombre }}</span></td>
-          <td class="d-none d-md-table-cell">{{ e.fecha_recepcion|date:"d/m/Y H:i" }}</td>
+          <td class="d-none d-md-table-cell text-end pe-3 dato-mono text-secondary">{{ e.fecha_recepcion|date:"d/m/Y H:i" }}</td>
         </tr>
       {% empty %}
         <tr><td colspan="7" class="text-center text-secondary py-4" data-prueba="bandeja-vacia">No hay expedientes con estos filtros.
@@ -27,7 +30,9 @@
       </tbody>
     </table>
   </div>
-  <div class="px-3 py-2 small text-secondary border-top" data-prueba="total">{{ total }} expediente{{ total|pluralize }}</div>
+  <div class="px-3 py-2 pie-tabla" data-prueba="total">{{ total }} expediente{{ total|pluralize }}</div>
 </div>
-{% if oob %}<span class="badge text-bg-light border ms-1" id="cuenta-bandeja" hx-swap-oob="true">{{ total_por_atender }}</span>
-<span class="badge text-bg-light border ms-1" id="cuenta-todos" hx-swap-oob="true">{{ total_todos }}</span>{% endif %}
+{% if oob %}<span class="badge text-bg-light border ms-1 dato-mono" id="cuenta-bandeja" hx-swap-oob="true">{{ total_por_atender }}</span>
+<span class="badge text-bg-light border ms-1 dato-mono" id="cuenta-todos" hx-swap-oob="true">{{ total_todos }}</span>
+<div class="kpi-valor" id="kpi-por-atender" hx-swap-oob="true">{{ total_por_atender }}</div>
+<div class="kpi-valor" id="kpi-todos" hx-swap-oob="true">{{ total_todos }}</div>{% endif %}

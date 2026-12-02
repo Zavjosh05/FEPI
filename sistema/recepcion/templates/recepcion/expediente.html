@@ -7,22 +7,37 @@
 {% endif %}{% endblock %}
 {% block contenido %}
 <div class="tarjeta encabezado-exp mb-3">
-  <div class="d-flex flex-wrap justify-content-between gap-2">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
     <div>
-      <div class="dato">{{ exp.ejercicio.programa.nombre }} {{ exp.ejercicio.anio }}{% if exp.es_refrendo %} · <strong>Refrendo</strong>{% endif %}</div>
-      <h1>Expediente {{ exp.folio }}</h1>
-      <div class="dato">Predio <strong>{{ exp.predio.folio }}</strong> · {{ exp.predio.nombre }}, {{ exp.predio.municipio.nombre }} · {{ exp.solicitante.nombre }}</div>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+        <span class="chip-programa chip-programa-oscuro">{{ exp.ejercicio.programa.clave }} · {{ exp.ejercicio.anio }}</span>
+        <span class="subtitulo-institucional">{{ exp.ejercicio.programa.nombre }}{% if exp.es_refrendo %} · Refrendo{% endif %}</span>
+      </div>
+      <h1>Expediente <span class="dato-mono">{{ exp.folio }}</span></h1>
+      <div class="dato">
+        Predio <strong class="dato-mono">{{ exp.predio.folio }}</strong> · <strong>{{ exp.predio.nombre }}</strong>, {{ exp.predio.municipio.nombre }} · {{ exp.solicitante.nombre }}
+      </div>
     </div>
     <div class="text-md-end">
-      <span class="badge fs-6 text-bg-{{ exp.estado.color }}" data-prueba="estado">{{ exp.estado.nombre }}</span>
-      {% if exp.estado.flujo_alterno %}<span class="badge text-bg-light border">Flujo alterno {{ exp.estado.flujo_alterno }}</span>{% endif %}
+      <div class="d-flex flex-wrap justify-content-md-end align-items-center gap-1">
+        <span class="badge fs-6 text-bg-{{ exp.estado.color }}" data-prueba="estado">{{ exp.estado.nombre }}</span>
+        {% if exp.estado.flujo_alterno %}<span class="badge text-bg-light border dato-mono">Flujo alterno {{ exp.estado.flujo_alterno }}</span>{% endif %}
+      </div>
       <div class="dato mt-1">{{ exp.delegacion.nombre }}</div>
-      <div class="dato">Recibida el {{ exp.fecha_recepcion|date:"d/m/Y H:i:s" }} h</div>
+      <div class="dato dato-mono">Recibida el {{ exp.fecha_recepcion|date:"d/m/Y H:i:s" }} h</div>
       {% if siguiente_paso %}<div class="mt-2" data-prueba="siguiente-paso">
-        <a class="btn btn-primary btn-sm" href="{{ siguiente_paso.url }}">{{ siguiente_paso.texto }}</a>
+        <a class="btn btn-guinda btn-sm" href="{{ siguiente_paso.url }}">{{ siguiente_paso.texto }}</a>
         {% if siguiente_paso.ayuda %}<div class="small text-secondary mt-1">{{ siguiente_paso.ayuda }}</div>{% endif %}
       </div>{% endif %}
     </div>
+  </div>
+  <div class="riel-etapas" aria-label="Etapas del trámite" data-prueba="riel-etapas">
+    {% for etapa in riel_etapas %}
+    <div class="riel-paso {{ etapa.clase }}" data-etapa="{{ etapa.numero }}">
+      <span><span class="riel-num">{{ etapa.numero }}.</span>{{ etapa.nombre }}</span>
+      <span class="riel-marca" aria-hidden="true">{{ etapa.marca }}</span>
+    </div>
+    {% endfor %}
   </div>
 </div>
 
@@ -31,7 +46,7 @@
   <li class="nav-item"><a class="nav-link text-nowrap {% if pestana == clave %}active{% endif %}" href="?pestana={{ clave }}" data-pestana="{{ clave }}">{{ nombre }}</a></li>
   {% endfor %}
 </ul>
-<div class="bg-white border border-top-0 rounded-bottom p-3">
+<div class="panel-pestana">
   {% if pestana == "solicitud" %}{% include "recepcion/pestanas/solicitud.html" %}
   {% elif pestana == "requisitos" %}{% include "recepcion/pestanas/requisitos.html" %}
   {% elif pestana == "ubicacion" %}{% include "recepcion/pestanas/ubicacion.html" %}

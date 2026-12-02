@@ -1,9 +1,10 @@
 {% extends "base.html" %}
 {% block titulo %}Acceso no permitido{% endblock %}
 {% block contenido %}
-<div class="tarjeta text-center py-5" data-prueba="acceso-negado">
-  <div class="display-6 mb-2">Acceso no permitido</div>
-  <p class="mb-1">Esta pantalla o este expediente no le corresponden a su unidad{% if unidad_actual %} ({{ unidad_actual.nombre }}){% endif %}.</p>
+<div class="tarjeta tarjeta-403 text-center py-5 px-4" data-prueba="acceso-negado">
+  <div class="subtitulo-institucional mb-1">Control de acceso por unidad</div>
+  <h1 class="display-6 mb-2">Acceso no permitido</h1>
+  <p class="mb-2">Esta pantalla o este expediente no le corresponden a su unidad{% if unidad_actual %} ({{ unidad_actual.nombre }}){% endif %}.</p>
   {% if exception %}<p class="small text-secondary">{{ exception }}</p>{% endif %}
   <a class="btn btn-primary mt-2" href="{% url 'nucleo:bandeja' %}">Volver a la bandeja</a>
 </div>

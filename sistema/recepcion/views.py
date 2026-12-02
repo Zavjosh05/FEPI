@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from nucleo.etapas import riel_etapas
 from nucleo.models import Expediente, Persona, TipoPersonaGeneral, TipoUnidad, expedientes_visibles
 from nucleo.pasos import siguiente_paso
 from nucleo.views import _entregar_archivo
@@ -153,6 +154,7 @@ def contexto_expediente(request, exp):
         "es_delegacion": es_delegacion,
         "es_direccion": es_direccion,
         "siguiente_paso": siguiente_paso(usuario, exp),
+        "riel_etapas": riel_etapas(exp.estado),
         "sin_poligono": exp.programa.usa_poligono and not any(p.vigente for p in exp.poligonos.all()),
     }
 

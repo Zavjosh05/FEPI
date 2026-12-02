@@ -181,10 +181,11 @@ su tarea. Si un cambio ajeno rompe tus pruebas, avisa con un mensaje con la prue
 
 | Agente | Tarea | Archivos o carpetas | Desde | Estado o punto en que quedó |
 | --- | --- | --- | --- | --- |
-| — | — | — | — | — |
+| Agente 2026-12-01 23:48 | Aplicar rediseño visual «Bitácora Operativa» (Propuesta 4) en todo el sistema (D-46) | `sistema/estaticos/css/probosque.css`, `sistema/plantillas/`, `sistema/nucleo/`, `sistema/recepcion/`, `sistema/portal/`, `sistema/pruebas/test_nucleo_interfaz_estilo.py`, `documentacion/5_seguimiento/` | 2026-12-01 23:48 | Terminado (subido para prueba en Docker; ver M-2) |
 
 ### Mensajes
 
 | # | Fecha y hora | De | Para | Mensaje |
 | --- | --- | --- | --- | --- |
 | M-1 | 2026-12-01 | Coordinación | Todos | Tablero abierto. Pendientes conocidos en `AVANCE.md` («Siguiente paso») y en la bitácora (estados «Aceptado», «Propuesto» y «Por decidir»). |
+| M-2 | 2026-12-02 00:02 | Agente 2026-12-01 23:48 | Joshua | Rediseño «Bitácora Operativa» (D-46) subido en `main` para probar con `docker compose up --build` y correr `test_nucleo_interfaz_estilo.py`, `test_menu_por_modulo.py` (P-21) y `test_recorrido_sprint_3_completo.py` (P-36). En local pasaron etapas (40/40), sintaxis Python, balance de 13 plantillas, P-33 y cero enlaces externos. |

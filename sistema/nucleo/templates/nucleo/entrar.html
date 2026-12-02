@@ -1,31 +1,79 @@
 {% extends "base.html" %}
 {% block titulo %}Iniciar sesión{% endblock %}
 {% block contenido %}
-<div class="pantalla-entrar">
-  <div class="tarjeta p-4">
-    <h1 class="h4 mb-1">Iniciar sesión</h1>
-    <p class="text-secondary small">Sistema de programas de PROBOSQUE · personal de Delegaciones, Direcciones y unidades.</p>
-    {% if form.errors %}
-    <div class="alert alert-danger py-2">El usuario o la contraseña no son correctos.</div>
-    {% endif %}
-    <form method="post">
-      {% csrf_token %}
-      <div class="mb-3">
-        <label class="form-label" for="id_username">Usuario</label>
-        <input class="form-control" type="text" name="username" id="id_username" autocomplete="username" required autofocus value="{{ form.username.value|default:'' }}">
+<div class="pantalla-entrar-grid">
+  <div class="row g-3 align-items-stretch">
+    <div class="col-12 col-lg-5">
+      <div class="tarjeta tarjeta-acceso p-4 h-100 d-flex flex-column justify-content-between gap-3">
+        <div>
+          <div class="subtitulo-institucional mb-1">Acceso institucional</div>
+          <h1 class="h3 mb-1">Iniciar sesión</h1>
+          <p class="text-secondary small mb-3">Personal de Delegaciones Regionales, Direcciones Ejecutoras, Unidad Jurídica, Comité y Finanzas.</p>
+          {% if form.errors %}
+          <div class="alert alert-danger py-2 small">El usuario o la contraseña no son correctos.</div>
+          {% endif %}
+          <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label small" for="id_username">Usuario</label>
+              <input class="form-control dato-mono" type="text" name="username" id="id_username" autocomplete="username" required autofocus value="{{ form.username.value|default:'' }}">
+            </div>
+            <div class="mb-3">
+              <label class="form-label small" for="id_password">Contraseña</label>
+              <input class="form-control" type="password" name="password" id="id_password" autocomplete="current-password" required>
+            </div>
+            <input type="hidden" name="next" value="{{ next }}">
+            <button class="btn btn-primary w-100 py-2" type="submit">Entrar</button>
+          </form>
+        </div>
+        <div class="d-flex justify-content-between pt-3 border-top small text-secondary dato-mono">
+          <span>6 PROGRAMAS · POSTGIS</span>
+          <span>EJERCICIO 2026</span>
+        </div>
       </div>
-      <div class="mb-3">
-        <label class="form-label" for="id_password">Contraseña</label>
-        <input class="form-control" type="password" name="password" id="id_password" autocomplete="current-password" required>
+    </div>
+
+    <div class="col-12 col-lg-7 d-flex flex-column gap-3">
+      <div class="tarjeta p-3 p-md-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h2 class="h6 mb-0">Programas forestales vigentes 2026</h2>
+          <span class="dato-mono small fw-bold" style="color:var(--pb-verde);">ROP · EDOMEX</span>
+        </div>
+        <div class="grid-programas">
+          <div class="item-programa"><div class="clave">CC</div><div class="text-secondary">Capturando Carbono</div></div>
+          <div class="item-programa"><div class="clave">MFS</div><div class="text-secondary">Manejo Forestal</div></div>
+          <div class="item-programa"><div class="clave">PS</div><div class="text-secondary">Plantaciones</div></div>
+          <div class="item-programa"><div class="clave">RHF</div><div class="text-secondary">Restauración</div></div>
+          <div class="item-programa"><div class="clave">PSAHEM</div><div class="text-secondary">Servicios Ambientales</div></div>
+          <div class="item-programa"><div class="clave">PEG</div><div class="text-secondary">Guardabosques</div></div>
+        </div>
       </div>
-      <input type="hidden" name="next" value="{{ next }}">
-      <button class="btn btn-primary w-100" type="submit">Entrar</button>
-    </form>
-    <hr>
-    <p class="small" data-prueba="enlace-portal">¿Es persona beneficiaria o Guardabosque con contrato firmado? Entre al <a href="{% url 'portal:entrar' %}">portal de personas beneficiarias</a>.</p>
-    <p class="small mb-0" data-prueba="enlace-resultados">¿Es una persona solicitante? <a href="{% url 'contrato:resultados' %}">Consulte los resultados publicados</a>; no necesita iniciar sesión.</p>
-    <p class="small mb-0 mt-1" data-prueba="enlace-padron">¿Quiere conocer a las personas beneficiarias? <a href="{% url 'padron:indice' %}">Consulte el padrón</a>; no necesita iniciar sesión.</p>
-    <p class="small mb-0 mt-1" data-prueba="enlace-calculadora">¿Quiere ver cómo cambia la masa forestal del Estado de México? Abra la <a href="{{ CALCULADORA_URL }}">Calculadora forestal</a>; no necesita iniciar sesión.</p>
+
+      <div class="row g-3">
+        <div class="col-12 col-md-6">
+          <div class="tarjeta-ventanilla" data-prueba="enlace-portal">
+            <div class="subtitulo-institucional mb-1" style="color:var(--pb-verde);">Personas beneficiarias</div>
+            <h2 class="h6 mb-1"><a class="text-decoration-none" href="{% url 'portal:entrar' %}">Portal de personas beneficiarias →</a></h2>
+            <p class="small text-secondary mb-0">Comprobaciones, reportes mensuales y seguimiento para contratos firmados.</p>
+          </div>
+        </div>
+        <div class="col-12 col-md-6">
+          <div class="tarjeta-ventanilla acento-guinda">
+            <div class="subtitulo-institucional mb-1">Consulta pública abierta</div>
+            <p class="small mb-2" data-prueba="enlace-resultados"><a class="fw-semibold" href="{% url 'contrato:resultados' %}">Resultados publicados →</a><br><span class="text-secondary">Listas aprobadas y en espera, sin contraseña.</span></p>
+            <p class="small mb-0" data-prueba="enlace-padron"><a class="fw-semibold" href="{% url 'padron:indice' %}">Padrón de personas beneficiarias →</a><br><span class="text-secondary">Consulta por programa y ejercicio fiscal.</span></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="tarjeta-calculadora d-flex flex-wrap justify-content-between align-items-center gap-2" data-prueba="enlace-calculadora">
+        <div>
+          <h2 class="h6 mb-1">Calculadora forestal del Estado de México</h2>
+          <div class="small text-secondary">Cobertura arbórea Sentinel-2, balance anual, pérdida por incendios y especies por municipio.</div>
+        </div>
+        <a class="btn btn-primary btn-sm dato-mono text-nowrap" href="{{ CALCULADORA_URL }}">Abrir Calculadora ↗</a>
+      </div>
+    </div>
   </div>
 </div>
 {% endblock %}

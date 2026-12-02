@@ -3,46 +3,76 @@
 {% block contenido %}
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
   <div>
-    <h1 class="h4 mb-0">Bandeja{% if unidad_actual %} de {{ unidad_actual.nombre }}{% endif %}</h1>
+    <div class="subtitulo-institucional">{% if unidad_actual %}{{ unidad_actual.get_tipo_display }} · Seguimiento operativo{% else %}Bandeja operativa{% endif %}</div>
+    <h1 class="h3 mb-0">Bandeja{% if unidad_actual %} de {{ unidad_actual.nombre }}{% endif %}</h1>
     <div class="text-secondary small">Expedientes cuyo estado le toca atender a su unidad.</div>
   </div>
   {% if unidad_actual.es_delegacion %}
-  <a class="btn btn-primary" href="{% url 'recepcion:registrar' %}">Registrar solicitud</a>
+  <a class="btn btn-operativo" href="{% url 'recepcion:registrar' %}">Registrar solicitud</a>
   {% endif %}
 </div>
-<form class="tarjeta mb-3" hx-get="{% url 'nucleo:bandeja' %}" hx-target="#tabla-bandeja" hx-push-url="true"
-      hx-trigger="change, input changed delay:350ms from:#filtro-q" hx-indicator="#cargando">
-  <div class="btn-group mb-3 flex-wrap" role="group" aria-label="Alcance de la bandeja" data-prueba="alcance">
-    <input type="radio" class="btn-check" name="alcance" id="alcance-bandeja" value="bandeja" {% if filtros.alcance == "bandeja" %}checked{% endif %}>
-    <label class="btn btn-outline-primary px-4" for="alcance-bandeja">Por atender <span class="badge text-bg-light border ms-1" id="cuenta-bandeja">{{ total_por_atender }}</span></label>
-    <input type="radio" class="btn-check" name="alcance" id="alcance-todos" value="todos" {% if filtros.alcance == "todos" %}checked{% endif %}>
-    <label class="btn btn-outline-primary px-4" for="alcance-todos">Todos los míos <span class="badge text-bg-light border ms-1" id="cuenta-todos">{{ total_todos }}</span></label>
+
+<div class="kpi-bandeja" data-prueba="resumen-bandeja">
+  <div class="kpi-tarjeta">
+    <div>
+      <div class="kpi-etiqueta">Por atender</div>
+      <div class="kpi-ayuda">Expedientes en etapa de su unidad</div>
+    </div>
+    <div class="kpi-valor" id="kpi-por-atender">{{ total_por_atender }}</div>
   </div>
-  <div class="small text-secondary mb-2">«Por atender» son los expedientes cuyo estado le toca a su unidad; «Todos los míos», todos los que puede consultar (también los que ya pasaron a otra unidad).</div>
+  <div class="kpi-tarjeta kpi-verde">
+    <div>
+      <div class="kpi-etiqueta">Todos los míos</div>
+      <div class="kpi-ayuda">Expedientes consultables por su unidad</div>
+    </div>
+    <div class="kpi-valor" id="kpi-todos">{{ total_todos }}</div>
+  </div>
+  <div class="kpi-tarjeta {% if paneles %}kpi-ambar{% else %}kpi-guinda{% endif %}">
+    <div>
+      <div class="kpi-etiqueta">Avisos y tareas</div>
+      <div class="kpi-ayuda">{% if paneles %}Paneles con acciones o plazos activos{% else %}Sin avisos pendientes en este momento{% endif %}</div>
+    </div>
+    <div class="kpi-valor">{{ paneles|length }}</div>
+  </div>
+</div>
+
+{% for panel in paneles %}{% include panel.plantilla with panel=panel.contexto %}{% endfor %}
+
+<form class="barra-filtros mb-3" hx-get="{% url 'nucleo:bandeja' %}" hx-target="#tabla-bandeja" hx-push-url="true"
+      hx-trigger="change, input changed delay:350ms from:#filtro-q" hx-indicator="#cargando">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <div class="btn-group flex-wrap" role="group" aria-label="Alcance de la bandeja" data-prueba="alcance">
+      <input type="radio" class="btn-check" name="alcance" id="alcance-bandeja" value="bandeja" {% if filtros.alcance == "bandeja" %}checked{% endif %}>
+      <label class="btn btn-outline-primary btn-sm px-3" for="alcance-bandeja">Por atender <span class="badge text-bg-light border ms-1 dato-mono" id="cuenta-bandeja">{{ total_por_atender }}</span></label>
+      <input type="radio" class="btn-check" name="alcance" id="alcance-todos" value="todos" {% if filtros.alcance == "todos" %}checked{% endif %}>
+      <label class="btn btn-outline-primary btn-sm px-3" for="alcance-todos">Todos los míos <span class="badge text-bg-light border ms-1 dato-mono" id="cuenta-todos">{{ total_todos }}</span></label>
+    </div>
+    <div class="small text-secondary">«Por atender»: expedientes en su etapa · «Todos los míos»: todos los que puede consultar.</div>
+  </div>
   <div class="row g-2 align-items-end">
     <div class="col-12 col-md-5">
       <label class="form-label small mb-1" for="filtro-q">Buscar</label>
-      <input class="form-control" type="search" name="q" id="filtro-q" value="{{ filtros.q }}" placeholder="Folio, predio, solicitante o municipio">
+      <input class="form-control form-control-sm" type="search" name="q" id="filtro-q" value="{{ filtros.q }}" placeholder="Folio, predio, solicitante o municipio">
     </div>
     <div class="col-6 col-md-2">
       <label class="form-label small mb-1" for="filtro-programa">Programa</label>
-      <select class="form-select" name="programa" id="filtro-programa">
+      <select class="form-select form-select-sm" name="programa" id="filtro-programa">
         <option value="">Todos</option>
         {% for p in programas %}<option value="{{ p.clave }}" {% if filtros.programa == p.clave %}selected{% endif %}>{{ p.clave }}</option>{% endfor %}
       </select>
     </div>
     <div class="col-6 col-md-5">
       <label class="form-label small mb-1" for="filtro-estado">Estado</label>
-      <select class="form-select" name="estado" id="filtro-estado">
+      <select class="form-select form-select-sm" name="estado" id="filtro-estado">
         <option value="">Todos</option>
         {% for e in estados %}<option value="{{ e.clave }}" {% if filtros.estado == e.clave %}selected{% endif %}>{{ e.nombre }}</option>{% endfor %}
       </select>
     </div>
   </div>
 </form>
-{% for panel in paneles %}{% include panel.plantilla with panel=panel.contexto %}{% endfor %}
+
 <div class="position-relative">
-  <div id="cargando" class="htmx-indicator position-absolute top-0 end-0 small text-secondary">Actualizando…</div>
+  <div id="cargando" class="htmx-indicator position-absolute top-0 end-0 small text-secondary pe-2 pt-1">Actualizando…</div>
   <div id="tabla-bandeja">{% include "nucleo/_tabla_bandeja.html" %}</div>
 </div>
 {% endblock %}
