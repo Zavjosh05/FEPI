@@ -7,7 +7,7 @@ from django.utils import timezone
 from playwright.sync_api import expect
 
 from ejecucion import comprobaciones
-from nucleo.demo import _pdf_demo
+from nucleo.demo import pdf_prueba
 from pruebas.fixtures_m3 import *  # noqa: F401,F403
 from pruebas.fixtures_m3 import delegado_de
 from pruebas.fixtures_m4 import *  # noqa: F401,F403
@@ -20,8 +20,8 @@ def test_hu_4_2_recorrido_verificacion_con_incidencia_y_segunda_ministracion_aju
     deleg = delegado_de(usuarios, exp)
     comprobaciones.registrar_envio(deleg, exp, "aviso_termino", fecha_hecho=timezone.localdate() - timedelta(days=2))
     formato, acta = tmp_path / "informe_final_firmado.pdf", tmp_path / "acta_de_helada.pdf"
-    formato.write_bytes(_pdf_demo("Informe Final firmado"))
-    acta.write_bytes(_pdf_demo("Acta de la helada"))
+    formato.write_bytes(pdf_prueba("Informe Final firmado"))
+    acta.write_bytes(pdf_prueba("Acta de la helada"))
     pestana = f"{live_server.url}/recepcion/expediente/{exp.folio}/?pestana=ejecucion"
 
     # La Delegación tiene la comprobación por verificar: el siguiente paso y el plazo de entrega del documento.

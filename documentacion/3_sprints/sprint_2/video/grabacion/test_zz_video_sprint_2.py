@@ -27,7 +27,7 @@ from django.core.management import call_command
 from django.utils import timezone
 from playwright.sync_api import expect
 
-pytestmark = pytest.mark.navegador
+pytestmark = [pytest.mark.navegador, pytest.mark.timeout(3600)]  # la grabación pasa del límite de 300 s de pytest.ini
 
 APP = Path(__file__).resolve().parents[2]
 SALIDA = Path("/video/salida")
@@ -137,13 +137,10 @@ class _Silencioso(SimpleHTTPRequestHandler):
         pass
 
 
-def test_zz_video_sprint_2(datos_e2e, browser, live_server, contrasena, monkeypatch):
+def test_zz_video_sprint_2(datos_e2e, browser, live_server, contrasena, monkeypatch, tmp_path):
     # La demostración toma por fecha de corte el día de la carga (D-32): sin la fecha fija de las pruebas, los plazos se ven
-    # «en plazo» con el reloj real. Los PDF van en su versión ligera (no se abren en el video y así no se espera su render).
+    # «en plazo» con el reloj real. Los PDF son los verdaderos: el video muestra los que se generan.
     monkeypatch.delenv("DEMO_FECHA_CORTE", raising=False)
-    from nucleo import acuses
-    from pruebas.conftest import _pdf_ligero
-    monkeypatch.setattr(acuses, "_render_pdf", _pdf_ligero)
     call_command("cargar_demo")
     runpy.run_path(str(DATOS / "preparar_casos_ps.py"))
 
@@ -159,6 +156,8 @@ def test_zz_video_sprint_2(datos_e2e, browser, live_server, contrasena, monkeypa
         opciones.update(record_video_dir=str(crudo), record_video_size={"width": ANCHO, "height": ALTO})
     ctx = browser.new_context(**opciones)
     ctx.add_init_script(INIT)
+    # Los avisos de la bandeja son plegables y se recuerdan en el navegador: en el video empiezan todos abiertos.
+    ctx.add_init_script("try { localStorage.setItem('probosque.avisos-abiertos', '[\"*\"]') } catch (e) {}")
     page = ctx.new_page()
     page.set_default_timeout(20000)
     t0 = time.monotonic()
@@ -295,6 +294,19 @@ def test_zz_video_sprint_2(datos_e2e, browser, live_server, contrasena, monkeypa
         cuerpo = f"<div class='img'><img src='data:image/png;base64,{datos}'></div><div class='pie'>{pie}</div>"
         tarjeta(cuerpo, ms, sup=sup, titulo=titulo)
 
+    def ver_documentos(docs, titulo, pie, sup="Documento que genera el sistema", ms=7500, paginas=1):
+        """Muestra las primeras hojas de los PDF ``docs`` [(título, bytes)] y vuelve a la pantalla en la que estaba."""
+        from pruebas import vista_documentos as vd
+
+        if not docs:
+            print("AVISO: no hay documentos para mostrar:", titulo)
+            return
+        volver = page.url
+        tarjeta(vd.tarjeta_html(docs[:4], paginas=paginas) + f"<div class='pie'>{pie}</div>", ms, sup=sup, titulo=titulo)
+        page.goto(volver)
+        page.wait_for_load_state("networkidle")
+        esperar(600)
+
     def entrar(usuario, quien):
         page.context.clear_cookies()
         page.goto(f"{base}/entrar/")
@@ -341,6 +353,7 @@ def test_zz_video_sprint_2(datos_e2e, browser, live_server, contrasena, monkeypa
     a = dict(page=page, base=base, calc=calc, esperar=esperar, marca=marca, nota=nota, sin_nota=sin_nota,
              resaltar=resaltar, apuntar=apuntar, clic=clic, escribir=escribir, elegir=elegir, menu=menu, tarjeta=tarjeta,
              tarjeta_hu=tarjeta_hu, responsable=responsable, tarjeta_ok=tarjeta_ok, imagen=imagen, entrar=entrar,
+             ver_documentos=ver_documentos, tmp=tmp_path,
              bandeja=bandeja, abrir_expediente=abrir_expediente, pestana=pestana, siguiente_paso=siguiente_paso)
     try:
         _recorrido(type("A", (), a))
@@ -362,9 +375,18 @@ def test_zz_video_sprint_2(datos_e2e, browser, live_server, contrasena, monkeypa
 def _recorrido(A):
     from contrato.models import ModeloContrato, ValePlanta
     from dictamen.models import SesionComite, TipoSesion
+    from nucleo.demo import pdf_prueba
     from nucleo.models import Ejercicio, Expediente, TipoUnidad, Unidad
+    from pruebas import vista_documentos as vd
 
     page, base = A.page, A.base
+    ver = A.ver_documentos
+
+    def subir(nombre, texto, expediente):
+        """Un documento de prueba con los datos del expediente, listo para subirse."""
+        ruta = A.tmp / nombre
+        ruta.write_bytes(pdf_prueba(texto, expediente))
+        return ruta
     nota, resaltar, clic, escribir, elegir, esperar = A.nota, A.resaltar, A.clic, A.escribir, A.elegir, A.esperar
     entrar, abrir, pestana, siguiente, menu = A.entrar, A.abrir_expediente, A.pestana, A.siguiente_paso, A.menu
 
@@ -376,11 +398,10 @@ def _recorrido(A):
     folio = cumbres.folio
     persona = cumbres.solicitante.nombre
     pedregal = exp("Rancho El Pedregal")   # enviada dos días hábiles antes de la fecha de corte: la remisión queda en plazo
-    vivero = Unidad.objects.filter(tipo=TipoUnidad.VIVERO).first()
+    vivero = Unidad.objects.get(clave="VIVERO-DEMO")  # el del usuario «vivero» de la demostración
     sesiones_ps = list(SesionComite.objects.filter(ejercicio=ps, tipo=TipoSesion.APROBACION).order_by("pk"))
     s_cumbres = sesiones_ps[-2]
     seg = SesionComite.objects.filter(ejercicio=ps, tipo=TipoSesion.SEGUIMIENTO).exclude(estado="celebrada").order_by("-pk")[0]
-    documentos = DATOS / "documentos"
 
     # ======================= Apertura =======================
     A.marca("Presentación")
@@ -435,6 +456,7 @@ def _recorrido(A):
     nota("Las Reglas de Operación no fijan fecha para publicar: la pantalla lo dice y registra la fecha y la hora reales.",
          600, "HU-3.1")
     resaltar(page.locator("[data-prueba=fecha-convocatoria]"), 3200)
+    antes = vd.marca()
     clic(page.locator("button:has-text('Publicar los listados')"), 900)
     expect(page.locator("[data-prueba=publicada]")).to_contain_text("AC-")
     nota("Queda <b>publicada</b>, con fecha, hora y su acuse.", 600, "HU-3.1")
@@ -442,10 +464,12 @@ def _recorrido(A):
     nota("Y sale un <b>aviso por solicitud</b> a su Delegación: el resultado y, en PS, la <b>cita a firma del contrato</b>.",
          600, "HU-3.1")
     resaltar(page.locator("[data-prueba=avisos-enviados]"), 3600)
-    nota("El público consulta los resultados <b>sin iniciar sesión</b>: desde la entrada, «Consulte los resultados publicados».",
+    ver(vd.nuevos(antes)[:3], "Publicación y avisos", "Lo que genera el sistema al publicar: el acuse de la publicación y "
+        "el aviso de resultado con la cita a firma de cada solicitud.")
+    nota("El público consulta los resultados <b>sin iniciar sesión</b>: desde la entrada, «Consulta ciudadana · Resultados».",
          400, "HU-3.1")
     clic(page.locator("button:has-text('Salir')"), 600)
-    clic(page.locator("a:has-text('Consulte los resultados publicados')"), 900)
+    clic(page.locator("[data-prueba=enlace-resultados]"), 900)
     resaltar(page.locator("[data-prueba=indice-publico]"), 3000)
     clic(page.locator(f"a[href*='/contrato/resultados/PS/']"), 900)
     nota("El listado de personas beneficiarias trae el nombre; los demás, solo folio, predio y municipio. Nunca CURP, RFC ni "
@@ -520,12 +544,15 @@ def _recorrido(A):
     nota("Los datos que llevará el contrato: persona, predio, superficie aprobada, monto y ministraciones (70 % y 30 %).",
          600, "HU-3.2")
     resaltar(page.locator("[data-prueba=datos-contrato]"), 4200)
+    antes = vd.marca()
     clic(page.locator("#form-elaborar button[type=submit]"), 1000)
     nota("Contrato <b>elaborado</b> como PDF con su folio. Se envía a la Delegación.", 600, "HU-3.2")
     resaltar(page.locator("[data-prueba=estado-contrato]"), 2400)
     clic(page.locator("button:has-text('Enviar a la Delegación')"), 1000)
     nota("Queda la <b>fecha y la hora del envío</b> a la Delegación, con su acuse.", 600, "HU-3.2")
     resaltar(page.locator("[data-prueba=envio-contrato]"), 3000)
+    ver(vd.nuevos(antes)[:2], "Contrato elaborado", "El contrato que genera el sistema sobre el modelo validado, con los "
+        "datos de la persona, el predio, el monto y las ministraciones.", paginas=2)
     A.tarjeta_ok("HU-3.2", [f"En pantalla: el contrato de {folio}, elaborado sobre el modelo validado de PS; un modelo por "
                             "validar (como la plantilla base de CC) no se usa hasta que la Unidad Jurídica lo valida.",
                             "En pantalla: fecha y hora del envío a la Delegación, con su acuse.", TRAZA])
@@ -539,18 +566,25 @@ def _recorrido(A):
     nota("Cada contrato tiene dos fechas: la <b>programada de firma</b> y el <b>vencimiento para liberar el recurso</b>.",
          600, "HU-3.3")
     resaltar(page.locator("[data-prueba=fechas-firma]"), 3600)
+    firmado = subir("contrato_firmado.pdf", "contrato firmado", cumbres)
+    ver([("Contrato firmado (digitalizado)", firmado.read_bytes())], "El contrato firmado que se sube",
+        f"Documento de prueba con los datos de {persona}: el contrato con las firmas y el sello.",
+        sup="Documento de prueba", paginas=2)
     escribir("#id_firmante_nombre", persona)
-    page.set_input_files("#id_archivo", str(documentos / "contrato_firmado_de_prueba.pdf"))
+    page.set_input_files("#id_archivo", str(firmado))
     nota("Se sube el contrato firmado digitalizado <b>sin verificar</b> firmas y sello…", 1500, "HU-3.3")
     clic(page.locator("button:has-text('Registrar la firma')"), 900)
     nota("…y no se recibe: pide la <b>verificación de firmas y sello</b>.", 600, "HU-3.3")
     resaltar(page.locator("[data-prueba=verificacion]"), 2800)
     for caja in page.locator("#form-firma input[type=checkbox][id^=id_v_]").all():
         clic(caja, 250)
-    page.set_input_files("#id_archivo", str(documentos / "contrato_firmado_de_prueba.pdf"))
+    page.set_input_files("#id_archivo", str(firmado))
+    antes = vd.marca()
     clic(page.locator("button:has-text('Registrar la firma')"), 1000)
     nota("<b>Contrato firmado</b>, con la fecha y la hora de la firma, dentro del plazo, y su acuse.", 600, "HU-3.3")
     resaltar(page.locator("[data-prueba=firma-contrato]"), 3400)
+    ver(vd.nuevos(antes)[:2], "Acuse de la firma", "El acuse que genera el sistema al recibir el contrato firmado, con la "
+        "fecha y la hora de la firma.")
     seca = exp("Cañada Seca")
     entrar("del_valle", "la Delegación Valle de Bravo")
     nota("<b>Cañada Seca</b> (PS) no se firmó en plazo: la revisión diaria de plazos la señaló y ya no se recibe su firma.",
@@ -591,9 +625,12 @@ def _recorrido(A):
     escribir(f"#id_esp_{esp['Pino patula'].pk}", "3000", 60)
     escribir(f"#id_esp_{esp['Oyamel'].pk}", "1400", 60)
     nota("Vivero, especies y cantidades: 3,000 de pino patula y 1,400 de oyamel.", 1600, "HU-3.4")
+    antes = vd.marca()
     clic(page.locator("button:has-text('Entregar el vale')"), 1000)
     nota("Vale entregado con su folio, acuse y <b>vigencia</b> (30 días naturales en PS).", 600, "HU-3.4")
     resaltar(page.locator("[data-prueba=vigencia]"), 3000)
+    ver(vd.nuevos(antes)[:2], "Vale de Planta", "El vale que genera el sistema: folio, vivero, especies, cantidades y "
+        "vigencia.")
     vale = ValePlanta.objects.filter(expediente=cumbres).order_by("-pk").first()
     entrar("vivero", "el vivero")
     nota("El vivero <b>valida el vale</b> con su folio y registra cada salida por especie y cantidad.", 300, "HU-3.4")
@@ -651,8 +688,11 @@ def _recorrido(A):
          "HU-5.1")
     resaltar(page.locator("[data-prueba=panel-oficios-por-emitir]"), 2000)
     clic(page.locator(f"[data-prueba=panel-oficios-por-emitir] a:has-text('{folio}')"), 900)
+    antes = vd.marca()
     clic(page.locator("[data-prueba=oficio-pago] button:has-text('Emitir el oficio')"), 1000)
     resaltar(page.locator("[data-prueba=oficio-pago]"), 2600)
+    ver(vd.nuevos(antes)[:2], "Oficio de solicitud de pago", "El oficio que genera el sistema para solicitar el pago de la "
+        "ministración.")
     entrar("dir_drff", "la Dirección")
     nota("La Dirección solicita la <b>ministración 1</b> a Administración y Finanzas.", 300, "HU-5.1")
     abrir(folio)
@@ -666,7 +706,10 @@ def _recorrido(A):
     nota("La Delegación sube el comprobante en la pestaña <b>Pagos</b> del expediente.", 300, "HU-5.1")
     abrir(folio)
     pestana("pagos", 700)
-    page.set_input_files("#form-comprobante input[type=file]", str(documentos / "comprobante_cuenta_bancaria.pdf"))
+    cuenta = subir("estado_de_cuenta.pdf", "Estado de cuenta", cumbres)
+    ver([("Estado de cuenta bancario", cuenta.read_bytes())], "El comprobante de la cuenta que se sube",
+        f"Documento de prueba de un banco ficticio, a nombre de {persona}.", sup="Documento de prueba")
+    page.set_input_files("#form-comprobante input[type=file]", str(cuenta))
     esperar(700)
     clic(page.locator("#form-comprobante button[type=submit]"), 1000)
     resaltar(page.locator("[data-prueba=comprobante-cuenta]"), 2400)
@@ -699,10 +742,12 @@ def _recorrido(A):
     escribir("#id_referencia", "SPEI-2026-0001", 40)
     page.fill("#id_fecha_pago", timezone.localdate().isoformat())
     esperar(800)
+    antes = vd.marca()
     clic(page.locator("[data-prueba=form-pago-m1] button:has-text('Registrar el pago')"), 1000)
     nota("Pago <b>asociado a su solicitud</b>, con la fecha del pago y su acuse. La Delegación tendrá el aviso de pago.", 600,
          "HU-5.2")
     resaltar(page.locator("[data-prueba=pago-m1]"), 3400)
+    ver(vd.nuevos(antes)[:2], "Acuse del pago", "El acuse que genera el sistema al registrar el pago de la ministración.")
     A.imagen("hu_5_2_02_solicitud_devuelta_con_observaciones.png", "Solicitud devuelta con observaciones",
              "Si falta algo, Administración y Finanzas la devuelve con su observación y el área responsable la corrige y "
              "reenvía.", 7500, sup="HU-5.2 · Pago de la ministración")

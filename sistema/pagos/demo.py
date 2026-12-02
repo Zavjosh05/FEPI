@@ -28,7 +28,6 @@ corte de referencia), que vence a dos días hábiles de la fecha de corte y est�
 Cada solicitud lleva su ``destino``: lo que las historias HU-5.2 y HU-5.3 hacen después con ella (devolver, pagar, remitir a la
 Fiduciaria, emitir y entregar el cheque); cada historia agrega su paso al final de ``cargar_demo``.
 """
-from django.core.files.base import ContentFile
 from django.db import transaction
 
 from contrato import contratos, planta, publicacion
@@ -37,7 +36,7 @@ from contrato.models import Especie
 from dictamen import seguimiento, sesiones
 from dictamen.demo import paso, sesion_aprobacion
 from dictamen.models import TipoSesion
-from nucleo.demo import _pdf_demo, archivo_demo
+from nucleo.demo import archivo_demo
 from nucleo.demo_calendario import (con_corte, cuando, entrega_cheque_por_vencer, fecha_corte, habil, habil_antes, reciente,
                                     trasladar)
 from nucleo.models import Ejercicio, Expediente, TipoUnidad, Unidad, Usuario
@@ -175,7 +174,7 @@ def _instruccion_de_pago(u, ejercicio, expedientes, fecha):
         sesion = sesiones.crear_sesion(
             st, ejercicio, TipoSesion.SEGUIMIENTO, cuando(fecha, 11), "Sala de juntas de PROBOSQUE, Metepec",
             "Lista de asistencia y declaración de quórum\nInstrucción de pago a la Fiduciaria\nAsuntos generales")
-        sesiones.agregar_documento(st, sesion, ContentFile(_pdf_demo("Solicitudes de pago PSAHEM"), name="pagos.pdf"),
+        sesiones.agregar_documento(st, sesion, archivo_demo("pagos.pdf", "Sesión: solicitudes de pago", clave_programa="PSA", programa="Pago por Servicios Ambientales Hidrológicos"),
                                    "Solicitudes de pago")
     with paso(habil_antes(fecha, 5), 10):
         sesiones.enviar_convocatoria(st, sesion)
@@ -197,7 +196,7 @@ def _tramitar(u, exp, destino, clave):
     with paso(oficio, 10):
         solicitudes.emitir_oficio(deleg, exp)
         if any(s["clave"] == "comprobante_cuenta" for s in solicitudes.soportes_requeridos(exp, 1)):
-            solicitudes.adjuntar_comprobante(deleg, exp, archivo_demo(f"cuenta_{exp.folio}.pdf", f"Estado de cuenta {exp.folio}"),
+            solicitudes.adjuntar_comprobante(deleg, exp, archivo_demo(f"cuenta_{exp.folio}.pdf", "Estado de cuenta", exp),
                                              "Estado de cuenta bancario (demostración)")
     if destino == "por_enviar":
         with paso(f["preparar"], 10):

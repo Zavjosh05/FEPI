@@ -40,7 +40,6 @@ recepción); la Dirección de Protección Forestal publica el padrón del PEG co
 """
 from decimal import Decimal
 
-from django.core.files.base import ContentFile
 from django.db import transaction
 
 from contrato import contratos, publicacion
@@ -50,7 +49,7 @@ from dictamen import sesiones
 from dictamen.demo import paso, sesion_aprobacion
 from dictamen.models import TipoSesion
 from nucleo import montos
-from nucleo.demo import _pdf_demo, archivo_demo
+from nucleo.demo import archivo_demo
 from nucleo.demo_calendario import con_corte, cuando, fecha_corte, habil, habil_antes, reciente
 from nucleo.models import Ejercicio, Expediente, Usuario
 
@@ -89,7 +88,7 @@ def _sesion_seguimiento(st, ejercicio, fecha, tema):
     with paso(habil_antes(fecha, 7), 12):
         s = sesiones.crear_sesion(st, ejercicio, TipoSesion.SEGUIMIENTO, cuando(fecha, 11), "Sala de juntas de PROBOSQUE, Metepec",
                                   f"Lista de asistencia y declaración de quórum\n{tema}\nAsuntos generales")
-        sesiones.agregar_documento(st, s, ContentFile(_pdf_demo(tema), name="propuestas.pdf"), tema)
+        sesiones.agregar_documento(st, s, archivo_demo("propuestas.pdf", "Sesión: " + tema), tema)
     with paso(habil_antes(fecha, 5), 10):
         sesiones.enviar_convocatoria(st, s)
     return s
@@ -123,16 +122,16 @@ def _lote_reasignacion(u, ejercicio):
     # Sustitución por fallecimiento (Loma del Aire) y desistimiento (Arroyo Seco), cada una con su acuse.
     with paso(c["aviso"], 10):
         reasignacion.registrar_solicitud(_delegacion(u, loma), loma, "fallecimiento", archivo_demo("acta_defuncion.pdf",
-                                         "Acta de defuncion"), "Rosa Robles Díaz (hija)", fecha_hecho=habil(c["fallecimiento"]))
+                                         "Aviso de fallecimiento", loma, segunda="Rosa Robles Díaz"), "Rosa Robles Díaz (hija)", fecha_hecho=habil(c["fallecimiento"]))
     with paso(c["desistimiento"], 12):
         reasignacion.registrar_solicitud(_delegacion(u, arroyo), arroyo, "desistimiento", archivo_demo("desistimiento.pdf",
-                                         "Escrito de desistimiento"), motivo="No podrá atender las actividades del programa este "
+                                         "Escrito de desistimiento", arroyo), motivo="No podrá atender las actividades del programa este "
                                          "año por cambio de residencia.", firmas=reasignacion.puntos_firma(arroyo))
     with paso(c["propuesta_baja"], 10):
         baja = reasignacion.proponer(drff, arroyo, "desistimiento")
     with paso(c["sustitucion"], 11):
         reasignacion.registrar_solicitud(_delegacion(u, loma), loma, "sustitucion", archivo_demo("interes_segunda.pdf",
-                                         "Escrito de la segunda persona beneficiaria"), causa="fallecimiento",
+                                         "Escrito de la segunda persona beneficiaria", loma), causa="fallecimiento",
                                          segunda={"nombre": "Rosa Robles Díaz", "curp": "RODR900212MMCBZS01",
                                                   "telefono": "722 555 0142", "parentesco": "Hija"})
     with paso(c["propuesta_sustitucion"], 10):
@@ -169,7 +168,7 @@ def _prorroga_mfs(u):
         reasignacion.solicitar_prorroga(
             _delegacion(u, exp), exp, "La entidad certificadora pospuso la auditoría de cadena de custodia por causas ajenas a la "
             "persona beneficiaria.", reciente(habil("2027-02-26")),
-            archivo_demo("prorroga.pdf", "Escrito de solicitud de prorroga"), reciente(habil("2026-12-15")))
+            archivo_demo("prorroga.pdf", "Escrito de solicitud de prórroga", exp), reciente(habil("2026-12-15")))
     return 0
 
 
@@ -214,7 +213,7 @@ def _incumplimientos(u):
             publicacion.registrar_entrega(_delegacion(u, loma), req.notificacion, "personal", observaciones="Entregado (demostración).")
         with paso(c["deposito"], 10):
             incumplimientos.comprobar_deposito(u["finanzas"], req, habil(c["deposito"]), req.monto_total, "DEP-DEMO-0001",
-                                               archivo_demo("deposito.pdf", "Comprobante de deposito"))
+                                               archivo_demo("deposito.pdf", "Comprobante de depósito", getattr(req, "expediente", None)))
     with paso(fecha_corte(), 8):
         incumplimientos.revisar(fecha_corte())
 

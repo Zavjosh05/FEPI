@@ -7,7 +7,7 @@ from datetime import timedelta
 from django.utils import timezone
 from playwright.sync_api import expect
 
-from nucleo.demo import _pdf_demo
+from nucleo.demo import pdf_prueba
 from pruebas.fixtures_m3 import *  # noqa: F401,F403
 from pruebas.fixtures_m3 import delegado_de
 from pruebas.fixtures_m4 import *  # noqa: F401,F403
@@ -21,7 +21,7 @@ def test_hu_4_1_recorrido_la_persona_entra_al_portal_envia_un_aviso_y_un_informe
     persona, codigo, _ = cuenta_portal(exp, con_codigos=True)
     cuenta_portal(otro, curp="ROSR700101HMCRLM05")
     informe = tmp_path / "informe_final.pdf"
-    informe.write_bytes(_pdf_demo("Informe Final de Actividades"))
+    informe.write_bytes(pdf_prueba("Informe Final de Actividades"))
     ayer = (timezone.localdate() - timedelta(days=1)).isoformat()
 
     # Primer acceso: CURP y código de un solo uso del acuse; la persona define su contraseña.
@@ -90,7 +90,7 @@ def test_hu_4_1_recorrido_entrega_en_ventanilla_y_consulta_con_folio_y_codigo(  
     exp = pagada("CC")
     codigo = re.findall(r"[A-Z2-9]{4}-[A-Z2-9]{4}", str(exp.acuses.get(tipo="alta_portal").contenido))[-1]
     informe = tmp_path / "informe_final_firmado.pdf"
-    informe.write_bytes(_pdf_demo("Informe Final de Actividades firmado"))
+    informe.write_bytes(pdf_prueba("Informe Final de Actividades firmado"))
 
     # La Delegación registra el Informe Final recibido en persona: el mismo registro que un envío por el portal.
     entrar(delegado_de(usuarios, exp).username)

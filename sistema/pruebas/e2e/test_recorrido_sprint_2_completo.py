@@ -19,7 +19,7 @@ from django.utils import timezone
 from playwright.sync_api import expect
 
 from dictamen.models import SesionComite
-from nucleo.demo import _pdf_demo
+from nucleo.demo import pdf_prueba
 from nucleo.models import Expediente
 from pruebas.e2e.conftest import ir_a
 from pruebas.e2e.test_recorridos import _elegir
@@ -39,7 +39,7 @@ class Recorrido:
 
     def pdf(self, nombre):
         ruta = self.tmp / nombre
-        ruta.write_bytes(_pdf_demo(nombre))
+        ruta.write_bytes(pdf_prueba(nombre))
         return str(ruta)
 
     def relevo(self, usuario):

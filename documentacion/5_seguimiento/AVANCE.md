@@ -193,4 +193,5 @@ Desde la reorganización de carpetas todo se trabaja en `main` (W-29). Decisione
 | M-11 | Documentación con la interfaz nueva: capturas de los tres sprints, manual, resúmenes y video del sprint 3 (W-38) | Hecho | este commit |
 | M-14 | Consolidación y normalización 3FN de la base de datos: 78 → 65 tablas, bloques C1–C6 y N1, con su documentación (D-50) | Hecho | `0b4f7ae`, `4457cf6` (rama `nueva-bd`) |
 | M-15 | Revisión e integración de la rama `nueva-bd` en `main` (W-39) | Hecho | este commit |
-| M-16 | Batería de pruebas revisada y acortada: de ~12 min 20 s a ~7 min 40 s, con revisión aparte de las migraciones (W-40) | Hecho | este commit |
+| M-16 | Batería de pruebas revisada y acortada: de ~12 min 20 s a ~7 min 40 s, con revisión aparte de las migraciones (W-40) | Hecho | `6bdd93b` |
+| M-17 | Documentos de prueba con apariencia real y videos de los tres sprints regrabados en `main` mostrando los documentos que se suben y los que genera el sistema (W-41) | Hecho | este commit |

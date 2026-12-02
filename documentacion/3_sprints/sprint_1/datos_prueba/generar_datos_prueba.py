@@ -1,6 +1,6 @@
 """Genera los archivos de datos de prueba del sprint 1 (polígonos, documentos y fichas de solicitudes).
 
-Se corre desde la raíz del repositorio con el entorno de la Calculadora (geopandas, pyogrio, matplotlib):
+Se corre desde la raíz del repositorio con el entorno de la Calculadora (geopandas, pyogrio):
 
     python documentacion/3_sprints/sprint_1/datos_prueba/generar_datos_prueba.py
 
@@ -11,14 +11,11 @@ demostración, así que caen donde dice su nombre. Todo es ficticio y sin valide
 import csv
 import math
 import pathlib
+import sys
 import zipfile
 
 import geopandas as gpd
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-from shapely.geometry import Polygon  # noqa: E402
+from shapely.geometry import Polygon
 
 RAIZ = pathlib.Path(__file__).resolve().parents[4]
 SALIDA = pathlib.Path(__file__).resolve().parent
@@ -128,28 +125,28 @@ def poligonos():
 
 
 def documentos():
+    """Documentos con apariencia real y datos inventados (``sistema/nucleo/documentos_prueba.py``): los de la persona
+    del escenario A (Teresa Aguilar Montes, Predio Las Palomas) y, para el núcleo agrario, los del Ejido Juchitepec."""
+    sys.path.insert(0, str(RAIZ / "sistema"))
+    from nucleo import documentos_prueba as dp
+
     carpeta = SALIDA / "documentos"
     carpeta.mkdir(exist_ok=True)
-    nombres = [
-        ("solicitud_unica_FO-PB-501-A", "Solicitud Única (FO-PB-501-A)"),
-        ("registro_de_informacion_FO-PB-502", "Formato de Registro de Información (FO-PB-502)"),
-        ("identificacion_oficial", "Identificación oficial con fotografía"),
-        ("comprobante_de_domicilio", "Comprobante de domicilio"),
-        ("curp", "Clave Única de Registro de Población"),
-        ("acreditacion_de_la_propiedad", "Acreditación de la propiedad o posesión del predio"),
-        ("acta_de_asamblea", "Acta de asamblea del núcleo agrario"),
-        ("documento_generico", "Documento de prueba para cualquier requisito"),
+    persona, nucleo = dict(dp.EJEMPLO), dict(dp.EJEMPLO_NUCLEO)
+    archivos = [
+        ("solicitud_unica_FO-PB-501-A", "solicitud_unica", None, persona),
+        ("registro_de_informacion_FO-PB-502", "registro_informacion", None, persona),
+        ("identificacion_oficial", "identificacion", None, persona),
+        ("comprobante_de_domicilio", "comprobante_domicilio", None, persona),
+        ("curp", "curp", None, persona),
+        ("acreditacion_de_la_propiedad", "acreditacion_propiedad", None, persona),
+        ("plano_de_localizacion", "plano", None, persona),
+        ("acta_de_asamblea", "acta_asamblea", None, nucleo),
+        ("documento_generico", "escrito_libre", "Documento complementario", persona),
     ]
-    for archivo, titulo in nombres:
-        fig = plt.figure(figsize=(8.5, 11))
-        fig.text(0.1, 0.9, "PROBOSQUE · DATOS DE PRUEBA", fontsize=11, color="#666")
-        fig.text(0.1, 0.84, titulo, fontsize=16, weight="bold")
-        fig.text(0.1, 0.78, "Documento ficticio para probar el sistema.\nNo tiene validez oficial.", fontsize=12)
-        fig.text(0.5, 0.45, "DOCUMENTO DE PRUEBA", fontsize=40, color="#d33", alpha=0.25, rotation=30,
-                 ha="center", va="center")
-        fig.savefig(carpeta / f"{archivo}.pdf")
-        plt.close(fig)
-    return [n for n, _ in nombres]
+    for archivo, tipo, titulo, datos in archivos:
+        (carpeta / f"{archivo}.pdf").write_bytes(dp.pdf(tipo, titulo, **datos))
+    return [a for a, *_ in archivos]
 
 
 def fichas():

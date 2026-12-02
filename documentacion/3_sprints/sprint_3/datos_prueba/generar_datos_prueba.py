@@ -3,7 +3,7 @@ persona beneficiaria y comprobante de reintegro) y dos polígonos difíciles que
 un Shapefile en UTM 14N). Los demás polígonos, los PDF de requisitos y las fichas de solicitudes son los del sprint 1
 (`documentacion/3_sprints/sprint_1/datos_prueba/`); los del contrato y los pagos, los del sprint 2.
 
-Se corre desde la raíz del repositorio con el entorno de la Calculadora (geopandas, pyogrio, matplotlib):
+Se corre desde la raíz del repositorio con el entorno de la Calculadora (geopandas, pyogrio):
 
     python documentacion/3_sprints/sprint_3/datos_prueba/generar_datos_prueba.py
 
@@ -12,12 +12,9 @@ Todo es ficticio y sin validez oficial.
 import csv
 import math
 import pathlib
+import sys
 import zipfile
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
 
 RAIZ = pathlib.Path(__file__).resolve().parents[4]
 SALIDA = pathlib.Path(__file__).resolve().parent / "documentos"
@@ -55,18 +52,37 @@ DOCUMENTOS = [
 ]
 
 
+GUARDABOSQUE = {"persona": "Martín Reyes Salazar", "curp": "RESM850704HMCYLR06", "tipo_persona": "fisica",
+                "nucleo_agrario": "Ejido San Juan", "programa": "Guardabosques", "clave_programa": "PEG",
+                "mes": "junio", "municipio": "Amecameca", "localidad": "San Juan Grande"}
+TIPOS = {
+    "informe_final_de_actividades": ("informe_final", None, {}),
+    "informe_final_firmado": ("informe_final_firmado", None, {}),
+    "acta_caso_fortuito": ("acta_caso_fortuito", None, {}),
+    "reporte_mensual_guardabosque": ("reporte_mensual", None, GUARDABOSQUE),
+    "acuse_de_deposito": ("comprobante_deposito", "Acuse de recibo del depósito", GUARDABOSQUE),
+    "bitacora_programa_de_manejo": ("bitacora", None, {"programa": "Manejo Forestal Sustentable",
+                                                       "clave_programa": "MFS"}),
+    "escrito_de_desistimiento": ("desistimiento", None, {}),
+    "aviso_de_fallecimiento": ("aviso_fallecimiento", None, {}),
+    "solicitud_de_sustitucion": ("solicitud_sustitucion", None, GUARDABOSQUE),
+    "escrito_de_prorroga": ("prorroga", None, {}),
+    "comprobante_de_reintegro": ("comprobante_deposito", "Comprobante de reintegro", {}),
+    "documento_de_sesion_seguimiento": ("documento_sesion", "Asuntos para la sesión de seguimiento", {}),
+}
+
+
 def generar():
+    """Documentos con apariencia real y datos inventados (``sistema/nucleo/documentos_prueba.py``): los de la persona
+    del escenario A del sprint 1 (Teresa Aguilar Montes) y, para Guardabosques, los de un guardabosque del Ejido San
+    Juan."""
+    sys.path.insert(0, str(RAIZ / "sistema"))
+    from nucleo import documentos_prueba as dp
+
     SALIDA.mkdir(exist_ok=True)
-    for archivo, titulo, uso in DOCUMENTOS:
-        fig = plt.figure(figsize=(8.5, 11))
-        fig.text(0.1, 0.9, "PROBOSQUE · DATOS DE PRUEBA · SPRINT 3", fontsize=11, color="#666")
-        fig.text(0.1, 0.84, titulo, fontsize=16, weight="bold")
-        fig.text(0.1, 0.76, "Documento ficticio para probar el sistema.\nNo tiene validez oficial.\n\n" + uso, fontsize=12,
-                 va="top")
-        fig.text(0.5, 0.45, "DOCUMENTO DE PRUEBA", fontsize=40, color="#d33", alpha=0.25, rotation=30, ha="center",
-                 va="center")
-        fig.savefig(SALIDA / f"{archivo}.pdf")
-        plt.close(fig)
+    for archivo, _, _ in DOCUMENTOS:
+        tipo, titulo, extra = TIPOS[archivo]
+        (SALIDA / f"{archivo}.pdf").write_bytes(dp.pdf(tipo, titulo, **{**dp.EJEMPLO, **extra}))
     return [a for a, _, _ in DOCUMENTOS]
 
 

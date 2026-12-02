@@ -1,10 +1,10 @@
 # Video: historias de usuario del sprint 1 en la plataforma
 
-> El MP4 (`Video_sprint_1_historias_de_usuario.mp4`) no se versiona por su tamaño: va en esta carpeta (git lo ignora). Se grabó sobre la rama `sprint-1`; `grabacion/` trae los scripts para volver a grabarlo.
+> El MP4 (`Video_sprint_1_historias_de_usuario.mp4`) no se versiona por su tamaño: va en esta carpeta (git lo ignora). Se volvió a grabar sobre `main` el 2-dic-2026 (W-41), con la interfaz actual y los documentos a la vista; la grabación original de la rama `sprint-1` sigue en `FEPI-sprint-1/Cosas_para_video/`. `grabacion/` trae los scripts para volver a grabarlo.
 
-Archivo: `Video_sprint_1_historias_de_usuario.mp4` · 13 min 40 s · 1280×720 · sin audio: la explicación va en subtítulos
-dentro del video. Grabado el 24-nov-2026 sobre la rama `sprint-1` con las observaciones del profesor del 23-nov ya
-atendidas. Las historias y sus criterios se toman de `sistema/especificacion/modelo.json`.
+Archivo: `Video_sprint_1_historias_de_usuario.mp4` · 14 min 11 s · 1280×720 · 21 MB · sin audio: la explicación va en subtítulos
+dentro del video. Grabado el 2-dic-2026 sobre `main` (el original, el 24-nov sobre la rama `sprint-1`), con las
+observaciones del profesor del 23-nov ya atendidas. Las historias y sus criterios se toman de `sistema/especificacion/modelo.json`.
 
 El video recorre la plataforma funcionando, con datos de demostración ficticios. Una solicitud nueva pasa del registro en
 la ventanilla al acta del Comité, después vienen las reasignaciones e incidentes, y al final se muestra la Calculadora
@@ -18,17 +18,17 @@ forestal. Cada historia tiene tres partes:
 | --- | --- | --- |
 | 00:00 | Presentación y los 7 módulos | — |
 | 00:21 | El equipo y sus tareas | Joshua, Omar, Cin y Angel |
-| 00:33 | HU-1.1 · Registro de la solicitud (folio único y pestaña Trazabilidad) | Omar |
-| 01:52 | HU-1.2 · Revisión del expediente (el envío a la Dirección va al final de HU-1.3) | Omar |
-| 03:02 | HU-1.3 · Ubicación del predio | Omar |
-| 04:47 | HU-1.4 · Validación del expediente (observación en cada faltante) | Omar |
-| 06:16 | HU-2.1 · Dictamen técnico (expedido como PDF adjunto al expediente) | Cin |
-| 07:51 | HU-2.2 · Dictamen jurídico (PDF y revisión de la propiedad) | Cin |
-| 09:29 | HU-2.3 · Sesión de aprobación (vistas de candidatos y beneficiarios) | Joshua |
-| 11:02 | HU-2.4 · Reasignaciones e incidentes | Angel |
-| 12:25 | HU-7.1 · Masa forestal por año | Angel |
-| 13:18 | Cómo se comprobó | — |
-| 13:31 | Lo que sigue (sprints 2 y 3) | — |
+| 00:34 | HU-1.1 · Registro de la solicitud (folio único y pestaña Trazabilidad) | Omar |
+| 01:57 | HU-1.2 · Revisión del expediente (el envío a la Dirección va al final de HU-1.3) | Omar |
+| 03:11 | HU-1.3 · Ubicación del predio | Omar |
+| 04:52 | HU-1.4 · Validación del expediente (observación en cada faltante) | Omar |
+| 06:20 | HU-2.1 · Dictamen técnico (expedido como PDF adjunto al expediente) | Cin |
+| 08:02 | HU-2.2 · Dictamen jurídico (PDF y revisión de la propiedad) | Cin |
+| 09:46 | HU-2.3 · Sesión de aprobación (vistas de candidatos y beneficiarios) | Joshua |
+| 11:22 | HU-2.4 · Reasignaciones e incidentes | Angel |
+| 12:42 | HU-7.1 · Masa forestal por año | Angel |
+| 13:35 | Cómo se comprobó | — |
+| 13:49 | Lo que sigue (sprints 2 y 3) | — |
 
 ## Observaciones del profesor (23-nov) que se ven en el video
 
@@ -51,9 +51,19 @@ forestal. Cada historia tiene tres partes:
   demostración), que va antes que la solicitud del video: el sistema respeta el orden.
 - **Capturas.** Lo que la versión del sprint 1 no puede demostrar en vivo se muestra con capturas del propio sistema:
   el refrendo, el plazo de Guardabosques, la propiedad no acreditada y el dictamen impedido por el Listado.
+- **Documentos.** Los PDF son los verdaderos. En tarjetas, el video muestra las primeras hojas de los documentos de
+  prueba que se suben y de los que el sistema genera con ellos (acuse de recepción, dictámenes técnico y jurídico, listado y acta del Comité). Los de prueba tienen apariencia real, datos
+  inventados del expediente y la marca «DOCUMENTO DE PRUEBA - SIN VALIDEZ» (`sistema/nucleo/documentos_prueba.py`);
+  las hojas se convierten a imagen con pypdfium2 (`sistema/pruebas/vista_documentos.py`).
 - **Volver a grabarlo.** `grabacion/` tiene los dos scripts que lo producen:
   - `test_zz_video_sprint_1.py` hace el recorrido con Playwright. Se copia a `sistema/pruebas/e2e/` y se corre con el
     servicio de pruebas.
+    Desde `sistema/` (en Windows, dentro de `wsl -e bash -lc "…"`; unos 17 min):
+
+    ```
+    docker compose --profile pruebas run --rm -v ../documentacion/3_sprints/sprint_1/datos_prueba:/datos_prueba/sprint_1 -v ../documentacion/3_sprints/sprint_1/capturas:/entregas/sprint_1/capturas -v ../docs:/docs -v <carpeta>:/video pruebas pytest -p no:xdist pruebas/e2e/test_zz_video_sprint_1.py -s
+    ```
+
   - `montar.py` convierte la grabación a MP4 con capítulos.
 
 ## Documentos de esta carpeta (al 25-nov-2026)

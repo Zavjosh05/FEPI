@@ -5,7 +5,7 @@ from django.core.management import call_command
 from django.utils import timezone
 from playwright.sync_api import expect
 
-from nucleo.demo import _pdf_demo
+from nucleo.demo import pdf_prueba
 from nucleo.models import Hito, Notificacion
 from pruebas.fixtures_m3 import aprobadas, delegado_de, en_delegacion, modelo_validado, notificadas  # noqa: F401
 
@@ -15,7 +15,7 @@ def test_hu_3_3_recorrido_firma_en_la_delegacion_sin_firma_y_liberacion(  # noqa
     sesion, (firmada, vencida) = en_delegacion("PS", cuantas=2)
     delegado = delegado_de(usuarios, firmada).username
     firmado = tmp_path / "contrato_firmado.pdf"
-    firmado.write_bytes(_pdf_demo("Contrato firmado"))
+    firmado.write_bytes(pdf_prueba("Contrato firmado"))
 
     # La Delegación ve en su bandeja los contratos por firmar, con sus dos fechas y los días que faltan.
     entrar(delegado)

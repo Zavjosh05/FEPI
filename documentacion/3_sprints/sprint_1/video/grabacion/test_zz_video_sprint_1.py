@@ -22,10 +22,12 @@ from django.utils import timezone
 from playwright.sync_api import expect
 
 from dictamen.models import SesionComite
-from nucleo.models import Ejercicio
+from nucleo import documentos_prueba as dp
+from nucleo.models import Ejercicio, Requisito
+from pruebas import vista_documentos as vd
 from pruebas.fixtures_m2 import fecha_sesion
 
-pytestmark = pytest.mark.navegador
+pytestmark = [pytest.mark.navegador, pytest.mark.timeout(3600)]  # la grabación pasa del límite de 300 s de pytest.ini
 
 APP = Path(__file__).resolve().parents[2]
 SALIDA = Path("/video/salida")
@@ -139,6 +141,8 @@ def test_zz_video_sprint_1(datos_e2e, browser, live_server, contrasena):
     ctx = browser.new_context(viewport={"width": ANCHO, "height": ALTO}, locale="es-MX", timezone_id="America/Mexico_City",
                               record_video_dir=str(crudo), record_video_size={"width": ANCHO, "height": ALTO})
     ctx.add_init_script(INIT)
+    # Los avisos de la bandeja son plegables y se recuerdan en el navegador: en el video empiezan todos abiertos.
+    ctx.add_init_script("try { localStorage.setItem('probosque.avisos-abiertos', '[\"*\"]') } catch (e) {}")
     page = ctx.new_page()
     t0 = time.monotonic()
     marcas = []
@@ -252,6 +256,20 @@ def test_zz_video_sprint_1(datos_e2e, browser, live_server, contrasena):
         cuerpo = f"<div class='img'><img src='data:image/png;base64,{datos}'></div><div class='pie'>{pie}</div>"
         tarjeta(cuerpo, ms, sup=sup, titulo=titulo)
 
+    def ver_documentos(docs, titulo, pie, sup="Documento que genera el sistema", ms=7500, paginas=1):
+        """Muestra las primeras hojas de los PDF ``docs`` [(título, bytes)] y vuelve a la pantalla en la que estaba."""
+        if not docs:
+            print("AVISO: no hay documentos para mostrar:", titulo)
+            return
+        volver = page.url
+        tarjeta(vd.tarjeta_html(docs[:4], paginas=paginas) + f"<div class='pie'>{pie}</div>", ms, sup=sup, titulo=titulo)
+        page.goto(volver)
+        page.wait_for_load_state("networkidle")
+        esperar(600)
+
+    subidos = SALIDA / "documentos_subidos"
+    subidos.mkdir(parents=True, exist_ok=True)
+
     def entrar(usuario, quien):
         page.context.clear_cookies()
         page.goto(f"{base}/entrar/")
@@ -275,7 +293,7 @@ def test_zz_video_sprint_1(datos_e2e, browser, live_server, contrasena):
 
     try:
         _recorrido(page, base, cc, calc, contrasena, esperar, marca, nota, sin_nota, resaltar, apuntar, clic, escribir, elegir,
-                   tarjeta, tarjeta_hu, responsable, tarjeta_ok, imagen, entrar, abrir_expediente, pestana, menu)
+                   tarjeta, tarjeta_hu, responsable, tarjeta_ok, imagen, entrar, abrir_expediente, pestana, menu, ver_documentos)
     except Exception:
         SALIDA.mkdir(parents=True, exist_ok=True)
         page.screenshot(path=str(SALIDA / "error.png"), full_page=True)
@@ -289,7 +307,8 @@ def test_zz_video_sprint_1(datos_e2e, browser, live_server, contrasena):
 
 
 def _recorrido(page, base, cc, calc, contrasena, esperar, marca, nota, sin_nota, resaltar, apuntar, clic, escribir, elegir,
-               tarjeta, tarjeta_hu, responsable, tarjeta_ok, imagen, entrar, abrir_expediente, pestana, menu):
+               tarjeta, tarjeta_hu, responsable, tarjeta_ok, imagen, entrar, abrir_expediente, pestana, menu, ver_documentos):
+    subidos = SALIDA / "documentos_subidos"   # los documentos de prueba que se suben (los crea el test)
     # ======================= Apertura =======================
     marca("Presentación")
     tarjeta("<div class='cuerpo grande'><p><b>Sistema de programas y Calculadora forestal</b></p>"
@@ -355,6 +374,7 @@ def _recorrido(page, base, cc, calc, contrasena, esperar, marca, nota, sin_nota,
     escribir("#id_telefono", "5550000001")
     esperar(600)
     nota("Se registra la solicitud.", 1200, "HU-1.1")
+    antes = vd.marca()
     clic(page.locator("button:has-text('Registrar y generar acuse')"), 300)
     page.wait_for_url("**/recepcion/expediente/**")
     folio = re.search(r"/expediente/([^/?]+)/", page.url).group(1)
@@ -364,6 +384,8 @@ def _recorrido(page, base, cc, calc, contrasena, esperar, marca, nota, sin_nota,
     resaltar(page.locator("h1"), 3200)
     nota("Además queda el acuse de recepción en PDF, con fecha y hora, y el expediente en «Solicitud recibida».", 800, "HU-1.1")
     resaltar(page.locator("[data-prueba=acuse-recepcion]"), 2200)
+    ver_documentos(vd.nuevos(antes), "Acuse de recepción", "El acuse que genera el sistema al registrar la solicitud: "
+                   "folio, fecha y hora de recepción, datos del predio y de la persona solicitante.", paginas=2)
     nota("<b>Trazabilidad</b>: la pestaña del mismo nombre guarda en la base de datos quién hizo cada cambio, con fecha, "
          "hora y valores anteriores y nuevos.", 300, "HU-1.1")
     pestana("trazabilidad", 800)
@@ -382,7 +404,24 @@ def _recorrido(page, base, cc, calc, contrasena, esperar, marca, nota, sin_nota,
     resaltar(page.locator("[data-prueba=boton-enviar]"), 600)
     nota("Mientras haya requisitos sin revisar, el botón para enviar a la Dirección está desactivado.", 3000, "HU-1.2")
     filas = page.eval_on_selector_all("tbody.req-fila", "els => els.map(e => ({id: e.id, clave: e.dataset.clave}))")
-    documentos = sorted((DATOS / "documentos").glob("*.pdf"))
+    # Cada requisito con el documento que la persona entregaría (datos inventados de Teresa Aguilar Montes).
+    datos_persona = dict(dp.EJEMPLO, folio=folio)
+    documentos = {}
+    for f in filas:
+        texto = Requisito.objects.filter(ejercicio=cc, clave=f["clave"]).values_list("texto", flat=True).first() or ""
+        ruta = subidos / f"{f['clave']}.pdf"
+        ruta.write_bytes(dp.para_requisito(texto, **datos_persona))
+        documentos[f["id"]] = (dp.tipo_para_requisito(texto), ruta)
+    muestra, vistos = [], set()
+    for tipo, ruta in documentos.values():
+        if tipo not in vistos and tipo in ("solicitud_unica", "identificacion", "comprobante_domicilio",
+                                           "acreditacion_propiedad", "plano", "curp"):
+            vistos.add(tipo)
+            muestra.append((dp.TIPOS[tipo][1], ruta.read_bytes()))
+    nota("La persona entregó sus documentos; cada uno se digitaliza y se sube en su requisito.", 2000, "HU-1.2")
+    ver_documentos(muestra, "Documentos que entrega la persona solicitante",
+                   "Documentos de prueba con datos inventados (sin validez oficial), uno por requisito.",
+                   sup="Documentos de prueba", ms=9000)
     for n, f in enumerate(filas):
         lento = n < 3
         fila = page.locator(f"#{f['id']}")
@@ -403,7 +442,7 @@ def _recorrido(page, base, cc, calc, contrasena, esperar, marca, nota, sin_nota,
             form.locator("select[name=estado]").select_option("entregado")
             texto = "Un requisito presentado se marca <b>entregado</b>"
             if lleva_archivo:
-                form.locator("input[name=archivo]").set_input_files(str(documentos[n % len(documentos)]))
+                form.locator("input[name=archivo]").set_input_files(str(documentos[f["id"]][1]))
                 texto += ", con su <b>archivo digitalizado</b>."
             else:
                 texto += " (o «cumple», si es una condición sin documento)."
@@ -542,6 +581,7 @@ def _recorrido(page, base, cc, calc, contrasena, esperar, marca, nota, sin_nota,
     clic(page.locator("#id_resultado_0"), 300)
     escribir("#id_motivo", "Reforestación de 6 años con densidad suficiente; cumple los criterios de 8.1.1.1")
     nota("Resultado: <b>factible</b>, con su motivo.", 1200, "HU-2.1")
+    antes = vd.marca()
     clic(page.locator("button:has-text('Registrar dictamen técnico')"), 300)
     page.wait_for_url("**pestana=dictamenes")
     esperar(800)
@@ -550,6 +590,8 @@ def _recorrido(page, base, cc, calc, contrasena, esperar, marca, nota, sin_nota,
          300, "HU-2.1")
     pestana("documentos", 800)
     resaltar(page.locator("[data-prueba=documento-dictamen]"), 3800)
+    ver_documentos(vd.nuevos(antes), "Dictamen técnico", "El dictamen técnico que expide el sistema, con folio, resultado, "
+                   "motivo y firmas.")
     nota("El <b>listado preliminar</b> reúne el resultado técnico y jurídico de cada solicitud y se exporta a Excel.", 300, "HU-2.1")
     menu("Listado preliminar", 300)
     page.wait_for_url("**/dictamen/listado/**")
@@ -599,6 +641,7 @@ def _recorrido(page, base, cc, calc, contrasena, esperar, marca, nota, sin_nota,
     clic(page.locator("#id_sin_conflicto_0"), 300)
     clic(page.locator("#id_resultado_0"), 300)
     escribir("#id_motivo", "Documentación legal completa y vigente; propiedad acreditada")
+    antes = vd.marca()
     clic(page.locator("button:has-text('Registrar dictamen jurídico')"), 300)
     page.wait_for_url("**pestana=dictamenes")
     esperar(900)
@@ -606,6 +649,8 @@ def _recorrido(page, base, cc, calc, contrasena, esperar, marca, nota, sin_nota,
          "Con los dos dictámenes, el expediente queda «Dictaminada».", 800, "HU-2.2")
     resaltar(page.locator("[data-prueba=resumen-propiedad]"), 2600)
     resaltar(page.locator("[data-prueba=resumen-juridico]"), 2400)
+    ver_documentos(vd.nuevos(antes), "Dictamen jurídico", "El dictamen jurídico que expide el sistema, con la propiedad "
+                   "acreditada, su resultado y firmas.")
     resaltar(page.locator("[data-prueba=estado]"), 1800)
     sin_nota()
     imagen("hu_2_2_08_propiedad_no_acreditada.png", "Sin propiedad acreditada, no puede ser procedente",
@@ -638,7 +683,10 @@ def _recorrido(page, base, cc, calc, contrasena, esperar, marca, nota, sin_nota,
     nota("Se agregan los documentos y se envía la <b>convocatoria</b>; las reglas piden 3 días hábiles de anticipación.",
          300, "HU-2.3")
     escribir("input[name=nombre]", "Listado preliminar")
-    page.set_input_files("input[name=archivo]", str(DATOS / "documentos" / "documento_generico.pdf"))
+    listado = subidos / "listado_preliminar.pdf"
+    listado.write_bytes(dp.pdf("listado", "Listado preliminar de solicitudes factibles", **dp.EJEMPLO))
+    page.set_input_files("input[name=archivo]", str(listado))
+    antes = vd.marca()
     clic(page.locator("button:has-text('Agregar documento')"), 600)
     clic(page.locator("button:has-text('Enviar convocatoria')"), 900)
     nota("Convocatoria enviada con su orden del día, sus documentos y la <b>fecha y la hora del envío</b> (acuse).", 800, "HU-2.3")
@@ -660,6 +708,9 @@ def _recorrido(page, base, cc, calc, contrasena, esperar, marca, nota, sin_nota,
     expect(page.locator("[data-prueba=acta]")).to_contain_text("Acta registrada")
     nota("Acta registrada con los <b>listados aprobados</b> y la <b>autorización de publicación</b>.", 800, "HU-2.3")
     resaltar(page.locator("[data-prueba=acta]"), 3400)
+    ver_documentos([("Listado preliminar (se adjunta a la convocatoria)", listado.read_bytes())] + vd.nuevos(antes)[:2],
+                   "Documentos de la sesión", "El listado que se adjunta a la convocatoria, y lo que genera el sistema: "
+                   "la convocatoria con su acuse y el acta de la sesión.", sup="Sesión de aprobación del Comité")
     nota(f"Candidatos y beneficiarios se consultan en <b>dos vistas separadas</b> (menú «Listados»). Primero, las "
          f"<b>candidatas</b>: en dictamen, por aprobar y en lista de espera, en su orden; ahí está {folio}.", 300, "HU-2.3")
     page.goto(f"{base}/dictamen/candidatos/?ejercicio={cc.pk}")

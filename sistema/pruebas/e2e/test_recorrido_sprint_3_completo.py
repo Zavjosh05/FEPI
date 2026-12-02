@@ -19,7 +19,7 @@ deja avanzar por la interfaz, se corrige en el código.
 from playwright.sync_api import expect
 
 from nucleo import reloj
-from nucleo.demo import _pdf_demo
+from nucleo.demo import pdf_prueba
 from nucleo.models import Expediente
 from pruebas.e2e.conftest import ir_a
 from pruebas.e2e.test_recorrido_hu_2_4 import _sesion
@@ -246,7 +246,7 @@ def test_sprint_3_peg_ciclo_de_reportes_por_la_interfaz(  # noqa: F811
     with reloj.en("2026-06-16 10:00") as rel:
         _, (exp,) = contratadas("PEG", cuantas=1)          # firma del Guardabosque: se crea su cuenta del portal
         folio, base, deleg = exp.folio, live_server.url, delegado_de(usuarios, exp)
-        solicitudes.adjuntar_comprobante(deleg, exp, SimpleUploadedFile("cuenta.pdf", _pdf_demo("Cuenta"), "application/pdf"))
+        solicitudes.adjuntar_comprobante(deleg, exp, SimpleUploadedFile("cuenta.pdf", pdf_prueba("Cuenta"), "application/pdf"))
         codigo_acceso, _ = _codigos(exp.acuses.get(tipo="alta_portal"))
         curp = exp.beneficiaria.curp
         r = Recorrido(page, live_server, entrar, captura, tmp_path)

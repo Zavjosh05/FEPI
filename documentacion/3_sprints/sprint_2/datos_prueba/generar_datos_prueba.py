@@ -1,19 +1,16 @@
 """Genera los documentos de prueba del sprint 2 (contrato firmado, carta compromiso, comprobante de cuenta y documentos de
 sesión). Los polígonos, los PDF de requisitos y las fichas de solicitudes son los del sprint 1 (`documentacion/3_sprints/sprint_1/datos_prueba/`).
 
-Se corre desde la raíz del repositorio con el entorno de la Calculadora (solo necesita matplotlib):
+Se corre desde la raíz del repositorio con el entorno de la Calculadora (no necesita bibliotecas):
 
     python documentacion/3_sprints/sprint_2/datos_prueba/generar_datos_prueba.py
 
 Todo es ficticio y sin validez oficial.
 """
 import pathlib
+import sys
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-
+RAIZ = pathlib.Path(__file__).resolve().parents[4]
 SALIDA = pathlib.Path(__file__).resolve().parent / "documentos"
 
 DOCUMENTOS = [
@@ -30,18 +27,27 @@ DOCUMENTOS = [
 ]
 
 
+TIPOS = {
+    "contrato_firmado_de_prueba": ("contrato_firmado", None, {}),
+    "carta_compromiso_de_prueba": ("carta_compromiso", None, {}),
+    "comprobante_cuenta_bancaria": ("documento_bancario", None, {}),
+    "documento_de_sesion_casos_de_seguimiento": ("documento_sesion", "Casos para la sesión de seguimiento", {}),
+    "documento_de_sesion_instruccion_de_pago": ("documento_sesion", "Instrucción de pago del Comité Técnico",
+                                                {"programa": "Pago por Servicios Ambientales Hidrológicos",
+                                                 "clave_programa": "PSA"}),
+}
+
+
 def generar():
+    """Documentos con apariencia real y datos inventados (``sistema/nucleo/documentos_prueba.py``), de la persona del
+    escenario A del sprint 1 (Teresa Aguilar Montes, Predio Las Palomas)."""
+    sys.path.insert(0, str(RAIZ / "sistema"))
+    from nucleo import documentos_prueba as dp
+
     SALIDA.mkdir(exist_ok=True)
-    for archivo, titulo, uso in DOCUMENTOS:
-        fig = plt.figure(figsize=(8.5, 11))
-        fig.text(0.1, 0.9, "PROBOSQUE · DATOS DE PRUEBA · SPRINT 2", fontsize=11, color="#666")
-        fig.text(0.1, 0.84, titulo, fontsize=16, weight="bold")
-        fig.text(0.1, 0.76, "Documento ficticio para probar el sistema.\nNo tiene validez oficial.\n\n" + uso, fontsize=12,
-                 va="top")
-        fig.text(0.5, 0.45, "DOCUMENTO DE PRUEBA", fontsize=40, color="#d33", alpha=0.25, rotation=30, ha="center",
-                 va="center")
-        fig.savefig(SALIDA / f"{archivo}.pdf")
-        plt.close(fig)
+    for archivo, _, _ in DOCUMENTOS:
+        tipo, titulo, extra = TIPOS[archivo]
+        (SALIDA / f"{archivo}.pdf").write_bytes(dp.pdf(tipo, titulo, **{**dp.EJEMPLO, **extra}))
     return [a for a, _, _ in DOCUMENTOS]
 
 

@@ -6,7 +6,7 @@ marcas de cada uno se recorren por la duración de los anteriores.
 Las marcas del recorrido son de tiempo real y la grabación de Playwright se desfasa unos segundos a lo largo del video. Para
 que cada capítulo empiece en su tarjeta, se buscan en la grabación las tarjetas de historia (barra verde alta y recuadro
 blanco con borde verde) y se emparejan, en orden, con las marcas de historia («HU-…» y «Observación…»); las demás marcas se
-llevan con el desfase de la tarjeta anterior. Si no se encuentran tantas tarjetas como marcas, se escalan a la duración.
+llevan con el desfase de la tarjeta anterior (también una marca de historia cuya tarjeta no se reconoce).
 """
 import json
 import pathlib
@@ -72,15 +72,23 @@ def tarjetas_de_historia(video, fps=4, ancho=1280, alto=720):
 
 de_historia = [i for i, x in enumerate(marcas) if x[1].startswith(("HU-", "Observación"))]
 inicios = tarjetas_de_historia(crudo)
-if len(inicios) == len(de_historia):
-    desfase, por_indice = 0.0, dict(zip(de_historia, inicios))
+# Cada marca de historia toma la tarjeta que aparece cerca de ella (con el desfase acumulado); si una tarjeta no se
+# reconoce, esa marca se lleva con el desfase de la anterior, como las demás marcas.
+desfase, por_indice, j = 0.0, {}, 0
+for i in de_historia:
+    for k in range(j, len(inicios)):
+        if abs(inicios[k] - (marcas[i][0] + desfase)) <= 25:
+            por_indice[i], desfase, j = inicios[k], inicios[k] - marcas[i][0], k + 1
+            break
+if por_indice:
+    desfase = 0.0
     for i, x in enumerate(marcas):
         if i in por_indice:
             desfase = por_indice[i] - x[0]
         x[0] = int(round(por_indice.get(i, x[0] + desfase)))
-    print("Capítulos alineados con", len(inicios), "tarjetas de historia")
+    print("Capítulos alineados con", len(por_indice), "de", len(de_historia), "tarjetas de historia")
 else:
-    print("AVISO: tarjetas", len(inicios), "contra marcas", len(de_historia), "; se escalan a la duración")
+    print("AVISO: no se reconoció ninguna tarjeta de historia; se escalan a la duración")
     fin_real = marcas[-1][0] + 10
     factor = duracion / fin_real
     for x in marcas:

@@ -28,7 +28,7 @@ from pruebas.fixtures_m3 import *  # noqa: F401,F403
 from pruebas.fixtures_m4 import *  # noqa: F401,F403
 from pruebas.fixtures_m5 import *  # noqa: F401,F403
 
-pytestmark = pytest.mark.navegador
+pytestmark = [pytest.mark.navegador, pytest.mark.timeout(3600)]  # la grabación pasa del límite de 300 s de pytest.ini
 
 APP = Path(__file__).resolve().parents[2]
 SALIDA = Path("/video/salida")
@@ -143,10 +143,7 @@ SEGMENTOS = ["apertura", "hu_4_1", "hu_4_2", "hu_4_3", "hu_6_1", "hu_6_2", "hu_6
 def test_zz_video_sprint_3(segmento, datos_e2e, browser, live_server, contrasena, usuarios, pagada, cuenta_portal,
                            notificadas, contratadas, tmp_path, monkeypatch):
     n = SEGMENTOS.index(segmento)
-    # Los PDF van en su versión ligera (no se abren en el video y así no se espera su render).
-    from nucleo import acuses
-    from pruebas.conftest import _pdf_ligero
-    monkeypatch.setattr(acuses, "_render_pdf", _pdf_ligero)
+    # Los PDF son los verdaderos (WeasyPrint): el video muestra los que genera el sistema.
     base = live_server.url
     srv = ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(_Silencioso, directory=str(CALCULADORA)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -329,6 +326,19 @@ def test_zz_video_sprint_3(segmento, datos_e2e, browser, live_server, contrasena
         page.wait_for_load_state("networkidle")
         esperar(ms)
 
+    def ver_documentos(docs, titulo, pie, sup="Documento que genera el sistema", ms=7500, paginas=1):
+        """Muestra las primeras hojas de los PDF ``docs`` [(título, bytes)] y vuelve a la pantalla en la que estaba."""
+        from pruebas import vista_documentos as vd
+
+        if not docs:
+            print("AVISO: no hay documentos para mostrar:", titulo)
+            return
+        volver = page.url
+        tarjeta(vd.tarjeta_html(docs[:4], paginas=paginas) + f"<div class='pie'>{pie}</div>", ms, sup=sup, titulo=titulo)
+        page.goto(volver)
+        page.wait_for_load_state("networkidle")
+        esperar(600)
+
     def siguiente_paso(texto, ms=900):
         boton = page.locator("[data-prueba=siguiente-paso] a")
         expect(boton).to_contain_text(texto)
@@ -340,7 +350,7 @@ def test_zz_video_sprint_3(segmento, datos_e2e, browser, live_server, contrasena
              tarjeta_hu=tarjeta_hu, responsable=responsable, tarjeta_ok=tarjeta_ok, entrar=entrar,
              bandeja=bandeja, abrir_expediente=abrir_expediente, pestana=pestana, siguiente_paso=siguiente_paso,
              usuarios=usuarios, pagada=pagada, cuenta_portal=cuenta_portal, notificadas=notificadas,
-             contratadas=contratadas, tmp_path=tmp_path)
+             contratadas=contratadas, tmp_path=tmp_path, ver=ver_documentos)
     try:
         a.update(_comunes(page, base, tmp_path))
         globals()["_" + segmento](type("A", (), a))
@@ -361,12 +371,16 @@ def test_zz_video_sprint_3(segmento, datos_e2e, browser, live_server, contrasena
 
 def _comunes(page, base, tmp_path):
     """Ayudas de los segmentos: un PDF de prueba, ir a una ruta y cerrar la sesión."""
-    from nucleo.demo import _pdf_demo
+    from nucleo.demo import pdf_prueba
 
-    def pdf(nombre, titulo):
+    def pdf(nombre, titulo, exp=None):
+        """Un documento de prueba con apariencia real y los datos del expediente (nucleo.documentos_prueba)."""
         ruta = tmp_path / nombre
-        ruta.write_bytes(_pdf_demo(titulo))
+        ruta.write_bytes(pdf_prueba(titulo, exp))
         return str(ruta)
+
+    def leer(ruta):
+        return open(ruta, "rb").read()
 
     def ir(ruta, ms=900):
         page.goto(base + ruta)
@@ -376,7 +390,7 @@ def _comunes(page, base, tmp_path):
     def salir():
         page.context.clear_cookies()
 
-    return dict(pdf=pdf, ir=ir, salir=salir, hoy=timezone.localdate())
+    return dict(pdf=pdf, leer=leer, ir=ir, salir=salir, hoy=timezone.localdate())
 
 def _apertura(A):
     from datetime import timedelta  # noqa: F401
@@ -425,6 +439,7 @@ def _apertura(A):
 
 
 def _hu_4_1(A):
+    from pruebas import vista_documentos as vd
     from pruebas.fixtures_m3 import delegado_de
     from pruebas.fixtures_m4 import CONTRASENA_PORTAL
     from datetime import timedelta  # noqa: F401
@@ -437,7 +452,7 @@ def _hu_4_1(A):
     exp41, otro41, otra = A.pagada("CC", cuantas=3)   # una base por segmento: los tres de una vez
     persona, codigo, _ = A.cuenta_portal(exp41, con_codigos=True)
     A.cuenta_portal(otro41, curp="ROSR700101HMCRLM05")
-    informe = pdf("informe_final.pdf", "Informe Final de Actividades")
+    informe = pdf("informe_final.pdf", "Informe Final de Actividades", exp41)
     ayer = (hoy - timedelta(days=1)).isoformat()
     A.tarjeta_hu("HU-4.1")
     page.context.clear_cookies()
@@ -463,13 +478,19 @@ def _hu_4_1(A):
     clic(page.locator("#form-envio-portal button[type=submit]"), 900)
     expect(page.locator(".alert-success")).to_contain_text("Envío registrado")
     nota("…y el <b>Informe Final</b> con su documento. Cada envío deja su <b>acuse con la fecha y la hora</b>.", 300, "HU-4.1")
+    A.ver([("Informe Final de actividades", A.leer(informe))], "El Informe Final que se envía",
+          f"Documento de prueba con los datos de {exp41.solicitante.nombre}: actividades, resultados y memoria fotográfica.",
+          sup="Documento de prueba", paginas=2)
     page.select_option("#form-envio-portal #id_tipo", "informe_final")
     page.set_input_files("#form-envio-portal input[type=file]", informe)
     esperar(600)
+    antes = vd.marca()
     clic(page.locator("#form-envio-portal button[type=submit]"), 900)
     expect(page.locator("[data-prueba=lista-envios] li")).to_have_count(2)
     resaltar(page.locator("[data-prueba=lista-envios]"), 3600)
     resaltar(page.locator("[data-prueba=acuses-portal]"), 2600)
+    A.ver(vd.nuevos(antes)[:2], "Acuse del envío", "El acuse que genera el sistema al recibir el Informe Final por el "
+          "portal, con la fecha y la hora.")
     entrar(delegado_de(usuarios, exp41).username, "la Delegación")
     nota("La Delegación ve en su bandeja lo recibido por el portal, por revisar.", 300, "HU-4.1")
     resaltar(page.locator("[data-prueba=panel-comprobaciones-por-revisar]"), 2800)
@@ -479,7 +500,7 @@ def _hu_4_1(A):
     nota("Y una entrega <b>en persona</b> en la Delegación tiene el mismo registro: quién entrega, quién recibe, fecha, hora y "
          "acuse.", 300, "HU-4.1")
     page.select_option("#form-entrega #id_tipo", "informe_final")
-    page.set_input_files("#form-entrega input[type=file]", pdf("informe_firmado.pdf", "Informe Final firmado"))
+    page.set_input_files("#form-entrega input[type=file]", pdf("informe_firmado.pdf", "Informe Final firmado", otra))
     escribir("#form-entrega #id_persona_entrega", "Beatriz Lara Pineda", 25)
     clic(page.locator("#form-entrega button[type=submit]"), 900)
     expect(page.locator(".alert-success")).to_contain_text("entrega registrada")
@@ -491,6 +512,7 @@ def _hu_4_1(A):
 
 
 def _hu_4_2(A):
+    from pruebas import vista_documentos as vd
     from ejecucion import comprobaciones
     from pruebas.fixtures_m3 import delegado_de
     from datetime import timedelta  # noqa: F401
@@ -512,18 +534,26 @@ def _hu_4_2(A):
     resaltar(page.locator("[data-prueba=plazo-entrega-verificacion]"), 3000)
     nota("Se registra el resultado: Informe Final firmado, <b>5.4 de 6 ha</b> verificadas y una <b>incidencia</b> (helada) con "
          "su acta.", 300, "HU-4.2")
+    firmado = pdf("informe_final_firmado.pdf", "Informe Final firmado", exp42)
+    acta = pdf("acta_de_helada.pdf", "Acta de la helada", exp42)
+    A.ver([("Informe Final firmado", A.leer(firmado)), ("Acta de la helada", A.leer(acta))],
+          "Documentos de la verificación", "Documentos de prueba: el Informe Final firmado en la visita, con el sello de "
+          "recibido, y el acta circunstanciada de la helada.", sup="Documentos de prueba")
     page.select_option("#form-verificacion #id_tipo_documento", "informe_final_firmado")
-    page.set_input_files("#form-verificacion #id_archivo", pdf("informe_final_firmado.pdf", "Informe Final firmado"))
+    page.set_input_files("#form-verificacion #id_archivo", firmado)
     page.fill("#form-verificacion #id_fecha_visita", (hoy - timedelta(days=1)).isoformat())
     escribir("#form-verificacion #id_superficie_verificada", "5.4", 80)
     page.select_option("#form-verificacion #id_incidencia_1_tipo", "caso_fortuito")
     escribir("#form-verificacion #id_incidencia_1_descripcion", "Helada en 0.6 ha del rodal norte.", 20)
-    page.set_input_files("#form-verificacion #id_incidencia_1_archivo", pdf("acta_de_helada.pdf", "Acta de la helada"))
+    page.set_input_files("#form-verificacion #id_incidencia_1_archivo", acta)
     esperar(700)
+    antes = vd.marca()
     clic(page.locator("#form-verificacion button[type=submit]"), 1000)
     expect(page.locator(".alert-success")).to_contain_text("Verificación registrada")
     nota("Resultado: <b>cumple con ajuste del 90 %</b>, la incidencia con su tipo y documento, y el acuse.", 300, "HU-4.2")
     resaltar(page.locator("[data-prueba=verificacion]"), 4600)
+    A.ver(vd.nuevos(antes)[:2], "Acuse de la verificación", "El acuse que genera el sistema con el resultado de la "
+          "verificación: superficie verificada, ajuste e incidencia.")
     entrar("dir_drff", "la Dirección")
     ir(f"/recepcion/expediente/{exp42.folio}/?pestana=pagos", 600)
     nota("La <b>segunda ministración</b> se ajusta a lo verificado: 5.4 ha × $2,000 − $8,400 ya pagados = <b>$2,400</b>, con la "
@@ -551,11 +581,12 @@ def _hu_4_2(A):
 
 
 def _hu_4_3(A):
+    from pruebas import vista_documentos as vd
     from dictamen import seguimiento, sesiones
     from dictamen.models import TipoSesion
     from ejecucion import comprobaciones
     from nucleo import reloj
-    from nucleo.demo import _pdf_demo
+    from nucleo.demo import pdf_prueba
     from pruebas.e2e.test_recorrido_hu_4_3 import _Archivo
     from pruebas.fixtures_m2 import documento_sesion, fecha_sesion
     from pruebas.fixtures_m3 import delegado_de
@@ -569,7 +600,7 @@ def _hu_4_3(A):
     with reloj.en("2026-06-16 10:00"):
         _, (g1, g2) = A.contratadas("PEG", cuantas=2)
     reporte = A.tmp_path / "reporte_junio.pdf"
-    reporte.write_bytes(_pdf_demo("Reporte mensual de junio"))
+    reporte.write_bytes(pdf_prueba("Reporte mensual de junio", g1, mes="junio"))
     with reloj.en("2026-07-02 10:00"):
         comprobaciones.registrar_envio(delegado_de(usuarios, g1), g1, "reporte_mensual", archivo=_Archivo(reporte),
                                        periodo="2026-06")
@@ -581,6 +612,9 @@ def _hu_4_3(A):
     nota("Guardabosques: la Delegación revisa el <b>reporte de junio</b> que envió un Guardabosque. Los supuestos (meses por "
          "ministración) se dicen en pantalla.", 300, "HU-4.3")
     resaltar(page.locator("[data-prueba=supuestos]"), 2600)
+    A.ver([("Reporte mensual de junio", reporte.read_bytes())], "El reporte que envió el Guardabosque",
+          f"Documento de prueba con los datos de {g1.solicitante.nombre}: recorridos del mes, kilómetros y novedades.",
+          sup="Documento de prueba")
     page.locator("[data-prueba=form-revision] select").select_option("revisado")
     clic(page.locator("[data-prueba=form-revision] button"), 900)
     entrar("dir_dpf", "la Dirección de Protección Forestal")
@@ -594,9 +628,12 @@ def _hu_4_3(A):
     clic(fila_a.locator("button:has-text('Guardar la evaluación')"), 900)
     nota("Evaluado el que cumple, la evaluación del periodo se <b>envía al CASPEG</b> con su acuse.", 300, "HU-4.3")
     resaltar(page.locator("[data-prueba=tabla-periodo]"), 2800)
+    antes = vd.marca()
     clic(page.locator("[data-prueba=enviar-al-caspeg] button"), 900)
     expect(page.locator("[data-prueba=enviados-al-caspeg]")).to_contain_text("no entregaron")
     resaltar(page.locator("[data-prueba=enviados-al-caspeg]"), 3000)
+    A.ver(vd.nuevos(antes)[:2], "Evaluación enviada al CASPEG", "El acuse que genera el sistema al enviar la evaluación "
+          "del periodo, con quién cumplió y quién no entregó.")
     s = sesiones.crear_sesion(usuarios["comite"], g1.ejercicio, TipoSesion.SEGUIMIENTO, fecha_sesion(8), "Sala",
                               "Quórum\nValidación")
     sesiones.agregar_documento(usuarios["comite"], s, documento_sesion(), "Evaluación")
@@ -614,6 +651,7 @@ def _hu_4_3(A):
 
 
 def _hu_6_1(A):
+    from pruebas import vista_documentos as vd
     from pruebas.e2e.test_recorrido_hu_6_1 import _sesion
     from pruebas.fixtures_m3 import delegado_de
     from datetime import timedelta  # noqa: F401
@@ -631,13 +669,19 @@ def _hu_6_1(A):
     A.responsable("HU-6.1")
     ir(pest61, 600)
     nota("La persona beneficiaria <b>desiste por escrito</b>: la Delegación lo recibe y verifica la firma.", 300, "HU-6.1")
+    escrito = pdf("escrito_desistimiento.pdf", "Escrito de desistimiento", uno)
+    A.ver([("Escrito de desistimiento", A.leer(escrito))], "El escrito que entrega la persona",
+          f"Documento de prueba: {uno.solicitante.nombre} desiste por escrito, con su firma y el sello de recibido.",
+          sup="Documento de prueba")
     page.select_option("#form-solicitud #id_tipo", "desistimiento")
-    page.set_input_files("#form-solicitud #id_archivo", pdf("escrito_desistimiento.pdf", "Escrito de desistimiento"))
+    page.set_input_files("#form-solicitud #id_archivo", escrito)
     escribir("#form-solicitud #id_motivo", "Cambio de residencia: no podrá atender las actividades.", 18)
     page.check("#form-solicitud input[name=firmas]")
+    antes = vd.marca()
     clic(page.locator("#form-solicitud button[type=submit]"), 900)
     nota("Queda su <b>acuse con la fecha y la hora</b>.", 300, "HU-6.1")
     resaltar(page.locator("[data-solicitud=desistimiento]"), 3000)
+    A.ver(vd.nuevos(antes)[:2], "Acuse del desistimiento", "El acuse que genera el sistema al recibir el escrito.")
     entrar("dir_drff", "la Dirección")
     ir(pest61, 600)
     nota("El área responsable lo <b>propone al Comité</b>: la propuesta dice el <b>recurso que libera</b>.", 300, "HU-6.1")
@@ -666,6 +710,7 @@ def _hu_6_1(A):
 
 
 def _hu_6_2(A):
+    from pruebas import vista_documentos as vd
     from seguimiento import incumplimientos
     from datetime import timedelta  # noqa: F401
 
@@ -717,9 +762,12 @@ def _hu_6_2(A):
     clic(page.locator("#form-cuenta button[type=submit]"), 900)
     entrar("juridica", "la Unidad Jurídica")
     ir(pest62, 600)
+    antes = vd.marca()
     clic(page.locator("#form-requerimiento button[type=submit]"), 900)
     nota("El <b>requerimiento de devolución</b> lleva el monto y la cuenta para el depósito.", 300, "HU-6.2")
     resaltar(page.locator("[data-prueba=requerimiento][data-estado=emitido]"), 4200)
+    A.ver(vd.nuevos(antes)[:2], "Requerimiento de devolución", "El documento que genera el sistema: monto por reintegrar "
+          "y la cuenta para el depósito.", paginas=2)
     A.tarjeta_ok("HU-6.2", ["En pantalla: el aviso de omisiones con su fecha límite y, al vencer, el señalamiento.",
                             f"En pantalla: el requerimiento de {exp62.folio}: $8,400.00 a la cuenta CUENTA-PRUEBA-0001.",
                             "En pantalla: la inscripción en el Listado de Personas Beneficiarias Incumplidas.",
@@ -727,6 +775,7 @@ def _hu_6_2(A):
 
 
 def _hu_6_3(A):
+    from pruebas import vista_documentos as vd
     from pruebas.e2e.test_recorrido_hu_6_1 import _sesion
     from pruebas.test_hu_6_3 import _concluida
     from datetime import timedelta  # noqa: F401
@@ -752,9 +801,12 @@ def _hu_6_3(A):
     clic(page.locator("[data-prueba=cerrar-listos]"), 900)
     nota("Se cierran los que cuadran, se <b>publica el padrón</b> y se <b>envía el informe anual</b> al Comité con fecha y hora.",
          300, "HU-6.3")
+    antes = vd.marca()
     clic(page.locator("[data-prueba=publicar-padron]"), 900)
     clic(page.locator("[data-prueba=enviar-informe]"), 900)
     resaltar(page.locator("[data-prueba=informe-enviado]"), 3000)
+    A.ver(vd.nuevos(antes)[:3], "Padrón e informe anual", "Lo que genera el sistema al cerrar: el acuse de la publicación "
+          "del padrón y el informe anual que se envía al Comité.")
     salir()
     ir("/padron/", 600)
     nota("Cualquier persona consulta el padrón <b>sin iniciar sesión</b>; nunca muestra CURP, domicilio ni cuentas.", 300,

@@ -12,12 +12,11 @@ referencia (corte el 19-nov-2026) y se trasladan a la fecha de corte de la carga
 from datetime import timedelta
 from decimal import Decimal
 
-from django.core.files.base import ContentFile
 from django.db import transaction
 from django.utils import timezone
 
 from nucleo import reloj
-from nucleo.demo import _pdf_demo, _solicitud, completar_requisitos, cuadro_en_municipio
+from nucleo.demo import _solicitud, archivo_demo, completar_requisitos, cuadro_en_municipio
 from nucleo.demo_calendario import con_corte, cuando, habil, habil_antes, reciente
 from nucleo.models import Ejercicio, Predio, Unidad, Usuario
 from recepcion import servicios as recepcion
@@ -76,8 +75,9 @@ def sesion_aprobacion(st, ejercicio, fecha, documentos, observaciones="Se aprueb
     with paso(habil_antes(fecha_sesion, 7), 12):
         sesion = sesiones.crear_sesion(st, ejercicio, TipoSesion.APROBACION, cuando(fecha_sesion, 11), lugar, "\n".join(puntos))
         for nombre in documentos:
-            sesiones.agregar_documento(st, sesion, ContentFile(_pdf_demo(f"{nombre} {ejercicio.programa.clave} {ejercicio.anio}"),
-                                                               name=f"{nombre.lower().replace(' ', '_')}.pdf"), nombre)
+            sesiones.agregar_documento(st, sesion, archivo_demo(f"{nombre.lower().replace(' ', '_')}.pdf", f"{nombre} {ejercicio.programa.nombre}",
+                                                               clave_programa=ejercicio.programa.clave,
+                                                               programa=ejercicio.programa.nombre, anio=ejercicio.anio), nombre)
     with paso(habil_antes(fecha_sesion, 5), 10):
         sesiones.enviar_convocatoria(st, sesion)
     with paso(habil_antes(fecha_sesion, 1), 16):
@@ -215,7 +215,7 @@ def cargar_demo():
         seg = sesiones.crear_sesion(st, ejercicio, TipoSesion.SEGUIMIENTO, cuando(fecha_seg, 11),
                                     "Sala de juntas de PROBOSQUE, Metepec",
                                     "Lista de asistencia y declaración de quórum\nSeguimiento de casos del ejercicio\nAsuntos generales")
-        sesiones.agregar_documento(st, seg, ContentFile(_pdf_demo("Casos para seguimiento"), name="casos.pdf"), "Casos para seguimiento")
+        sesiones.agregar_documento(st, seg, archivo_demo("casos.pdf", "Casos para seguimiento"), "Casos para seguimiento")
     with paso(aviso, 10):
         sesiones.enviar_convocatoria(st, seg)
     drff_unidad = Unidad.objects.get(clave="DRFF")

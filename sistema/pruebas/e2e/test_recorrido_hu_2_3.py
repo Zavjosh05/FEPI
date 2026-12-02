@@ -6,7 +6,7 @@ from playwright.sync_api import expect
 
 from dictamen import juridico, tecnico
 from dictamen.models import SesionComite
-from nucleo.demo import _pdf_demo
+from nucleo.demo import pdf_prueba
 from nucleo.models import Ejercicio, Usuario
 from pruebas.fixtures_m2 import propiedad_en_regla, fecha_sesion, registrar_validada
 
@@ -36,7 +36,7 @@ def test_hu_2_3_recorrido_sesion_de_aprobacion(datos_e2e, page, live_server, ent
     captura("hu_2_3_02_nueva_sesion")
     page.click("button:has-text('Crear sesión')")
     archivo = tmp_path / "listado_preliminar.pdf"
-    archivo.write_bytes(_pdf_demo("Listado preliminar"))
+    archivo.write_bytes(pdf_prueba("Listado preliminar"))
     page.fill("input[name=nombre]", "Listado preliminar de solicitudes")
     page.set_input_files("input[name=archivo]", str(archivo))
     page.click("button:has-text('Agregar documento')")

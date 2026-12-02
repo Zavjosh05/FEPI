@@ -2,7 +2,7 @@
 responsable (y su rechazo si falta uno) y la solicitud en la bandeja de Administración y Finanzas."""
 from playwright.sync_api import expect
 
-from nucleo.demo import _pdf_demo
+from nucleo.demo import pdf_prueba
 from pagos import solicitudes
 from pruebas.fixtures_m3 import aprobadas, contratadas, delegado_de, en_delegacion, modelo_validado, notificadas  # noqa: F401
 
@@ -12,7 +12,7 @@ def test_hu_5_1_recorrido_oficio_comprobante_y_envio_de_la_solicitud(  # noqa: F
     _, (completa, incompleta) = contratadas("CC", cuantas=2)
     solicitudes.emitir_oficio(delegado_de(usuarios, incompleta), incompleta)  # a esta le falta el comprobante
     cuenta = tmp_path / "estado_de_cuenta.pdf"
-    cuenta.write_bytes(_pdf_demo("Estado de cuenta"))
+    cuenta.write_bytes(pdf_prueba("Estado de cuenta"))
     pestana = f"{live_server.url}/recepcion/expediente/{completa.folio}/?pestana=pagos"
 
     # La Delegación ve el contrato firmado por emitir su oficio y lo emite.

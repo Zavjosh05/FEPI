@@ -155,7 +155,7 @@ def contrato_manual(usuarios):
     from django.utils import timezone
 
     from contrato.models import Contrato, EstadoContrato
-    from nucleo.demo import _pdf_demo
+    from nucleo.demo import pdf_prueba
     from nucleo.models import Estado
     from nucleo.plazos import registrar_hito
 
@@ -177,7 +177,7 @@ def contrato_manual(usuarios):
                             version_modelo=modelo.vigente, tipo=modelo.tipo, texto="Contrato de prueba",
                             elaborado_por=usuarios[direccion], enviado_por=usuarios[direccion],
                             enviado_en=ahora - timedelta(minutes=30), estado=EstadoContrato.ENVIADO)
-        contrato.archivo.save("contrato.pdf", ContentFile(_pdf_demo("Contrato")), save=False)
+        contrato.archivo.save("contrato.pdf", ContentFile(pdf_prueba("Contrato")), save=False)
         contrato.save()
         registrar_hito(exp, "publicacion_resultados", usuarios[direccion], ahora - timedelta(days=2))
         exp.refresh_from_db()

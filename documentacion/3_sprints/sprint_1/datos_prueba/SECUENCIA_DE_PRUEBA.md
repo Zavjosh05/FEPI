@@ -27,7 +27,7 @@ las pruebas automáticas los generan en memoria. Por eso se crearon estos.
 | `poligonos/06_juchitepec_traslapa_demo.geojson` | 6 ha en Juchitepec que se encima con dos solicitudes de la demostración |
 | `poligonos/07_amecameca_250ha_fuera_de_rango.geojson` | 250 ha: fuera del rango de 1 a 200 ha de Capturando Carbono |
 | `poligonos/LEEME.csv` | La lista anterior con la superficie y lo que debe pasar con cada uno |
-| `documentos/*.pdf` | Ocho documentos de ejemplo marcados «DOCUMENTO DE PRUEBA» (solicitud única, identificación, CURP, acreditación de la propiedad…). `documento_generico.pdf` sirve para cualquier requisito |
+| `documentos/*.pdf` | Nueve documentos con apariencia de documentos reales, con datos inventados de la ficha A (Teresa Aguilar Montes, Predio Las Palomas) y la marca «DOCUMENTO DE PRUEBA - SIN VALIDEZ»: solicitud única FO-PB-501-A, registro FO-PB-502, identificación, CURP, comprobante de domicilio, escritura de la propiedad, acta de asamblea del ejido y plano de localización del polígono de 12 ha. `documento_generico.pdf` sirve para cualquier requisito |
 | `fichas_solicitudes.csv` | Seis solicitudes ficticias listas para capturar, con el resultado esperado de cada una |
 | `generar_datos_prueba.py` | Vuelve a crear todo lo anterior (`python documentacion/3_sprints/sprint_1/datos_prueba/generar_datos_prueba.py` con el entorno de la Calculadora) |
 

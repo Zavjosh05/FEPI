@@ -157,7 +157,9 @@ def historia(modelo, hu):
 @pytest.fixture
 def pdf():
     def _crear(nombre="documento.pdf"):
-        return SimpleUploadedFile(nombre, _pdf_demo(nombre), content_type="application/pdf")
+        from nucleo.demo import pdf_prueba
+
+        return SimpleUploadedFile(nombre, pdf_prueba(nombre), content_type="application/pdf")
     return _crear
 
 

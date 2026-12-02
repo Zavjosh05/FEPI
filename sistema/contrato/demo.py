@@ -194,10 +194,10 @@ def _firmar_demo(u, exp, pdf=None):
     """Registra la firma con todos los puntos verificados (y la formalización propia si la hubiera)."""
     from nucleo.demo import archivo_demo
 
-    elementos = {e["clave"]: {"archivo": archivo_demo(f"{e['clave']}.pdf"), "dato": "RFN-DEMO" if e.get("dato") else ""}
+    elementos = {e["clave"]: {"archivo": archivo_demo(f"{e['clave']}.pdf", e.get("nombre") or e["clave"], exp), "dato": "RFN-DEMO" if e.get("dato") else ""}
                  for e in firma.formalizacion_propia(exp)["elementos"]}
     return firma.registrar_firma(
-        _delegacion(u, exp), exp, None, "persona", exp.solicitante.nombre, archivo_demo(f"contrato_firmado_{exp.folio}.pdf"),
+        _delegacion(u, exp), exp, None, "persona", exp.solicitante.nombre, archivo_demo(f"contrato_firmado_{exp.folio}.pdf", exp=exp),
         [p["clave"] for p in firma.puntos_de_verificacion(exp)], elementos, "Firmó en la Delegación (demostración).")
 
 

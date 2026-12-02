@@ -39,7 +39,7 @@ desde cero están las secuencias del [sprint 1](../../sprint_1/datos_prueba/SECU
 | `poligonos/08_amecameca_dos_parcelas_multipoligono.geojson` | Un predio de dos parcelas (multipolígono, 4 + 3 ha) en Amecameca |
 | `poligonos/09_amecameca_utm14n_shapefile.zip` | Un Shapefile en otra proyección (UTM 14N, con su `.prj`), 9 ha en Amecameca |
 | `poligonos/LEEME.csv` | Qué debe pasar con cada polígono |
-| `generar_datos_prueba.py` | Vuelve a crear los documentos y los polígonos (`python documentacion/3_sprints/sprint_3/datos_prueba/generar_datos_prueba.py`, con el entorno de la Calculadora) |
+| `generar_datos_prueba.py` | Vuelve a crear los documentos y los polígonos (`python documentacion/3_sprints/sprint_3/datos_prueba/generar_datos_prueba.py`, con el entorno de la Calculadora). Los PDF salen de `sistema/nucleo/documentos_prueba.py`: apariencia real, datos inventados y la marca «DOCUMENTO DE PRUEBA - SIN VALIDEZ» |
 
 Todos los nombres son inventados y los documentos no tienen validez oficial.
 

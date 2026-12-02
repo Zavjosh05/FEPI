@@ -178,9 +178,9 @@ def reloj_hoy():
 
 
 def _archivo(revision, predio):
-    from .demo import archivo_demo
+    from .demo import archivo_requisito
 
-    return archivo_demo(f"{revision.requisito.clave}.pdf", f"{revision.requisito.clave} - {predio}")
+    return archivo_requisito(revision)
 
 
 @contextmanager

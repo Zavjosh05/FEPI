@@ -58,8 +58,77 @@ def _pdf_demo(texto):
     return bytes(salida)
 
 
-def archivo_demo(nombre, texto="Documento digitalizado de demostracion"):
-    return ContentFile(_pdf_demo(texto), name=nombre)
+def datos_documento(exp):
+    """Los datos inventados de un expediente para llenar un documento de prueba (``nucleo.documentos_prueba``)."""
+    if exp is None:
+        return {}
+    persona, predio = exp.solicitante, exp.predio
+    datos = dict(
+        persona=persona.nombre, curp=persona.curp, rfc=persona.rfc, telefono=persona.telefono, correo=persona.correo,
+        domicilio=persona.domicilio, tipo_persona=persona.tipo, localidad=predio.localidad,
+        municipio=predio.municipio.nombre, predio=predio.nombre,
+        superficie=exp.superficie_solicitada_ha or predio.superficie_declarada_ha,
+        programa=exp.ejercicio.programa.nombre, clave_programa=exp.ejercicio.programa.clave, anio=exp.ejercicio.anio,
+        modalidad=exp.modalidad.nombre if exp.modalidad_id else "", folio=exp.folio,
+        delegacion=exp.delegacion.nombre_corto if exp.delegacion_id else "",
+        fecha=timezone.localtime(exp.fecha_recepcion).date() if exp.fecha_recepcion else None,
+    )
+    try:
+        pol = exp.poligonos.order_by("-id").first()
+        if pol is not None:
+            g = pol.geom.transform(32614, clone=True)
+            datos["vertices"] = list(g[0].exterior_ring.coords)[:-1][:12]
+    except Exception:  # sin polígono o sin GDAL: el plano dibuja uno aproximado
+        pass
+    return datos
+
+
+# Del nombre o la descripción de un archivo de la demostración al tipo de documento de prueba.
+_TIPOS_POR_NOMBRE = [
+    (r"sesi[oó]n|casos|pagos|propuestas|evaluaci[oó]n", "documento_sesion", "texto"),
+    (r"informe.*firmad|firmad.*informe|informe_firmado", "informe_final_firmado", None),
+    (r"formato.*verificaci|formato_", "formato_verificacion", None),
+    (r"informe", "informe_final", None),
+    (r"contrato", "contrato_firmado", None),
+    (r"helada|caso fortuito|siniestro", "acta_caso_fortuito", None),
+    (r"desistimiento", "desistimiento", None),
+    (r"pr[oó]rroga", "prorroga", None),
+    (r"dep[oó]sito|reintegro", "comprobante_deposito", None),
+    (r"defunci[oó]n|fallecimiento", "aviso_fallecimiento", None),
+    (r"reporte", "reporte_mensual", None),
+    (r"bit[aá]cora", "bitacora", None),
+    (r"listado|padr[oó]n", "listado", "texto"),
+    (r"cuenta|bancari", "documento_bancario", None),
+]
+
+
+def pdf_prueba(texto, exp=None, **datos):
+    """Un documento de prueba con apariencia real (``nucleo.documentos_prueba``) según el nombre o la descripción del
+    archivo, con los datos del expediente si se da."""
+    import re
+
+    from . import documentos_prueba as dp
+
+    datos = {**datos_documento(exp), **datos}
+    texto = (texto or "").replace("_", " ")
+    for patron, tipo, titulo in _TIPOS_POR_NOMBRE:
+        if re.search(patron, texto, re.I):
+            return dp.pdf(tipo, re.sub(r"\.pdf$", "", texto).strip().capitalize() if titulo else None, **datos)
+    return dp.para_requisito(texto, **datos)
+
+
+def archivo_demo(nombre, texto=None, exp=None, **datos):
+    """Un archivo PDF de demostración que parece un documento real (inventado y con la marca «DOCUMENTO DE PRUEBA»)."""
+    return ContentFile(pdf_prueba(texto or nombre, exp, **datos), name=nombre)
+
+
+def archivo_requisito(revision):
+    """El documento que la persona entregaría para el requisito de la revisión, con los datos de su expediente."""
+    from . import documentos_prueba as dp
+
+    exp = revision.expediente
+    return ContentFile(dp.para_requisito(revision.requisito.texto, **datos_documento(exp)),
+                       name=f"{revision.requisito.clave}.pdf")
 
 
 def cuadro_en_municipio(municipio, hectareas, desplazamiento_m=(0, 0)):
@@ -106,7 +175,7 @@ def completar_requisitos(usuario, exp, faltar=(), fecha_archivo=None):
                                         fecha_documento=fecha_archivo)
         else:
             servicios.revisar_requisito(usuario, r, EstadoRevision.ENTREGADO,
-                                        archivo=archivo_demo(f"{clave}.pdf", f"{clave} - {exp.predio.nombre}"))
+                                        archivo=archivo_requisito(r))
 
 
 def _solicitud(usuario, ejercicio, municipio, predio, persona, tipo, modalidad, superficie, **extra):
@@ -152,7 +221,7 @@ def crear_solicitudes():
         with paso("2026-03-23", 11):
             revs = list(exp.revisiones.select_related("requisito"))[:4]
             for r in revs:
-                servicios.revisar_requisito(u["del_amecameca"], r, "entregado", archivo=archivo_demo(f"{r.requisito.clave}.pdf"))
+                servicios.revisar_requisito(u["del_amecameca"], r, "entregado", archivo=archivo_requisito(r))
         creadas += 1
 
     # 2) Recibida, completa y con polígono: lista para enviar (Tlalmanalco, núcleo agrario)

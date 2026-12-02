@@ -6,7 +6,7 @@ from playwright.sync_api import expect
 
 from dictamen import sesiones
 from dictamen.models import TipoSesion
-from nucleo.demo import _pdf_demo
+from nucleo.demo import pdf_prueba
 from pruebas.fixtures_m2 import documento_sesion, fecha_sesion
 from pruebas.fixtures_m3 import *  # noqa: F401,F403
 from pruebas.fixtures_m3 import delegado_de
@@ -33,7 +33,7 @@ def test_hu_6_1_recorrido_desistimiento_baja_y_reasignacion_a_la_lista_de_espera
     _, (uno, dos, tres) = notificadas("CC", cuantas=3, presupuesto=12000)   # recurso para una; dos en lista de espera
     _sesion(usuarios, uno.ejercicio)
     escrito = tmp_path / "escrito_desistimiento.pdf"
-    escrito.write_bytes(_pdf_demo("Escrito de desistimiento"))
+    escrito.write_bytes(pdf_prueba("Escrito de desistimiento"))
     pestana = f"{live_server.url}/recepcion/expediente/{uno.folio}/?pestana=seguimiento"
 
     # La Delegación recibe el desistimiento por escrito, con la firma verificada: queda el acuse con la fecha y la hora.

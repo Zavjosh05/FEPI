@@ -94,8 +94,8 @@ def test_hu_1_2_recorrido_revision_y_envio(datos_e2e, page, live_server, entrar,
     curp = exp.revisiones.get(requisito__clave="CC-REQ-08")
     fila = page.locator(f"#req-{curp.pk}")
     archivo = tmp_path / "curp.pdf"
-    from nucleo.demo import _pdf_demo
-    archivo.write_bytes(_pdf_demo("CURP"))
+    from nucleo.demo import pdf_prueba
+    archivo.write_bytes(pdf_prueba("CURP"))
     fila.locator("button:has-text('Revisar')").click()
     fila.locator("select[name=estado]").select_option("entregado")
     fila.locator("input[name=archivo]").set_input_files(str(archivo))

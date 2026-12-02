@@ -1027,6 +1027,19 @@ lista). Se limitaron las tablas que crecían sin tope: el listado preliminar mue
 pública, 250 por listado (con aviso y búsqueda por folio); la bandeja ya tenía su tope de 300. Las pantallas de contratos, firmas,
 vales y pagos quedan sin renglones en esa prueba (el generador llega hasta la publicación).
 
+### Documentos de prueba con apariencia real (W-41)
+
+Los archivos que la demostración, el generador, las pruebas y los videos suben como requisitos, contratos firmados, informes,
+reportes, actas o comprobantes ya no son PDF de una línea: `nucleo/documentos_prueba.py` arma documentos que parecen reales
+(identificación, CURP, comprobante de domicilio, escritura o carpeta básica, acta de asamblea, plano con el polígono del
+expediente, FO-PB-501-A y 502, estado de cuenta de un banco ficticio, informes, actas de caso fortuito, reportes mensuales…), con
+los datos del expediente (`nucleo.demo.pdf_prueba(texto, exp)` y `archivo_requisito(revision)`). Todo es inventado: sin logotipos
+ni sellos reales, con la marca «DOCUMENTO DE PRUEBA - SIN VALIDEZ» y la leyenda al pie. Es Python puro (sin bibliotecas), cada PDF
+pesa menos de 20 KB y los mismos datos dan el mismo archivo. `tipo_para_requisito()` elige el documento por el texto del requisito
+de las reglas. Las pruebas están en `pruebas/test_nucleo_documentos_prueba.py`; los datos de prueba de cada sprint
+(`documentacion/3_sprints/sprint_N/datos_prueba/documentos/`) salen del mismo módulo. Para los videos, `pruebas/vista_documentos.py`
+convierte las primeras hojas a imagen con pypdfium2 (en `requirements-pruebas.txt`).
+
 ### Base de ejecución y seguimiento (S3-02): MFS y Guardabosques de punta a punta
 
 - **Quién solicita y quién recibe.** `Expediente.persona_beneficiaria` (nucleo `0009`) y la propiedad `Expediente.beneficiaria` (la

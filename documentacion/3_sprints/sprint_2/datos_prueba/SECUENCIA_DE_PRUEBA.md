@@ -29,7 +29,7 @@ con una solicitud capturada por la ventanilla, está la [secuencia del sprint 1]
 | `documentos/documento_de_sesion_casos_de_seguimiento.pdf` | Documento de la convocatoria de una sesión de seguimiento |
 | `documentos/documento_de_sesion_instruccion_de_pago.pdf` | Documento de la sesión en la que el Comité instruye el pago de PSAHEM |
 | `preparar_casos_ps.py` | Agrega a la demostración *Plantación Cumbres* (PS aprobada, por publicar) y el caso de la baja con contrato: *Vereda Alta* (con contrato en la Delegación), *Cañada Honda* (primera de la Lista de espera) y una sesión de seguimiento por cerrar |
-| `generar_datos_prueba.py` | Vuelve a crear los PDF de `documentos/` (`python documentacion/3_sprints/sprint_2/datos_prueba/generar_datos_prueba.py`, solo necesita matplotlib) |
+| `generar_datos_prueba.py` | Vuelve a crear los PDF de `documentos/` (`python documentacion/3_sprints/sprint_2/datos_prueba/generar_datos_prueba.py`, sin bibliotecas extra: usa `sistema/nucleo/documentos_prueba.py`). Son documentos con apariencia real, datos inventados y la marca «DOCUMENTO DE PRUEBA - SIN VALIDEZ» |
 
 Los requisitos de las solicitudes (si se capturan desde cero) usan los PDF de `documentacion/3_sprints/sprint_1/datos_prueba/documentos/`. Todos los
 nombres son inventados.

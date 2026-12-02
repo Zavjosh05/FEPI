@@ -42,7 +42,6 @@ evaluar y el reporte de octubre de San Juan por revisar en la Delegación.
 from datetime import date, timedelta
 
 from django.contrib.auth.hashers import make_password
-from django.core.files.base import ContentFile
 from django.db import transaction
 
 from contrato import contratos, publicacion
@@ -52,7 +51,7 @@ from dictamen import juridico, seguimiento, sesiones, tecnico
 from dictamen.demo import _validada, paso, propiedad_en_regla, sesion_aprobacion
 from dictamen.models import TipoSesion
 from nucleo import dias_habiles
-from nucleo.demo import CONTRASENA_DEMO, _pdf_demo, _solicitud, archivo_demo, completar_requisitos
+from nucleo.demo import CONTRASENA_DEMO, _solicitud, archivo_demo, completar_requisitos
 from nucleo.demo_calendario import con_corte, cuando, fecha_corte, habil, habil_antes, meses_terminados
 from nucleo.models import Ejercicio, Expediente, Usuario
 from pagos import pagos, solicitudes
@@ -116,7 +115,7 @@ def _validar_reportes(u, ejercicio, periodos, fecha):
     with paso(habil_antes(fecha, 7), 12):
         s = sesiones.crear_sesion(st, ejercicio, TipoSesion.SEGUIMIENTO, cuando(fecha, 11), "Sala de juntas de PROBOSQUE, Metepec",
                                   "Lista de asistencia y declaración de quórum\nValidación de la evaluación de reportes\nAsuntos generales")
-        sesiones.agregar_documento(st, s, ContentFile(_pdf_demo(f"Evaluación de reportes de {nombres}"), name="reportes.pdf"),
+        sesiones.agregar_documento(st, s, archivo_demo("reportes.pdf", f"Sesión: evaluación de reportes de {nombres}", clave_programa="PEG", programa="Guardabosques"),
                                    "Evaluación de reportes")
     with paso(habil_antes(fecha, 5), 10):
         sesiones.enviar_convocatoria(st, s)
@@ -162,7 +161,7 @@ def _lote(u, ejercicio, clave):
         with paso(c.get("oficio", c["firma"]), 16):
             if any(s["clave"] == "oficio_delegacion" for s in solicitudes.soportes_requeridos(exp, 1)):
                 solicitudes.emitir_oficio(deleg, exp)
-            solicitudes.adjuntar_comprobante(deleg, exp, archivo_demo(f"cuenta_{exp.folio}.pdf", f"Estado de cuenta {exp.folio}"),
+            solicitudes.adjuntar_comprobante(deleg, exp, archivo_demo(f"cuenta_{exp.folio}.pdf", "Estado de cuenta", exp),
                                              "Estado de cuenta bancario (demostración)")
     if clave == "PEG":
         _portal_demo()
@@ -226,7 +225,7 @@ def _envio(usuario, exp, tipo, fecha, hora=10, **kw):
 
     archivo = kw.pop("archivo", None)
     if archivo is None and comprobaciones.tipo_de_envio(exp, tipo).get("requiere_archivo"):
-        archivo = archivo_demo(f"{tipo}_{exp.folio}.pdf", f"{tipo} {exp.folio}")
+        archivo = archivo_demo(f"{tipo}_{exp.folio}.pdf", tipo, exp)
     with paso(fecha, hora):
         return comprobaciones.registrar_envio(usuario, exp, tipo, archivo=archivo, **kw)
 
@@ -307,7 +306,7 @@ def _verificaciones(u):
     if volcanes is not None:
         with paso("2026-10-06", 11):
             verificacion.registrar_verificacion(u["dir_drff"], volcanes, "revision_entregable",
-                                                archivo_demo("revision_bitacora.pdf", "Revisión de la Bitácora"),
+                                                archivo_demo("revision_bitacora.pdf", "Bitácora", volcanes),
                                                 observaciones="La Bitácora corresponde al Programa de Manejo del concepto aprobado.")
         with paso("2026-10-08", 10):
             sol = solicitudes.enviar_solicitud(u["dir_drff"], volcanes, 2, "Segunda ministración con la Bitácora.")
@@ -319,21 +318,21 @@ def _verificaciones(u):
     if la_mesa is not None:
         with paso("2026-10-15", 12):
             verificacion.registrar_verificacion(
-                _delegacion(u, la_mesa), la_mesa, "formato_verificacion", archivo_demo("formato_la_mesa.pdf", "Formato de verificación"),
+                _delegacion(u, la_mesa), la_mesa, "formato_verificacion", archivo_demo("formato_la_mesa.pdf", "Formato de verificación", la_mesa),
                 fecha_visita=date(2026, 10, 13), superficie_verificada="1.8", sobrevivencia="78",
                 incidencias=[{"tipo": "caso_fortuito", "descripcion": "Helada en 0.2 ha del rodal norte.",
-                              "archivo": archivo_demo("acta_helada.pdf", "Acta de la helada")}])
+                              "archivo": archivo_demo("acta_helada.pdf", "Acta de la helada", la_mesa)}])
     manantial = pendiente("Manantial Alto")
     if manantial is not None:
         with paso("2026-11-09", 12):
             verificacion.registrar_verificacion(
-                _delegacion(u, manantial), manantial, "formato_verificacion", archivo_demo("formato_manantial.pdf", "Formato"),
+                _delegacion(u, manantial), manantial, "formato_verificacion", archivo_demo("formato_manantial.pdf", "Formato de verificación", manantial),
                 fecha_visita=date(2026, 11, 5), superficie_verificada="2", sobrevivencia="85")
     cienega = pendiente("Predio La Ciénega")
     if cienega is not None:
         with paso("2026-11-18", 12):
             verificacion.registrar_verificacion(
-                _delegacion(u, cienega), cienega, "informe_final_firmado", archivo_demo("informe_firmado.pdf", "Informe Final"),
+                _delegacion(u, cienega), cienega, "informe_final_firmado", archivo_demo("informe_firmado.pdf", "Informe Final firmado", cienega),
                 fecha_visita=date(2026, 11, 13), superficie_verificada="4")
         with paso("2026-11-19", 10):
             verificacion.dar_por_concluida(u["dir_drff"], cienega)

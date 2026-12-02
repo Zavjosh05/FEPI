@@ -5,3 +5,4 @@ pytest-playwright==0.10.0
 playwright==1.65.1
 pytest-xdist==3.8.0
 pytest-timeout==2.4.0
+pypdfium2==4.30.0

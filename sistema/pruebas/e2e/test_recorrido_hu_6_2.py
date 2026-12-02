@@ -7,7 +7,7 @@ from datetime import timedelta
 from django.utils import timezone
 from playwright.sync_api import expect
 
-from nucleo.demo import _pdf_demo
+from nucleo.demo import pdf_prueba
 from pruebas.e2e.test_recorrido_hu_6_1 import _cumplir_en_bandeja, _sesion
 from pruebas.fixtures_m3 import *  # noqa: F401,F403
 from pruebas.fixtures_m4 import *  # noqa: F401,F403
@@ -21,7 +21,7 @@ def test_hu_6_2_recorrido_omision_cancelacion_requerimiento_y_reintegro(  # noqa
     _sesion(usuarios, exp.ejercicio)
     pestana = f"{live_server.url}/recepcion/expediente/{exp.folio}/?pestana=seguimiento"
     comprobante = tmp_path / "comprobante_deposito.pdf"
-    comprobante.write_bytes(_pdf_demo("Comprobante de deposito"))
+    comprobante.write_bytes(pdf_prueba("Comprobante de deposito"))
 
     # El área responsable avisa las omisiones con la fecha límite que fija (las reglas no dan días).
     entrar("dir_drff")

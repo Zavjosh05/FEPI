@@ -1,10 +1,11 @@
 # Video: historias de usuario del sprint 2 en la plataforma
 
-> El MP4 (`Video_sprint_2_historias_de_usuario.mp4`) no se versiona por su tamaño: va en esta carpeta (git lo ignora). Se grabó sobre la rama `sprint-2`; `grabacion/` trae los scripts para volver a grabarlo.
+> El MP4 (`Video_sprint_2_historias_de_usuario.mp4`) no se versiona por su tamaño: va en esta carpeta (git lo ignora). Se volvió a grabar sobre `main` el 2-dic-2026 (W-41), con la interfaz actual y los documentos a la vista; la grabación original de la rama `sprint-2` sigue en `FEPI-sprint-2/Cosas_para_video/`. `grabacion/` trae los scripts para volver a grabarlo.
 
-Archivo: `Video_sprint_2_historias_de_usuario.mp4` · 16 min 6 s · 1280×720 · 29 MB · sin audio: la explicación va en
-subtítulos dentro del video. Grabado el 25-nov-2026 sobre la rama `sprint-2`, con la demostración cargada ese mismo día
-(fecha de corte del día de la carga, D-32) y los casos de `datos_prueba/sprint_2/preparar_casos_ps.py`. Las historias y
+Archivo: `Video_sprint_2_historias_de_usuario.mp4` · 17 min 12 s · 1280×720 · 32 MB · sin audio: la explicación va en
+subtítulos dentro del video. Grabado el 2-dic-2026 sobre `main` (el original, el 25-nov sobre la rama `sprint-2`), con la
+demostración cargada ese mismo día (fecha de corte del día de la carga, D-32) y los casos de
+`documentacion/3_sprints/sprint_2/datos_prueba/preparar_casos_ps.py`. Las historias y
 sus criterios se toman de `sistema/especificacion/modelo.json`; los responsables, de
 `entregas/sprint_2/planeacion/TAREAS_POR_PERSONA_SPRINT_2.md`.
 
@@ -21,19 +22,19 @@ trazabilidad y la Calculadora. Cada historia tiene tres partes:
 | --- | --- | --- |
 | 00:00 | Presentación y los 7 módulos | — |
 | 00:19 | El equipo y sus tareas | Joshua, Omar, Cin y Angel |
-| 00:31 | HU-3.1 · Publicación y notificaciones (página pública sin sesión y búsqueda por folio) | Joshua |
-| 02:02 | HU-3.2 · Elaboración del contrato (modelo validado por la Unidad Jurídica) | Cin |
-| 03:30 | HU-3.3 · Firma del contrato (verificación de firmas y sello; Cañada Seca sin firma en plazo) | Omar |
-| 04:58 | HU-3.4 · Entrega de planta (vivero, salidas parciales, vale vencido: RHF se repone y PS no) | Omar |
-| 06:42 | HU-5.1 · Solicitud de pago (soportes y envío a Administración y Finanzas) | Omar |
-| 08:13 | HU-5.2 · Pago de la ministración (pago en PS; aceptación y remisión a la Fiduciaria en PSAHEM) | Cin |
-| 09:48 | HU-5.3 · Entrega de cheques (emisión, envío y entrega; cheques por cobrar) | Cin |
-| 11:08 | Observación del profesor · Bajas y reasignaciones con contrato o pagos (HU-2.4) | Angel |
-| 13:06 | Observación del profesor · Trazabilidad en M3 y M5 | Joshua |
-| 13:48 | HU-7.2 · Balance entre dos años (Estado, Luvianos e histograma) | Angel |
-| 14:34 | HU-7.3 · Pérdida por incendios (capa, tabla por año, 2025 sin publicar, Amatepec) | Angel |
-| 15:30 | Cómo se comprobó | — |
-| 15:42 | Lo que sigue (sprint 3) | — |
+| 00:30 | HU-3.1 · Publicación y notificaciones (página pública sin sesión y búsqueda por folio) | Joshua |
+| 02:10 | HU-3.2 · Elaboración del contrato (modelo validado por la Unidad Jurídica) | Cin |
+| 03:46 | HU-3.3 · Firma del contrato (verificación de firmas y sello; Cañada Seca sin firma en plazo) | Omar |
+| 05:31 | HU-3.4 · Entrega de planta (vivero, salidas parciales, vale vencido: RHF se repone y PS no) | Omar |
+| 07:25 | HU-5.1 · Solicitud de pago (soportes y envío a Administración y Finanzas) | Omar |
+| 09:12 | HU-5.2 · Pago de la ministración (pago en PS; aceptación y remisión a la Fiduciaria en PSAHEM) | Cin |
+| 10:54 | HU-5.3 · Entrega de cheques (emisión, envío y entrega; cheques por cobrar) | Cin |
+| 12:13 | Observación del profesor · Bajas y reasignaciones con contrato o pagos (HU-2.4) | Angel |
+| 14:10 | Observación del profesor · Trazabilidad en M3 y M5 | Joshua |
+| 14:52 | HU-7.2 · Balance entre dos años (Estado, Luvianos e histograma) | Angel |
+| 15:39 | HU-7.3 · Pérdida por incendios (capa, tabla por año, 2025 sin publicar, Amatepec) | Angel |
+| 16:37 | Cómo se comprobó | — |
+| 16:49 | Lo que sigue (sprint 3) | — |
 
 Los capítulos del MP4 tienen los mismos nombres y minutos. Se comprobaron con un fotograma un segundo después de cada inicio.
 
@@ -59,8 +60,11 @@ Los capítulos del MP4 tienen los mismos nombres y minutos. Se comprobaron con u
 - **Capturas.** La devolución de una solicitud con observaciones (HU-5.2) se muestra con la captura del sistema
   `entregas/sprint_2/capturas/hu_5_2_02_solicitud_devuelta_con_observaciones.png`. El criterio de MFS y PEG de HU-3.3 se
   cita de sus pruebas automáticas: las reglas de esos programas se cargan en el sprint 3. Todo lo demás está en vivo.
-- **PDF.** Durante la grabación, los acuses, contratos y vales se generan en su versión ligera (un PDF válido con el texto
-  del documento), para no esperar el render de cada uno. En el video no se abre ningún PDF.
+- **Documentos.** Los PDF son los verdaderos. En tarjetas, el video muestra las primeras hojas de los documentos de
+  prueba que se suben y de los que el sistema genera con ellos (acuse de la publicación, avisos, contrato, acuse de la firma, vale de planta, oficio de pago y acuse del
+  pago). Los de prueba tienen apariencia real, datos
+  inventados del expediente y la marca «DOCUMENTO DE PRUEBA - SIN VALIDEZ» (`sistema/nucleo/documentos_prueba.py`);
+  las hojas se convierten a imagen con pypdfium2 (`sistema/pruebas/vista_documentos.py`).
 - **Pruebas en las tarjetas.** El número es el de funciones de prueba por historia. Con los casos parametrizados, pytest
   reporta más (la batería del sistema da 482: 451 sin navegador y 31 de navegador).
 - **Volver a grabarlo.** `grabacion/` tiene los dos scripts:
@@ -69,11 +73,11 @@ Los capítulos del MP4 tienen los mismos nombres y minutos. Se comprobaron con u
      - Se corre desde `sistema/` con:
 
        ```
-       docker compose --profile pruebas run --rm -v ../datos_prueba:/datos_prueba -v ../docs:/docs -v ../pruebas:/pruebas -v <carpeta>:/video pruebas pytest pruebas/e2e/test_zz_video_sprint_2.py -s
+       docker compose --profile pruebas run --rm -v ../documentacion/3_sprints/sprint_2/datos_prueba:/datos_prueba/sprint_2 -v ../documentacion/3_sprints/sprint_2/capturas:/entregas/sprint_2/capturas -v ../docs:/docs -v ../calculadora/pruebas:/pruebas/calculadora -v <carpeta>:/video pruebas pytest -p no:xdist pruebas/e2e/test_zz_video_sprint_2.py -s
        ```
 
      - En Windows se corre dentro de `wsl -e bash -lc "…"`, con rutas `/mnt/c/…`.
-     - Escribe `video_crudo.webm` y `marcas.json` en `<carpeta>/salida/` y tarda unos 17 min.
+     - Escribe `video_crudo.webm` y `marcas.json` en `<carpeta>/salida/` y tarda unos 19 min.
      - Con `-e RAPIDO=1` recorre todo en unos 3 min sin grabar y deja una captura por cada elemento resaltado, para revisar
        el recorrido.
   2. `montar.py` convierte la grabación a MP4 con capítulos. Se copia a `<carpeta>/` y se corre en el mismo contenedor:

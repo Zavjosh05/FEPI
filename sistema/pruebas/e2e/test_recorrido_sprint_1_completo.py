@@ -17,7 +17,7 @@ from django.utils import timezone
 from playwright.sync_api import expect
 
 from dictamen.models import SesionComite
-from nucleo.demo import _pdf_demo, cuadro_en_municipio
+from nucleo.demo import pdf_prueba, cuadro_en_municipio
 from nucleo.models import Expediente, Municipio
 from pruebas.e2e.conftest import ir_a
 from pruebas.e2e.test_recorridos import _elegir
@@ -32,7 +32,7 @@ def test_sprint_1_una_solicitud_recorre_todo_por_la_interfaz(datos_e2e, page, li
 
     def pdf(nombre):
         ruta = tmp_path / nombre
-        ruta.write_bytes(_pdf_demo(nombre))
+        ruta.write_bytes(pdf_prueba(nombre))
         return str(ruta)
 
     def relevo(usuario):

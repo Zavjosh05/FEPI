@@ -7,7 +7,7 @@ from django.core.files.base import ContentFile
 from django.utils import timezone
 
 from nucleo import dias_habiles
-from nucleo.demo import _pdf_demo, completar_requisitos, cuadro_en_municipio
+from nucleo.demo import pdf_prueba, completar_requisitos, cuadro_en_municipio
 from nucleo.models import Ejercicio, Ministracion, Municipio, Plazo, Requisito, TipoPersona, TipoPersonaGeneral
 from dictamen.demo import propiedad_en_regla
 from recepcion import servicios as recepcion
@@ -117,4 +117,4 @@ def despues_de(sesion, horas=2):
 
 
 def documento_sesion(nombre="listado.pdf"):
-    return ContentFile(_pdf_demo(nombre), name=nombre)
+    return ContentFile(pdf_prueba(nombre), name=nombre)

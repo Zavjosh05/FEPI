@@ -39,7 +39,7 @@ def validar_reportes(usuarios, expediente, periodos=None, ministracion=1):
 
     from ejecucion import comprobaciones, reportes
     from nucleo import reloj
-    from nucleo.demo import _pdf_demo
+    from nucleo.demo import pdf_prueba
 
     claves = list(periodos or [p["clave"] for p in reportes.periodos_de_ministracion(expediente, ministracion)])
     assert claves, "la ministración no cubre periodos de reportes"
@@ -48,7 +48,7 @@ def validar_reportes(usuarios, expediente, periodos=None, ministracion=1):
     deleg, direccion, ejercicio = delegado_de(usuarios, expediente), usuarios["dir_dpf"], expediente.ejercicio
     with reloj.en(momento):
         for clave in claves:
-            doc = SimpleUploadedFile(f"reporte_{clave}.pdf", _pdf_demo(f"Reporte {clave}"), content_type="application/pdf")
+            doc = SimpleUploadedFile(f"reporte_{clave}.pdf", pdf_prueba(f"Reporte {clave}"), content_type="application/pdf")
             c = comprobaciones.registrar_envio(deleg, expediente, "reporte_mensual", archivo=doc, periodo=clave)
             reportes.revisar(deleg, c, "revisado")
             reportes.evaluar_periodo(direccion, expediente, clave, "cumple")

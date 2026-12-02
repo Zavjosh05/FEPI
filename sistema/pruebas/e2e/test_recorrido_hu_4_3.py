@@ -7,7 +7,7 @@ from playwright.sync_api import expect
 from dictamen import seguimiento, sesiones
 from dictamen.models import TipoSesion
 from ejecucion import comprobaciones
-from nucleo.demo import _pdf_demo
+from nucleo.demo import pdf_prueba
 from pruebas.fixtures_m2 import documento_sesion, fecha_sesion
 from pruebas.fixtures_m3 import *  # noqa: F401,F403
 from pruebas.fixtures_m3 import delegado_de
@@ -20,7 +20,7 @@ def test_hu_4_3_recorrido_revision_evaluacion_no_entrego_envio_y_validacion(  # 
     with reloj.en("2026-06-16 10:00"):
         _, (a, b) = contratadas("PEG", cuantas=2)
     reporte = tmp_path / "reporte_junio.pdf"
-    reporte.write_bytes(_pdf_demo("Reporte mensual de junio"))
+    reporte.write_bytes(pdf_prueba("Reporte mensual de junio"))
     with reloj.en("2026-07-02 10:00"):
         comprobaciones.registrar_envio(delegado_de(usuarios, a), a, "reporte_mensual", archivo=_Archivo(reporte), periodo="2026-06")
     url = f"{live_server.url}/ejecucion/reportes/?periodo=2026-06"
