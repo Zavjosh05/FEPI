@@ -396,7 +396,8 @@ def al_liberar_recurso(expediente, usuario):
     if MovimientoListado.objects.filter(expediente=expediente, movimiento=TipoMovimiento.SALE).exists():
         return None
     monto = monto_aprobado(expediente)
-    senal = getattr(expediente, "sin_firma", None)
+    contrato = getattr(expediente, "contrato", None)
+    senal = contrato if (contrato is not None and contrato.sin_firma) else None
     referencia = senal.acuse_liberacion.folio if senal is not None and senal.acuse_liberacion_id else "Sin firma en plazo"
     mov = MovimientoListado.objects.create(
         acuerdo=None, expediente=expediente, movimiento=TipoMovimiento.SALE, origen="sin_firma", referencia=referencia,

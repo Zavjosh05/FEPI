@@ -11,7 +11,7 @@ from nucleo.models import TipoUnidad
 
 from .. import pagos, solicitudes
 from ..formularios.pagos import PagoForm, RemisionForm, RevisionForm
-from ..models import EstadoSolicitud, Pago, RemisionFiduciaria
+from ..models import EstadoSolicitud, Pago, TipoPagoRegistrado
 from .comun import mensajes_error
 
 TIPOS_QUE_VEN = (TipoUnidad.ADMIN_FINANZAS, TipoUnidad.SECRETARIA_COMITE, TipoUnidad.DIRECCION, TipoUnidad.JURIDICA,
@@ -43,10 +43,11 @@ def lista(request):
         "aceptadas_psa": [s for s in visibles.filter(estado=EstadoSolicitud.ACEPTADA) if pagos.es_fiduciaria(s.expediente)]
         if tipo == TipoUnidad.ADMIN_FINANZAS else [],
         "devueltas": list(visibles.filter(estado=EstadoSolicitud.DEVUELTA)[:50]),
-        "pagos": list(Pago.objects.filter(solicitud__in=visibles).select_related(
-            "expediente__solicitante", "expediente__predio", "solicitud", "acuse")[:100]),
-        "remisiones": list(RemisionFiduciaria.objects.filter(solicitud__in=visibles).select_related(
-            "expediente__solicitante", "expediente__predio", "solicitud", "acuse")[:100]),
+        "pagos": list(Pago.objects.filter(solicitud__in=visibles, fecha_pago__isnull=False)
+                      .exclude(tipo=TipoPagoRegistrado.CHEQUE_FIDUCIARIA).select_related(
+                          "solicitud__expediente__solicitante", "solicitud__expediente__predio", "solicitud", "acuse")[:100]),
+        "remisiones": list(Pago.objects.filter(solicitud__in=visibles, remitida_en__isnull=False).select_related(
+            "solicitud__expediente__solicitante", "solicitud__expediente__predio", "solicitud", "acuse")[:100]),
         "es_af": tipo == TipoUnidad.ADMIN_FINANZAS, "es_st": tipo == TipoUnidad.SECRETARIA_COMITE,
     })
 
@@ -119,8 +120,9 @@ def contexto_pagos_exp(request, exp, contexto):
         if sol is None:
             continue
         fila["revisiones"] = list(sol.revisiones.select_related("revisada_por", "acuse"))
-        fila["pago"] = getattr(sol, "pago", None)
-        fila["remision"] = getattr(sol, "remision", None)
+        p = getattr(sol, "pago", None)
+        fila["pago"] = p if (p is not None and p.es_pago_directo) else None
+        fila["remision"] = p if (p is not None and p.remitido) else None
         enviada, aceptada = sol.estado == EstadoSolicitud.ENVIADA, sol.estado == EstadoSolicitud.ACEPTADA
         fila["puede_revisar"] = tipo == TipoUnidad.ADMIN_FINANZAS and enviada
         fila["puede_pagar"] = tipo == TipoUnidad.ADMIN_FINANZAS and aceptada and not fiduciaria

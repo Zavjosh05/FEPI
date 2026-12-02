@@ -31,12 +31,12 @@ vale de reposición por lo no entregado (Cerro Gordo). Peña Blanca (RFI Modalid
 from django.db import transaction
 
 from contrato import contratos, firma, planta, publicacion
-from contrato.models import Contrato, Especie, ModeloContrato, TipoModelo, ValePlanta, Vivero
+from contrato.models import Contrato, Especie, ModeloContrato, TipoModelo, ValePlanta
 from dictamen import juridico, tecnico
 from dictamen.demo import _validada, paso, propiedad_en_regla, sesion_aprobacion
 from dictamen.models import SesionComite, TipoSesion
 from nucleo.demo_calendario import con_corte, cuando, fecha_corte, habil, reciente
-from nucleo.models import Ejercicio, Expediente, Usuario
+from nucleo.models import Ejercicio, Expediente, TipoUnidad, Unidad, Usuario
 
 # programa: [(usuario de la Delegación, municipio, predio, persona, modalidad, hectáreas, fecha de registro)]
 SOLICITUDES = {
@@ -247,7 +247,8 @@ def _vales(u):
         planta.cargar_catalogo()
     if ValePlanta.objects.exists():
         return 0
-    vivero = Vivero.objects.filter(unidad__isnull=False).first()
+    vivero = (Unidad.objects.filter(tipo=TipoUnidad.VIVERO, usuarios__isnull=False).first()
+              or Unidad.objects.filter(clave="VIVERO-DEMO").first())
     if vivero is None:
         return 0
     esp = {e.nombre: e for e in Especie.objects.all()}

@@ -10,7 +10,7 @@ def test_hu_2_2_recorrido_dictamen_juridico(datos_e2e, page, live_server, entrar
     u = {x.username: x for x in Usuario.objects.all()}
     cc = Ejercicio.objects.get(programa__clave="CC", anio=2026)
     juridico.registrar_incumplida(u["juridica"], nombre="Rogelio Bautista Núñez", curp="BANR600101HMCTXG09",
-                                  programa="Capturando Carbono 2024",
+                                  programa=cc.programa, anio=2024,
                                   motivo="No realizó las actividades comprometidas (8.1.8.1 fr. I).")
     exp = registrar_validada(u, cc, municipio="Villa de Allende", nombre="Cerro de la Cruz", usuario="del_valle",
                              curp="BANR600101HMCTXG09", solicitante="Rogelio Bautista Núñez")

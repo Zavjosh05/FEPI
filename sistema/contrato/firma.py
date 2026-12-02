@@ -24,9 +24,9 @@ from dictamen.seguimiento import exigir_vigente
 from nucleo import dias_habiles, extensiones, plazos
 from nucleo.acuses import emitir_acuse
 from nucleo.catalogos import leer_json
-from nucleo.models import Expediente, TipoUnidad, expedientes_visibles
+from nucleo.models import Documento, Expediente, TipoDocumento, TipoUnidad, expedientes_visibles
 
-from .models import ElementoFormalizacion, FirmaContrato, Firmante, SinFirma
+from .models import Contrato, EstadoContrato, Firmante
 from nucleo.trazabilidad import registra_usuario
 
 ESTADOS_SIN_FIRMA = ("publicada", "notificada", "contrato_elaborado", "contrato_en_delegacion")
@@ -78,13 +78,19 @@ def por_firmar(usuario):
 
 
 def firmados(usuario):
-    return FirmaContrato.objects.filter(expediente__in=expedientes_visibles(usuario)).select_related(
-        "expediente__predio__municipio", "expediente__ejercicio__programa", "expediente__solicitante", "contrato")
+    return Contrato.objects.filter(
+        expediente__in=expedientes_visibles(usuario), firmado_en__isnull=False,
+    ).select_related(
+        "expediente__predio__municipio", "expediente__ejercicio__programa", "expediente__solicitante", "acuse_firma",
+    ).order_by("-firmado_en")
 
 
 def sin_firma(usuario, liberados=False):
-    qs = SinFirma.objects.filter(expediente__in=expedientes_visibles(usuario)).select_related(
-        "expediente__predio__municipio", "expediente__ejercicio__programa", "expediente__solicitante")
+    qs = Contrato.objects.filter(
+        expediente__in=expedientes_visibles(usuario), senalado_en__isnull=False,
+    ).select_related(
+        "expediente__predio__municipio", "expediente__ejercicio__programa", "expediente__solicitante",
+    ).order_by("-senalado_en")
     if not liberados:   # la que el Comité ya dio de baja (HU-2.4) no queda por liberar
         return qs.filter(liberado_en__isnull=True).exclude(expediente__estado__clave="baja")
     return qs.filter(liberado_en__isnull=False)
@@ -172,58 +178,70 @@ def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, 
     en_programada = not (programada is not None and programada.tiene_fecha and dia_firma > programada.vencimiento)
     contenido = _contenido(archivo)
     with transaction.atomic():
-        firma = FirmaContrato.objects.create(
-            contrato=contrato, expediente=expediente, firmado_en=firmado_en, firmante=firmante,
-            firmante_nombre=firmante_nombre.strip(), huella=hashlib.sha256(contenido).hexdigest(),
-            verificacion=[{"clave": p["clave"], "texto": p["texto"], "cumple": True} for p in puntos],
-            fecha_programada=programada.vencimiento if programada is not None else None,
-            fecha_liberacion=liberacion.vencimiento if liberacion is not None else None,
-            en_fecha_programada=en_programada, dentro_de_plazo=True, observaciones=(observaciones or "").strip(),
-            registrada_por=usuario, registrada_en=ahora)
-        firma.archivo.save(_nombre(archivo, f"{contrato.folio}_firmado"), ContentFile(contenido), save=True)
+        contrato.estado = EstadoContrato.FIRMADO
+        contrato.firmado_en = firmado_en
+        contrato.firmante = firmante
+        contrato.firmante_nombre = firmante_nombre.strip()
+        contrato.huella_firma = hashlib.sha256(contenido).hexdigest()
+        contrato.verificacion_firma = [{"clave": p["clave"], "texto": p["texto"], "cumple": True} for p in puntos]
+        contrato.fecha_programada = programada.vencimiento if programada is not None else None
+        contrato.fecha_liberacion = liberacion.vencimiento if liberacion is not None else None
+        contrato.en_fecha_programada = en_programada
+        contrato.dentro_de_plazo = True
+        contrato.observaciones_firma = (observaciones or "").strip()
+        contrato.firma_registrada_por = usuario
+        contrato.firma_registrada_en = ahora
+        contrato.archivo_firmado.save(_nombre(archivo, f"{contrato.folio}_firmado"), ContentFile(contenido), save=False)
+        contrato._change_reason = "Firma del contrato registrada"
+        contrato.save()
         for e in pedidos:
             r = recibidos[e["clave"]]
-            el = ElementoFormalizacion(firma=firma, clave=e["clave"], nombre=e["nombre"],
-                                       dato_etiqueta=(e.get("dato") or {}).get("etiqueta", ""),
-                                       dato=(r.get("dato") or "").strip())
-            el.archivo.save(_nombre(r["archivo"], e["clave"]), ContentFile(_contenido(r["archivo"])), save=True)
+            contenido_el = _contenido(r["archivo"])
+            el = Documento(
+                expediente=expediente, tipo=TipoDocumento.FORMALIZACION, clave=e["clave"], nombre=e["nombre"],
+                huella=hashlib.sha256(contenido_el).hexdigest(), fecha_entrega=ahora,
+                registrado_por=usuario, unidad=usuario.unidad,
+                datos={"dato_etiqueta": (e.get("dato") or {}).get("etiqueta", ""), "dato": (r.get("dato") or "").strip()},
+            )
+            el.archivo.save(_nombre(r["archivo"], e["clave"]), ContentFile(contenido_el), save=True)
         situacion = ("Dentro del plazo, en la fecha programada" if en_programada
                      else "Dentro del plazo, fuera de la fecha programada")
         renglones = [
             ("Contrato", contrato.folio), ("Solicitud", expediente.folio),
             ("Persona beneficiaria", expediente.solicitante.nombre),
-            ("Firma", f"{Firmante(firmante).label}: {firma.firmante_nombre}"),
+            ("Firma", f"{Firmante(firmante).label}: {contrato.firmante_nombre}"),
             ("Fecha y hora de la firma", f"{timezone.localtime(firmado_en):%d/%m/%Y %H:%M:%S} h"),
             ("Fecha programada de firma",
-             f"{firma.fecha_programada:%d/%m/%Y}" if firma.fecha_programada else "Sin fecha en las reglas"),
+             f"{contrato.fecha_programada:%d/%m/%Y}" if contrato.fecha_programada else "Sin fecha en las reglas"),
             ("Vencimiento para liberar el recurso",
-             f"{firma.fecha_liberacion:%d/%m/%Y}" if firma.fecha_liberacion else "Sin fecha en las reglas"),
-            ("Situación", situacion), ("Huella del archivo (SHA-256)", firma.huella),
+             f"{contrato.fecha_liberacion:%d/%m/%Y}" if contrato.fecha_liberacion else "Sin fecha en las reglas"),
+            ("Situación", situacion), ("Huella del archivo (SHA-256)", contrato.huella_firma),
             ("Verificación de firmas y sello", f"{len(puntos)} de {len(puntos)} puntos verificados"),
         ] + [(e["nombre"], (recibidos[e["clave"]].get("dato") or "").strip() or "recibido")
              for e in pedidos] + [("Registra", usuario.unidad.nombre)]
         detalle = [{"clave": p["clave"], "texto": p["texto"], "estado": "Verificado"} for p in puntos]
-        firma.acuse = emitir_acuse(
+        contrato.acuse_firma = emitir_acuse(
             expediente, "firma_contrato", f"Firma del contrato {contrato.folio}", usuario, renglones,
             destinatario=expediente.solicitante.nombre, detalle=detalle,
             encabezado_detalle=["Punto", "Verificación", "Estado"])
-        firma.save(update_fields=["acuse"])
+        contrato.save(update_fields=["acuse_firma"])
         plazos.registrar_hito(expediente, "firma_contrato", usuario, firmado_en, referencia=contrato.folio,
-                              datos={"firma": firma.pk, "en_fecha_programada": en_programada})
+                              datos={"firma": contrato.pk, "en_fecha_programada": en_programada})
         expediente.cambiar_estado(
-            "contratada", usuario, tipo_evento="contrato_firmado", acuse=firma.acuse,
+            "contratada", usuario, tipo_evento="contrato_firmado", acuse=contrato.acuse_firma,
             descripcion=f"Contrato {contrato.folio} firmado el {timezone.localtime(firmado_en):%d/%m/%Y %H:%M} h "
-                        f"({situacion.lower()})", datos={"firma": firma.pk})
+                        f"({situacion.lower()})", datos={"firma": contrato.pk})
         for gancho in extensiones.AL_FIRMAR:
-            gancho(firma)
-    return firma
+            gancho(contrato)
+    return contrato
 
 
 # ----------------------------------------------------------------------------- sin firma en plazo
 def senalar_sin_firma(expediente, hoy=None, momento=None):
     """Señala el contrato como sin firma en plazo (lo hace el sistema al vencer el plazo; idempotente)."""
     expediente.refresh_from_db()
-    if expediente.estado.clave not in ESTADOS_SIN_FIRMA or SinFirma.objects.filter(expediente=expediente).exists():
+    if expediente.estado.clave not in ESTADOS_SIN_FIRMA or Contrato.objects.filter(
+            expediente=expediente, senalado_en__isnull=False).exists():
         return None
     liberacion = plazos.vencimiento(expediente, "firma_liberacion")
     if liberacion is None or not liberacion.tiene_fecha:
@@ -233,21 +251,33 @@ def senalar_sin_firma(expediente, hoy=None, momento=None):
         return None
     motivo = (f"Venció el {liberacion.vencimiento:%d/%m/%Y} el plazo para firmar el contrato "
               f"({liberacion.texto_plazo} desde {liberacion.nombre_evento}) sin que se registrara la firma.")
+    ahora = momento or timezone.now()
     with transaction.atomic():
-        senal = SinFirma.objects.create(expediente=expediente, vencio_el=liberacion.vencimiento, motivo=motivo,
-                                        senalado_en=momento or timezone.now())
+        contrato = Contrato.objects.filter(expediente=expediente).first()
+        if contrato is None:
+            contrato = Contrato.objects.create(
+                expediente=expediente, estado=EstadoContrato.SIN_FIRMA,
+                vencio_el=liberacion.vencimiento, motivo_sin_firma=motivo, senalado_en=ahora,
+            )
+        else:
+            contrato.estado = EstadoContrato.SIN_FIRMA
+            contrato.vencio_el = liberacion.vencimiento
+            contrato.motivo_sin_firma = motivo
+            contrato.senalado_en = ahora
+            contrato._change_reason = "Señalado sin firma en plazo"
+            contrato.save(update_fields=["estado", "vencio_el", "motivo_sin_firma", "senalado_en"])
         expediente.cambiar_estado(
             "sin_firma_en_plazo", None, motivo=motivo, tipo_evento="sin_firma_en_plazo", por_sistema=True,
             descripcion="Contrato sin firma al vencer el plazo: queda señalado para liberar el recurso (la Dirección "
                         "debe confirmar la liberación).", datos={"vencio_el": liberacion.vencimiento.isoformat()})
-    return senal
+    return contrato
 
 
 def revisar_firmas(hoy):
     """``manage.py revisar_plazos``: señala los contratos sin firma cuyo vencimiento para liberar el recurso ya pasó."""
     senalados = 0
-    for exp in Expediente.objects.filter(estado__clave__in=ESTADOS_SIN_FIRMA, sin_firma__isnull=True).select_related(
-            "estado", "ejercicio__programa"):
+    for exp in Expediente.objects.filter(estado__clave__in=ESTADOS_SIN_FIRMA).exclude(
+            contrato__senalado_en__isnull=False).select_related("estado", "ejercicio__programa"):
         if senalar_sin_firma(exp, hoy) is not None:
             senalados += 1
     return senalados
@@ -260,7 +290,7 @@ def liberar_recurso(usuario, expediente, motivo, momento=None):
     exigir_programa(usuario, expediente)
     exigir_acceso(usuario, expediente)
     expediente.refresh_from_db()
-    senal = SinFirma.objects.filter(expediente=expediente).first()
+    senal = Contrato.objects.filter(expediente=expediente, senalado_en__isnull=False).first()
     if expediente.estado.clave != "sin_firma_en_plazo" or senal is None:
         raise ValidationError("Solo se libera el recurso de un contrato señalado como «sin firma en plazo».")
     if not (motivo or "").strip():
@@ -276,9 +306,10 @@ def liberar_recurso(usuario, expediente, motivo, momento=None):
              ("Reasignación", "El recurso queda liberado para reasignarse a la lista de espera por acuerdo del Comité "
                               "(HU-2.4 y HU-6.1).")],
             destinatario=expediente.solicitante.nombre)
+        senal.estado = EstadoContrato.LIBERADO
         senal.liberado_por, senal.liberado_en, senal.motivo_liberacion, senal.acuse_liberacion = (
             usuario, ahora, motivo.strip(), acuse)
-        senal.save(update_fields=["liberado_por", "liberado_en", "motivo_liberacion", "acuse_liberacion"])
+        senal.save(update_fields=["estado", "liberado_por", "liberado_en", "motivo_liberacion", "acuse_liberacion"])
         expediente.cambiar_estado("recurso_liberado", usuario, motivo=motivo.strip(), tipo_evento="recurso_liberado",
                                   acuse=acuse, descripcion="Recurso liberado por falta de firma del contrato en plazo.")
         for gancho in extensiones.AL_LIBERAR_RECURSO:

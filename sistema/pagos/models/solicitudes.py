@@ -10,7 +10,10 @@ from nucleo.models import Acuse, Expediente
 
 class EstadoSolicitud(models.TextChoices):
     """Ciclo de la solicitud de una ministración. HU-5.1 la deja ``enviada``; HU-5.2 la revisa, la devuelve, la acepta
-    y la paga (o la remite a la Fiduciaria en PSAHEM)."""
+    y la paga (o la remite a la Fiduciaria en PSAHEM).
+
+    El oficio de solicitud de pago y los comprobantes de cuenta bancaria se guardan en ``nucleo.Documento`` (C1).
+    """
 
     BORRADOR = "borrador", "Por enviar"
     ENVIADA = "enviada", "Enviada a Administración y Finanzas"
@@ -20,53 +23,10 @@ class EstadoSolicitud(models.TextChoices):
     PAGADA = "pagada", "Pagada"
 
 
-class OficioPago(models.Model):
-    """Oficio de solicitud de pago de la Delegación, en cuanto el contrato está firmado (uno por solicitud)."""
-
-    expediente = models.OneToOneField(Expediente, on_delete=models.PROTECT, related_name="oficio_pago")
-    folio = models.CharField(max_length=40, unique=True)
-    emitido_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
-    emitido_en = models.DateTimeField(default=timezone.now)
-    archivo = models.FileField(upload_to="pagos/oficios/%Y/", max_length=300)
-    huella = models.CharField(max_length=64, blank=True, help_text="SHA-256 del PDF.")
-    acuse = models.ForeignKey(Acuse, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
-
-    history = HistoricalRecords()
-
-    class Meta:
-        ordering = ["-emitido_en"]
-        verbose_name = "oficio de solicitud de pago"
-        verbose_name_plural = "oficios de solicitud de pago"
-
-    def __str__(self):
-        return self.folio
-
-
 def ruta_comprobante(instancia, nombre):
+    """Compatibilidad con migraciones históricas (consolidado en ``nucleo.Documento``)."""
     exp = instancia.expediente
     return f"pagos/{exp.ejercicio.anio}/{exp.folio}/{nombre}"
-
-
-class ComprobanteCuenta(models.Model):
-    """Comprobante de la cuenta bancaria de la persona beneficiaria (donde las reglas lo piden). El vigente es el
-    más reciente; un cambio de cuenta se registra con un comprobante nuevo."""
-
-    expediente = models.ForeignKey(Expediente, on_delete=models.CASCADE, related_name="comprobantes_cuenta")
-    archivo = models.FileField(upload_to=ruta_comprobante, max_length=300)
-    descripcion = models.CharField(max_length=250, blank=True)
-    huella = models.CharField(max_length=64, blank=True)
-    subido_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
-    subido_en = models.DateTimeField(default=timezone.now)
-
-    history = HistoricalRecords()
-
-    class Meta:
-        ordering = ["-subido_en", "-id"]
-        verbose_name = "comprobante de cuenta bancaria"
-        verbose_name_plural = "comprobantes de cuenta bancaria"
-
-    def __str__(self):
-        return f"Comprobante de {self.expediente.folio}"
 
 
 class SolicitudPago(models.Model):
@@ -107,3 +67,13 @@ class SolicitudPago(models.Model):
     @property
     def enviada(self):
         return self.enviada_en is not None
+
+    @property
+    def remision(self):
+        p = getattr(self, "pago", None)
+        return p if (p is not None and p.remitida_en is not None) else None
+
+    @property
+    def cheque(self):
+        p = getattr(self, "pago", None)
+        return p if (p is not None and bool(p.numero_cheque)) else None

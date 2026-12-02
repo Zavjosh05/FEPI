@@ -8,36 +8,7 @@ from simple_history.models import HistoricalRecords
 
 from nucleo.models import Acuse, Ejercicio, Expediente, Unidad
 
-from .comprobaciones import Comprobacion
-
-
-class ResultadoRevision(models.TextChoices):
-    REVISADO = "revisado", "Revisado"
-    CON_OBSERVACIONES = "con_observaciones", "Revisado con observaciones"
-    DEVUELTO = "devuelto", "Devuelto para corregir"
-
-
-class RevisionReporte(models.Model):
-    """Revisión de la Delegación de un reporte o de un acuse de depósito recibido (por el portal o en ventanilla). La
-    vigente de cada comprobación es la más reciente."""
-
-    comprobacion = models.ForeignKey(Comprobacion, on_delete=models.CASCADE, related_name="revisiones")
-    expediente = models.ForeignKey(Expediente, on_delete=models.PROTECT, related_name="revisiones_reporte")
-    periodo = models.CharField(max_length=20, blank=True, help_text="Periodo del reporte (vacío en el acuse de depósito).")
-    resultado = models.CharField(max_length=20, choices=ResultadoRevision.choices)
-    observaciones = models.TextField(blank=True)
-    revisada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
-    unidad = models.ForeignKey(Unidad, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
-    revisada_en = models.DateTimeField(default=timezone.now)
-    history = HistoricalRecords()
-
-    class Meta:
-        ordering = ["-revisada_en", "-id"]
-        verbose_name = "revisión de reporte"
-        verbose_name_plural = "revisiones de reportes"
-
-    def __str__(self):
-        return f"{self.expediente.folio} · {self.comprobacion.nombre} · {self.get_resultado_display()}"
+from .comprobaciones import Comprobacion, ResultadoRevision
 
 
 class ResultadoEvaluacion(models.TextChoices):

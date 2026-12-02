@@ -10,7 +10,7 @@ from django.utils import timezone
 from nucleo import extensiones, notificaciones, plazos
 from nucleo.models import Evento, Hito, Notificacion, Transicion, TransicionNoPermitida, bandeja
 from pagos import pagos, solicitudes
-from pagos.models import EstadoSolicitud, Pago, RemisionFiduciaria, RevisionSolicitud, SolicitudPago
+from pagos.models import EstadoSolicitud, Pago, RevisionSolicitud, SolicitudPago
 
 from .conftest import historia
 from .fixtures_m2 import *  # noqa: F401,F403
@@ -64,7 +64,7 @@ def test_hu_5_2_solo_administracion_y_finanzas_revisa_y_solo_lo_que_ve(solicitad
 
 def test_hu_5_2_no_se_acepta_una_solicitud_cuyos_soportes_ya_no_estan_completos(solicitada, usuarios):
     exp = solicitada("CC")
-    exp.oficio_pago.delete()
+    exp.documentos.filter(tipo="oficio_pago").delete()
     exp.refresh_from_db()
     with pytest.raises(ValidationError, match="No se acepta la solicitud: falta Oficio de solicitud de pago"):
         pagos.revisar_solicitud(usuarios["finanzas"], exp.solicitudes_pago.get(), "aceptada")
@@ -176,7 +176,7 @@ def test_hu_5_2_segunda_ministracion_tiene_su_propia_solicitud_y_su_propio_pago(
     sol2 = solicitudes.enviar_solicitud(usuarios["dir_drff"], exp, 2)
     pagos.revisar_solicitud(usuarios["finanzas"], sol2, "aceptada")
     pago2 = pagar(usuarios, sol2, referencia="SPEI-2")
-    assert pago2.solicitud == sol2 and pago2.ministracion == 2 and Pago.objects.filter(expediente=exp).count() == 2
+    assert pago2.solicitud == sol2 and pago2.ministracion == 2 and Pago.objects.filter(solicitud__expediente=exp).count() == 2
     assert pago2.importe == Decimal("3600.00") and sol.pago != pago2
 
 
@@ -257,7 +257,7 @@ def test_hu_5_2_fuera_de_psahem_no_hay_remision_a_la_fiduciaria(aceptada, usuari
     exp, sol = aceptada("CC")
     with pytest.raises(ValidationError, match="solo PSAHEM"):
         pagos.remitir_a_fiduciaria(usuarios["comite"], sol)
-    assert not RemisionFiduciaria.objects.exists()
+    assert not Pago.objects.filter(remitida_en__isnull=False).exists()
 
 
 def test_hu_5_2_revisar_plazos_senala_una_vez_la_remision_vencida(aceptada, usuarios):

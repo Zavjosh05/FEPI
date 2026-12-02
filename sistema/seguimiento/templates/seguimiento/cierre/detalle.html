@@ -66,7 +66,7 @@
       <div class="titulo-seccion">Padrón de personas beneficiarias</div>
       <div class="small text-secondary mb-2">{{ cfg_padron.fundamento_general.texto }} Fundamento: {{ ejercicio.programa.clave }} {{ cfg_padron.numeral }}, línea {{ cfg_padron.linea }}. No se publica: {{ cfg_padron.no_se_publica|join:", " }}.{% if cfg_padron.reserva %} {{ cfg_padron.reserva }}{% endif %}</div>
       {% if padron %}
-        <div class="small mb-2" data-prueba="padron-publicado">Publicado el {{ padron.publicada_en|date:"d/m/Y" }} a las {{ padron.publicada_en|date:"H:i" }} h (acuse <a href="{% url 'nucleo:acuse' padron.acuse.folio %}" target="_blank">{{ padron.acuse.folio }}</a>). Se actualiza solo con las bajas, cancelaciones y sustituciones.</div>
+        <div class="small mb-2" data-prueba="padron-publicado">Publicado el {{ padron.publicada_en|date:"d/m/Y" }} a las {{ padron.publicada_en|date:"H:i" }} h (acuse <a href="{% url 'nucleo:acuse' padron.acuse_padron.folio %}" target="_blank">{{ padron.acuse_padron.folio }}</a>). Se actualiza solo con las bajas, cancelaciones y sustituciones.</div>
         <a class="btn btn-sm btn-outline-primary" href="{% url 'padron:programa' ejercicio.programa.clave ejercicio.anio %}">Ver la página pública</a>
         <a class="btn btn-sm btn-outline-secondary" href="{% url 'padron:csv' ejercicio.programa.clave ejercicio.anio %}">Exportar a CSV</a>
       {% elif es_area %}
@@ -79,7 +79,7 @@
       <div class="titulo-seccion">Informe anual al Comité</div>
       <div class="small text-secondary mb-2">{{ cfg_informe.texto }} Fundamento: {{ ejercicio.programa.clave }} {{ cfg_informe.numeral }}, línea {{ cfg_informe.linea }}. {{ cfg_informe.plazo }}</div>
       {% if informe %}
-        <div class="small mb-1" data-prueba="informe-enviado">Enviado a {{ comite }} el <strong>{{ informe.enviado_en|date:"d/m/Y" }} a las {{ informe.enviado_en|date:"H:i" }} h</strong> (acuse <a href="{% url 'nucleo:acuse' informe.acuse.folio %}" target="_blank">{{ informe.acuse.folio }}</a>).</div>
+        <div class="small mb-1" data-prueba="informe-enviado">Enviado a {{ comite }} el <strong>{{ informe.enviado_en|date:"d/m/Y" }} a las {{ informe.enviado_en|date:"H:i" }} h</strong> (acuse <a href="{% url 'nucleo:acuse' informe.acuse_informe.folio %}" target="_blank">{{ informe.acuse_informe.folio }}</a>).</div>
         <div class="small mb-2" data-prueba="informe-recepcion">{% if informe.recibido_en %}Recibido por la Secretaría Técnica el {{ informe.recibido_en|date:"d/m/Y" }} a las {{ informe.recibido_en|date:"H:i" }} h{% if informe.sesion %} en la sesión {{ informe.sesion.numero }} ({{ informe.sesion.fecha_hora|date:"d/m/Y" }}){% endif %} (acuse <a href="{% url 'nucleo:acuse' informe.acuse_recepcion.folio %}" target="_blank">{{ informe.acuse_recepcion.folio }}</a>).{% else %}Todavía no se registra su recepción en el Comité.{% endif %}</div>
         <a class="btn btn-sm btn-outline-primary" href="{% url 'seguimiento:informe_archivo' ejercicio.pk %}" target="_blank">Abrir el informe (PDF)</a>
         {% if puede_recibir %}

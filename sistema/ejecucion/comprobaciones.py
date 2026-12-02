@@ -79,7 +79,7 @@ def periodos(expediente):
 
 def puede_enviar(expediente):
     """(True, "") o (False, motivo): se comprueba desde la firma del contrato y mientras el apoyo siga vigente."""
-    if getattr(expediente, "firma_contrato", None) is None:
+    if not getattr(getattr(expediente, "contrato", None), "firmado", False):
         return False, "Las comprobaciones se envían una vez firmado el contrato."
     if expediente.estado.final or expediente.estado.clave in datos_ejecucion()["estados_sin_envios"]:
         return False, f"El expediente está «{expediente.estado}»: ya no recibe comprobaciones."

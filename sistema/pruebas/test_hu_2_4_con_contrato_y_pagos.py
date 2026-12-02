@@ -8,7 +8,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from contrato import contratos, firma, publicacion
-from contrato.models import SinFirma
+from contrato.models import Contrato
 from dictamen import listados, seguimiento, sesiones
 from dictamen.models import MovimientoListado, TipoSesion
 from nucleo.models import Hito, Notificacion, expedientes_visibles
@@ -137,7 +137,7 @@ def test_hu_2_4_la_baja_desde_sin_firma_en_plazo_cierra_el_pendiente_de_liberar(
     _vencer(exp)
     firma.revisar_firmas(timezone.localdate())
     exp.refresh_from_db()
-    assert exp.estado.clave == "sin_firma_en_plazo" and SinFirma.objects.filter(expediente=exp).exists()
+    assert exp.estado.clave == "sin_firma_en_plazo" and Contrato.objects.filter(expediente=exp, senalado_en__isnull=False).exists()
     assert firma.sin_firma(usuarios["dir_drff"]).filter(expediente=exp).exists()
     _baja(usuarios, exp)
     assert exp.estado.clave == "baja" and not firma.sin_firma(usuarios["dir_drff"]).filter(expediente=exp).exists()

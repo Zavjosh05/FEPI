@@ -6,7 +6,7 @@
       {% if c.en_plazo is True %}<span class="badge text-bg-success">en plazo</span>{% elif c.en_plazo is False %}<span class="badge text-bg-danger">fuera de plazo</span>{% endif %}
       {% if c.acuse %} · acuse <a href="{% url 'portal:acuse' exp.folio c.acuse.folio %}">{{ c.acuse.folio }}</a>{% endif %}
       {% if c.archivo %} · <a href="{% url 'ejecucion_portal:archivo' exp.folio c.pk %}">documento</a>{% endif %}
-      {% with r=c.revisiones.all.0 %}{% if r %}<div data-prueba="revision-delegacion" data-resultado="{{ r.resultado }}">Revisión de la Delegación: <strong>{{ r.get_resultado_display }}</strong>{% if r.observaciones %}. {{ r.observaciones }}{% endif %}{% if r.resultado == "devuelto" %} Corríjalo y envíelo de nuevo.{% endif %}</div>{% endif %}{% endwith %}</li>
+      {% if c.revision_resultado %}<div data-prueba="revision-delegacion" data-resultado="{{ c.revision_resultado }}">Revisión de la Delegación: <strong>{{ c.get_resultado_display }}</strong>{% if c.revision_observaciones %}. {{ c.revision_observaciones }}{% endif %}{% if c.revision_resultado == "devuelto" %} Corríjalo y envíelo de nuevo.{% endif %}</div>{% endif %}</li>
   {% endfor %}</ul>
   {% else %}<div class="small text-secondary mb-2">Todavía no hay envíos.</div>{% endif %}
 

@@ -50,7 +50,7 @@ def archivo(request, folio, pk):
 def seccion_portal(request, exp, con_cuenta):
     """Sección «Desistimiento o sustitución» del expediente en el portal (``extensiones.SECCIONES_PORTAL``)."""
     tipos = [t for t in reasignacion.tipos_solicitud(exp) if t.get("portal")]
-    if not tipos or getattr(exp, "firma_contrato", None) is None and exp.estado.clave not in reasignacion.ESTADOS_SOLICITUD:
+    if not tipos or not getattr(getattr(exp, "contrato", None), "firmado", False) and exp.estado.clave not in reasignacion.ESTADOS_SOLICITUD:
         return None
     puede, motivo = reasignacion.puede_solicitar(exp)
     return {"plantilla": "seguimiento/reasignacion/_portal.html", "contexto": {

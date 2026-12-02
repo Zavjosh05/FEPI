@@ -12,8 +12,8 @@ class DictamenTecnicoAdmin(SimpleHistoryAdmin):
 
 @admin.register(models.DictamenJuridico)
 class DictamenJuridicoAdmin(SimpleHistoryAdmin):
-    list_display = ["folio", "expediente", "resultado", "usuario", "fecha_hora"]
-    list_filter = ["resultado"]
+    list_display = ["folio", "expediente", "resultado", "propiedad_acreditada", "usuario", "fecha_hora"]
+    list_filter = ["resultado", "propiedad_acreditada"]
 
 
 @admin.register(models.PersonaIncumplida)
@@ -44,12 +44,6 @@ class SesionComiteAdmin(SimpleHistoryAdmin):
 class AcuerdoAdmin(SimpleHistoryAdmin):
     list_display = ["numero", "tipo", "unidad_responsable", "estado"]
     list_filter = ["tipo", "estado", "unidad_responsable"]
-
-
-@admin.register(models.RevisionPropiedad)
-class RevisionPropiedadAdmin(SimpleHistoryAdmin):
-    list_display = ["dictamen", "nombre_documento", "titular_documento", "acreditada"]
-    list_filter = ["acreditada", "tipo_documento"]
 
 
 @admin.register(models.MovimientoListado)

@@ -4,7 +4,7 @@
   ``Prorroga``)
 - ``incumplimientos.py``  HU-6.2 Incumplimientos y reintegros (``AvisoOmision``, ``Senalamiento``, ``CuentaReintegro``,
   ``Requerimiento``)
-- ``cierre.py``  HU-6.3 Cierre del ejercicio (``CierreExpediente``, ``PadronPublicacion``, ``InformeAnual``)
+- ``cierre.py``  HU-6.3 Cierre del ejercicio (``CierreExpediente``, ``CierreEjercicio``)
 
 Cada historia crea su archivo, lo importa aquí y genera su migración con
 ``python manage.py makemigrations seguimiento -n hu_6_1_reasignacion``. Hechos: HU-6.1, HU-6.2 y HU-6.3. ``Propuesta`` (propuesta del área
@@ -28,4 +28,4 @@ from .reasignacion import (EstadoPropuesta, MedioSolicitud, Propuesta, Prorroga,
                            SolicitudPersona)
 from .incumplimientos import (AvisoOmision, CuentaReintegro, EstadoRequerimiento, Requerimiento,  # noqa: E402,F401
                               Senalamiento)
-from .cierre import CierreExpediente, InformeAnual, PadronPublicacion  # noqa: E402,F401
+from .cierre import CierreEjercicio, CierreExpediente  # noqa: E402,F401

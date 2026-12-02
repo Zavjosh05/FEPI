@@ -37,6 +37,10 @@ class Unidad(models.Model):
     nombre = models.CharField(max_length=200)
     tipo = models.CharField(max_length=30, choices=TipoUnidad.choices)
     sede = models.CharField(max_length=120, blank=True)
+    municipio = models.ForeignKey(
+        "Municipio", null=True, blank=True, on_delete=models.SET_NULL, related_name="unidades",
+        help_text="Municipio donde se ubica la unidad (por ejemplo, un vivero forestal).",
+    )
     domicilio = models.CharField(max_length=300, blank=True)
     telefono = models.CharField(max_length=40, blank=True)
     programas = models.ManyToManyField(
@@ -315,21 +319,6 @@ class Plazo(models.Model):
         return f"{self.cantidad} {dict(UnidadPlazo.choices).get(self.unidad, self.unidad.replace('_', ' '))}"
 
 
-class Formato(models.Model):
-    ejercicio = models.ForeignKey(Ejercicio, on_delete=models.CASCADE, related_name="formatos")
-    clave = models.CharField(max_length=40, blank=True)
-    nombre = models.CharField(max_length=300)
-    uso = models.TextField(blank=True)
-    linea_rop = models.PositiveIntegerField(null=True, blank=True)
-    orden = models.PositiveIntegerField(default=0)
-
-    class Meta:
-        ordering = ["orden"]
-
-    def __str__(self):
-        return f"{self.clave or 's/c'} {self.nombre[:60]}"
-
-
 class MontoApoyo(models.Model):
     """Monto de un concepto de apoyo. Modalidad vacía = vale para todas las modalidades del ejercicio.
     El cálculo del monto de un expediente está en ``nucleo.montos``."""
@@ -597,30 +586,85 @@ class TipoDocumento(models.TextChoices):
     ACUSE = "acuse", "Acuse"
     POLIGONO = "poligono", "Archivo del polígono"
     DICTAMEN = "dictamen", "Dictamen (documento emitido por PROBOSQUE)"
+    SESION = "sesion", "Documento de sesión del Comité"
+    FORMALIZACION = "formalizacion", "Formalización propia del contrato"
+    OFICIO_PAGO = "oficio_pago", "Oficio de solicitud de pago"
+    COMPROBANTE_CUENTA = "comprobante_cuenta", "Comprobante de cuenta bancaria"
     OTRO = "otro", "Otro"
 
 
 def ruta_documento(instancia, nombre):
-    exp = instancia.expediente
-    return f"expedientes/{exp.ejercicio.anio}/{exp.folio}/{nombre}"
+    if instancia.sesion_id:
+        return f"sesiones/{instancia.sesion.ejercicio.anio}/{instancia.sesion_id}/{nombre}"
+    if instancia.expediente_id:
+        exp = instancia.expediente
+        if instancia.tipo == TipoDocumento.OFICIO_PAGO:
+            return f"pagos/oficios/{exp.ejercicio.anio}/{nombre}"
+        if instancia.tipo == TipoDocumento.COMPROBANTE_CUENTA:
+            return f"pagos/{exp.ejercicio.anio}/{exp.folio}/{nombre}"
+        if instancia.tipo == TipoDocumento.FORMALIZACION:
+            return f"contratos/{exp.ejercicio.anio}/firmados/{exp.folio}/{nombre}"
+        return f"expedientes/{exp.ejercicio.anio}/{exp.folio}/{nombre}"
+    return f"documentos/{nombre}"
 
 
 class Documento(models.Model):
-    expediente = models.ForeignKey(Expediente, on_delete=models.CASCADE, related_name="documentos")
-    tipo = models.CharField(max_length=20, choices=TipoDocumento.choices, default=TipoDocumento.REQUISITO)
+    expediente = models.ForeignKey(Expediente, null=True, blank=True, on_delete=models.CASCADE, related_name="documentos")
+    sesion = models.ForeignKey("dictamen.SesionComite", null=True, blank=True, on_delete=models.CASCADE, related_name="documentos")
+    tipo = models.CharField(max_length=30, choices=TipoDocumento.choices, default=TipoDocumento.REQUISITO)
     requisito = models.ForeignKey(Requisito, null=True, blank=True, on_delete=models.PROTECT)
+    clave = models.CharField(max_length=60, blank=True, help_text="Clave o folio propio (oficio de pago, elemento de formalización…).")
     nombre = models.CharField(max_length=250)
     archivo = models.FileField(upload_to=ruta_documento, max_length=300)
+    huella = models.CharField(max_length=64, blank=True, help_text="SHA-256 del archivo.")
     fecha_entrega = models.DateTimeField(default=timezone.now)
     registrado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     unidad = models.ForeignKey(Unidad, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    acuse = models.ForeignKey("Acuse", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    datos = models.JSONField(default=dict, blank=True, help_text="Metadatos propios del documento (dato de formalización, descripción…).")
     history = HistoricalRecords()
 
     class Meta:
-        ordering = ["-fecha_entrega"]
+        ordering = ["-fecha_entrega", "-id"]
 
     def __str__(self):
-        return self.nombre
+        return self.clave or self.nombre
+
+    @property
+    def fecha_hora(self):
+        return self.fecha_entrega
+
+    @property
+    def folio(self):
+        return self.clave
+
+    @property
+    def emitido_en(self):
+        return self.fecha_entrega
+
+    @property
+    def emitido_por(self):
+        return self.registrado_por
+
+    @property
+    def subido_en(self):
+        return self.fecha_entrega
+
+    @property
+    def subido_por(self):
+        return self.registrado_por
+
+    @property
+    def descripcion(self):
+        return (self.datos or {}).get("descripcion", "")
+
+    @property
+    def dato(self):
+        return (self.datos or {}).get("dato", "")
+
+    @property
+    def dato_etiqueta(self):
+        return (self.datos or {}).get("dato_etiqueta", "")
 
 
 class Acuse(models.Model):

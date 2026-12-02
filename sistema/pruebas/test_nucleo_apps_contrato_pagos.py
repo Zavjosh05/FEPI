@@ -3,7 +3,7 @@ import pytest
 from django.apps import apps
 from django.core.management import call_command
 
-from contrato.models import FirmaContrato, SalidaPlanta, SinFirma, ValePlanta
+from contrato.models import Contrato, SalidaPlanta, ValePlanta
 from nucleo import extensiones, montos
 from nucleo.demo_calendario import fecha_corte
 from nucleo.models import Estado, Expediente
@@ -38,7 +38,8 @@ def test_nucleo_demo_deja_aprobadas_de_ps_rhf_y_psahem(catalogos):
     call_command("cargar_demo")
     call_command("cargar_demo")  # idempotente
     from pagos.demo import LOTES
-    from pagos.models import Cheque, EstadoSolicitud, OficioPago, Pago, RemisionFiduciaria, SolicitudPago
+    from nucleo.models import Documento, TipoDocumento
+    from pagos.models import EstadoSolicitud, Pago, SolicitudPago, TipoPagoRegistrado
 
     # Lote de pagos (HU-5.1): expedientes propios de M5, aparte de los de M3 que siguen como estaban.
     nuevos = [fila[2] for plan in LOTES.values() for fila in plan]
@@ -64,7 +65,8 @@ def test_nucleo_demo_deja_aprobadas_de_ps_rhf_y_psahem(catalogos):
     assert antes.filter(ejercicio__programa__clave="PS", estado__clave="sin_firma_en_plazo").count() == 1
     assert antes.filter(ejercicio__programa__clave="PS", estado__clave="vale_entregado").count() == 2
     assert antes.filter(ejercicio__programa__clave="RHF", estado__clave="contratada").count() == 1  # Peña Blanca: sin planta
-    assert FirmaContrato.objects.filter(expediente__in=antes).count() == 5 and SinFirma.objects.count() == 1
+    assert (Contrato.objects.filter(expediente__in=antes, firmado_en__isnull=False).count() == 5
+            and Contrato.objects.filter(senalado_en__isnull=False).count() == 1)
     # HU-3.4: vales vigentes, uno vencido (PS, sin reposición) y uno vencido con su reposición (RHF), con salidas parciales.
     vales = ValePlanta.objects.filter(expediente__in=antes)
     assert vales.count() == 5 and {v.situacion(fecha_corte()) for v in vales} == {"vigente", "vencido", "repuesto"}
@@ -72,9 +74,9 @@ def test_nucleo_demo_deja_aprobadas_de_ps_rhf_y_psahem(catalogos):
     assert not any(v.surtido for v in vales)
     # HU-5.1: contratos firmados de CC, PS, RHF y PSAHEM con su oficio y la solicitud de la primera ministración.
     lote = Expediente.objects.filter(predio__nombre__in=nuevos)
-    assert lote.count() == 16 and FirmaContrato.objects.filter(expediente__in=lote).count() == 16
-    assert OficioPago.objects.filter(expediente__in=lote).count() == 15  # a Predio El Paraíso (CC) todavía no se le emite
-    assert not hasattr(Expediente.objects.get(predio__nombre="Predio El Paraíso"), "oficio_pago")
+    assert lote.count() == 16 and Contrato.objects.filter(expediente__in=lote, firmado_en__isnull=False).count() == 16
+    assert Documento.objects.filter(expediente__in=lote, tipo=TipoDocumento.OFICIO_PAGO).count() == 15  # a Predio El Paraíso (CC) todavía no se le emite
+    assert not Documento.objects.filter(expediente__predio__nombre="Predio El Paraíso", tipo=TipoDocumento.OFICIO_PAGO).exists()
     solicitudes_demo = {s.expediente.predio.nombre: s for s in SolicitudPago.objects.filter(expediente__in=lote)
                         .select_related("expediente__predio")}
     assert solicitudes_demo["Predio Santa Cruz"].estado == EstadoSolicitud.BORRADOR  # por enviar, con todos sus soportes
@@ -87,17 +89,21 @@ def test_nucleo_demo_deja_aprobadas_de_ps_rhf_y_psahem(catalogos):
     assert estado["Predio Las Palomas"] == estado["Plantación El Cedro"] == estado["Rancho El Pedregal"] == "enviada"
     assert estado["Predio El Fresno"] == "devuelta" and Expediente.objects.get(predio__nombre="Predio El Fresno").estado.clave == "contratada"
     assert {estado[n] for n in ("Predio La Ciénega", "Plantación La Mesa", "Manantial Alto")} == {"pagada"}
-    assert Pago.objects.filter(expediente__in=lote).count() == 3 and Pago.objects.get(solicitud__expediente__predio__nombre="Manantial Alto").tipo == "cheque_excepcional"
+    pagos_directos = Pago.objects.filter(solicitud__expediente__in=lote, fecha_pago__isnull=False).exclude(
+        tipo=TipoPagoRegistrado.CHEQUE_FIDUCIARIA)
+    assert pagos_directos.count() == 3 and pagos_directos.get(solicitud__expediente__predio__nombre="Manantial Alto").tipo == "cheque_excepcional"
     assert all(p.solicitud == p.solicitud.expediente.solicitudes_pago.get() and p.fecha_pago and p.aviso
-               for p in Pago.objects.filter(expediente__in=lote))
+               for p in pagos_directos)
     assert estado["Ejido La Joya"] == "aceptada"
-    assert RemisionFiduciaria.objects.count() == 5 and all(r.acuse and r.remitida_en and r.en_plazo for r in RemisionFiduciaria.objects.all())
+    remisiones = Pago.objects.filter(remitida_en__isnull=False)
+    assert remisiones.count() == 5 and all(r.acuse and r.remitida_en and r.en_plazo for r in remisiones)
     # HU-5.3: la Fiduciaria emite el cheque de las remitidas; en cada punto del camino hasta la entrega (y uno por vencer).
     de = {n: Expediente.objects.get(predio__nombre=n).estado.clave for n in (
         "Bosque Los Cedros", "Paraje Las Ánimas", "Monte Alto", "Cerro del Venado", "Loma Verde")}
     assert de == {"Bosque Los Cedros": "remitida_fiduciaria", "Paraje Las Ánimas": "cheque_emitido", "Monte Alto": "cheque_enviado",
                   "Cerro del Venado": "cheque_entregado", "Loma Verde": "cheque_entregado"}
-    assert Cheque.objects.count() == 4 and Cheque.objects.filter(enviado_en__isnull=False).count() == 3
-    assert Cheque.objects.filter(entregado_en__isnull=False).count() == 2
-    assert all(c.persona == c.expediente.solicitante and c.ministracion == 1 for c in Cheque.objects.all())
+    cheques_qs = Pago.objects.filter(numero_cheque__isnull=False)
+    assert cheques_qs.count() == 4 and cheques_qs.filter(enviado_en__isnull=False).count() == 3
+    assert cheques_qs.filter(entregado_en__isnull=False).count() == 2
+    assert all(c.persona == c.expediente.solicitante and c.ministracion == 1 for c in cheques_qs)
     assert Expediente.objects.get(predio__nombre="Loma Verde").eventos.filter(tipo="cheque_por_vencer").count() == 1

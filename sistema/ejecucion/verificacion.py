@@ -278,7 +278,7 @@ def registrar_verificacion(usuario, expediente, tipo_documento, archivo, fecha_v
         v.save()
         creadas = []
         for tipo, descripcion, doc, nombre_doc in leidas:
-            i = Incidencia(verificacion=v, expediente=expediente, tipo=tipo, descripcion=descripcion, registrada_en=ahora,
+            i = Incidencia(verificacion=v, tipo=tipo, descripcion=descripcion, registrada_en=ahora,
                            huella=hashlib.sha256(doc).hexdigest())
             i.archivo.save(f"{tipo}_{nombre_doc}", ContentFile(doc), save=True)
             creadas.append(i)

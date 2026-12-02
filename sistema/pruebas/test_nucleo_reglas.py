@@ -19,7 +19,7 @@ def test_nucleo_carga_de_reglas_de_cc_coincide_con_el_archivo(cc):
     assert cc.requisitos.count() == len(datos["requisitos"])
     assert cc.plazos.count() == len(datos["plazos"])
     assert cc.tipos_persona.count() == len(datos["tipos_persona"])
-    assert cc.formatos.count() == len(datos["formatos"])
+    assert len(cc.datos.get("formatos", [])) == len(datos["formatos"])
     for r in datos["requisitos"]:
         req = cc.requisitos.get(clave=r["clave"])
         assert req.es_documento_legal == bool(r.get("es_documento_legal"))

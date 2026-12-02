@@ -175,7 +175,7 @@ def test_hu_3_4_la_salida_tiene_especie_cantidad_fecha_hora_y_acuse(contratadas,
     assert exp.estado.clave == "vale_entregado" and exp.eventos.filter(tipo="salida_planta", acuse=s.acuse).exists()
     momento = s.salido_en + timedelta(milliseconds=5)
     planta.registrar_salida(usuarios["vivero"], vale, esp["Pino patula"], 500, salido_en=momento, momento=momento)
-    assert SalidaPlanta.objects.filter(vale=vale).count() == 2
+    assert SalidaPlanta.objects.filter(renglon__vale=vale).count() == 2
     assert {r.especie.nombre: r.pendiente for r in vale.renglones.all()} == {"Pino patula": 1500, "Oyamel": 1400}
 
 
@@ -339,7 +339,7 @@ def test_hu_3_4_pantallas_del_vivero_validacion_y_salida(contratadas, catalogo_p
     assert "Salida registrada" in r.content.decode() and 'data-prueba="salidas"' in r.content.decode()
     r = client.post(f"/contrato/vales/{vale.folio}/salida/", {"especie": esp["Oyamel"].pk, "cantidad": 9999}, follow=True)
     assert "no se entrega más de lo autorizado" in r.content.decode()
-    assert SalidaPlanta.objects.filter(vale=vale).count() == 1
+    assert SalidaPlanta.objects.filter(renglon__vale=vale).count() == 1
     # el vale vencido en el detalle no deja registrar
     html = client.get(f"/contrato/vales/{viejo.folio}/").content.decode()
     assert 'id="form-salida"' not in html and 'data-situacion="vencido"' in html
@@ -401,7 +401,7 @@ def test_hu_3_4_trazabilidad_del_vale_y_de_la_salida(contratadas, catalogo_plant
     vale = emitir(usuarios, exp, vivero, [(esp["Pino patula"], 3000), (esp["Oyamel"], 1400)])
     assert vale.history.get(history_type="+").history_user == delegado_de(usuarios, exp)
     planta.registrar_salida(usuarios["vivero"], vale, esp["Pino patula"], 1000)
-    salida = SalidaPlanta.objects.get(vale=vale)
+    salida = SalidaPlanta.objects.get(renglon__vale=vale)
     assert salida.history.get(history_type="+").history_user == usuarios["vivero"]
     assert any(f["usuario"] == usuarios["vivero"] for f in _filas_de(exp, "Salida de planta"))
     assert len(_filas_de(exp, "Renglón del vale")) >= 2

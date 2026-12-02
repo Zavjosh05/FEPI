@@ -11,7 +11,6 @@ from nucleo.models import TipoUnidad
 
 from .. import cheques, solicitudes
 from ..formularios.cheques import CobroForm, EmisionForm, EntregaChequeForm
-from ..models import Cheque
 from .comun import mensajes_error
 
 TIPOS_QUE_VEN = (TipoUnidad.FIDUCIARIA, TipoUnidad.DELEGACION, TipoUnidad.ADMIN_FINANZAS, TipoUnidad.DIRECCION,

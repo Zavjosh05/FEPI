@@ -21,7 +21,7 @@ from recepcion.models import EstadoRevision
 
 from . import documentos
 from .comun import completar_si_ya_hay_dos, datos_dictamen, exigir_acceso, exigir_unidad
-from .models import DictamenJuridico, PersonaIncumplida, PredioSancionado, ResultadoJuridico, RevisionPropiedad
+from .models import DictamenJuridico, PersonaIncumplida, PredioSancionado, ResultadoJuridico
 
 
 def _normal(texto):
@@ -129,7 +129,7 @@ def _decimal(valor):
 
 
 def evaluar_propiedad(expediente, datos, hoy=None):
-    """Evalúa la acreditación de la propiedad o legal posesión. Devuelve los campos de ``RevisionPropiedad``.
+    """Evalúa la acreditación de la propiedad o legal posesión. Devuelve los campos de propiedad del dictamen jurídico.
 
     ``datos``: tipo_documento, titular_documento, titular_coincide, superficie_documento_ha, vigente_hasta,
     sin_conflicto y, opcionales, numero_documento, fecha_documento y observaciones."""
@@ -222,10 +222,11 @@ def dictaminar(usuario, expediente, resultado, motivo, propiedad=None, documenta
                                   + "; ".join(revision_propiedad["motivos"]) + ").")
     ahora = timezone.now()
     with transaction.atomic():
-        dictamen = DictamenJuridico.objects.create(expediente=expediente, resultado=resultado, motivo=motivo.strip(),
-                                                   cotejo=coincidencias, documentacion=revision_documentos, usuario=usuario,
-                                                   fecha_hora=ahora)
-        RevisionPropiedad.objects.create(dictamen=dictamen, **revision_propiedad)
+        dictamen = DictamenJuridico.objects.create(
+            expediente=expediente, resultado=resultado, motivo=motivo.strip(),
+            cotejo=coincidencias, documentacion=revision_documentos, usuario=usuario, fecha_hora=ahora,
+            **{f"propiedad_{k}": v for k, v in revision_propiedad.items()},
+        )
         documento = documentos.emitir_juridico(dictamen)
         Evento.registrar(expediente, usuario, "dictamen_juridico",
                          f"Dictamen jurídico {dictamen.folio} {dictamen.get_resultado_display().lower()}: {dictamen.motivo}",

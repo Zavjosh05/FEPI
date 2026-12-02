@@ -45,8 +45,9 @@ def test_generar_el_ejercicio_de_un_anio_futuro_copia_las_reglas_con_las_fechas_
     nuevo = generar_ejercicio("CC", 2027)
     assert nuevo.generado_de == base and nuevo.tiene_reglas and not nuevo.vigente and nuevo.vigencia_supuesta
     assert (nuevo.fecha_inicio, nuevo.fecha_fin) == (date(2027, 1, 27), date(2027, 12, 31))
-    for relacion in ("tipos_persona", "modalidades", "requisitos", "plazos", "formatos", "montos", "ministraciones"):
+    for relacion in ("tipos_persona", "modalidades", "requisitos", "plazos", "montos", "ministraciones"):
         assert getattr(nuevo, relacion).count() == getattr(base, relacion).count(), relacion
+    assert len(nuevo.datos.get("formatos", [])) == len(base.datos.get("formatos", []))
     recepcion = nuevo.plazo("recepcion_solicitudes")
     assert recepcion.fecha_fin == date(2027, 3, 27) and "2027" in recepcion.corre_desde
     req, req_base = nuevo.requisitos.order_by("orden").first(), base.requisitos.order_by("orden").first()

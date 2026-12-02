@@ -8,11 +8,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from nucleo.models import TipoUnidad
+from nucleo.models import Documento, TipoDocumento, TipoUnidad
 
 from .. import solicitudes
 from ..formularios.solicitudes import ComprobanteForm, EnvioForm
-from ..models import ComprobanteCuenta, EstadoSolicitud
+from ..models import EstadoSolicitud
 from .comun import expediente_visible, mensajes_error
 
 TIPOS_QUE_VEN = (TipoUnidad.DELEGACION, TipoUnidad.DIRECCION, TipoUnidad.JURIDICA, TipoUnidad.ADMIN_FINANZAS,
@@ -68,7 +68,7 @@ def oficio_emitir(request, folio):
 @login_required
 def oficio_pdf(request, folio):
     exp = expediente_visible(request, folio)
-    oficio = getattr(exp, "oficio_pago", None)
+    oficio = solicitudes.oficio_de(exp)
     if oficio is None or not oficio.archivo:
         raise Http404("La Delegación aún no emite el oficio.")
     return FileResponse(oficio.archivo.open("rb"), filename=f"{oficio.folio}.pdf",
@@ -95,7 +95,7 @@ def comprobante_subir(request, folio):
 @login_required
 def comprobante(request, folio, pk):
     exp = expediente_visible(request, folio)
-    c = get_object_or_404(ComprobanteCuenta, pk=pk, expediente=exp)
+    c = get_object_or_404(Documento, pk=pk, expediente=exp, tipo=TipoDocumento.COMPROBANTE_CUENTA)
     nombre = c.archivo.name.rsplit("/", 1)[-1]
     extension = nombre.rsplit(".", 1)[-1].lower()
     tipos = {"pdf": "application/pdf", "jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png"}
@@ -139,15 +139,15 @@ def contexto_solicitudes_exp(request, exp):
     for fila in filas:
         sol = fila["solicitud"]
         fila["plazo_remision"] = solicitudes.plazo_remision(sol) if sol is not None else None
-    firmado = getattr(exp, "firma_contrato", None) is not None
-    oficio = getattr(exp, "oficio_pago", None)
+    firmado = getattr(getattr(exp, "contrato", None), "firmado", False)
+    oficio = solicitudes.oficio_de(exp)
     pide_comprobante = any(s["clave"] == "comprobante_cuenta" for s in solicitudes.soportes_requeridos(exp, 1))
     return {
         "oficio": oficio, "ministraciones": filas, "firmado": firmado,
         "puede_emitir_oficio": (tipo == TipoUnidad.DELEGACION and firmado and oficio is None
                                 and exp.estado.clave not in ("sin_firma_en_plazo", "recurso_liberado", "baja")),
         "es_area": tipo == TipoUnidad.DIRECCION, "pide_comprobante": pide_comprobante,
-        "comprobantes": list(exp.comprobantes_cuenta.all()),
+        "comprobantes": list(solicitudes.comprobantes_de(exp)),
         "puede_subir_comprobante": pide_comprobante and tipo in (TipoUnidad.DELEGACION, TipoUnidad.DIRECCION) and firmado,
         "form_comprobante": ComprobanteForm(), "form_envio": EnvioForm(),
         "tipo_pago": solicitudes.nombre_tipo_pago(solicitudes.tipo_pago(exp)),

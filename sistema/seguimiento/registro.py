@@ -186,7 +186,7 @@ def panel_informes(request):
     return _panel("panel-informes-por-recibir", "Informes anuales por recibir en el Comité", len(pendientes),
                   [{"url": reverse("seguimiento:cierre_detalle", args=[i.ejercicio.pk]),
                     "texto": f"{i.ejercicio.programa.nombre} {i.ejercicio.anio}",
-                    "detalle": f"Enviado el {timezone.localtime(i.enviado_en):%d/%m/%Y %H:%M} h · {i.acuse.folio if i.acuse_id else ''}"} for i in pendientes[:6]],
+                    "detalle": f"Enviado el {timezone.localtime(i.enviado_en):%d/%m/%Y %H:%M} h · {i.acuse_informe.folio if i.acuse_informe_id else ''}"} for i in pendientes[:6]],
                   reverse("seguimiento:cierre"), "Registre su recepción y la sesión del Comité en que se presenta.",
                   "Ver los informes")
 

@@ -10,7 +10,7 @@ from django.urls import reverse
 from dictamen import seguimiento, sesiones
 from dictamen.models import TipoSesion
 from ejecucion import comprobaciones, reportes
-from ejecucion.models import EnvioEvaluacion, EvaluacionPeriodo, RevisionReporte
+from ejecucion.models import Comprobacion, EnvioEvaluacion, EvaluacionPeriodo
 from nucleo import extensiones, reloj
 from nucleo.models import Notificacion
 from pagos import pagos, solicitudes
@@ -357,9 +357,11 @@ def test_hu_4_3_pantallas_de_la_delegacion_la_direccion_y_el_caspeg(dos, usuario
     assert 'data-prueba="por-revisar"' in html and 'data-prueba="supuestos"' in html and "supuesto" in html.lower()
     assert "Registrar la revisión" in html and b.folio not in html.split('data-prueba="tabla-periodo"')[1]
     r = client.post(reverse("ejecucion:revisar_reporte", args=[ra.pk]), {"resultado": "revisado"}, follow=True)
-    assert "revisado" in r.content.decode().lower() and RevisionReporte.objects.filter(comprobacion=ra).count() == 1
+    ra.refresh_from_db()
+    assert "revisado" in r.content.decode().lower() and ra.revision_resultado == "revisado"
     client.post(reverse("ejecucion:revisar_reporte", args=[ra.pk]), {"resultado": "revisado"}, follow=True)
-    assert RevisionReporte.objects.filter(comprobacion=ra).count() == 1               # ya se revisó: no se duplica
+    ra.refresh_from_db()
+    assert ra.revision_resultado == "revisado"                                       # ya se revisó: no se duplica
     assert 'data-estado="por_evaluar"' in client.get(url + "?periodo=2026-06").content.decode()
     # Dirección: tabla por periodo y evaluación desde la pantalla
     client.logout()
@@ -415,10 +417,10 @@ def test_hu_4_3_trazabilidad_de_la_revision_la_evaluacion_y_su_envio(dos, usuari
     a, b = dos
     envio = _junio_completo(usuarios, a, b, pdf)
     deleg, dpf = delegado_de(usuarios, a), usuarios["dir_dpf"]
-    assert RevisionReporte.history.filter(expediente_id=a.pk, history_type="+").get().history_user == deleg
+    assert Comprobacion.history.filter(expediente_id=a.pk, revision_resultado="revisado").order_by("-history_id").first().history_user == deleg
     evaluacion = EvaluacionPeriodo.objects.get(expediente=a, periodo="2026-06")
     assert evaluacion.history.filter(history_type="+").get().history_user == dpf
     assert envio.history.get(history_type="+").history_user == dpf
-    assert any(f["usuario"] == deleg for f in _filas_de(a, "Revisión del reporte mensual"))
+    assert any(f["usuario"] == deleg for f in _filas_de(a, "Comprobación"))
     assert any(f["usuario"] == dpf for f in _filas_de(a, "Evaluación por periodo"))
     assert _filas_de(a, "Envío de la evaluación al CASPEG") and _filas_de(b, "Envío de la evaluación al CASPEG")

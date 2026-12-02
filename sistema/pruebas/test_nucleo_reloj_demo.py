@@ -117,8 +117,8 @@ def test_demo_ocurre_en_el_calendario_de_la_convocatoria_sin_importar_el_dia_de_
     assert tecnico.situacion_plazo(Expediente.objects.get(predio__nombre="Potrero Viejo"))["situacion"] == "fuera_de_plazo"
     assert tecnico.situacion_plazo(Expediente.objects.get(predio__nombre="La Joya Alta"))["situacion"] == "cumplido"
     assert Expediente.objects.get(predio__nombre="Cañada Seca").estado.clave == "sin_firma_en_plazo"
-    from pagos.models import Cheque
-    loma = Cheque.objects.get(expediente__predio__nombre="Loma Verde")
+    from pagos.models import Pago
+    loma = Pago.objects.get(solicitud__expediente__predio__nombre="Loma Verde", numero_cheque__isnull=False)
     assert timezone.localdate(loma.entregado_en) == date(2026, 8, 21) and loma.expediente.eventos.filter(tipo="cheque_por_vencer").exists()
     # Los contratos en plazo siguen en plazo en la fecha de corte
     los_pinos = Expediente.objects.get(predio__nombre="Plantación Los Pinos")
@@ -135,10 +135,10 @@ def test_demo_fecha_de_corte_es_hoy_y_los_casos_quedan_en_su_punto(catalogos, mo
     """D-32: cargada otro día, la demostración arma sus casos recientes desde ese día: Los Pinos por firmar y en plazo, a un
     día hábil de vencer; Cañada Seca señalada sin firma; el cheque de Loma Verde por vencer; el vale de Mirador de los Pinos
     vigente y el de Ladera Verde vencido; y nada ocurre después de la fecha de corte."""
-    from contrato.models import SinFirma, ValePlanta
+    from contrato.models import Contrato, ValePlanta
     from nucleo import dias_habiles, plazos
     from pagos import cheques
-    from pagos.models import Cheque
+    from pagos.models import Pago
 
     monkeypatch.delenv("DEMO_FECHA_CORTE")
     with reloj.en(f"{hoy} 07:30"):
@@ -156,10 +156,10 @@ def test_demo_fecha_de_corte_es_hoy_y_los_casos_quedan_en_su_punto(catalogos, mo
     v = plazos.vencimiento(los_pinos, "firma_liberacion")
     assert v.estado(corte) == "por vencer" and dias_habiles.dias_habiles_entre(ancla, v.vencimiento) == 1
     assert _estado_clave("Barranca Honda") == "contrato_elaborado" and _estado_clave("Ojo de Agua") == "notificada"
-    assert not SinFirma.objects.filter(expediente__predio__nombre__in=["Plantación Los Pinos", "Barranca Honda",
-                                                                         "Rancho La Huerta", "Ojo de Agua"]).exists()
+    assert not Contrato.objects.filter(senalado_en__isnull=False, expediente__predio__nombre__in=[
+        "Plantación Los Pinos", "Barranca Honda", "Rancho La Huerta", "Ojo de Agua"]).exists()
     # El contrato vencido sin firma, señalado
-    assert _estado_clave("Cañada Seca") == "sin_firma_en_plazo" and SinFirma.objects.count() == 1
+    assert _estado_clave("Cañada Seca") == "sin_firma_en_plazo" and Contrato.objects.filter(senalado_en__isnull=False).count() == 1
     # Vales: vigentes (Mirador de los Pinos, Arroyo Claro), vencido (Ladera Verde) y repuesto (Cerro Gordo)
     vale = {v.expediente.predio.nombre: v.situacion(corte) for v in ValePlanta.objects.filter(repone__isnull=True)
             if not v.surtido}                                   # los surtidos son los del lote de pagos de PS
@@ -167,10 +167,10 @@ def test_demo_fecha_de_corte_es_hoy_y_los_casos_quedan_en_su_punto(catalogos, mo
                     "Cerro Gordo": "repuesto"}
     assert ValePlanta.objects.get(repone__isnull=False).situacion(corte) == "vigente"
     # Cheque por vencer (Loma Verde) con su aviso; los de noviembre, en plazo
-    loma = Cheque.objects.get(expediente__predio__nombre="Loma Verde")
+    loma = Pago.objects.get(solicitud__expediente__predio__nombre="Loma Verde", numero_cheque__isnull=False)
     assert cheques.vencimiento_cobro(loma).estado(corte) == "por vencer"
     assert loma.expediente.eventos.filter(tipo="cheque_por_vencer").count() == 1
-    venado = Cheque.objects.get(expediente__predio__nombre="Cerro del Venado")
+    venado = Pago.objects.get(solicitud__expediente__predio__nombre="Cerro del Venado", numero_cheque__isnull=False)
     assert cheques.vencimiento_cobro(venado).estado(corte) == "en plazo"
     assert _estado_clave("Monte Alto") == "cheque_enviado" and _estado_clave("Paraje Las Ánimas") == "cheque_emitido"
     # La sesión de seguimiento de CC se convocó antes de la fecha de corte y se celebra después

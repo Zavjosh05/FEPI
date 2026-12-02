@@ -28,10 +28,10 @@ from dictamen.comun import exigir_acceso, exigir_unidad
 from dictamen.seguimiento import exigir_vigente
 from nucleo import montos, plazos
 from nucleo.acuses import _pdf, emitir_acuse
-from nucleo.models import Consecutivo, Evento, TipoUnidad, Unidad
+from nucleo.models import Consecutivo, Evento, Municipio, TipoUnidad, Unidad
 
 from .firma import datos_contrato
-from .models import Especie, RenglonVale, SalidaPlanta, ValePlanta, Vivero
+from .models import Especie, RenglonVale, SalidaPlanta, ValePlanta
 from nucleo.trazabilidad import registra_usuario
 
 ESTADOS_ANTICIPADOS = ("notificada", "contrato_elaborado", "contrato_en_delegacion")
@@ -125,7 +125,7 @@ def vales_visibles(usuario):
     if unidad.tipo == TipoUnidad.DIRECCION:
         return qs.filter(expediente__ejercicio__programa__in=unidad.programas.all())
     if unidad.tipo == TipoUnidad.VIVERO:
-        return qs.filter(vivero__unidad=unidad)
+        return qs.filter(vivero=unidad)
     if unidad.tipo == TipoUnidad.JURIDICA:
         return qs
     return qs.none()
@@ -180,7 +180,7 @@ def emitir_vale(usuario, expediente, vivero, renglones, carta=None, motivo_ajust
     if situacion["tipo"] == "reposicion" and not planta_disponible:
         raise ValidationError("La reposición del Vale está sujeta a que haya planta disponible en el vivero: confirme "
                               f"la disponibilidad. {cfg['reposicion_texto']}")
-    if not isinstance(vivero, Vivero) or not vivero.activo:
+    if not isinstance(vivero, Unidad) or vivero.tipo != TipoUnidad.VIVERO or not vivero.activa:
         raise ValidationError("Elija el vivero que entrega la planta.")
     anticipado = expediente.estado.clave in ESTADOS_ANTICIPADOS
     if anticipado and not (repone and repone.carta_compromiso):
@@ -283,7 +283,7 @@ def _contexto_pdf(vale, vigencia):
 def validar_vale(usuario, vale, hoy=None):
     """Valida el vale antes de entregar planta. Devuelve su situación; lanza ``ValidationError`` si no es válido."""
     exigir_unidad(usuario, TipoUnidad.VIVERO)
-    if vale.vivero.unidad_id != usuario.unidad_id:
+    if vale.vivero_id != usuario.unidad_id:
         raise PermissionDenied(f"El vale {vale.folio} se surte en {vale.vivero.nombre}, no en su vivero.")
     vale = ValePlanta.objects.select_related("expediente__estado").get(pk=vale.pk)
     exigir_vigente(vale.expediente, f"el vale {vale.folio} ya no se surte")
@@ -331,7 +331,7 @@ def registrar_salida(usuario, vale, especie, cantidad, salido_en=None, observaci
                               f"{vale.folio} (autorizadas {renglon.cantidad}): no se entrega más de lo autorizado.")
     exp = vale.expediente
     with transaction.atomic():
-        salida = SalidaPlanta.objects.create(renglon=renglon, vale=vale, cantidad=cantidad, salido_en=salido_en,
+        salida = SalidaPlanta.objects.create(renglon=renglon, cantidad=cantidad, salido_en=salido_en,
                                              registrada_por=usuario, registrada_en=ahora,
                                              observaciones=(observaciones or "").strip())
         vale = ValePlanta.objects.prefetch_related("renglones__salidas", "renglones__especie").get(pk=vale.pk)
@@ -384,7 +384,11 @@ def cargar_catalogo():
     for e in cat.get("especies", []):
         Especie.objects.get_or_create(nombre=e["nombre"], defaults={"nombre_cientifico": e.get("cientifico", "")})
     for v in cat.get("viveros", []):
-        unidad = Unidad.objects.filter(clave=v["unidad"]).first() if v.get("unidad") else None
-        Vivero.objects.get_or_create(clave=v["clave"], defaults={"nombre": v["nombre"], "unidad": unidad,
-                                                                 "municipio": v.get("municipio", "")})
-    return Especie.objects.count() + Vivero.objects.count()
+        clave = v.get("unidad") or v["clave"]
+        nombre_mun = v.get("municipio", "")
+        mun = Municipio.objects.filter(nombre__iexact=nombre_mun).first() if nombre_mun else None
+        Unidad.objects.update_or_create(
+            clave=clave,
+            defaults={"nombre": v["nombre"], "tipo": TipoUnidad.VIVERO, "sede": nombre_mun, "municipio": mun, "activa": True},
+        )
+    return Especie.objects.count() + Unidad.objects.filter(tipo=TipoUnidad.VIVERO).count()

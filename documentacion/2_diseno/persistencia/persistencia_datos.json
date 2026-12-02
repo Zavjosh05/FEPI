@@ -321,7 +321,8 @@
    "verbose_plural": "documentos",
    "doc": "Archivo del expediente (requisito entregado, dictamen u otro): tipo, requisito al que responde, nombre, ruta en el almacén de archivos, fecha de entrega, quién lo registró y su unidad.",
    "orden": [
-    "-fecha_entrega"
+    "-fecha_entrega",
+    "-id"
    ],
    "columnas": [
     {
@@ -340,7 +341,7 @@
      "columna": "expediente_id",
      "tipo_django": "ForeignKey",
      "tipo_bd": "bigint",
-     "nulo": false,
+     "nulo": true,
      "pk": false,
      "unico": false,
      "descripcion": "",
@@ -354,22 +355,44 @@
      "indice": true
     },
     {
+     "nombre": "sesion",
+     "columna": "sesion_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "sesion",
+     "fk": {
+      "tabla": "dictamen_sesioncomite",
+      "modelo": "SesionComite",
+      "al_borrar": "CASCADE",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
      "nombre": "tipo",
      "columna": "tipo",
      "tipo_django": "CharField",
-     "tipo_bd": "varchar(20)",
+     "tipo_bd": "varchar(30)",
      "nulo": false,
      "pk": false,
      "unico": false,
      "descripcion": "",
      "verbose": "tipo",
-     "max": 20,
+     "max": 30,
      "omision": "requisito",
      "opciones": [
       "requisito",
       "acuse",
       "poligono",
       "dictamen",
+      "sesion",
+      "formalizacion",
+      "oficio_pago",
+      "comprobante_cuenta",
       "otro"
      ]
     },
@@ -390,6 +413,18 @@
       "uno_a_uno": false
      },
      "indice": true
+    },
+    {
+     "nombre": "clave",
+     "columna": "clave",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(60)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Clave o folio propio (oficio de pago, elemento de formalización…).",
+     "verbose": "clave",
+     "max": 60
     },
     {
      "nombre": "nombre",
@@ -414,6 +449,18 @@
      "descripcion": "",
      "verbose": "archivo",
      "max": 300
+    },
+    {
+     "nombre": "huella",
+     "columna": "huella",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(64)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "SHA-256 del archivo.",
+     "verbose": "huella",
+     "max": 64
     },
     {
      "nombre": "fecha_entrega",
@@ -462,6 +509,36 @@
       "uno_a_uno": false
      },
      "indice": true
+    },
+    {
+     "nombre": "acuse",
+     "columna": "acuse_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "acuse",
+     "fk": {
+      "tabla": "nucleo_acuse",
+      "modelo": "Acuse",
+      "al_borrar": "SET_NULL",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "datos",
+     "columna": "datos",
+     "tipo_django": "JSONField",
+     "tipo_bd": "jsonb",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Metadatos propios del documento (dato de formalización, descripción…).",
+     "verbose": "datos",
+     "omision": "dict()"
     }
    ],
    "muchos_a_muchos": [],
@@ -1270,113 +1347,6 @@
    "historial": true,
    "tabla_historial": "nucleo_historicalexpediente",
    "area": 2,
-   "sprint": 1
-  },
-  {
-   "app": "nucleo",
-   "modelo": "Formato",
-   "tabla": "nucleo_formato",
-   "verbose": "formato",
-   "verbose_plural": "formatos",
-   "doc": "Formato oficial de un programa-ejercicio (clave FO-PB-…, nombre, para qué se usa y línea de las ROP).",
-   "orden": [
-    "orden"
-   ],
-   "columnas": [
-    {
-     "nombre": "id",
-     "columna": "id",
-     "tipo_django": "BigAutoField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": true,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "ID"
-    },
-    {
-     "nombre": "ejercicio",
-     "columna": "ejercicio_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "ejercicio",
-     "fk": {
-      "tabla": "nucleo_ejercicio",
-      "modelo": "Ejercicio",
-      "al_borrar": "CASCADE",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "clave",
-     "columna": "clave",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(40)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "clave",
-     "max": 40
-    },
-    {
-     "nombre": "nombre",
-     "columna": "nombre",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(300)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "nombre",
-     "max": 300
-    },
-    {
-     "nombre": "uso",
-     "columna": "uso",
-     "tipo_django": "TextField",
-     "tipo_bd": "text",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "uso"
-    },
-    {
-     "nombre": "linea_rop",
-     "columna": "linea_rop",
-     "tipo_django": "PositiveIntegerField",
-     "tipo_bd": "integer",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "linea rop"
-    },
-    {
-     "nombre": "orden",
-     "columna": "orden",
-     "tipo_django": "PositiveIntegerField",
-     "tipo_bd": "integer",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "orden",
-     "omision": 0
-    }
-   ],
-   "muchos_a_muchos": [],
-   "restricciones": [],
-   "indices": [],
-   "historial": false,
-   "tabla_historial": null,
-   "area": 1,
    "sprint": 1
   },
   {
@@ -3329,6 +3299,24 @@
      "max": 120
     },
     {
+     "nombre": "municipio",
+     "columna": "municipio_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Municipio donde se ubica la unidad (por ejemplo, un vivero forestal).",
+     "verbose": "municipio",
+     "fk": {
+      "tabla": "nucleo_municipio",
+      "modelo": "Municipio",
+      "al_borrar": "SET_NULL",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
      "nombre": "domicilio",
      "columna": "domicilio",
      "tipo_django": "CharField",
@@ -4758,6 +4746,181 @@
      "descripcion": "SHA-256 del PDF del dictamen.",
      "verbose": "huella",
      "max": 64
+    },
+    {
+     "nombre": "propiedad_tipo_documento",
+     "columna": "propiedad_tipo_documento",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(40)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Clave de datos/dictamen.json → propiedad.tipos_documento.",
+     "verbose": "propiedad tipo documento",
+     "max": 40
+    },
+    {
+     "nombre": "propiedad_nombre_documento",
+     "columna": "propiedad_nombre_documento",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(200)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Nombre del tipo de documento al dictaminar.",
+     "verbose": "propiedad nombre documento",
+     "max": 200
+    },
+    {
+     "nombre": "propiedad_numero_documento",
+     "columna": "propiedad_numero_documento",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(120)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Número de escritura, certificado, inscripción o folio del documento.",
+     "verbose": "propiedad numero documento",
+     "max": 120
+    },
+    {
+     "nombre": "propiedad_fecha_documento",
+     "columna": "propiedad_fecha_documento",
+     "tipo_django": "DateField",
+     "tipo_bd": "date",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "propiedad fecha documento"
+    },
+    {
+     "nombre": "propiedad_titular_documento",
+     "columna": "propiedad_titular_documento",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(250)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Nombre que aparece como propietario o poseedor.",
+     "verbose": "propiedad titular documento",
+     "max": 250
+    },
+    {
+     "nombre": "propiedad_titular_coincide",
+     "columna": "propiedad_titular_coincide",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "El documento está a nombre del titular de la solicitud.",
+     "verbose": "propiedad titular coincide",
+     "omision": false
+    },
+    {
+     "nombre": "propiedad_superficie_documento_ha",
+     "columna": "propiedad_superficie_documento_ha",
+     "tipo_django": "DecimalField",
+     "tipo_bd": "numeric(12, 4)",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Superficie que ampara el documento.",
+     "verbose": "propiedad superficie documento ha"
+    },
+    {
+     "nombre": "propiedad_superficie_predio_ha",
+     "columna": "propiedad_superficie_predio_ha",
+     "tipo_django": "DecimalField",
+     "tipo_bd": "numeric(12, 4)",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Superficie del polígono vigente (o la solicitada) al dictaminar.",
+     "verbose": "propiedad superficie predio ha"
+    },
+    {
+     "nombre": "propiedad_superficie_suficiente",
+     "columna": "propiedad_superficie_suficiente",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "El documento ampara la superficie que se apoya.",
+     "verbose": "propiedad superficie suficiente",
+     "omision": false
+    },
+    {
+     "nombre": "propiedad_vigente_hasta",
+     "columna": "propiedad_vigente_hasta",
+     "tipo_django": "DateField",
+     "tipo_bd": "date",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Vigencia (constancia de posesión, usufructo, arrendamiento).",
+     "verbose": "propiedad vigente hasta"
+    },
+    {
+     "nombre": "propiedad_vigente",
+     "columna": "propiedad_vigente",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "El documento está vigente para el ejercicio.",
+     "verbose": "propiedad vigente",
+     "omision": false
+    },
+    {
+     "nombre": "propiedad_sin_conflicto",
+     "columna": "propiedad_sin_conflicto",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "No hay evidencia de conflicto de propiedad, posesión o representación.",
+     "verbose": "propiedad sin conflicto",
+     "omision": false
+    },
+    {
+     "nombre": "propiedad_observaciones",
+     "columna": "propiedad_observaciones",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "propiedad observaciones"
+    },
+    {
+     "nombre": "propiedad_acreditada",
+     "columna": "propiedad_acreditada",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Se acredita la propiedad o legal posesión (todas las condiciones).",
+     "verbose": "propiedad acreditada",
+     "omision": false
+    },
+    {
+     "nombre": "propiedad_motivos",
+     "columna": "propiedad_motivos",
+     "tipo_django": "JSONField",
+     "tipo_bd": "jsonb",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Por qué no se acredita, si es el caso.",
+     "verbose": "propiedad motivos",
+     "omision": "list()"
     }
    ],
    "muchos_a_muchos": [],
@@ -4967,109 +5130,6 @@
    "indices": [],
    "historial": true,
    "tabla_historial": "dictamen_historicaldictamentecnico",
-   "area": 3,
-   "sprint": 1
-  },
-  {
-   "app": "dictamen",
-   "modelo": "DocumentoSesion",
-   "tabla": "dictamen_documentosesion",
-   "verbose": "documento sesion",
-   "verbose_plural": "documento sesions",
-   "doc": "Documento de una sesión del Comité (convocatoria, acta u otro), con su archivo.",
-   "orden": [
-    "fecha_hora"
-   ],
-   "columnas": [
-    {
-     "nombre": "id",
-     "columna": "id",
-     "tipo_django": "BigAutoField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": true,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "ID"
-    },
-    {
-     "nombre": "sesion",
-     "columna": "sesion_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "sesion",
-     "fk": {
-      "tabla": "dictamen_sesioncomite",
-      "modelo": "SesionComite",
-      "al_borrar": "CASCADE",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "nombre",
-     "columna": "nombre",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(250)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "nombre",
-     "max": 250
-    },
-    {
-     "nombre": "archivo",
-     "columna": "archivo",
-     "tipo_django": "FileField",
-     "tipo_bd": "varchar(300)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "archivo",
-     "max": 300
-    },
-    {
-     "nombre": "fecha_hora",
-     "columna": "fecha_hora",
-     "tipo_django": "DateTimeField",
-     "tipo_bd": "timestamp with time zone",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "fecha hora",
-     "omision": "now()"
-    },
-    {
-     "nombre": "registrado_por",
-     "columna": "registrado_por_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "registrado por",
-     "fk": {
-      "tabla": "nucleo_usuario",
-      "modelo": "Usuario",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": false
-     },
-     "indice": true
-    }
-   ],
-   "muchos_a_muchos": [],
-   "restricciones": [],
-   "indices": [],
-   "historial": false,
-   "tabla_historial": null,
    "area": 3,
    "sprint": 1
   },
@@ -5348,15 +5408,32 @@
     },
     {
      "nombre": "programa",
-     "columna": "programa",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(120)",
-     "nulo": false,
+     "columna": "programa_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
      "pk": false,
      "unico": false,
-     "descripcion": "Programa y ejercicio del incumplimiento.",
+     "descripcion": "Programa del incumplimiento.",
      "verbose": "programa",
-     "max": 120
+     "fk": {
+      "tabla": "nucleo_programa",
+      "modelo": "Programa",
+      "al_borrar": "SET_NULL",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "anio",
+     "columna": "anio",
+     "tipo_django": "PositiveSmallIntegerField",
+     "tipo_bd": "smallint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Ejercicio del incumplimiento.",
+     "verbose": "Año"
     },
     {
      "nombre": "motivo",
@@ -5767,222 +5844,6 @@
    "indices": [],
    "historial": true,
    "tabla_historial": "dictamen_historicalresolucionsesion",
-   "area": 3,
-   "sprint": 1
-  },
-  {
-   "app": "dictamen",
-   "modelo": "RevisionPropiedad",
-   "tabla": "dictamen_revisionpropiedad",
-   "verbose": "revisión de la propiedad o posesión",
-   "verbose_plural": "revisiones de la propiedad o posesión",
-   "doc": "HU-2.2 · Acreditación de la propiedad o legal posesión del predio (CC 8.1.1.2 fr. VII; inelegibles 8.1.1.1 fr. VII). La revisa la Unidad Jurídica al dictaminar. Está acreditada cuando el documento es de los que admiten las reglas, está a nombre del titular, ampara al menos la superficie del predio que se apoya, está vigente (constancia de posesión, usufructo o arrendamiento) y no hay evidencia de conflicto de propiedad, posesión o representación. Si no lo está, el dictamen jurídico no puede ser procedente.",
-   "orden": [],
-   "columnas": [
-    {
-     "nombre": "id",
-     "columna": "id",
-     "tipo_django": "BigAutoField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": true,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "ID"
-    },
-    {
-     "nombre": "dictamen",
-     "columna": "dictamen_id",
-     "tipo_django": "OneToOneField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": true,
-     "descripcion": "",
-     "verbose": "dictamen",
-     "fk": {
-      "tabla": "dictamen_dictamenjuridico",
-      "modelo": "DictamenJuridico",
-      "al_borrar": "CASCADE",
-      "uno_a_uno": true
-     }
-    },
-    {
-     "nombre": "tipo_documento",
-     "columna": "tipo_documento",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(40)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Clave de datos/dictamen.json → propiedad.tipos_documento.",
-     "verbose": "tipo documento",
-     "max": 40
-    },
-    {
-     "nombre": "nombre_documento",
-     "columna": "nombre_documento",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(200)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Nombre del tipo de documento al dictaminar.",
-     "verbose": "nombre documento",
-     "max": 200
-    },
-    {
-     "nombre": "numero_documento",
-     "columna": "numero_documento",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(120)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Número de escritura, certificado, inscripción o folio del documento.",
-     "verbose": "numero documento",
-     "max": 120
-    },
-    {
-     "nombre": "fecha_documento",
-     "columna": "fecha_documento",
-     "tipo_django": "DateField",
-     "tipo_bd": "date",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "fecha documento"
-    },
-    {
-     "nombre": "titular_documento",
-     "columna": "titular_documento",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(250)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Nombre que aparece como propietario o poseedor.",
-     "verbose": "titular documento",
-     "max": 250
-    },
-    {
-     "nombre": "titular_coincide",
-     "columna": "titular_coincide",
-     "tipo_django": "BooleanField",
-     "tipo_bd": "boolean",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "El documento está a nombre del titular de la solicitud.",
-     "verbose": "titular coincide"
-    },
-    {
-     "nombre": "superficie_documento_ha",
-     "columna": "superficie_documento_ha",
-     "tipo_django": "DecimalField",
-     "tipo_bd": "numeric(12, 4)",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Superficie que ampara el documento.",
-     "verbose": "superficie documento ha"
-    },
-    {
-     "nombre": "superficie_predio_ha",
-     "columna": "superficie_predio_ha",
-     "tipo_django": "DecimalField",
-     "tipo_bd": "numeric(12, 4)",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Superficie del polígono vigente (o la solicitada) al dictaminar.",
-     "verbose": "superficie predio ha"
-    },
-    {
-     "nombre": "superficie_suficiente",
-     "columna": "superficie_suficiente",
-     "tipo_django": "BooleanField",
-     "tipo_bd": "boolean",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "El documento ampara la superficie que se apoya.",
-     "verbose": "superficie suficiente"
-    },
-    {
-     "nombre": "vigente_hasta",
-     "columna": "vigente_hasta",
-     "tipo_django": "DateField",
-     "tipo_bd": "date",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Vigencia (constancia de posesión, usufructo, arrendamiento).",
-     "verbose": "vigente hasta"
-    },
-    {
-     "nombre": "vigente",
-     "columna": "vigente",
-     "tipo_django": "BooleanField",
-     "tipo_bd": "boolean",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "El documento está vigente para el ejercicio.",
-     "verbose": "vigente"
-    },
-    {
-     "nombre": "sin_conflicto",
-     "columna": "sin_conflicto",
-     "tipo_django": "BooleanField",
-     "tipo_bd": "boolean",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "No hay evidencia de conflicto de propiedad, posesión o representación.",
-     "verbose": "sin conflicto"
-    },
-    {
-     "nombre": "observaciones",
-     "columna": "observaciones",
-     "tipo_django": "TextField",
-     "tipo_bd": "text",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "observaciones"
-    },
-    {
-     "nombre": "acreditada",
-     "columna": "acreditada",
-     "tipo_django": "BooleanField",
-     "tipo_bd": "boolean",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Se acredita la propiedad o legal posesión (todas las condiciones).",
-     "verbose": "acreditada"
-    },
-    {
-     "nombre": "motivos",
-     "columna": "motivos",
-     "tipo_django": "JSONField",
-     "tipo_bd": "jsonb",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Por qué no se acredita, si es el caso.",
-     "verbose": "motivos",
-     "omision": "list()"
-    }
-   ],
-   "muchos_a_muchos": [],
-   "restricciones": [],
-   "indices": [],
-   "historial": true,
-   "tabla_historial": "dictamen_historicalrevisionpropiedad",
    "area": 3,
    "sprint": 1
   },
@@ -6403,9 +6264,11 @@
    "tabla": "contrato_contrato",
    "verbose": "contrato",
    "verbose_plural": "contratos",
-   "doc": "El contrato (o convenio) de una solicitud aprobada: uno por expediente.",
+   "doc": "El contrato (o convenio) de una solicitud aprobada: elaboración, envío, firma y control de plazo (uno por expediente).",
    "orden": [
-    "-elaborado_en"
+    "-elaborado_en",
+    "-senalado_en",
+    "-id"
    ],
    "columnas": [
     {
@@ -6441,7 +6304,7 @@
      "columna": "folio",
      "tipo_django": "CharField",
      "tipo_bd": "varchar(40)",
-     "nulo": false,
+     "nulo": true,
      "pk": false,
      "unico": true,
      "descripcion": "",
@@ -6453,7 +6316,7 @@
      "columna": "version_modelo_id",
      "tipo_django": "ForeignKey",
      "tipo_bd": "bigint",
-     "nulo": false,
+     "nulo": true,
      "pk": false,
      "unico": false,
      "descripcion": "",
@@ -6535,7 +6398,7 @@
      "columna": "elaborado_por_id",
      "tipo_django": "ForeignKey",
      "tipo_bd": "bigint",
-     "nulo": false,
+     "nulo": true,
      "pk": false,
      "unico": false,
      "descripcion": "",
@@ -6553,12 +6416,11 @@
      "columna": "elaborado_en",
      "tipo_django": "DateTimeField",
      "tipo_bd": "timestamp with time zone",
-     "nulo": false,
+     "nulo": true,
      "pk": false,
      "unico": false,
      "descripcion": "",
-     "verbose": "elaborado en",
-     "omision": "now()"
+     "verbose": "elaborado en"
     },
     {
      "nombre": "rehechos",
@@ -6586,7 +6448,10 @@
      "omision": "elaborado",
      "opciones": [
       "elaborado",
-      "enviado"
+      "enviado",
+      "firmado",
+      "sin_firma",
+      "liberado"
      ]
     },
     {
@@ -6635,6 +6500,276 @@
       "uno_a_uno": false
      },
      "indice": true
+    },
+    {
+     "nombre": "firmado_en",
+     "columna": "firmado_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Fecha y hora de la firma.",
+     "verbose": "firmado en"
+    },
+    {
+     "nombre": "firmante",
+     "columna": "firmante",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(15)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "firmante",
+     "max": 15,
+     "opciones": [
+      "persona",
+      "representante"
+     ]
+    },
+    {
+     "nombre": "firmante_nombre",
+     "columna": "firmante_nombre",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(250)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "firmante nombre",
+     "max": 250
+    },
+    {
+     "nombre": "archivo_firmado",
+     "columna": "archivo_firmado",
+     "tipo_django": "FileField",
+     "tipo_bd": "varchar(300)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Contrato firmado, digitalizado.",
+     "verbose": "archivo firmado",
+     "max": 300
+    },
+    {
+     "nombre": "huella_firma",
+     "columna": "huella_firma",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(64)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "SHA-256 del archivo firmado.",
+     "verbose": "huella firma",
+     "max": 64
+    },
+    {
+     "nombre": "verificacion_firma",
+     "columna": "verificacion_firma",
+     "tipo_django": "JSONField",
+     "tipo_bd": "jsonb",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Puntos verificados: clave, texto y si se cumple.",
+     "verbose": "verificacion firma",
+     "omision": "list()"
+    },
+    {
+     "nombre": "fecha_programada",
+     "columna": "fecha_programada",
+     "tipo_django": "DateField",
+     "tipo_bd": "date",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Fecha programada de firma (R-03).",
+     "verbose": "fecha programada"
+    },
+    {
+     "nombre": "fecha_liberacion",
+     "columna": "fecha_liberacion",
+     "tipo_django": "DateField",
+     "tipo_bd": "date",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Vencimiento para liberar el recurso (R-03).",
+     "verbose": "fecha liberacion"
+    },
+    {
+     "nombre": "en_fecha_programada",
+     "columna": "en_fecha_programada",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "en fecha programada",
+     "omision": true
+    },
+    {
+     "nombre": "dentro_de_plazo",
+     "columna": "dentro_de_plazo",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "La firma es anterior al vencimiento para liberar.",
+     "verbose": "dentro de plazo",
+     "omision": true
+    },
+    {
+     "nombre": "observaciones_firma",
+     "columna": "observaciones_firma",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "observaciones firma"
+    },
+    {
+     "nombre": "firma_registrada_por",
+     "columna": "firma_registrada_por_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "firma registrada por",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "firma_registrada_en",
+     "columna": "firma_registrada_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "firma registrada en"
+    },
+    {
+     "nombre": "acuse_firma",
+     "columna": "acuse_firma_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "acuse firma",
+     "fk": {
+      "tabla": "nucleo_acuse",
+      "modelo": "Acuse",
+      "al_borrar": "SET_NULL",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "vencio_el",
+     "columna": "vencio_el",
+     "tipo_django": "DateField",
+     "tipo_bd": "date",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Vencimiento para liberar el recurso que pasó.",
+     "verbose": "vencio el"
+    },
+    {
+     "nombre": "senalado_en",
+     "columna": "senalado_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "senalado en"
+    },
+    {
+     "nombre": "motivo_sin_firma",
+     "columna": "motivo_sin_firma",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "motivo sin firma"
+    },
+    {
+     "nombre": "liberado_por",
+     "columna": "liberado_por_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "liberado por",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "liberado_en",
+     "columna": "liberado_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "liberado en"
+    },
+    {
+     "nombre": "motivo_liberacion",
+     "columna": "motivo_liberacion",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "motivo liberacion"
+    },
+    {
+     "nombre": "acuse_liberacion",
+     "columna": "acuse_liberacion_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "acuse liberacion",
+     "fk": {
+      "tabla": "nucleo_acuse",
+      "modelo": "Acuse",
+      "al_borrar": "SET_NULL",
+      "uno_a_uno": false
+     },
+     "indice": true
     }
    ],
    "muchos_a_muchos": [],
@@ -6642,123 +6777,6 @@
    "indices": [],
    "historial": true,
    "tabla_historial": "contrato_historicalcontrato",
-   "area": 4,
-   "sprint": 2
-  },
-  {
-   "app": "contrato",
-   "modelo": "ElementoFormalizacion",
-   "tabla": "contrato_elementoformalizacion",
-   "verbose": "elemento formalizacion",
-   "verbose_plural": "elemento formalizacions",
-   "doc": "Elemento propio del programa que completa la firma (MFS: contrato de servicios técnicos con el RFN y carta compromiso; PEG: credencial del Guardabosque entregada).",
-   "orden": [
-    "id"
-   ],
-   "columnas": [
-    {
-     "nombre": "id",
-     "columna": "id",
-     "tipo_django": "BigAutoField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": true,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "ID"
-    },
-    {
-     "nombre": "firma",
-     "columna": "firma_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "firma",
-     "fk": {
-      "tabla": "contrato_firmacontrato",
-      "modelo": "FirmaContrato",
-      "al_borrar": "CASCADE",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "clave",
-     "columna": "clave",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(60)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "clave",
-     "max": 60
-    },
-    {
-     "nombre": "nombre",
-     "columna": "nombre",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(250)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "nombre",
-     "max": 250
-    },
-    {
-     "nombre": "dato_etiqueta",
-     "columna": "dato_etiqueta",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(120)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "dato etiqueta",
-     "max": 120
-    },
-    {
-     "nombre": "dato",
-     "columna": "dato",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(120)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "RFN del prestador, folio de la credencial…",
-     "verbose": "dato",
-     "max": 120
-    },
-    {
-     "nombre": "archivo",
-     "columna": "archivo",
-     "tipo_django": "FileField",
-     "tipo_bd": "varchar(300)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "archivo",
-     "max": 300
-    }
-   ],
-   "muchos_a_muchos": [],
-   "restricciones": [
-    {
-     "tipo": "único",
-     "campos": [
-      "firma",
-      "clave"
-     ]
-    }
-   ],
-   "indices": [],
-   "historial": true,
-   "tabla_historial": "contrato_historicalelementoformalizacion",
    "area": 4,
    "sprint": 2
   },
@@ -6826,251 +6844,6 @@
    "indices": [],
    "historial": true,
    "tabla_historial": "contrato_historicalespecie",
-   "area": 4,
-   "sprint": 2
-  },
-  {
-   "app": "contrato",
-   "modelo": "FirmaContrato",
-   "tabla": "contrato_firmacontrato",
-   "verbose": "firma del contrato",
-   "verbose_plural": "firmas de contratos",
-   "doc": "El contrato firmado de una solicitud: fecha y hora de la firma, quién firma y el documento digitalizado.",
-   "orden": [
-    "-firmado_en"
-   ],
-   "columnas": [
-    {
-     "nombre": "id",
-     "columna": "id",
-     "tipo_django": "BigAutoField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": true,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "ID"
-    },
-    {
-     "nombre": "contrato",
-     "columna": "contrato_id",
-     "tipo_django": "OneToOneField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": true,
-     "descripcion": "",
-     "verbose": "contrato",
-     "fk": {
-      "tabla": "contrato_contrato",
-      "modelo": "Contrato",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": true
-     }
-    },
-    {
-     "nombre": "expediente",
-     "columna": "expediente_id",
-     "tipo_django": "OneToOneField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": true,
-     "descripcion": "",
-     "verbose": "expediente",
-     "fk": {
-      "tabla": "nucleo_expediente",
-      "modelo": "Expediente",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": true
-     }
-    },
-    {
-     "nombre": "firmado_en",
-     "columna": "firmado_en",
-     "tipo_django": "DateTimeField",
-     "tipo_bd": "timestamp with time zone",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Fecha y hora de la firma.",
-     "verbose": "firmado en"
-    },
-    {
-     "nombre": "firmante",
-     "columna": "firmante",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(15)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "firmante",
-     "max": 15,
-     "opciones": [
-      "persona",
-      "representante"
-     ]
-    },
-    {
-     "nombre": "firmante_nombre",
-     "columna": "firmante_nombre",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(250)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "firmante nombre",
-     "max": 250
-    },
-    {
-     "nombre": "archivo",
-     "columna": "archivo",
-     "tipo_django": "FileField",
-     "tipo_bd": "varchar(300)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Contrato firmado, digitalizado.",
-     "verbose": "archivo",
-     "max": 300
-    },
-    {
-     "nombre": "huella",
-     "columna": "huella",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(64)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "SHA-256 del archivo.",
-     "verbose": "huella",
-     "max": 64
-    },
-    {
-     "nombre": "verificacion",
-     "columna": "verificacion",
-     "tipo_django": "JSONField",
-     "tipo_bd": "jsonb",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Puntos verificados: clave, texto y si se cumple.",
-     "verbose": "verificacion",
-     "omision": "list()"
-    },
-    {
-     "nombre": "fecha_programada",
-     "columna": "fecha_programada",
-     "tipo_django": "DateField",
-     "tipo_bd": "date",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Fecha programada de firma (R-03).",
-     "verbose": "fecha programada"
-    },
-    {
-     "nombre": "fecha_liberacion",
-     "columna": "fecha_liberacion",
-     "tipo_django": "DateField",
-     "tipo_bd": "date",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Vencimiento para liberar el recurso (R-03).",
-     "verbose": "fecha liberacion"
-    },
-    {
-     "nombre": "en_fecha_programada",
-     "columna": "en_fecha_programada",
-     "tipo_django": "BooleanField",
-     "tipo_bd": "boolean",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "en fecha programada",
-     "omision": true
-    },
-    {
-     "nombre": "dentro_de_plazo",
-     "columna": "dentro_de_plazo",
-     "tipo_django": "BooleanField",
-     "tipo_bd": "boolean",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "La firma es anterior al vencimiento para liberar.",
-     "verbose": "dentro de plazo",
-     "omision": true
-    },
-    {
-     "nombre": "observaciones",
-     "columna": "observaciones",
-     "tipo_django": "TextField",
-     "tipo_bd": "text",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "observaciones"
-    },
-    {
-     "nombre": "registrada_por",
-     "columna": "registrada_por_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "registrada por",
-     "fk": {
-      "tabla": "nucleo_usuario",
-      "modelo": "Usuario",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "registrada_en",
-     "columna": "registrada_en",
-     "tipo_django": "DateTimeField",
-     "tipo_bd": "timestamp with time zone",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "registrada en",
-     "omision": "now()"
-    },
-    {
-     "nombre": "acuse",
-     "columna": "acuse_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "acuse",
-     "fk": {
-      "tabla": "nucleo_acuse",
-      "modelo": "Acuse",
-      "al_borrar": "SET_NULL",
-      "uno_a_uno": false
-     },
-     "indice": true
-    }
-   ],
-   "muchos_a_muchos": [],
-   "restricciones": [],
-   "indices": [],
-   "historial": true,
-   "tabla_historial": "contrato_historicalfirmacontrato",
    "area": 4,
    "sprint": 2
   },
@@ -7646,24 +7419,6 @@
      "indice": true
     },
     {
-     "nombre": "vale",
-     "columna": "vale_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "vale",
-     "fk": {
-      "tabla": "contrato_valeplanta",
-      "modelo": "ValePlanta",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
      "nombre": "cantidad",
      "columna": "cantidad",
      "tipo_django": "PositiveIntegerField",
@@ -7756,146 +7511,6 @@
   },
   {
    "app": "contrato",
-   "modelo": "SinFirma",
-   "tabla": "contrato_sinfirma",
-   "verbose": "contrato sin firma en plazo",
-   "verbose_plural": "contratos sin firma en plazo",
-   "doc": "Contrato sin firma al vencer el plazo: queda señalado para liberar el recurso (criterio 3, P-08). El señalamiento lo hace ``revisar_plazos``; liberar el recurso **no es automático**: lo confirma una persona del área responsable con un motivo. La reasignación a la lista de espera es del sprint 3 (gancho ``extensiones.AL_LIBERAR_RECURSO``).",
-   "orden": [
-    "-senalado_en"
-   ],
-   "columnas": [
-    {
-     "nombre": "id",
-     "columna": "id",
-     "tipo_django": "BigAutoField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": true,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "ID"
-    },
-    {
-     "nombre": "expediente",
-     "columna": "expediente_id",
-     "tipo_django": "OneToOneField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": true,
-     "descripcion": "",
-     "verbose": "expediente",
-     "fk": {
-      "tabla": "nucleo_expediente",
-      "modelo": "Expediente",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": true
-     }
-    },
-    {
-     "nombre": "vencio_el",
-     "columna": "vencio_el",
-     "tipo_django": "DateField",
-     "tipo_bd": "date",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Vencimiento para liberar el recurso que pasó.",
-     "verbose": "vencio el"
-    },
-    {
-     "nombre": "senalado_en",
-     "columna": "senalado_en",
-     "tipo_django": "DateTimeField",
-     "tipo_bd": "timestamp with time zone",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "senalado en",
-     "omision": "now()"
-    },
-    {
-     "nombre": "motivo",
-     "columna": "motivo",
-     "tipo_django": "TextField",
-     "tipo_bd": "text",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "motivo"
-    },
-    {
-     "nombre": "liberado_por",
-     "columna": "liberado_por_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "liberado por",
-     "fk": {
-      "tabla": "nucleo_usuario",
-      "modelo": "Usuario",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "liberado_en",
-     "columna": "liberado_en",
-     "tipo_django": "DateTimeField",
-     "tipo_bd": "timestamp with time zone",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "liberado en"
-    },
-    {
-     "nombre": "motivo_liberacion",
-     "columna": "motivo_liberacion",
-     "tipo_django": "TextField",
-     "tipo_bd": "text",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "motivo liberacion"
-    },
-    {
-     "nombre": "acuse_liberacion",
-     "columna": "acuse_liberacion_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "acuse liberacion",
-     "fk": {
-      "tabla": "nucleo_acuse",
-      "modelo": "Acuse",
-      "al_borrar": "SET_NULL",
-      "uno_a_uno": false
-     },
-     "indice": true
-    }
-   ],
-   "muchos_a_muchos": [],
-   "restricciones": [],
-   "indices": [],
-   "historial": true,
-   "tabla_historial": "contrato_historicalsinfirma",
-   "area": 4,
-   "sprint": 2
-  },
-  {
-   "app": "contrato",
    "modelo": "ValePlanta",
    "tabla": "contrato_valeplanta",
    "verbose": "Vale de Planta",
@@ -7958,8 +7573,8 @@
      "descripcion": "",
      "verbose": "vivero",
      "fk": {
-      "tabla": "contrato_vivero",
-      "modelo": "Vivero",
+      "tabla": "nucleo_unidad",
+      "modelo": "Unidad",
       "al_borrar": "PROTECT",
       "uno_a_uno": false
      },
@@ -8325,110 +7940,15 @@
    "sprint": 2
   },
   {
-   "app": "contrato",
-   "modelo": "Vivero",
-   "tabla": "contrato_vivero",
-   "verbose": "vivero",
-   "verbose_plural": "viveros",
-   "doc": "Vivero forestal de PROBOSQUE. Su personal es el de la ``unidad`` (tipo vivero), si ya tiene usuarios.",
-   "orden": [
-    "nombre"
-   ],
-   "columnas": [
-    {
-     "nombre": "id",
-     "columna": "id",
-     "tipo_django": "BigAutoField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": true,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "ID"
-    },
-    {
-     "nombre": "clave",
-     "columna": "clave",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(30)",
-     "nulo": false,
-     "pk": false,
-     "unico": true,
-     "descripcion": "",
-     "verbose": "clave",
-     "max": 30
-    },
-    {
-     "nombre": "nombre",
-     "columna": "nombre",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(200)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "nombre",
-     "max": 200
-    },
-    {
-     "nombre": "unidad",
-     "columna": "unidad_id",
-     "tipo_django": "OneToOneField",
-     "tipo_bd": "bigint",
-     "nulo": true,
-     "pk": false,
-     "unico": true,
-     "descripcion": "Unidad (tipo vivero) cuyo personal registra las salidas de planta.",
-     "verbose": "unidad",
-     "fk": {
-      "tabla": "nucleo_unidad",
-      "modelo": "Unidad",
-      "al_borrar": "SET_NULL",
-      "uno_a_uno": true
-     }
-    },
-    {
-     "nombre": "municipio",
-     "columna": "municipio",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(120)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "municipio",
-     "max": 120
-    },
-    {
-     "nombre": "activo",
-     "columna": "activo",
-     "tipo_django": "BooleanField",
-     "tipo_bd": "boolean",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "activo",
-     "omision": true
-    }
-   ],
-   "muchos_a_muchos": [],
-   "restricciones": [],
-   "indices": [],
-   "historial": true,
-   "tabla_historial": "contrato_historicalvivero",
-   "area": 4,
-   "sprint": 2
-  },
-  {
    "app": "pagos",
-   "modelo": "Cheque",
-   "tabla": "pagos_cheque",
-   "verbose": "cheque de PSAHEM",
-   "verbose_plural": "cheques de PSAHEM",
-   "doc": "Cheque de una ministración de una persona beneficiaria: uno por solicitud (o sea, por persona y ministración).",
+   "modelo": "Pago",
+   "tabla": "pagos_pago",
+   "verbose": "pago de ministración",
+   "verbose_plural": "pagos de ministraciones",
+   "doc": "Pago de una ministración: uno por solicitud (cubre tanto transferencia/depósito/cheque excepcional como la remisión a la Fiduciaria y el ciclo de cheque de PSAHEM, sin llaves redundantes en 3FN).",
    "orden": [
-    "-registrado_en",
+    "-fecha_pago",
+    "-remitida_en",
     "-id"
    ],
    "columnas": [
@@ -8461,82 +7981,6 @@
      }
     },
     {
-     "nombre": "remision",
-     "columna": "remision_id",
-     "tipo_django": "OneToOneField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": true,
-     "descripcion": "",
-     "verbose": "remision",
-     "fk": {
-      "tabla": "pagos_remisionfiduciaria",
-      "modelo": "RemisionFiduciaria",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": true
-     }
-    },
-    {
-     "nombre": "expediente",
-     "columna": "expediente_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "expediente",
-     "fk": {
-      "tabla": "nucleo_expediente",
-      "modelo": "Expediente",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "persona",
-     "columna": "persona_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Persona beneficiaria a cuyo nombre se emite.",
-     "verbose": "persona",
-     "fk": {
-      "tabla": "nucleo_persona",
-      "modelo": "Persona",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "ministracion",
-     "columna": "ministracion",
-     "tipo_django": "PositiveIntegerField",
-     "tipo_bd": "integer",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "ministracion"
-    },
-    {
-     "nombre": "numero",
-     "columna": "numero",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(40)",
-     "nulo": false,
-     "pk": false,
-     "unico": true,
-     "descripcion": "Número de cheque.",
-     "verbose": "numero",
-     "max": 40
-    },
-    {
      "nombre": "importe",
      "columna": "importe",
      "tipo_django": "DecimalField",
@@ -8548,26 +7992,67 @@
      "verbose": "importe"
     },
     {
-     "nombre": "emitido_en",
-     "columna": "emitido_en",
-     "tipo_django": "DateField",
-     "tipo_bd": "date",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Fecha de emisión del cheque.",
-     "verbose": "emitido en"
-    },
-    {
-     "nombre": "emitido_por",
-     "columna": "emitido_por_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
+     "nombre": "tipo",
+     "columna": "tipo",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(20)",
      "nulo": false,
      "pk": false,
      "unico": false,
      "descripcion": "",
-     "verbose": "emitido por",
+     "verbose": "tipo",
+     "max": 20,
+     "opciones": [
+      "transferencia",
+      "cheque_excepcional",
+      "deposito",
+      "cheque_fiduciaria"
+     ]
+    },
+    {
+     "nombre": "referencia",
+     "columna": "referencia",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(120)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Referencia de la transferencia o depósito, o número de cheque.",
+     "verbose": "referencia",
+     "max": 120
+    },
+    {
+     "nombre": "fecha_pago",
+     "columna": "fecha_pago",
+     "tipo_django": "DateField",
+     "tipo_bd": "date",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Fecha en que se realizó el pago.",
+     "verbose": "fecha pago"
+    },
+    {
+     "nombre": "motivo_cheque",
+     "columna": "motivo_cheque",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Obligatorio en el cheque: es un caso excepcional.",
+     "verbose": "motivo cheque"
+    },
+    {
+     "nombre": "registrado_por",
+     "columna": "registrado_por_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "registrado por",
      "fk": {
       "tabla": "nucleo_usuario",
       "modelo": "Usuario",
@@ -8581,12 +8066,185 @@
      "columna": "registrado_en",
      "tipo_django": "DateTimeField",
      "tipo_bd": "timestamp with time zone",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "registrado en"
+    },
+    {
+     "nombre": "acuse",
+     "columna": "acuse_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Acuse del pago directo o de la remisión a la Fiduciaria (PSAHEM).",
+     "verbose": "acuse",
+     "fk": {
+      "tabla": "nucleo_acuse",
+      "modelo": "Acuse",
+      "al_borrar": "SET_NULL",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "aviso",
+     "columna": "aviso_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Aviso de pago a la persona beneficiaria por conducto de la Delegación.",
+     "verbose": "aviso",
+     "fk": {
+      "tabla": "nucleo_notificacion",
+      "modelo": "Notificacion",
+      "al_borrar": "SET_NULL",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "remitida_por",
+     "columna": "remitida_por_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "remitida por",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "remitida_en",
+     "columna": "remitida_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Fecha y hora de la remisión a la Fiduciaria.",
+     "verbose": "remitida en"
+    },
+    {
+     "nombre": "recibida_en",
+     "columna": "recibida_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Cuando la Secretaría Técnica recibió la solicitud del área (envío de HU-5.1).",
+     "verbose": "recibida en"
+    },
+    {
+     "nombre": "vence_remision",
+     "columna": "vence_remision",
+     "tipo_django": "DateField",
+     "tipo_bd": "date",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Fin de los 5 días hábiles de la Secretaría Técnica.",
+     "verbose": "vence remision"
+    },
+    {
+     "nombre": "en_plazo",
+     "columna": "en_plazo",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
      "nulo": false,
      "pk": false,
      "unico": false,
      "descripcion": "",
-     "verbose": "registrado en",
-     "omision": "now()"
+     "verbose": "en plazo",
+     "omision": true
+    },
+    {
+     "nombre": "oficio_remision",
+     "columna": "oficio_remision",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(120)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Oficio o referencia de la remisión.",
+     "verbose": "oficio remision",
+     "max": 120
+    },
+    {
+     "nombre": "observaciones_remision",
+     "columna": "observaciones_remision",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "observaciones remision"
+    },
+    {
+     "nombre": "numero_cheque",
+     "columna": "numero_cheque",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(40)",
+     "nulo": true,
+     "pk": false,
+     "unico": true,
+     "descripcion": "Número de cheque (PSAHEM).",
+     "verbose": "numero cheque",
+     "max": 40
+    },
+    {
+     "nombre": "emitido_en",
+     "columna": "emitido_en",
+     "tipo_django": "DateField",
+     "tipo_bd": "date",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Fecha de emisión del cheque.",
+     "verbose": "emitido en"
+    },
+    {
+     "nombre": "emitido_por",
+     "columna": "emitido_por_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "emitido por",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "cheque_registrado_en",
+     "columna": "cheque_registrado_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "cheque registrado en"
     },
     {
      "nombre": "acuse_emision",
@@ -8607,24 +8265,6 @@
      "indice": true
     },
     {
-     "nombre": "delegacion",
-     "columna": "delegacion_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Delegación que lo entrega a la persona.",
-     "verbose": "delegacion",
-     "fk": {
-      "tabla": "nucleo_unidad",
-      "modelo": "Unidad",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
      "nombre": "enviado_en",
      "columna": "enviado_en",
      "tipo_django": "DateTimeField",
@@ -8632,7 +8272,7 @@
      "nulo": true,
      "pk": false,
      "unico": false,
-     "descripcion": "Fecha y hora del envío a la Delegación.",
+     "descripcion": "Fecha y hora del envío del cheque a la Delegación.",
      "verbose": "enviado en"
     },
     {
@@ -8672,24 +8312,6 @@
      "indice": true
     },
     {
-     "nombre": "aviso",
-     "columna": "aviso_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Aviso de que el pago está listo, por conducto de la Delegación.",
-     "verbose": "aviso",
-     "fk": {
-      "tabla": "nucleo_notificacion",
-      "modelo": "Notificacion",
-      "al_borrar": "SET_NULL",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
      "nombre": "entregado_en",
      "columna": "entregado_en",
      "tipo_django": "DateTimeField",
@@ -8697,7 +8319,7 @@
      "nulo": true,
      "pk": false,
      "unico": false,
-     "descripcion": "Fecha y hora de la entrega a la persona.",
+     "descripcion": "Fecha y hora de la entrega del cheque a la persona.",
      "verbose": "entregado en"
     },
     {
@@ -8805,644 +8427,7 @@
    "restricciones": [],
    "indices": [],
    "historial": true,
-   "tabla_historial": "pagos_historicalcheque",
-   "area": 5,
-   "sprint": 2
-  },
-  {
-   "app": "pagos",
-   "modelo": "ComprobanteCuenta",
-   "tabla": "pagos_comprobantecuenta",
-   "verbose": "comprobante de cuenta bancaria",
-   "verbose_plural": "comprobantes de cuenta bancaria",
-   "doc": "Comprobante de la cuenta bancaria de la persona beneficiaria (donde las reglas lo piden). El vigente es el más reciente; un cambio de cuenta se registra con un comprobante nuevo.",
-   "orden": [
-    "-subido_en",
-    "-id"
-   ],
-   "columnas": [
-    {
-     "nombre": "id",
-     "columna": "id",
-     "tipo_django": "BigAutoField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": true,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "ID"
-    },
-    {
-     "nombre": "expediente",
-     "columna": "expediente_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "expediente",
-     "fk": {
-      "tabla": "nucleo_expediente",
-      "modelo": "Expediente",
-      "al_borrar": "CASCADE",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "archivo",
-     "columna": "archivo",
-     "tipo_django": "FileField",
-     "tipo_bd": "varchar(300)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "archivo",
-     "max": 300
-    },
-    {
-     "nombre": "descripcion",
-     "columna": "descripcion",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(250)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "descripcion",
-     "max": 250
-    },
-    {
-     "nombre": "huella",
-     "columna": "huella",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(64)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "huella",
-     "max": 64
-    },
-    {
-     "nombre": "subido_por",
-     "columna": "subido_por_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "subido por",
-     "fk": {
-      "tabla": "nucleo_usuario",
-      "modelo": "Usuario",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "subido_en",
-     "columna": "subido_en",
-     "tipo_django": "DateTimeField",
-     "tipo_bd": "timestamp with time zone",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "subido en",
-     "omision": "now()"
-    }
-   ],
-   "muchos_a_muchos": [],
-   "restricciones": [],
-   "indices": [],
-   "historial": true,
-   "tabla_historial": "pagos_historicalcomprobantecuenta",
-   "area": 5,
-   "sprint": 2
-  },
-  {
-   "app": "pagos",
-   "modelo": "OficioPago",
-   "tabla": "pagos_oficiopago",
-   "verbose": "oficio de solicitud de pago",
-   "verbose_plural": "oficios de solicitud de pago",
-   "doc": "Oficio de solicitud de pago de la Delegación, en cuanto el contrato está firmado (uno por solicitud).",
-   "orden": [
-    "-emitido_en"
-   ],
-   "columnas": [
-    {
-     "nombre": "id",
-     "columna": "id",
-     "tipo_django": "BigAutoField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": true,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "ID"
-    },
-    {
-     "nombre": "expediente",
-     "columna": "expediente_id",
-     "tipo_django": "OneToOneField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": true,
-     "descripcion": "",
-     "verbose": "expediente",
-     "fk": {
-      "tabla": "nucleo_expediente",
-      "modelo": "Expediente",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": true
-     }
-    },
-    {
-     "nombre": "folio",
-     "columna": "folio",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(40)",
-     "nulo": false,
-     "pk": false,
-     "unico": true,
-     "descripcion": "",
-     "verbose": "folio",
-     "max": 40
-    },
-    {
-     "nombre": "emitido_por",
-     "columna": "emitido_por_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "emitido por",
-     "fk": {
-      "tabla": "nucleo_usuario",
-      "modelo": "Usuario",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "emitido_en",
-     "columna": "emitido_en",
-     "tipo_django": "DateTimeField",
-     "tipo_bd": "timestamp with time zone",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "emitido en",
-     "omision": "now()"
-    },
-    {
-     "nombre": "archivo",
-     "columna": "archivo",
-     "tipo_django": "FileField",
-     "tipo_bd": "varchar(300)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "archivo",
-     "max": 300
-    },
-    {
-     "nombre": "huella",
-     "columna": "huella",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(64)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "SHA-256 del PDF.",
-     "verbose": "huella",
-     "max": 64
-    },
-    {
-     "nombre": "acuse",
-     "columna": "acuse_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "acuse",
-     "fk": {
-      "tabla": "nucleo_acuse",
-      "modelo": "Acuse",
-      "al_borrar": "SET_NULL",
-      "uno_a_uno": false
-     },
-     "indice": true
-    }
-   ],
-   "muchos_a_muchos": [],
-   "restricciones": [],
-   "indices": [],
-   "historial": true,
-   "tabla_historial": "pagos_historicaloficiopago",
-   "area": 5,
-   "sprint": 2
-  },
-  {
-   "app": "pagos",
-   "modelo": "Pago",
-   "tabla": "pagos_pago",
-   "verbose": "pago de ministración",
-   "verbose_plural": "pagos de ministraciones",
-   "doc": "Pago de una ministración: siempre cuelga de una solicitud aceptada y es uno solo por solicitud.",
-   "orden": [
-    "-fecha_pago",
-    "-id"
-   ],
-   "columnas": [
-    {
-     "nombre": "id",
-     "columna": "id",
-     "tipo_django": "BigAutoField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": true,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "ID"
-    },
-    {
-     "nombre": "solicitud",
-     "columna": "solicitud_id",
-     "tipo_django": "OneToOneField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": true,
-     "descripcion": "",
-     "verbose": "solicitud",
-     "fk": {
-      "tabla": "pagos_solicitudpago",
-      "modelo": "SolicitudPago",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": true
-     }
-    },
-    {
-     "nombre": "expediente",
-     "columna": "expediente_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "expediente",
-     "fk": {
-      "tabla": "nucleo_expediente",
-      "modelo": "Expediente",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "ministracion",
-     "columna": "ministracion",
-     "tipo_django": "PositiveIntegerField",
-     "tipo_bd": "integer",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "ministracion"
-    },
-    {
-     "nombre": "importe",
-     "columna": "importe",
-     "tipo_django": "DecimalField",
-     "tipo_bd": "numeric(14, 2)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "importe"
-    },
-    {
-     "nombre": "tipo",
-     "columna": "tipo",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(20)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "tipo",
-     "max": 20,
-     "opciones": [
-      "transferencia",
-      "cheque_excepcional",
-      "deposito"
-     ]
-    },
-    {
-     "nombre": "referencia",
-     "columna": "referencia",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(120)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Referencia de la transferencia o depósito, o número de cheque.",
-     "verbose": "referencia",
-     "max": 120
-    },
-    {
-     "nombre": "fecha_pago",
-     "columna": "fecha_pago",
-     "tipo_django": "DateField",
-     "tipo_bd": "date",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Fecha en que se realizó el pago.",
-     "verbose": "fecha pago"
-    },
-    {
-     "nombre": "motivo_cheque",
-     "columna": "motivo_cheque",
-     "tipo_django": "TextField",
-     "tipo_bd": "text",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Obligatorio en el cheque: es un caso excepcional.",
-     "verbose": "motivo cheque"
-    },
-    {
-     "nombre": "registrado_por",
-     "columna": "registrado_por_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "registrado por",
-     "fk": {
-      "tabla": "nucleo_usuario",
-      "modelo": "Usuario",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "registrado_en",
-     "columna": "registrado_en",
-     "tipo_django": "DateTimeField",
-     "tipo_bd": "timestamp with time zone",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "registrado en",
-     "omision": "now()"
-    },
-    {
-     "nombre": "acuse",
-     "columna": "acuse_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "acuse",
-     "fk": {
-      "tabla": "nucleo_acuse",
-      "modelo": "Acuse",
-      "al_borrar": "SET_NULL",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "aviso",
-     "columna": "aviso_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Aviso de pago a la persona beneficiaria por conducto de la Delegación.",
-     "verbose": "aviso",
-     "fk": {
-      "tabla": "nucleo_notificacion",
-      "modelo": "Notificacion",
-      "al_borrar": "SET_NULL",
-      "uno_a_uno": false
-     },
-     "indice": true
-    }
-   ],
-   "muchos_a_muchos": [],
-   "restricciones": [],
-   "indices": [],
-   "historial": true,
    "tabla_historial": "pagos_historicalpago",
-   "area": 5,
-   "sprint": 2
-  },
-  {
-   "app": "pagos",
-   "modelo": "RemisionFiduciaria",
-   "tabla": "pagos_remisionfiduciaria",
-   "verbose": "remisión a la Fiduciaria",
-   "verbose_plural": "remisiones a la Fiduciaria",
-   "doc": "PSAHEM: solicitud del pago a la Fiduciaria por la Secretaría Técnica del Comité Técnico, con fecha y hora y su plazo de 5 días hábiles desde que recibió la solicitud del área (ROP PSAHEM 10.1 fr. X, líneas 2290 a 2292).",
-   "orden": [
-    "-remitida_en",
-    "-id"
-   ],
-   "columnas": [
-    {
-     "nombre": "id",
-     "columna": "id",
-     "tipo_django": "BigAutoField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": true,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "ID"
-    },
-    {
-     "nombre": "solicitud",
-     "columna": "solicitud_id",
-     "tipo_django": "OneToOneField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": true,
-     "descripcion": "",
-     "verbose": "solicitud",
-     "fk": {
-      "tabla": "pagos_solicitudpago",
-      "modelo": "SolicitudPago",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": true
-     }
-    },
-    {
-     "nombre": "expediente",
-     "columna": "expediente_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "expediente",
-     "fk": {
-      "tabla": "nucleo_expediente",
-      "modelo": "Expediente",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "ministracion",
-     "columna": "ministracion",
-     "tipo_django": "PositiveIntegerField",
-     "tipo_bd": "integer",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "ministracion"
-    },
-    {
-     "nombre": "remitida_por",
-     "columna": "remitida_por_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "remitida por",
-     "fk": {
-      "tabla": "nucleo_usuario",
-      "modelo": "Usuario",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "remitida_en",
-     "columna": "remitida_en",
-     "tipo_django": "DateTimeField",
-     "tipo_bd": "timestamp with time zone",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Fecha y hora de la remisión a la Fiduciaria.",
-     "verbose": "remitida en",
-     "omision": "now()"
-    },
-    {
-     "nombre": "recibida_en",
-     "columna": "recibida_en",
-     "tipo_django": "DateTimeField",
-     "tipo_bd": "timestamp with time zone",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Cuando la Secretaría Técnica recibió la solicitud del área (envío de HU-5.1).",
-     "verbose": "recibida en"
-    },
-    {
-     "nombre": "vence_el",
-     "columna": "vence_el",
-     "tipo_django": "DateField",
-     "tipo_bd": "date",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Fin de los 5 días hábiles de la Secretaría Técnica.",
-     "verbose": "vence el"
-    },
-    {
-     "nombre": "en_plazo",
-     "columna": "en_plazo",
-     "tipo_django": "BooleanField",
-     "tipo_bd": "boolean",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "en plazo",
-     "omision": true
-    },
-    {
-     "nombre": "oficio",
-     "columna": "oficio",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(120)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Oficio o referencia de la remisión.",
-     "verbose": "oficio",
-     "max": 120
-    },
-    {
-     "nombre": "observaciones",
-     "columna": "observaciones",
-     "tipo_django": "TextField",
-     "tipo_bd": "text",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "observaciones"
-    },
-    {
-     "nombre": "acuse",
-     "columna": "acuse_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "acuse",
-     "fk": {
-      "tabla": "nucleo_acuse",
-      "modelo": "Acuse",
-      "al_borrar": "SET_NULL",
-      "uno_a_uno": false
-     },
-     "indice": true
-    }
-   ],
-   "muchos_a_muchos": [],
-   "restricciones": [],
-   "indices": [],
-   "historial": true,
-   "tabla_historial": "pagos_historicalremisionfiduciaria",
    "area": 5,
    "sprint": 2
   },
@@ -10502,6 +9487,52 @@
      "verbose": "revisada en"
     },
     {
+     "nombre": "revision_resultado",
+     "columna": "revision_resultado",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(20)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "PEG: resultado de la revisión del reporte o acuse por la Delegación.",
+     "verbose": "revision resultado",
+     "max": 20,
+     "opciones": [
+      "revisado",
+      "con_observaciones",
+      "devuelto"
+     ]
+    },
+    {
+     "nombre": "revision_observaciones",
+     "columna": "revision_observaciones",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "revision observaciones"
+    },
+    {
+     "nombre": "revision_unidad",
+     "columna": "revision_unidad_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "revision unidad",
+     "fk": {
+      "tabla": "nucleo_unidad",
+      "modelo": "Unidad",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
      "nombre": "datos",
      "columna": "datos",
      "tipo_django": "JSONField",
@@ -10959,24 +9990,6 @@
      "indice": true
     },
     {
-     "nombre": "expediente",
-     "columna": "expediente_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "expediente",
-     "fk": {
-      "tabla": "nucleo_expediente",
-      "modelo": "Expediente",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
      "nombre": "tipo",
      "columna": "tipo",
      "tipo_django": "CharField",
@@ -11064,162 +10077,6 @@
    "indices": [],
    "historial": true,
    "tabla_historial": "ejecucion_historicalincidencia",
-   "area": 7,
-   "sprint": 3
-  },
-  {
-   "app": "ejecucion",
-   "modelo": "RevisionReporte",
-   "tabla": "ejecucion_revisionreporte",
-   "verbose": "revisión de reporte",
-   "verbose_plural": "revisiones de reportes",
-   "doc": "Revisión de la Delegación de un reporte o de un acuse de depósito recibido (por el portal o en ventanilla). La vigente de cada comprobación es la más reciente.",
-   "orden": [
-    "-revisada_en",
-    "-id"
-   ],
-   "columnas": [
-    {
-     "nombre": "id",
-     "columna": "id",
-     "tipo_django": "BigAutoField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": true,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "ID"
-    },
-    {
-     "nombre": "comprobacion",
-     "columna": "comprobacion_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "comprobacion",
-     "fk": {
-      "tabla": "ejecucion_comprobacion",
-      "modelo": "Comprobacion",
-      "al_borrar": "CASCADE",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "expediente",
-     "columna": "expediente_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "expediente",
-     "fk": {
-      "tabla": "nucleo_expediente",
-      "modelo": "Expediente",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "periodo",
-     "columna": "periodo",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(20)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Periodo del reporte (vacío en el acuse de depósito).",
-     "verbose": "periodo",
-     "max": 20
-    },
-    {
-     "nombre": "resultado",
-     "columna": "resultado",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(20)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "resultado",
-     "max": 20,
-     "opciones": [
-      "revisado",
-      "con_observaciones",
-      "devuelto"
-     ]
-    },
-    {
-     "nombre": "observaciones",
-     "columna": "observaciones",
-     "tipo_django": "TextField",
-     "tipo_bd": "text",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "observaciones"
-    },
-    {
-     "nombre": "revisada_por",
-     "columna": "revisada_por_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "revisada por",
-     "fk": {
-      "tabla": "nucleo_usuario",
-      "modelo": "Usuario",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "unidad",
-     "columna": "unidad_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "unidad",
-     "fk": {
-      "tabla": "nucleo_unidad",
-      "modelo": "Unidad",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "revisada_en",
-     "columna": "revisada_en",
-     "tipo_django": "DateTimeField",
-     "tipo_bd": "timestamp with time zone",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "revisada en",
-     "omision": "now()"
-    }
-   ],
-   "muchos_a_muchos": [],
-   "restricciones": [],
-   "indices": [],
-   "historial": true,
-   "tabla_historial": "ejecucion_historicalrevisionreporte",
    "area": 7,
    "sprint": 3
   },
@@ -11824,6 +10681,270 @@
   },
   {
    "app": "seguimiento",
+   "modelo": "CierreEjercicio",
+   "tabla": "seguimiento_cierreejercicio",
+   "verbose": "cierre del ejercicio",
+   "verbose_plural": "cierres de ejercicios",
+   "doc": "Cierre anual consolidado de un programa y ejercicio: unifica la constancia de publicación del padrón y el informe anual enviado al Comité con su recepción (ambos 1:1 con ``Ejercicio``).",
+   "orden": [],
+   "columnas": [
+    {
+     "nombre": "id",
+     "columna": "id",
+     "tipo_django": "BigAutoField",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": true,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "ID"
+    },
+    {
+     "nombre": "ejercicio",
+     "columna": "ejercicio_id",
+     "tipo_django": "OneToOneField",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": true,
+     "descripcion": "",
+     "verbose": "ejercicio",
+     "fk": {
+      "tabla": "nucleo_ejercicio",
+      "modelo": "Ejercicio",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": true
+     }
+    },
+    {
+     "nombre": "publicada_en",
+     "columna": "publicada_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "publicada en"
+    },
+    {
+     "nombre": "publicada_por",
+     "columna": "publicada_por_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "publicada por",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "acuse_padron",
+     "columna": "acuse_padron_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "acuse padron",
+     "fk": {
+      "tabla": "nucleo_acuse",
+      "modelo": "Acuse",
+      "al_borrar": "SET_NULL",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "fundamento",
+     "columna": "fundamento",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(300)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "fundamento",
+     "max": 300
+    },
+    {
+     "nombre": "resumen",
+     "columna": "resumen",
+     "tipo_django": "JSONField",
+     "tipo_bd": "jsonb",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Totales y diferencias al enviar el informe.",
+     "verbose": "resumen",
+     "omision": "dict()"
+    },
+    {
+     "nombre": "archivo",
+     "columna": "archivo",
+     "tipo_django": "FileField",
+     "tipo_bd": "varchar(300)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "archivo",
+     "max": 300
+    },
+    {
+     "nombre": "huella",
+     "columna": "huella",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(64)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "huella",
+     "max": 64
+    },
+    {
+     "nombre": "enviado_por",
+     "columna": "enviado_por_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "enviado por",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "enviado_en",
+     "columna": "enviado_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Fecha y hora del envío al Comité.",
+     "verbose": "enviado en"
+    },
+    {
+     "nombre": "acuse_informe",
+     "columna": "acuse_informe_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "acuse informe",
+     "fk": {
+      "tabla": "nucleo_acuse",
+      "modelo": "Acuse",
+      "al_borrar": "SET_NULL",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "sesion",
+     "columna": "sesion_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "sesion",
+     "fk": {
+      "tabla": "dictamen_sesioncomite",
+      "modelo": "SesionComite",
+      "al_borrar": "SET_NULL",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "recibido_por",
+     "columna": "recibido_por_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "recibido por",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "recibido_en",
+     "columna": "recibido_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "recibido en"
+    },
+    {
+     "nombre": "acuse_recepcion",
+     "columna": "acuse_recepcion_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "acuse recepcion",
+     "fk": {
+      "tabla": "nucleo_acuse",
+      "modelo": "Acuse",
+      "al_borrar": "SET_NULL",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "observaciones",
+     "columna": "observaciones",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "observaciones"
+    }
+   ],
+   "muchos_a_muchos": [],
+   "restricciones": [],
+   "indices": [],
+   "historial": true,
+   "tabla_historial": "seguimiento_historicalcierreejercicio",
+   "area": 8,
+   "sprint": 3
+  },
+  {
+   "app": "seguimiento",
    "modelo": "CierreExpediente",
    "tabla": "seguimiento_cierreexpediente",
    "verbose": "cierre de expediente",
@@ -12102,318 +11223,6 @@
    "indices": [],
    "historial": true,
    "tabla_historial": "seguimiento_historicalcuentareintegro",
-   "area": 8,
-   "sprint": 3
-  },
-  {
-   "app": "seguimiento",
-   "modelo": "InformeAnual",
-   "tabla": "seguimiento_informeanual",
-   "verbose": "informe anual al Comité",
-   "verbose_plural": "informes anuales al Comité",
-   "doc": "Informe anual de la ejecución del programa al Comité: el PDF con los resultados finales y las diferencias, la fecha y la hora de su envío (con su acuse) y su recepción en la sesión del Comité.",
-   "orden": [],
-   "columnas": [
-    {
-     "nombre": "id",
-     "columna": "id",
-     "tipo_django": "BigAutoField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": true,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "ID"
-    },
-    {
-     "nombre": "ejercicio",
-     "columna": "ejercicio_id",
-     "tipo_django": "OneToOneField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": true,
-     "descripcion": "",
-     "verbose": "ejercicio",
-     "fk": {
-      "tabla": "nucleo_ejercicio",
-      "modelo": "Ejercicio",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": true
-     }
-    },
-    {
-     "nombre": "resumen",
-     "columna": "resumen",
-     "tipo_django": "JSONField",
-     "tipo_bd": "jsonb",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Totales y diferencias al enviar.",
-     "verbose": "resumen",
-     "omision": "dict()"
-    },
-    {
-     "nombre": "archivo",
-     "columna": "archivo",
-     "tipo_django": "FileField",
-     "tipo_bd": "varchar(300)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "archivo",
-     "max": 300
-    },
-    {
-     "nombre": "huella",
-     "columna": "huella",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(64)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "huella",
-     "max": 64
-    },
-    {
-     "nombre": "enviado_por",
-     "columna": "enviado_por_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "enviado por",
-     "fk": {
-      "tabla": "nucleo_usuario",
-      "modelo": "Usuario",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "enviado_en",
-     "columna": "enviado_en",
-     "tipo_django": "DateTimeField",
-     "tipo_bd": "timestamp with time zone",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "Fecha y hora del envío al Comité.",
-     "verbose": "enviado en",
-     "omision": "now()"
-    },
-    {
-     "nombre": "acuse",
-     "columna": "acuse_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "acuse",
-     "fk": {
-      "tabla": "nucleo_acuse",
-      "modelo": "Acuse",
-      "al_borrar": "SET_NULL",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "sesion",
-     "columna": "sesion_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "sesion",
-     "fk": {
-      "tabla": "dictamen_sesioncomite",
-      "modelo": "SesionComite",
-      "al_borrar": "SET_NULL",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "recibido_por",
-     "columna": "recibido_por_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "recibido por",
-     "fk": {
-      "tabla": "nucleo_usuario",
-      "modelo": "Usuario",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "recibido_en",
-     "columna": "recibido_en",
-     "tipo_django": "DateTimeField",
-     "tipo_bd": "timestamp with time zone",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "recibido en"
-    },
-    {
-     "nombre": "acuse_recepcion",
-     "columna": "acuse_recepcion_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "acuse recepcion",
-     "fk": {
-      "tabla": "nucleo_acuse",
-      "modelo": "Acuse",
-      "al_borrar": "SET_NULL",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "observaciones",
-     "columna": "observaciones",
-     "tipo_django": "TextField",
-     "tipo_bd": "text",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "observaciones"
-    }
-   ],
-   "muchos_a_muchos": [],
-   "restricciones": [],
-   "indices": [],
-   "historial": true,
-   "tabla_historial": "seguimiento_historicalinformeanual",
-   "area": 8,
-   "sprint": 3
-  },
-  {
-   "app": "seguimiento",
-   "modelo": "PadronPublicacion",
-   "tabla": "seguimiento_padronpublicacion",
-   "verbose": "publicación del padrón",
-   "verbose_plural": "publicaciones del padrón",
-   "doc": "El área responsable publica el padrón del programa y ejercicio; desde entonces la página pública lo muestra y se actualiza sola con las bajas, cancelaciones y sustituciones de los expedientes.",
-   "orden": [],
-   "columnas": [
-    {
-     "nombre": "id",
-     "columna": "id",
-     "tipo_django": "BigAutoField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": true,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "ID"
-    },
-    {
-     "nombre": "ejercicio",
-     "columna": "ejercicio_id",
-     "tipo_django": "OneToOneField",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": true,
-     "descripcion": "",
-     "verbose": "ejercicio",
-     "fk": {
-      "tabla": "nucleo_ejercicio",
-      "modelo": "Ejercicio",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": true
-     }
-    },
-    {
-     "nombre": "publicada_en",
-     "columna": "publicada_en",
-     "tipo_django": "DateTimeField",
-     "tipo_bd": "timestamp with time zone",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "publicada en",
-     "omision": "now()"
-    },
-    {
-     "nombre": "publicada_por",
-     "columna": "publicada_por_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "publicada por",
-     "fk": {
-      "tabla": "nucleo_usuario",
-      "modelo": "Usuario",
-      "al_borrar": "PROTECT",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "acuse",
-     "columna": "acuse_id",
-     "tipo_django": "ForeignKey",
-     "tipo_bd": "bigint",
-     "nulo": true,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "acuse",
-     "fk": {
-      "tabla": "nucleo_acuse",
-      "modelo": "Acuse",
-      "al_borrar": "SET_NULL",
-      "uno_a_uno": false
-     },
-     "indice": true
-    },
-    {
-     "nombre": "fundamento",
-     "columna": "fundamento",
-     "tipo_django": "CharField",
-     "tipo_bd": "varchar(300)",
-     "nulo": false,
-     "pk": false,
-     "unico": false,
-     "descripcion": "",
-     "verbose": "fundamento",
-     "max": 300
-    }
-   ],
-   "muchos_a_muchos": [],
-   "restricciones": [],
-   "indices": [],
-   "historial": true,
-   "tabla_historial": "seguimiento_historicalpadronpublicacion",
    "area": 8,
    "sprint": 3
   },
