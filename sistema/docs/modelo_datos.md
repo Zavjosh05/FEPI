@@ -20,8 +20,9 @@ docker compose --profile pruebas run --rm --no-deps --entrypoint python pruebas 
 ## 1. Reglas por programa y catálogos (núcleo)
 
 Lo que cambia de un programa a otro vive aquí como datos: requisitos por tipo de persona y modalidad,
-plazos, formatos, montos y ministraciones de cada ejercicio; los estados del trámite y sus transiciones
-permitidas; las unidades con sus usuarios y los municipios que atiende cada Delegación.
+plazos, montos y ministraciones de cada ejercicio (y los formatos oficiales en `Ejercicio.datos`); los estados del trámite
+y sus transiciones permitidas; las unidades (incluidos los viveros con `tipo='vivero'`) con sus usuarios y los municipios
+que atiende cada Delegación.
 
 ```mermaid
 erDiagram
@@ -416,14 +417,15 @@ erDiagram
 
 ## 3. Dictamen y Comité (M2)
 
-Un dictamen técnico y uno jurídico por expediente, el Listado de Personas Beneficiarias Incumplidas y los
-predios sancionados, las sesiones del Comité con sus documentos, la resolución de cada expediente en la
-sesión de aprobación y los acuerdos de seguimiento con su área responsable. Cada dictamen guarda su folio, su
-documento PDF (`Documento` de tipo «dictamen») y su huella; el jurídico, la revisión de la propiedad o legal posesión
-(`RevisionPropiedad`). `MovimientoListado` es el registro único de las bajas (`sale`), las reasignaciones (`entra`) y el
-recurso liberado sin salida de la lista (`libera`: ajuste de superficie y reintegro), con su origen y referencia, sean del
-acuerdo directo del Comité (HU-2.4) o de la propuesta del área (HU-6.1 y HU-6.2); va sin acuerdo cuando el recurso lo liberó
-la Dirección por un contrato sin firma en plazo (HU-3.3), la verificación o el reintegro.
+Un dictamen técnico y uno jurídico por expediente, el Listado de Personas Beneficiarias Incumplidas (con llave foránea a
+`Programa` y `anio`) y los predios sancionados, las sesiones del Comité (cuyos documentos viven en `nucleo.Documento`), la
+resolución de cada expediente en la sesión de aprobación y los acuerdos de seguimiento con su área responsable. Cada dictamen
+guarda su folio, su documento PDF (`Documento` de tipo «dictamen») y su huella; el jurídico integra además la revisión de la
+propiedad o legal posesión del predio (documento, titular, superficie, vigencia, conflicto y resultado). `MovimientoListado`
+es el registro único de las bajas (`sale`), las reasignaciones (`entra`) y el recurso liberado sin salida de la lista
+(`libera`: ajuste de superficie y reintegro), con su origen y referencia, sean del acuerdo directo del Comité (HU-2.4) o de
+la propuesta del área (HU-6.1 y HU-6.2); va sin acuerdo cuando el recurso lo liberó la Dirección por un contrato sin firma en
+plazo (HU-3.3), la verificación o el reintegro.
 
 ```mermaid
 erDiagram
@@ -590,11 +592,11 @@ erDiagram
 
 La publicación de resultados de una sesión de aprobación con acta (`Publicacion`, con un `ResultadoPublicado` por solicitud: lo que
 ve el público), el modelo de contrato por programa con sus versiones validadas por la Unidad Jurídica (`ModeloContrato`,
-`VersionModelo`), el contrato elaborado por solicitud (`Contrato`, con su huella y su `Adendum` para ampliar plazos), la firma
-con sus elementos de formalización y el señalamiento de las que vencen sin firma (`FirmaContrato`, `ElementoFormalizacion`,
-`SinFirma`) y el Vale de Planta con sus renglones y las salidas del vivero (`ValePlanta`, `RenglonVale`, `SalidaPlanta`, con los
-catálogos `Especie` y `Vivero`). Los avisos a la persona no tienen tabla propia: son `Notificacion` del núcleo, igual que los hitos
-que arrancan los plazos.
+`VersionModelo`), el contrato elaborado por solicitud (`Contrato`, con su huella, su `Adendum` para ampliar plazos, y los
+campos integrados de la firma en Delegación y del señalamiento y liberación por vencimiento sin firma; los elementos de
+formalización propios de MFS y PEG se almacenan en `nucleo.Documento`) y el Vale de Planta con sus renglones y las salidas
+del vivero (`ValePlanta`, `RenglonVale`, `SalidaPlanta`, ligados al catálogo `Especie` y a `nucleo.Unidad` de tipo `vivero`).
+Los avisos a la persona no tienen tabla propia: son `Notificacion` del núcleo, igual que los hitos que arrancan los plazos.
 
 ```mermaid
 erDiagram
@@ -725,11 +727,11 @@ erDiagram
 
 ## 5. Pagos (M5)
 
-El oficio de la Delegación y el comprobante de la cuenta bancaria (`OficioPago`, `ComprobanteCuenta`), la solicitud de cada
-ministración con su lista de soportes (`SolicitudPago`), la revisión de Administración y Finanzas, que acepta o devuelve
-(`RevisionSolicitud`), el pago registrado (`Pago`, uno por solicitud aceptada), la remisión a la Fiduciaria en PSAHEM
-(`RemisionFiduciaria`) y el cheque de cada ministración (`Cheque`). El aviso de pago a la persona es una `Notificacion`
-del núcleo.
+La solicitud de cada ministración con su lista de soportes (`SolicitudPago`), la revisión de Administración y Finanzas, que
+acepta o devuelve (`RevisionSolicitud`), y el pago registrado (`Pago`, uno por solicitud aceptada, que integra también la
+remisión a la Fiduciaria y el ciclo del cheque —emisión, envío, entrega y cobro— en PSAHEM). El oficio de la Delegación y el
+comprobante de la cuenta bancaria se almacenan unificados en `nucleo.Documento`, y el aviso de pago a la persona es una
+`Notificacion` del núcleo.
 
 ```mermaid
 erDiagram
@@ -869,10 +871,11 @@ erDiagram
 ## 7. Ejecución y verificación (M4)
 
 Lo que la persona beneficiaria (o el Guardabosque, o el prestador con RFN) envía desde el portal o entrega en la Delegación, con
-su acuse y el medio (`Comprobacion`); el resultado de la verificación en campo con la superficie verificada, su ajuste y lo
-ministrado de más (`Verificacion`) y las incidencias con su tipo y documento (`Incidencia`). En Guardabosques, la revisión de la
-Delegación de cada reporte mensual (`RevisionReporte`), la evaluación interna por Guardabosque y por periodo
-(`EvaluacionPeriodo`) y su envío al CASPEG (`EnvioEvaluacion`), que lo valida con un `Acuerdo` de su sesión de seguimiento.
+su acuse y el medio (`Comprobacion`, que integra también la revisión de la Delegación para los reportes mensuales de
+Guardabosques); el resultado de la verificación en campo con la superficie verificada, su ajuste y lo ministrado de más
+(`Verificacion`) y las incidencias con su tipo y documento (`Incidencia`, ligada a su verificación). En Guardabosques, la
+evaluación interna por Guardabosque y por periodo (`EvaluacionPeriodo`) y su envío al CASPEG (`EnvioEvaluacion`), que lo valida
+con un `Acuerdo` de su sesión de seguimiento.
 
 ```mermaid
 erDiagram
@@ -1078,9 +1081,9 @@ erDiagram
   }
 ```
 
-**Cierre del ejercicio.** La copia de los resultados finales de cada expediente al cerrarlo (`CierreExpediente`), la publicación del
-padrón por programa y ejercicio (`PadronPublicacion`; el padrón se calcula en cada consulta) y el informe anual al Comité con la
-fecha y la hora de su envío y de su recepción, y la sesión en que se presenta (`InformeAnual`).
+**Cierre del ejercicio.** La copia de los resultados finales de cada expediente al cerrarlo (`CierreExpediente`) y el registro
+consolidado por programa y ejercicio (`CierreEjercicio`), que agrupa la publicación del padrón (el padrón se calcula en cada
+consulta) y el informe anual al Comité con la fecha y la hora de su envío y de su recepción, y la sesión en que se presenta.
 
 ```mermaid
 erDiagram

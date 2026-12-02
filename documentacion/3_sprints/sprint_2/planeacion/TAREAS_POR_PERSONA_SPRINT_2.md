@@ -190,7 +190,7 @@ Ver «Integración de las observaciones del profesor a M3 y M5» al final de est
 
 **Cómo se ejecutó.**
 
-- `contrato/models/firma.py` (`FirmaContrato`, `ElementoFormalizacion`, `SinFirma`), `contrato/firma.py`
+- Campos de firma y vencimiento sin firma integrados en `contrato.Contrato` y elementos de formalización en `nucleo.Documento` (consolidación D-47), `contrato/firma.py`
   (`registrar_firma`, `puntos_de_verificacion`, `formalizacion_propia`, `revisar_firmas`, `liberar_recurso`),
   `formularios/firma.py`, `vistas/firma.py` y `templates/contrato/firma/`.
 - `Expediente.cambiar_estado(por_sistema=True)` para el cambio que hace el sistema sin usuario, y el gancho
@@ -228,7 +228,7 @@ Ver «Integración de las observaciones del profesor a M3 y M5» al final de est
 
 **Cómo se ejecutó.**
 
-- `contrato/models/planta.py` (`Especie`, `Vivero`, `ValePlanta`, `RenglonVale`, `SalidaPlanta`), `contrato/planta.py`
+- `contrato/models/planta.py` (`Especie`, `ValePlanta`, `RenglonVale`, `SalidaPlanta`; viveros en `nucleo.Unidad` de tipo `vivero`, consolidación D-47), `contrato/planta.py`
   (`emitir_vale`, `propuesta`, `validar_vale`, `registrar_salida`, `al_firmar`), `formularios/planta.py`,
   `vistas/planta.py` y `templates/contrato/planta/`.
 - Catálogos de especies y viveros de demostración (`catalogos_planta`), editables en el administrador.
@@ -260,7 +260,7 @@ trae un vale vigente con salidas parciales, uno vencido sin reposición (PS) y u
 - **Enviar.** Solo el área responsable; el servicio impide el envío si falta un soporte y dice cuál. El envío deja fecha,
   hora, copia de los soportes, acuse y el estado `ministracion_solicitada`.
 
-**Cómo se ejecutó.** `pagos/models/solicitudes.py` (`OficioPago`, `ComprobanteCuenta`, `SolicitudPago`),
+**Cómo se ejecutó.** `pagos/models/solicitudes.py` (`SolicitudPago`; oficios de pago y comprobantes bancarios unificados en `nucleo.Documento`, consolidación D-47),
 `pagos/solicitudes.py` (`emitir_oficio`, `adjuntar_comprobante`, `preparar_solicitud`, `enviar_solicitud`, `FUENTES`),
 `formularios/solicitudes.py`, `vistas/solicitudes.py`, `templates/pagos/solicitudes/` y `datos/pagos.json`.
 
@@ -407,7 +407,7 @@ capturas).
 - **Fecha de remisión y plazo.** La remisión guarda fecha, hora, oficio, acuse y si fue «en plazo» o «fuera de plazo»; la
   revisión de plazos anota las vencidas sin remisión.
 
-**Cómo se ejecutó.** `pagos/models/pagos.py` (`RevisionSolicitud`, `Pago`, `RemisionFiduciaria`), `pagos/pagos.py`
+**Cómo se ejecutó.** `pagos/models/pagos.py` (`RevisionSolicitud`, `Pago`, con la remisión a la Fiduciaria integrada en `Pago`, consolidación D-47), `pagos/pagos.py`
 (`revisar_solicitud`, `registrar_pago`, `remitir_a_fiduciaria`, `revisar_remisiones`), `formularios/pagos.py`,
 `vistas/pagos.py`, `templates/pagos/pagos/` y el tipo de aviso «Aviso de pago» en el núcleo.
 
@@ -435,7 +435,7 @@ capturas).
   expediente y en «Cheques», y la revisión de plazos avisa los por vencer y los vencidos. Solo es aviso: la baja por cheque
   vencido es del sprint 3.
 
-**Cómo se ejecutó.** `pagos/models/cheques.py` (`Cheque`), `pagos/cheques.py` (`emitir_cheque`, `enviar_a_delegacion`,
+**Cómo se ejecutó.** Campos del cheque integrados en `pagos.Pago` (consolidación D-47), `pagos/cheques.py` (`emitir_cheque`, `enviar_a_delegacion`,
 `registrar_entrega`, `registrar_cobro`, `por_cobrar`, `revisar_cobros`), `formularios/cheques.py`, `vistas/cheques.py` y
 `templates/pagos/cheques/`.
 

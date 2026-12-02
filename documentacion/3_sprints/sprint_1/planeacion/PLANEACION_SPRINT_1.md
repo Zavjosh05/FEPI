@@ -62,18 +62,18 @@ de los otros cinco programas.
 
 ### Diseño de la capa de persistencia
 
-Desde este sprint se diseña y se programa la base de datos completa del sistema: las 78 tablas de los siete módulos, en ocho áreas, como modelos de Django con sus migraciones (paquete T02). Las apps de los módulos que llegan después traen por ahora solo sus tablas; sus pantallas y servicios se agregan en su sprint sin crear tablas. La tabla dice desde qué sprint usan cada tabla las historias: en el sprint 1, las 36 de la primera columna. El detalle (arquitectura, decisiones, diagrama entidad-relación de cada área, diccionario de datos de cada tabla e historial) está en `documentacion/2_diseno/persistencia/Diseno_capa_de_persistencia.pdf`.
+Desde este sprint se diseña y se programa la base de datos completa del sistema: las 65 tablas propias de los siete módulos, en ocho áreas (consolidadas y normalizadas en 3FN en la rama `nueva-bd`, decisión D-47), como modelos de Django con sus migraciones (paquete T02). Las apps de los módulos que llegan después traen por ahora solo sus tablas; sus pantallas y servicios se agregan en su sprint sin crear tablas. La tabla dice desde qué sprint usan cada tabla las historias: en el sprint 1, las 33 de la primera columna. El detalle (arquitectura, decisiones, diagrama entidad-relación de cada área, diccionario de datos de cada tabla e historial) está en `documentacion/2_diseno/persistencia/Diseno_capa_de_persistencia.pdf`.
 
-| Área | Se usan desde el sprint 1 (36 tablas) | Desde el sprint 2 (23) | Desde el sprint 3 (19) |
+| Área | Se usan desde el sprint 1 (33 tablas) | Desde el sprint 2 (15) | Desde el sprint 3 (17) |
 | --- | --- | --- | --- |
-| 1. Reglas por programa y catálogos (Núcleo: base de todas las historias) | Consecutivo, DiaInhabil, Ejercicio, Estado, Formato, Ministracion, Modalidad, MontoApoyo, Municipio, Plazo, Programa, Requisito, TipoPersona, Transicion, Unidad, Usuario | — | — |
+| 1. Reglas por programa y catálogos (Núcleo: base de todas las historias) | Consecutivo, DiaInhabil, Ejercicio, Estado, Ministracion, Modalidad, MontoApoyo, Municipio, Plazo, Programa, Requisito, TipoPersona, Transicion, Unidad, Usuario | — | — |
 | 2. Expediente y recepción (M1 · HU-1.1 a HU-1.4) | Acuse, Documento, Evento, Expediente, Persona, Predio, ObservacionValidacion, Poligono, RevisionRequisito, Validacion | Hito, Notificacion | — |
-| 3. Dictamen y Comité (M2 · HU-2.1 a HU-2.4) | Acuerdo, DictamenJuridico, DictamenTecnico, DocumentoSesion, MovimientoListado, PersonaIncumplida, PredioSancionado, ResolucionSesion, RevisionPropiedad, SesionComite | — | — |
-| 4. Publicación y contrato (M3 · HU-3.1 a HU-3.4) | — | Adendum, Contrato, ElementoFormalizacion, Especie, FirmaContrato, ModeloContrato, Publicacion, RenglonVale, ResultadoPublicado, SalidaPlanta, SinFirma, ValePlanta, VersionModelo, Vivero | — |
-| 5. Pagos (M5 · HU-5.1 a HU-5.3) | — | Cheque, ComprobanteCuenta, OficioPago, Pago, RemisionFiduciaria, RevisionSolicitud, SolicitudPago | — |
+| 3. Dictamen y Comité (M2 · HU-2.1 a HU-2.4) | Acuerdo, DictamenJuridico, DictamenTecnico, MovimientoListado, PersonaIncumplida, PredioSancionado, ResolucionSesion, SesionComite | — | — |
+| 4. Publicación y contrato (M3 · HU-3.1 a HU-3.4) | — | Adendum, Contrato, Especie, ModeloContrato, Publicacion, RenglonVale, ResultadoPublicado, SalidaPlanta, ValePlanta, VersionModelo | — |
+| 5. Pagos (M5 · HU-5.1 a HU-5.3) | — | Pago, RevisionSolicitud, SolicitudPago | — |
 | 6. Portal de personas beneficiarias (Apoyo a M4 y M6) | — | — | AccesoExpediente, CodigoConsulta, CuentaExterna |
-| 7. Ejecución y verificación (M4 · HU-4.1 a HU-4.3) | — | — | Comprobacion, EnvioEvaluacion, EvaluacionPeriodo, Incidencia, RevisionReporte, Verificacion |
-| 8. Seguimiento y cierre (M6 · HU-6.1 a HU-6.3) | — | — | AvisoOmision, CierreExpediente, CuentaReintegro, InformeAnual, PadronPublicacion, Propuesta, Prorroga, Requerimiento, Senalamiento, SolicitudPersona |
+| 7. Ejecución y verificación (M4 · HU-4.1 a HU-4.3) | — | — | Comprobacion, EnvioEvaluacion, EvaluacionPeriodo, Incidencia, Verificacion |
+| 8. Seguimiento y cierre (M6 · HU-6.1 a HU-6.3) | — | — | AvisoOmision, CierreEjercicio, CierreExpediente, CuentaReintegro, Propuesta, Prorroga, Requerimiento, Senalamiento, SolicitudPersona |
 
 Decisiones de diseño (su porqué está en el documento):
 
@@ -94,7 +94,7 @@ punta a punta y la documentación. Se estimó con la misma escala de la especifi
 | ID | Paquete de trabajo | Historia | Puntos | Responsable | Depende de |
 | --- | --- | --- | ---: | --- | --- |
 | T01 | Infraestructura: Docker Compose (PostGIS, Django con Gunicorn, Nginx, revisión de plazos, perfil de pruebas), arranque y variables | Base | 3 | Joshua | — |
-| T02 | Núcleo común: base de datos completa (las 78 tablas de los siete módulos, con sus migraciones), unidades y usuarios, catálogos (125 municipios y Delegaciones), expediente y predio, estados y transiciones como datos, días hábiles, acuses PDF, bitácora, bandeja y permisos | Base | 5 | Joshua | T01 |
+| T02 | Núcleo común: base de datos completa (las 65 tablas de los siete módulos, con sus migraciones), unidades y usuarios, catálogos (125 municipios y Delegaciones), expediente y predio, estados y transiciones como datos, días hábiles, acuses PDF, bitácora, bandeja y permisos | Base | 5 | Joshua | T01 |
 | T03 | Extracción de las reglas de Capturando Carbono de las Reglas de Operación a `reglas/CC.json` (requisitos, plazos, montos, criterios, Comité) con numeral y línea | Base | 3 | Cin | — |
 | T04 | Registro de la solicitud y acuse | HU-1.1 | 3 | Omar | T02, T03 |
 | T05 | Revisión de requisitos y envío a la Dirección | HU-1.2 | 3 | Omar | T04 |

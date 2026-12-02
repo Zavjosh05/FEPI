@@ -185,4 +185,5 @@ Desde la reorganización de carpetas todo se trabaja en `main` (W-29). Decisione
 | M-6 | Revisión de inconsistencias: horas en UTC, panel de oficios, textos (P-41), generador de datos del sprint 1, estados de la bitácora y este tablero (D-44) | Hecho | este commit |
 | M-7 | Correcciones al recorrer la secuencia del sprint 3: concluir con la segunda ministración pagada, sesiones anteriores a la propuesta o al informe, inscripción en el Listado tras el cierre, recurso liberado del ejercicio (D-45) | Hecho | este commit |
 | M-8 | Rediseño visual «Bitácora Operativa» (Propuesta 4) en todo el sistema, portal y riel de seis etapas del expediente (D-46) | Hecho | `b1f67f8` |
-| M-9 | Consolidación y normalización 3FN de la base de datos en rama `nueva-bd` (78 → 65 tablas, bloques C1–C6 y N1, pruebas y documentación regeneradas; D-47) | Hecho | en rama `nueva-bd` |
+| M-9 | Consolidación y normalización 3FN de la base de datos en rama `nueva-bd` (78 → 65 tablas, bloques C1–C6 y N1, pruebas y documentación regeneradas; D-47) | Hecho | `0b4f7ae` (rama `nueva-bd`) |
+| M-10 | Alineación completa de la documentación de BD con la rama `nueva-bd` (persistencia, modelo de datos, READMEs, planeaciones, tareas, resúmenes, diagramas ER, guiones de video y 10 PDF regenerados; D-47) | Hecho | en rama `nueva-bd` |

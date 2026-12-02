@@ -6,9 +6,9 @@ sprint 1, con el sprint desde el que se usa cada tabla</p>
 <tr><td><b>Proyecto</b></td><td>Levantamiento de necesidades y prototipo de los programas de PROBOSQUE 2026</td></tr>
 <tr><td><b>Alcance</b></td><td>{{tablas}} tablas propias, {{columnas}} columnas, 8 áreas, sprints 1 a 3</td></tr>
 <tr><td><b>Motor</b></td><td>PostgreSQL 17 con PostGIS 3.5, a través del ORM de Django 5.2 (GeoDjango)</td></tr>
-<tr><td><b>Fuente</b></td><td>Los modelos de Django de la rama <code>main</code> (el diccionario se genera de ellos, no se
+<tr><td><b>Fuente</b></td><td>Los modelos de Django de la rama <code>nueva-bd</code> (el diccionario se genera de ellos, no se
 escribe a mano)</td></tr>
-<tr><td><b>Fecha</b></td><td>26 de noviembre de 2026</td></tr>
+<tr><td><b>Fecha</b></td><td>2 de diciembre de 2026</td></tr>
 <tr><td><b>Equipo</b></td><td>Joshua, Omar, Cin y Angel</td></tr>
 </table>
 </div>
@@ -16,9 +16,10 @@ escribe a mano)</td></tr>
 <h2 class="salto">1. Propósito y alcance</h2>
 <p>Este documento describe la capa de persistencia completa del Sistema de programas: dónde y cómo se guarda cada dato
 del trámite, de la solicitud al cierre del ejercicio, y por qué. La base está <b>completa y programada desde el sprint
-1</b>: las {{tablas}} tablas de los siete módulos (M1 a M6 y el núcleo común; la Calculadora forestal, M7, no usa base de
-datos) existen desde ese sprint como modelos de Django con sus migraciones, en las ramas <code>sprint-1</code>,
-<code>sprint-2</code> y <code>main</code>. Lo que llega en cada sprint son las pantallas y los servicios que las usan:</p>
+1</b> y consolidada en Tercera Forma Normal (3FN) en la rama <code>nueva-bd</code>: las {{tablas}} tablas de los siete
+módulos (M1 a M6 y el núcleo común; la Calculadora forestal, M7, no usa base de datos) cubren el trámite íntegro como
+modelos de Django con sus migraciones (reducidas de 78 a {{tablas}} tablas mediante la consolidación de documentos,
+extensiones 1:1 y catálogos redundantes). Lo que llega en cada sprint son las pantallas y los servicios que las usan:</p>
 <ul>
 <li><b>Desde el sprint 1</b> ({{s1}} tablas): reglas por programa y catálogos, expediente y recepción (M1), dictamen y
 Comité (M2) y la trazabilidad común (bitácora, acuses, folios, historial).</li>
@@ -74,8 +75,18 @@ intersecciones, traslapes entre solicitudes y si un polígono cae dentro del mun
 GeoJSON) y se transforman a UTM 14N solo para medir hectáreas, que así coinciden con la cartografía de PROBOSQUE. Hay
 {{geom}} columnas geométricas.</td></tr>
 <tr><td>Las reglas de operación como datos</td><td>Programa, ejercicio, requisitos por tipo de persona y modalidad, plazos,
-montos, ministraciones y formatos viven en tablas que se cargan de <code>sistema/reglas/&lt;CLAVE&gt;.json</code> (con el
-numeral y la línea de las ROP). Un cambio de reglas en 2027 es un archivo nuevo, no código nuevo.</td></tr>
+montos y ministraciones viven en tablas que se cargan de <code>sistema/reglas/&lt;CLAVE&gt;.json</code> (con el
+numeral y la línea de las ROP), y los formatos oficiales se conservan como catálogo estructurado en
+<code>Ejercicio.datos["formatos"]</code>. Un cambio de reglas en 2027 es un archivo nuevo, no código nuevo.</td></tr>
+<tr><td>Consolidación y normalización en 3FN (78 → {{tablas}} tablas)</td><td>Se eliminaron 13 tablas redundantes y dependencias
+transitivas sin perder funcionalidad ni trazabilidad: los archivos digitales de sesiones, formalización, oficios y comprobantes
+bancarios se unificaron en <code>nucleo_documento</code>; la firma y el vencimiento sin firma viven en <code>contrato_contrato</code>;
+la remisión a la Fiduciaria y el cheque de PSAHEM en <code>pagos_pago</code>; la revisión de propiedad en
+<code>dictamen_dictamenjuridico</code>; los viveros en <code>nucleo_unidad</code> (<code>tipo='vivero'</code>); los formatos en
+<code>Ejercicio.datos</code>; la revisión de reportes PEG en <code>ejecucion_comprobacion</code>; y la publicación del padrón y el informe
+anual en <code>seguimiento_cierreejercicio</code>. Además se retiraron llaves foráneas transitivas en <code>SalidaPlanta</code>,
+<code>Incidencia</code> y <code>Pago</code>, y <code>PersonaIncumplida.programa</code> referencia directamente a
+<code>nucleo_programa</code>.</td></tr>
 <tr><td>Cada programa por ejercicio, con inicio y fin</td><td>Un programa se opera por año (<code>nucleo_ejercicio</code>: programa + año) con sus propias reglas y su vigencia (<code>fecha_inicio</code>: publicación de la Convocatoria; <code>fecha_fin</code>: cierre del ejercicio, supuesto por confirmar). El ejercicio de un año futuro se genera copiando las reglas del anterior con las fechas recorridas (<code>manage.py generar_ejercicio CC 2027</code> o la acción de la administración): queda en preparación y marcado como proyectado (<code>generado_de</code>, <code>vigencia_supuesta</code>) hasta que se carguen las reglas publicadas de ese año (<code>reglas/&lt;CLAVE&gt;_&lt;AAAA&gt;.json</code>).</td></tr>
 <tr><td>El trámite como máquina de estados en tablas</td><td><code>Estado</code> y <code>Transicion</code> (con la unidad que
 puede hacer cada paso) deciden qué se puede hacer con un expediente; <code>Expediente.cambiar_estado</code> exige que la
