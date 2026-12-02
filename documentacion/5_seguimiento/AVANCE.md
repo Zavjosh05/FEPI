@@ -34,13 +34,14 @@ Desde Windows, con Docker dentro de WSL:
 wsl -e bash -lc "cd /mnt/c/Users/josh/Documents/GitHub/FEPI/sistema && docker compose --profile pruebas run --rm pruebas"
 ```
 
-Ese comando corre todo en paralelo (unos 5 minutos con 432 pruebas: primero las rápidas con 4 procesos y luego los
-recorridos de navegador con 3). Durante el trabajo se usan las formas cortas, agregando al final:
+Ese comando corre todo en paralelo (unos 8 minutos con 688 pruebas: primero las rápidas con 10 procesos y luego los
+recorridos de navegador con 4, mientras aparte se revisan las migraciones; W-40). Durante el trabajo se usan las formas
+cortas, agregando al final:
 
 | Para | Se agrega | Tarda |
 | --- | --- | --- |
-| Pruebas rápidas, sin navegador | `pytest -m "not navegador" -n 4` | ~3 min |
-| Con los PDF reales en todas (antes de cada entrega) | `-e PDF_REAL=1` antes de `pruebas` | ~8 min |
+| Pruebas rápidas, sin navegador | `pytest -m "not navegador" -n 10 --maxschedchunk 2` | ~5 min |
+| Con los PDF reales en todas (antes de cada entrega) | `-e PDF_REAL=1` antes de `pruebas` | ~18 min |
 | En serie, para depurar | `-e PRUEBAS_N=0 -e PRUEBAS_N_NAVEGADOR=0` antes de `pruebas`, o `-n 0` | ~9 min |
 | Una sola historia | `pytest pruebas/test_hu_2_3.py` | ~20 s |
 | Guardar capturas | `-e CAPTURAS=1` antes de `pruebas` | — |
@@ -192,3 +193,4 @@ Desde la reorganización de carpetas todo se trabaja en `main` (W-29). Decisione
 | M-11 | Documentación con la interfaz nueva: capturas de los tres sprints, manual, resúmenes y video del sprint 3 (W-38) | Hecho | este commit |
 | M-14 | Consolidación y normalización 3FN de la base de datos: 78 → 65 tablas, bloques C1–C6 y N1, con su documentación (D-50) | Hecho | `0b4f7ae`, `4457cf6` (rama `nueva-bd`) |
 | M-15 | Revisión e integración de la rama `nueva-bd` en `main` (W-39) | Hecho | este commit |
+| M-16 | Batería de pruebas revisada y acortada: de ~12 min 20 s a ~7 min 40 s, con revisión aparte de las migraciones (W-40) | Hecho | este commit |

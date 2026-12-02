@@ -81,24 +81,39 @@ Docker Compose acepta argumentos para el servicio `pruebas`; al terminar, `docke
 **En paralelo (pytest-xdist 3.8.0).** La batería corre por omisión en paralelo: pytest-django crea una base por proceso
 (`test_probosque_gw0`, `gw1`…) y cada proceso carga sus catálogos y su carpeta temporal de archivos, así que los folios
 consecutivos, los acuses y los archivos no se mezclan entre procesos. El comando sin argumentos del servicio `pruebas`
-ejecuta `docker/pruebas.sh`, en dos pasos: (1) las rápidas con `-n 4` y (2) los recorridos de navegador con `-n 3` (cada
-proceso abre su Chromium; WSL dispone de unos 7 GB). Se separan porque las pruebas de navegador (`live_server`) vacían la base
-al terminar cada una y, mezcladas con las rápidas en el mismo proceso, obligarían a recargar los catálogos en cada prueba. Para
-cambiar los procesos: `-e PRUEBAS_N=2 -e PRUEBAS_N_NAVEGADOR=0` (0 = en serie). **Límite de tiempo por prueba:** `pytest-timeout` (`timeout = 300`, `timeout_method = thread` en `pytest.ini`): una prueba colgada falla con su traza en lugar de bloquear la corrida. **Un solo comando de Docker a la vez**: dos
-invocaciones simultáneas chocarían en los nombres de las bases de prueba.
+ejecuta `docker/pruebas.sh`: (0) en segundo plano, `docker/revisar_migraciones.py`; (1) las rápidas con `-n 10`; (2) los
+recorridos de navegador con `-n 4` (cada proceso abre su Chromium; WSL dispone de unos 7 GB). Se separan porque las pruebas
+de navegador (`live_server`) vacían la base al terminar cada una y, mezcladas con las rápidas en el mismo proceso, obligarían
+a recargar los catálogos en cada prueba. Para cambiar los procesos: `-e PRUEBAS_N=2 -e PRUEBAS_N_NAVEGADOR=0` (0 = en
+serie). **Límite de tiempo por prueba:** `pytest-timeout` (`timeout = 300`, `timeout_method = thread` en `pytest.ini`): una
+prueba colgada falla con su traza en lugar de bloquear la corrida. **Un solo comando de Docker a la vez**: dos invocaciones
+simultáneas chocarían en los nombres de las bases de prueba.
 
-| Qué | Comando | Antes (serie) | Ahora |
+**Cómo se acortó (W-40, 2-dic-2026).**
+- **Bases sin migraciones.** `pytest.ini` lleva `--no-migrations`: cada proceso crea su base directo de los modelos (~3 s)
+  en lugar de aplicar las 69 migraciones (~50 s por proceso, casi todo en reconstruir su estado en memoria). Las migraciones
+  se revisan aparte, en paralelo con las rápidas: `docker/revisar_migraciones.py` comprueba que los modelos y las migraciones
+  coinciden (`makemigrations --check`) y migra desde cero una base vacía (`<BD_NOMBRE>_migraciones`, que borra al terminar);
+  si falla, la batería falla.
+- **Reparto.** Las pruebas que tardan de 20 s a 2 min (`PESADAS` en `pruebas/conftest.py`: volumen, demostración, generador,
+  P-33 y los recorridos completos de navegador) van primero, intercaladas con ligeras, y xdist reparte de dos en dos
+  (`--maxschedchunk 2`). Por omisión xdist manda al inicio bloques contiguos y todas las pesadas caían en el mismo
+  proceso, que seguía solo casi 5 minutos después de que los demás terminaban.
+- **`datos_sistema()` en memoria** (`nucleo/catalogos.py`, como `datos_contrato` y los demás): se leía del disco en cada
+  llamada, cientos de veces por trámite; cargar la demostración bajó de ~53 a ~24 s.
+
+| Qué | Comando | Antes (2-dic-2026) | Ahora |
 |---|---|---|---|
-| Rápidas (sin navegador) | `docker compose --profile pruebas run --rm pruebas pytest -m "not navegador" -n 4` (añadir `and not volumen` para excluir la prueba de volumen) | 365 pruebas, 4 min 24 s | 1 min 50 s (`-n 2`: 2 min 40 s; `-n auto` = 12: 2 min 14 s) |
-| Recorridos de navegador | `... pruebas pytest -m navegador -n 3` | 31 pruebas, 4 min 14 s | 2 min 31 s (`-n 2`: 2 min 58 s) |
-| Todo (rápidas, y luego navegador) | `docker compose --profile pruebas run --rm pruebas` | 396 pruebas, ~8 min 40 s | 4 min 46 s a 5 min 3 s (tres repeticiones, todas en verde) |
-| **Antes de cada entrega**: todo con los PDF reales | `docker compose --profile pruebas run --rm -e PDF_REAL=1 pruebas` | ~14 min | 8 min 10 s (364 pasaron y 1 se omite por diseño) |
+| Rápidas (sin navegador) | `docker compose --profile pruebas run --rm pruebas pytest -m "not navegador" -n 10 --maxschedchunk 2` (añadir `and not volumen` para excluir la prueba de volumen) | 647 pruebas, 7 min 59 s (`-n 4`) | 4 min 37 s (`-n 8`: 5 min 8 s; `-n 6`: 6 min 2 s) |
+| Recorridos de navegador | `... pruebas pytest -m navegador -n 4 --maxschedchunk 2` | 41 pruebas, 4 min 19 s (`-n 3`) | 3 min 3 s (`-n 6`: 3 min 38 s) |
+| Todo (rápidas, y luego navegador) | `docker compose --profile pruebas run --rm pruebas` | ~12 min 20 s | ~7 min 40 s |
+| **Antes de cada entrega**: todo con los PDF reales | `docker compose --profile pruebas run --rm -e PDF_REAL=1 pruebas` | sin medir con las 688 (con 365 eran 8 min 10 s) | ~18 min: 14 min 18 s (646 pasan y 1 se omite por diseño) y 3 min 32 s; límite por prueba de 900 s en vez de 300 |
 | Todo y regenerar capturas | `docker compose --profile pruebas run --rm -e CAPTURAS=1 -e CAPTURAS_DIR=/documentacion/3_sprints/sprint_2/capturas pruebas` | igual que «todo» | igual que «todo» |
-| Una historia o un archivo (en serie) | `docker compose --profile pruebas run --rm pruebas pytest pruebas/test_hu_2_3.py` | ~10–25 s | igual |
+| Una historia o un archivo (en serie) | `docker compose --profile pruebas run --rm pruebas pytest pruebas/test_hu_2_3.py` | ~10–25 s más ~50 s de migraciones | ~10–25 s |
 | **Depurar en serie** | `... pruebas pytest -n 0 ...` (o `-e PRUEBAS_N=0 -e PRUEBAS_N_NAVEGADOR=0` para todo) | | |
 
-Sin intermitencias en tres repeticiones de la configuración elegida (`-n 4` y `-n 3`); los recorridos de navegador corren en paralelo sin fallas, así que no se dejaron en serie. Con argumentos, el servicio corre `pytest` tal cual (en serie salvo que se dé `-n`). Las capturas las escribe cada prueba con su
-propio nombre, así que dos procesos no pisan el mismo archivo.
+Más procesos ya no acortan mucho: con 10 la máquina (12 hilos) está ocupada y cada prueba tarda más que en serie. Las
+capturas las escribe cada prueba con su propio nombre, así que dos procesos no pisan el mismo archivo.
 
 **PDF ligero (P-22).** Cada acuse, contrato, vale u oficio pasa por `nucleo.acuses._pdf`, y WeasyPrint tarda de 4 a 8 s por
 documento; casi todas las pruebas arman expedientes completos y generaban decenas. Por omisión, la fixture automática

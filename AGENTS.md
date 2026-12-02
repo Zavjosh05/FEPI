@@ -63,8 +63,8 @@ carpeta `sistema/`, se antepone `wsl`; para un comando largo, `wsl -e bash -lc "
 | --- | --- |
 | Levantar el sistema (http://localhost:8080) | `docker compose up --build` |
 | Empezar de cero con la demostración del día | `docker compose down -v` y luego `docker compose up --build` |
-| Batería completa (unos 15 min: rápidas en paralelo y luego navegador) | `docker compose --profile pruebas run --rm pruebas` |
-| Pruebas de una historia | `docker compose --profile pruebas run --rm pruebas pytest -n 4 pruebas/test_hu_4_2.py -q` |
+| Batería completa (unos 8 min: rápidas en paralelo, luego navegador, y aparte la revisión de migraciones) | `docker compose --profile pruebas run --rm pruebas` |
+| Pruebas de una historia | `docker compose --profile pruebas run --rm pruebas pytest pruebas/test_hu_4_2.py -q` |
 | Recorridos de navegador | `docker compose --profile pruebas run --rm pruebas pytest -p no:xdist pruebas/e2e/test_recorrido_hu_4_2.py -q` |
 | Migraciones pendientes | `docker compose --profile pruebas run --rm pruebas python manage.py makemigrations --check --dry-run` |
 

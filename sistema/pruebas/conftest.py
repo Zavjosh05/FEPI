@@ -22,13 +22,36 @@ RAIZ_SISTEMA = Path(__file__).resolve().parents[1]
 ESPECIFICACION = RAIZ_SISTEMA / "especificacion"
 
 
+# Pruebas que tardan de 20 s a 2 min (cargan la demostración completa o generan cientos de solicitudes): arrancan
+# primero para que, en paralelo, no quede una sola al final con los demás procesos desocupados.
+PESADAS = ("test_nucleo_volumen.py", "test_nucleo_reloj_demo.py", "test_correcciones_d38.py",
+           "test_nucleo_apps_contrato_pagos.py::test_nucleo_demo_deja_aprobadas", "test_cierre_tecnico_interfaz.py::test_p_33",
+           "test_nucleo_generador.py", "e2e/test_recorrido_sprint_")
+
+
 def pytest_collection_modifyitems(items):
     """Todo lo que usa Playwright (fixture `page` o `live_server`, o está en pruebas/e2e) lleva el marcador
-    `navegador`; esas pruebas van al final porque live_server vacía la base al terminar."""
+    `navegador`; esas pruebas van al final porque live_server vacía la base al terminar. Dentro de cada grupo, las
+    ``PESADAS`` van primero, intercaladas con ligeras. Con PDF_REAL=1 el límite por prueba sube de 300 s
+    (pytest.ini) a 900 s: la demostración con PDF verdaderos tarda ~5 min en cargar con 10 procesos, y el límite en
+    modo «thread» no reprueba la prueba sino que termina el proceso completo («node down» en xdist)."""
+    real = pdf_real_forzado()
     for it in items:
         if "e2e" in str(it.fspath) or {"page", "live_server"} & set(getattr(it, "fixturenames", ())):
             it.add_marker(pytest.mark.navegador)
-    items.sort(key=lambda it: it.get_closest_marker("navegador") is not None)
+        if real and it.get_closest_marker("timeout") is None:
+            it.add_marker(pytest.mark.timeout(900))
+    ordenadas = []
+    for navegador in (False, True):
+        grupo = [it for it in items if (it.get_closest_marker("navegador") is not None) is navegador]
+        pesadas = [it for it in grupo if any(p in it.nodeid for p in PESADAS)]
+        ligeras = [it for it in grupo if it not in pesadas]
+        # Intercaladas (pesada, ligera, pesada…): xdist reparte de dos en dos (docker/pruebas.sh) y así cada proceso
+        # recibe una pesada y no dos.
+        for i, pesada in enumerate(pesadas):
+            ordenadas += [pesada] + ligeras[i:i + 1]
+        ordenadas += ligeras[len(pesadas):]
+    items[:] = ordenadas
 
 
 def asegurar_catalogos():

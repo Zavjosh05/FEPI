@@ -3,6 +3,7 @@ import json
 import unicodedata
 from datetime import date
 from decimal import Decimal
+from functools import lru_cache
 from pathlib import Path
 
 from django.conf import settings
@@ -32,7 +33,15 @@ def normalizar(texto):
 
 
 def datos_sistema():
-    return leer_json(settings.DATOS_DIR / "sistema.json")
+    """``datos/sistema.json`` leído una sola vez por proceso, como los demás archivos de ``datos/`` (``datos_contrato``,
+    ``datos_dictamen``…): se consulta cientos de veces por pantalla y por trámite (plazos, montos, ajustes de las reglas).
+    Quien lo usa no lo modifica."""
+    return _sistema(str(settings.DATOS_DIR / "sistema.json"))
+
+
+@lru_cache(maxsize=2)
+def _sistema(ruta):
+    return leer_json(ruta)
 
 
 # ----------------------------------------------------------------------------- municipios
