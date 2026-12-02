@@ -1,4 +1,6 @@
 from django import forms
+from django.core.exceptions import ValidationError
+from django.urls import reverse
 from django.utils import timezone
 
 from nucleo import reglas
@@ -61,7 +63,10 @@ class RegistroSolicitudForm(Bs, forms.Form):
         ejercicio = None
         valor = self.data.get("ejercicio") if self.is_bound else self.initial.get("ejercicio")
         if valor:
-            ejercicio = ejercicios.filter(pk=getattr(valor, "pk", valor)).first()
+            try:
+                ejercicio = self.fields["ejercicio"].to_python(valor)
+            except ValidationError:
+                pass  # El formulario enlazado indicará si la elección es inválida.
         ejercicio = ejercicio or ejercicios.first()
         if ejercicio:
             self.fields["ejercicio"].initial = ejercicio.pk
@@ -69,13 +74,14 @@ class RegistroSolicitudForm(Bs, forms.Form):
             self.beneficiaria = reglas.persona_beneficiaria_distinta(ejercicio)
             if self.beneficiaria:
                 self.fields["beneficiaria_nombre"].label = f"Nombre: {self.beneficiaria['etiqueta']}"
-            self.fields["modalidad"].queryset = ejercicio.modalidades.filter(seleccionable=True)
+            self.fields["modalidad"].queryset = ejercicio.modalidades.filter(vigente=True, seleccionable=True)
         self.fields["municipio"].label_from_instance = lambda m: (
             f"{m.nombre} — {m.delegacion.nombre.replace('Delegación Regional Forestal', 'DRF')}" if m.delegacion
             else m.nombre)
-        self.fields["ejercicio"].widget.attrs.update({"hx-get": "", "hx-target": "#formulario-registro",
-                                                      "hx-select": "#formulario-registro", "hx-swap": "outerHTML",
-                                                      "hx-include": "closest form"})
+        self.fields["ejercicio"].widget.attrs.update({
+            "hx-post": reverse("recepcion:campos_registro"), "hx-target": "#formulario-registro",
+            "hx-select": "#formulario-registro", "hx-swap": "outerHTML",
+        })
 
     def clean(self):
         datos = super().clean()
@@ -94,7 +100,7 @@ class RegistroSolicitudForm(Bs, forms.Form):
         ej, tp = datos.get("ejercicio"), datos.get("tipo_persona")
         if ej and tp and tp.ejercicio_id != ej.pk:
             self.add_error("tipo_persona", "El tipo de persona no corresponde al programa.")
-        if ej and ej.modalidades.filter(seleccionable=True).exists() and not datos.get("modalidad"):
+        if ej and ej.modalidades.filter(vigente=True, seleccionable=True).exists() and not datos.get("modalidad"):
             self.add_error("modalidad", "Elija la modalidad.")
         if self.beneficiaria and self.beneficiaria.get("obligatoria") and not datos.get("beneficiaria_nombre"):
             self.add_error("beneficiaria_nombre", f"Escriba el nombre: {self.beneficiaria['etiqueta']}.")

@@ -667,7 +667,8 @@ remoción de copa.
 `src/muestra_puntos.py` arma una muestra estratificada de 105 puntos (15 en cada uno de 7
 estratos de cambio y Hansen) para fotointerpretar. La muestra se sorteó con la zona anterior y
 está en `resultados/anteriores_0.5/validacion_hansen/muestra_puntos_2023_2024.csv`. Es compatible
-con `calibrar --puntos` y trae la columna `clase` vacía. No cubre la selva baja ni el matorral.
+con `calibrar --puntos` y trae la columna `clase` vacía. La calibración usa 0 para ausencia de bosque y 1 para bosque,
+excluye las celdas pendientes y requiere puntos interpretados de ambas clases. La muestra histórica no cubre la selva baja ni el matorral.
 
 ## Decisiones de diseño
 

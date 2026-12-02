@@ -69,7 +69,9 @@ montos y ministraciones, recorre cada fecha al año nuevo (también el inicio, e
 lo deja **en preparación** (`vigente=False`, no aparece en el registro de solicitudes) y marcado como proyectado
 (`generado_de`). Los plazos y montos se ajustan en la administración; para abrir el registro, se marca como vigente (o se
 genera con `--vigente`). Cuando se publiquen las ROP del año, su archivo `reglas/<CLAVE>_<AAAA>.json` se carga encima con
-`manage.py cargar_reglas` y sustituye lo proyectado. Código: `nucleo/ejercicios.py`; pruebas: `test_nucleo_ejercicios.py`.
+`manage.py cargar_reglas` y sustituye lo proyectado. Los tipos de persona, modalidades y requisitos retirados quedan
+identificables en expedientes anteriores. Los registros nuevos y las proyecciones siguientes usan el catálogo vigente.
+Al recargar también se retiran los plazos ausentes en las reglas oficiales. Código: `nucleo/ejercicios.py`; pruebas: `test_nucleo_ejercicios.py`.
 
 ## Cómo probar
 

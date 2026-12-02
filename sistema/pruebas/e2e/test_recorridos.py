@@ -40,6 +40,19 @@ def test_hu_1_1_recorrido_registro_de_la_solicitud(datos_e2e, page, live_server,
 
     page.click("text=Registrar solicitud >> nth=0")
     page.wait_for_url("**/recepcion/registrar/")
+    # Al cambiar de programa se conserva la captura y solo se refrescan los campos.
+    iniciales = Expediente.objects.count()
+    correo = "ventanilla@example.invalid"
+    page.fill("#id_correo", correo)
+    for programa in ("PEG", "CC"):
+        ejercicio = Ejercicio.objects.get(programa__clave=programa, anio=2026)
+        with page.expect_response(lambda respuesta: "/registrar/campos/" in respuesta.url) as recarga:
+            page.select_option("#id_ejercicio", str(ejercicio.pk))
+        assert recarga.value.status == 200 and recarga.value.request.method == "POST"
+        assert recarga.value.url == f"{live_server.url}/recepcion/registrar/campos/"
+        expect(page.locator("[data-prueba=persona-beneficiaria]")).to_have_count(int(programa == "PEG"))
+        expect(page.locator("#id_correo")).to_have_value(correo)
+    assert Expediente.objects.count() == iniciales
     _elegir(page, "#id_tipo_persona", "Persona física")
     _elegir(page, "#id_modalidad", "Reforestación")
     page.fill("#id_nombre_predio", "Predio Tepetlixpa Alto")

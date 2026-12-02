@@ -1647,6 +1647,18 @@
      "verbose": "ID"
     },
     {
+     "nombre": "vigente",
+     "columna": "vigente",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Incluido en las reglas actuales del ejercicio.",
+     "verbose": "vigente",
+     "omision": true
+    },
+    {
      "nombre": "ejercicio",
      "columna": "ejercicio_id",
      "tipo_django": "ForeignKey",
@@ -2779,6 +2791,18 @@
      "verbose": "ID"
     },
     {
+     "nombre": "vigente",
+     "columna": "vigente",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Incluido en las reglas actuales del ejercicio.",
+     "verbose": "vigente",
+     "omision": true
+    },
+    {
      "nombre": "ejercicio",
      "columna": "ejercicio_id",
      "tipo_django": "ForeignKey",
@@ -2988,6 +3012,18 @@
      "unico": false,
      "descripcion": "",
      "verbose": "ID"
+    },
+    {
+     "nombre": "vigente",
+     "columna": "vigente",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Incluido en las reglas actuales del ejercicio.",
+     "verbose": "vigente",
+     "omision": true
     },
     {
      "nombre": "ejercicio",

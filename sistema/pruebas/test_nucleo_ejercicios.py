@@ -7,7 +7,7 @@ import pytest
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 
-from nucleo.catalogos import cargar_reglas_disponibles, vigencia
+from nucleo.catalogos import cargar_reglas_disponibles, cargar_reglas_programa, vigencia
 from nucleo.ejercicios import generar_ejercicio, mover_fecha
 from nucleo.models import Ejercicio
 
@@ -88,3 +88,48 @@ def test_las_reglas_publicadas_de_un_anio_nuevo_se_cargan_de_su_propio_archivo(c
     cargar_reglas_disponibles()
     cc27 = Ejercicio.objects.get(programa__clave="CC", anio=2027)
     assert (cc27.fecha_inicio, cc27.vigencia_supuesta, cc27.archivo_reglas) == (date(2027, 1, 26), False, "CC_2027.json")
+
+
+def test_publicar_reglas_retira_las_claves_obsoletas_y_conserva_el_expediente(cc, usuarios, tmp_path, settings):
+    from nucleo.models import Municipio
+    from recepcion.forms import RegistroSolicitudForm
+    from recepcion.servicios import DatosSolicitud, registrar_solicitud, requisitos_aplicables
+
+    proyeccion = generar_ejercicio("CC", 2027, vigente=True)
+    tipo = proyeccion.tipos_persona.get(clave="fisica")
+    modalidad = proyeccion.modalidades.get(clave="reforestacion")
+    exp = registrar_solicitud(usuarios["del_amecameca"], DatosSolicitud(
+        ejercicio=proyeccion, tipo_persona=tipo, modalidad=modalidad, municipio=Municipio.objects.get(nombre="Amecameca"),
+        solicitante_nombre="Persona de prueba", nombre_predio="Predio de prueba", solicitante_tipo="fisica"))
+    revision = exp.revisiones.first()
+    clave_req = revision.requisito.clave
+    datos = json.loads((settings.REGLAS_DIR / "CC.json").read_text(encoding="utf-8"))
+    datos["ejercicio"] = 2027
+    ruta = tmp_path / "CC_2027.json"
+    completo = json.dumps(datos)
+    claves_retiradas = {"tipos_persona": tipo.clave, "modalidades": modalidad.clave,
+                        "requisitos": clave_req, "plazos": "recepcion_solicitudes"}
+    for grupo, clave in claves_retiradas.items():
+        datos[grupo] = [fila for fila in datos[grupo] if fila["clave"] != clave]
+    ruta.write_text(json.dumps(datos), encoding="utf-8")
+    for _ in range(2):
+        oficial = cargar_reglas_programa(ruta)
+    assert oficial.generado_de is None and oficial.plazo("recepcion_solicitudes") is None
+    form = RegistroSolicitudForm(initial={"ejercicio": oficial.pk})
+    assert not form.fields["tipo_persona"].queryset.filter(pk=tipo.pk).exists()
+    assert not form.fields["modalidad"].queryset.filter(pk=modalidad.pk).exists()
+    assert not requisitos_aplicables(oficial, tipo, modalidad).filter(pk=revision.requisito_id).exists()
+    exp.refresh_from_db()
+    assert exp.tipo_persona.pk == tipo.pk and exp.modalidad.pk == modalidad.pk
+    assert exp.revisiones.get(pk=revision.pk).requisito.clave == clave_req
+    siguiente = generar_ejercicio("CC", 2028)
+    for grupo, clave in claves_retiradas.items():
+        assert not getattr(siguiente, grupo).filter(clave=clave).exists()
+        assert getattr(cc, grupo).filter(clave=clave).exists()
+    # Al reintroducir una clave vuelve a usarse el mismo registro.
+    ruta.write_text(completo, encoding="utf-8")
+    restaurado = cargar_reglas_programa(ruta)
+    assert restaurado.modalidades.get(vigente=True, clave=modalidad.clave).pk == modalidad.pk
+    assert restaurado.tipos_persona.get(vigente=True, clave=tipo.clave).pk == tipo.pk
+    assert restaurado.requisitos.get(vigente=True, clave=clave_req).pk == revision.requisito_id
+    assert restaurado.plazo("recepcion_solicitudes") is not None

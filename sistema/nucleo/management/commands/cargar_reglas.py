@@ -13,11 +13,11 @@ class Command(BaseCommand):
     def handle(self, *args, **opciones):
         if opciones.get("archivo"):
             ej = cargar_reglas_programa(opciones["archivo"])
-            self.stdout.write(self.style.SUCCESS(f"Reglas cargadas: {ej} ({ej.requisitos.count()} requisitos)."))
+            self.stdout.write(self.style.SUCCESS(f"Reglas cargadas: {ej} ({ej.requisitos.filter(vigente=True).count()} requisitos)."))
             return
         cargados, faltantes = cargar_reglas_disponibles()
         for ej in cargados:
             self.stdout.write(self.style.SUCCESS(
-                f"Reglas cargadas: {ej} ({ej.requisitos.count()} requisitos, {ej.plazos.count()} plazos)."))
+                f"Reglas cargadas: {ej} ({ej.requisitos.filter(vigente=True).count()} requisitos, {ej.plazos.count()} plazos)."))
         if faltantes:
             self.stdout.write(self.style.WARNING("Sin archivo de reglas todavía: " + ", ".join(faltantes)))

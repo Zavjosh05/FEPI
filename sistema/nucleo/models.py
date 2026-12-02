@@ -191,6 +191,7 @@ class Ejercicio(models.Model):
 
 
 class TipoPersona(models.Model):
+    vigente = models.BooleanField(default=True, help_text="Incluido en las reglas actuales del ejercicio.")
     ejercicio = models.ForeignKey(Ejercicio, on_delete=models.CASCADE, related_name="tipos_persona")
     clave = models.CharField(max_length=40)
     nombre = models.CharField(max_length=300)
@@ -208,6 +209,7 @@ class TipoPersona(models.Model):
 
 
 class Modalidad(models.Model):
+    vigente = models.BooleanField(default=True, help_text="Incluido en las reglas actuales del ejercicio.")
     ejercicio = models.ForeignKey(Ejercicio, on_delete=models.CASCADE, related_name="modalidades")
     clave = models.CharField(max_length=40)
     nombre = models.CharField(max_length=300)
@@ -228,6 +230,7 @@ class Modalidad(models.Model):
 
 
 class Requisito(models.Model):
+    vigente = models.BooleanField(default=True, help_text="Incluido en las reglas actuales del ejercicio.")
     ejercicio = models.ForeignKey(Ejercicio, on_delete=models.CASCADE, related_name="requisitos")
     clave = models.CharField(max_length=40)
     texto = models.TextField()

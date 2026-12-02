@@ -524,10 +524,23 @@ def leer_fechas(serie: pd.Series) -> pd.Series:
     return f
 
 
+def clases_de_referencia(clases) -> np.ndarray:
+    """Normaliza 0 y 1. Una celda vacía indica que el punto sigue sin interpretar."""
+    etiquetas = pd.Series(clases)
+    pendientes = etiquetas.isna() | etiquetas.astype(str).str.strip().eq("")
+    numeros = pd.to_numeric(etiquetas.mask(pendientes), errors="coerce")
+    invalidas = ~pendientes & ~numeros.isin([0, 1])
+    if invalidas.any():
+        valor = etiquetas[invalidas].iloc[0]
+        raise ValueError(f"Clase de referencia inválida: {valor!r}. Use 0, 1 o deje la celda vacía.")
+    return numeros.to_numpy(dtype=float, na_value=np.nan)
+
+
 def calibrar_umbral(valores: np.ndarray, clases: np.ndarray) -> tuple[float, pd.DataFrame]:
     """Busca el umbral de NDVI con mejor exactitud balanceada contra puntos de referencia."""
-    ok = ~np.isnan(valores)
-    v, c = valores[ok], clases[ok].astype(bool)
+    clases = clases_de_referencia(clases)
+    ok = np.isfinite(valores) & np.isfinite(clases)
+    v, c = valores[ok], clases[ok] == 1
     if c.all() or (~c).all():
         raise ValueError("Se necesitan puntos de ambas clases (bosque y no bosque).")
     filas = []
@@ -1613,12 +1626,17 @@ def _calcular_bloques(geobox, bloques, capas, leer_ndvi, nombres, prog, indices,
 # ==========================================================================
 def cmd_calibrar(a):
     import geopandas as gpd
+
+    pts = pd.read_csv(a.puntos, keep_default_na=False)
+    pts["clase"] = clases_de_referencia(pts["clase"])
+    pts = pts.dropna(subset=["clase"])
+    if pts["clase"].nunique() != 2:
+        raise ValueError("Se necesitan puntos de ambas clases (bosque y no bosque).")
     _configurar_lectura()
     aoi = gpd.read_file(a.aoi)
     gb = geobox_de(aoi)
     ndvi = ndvi_anual(gb, a.anio, a.nubes_max, a.escenas_max, tuple(a.ventana))
 
-    pts = pd.read_csv(a.puntos)
     g = gpd.GeoDataFrame(pts, geometry=gpd.points_from_xy(pts["lon"], pts["lat"]), crs="EPSG:4326").to_crs(CRS)
     inv = ~gb.affine
     vals = []

@@ -40,7 +40,6 @@ def _expediente(request, folio):
 def registrar(request):
     if request.user.tipo_unidad != TipoUnidad.DELEGACION:
         raise PermissionDenied("Solo la Delegación registra solicitudes en ventanilla.")
-    es_htmx_recarga = request.headers.get("HX-Request") and request.method == "GET"
     if request.method == "POST":
         form = RegistroSolicitudForm(request.POST)
         if form.is_valid():
@@ -67,8 +66,17 @@ def registrar(request):
                                           f"con fecha y hora {servicios.fmt_fecha_hora(acuse.fecha_hora)}.")
                 return redirect("recepcion:expediente", exp.folio)
     else:
-        # Al cambiar de programa (HTMX) se vuelve a pintar el formulario con sus tipos de persona y modalidades.
-        form = RegistroSolicitudForm(initial=request.GET.dict() if es_htmx_recarga else None)
+        form = RegistroSolicitudForm(initial={"ejercicio": request.GET.get("ejercicio")})
+    return render(request, "recepcion/registrar.html", {"form": form, "delegacion": request.user.unidad})
+
+
+@login_required
+@require_POST
+def campos_registro(request):
+    """Actualiza el formulario al cambiar de ejercicio, conservando la captura en el cuerpo del POST."""
+    if request.user.tipo_unidad != TipoUnidad.DELEGACION:
+        raise PermissionDenied("Solo la Delegación registra solicitudes en ventanilla.")
+    form = RegistroSolicitudForm(initial=request.POST.dict())
     return render(request, "recepcion/registrar.html", {"form": form, "delegacion": request.user.unidad})
 
 

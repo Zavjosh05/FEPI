@@ -57,6 +57,7 @@ Una carpeta por sprint, con todo lo suyo:
 | Documento | Para qué |
 | --- | --- |
 | [`BITACORA.md`](5_seguimiento/BITACORA.md) | Cada propuesta y decisión con su porqué y su estado (IDs D-, P-, R-, W-…). |
+| [Notas de revisión](5_seguimiento/NOTAS_REVISION.md) | Alcance del proyecto y evaluación del diseño del sistema. |
 | [`AVANCE.md`](5_seguimiento/AVANCE.md) | Tablero de avance por sprint y siguiente paso. |
 | [`Registro_de_cambios_observaciones_23_nov.pdf`](5_seguimiento/Registro_de_cambios_observaciones_23_nov.pdf) | Cambios por las observaciones del profesor del 23-nov. |
 | [`Registro_de_cambios_historias_e_interfaces.pdf`](5_seguimiento/Registro_de_cambios_historias_e_interfaces.pdf) | Cambios a las historias e interfaces (19-nov). |

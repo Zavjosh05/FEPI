@@ -79,8 +79,9 @@ def generar(programa, n, semilla, pdf_real=False, escribir=lambda texto: None):
     delegaciones = [u for u in usuarios.values() if u.unidad and u.unidad.tipo == "delegacion"]
     por_unidad = {u.unidad_id: u for u in delegaciones}
     municipios = list(Municipio.objects.filter(delegacion_id__in=por_unidad).order_by("clave"))
-    tipos = [t for t in ejercicio.tipos_persona.order_by("clave") if t.clave in ("fisica", "juridica_colectiva", "nucleo_agrario")]
-    modalidades = [m for m in ejercicio.modalidades.order_by("clave") if m.seleccionable and m.clave != "refrendo"]
+    tipos = [t for t in ejercicio.tipos_persona.filter(vigente=True).order_by("clave") if t.clave in ("fisica", "juridica_colectiva", "nucleo_agrario")]
+    modalidades = list(ejercicio.modalidades.filter(vigente=True, seleccionable=True)
+                       .exclude(clave="refrendo").order_by("clave"))
     estados = _estados(n)
     contexto = _nulo() if pdf_real else pdf_ligero()
     creadas = 0

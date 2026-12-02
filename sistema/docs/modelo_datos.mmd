@@ -51,6 +51,7 @@ erDiagram
   Documento |o--o{ DictamenJuridico : documento
   Documento |o--o{ DictamenTecnico : documento
   Documento |o--o{ RevisionRequisito : documento
+  Ejercicio |o--o{ Ejercicio : generado_de
   Ejercicio ||--o{ EnvioEvaluacion : ejercicio
   Ejercicio ||--o{ Expediente : ejercicio
   Ejercicio ||--o{ Formato : ejercicio
@@ -647,6 +648,10 @@ erDiagram
     texto archivo_reglas
     fecha_hora reglas_cargadas
     json datos
+    fecha fecha_inicio
+    fecha fecha_fin
+    bool vigencia_supuesta
+    int generado_de_id FK
   }
   Estado {
     int id PK
@@ -725,6 +730,7 @@ erDiagram
   }
   Modalidad {
     int id PK
+    bool vigente
     int ejercicio_id FK
     texto clave
     texto nombre
@@ -813,6 +819,7 @@ erDiagram
   }
   Requisito {
     int id PK
+    bool vigente
     int ejercicio_id FK
     texto clave
     texto texto
@@ -829,6 +836,7 @@ erDiagram
   }
   TipoPersona {
     int id PK
+    bool vigente
     int ejercicio_id FK
     texto clave
     texto nombre

@@ -27,7 +27,7 @@ def persona_beneficiaria_distinta(ejercicio):
 def tipos_persona_seleccionables(ejercicio):
     """Tipos de persona que pueden registrar una solicitud (PEG: el Guardabosque no solicita, lo designa el núcleo)."""
     fuera = set(_ajustes(ejercicio).get("tipos_persona_no_seleccionables", []))
-    return ejercicio.tipos_persona.exclude(clave__in=fuera)
+    return ejercicio.tipos_persona.filter(vigente=True).exclude(clave__in=fuera)
 
 
 def rango_superficie(ejercicio, modalidad=None, condiciones=()):

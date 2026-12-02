@@ -52,7 +52,7 @@ def fmt_fecha_hora(valor):
 def requisitos_aplicables(ejercicio, tipo_persona, modalidad=None):
     """Requisitos del programa-ejercicio para el tipo de persona y la modalidad (vacío = todos). Si la persona
     beneficiaria no es quien solicita (PEG: el Guardabosque), se suman los requisitos de su tipo (8.1.1.2 b)."""
-    qs = ejercicio.requisitos.all()
+    qs = ejercicio.requisitos.filter(vigente=True)
     filtro = Q(tipos_persona=tipo_persona) | Q(tipos_persona__isnull=True)
     beneficiaria = reglas.persona_beneficiaria_distinta(ejercicio)
     if beneficiaria:
@@ -113,7 +113,8 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
         )
     if datos.modalidad is not None and datos.modalidad.ejercicio_id != datos.ejercicio.pk:
         raise ValidationError("La modalidad no pertenece al programa elegido.")
-    if datos.modalidad is not None and not datos.modalidad.seleccionable:
+    if datos.modalidad is not None and not datos.ejercicio.modalidades.filter(
+            pk=datos.modalidad.pk, vigente=True, seleccionable=True).exists():
         raise ValidationError(f"«{datos.modalidad.nombre}» no se elige al registrar la solicitud "
                               "(es un régimen de pago, el refrendo u otro caso que el sistema maneja aparte).")
     if not reglas.tipos_persona_seleccionables(datos.ejercicio).filter(pk=datos.tipo_persona.pk).exists():

@@ -48,7 +48,7 @@ class DiaInhabilAdmin(admin.ModelAdmin):
 
 class RequisitoEnLinea(admin.TabularInline):
     model = models.Requisito
-    fields = ["clave", "texto", "aplica_en_refrendo", "es_documento_legal", "opcional", "condicion"]
+    fields = ["clave", "vigente", "texto", "aplica_en_refrendo", "es_documento_legal", "opcional", "condicion"]
     extra = 0
 
 
@@ -91,8 +91,8 @@ class EjercicioAdmin(admin.ModelAdmin):
 
 @admin.register(models.Requisito)
 class RequisitoAdmin(admin.ModelAdmin):
-    list_display = ["clave", "ejercicio", "titulo", "aplica_en_refrendo", "es_documento_legal", "opcional"]
-    list_filter = ["ejercicio", "es_documento_legal", "aplica_en_refrendo"]
+    list_display = ["clave", "ejercicio", "titulo", "vigente", "aplica_en_refrendo", "es_documento_legal", "opcional"]
+    list_filter = ["ejercicio", "vigente", "es_documento_legal", "aplica_en_refrendo"]
     filter_horizontal = ["tipos_persona", "modalidades"]
     search_fields = ["clave", "texto"]
 

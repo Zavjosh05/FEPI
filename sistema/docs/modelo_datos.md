@@ -25,6 +25,7 @@ permitidas; las unidades con sus usuarios y los municipios que atiende cada Dele
 
 ```mermaid
 erDiagram
+  Ejercicio |o--o{ Ejercicio : generado_de
   Ejercicio ||--o{ Formato : ejercicio
   Ejercicio ||--o{ Ministracion : ejercicio
   Ejercicio ||--o{ Modalidad : ejercicio
@@ -57,6 +58,7 @@ erDiagram
     texto archivo_reglas
     fecha_hora reglas_cargadas
     json datos
+    int generado_de_id FK
   }
   Estado {
     int id PK
@@ -89,13 +91,13 @@ erDiagram
   }
   Modalidad {
     int id PK
+    bool vigente
     int ejercicio_id FK
     texto clave
     texto nombre
     texto descripcion
     texto fundamento
     bool seleccionable
-    int orden
   }
   MontoApoyo {
     int id PK
@@ -133,16 +135,17 @@ erDiagram
   }
   Requisito {
     int id PK
+    bool vigente
     int ejercicio_id FK
     texto clave
     texto texto
     bool aplica_en_refrendo
     bool es_documento_legal
     bool requiere_documento
-    bool opcional
   }
   TipoPersona {
     int id PK
+    bool vigente
     int ejercicio_id FK
     texto clave
     texto nombre
@@ -192,6 +195,7 @@ erDiagram
   Acuse |o--o{ Notificacion : acuse_notificacion
   Acuse |o--o{ Validacion : acuse
   Documento |o--o{ RevisionRequisito : documento
+  Ejercicio |o--o{ Ejercicio : generado_de
   Ejercicio ||--o{ Expediente : ejercicio
   Ejercicio ||--o{ Requisito : ejercicio
   Estado |o--o{ Evento : estado_destino
@@ -256,6 +260,7 @@ erDiagram
     texto archivo_reglas
     fecha_hora reglas_cargadas
     json datos
+    int generado_de_id FK
   }
   Estado {
     int id PK
@@ -348,13 +353,13 @@ erDiagram
   }
   Requisito {
     int id PK
+    bool vigente
     int ejercicio_id FK
     texto clave
     texto texto
     bool aplica_en_refrendo
     bool es_documento_legal
     bool requiere_documento
-    bool opcional
   }
   Unidad {
     int id PK
@@ -427,6 +432,7 @@ erDiagram
   Acuerdo |o--o{ MovimientoListado : acuerdo
   Acuerdo }o--o{ Expediente : expedientes
   DictamenJuridico ||--o| RevisionPropiedad : dictamen
+  Ejercicio |o--o{ Ejercicio : generado_de
   Ejercicio ||--o{ Expediente : ejercicio
   Ejercicio ||--o{ SesionComite : ejercicio
   Expediente ||--o{ MovimientoListado : expediente
@@ -554,6 +560,7 @@ erDiagram
     texto archivo_reglas
     fecha_hora reglas_cargadas
     json datos
+    int generado_de_id FK
   }
   Expediente {
     int id PK
@@ -1211,6 +1218,7 @@ erDiagram
   Acuse |o--o{ PadronPublicacion : acuse
   Acuse |o--o{ SesionComite : acuse_acta
   Acuse |o--o{ SesionComite : acuse_convocatoria
+  Ejercicio |o--o{ Ejercicio : generado_de
   Ejercicio ||--o{ Expediente : ejercicio
   Ejercicio ||--o{ SesionComite : ejercicio
   Ejercicio ||--o| InformeAnual : ejercicio
@@ -1249,6 +1257,7 @@ erDiagram
     texto archivo_reglas
     fecha_hora reglas_cargadas
     json datos
+    int generado_de_id FK
   }
   Expediente {
     int id PK

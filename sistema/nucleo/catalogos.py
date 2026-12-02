@@ -207,9 +207,10 @@ def cargar_reglas_programa(ruta, sistema=None):
     no_seleccionables = set(ajustes.get("modalidades_no_seleccionables", []))
     sin_documento = set(ajustes.get("requisitos_sin_documento", []))
     with transaction.atomic():
-        ejercicio, _ = Ejercicio.objects.get_or_create(programa=programa, anio=int(datos["ejercicio"]))
+        ejercicio, _ = Ejercicio.objects.select_for_update().get_or_create(programa=programa, anio=int(datos["ejercicio"]))
         fuente = datos.get("fuente", {})
         ejercicio.fuente = fuente.get("documento", "") if isinstance(fuente, dict) else str(fuente)
+        ejercicio.generado_de = None
         ejercicio.archivo_reglas = Path(ruta).name
         ejercicio.datos = {k: v for k, v in datos.items() if k not in {
             "requisitos", "plazos", "formatos", "tipos_persona", "modalidades", "montos", "ministraciones"}}
@@ -221,13 +222,13 @@ def cargar_reglas_programa(ruta, sistema=None):
         for i, t in enumerate(datos.get("tipos_persona", [])):
             tipos[t["clave"]], _ = TipoPersona.objects.update_or_create(
                 ejercicio=ejercicio, clave=t["clave"],
-                defaults={"nombre": t["nombre"], "fundamento": _numeral(t), "orden": i},
+                defaults={"vigente": True, "nombre": t["nombre"], "fundamento": _numeral(t), "orden": i},
             )
         modalidades = {}
         for i, m in enumerate(datos.get("modalidades", [])):
             modalidades[m["clave"]], _ = Modalidad.objects.update_or_create(
                 ejercicio=ejercicio, clave=m["clave"],
-                defaults={"nombre": m["nombre"], "descripcion": m.get("descripcion", ""), "fundamento": _numeral(m),
+                defaults={"vigente": True, "nombre": m["nombre"], "descripcion": m.get("descripcion", ""), "fundamento": _numeral(m),
                           "seleccionable": m.get("seleccionable", m["clave"] not in no_seleccionables), "orden": i},
             )
         claves = []
@@ -235,7 +236,7 @@ def cargar_reglas_programa(ruta, sistema=None):
             req, _ = Requisito.objects.update_or_create(
                 ejercicio=ejercicio, clave=r["clave"],
                 defaults={
-                    "texto": r["texto"], "aplica_en_refrendo": r.get("aplica_en_refrendo"),
+                    "vigente": True, "texto": r["texto"], "aplica_en_refrendo": r.get("aplica_en_refrendo"),
                     "requiere_documento": r.get("requiere_documento", r["clave"] not in sin_documento),
                     "es_documento_legal": bool(r.get("es_documento_legal")), "opcional": bool(r.get("opcional")),
                     "condicion": (r.get("condicion") or "")[:300], "nota_refrendo": (r.get("nota_refrendo") or "")[:300],
@@ -246,8 +247,10 @@ def cargar_reglas_programa(ruta, sistema=None):
             req.tipos_persona.set([tipos[c] for c in r.get("tipos_persona", []) if c in tipos])
             req.modalidades.set([modalidades[c] for c in r.get("modalidades", []) if c in modalidades])
             claves.append(r["clave"])
-        Requisito.objects.filter(ejercicio=ejercicio).exclude(clave__in=claves).filter(
-            revisiones__isnull=True).delete()
+        # Los expedientes anteriores conservan sus referencias a las reglas retiradas.
+        ejercicio.tipos_persona.exclude(clave__in=tipos).update(vigente=False)
+        ejercicio.modalidades.exclude(clave__in=modalidades).update(vigente=False, seleccionable=False)
+        ejercicio.requisitos.exclude(clave__in=claves).update(vigente=False)
 
         for p in datos.get("plazos", []):
             Plazo.objects.update_or_create(ejercicio=ejercicio, clave=p["clave"], defaults={
@@ -259,6 +262,7 @@ def cargar_reglas_programa(ruta, sistema=None):
                     "clave", "descripcion", "cantidad", "unidad", "fecha_fin", "corre_desde", "responsable",
                     "numeral", "linea"}},
             })
+        ejercicio.plazos.exclude(clave__in=[p["clave"] for p in datos.get("plazos", [])]).delete()
         ejercicio.formatos.all().delete()
         for i, f in enumerate(datos.get("formatos", [])):
             Formato.objects.create(ejercicio=ejercicio, clave=f.get("clave") or "", nombre=f["nombre"][:300],

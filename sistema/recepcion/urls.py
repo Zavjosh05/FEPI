@@ -6,6 +6,7 @@ app_name = "recepcion"
 
 urlpatterns = [
     path("registrar/", views.registrar, name="registrar"),
+    path("registrar/campos/", views.campos_registro, name="campos_registro"),
     path("registrar/delegacion/", views.delegacion_de_municipio, name="delegacion_municipio"),
     path("expediente/<str:folio>/", views.expediente, name="expediente"),
     path("expediente/<str:folio>/requisito/<int:pk>/", views.revisar_requisito, name="revisar_requisito"),

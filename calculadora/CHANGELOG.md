@@ -4,6 +4,12 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones siguen
 [Versionado Semántico](https://semver.org/lang/es/). Mientras sea prototipo, se queda en 0.x.
 
+## Sin publicar
+
+### Corregido
+
+- La calibración excluye los puntos sin interpretar y comprueba las etiquetas de bosque. El muestreo predeterminado usa el ráster de la serie anual. Las dos presentaciones del mapa incorporan el icono de la pestaña. El detalle y las verificaciones están en la [bitácora de FEPI](../documentacion/5_seguimiento/BITACORA.md#revisión-de-codex-del-1-de-diciembre-de-2026), W-32, W-34 y W-35.
+
 ## [0.11.0] - 2026-11-17
 
 Sprint 3 de la Calculadora: especies por municipio (HU-7.5, necesidad CF-DEV-05 de las Tablas v12,

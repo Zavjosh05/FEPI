@@ -9,8 +9,8 @@ para que alguien marque cada punto viendo imágenes (Sentinel-2 nov-dic, Google 
 luego se use con `prototipo_masa_forestal.py calibrar --puntos`, que lee `lon`, `lat` y `clase`.
 
 **Este script no etiqueta nada:** la columna `clase` sale vacía. Hay que llenarla con 1 (bosque)
-o 0 (no bosque) en nov-dic del año `--anio-clase`, y borrar los renglones que no se puedan
-interpretar antes de correr `calibrar` (un valor vacío se leería como bosque).
+o 0 (no bosque) en nov-dic del año `--anio-clase`. Los puntos sin interpretar se pueden dejar
+en blanco. `calibrar` los excluye y requiere puntos etiquetados de ambas clases.
 
 Estratos (cada píxel de 10 m cae en uno solo):
 
@@ -29,7 +29,7 @@ son justo los que interesan, también quedan representados. `estratos_<periodo>.
 superficie de cada estrato para poder ponderar después (estimador estratificado): un punto de un
 estrato chico "vale" menos hectáreas que uno de un estrato grande.
 
-Uso (desde la raíz; antes hay que correr src/validar_hansen.py):
+Uso desde calculadora/ con los rásters de la serie y de la validación Hansen:
     python src/muestra_puntos.py
     python src/muestra_puntos.py --por-estrato 20 --semilla 7
 """
@@ -66,7 +66,7 @@ def estratos(cam: np.ndarray, coin: np.ndarray) -> np.ndarray:
 
 def main():
     p = argparse.ArgumentParser(description="Muestra estratificada de puntos para fotointerpretar")
-    p.add_argument("--cambio", default="resultados/edomex_2023_2024/cambio_2023_2024.tif")
+    p.add_argument("--cambio", default="resultados/edomex_serie_2023_2025/cambio_2023_2024.tif")
     p.add_argument("--coincidencia", help="ráster de validar_hansen.py (por defecto el del mismo periodo)")
     p.add_argument("--por-estrato", type=int, default=15, help="puntos por estrato (7 estratos)")
     p.add_argument("--anio-clase", type=int, help="año que describe la columna clase (por defecto el final)")
@@ -125,7 +125,7 @@ def main():
                 if len(sel):
                     planos = np.flatnonzero(e.ravel() == k)[sel]
                     for r, c in zip(*np.unravel_index(planos, e.shape)):
-                        x, y = sc.transform * (c + 0.5, w.row_off + r + 0.5)
+                        x, y = sc.xy(w.row_off + r, c)
                         filas.append({"estrato": ESTRATOS[k - 1], "x_utm": x, "y_utm": y})
             acum += cuentas[i]
         crs = sc.crs

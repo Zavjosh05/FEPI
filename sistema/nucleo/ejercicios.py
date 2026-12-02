@@ -76,7 +76,7 @@ def generar_ejercicio(programa, anio, desde=None, vigente=False):
         raise ValidationError(f"{programa.clave} no tiene un ejercicio anterior a {anio} con reglas cargadas para copiar.")
     if origen.anio == anio:
         raise ValidationError("El año nuevo debe ser distinto del de origen.")
-    nuevo, creado = Ejercicio.objects.get_or_create(programa=programa, anio=anio, defaults={"vigente": vigente})
+    nuevo, creado = Ejercicio.objects.select_for_update().get_or_create(programa=programa, anio=anio, defaults={"vigente": vigente})
     if not creado and nuevo.tiene_reglas:
         raise ValidationError(f"{nuevo} ya tiene reglas (cargadas el {timezone.localtime(nuevo.reglas_cargadas):%d/%m/%Y}): "
                               "no se generan encima.")
@@ -99,11 +99,11 @@ def generar_ejercicio(programa, anio, desde=None, vigente=False):
 
     tipos = {t.pk: TipoPersona.objects.create(ejercicio=nuevo, clave=t.clave, nombre=t.nombre, fundamento=t.fundamento,
                                               orden=t.orden)
-             for t in origen.tipos_persona.all()}
+             for t in origen.tipos_persona.filter(vigente=True)}
     modalidades = {m.pk: Modalidad.objects.create(
         ejercicio=nuevo, clave=m.clave, nombre=m.nombre, descripcion=m.descripcion, fundamento=m.fundamento,
-        seleccionable=m.seleccionable, orden=m.orden) for m in origen.modalidades.all()}
-    for r in origen.requisitos.prefetch_related("tipos_persona", "modalidades"):
+        seleccionable=m.seleccionable, orden=m.orden) for m in origen.modalidades.filter(vigente=True)}
+    for r in origen.requisitos.filter(vigente=True).prefetch_related("tipos_persona", "modalidades"):
         copia = Requisito.objects.create(
             ejercicio=nuevo, clave=r.clave, texto=r.texto, aplica_en_refrendo=r.aplica_en_refrendo,
             es_documento_legal=r.es_documento_legal, requiere_documento=r.requiere_documento, opcional=r.opcional,
