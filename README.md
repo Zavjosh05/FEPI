@@ -17,6 +17,8 @@ Bosques del Estado de México), su propuesta de solución y dos prototipos.
   qué hacer si algo falla).
 - **Usarlo:** [Manual de usuario](documentacion/4_usuarios/MANUAL_DE_USUARIO.md).
 - **Entender el proyecto:** [índice de la documentación](documentacion/README.md).
+- **Trabajar en el proyecto** (agentes automáticos o personas): [`AGENTS.md`](AGENTS.md), con las reglas, los comandos y el
+  tablero para coordinarse.
 
 ## La documentación, por pregunta
 

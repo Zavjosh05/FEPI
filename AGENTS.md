@@ -1,0 +1,190 @@
+# Guía para agentes y colaboradores
+
+Este archivo es para cualquier agente automático (asistente de programación) o persona que se sume al proyecto. Dice
+qué es el proyecto, cómo se trabaja en él, qué reglas no se rompen y cómo se coordinan varios agentes que trabajan a la
+vez. Está en español, como todo el repositorio; responde y documenta en español.
+
+El responsable del proyecto es **Joshua**. Él decide lo que se hace, autoriza las subidas a GitHub y resuelve las
+dudas. Las decisiones del cliente (PROBOSQUE) las transmite él.
+
+---
+
+## 1. Lectura obligatoria antes de tocar algo
+
+En este orden, solo lo necesario:
+
+1. **Este archivo** completo, incluido el **tablero** del final (sección 9): ahí está lo que otros agentes tienen en
+   curso.
+2. [`documentacion/5_seguimiento/AVANCE.md`](documentacion/5_seguimiento/AVANCE.md): «Siguiente paso» y la última
+   tabla de tareas.
+3. `git status` y `git log --oneline -10`. Lo commiteado está verificado. Lo que esté sin commitear es trabajo de
+   alguien más o una tarea interrumpida: lee la sección 8 antes de tocarlo.
+4. Según la tarea: [`sistema/README.md`](sistema/README.md) y [`sistema/docs/modelo_datos.md`](sistema/docs/modelo_datos.md)
+   (sistema) o [`calculadora/README.md`](calculadora/README.md) (Calculadora). Lee solo los archivos de tu tarea.
+5. Si vas a decidir algo: busca antes en [`documentacion/5_seguimiento/BITACORA.md`](documentacion/5_seguimiento/BITACORA.md)
+   si ya se decidió. No reabras lo decidido sin que Joshua lo pida.
+
+## 2. El proyecto en pocas líneas
+
+Levantamiento de necesidades de los programas 2026 de PROBOSQUE (Protectora de Bosques del Estado de México) para la
+materia de FEPI, su propuesta de solución y dos prototipos:
+
+- **Sistema de programas** (`sistema/`): aplicación web que lleva el trámite de seis programas (CC, MFS, PS, RHF, PSAHEM
+  y PEG) de la solicitud al cierre del ejercicio. Django 5.2 + GeoDjango, PostGIS, HTMX, Bootstrap, Leaflet, WeasyPrint;
+  pruebas con pytest y Playwright; todo en Docker Compose. Siete módulos (M1 a M7) y 26 historias de usuario (HU-x.y),
+  construidas en tres sprints.
+- **Calculadora forestal** (`calculadora/`, página publicada en `docs/`): estima la superficie con cobertura arbórea
+  (hectáreas, no biomasa) del Estado de México por año, su balance, la pérdida por incendios, el uso del suelo al que
+  pasó lo perdido y las especies por municipio, con imágenes Sentinel-2 y capas públicas.
+
+La especificación vigente (historias, criterios, necesidades y texto de las Reglas de Operación) está en
+`sistema/especificacion/`. Las reglas de cada programa son datos en `sistema/reglas/<CLAVE>.json`, con su numeral y su
+línea de las Reglas de Operación.
+
+## 3. Mapa del repositorio
+
+| Carpeta | Qué hay |
+| --- | --- |
+| `sistema/` | La aplicación: apps `nucleo`, `recepcion`, `dictamen`, `contrato`, `pagos`, `portal`, `ejecucion`, `seguimiento`; `reglas/`, `datos/`, `especificacion/`, `pruebas/`, `docker/` |
+| `calculadora/` | `src/` (motor y generadores de la página), `pruebas/`, `datos/`, `resultados/` (solo las corridas versionadas, cada una con su `LEEME.md`), `CHANGELOG.md` |
+| `docs/` | Página publicada de la Calculadora (`calculadora/` y `mapa_edomex.html`). Se genera; no se edita a mano salvo para corregir lo generado y su plantilla a la vez |
+| `documentacion/` | `1_proyecto/` (propuesta, necesidades, historias), `2_diseno/` (arquitectura, persistencia, historias e interfaces), `3_sprints/sprint_N/` (planeación, resumen, capturas, datos de prueba, video), `4_usuarios/` (guía de inicio y manual), `5_seguimiento/` (avance, bitácora) |
+| `herramientas/` | Generadores de PDF: resúmenes, `md_a_pdf.py`, historias e interfaces, persistencia y propuesta |
+
+## 4. Entorno y comandos
+
+Equipo de desarrollo con Windows; **Docker corre dentro de WSL** (Ubuntu 24.04), no en Windows. Desde PowerShell, en la
+carpeta `sistema/`, se antepone `wsl`; para un comando largo, `wsl -e bash -lc "cd /mnt/c/Users/josh/Documents/GitHub/FEPI/sistema && …"`.
+
+**WSL se apaga cuando no queda ningún proceso `wsl` abierto.** Corre las pruebas en primer plano o mantén un
+`wsl -e bash -lc "sleep 1800"` en segundo plano mientras trabajas.
+
+| Para | Comando (desde `sistema/`, dentro de WSL) |
+| --- | --- |
+| Levantar el sistema (http://localhost:8080) | `docker compose up --build` |
+| Empezar de cero con la demostración del día | `docker compose down -v` y luego `docker compose up --build` |
+| Batería completa (unos 15 min: rápidas en paralelo y luego navegador) | `docker compose --profile pruebas run --rm pruebas` |
+| Pruebas de una historia | `docker compose --profile pruebas run --rm pruebas pytest -n 4 pruebas/test_hu_4_2.py -q` |
+| Recorridos de navegador | `docker compose --profile pruebas run --rm pruebas pytest -p no:xdist pruebas/e2e/test_recorrido_hu_4_2.py -q` |
+| Migraciones pendientes | `docker compose --profile pruebas run --rm pruebas python manage.py makemigrations --check --dry-run` |
+
+Calculadora (desde la raíz, con el entorno `.venv/` de Python 3.13): `.venv/Scripts/python.exe -m pytest calculadora/pruebas -q`.
+Sus comandos se corren desde `calculadora/`.
+
+Usuarios de demostración: tabla «Usuarios de demostración» de `sistema/README.md`. La contraseña de demostración está
+en la [Guía de inicio](documentacion/4_usuarios/GUIA_DE_INICIO.md) y es solo para pruebas locales.
+
+Generadores de documentos (se corren con la imagen de pruebas; detalle en el encabezado de cada script):
+`herramientas/md_a_pdf.py ARCHIVO.md`, `herramientas/generar_resumen.py N`,
+`herramientas/persistencia/extraer_persistencia.py` → `generar_diseno_persistencia.py --preparar` →
+`generar_diseno_persistencia.py`, `herramientas/propuesta/actualizar_propuesta.py`.
+
+**Pruebas que fallan a ratos sin que nada esté mal** (no las «arregles» cambiando el código del sistema):
+
+- Algunas pruebas de fechas fallan de noche, cuando en UTC ya es el día siguiente que en la hora del centro de México;
+  repite la prueba sola antes de investigar.
+- `test_hu_7_4_el_modo_un_anio_no_muestra_la_tarjeta` (Calculadora) depende del tiempo de carga de la página.
+
+## 5. Reglas que no se rompen
+
+1. **Solo se trabaja en `main`.** Las ramas `sprint-1` y `sprint-2` y sus carpetas (`FEPI-sprint-1`, `FEPI-sprint-2`)
+   son entregas congeladas: no se tocan ni se borran. La rama `prototipos` se mantiene igual que `main` al subir.
+2. **Nada sube a GitHub sin que Joshua lo pida.** Nunca `push --force`, `reset --hard` ni reescribir historia.
+3. **Commits:** uno por tarea verificada (pruebas en verde), con mensaje en español que diga qué y por qué; si es de una
+   historia, empieza con su identificador (`HU-4.2: …`). **Sin líneas de coautoría** ni firmas de herramientas.
+   Commitea **solo tus archivos** (`git add` con rutas, nunca `git add -A` si hay trabajo de otros sin commitear).
+4. **Redacción neutra** en todo lo versionado: no se mencionan nombres comerciales de asistentes ni de modelos; se
+   habla de «tareas delegadas» o «agentes». Excepción: el identificador con que Joshua pida firmar en la bitácora y en
+   el tablero.
+5. **Datos personales y secretos:** nunca en URL, registros, commits ni servicios externos. Los datos de prueba son
+   ficticios.
+6. **Las Reglas de Operación mandan.** Un requisito, plazo o monto sale de `sistema/reglas/*.json` con su numeral, no
+   del código. Si las reglas no dicen algo, se anota como supuesto configurable y como duda para el cliente.
+7. **Historias de usuario:** formato «Como [rol], quiero [acción], para [beneficio]». Un cambio a una historia va en
+   `sistema/especificacion/modelo.json` y en la propuesta (`herramientas/propuesta/actualizar_propuesta.py`), con su
+   nota en `documentacion/1_proyecto/historias/CAMBIOS_HU.md`. Los originales de la propuesta no se tocan.
+8. **Pruebas con el identificador de la historia** (`test_hu_4_2_…`). Cada criterio de aceptación tiene al menos una;
+   el de trazabilidad (historial con usuario, fecha, hora y valores anteriores y nuevos) también.
+9. **Fechas y horas:** la base guarda en UTC; todo lo que se muestra va en hora del centro de México
+   (`timezone.localtime()`; las plantillas ya lo hacen). Hay una prueba que lo revisa.
+10. **Almacenamiento limitado:** sin cachés grandes en disco y sin duplicar videos ni rásters. Los MP4 no se versionan.
+11. **Calculadora:** masa forestal = superficie con cobertura arbórea (ha). No se usa Google Earth Engine (licencia
+    para uso gubernamental) ni se construye sobre MODIS. Las decisiones de método están en su `README.md`; un cambio al
+    método se anota en su `CHANGELOG.md` y en la bitácora.
+12. **No se reescriben resultados versionados** de la Calculadora (`calculadora/resultados/…`) sin que Joshua lo pida.
+
+## 6. Cómo hacer un cambio
+
+1. Revisa el tablero (sección 9) y registra tu tarea **antes** de empezar.
+2. Lee solo lo necesario (sección 1). Mantén la tarea pequeña: una historia o menos.
+3. Haz el cambio con su prueba. Corre las pruebas de lo que tocaste; al cerrar, la batería completa (o pide que la
+   corra quien coordina) y `makemigrations --check` si cambiaste modelos.
+4. Si cambiaste modelos: regenera `sistema/docs/modelo_datos.md` y el diseño de persistencia (sección 4).
+5. Documenta en el mismo commit:
+   - **Bitácora** (`documentacion/5_seguimiento/BITACORA.md`): un renglón por propuesta o decisión, con identificador
+     fijo y estado (Hecho, Aceptado, Propuesto, Por decidir, Descartado). Prefijos: `T` tecnología, `C` Calculadora,
+     `R` Reglas de Operación, `D` decisiones de diseño, `P` problemas detectados, `G` datos de prueba, `W` forma de
+     trabajo. Toma el siguiente número libre de su prefijo (búscalo en todo el archivo). Un renglón no se borra: se le
+     cambia el estado.
+   - **Avance** (`AVANCE.md`): la tarea y su estado.
+   - Manual, guía o README si cambia lo que ve o hace una persona.
+6. Commit (sección 5, regla 3). No subas; avisa en el tablero que está listo.
+
+## 7. Qué no hacer
+
+- No borres archivos de control o resultados que otro proceso pueda estar esperando.
+- No cambies código para que pase una prueba que falla a ratos (sección 4).
+- No «limpies» el árbol de trabajo (`git stash`, `git checkout --`, `git clean`) si hay cambios que no son tuyos.
+- No edites la propuesta original (`documentacion/1_proyecto/propuesta/original/`) ni las ramas congeladas.
+- No agregues dependencias externas en tiempo de ejecución al sistema: sus bibliotecas de interfaz van copiadas en
+  `sistema/estaticos/vendor/`.
+
+## 8. Coordinación entre agentes
+
+Varios agentes pueden trabajar sobre la misma copia del repositorio. Se coordinan con el tablero de la sección 9, que
+es la única vía de comunicación entre ellos; Joshua lo lee y responde ahí mismo.
+
+**Identidad.** Cada agente firma con el identificador que le indique Joshua. Si no le indicó uno, usa «Agente» más la
+fecha y la hora de inicio (por ejemplo, `Agente 2026-12-02 10:15`) y úsalo siempre igual.
+
+**Antes de empezar.**
+1. Lee el tablero completo.
+2. Si otro agente tiene **en curso** archivos que necesitas, no los toques: deja un mensaje y elige otra tarea o espera.
+3. Agrega tu renglón en «En curso» con la tarea, los archivos o carpetas que vas a modificar y la hora.
+
+**Mientras trabajas.**
+- Solo modificas los archivos que declaraste. Si necesitas otro, agrégalo a tu renglón antes de tocarlo.
+- Si encuentras trabajo sin commitear que no es tuyo: no lo modifiques, no lo guardes aparte ni lo descartes. Deja un
+  mensaje a su autor (o a Joshua si no hay autor en el tablero) y trabaja en otra cosa.
+- Si te interrumpen (límite de uso, error, cierre de sesión), deja en tu renglón el punto exacto en que quedaste, qué
+  falta y qué pruebas no corriste. Así otro puede retomarlo.
+
+**Al terminar.**
+1. Commit solo de tus archivos (sección 6).
+2. Cambia tu renglón a «Terminado» con el commit y el resultado de las pruebas, o muévelo a «Mensajes» como traspaso
+   si lo deja otro.
+3. Borra tus renglones terminados en la siguiente actualización del tablero que hagas; el historial queda en la
+   bitácora y en git.
+
+**Mensajes.** Una fila por mensaje, al final de la tabla; no se editan los ajenos. Para responder, agrega una fila que
+diga «Respuesta a M-n». Un mensaje a Joshua es para decisiones o permisos (subir, borrar, cambiar una regla o una
+historia); todo lo demás se resuelve entre agentes con el tablero, la bitácora y las pruebas.
+
+**Conflictos.** Si dos agentes necesitan el mismo archivo, el que lo registró primero sigue; el otro espera o divide
+su tarea. Si un cambio ajeno rompe tus pruebas, avisa con un mensaje con la prueba y el error; no lo reviertas.
+
+## 9. Tablero
+
+Única sección de este archivo que cambia con el trabajo diario. Mantenla breve.
+
+### En curso
+
+| Agente | Tarea | Archivos o carpetas | Desde | Estado o punto en que quedó |
+| --- | --- | --- | --- | --- |
+| — | — | — | — | — |
+
+### Mensajes
+
+| # | Fecha y hora | De | Para | Mensaje |
+| --- | --- | --- | --- | --- |
+| M-1 | 2026-12-01 | Coordinación | Todos | Tablero abierto. Pendientes conocidos en `AVANCE.md` («Siguiente paso») y en la bitácora (estados «Aceptado», «Propuesto» y «Por decidir»). |
