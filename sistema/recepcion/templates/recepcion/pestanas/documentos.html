@@ -1,14 +1,23 @@
 <div class="row g-3">
   <div class="col-12 col-lg-6">
-    <div class="titulo-seccion">Acuses</div>
+    <div class="titulo-seccion">Acuses (con firma electrónica)</div>
     <div class="table-responsive">
     <table class="table table-sm" id="tabla-acuses">
-      <thead class="table-light"><tr><th>Folio</th><th>Acuse</th><th>Fecha y hora</th><th>Emitió</th><th></th></tr></thead>
+      <thead class="table-light"><tr><th>Folio</th><th>Acuse</th><th>Fecha y hora</th><th>Emitió</th><th>Acciones</th></tr></thead>
       <tbody>
       {% for a in exp.acuses.all %}
-      <tr><td><a href="{% url 'nucleo:acuse' a.folio %}" target="_blank">{{ a.folio }}</a></td><td>{{ a.titulo }}</td>
-          <td class="text-nowrap">{{ a.fecha_hora|date:"d/m/Y H:i:s" }}</td><td class="small">{{ a.emitido_por }}<div class="text-secondary">{{ a.unidad }}</div></td>
-          <td><a class="btn btn-outline-secondary btn-sm text-nowrap" href="{% url 'nucleo:acuse' a.folio %}?descargar=1" download="{{ a.folio }}.pdf" data-prueba="descargar-acuse">Descargar</a></td></tr>
+      <tr><td><a href="{% url 'nucleo:acuse' a.folio %}" target="_blank">{{ a.folio }}</a>
+            {% if a.firmado_electronicamente %}<div><span class="badge text-bg-success">Firmado</span></div>{% endif %}</td>
+          <td>{{ a.titulo }}</td>
+          <td class="text-nowrap">{{ a.fecha_hora|date:"d/m/Y H:i:s" }}</td>
+          <td class="small">{{ a.emitido_por }}<div class="text-secondary">{{ a.unidad }}</div></td>
+          <td class="text-nowrap">
+            <a class="btn btn-outline-primary btn-sm" href="{% url 'nucleo:acuse_imprimir' a.folio %}" target="_blank" data-prueba="imprimir-acuse">Imprimir</a>
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'nucleo:acuse' a.folio %}?descargar=1" download="{{ a.folio }}.pdf" data-prueba="descargar-acuse">PDF</a>
+            {% if a.firmado_electronicamente %}
+            <a class="btn btn-outline-success btn-sm" href="{% url 'nucleo:acuse_verificar' a.folio %}" target="_blank" title="Verificar sello digital">Firma</a>
+            {% endif %}
+          </td></tr>
       {% empty %}<tr><td colspan="5" class="text-secondary">Sin acuses.</td></tr>{% endfor %}
       </tbody>
     </table>

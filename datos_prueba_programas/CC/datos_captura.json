@@ -1,0 +1,71 @@
+{
+  "nombre": "Capturando Carbono",
+  "formato": "FO-PB-501-A + FO-PB-502",
+  "usa_rfn": false,
+  "usa_poligono": true,
+  "usuario_ventanilla": "del_amecameca",
+  "usuario_direccion": "dir_drff",
+  "municipio": "Amecameca",
+  "tipo_persona": "fisica",
+  "modalidad": "reforestacion",
+  "superficie_ha": 10.0,
+  "predio": "Paraje Los Pinos de Nexapa",
+  "localidad": "San Pedro Nexapa",
+  "solicitante": {
+    "nombre": "Carlos Alberto Mendoza Soto",
+    "nombres": "Carlos Alberto",
+    "primer_apellido": "Mendoza",
+    "segundo_apellido": "Soto",
+    "curp": "MESC840620HMCNDR04",
+    "rfc": "MESC8406204A1",
+    "fecha_nacimiento": "1984-06-20",
+    "sexo": "H",
+    "estado_civil": "casado",
+    "grado_estudios": "bachillerato",
+    "tipo_identificacion": "INE",
+    "folio_identificacion": "IDMEX84062001",
+    "telefono": "5979781020",
+    "correo": "carlos.mendoza@ejemplo.mx",
+    "domicilio": {
+      "calle": "Av. Hidalgo",
+      "num_ext": "45",
+      "colonia": "Centro",
+      "cp": "56900"
+    },
+    "segunda_beneficiaria": {
+      "nombre": "Laura",
+      "primer_apellido": "Mendoza",
+      "segundo_apellido": "Soto"
+    }
+  },
+  "campos_programa": {
+    "pmf_vigente": "no",
+    "predio_certificado": "no",
+    "otro_programa_apoyo": "no",
+    "sup_reforestacion_ha": 10.0,
+    "anio_establecimiento": 2019
+  },
+  "tecnico_sugerido": "Ing. Carlos Alberto Morales Reyes (Delegación Amecameca — CC NO usa RFN)",
+  "docs_etapas_posteriores": [
+    [
+      "contrato_firmado_CC.pdf",
+      "Contrato de Adhesión firmado — Capturando Carbono"
+    ],
+    [
+      "comprobante_cuenta_bancaria_CC.pdf",
+      "Estado de cuenta con CLABE interbancaria — CC"
+    ],
+    [
+      "propuesta_actividades_FO_PB_520_B.pdf",
+      "FO-PB-520-B Propuesta de actividades CC"
+    ],
+    [
+      "informe_final_FO_PB_509_A.pdf",
+      "FO-PB-509-A Informe Final de Actividades CC"
+    ],
+    [
+      "minuta_verificacion_campo_CC.pdf",
+      "Minuta de verificación en campo — CC"
+    ]
+  ]
+}

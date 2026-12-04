@@ -21,12 +21,12 @@ from django.utils import timezone
 
 from dictamen.comun import exigir_acceso, exigir_programa, exigir_unidad
 from dictamen.seguimiento import exigir_vigente
-from nucleo import dias_habiles, extensiones, plazos
+from nucleo import dias_habiles, extensiones, firma_electronica, plazos
 from nucleo.acuses import emitir_acuse
 from nucleo.catalogos import leer_json
 from nucleo.models import Expediente, TipoUnidad, expedientes_visibles
 
-from .models import ElementoFormalizacion, FirmaContrato, Firmante, SinFirma
+from .models import ElementoFormalizacion, FirmaContrato, Firmante, SinFirma, TipoFirma
 from nucleo.trazabilidad import registra_usuario
 
 ESTADOS_SIN_FIRMA = ("publicada", "notificada", "contrato_elaborado", "contrato_en_delegacion")
@@ -114,8 +114,9 @@ def _nombre(archivo, base):
 
 @registra_usuario
 def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, archivo, verificacion,
-                    elementos=None, observaciones="", momento=None):
-    """La Delegación registra el contrato firmado.
+                    elementos=None, observaciones="", momento=None, tipo_firma=TipoFirma.AUTOGRAFA,
+                    certificado_efirma=None):
+    """La Delegación registra el contrato firmado (firma autógrafa digitalizada o firma electrónica e.firma).
 
     ``verificacion``: claves de los puntos verificados (deben ser todos). ``elementos``: ``{clave: {"archivo", "dato"}}``
     de la formalización propia del programa (MFS, PEG)."""
@@ -147,7 +148,24 @@ def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, 
         raise ValidationError("Indique quién firma: la persona beneficiaria o su representante.")
     if not (firmante_nombre or "").strip():
         raise ValidationError("Indique el nombre de quien firma.")
+    if tipo_firma not in TipoFirma.values:
+        raise ValidationError("Tipo de firma no reconocido.")
     _validar_archivo(archivo, "el contrato firmado digitalizado")
+    sello_efirma = None
+    if tipo_firma == TipoFirma.ELECTRONICA:
+        sello_efirma = firma_electronica.firmar_registro(
+            folio=contrato.folio,
+            expediente_folio=expediente.folio,
+            tipo="firma_contrato",
+            fecha_hora=firmado_en,
+            usuario=usuario,
+            payload_datos={
+                "contrato": contrato.folio, "expediente": expediente.folio,
+                "firmante": firmante, "firmante_nombre": firmante_nombre.strip(),
+            },
+            firmante_nombre=firmante_nombre.strip(),
+            archivo_cer=certificado_efirma,
+        )
     # verificación de firmas y sello
     puntos = puntos_de_verificacion(expediente)
     marcados = set(verificacion or ())
@@ -174,7 +192,11 @@ def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, 
     with transaction.atomic():
         firma = FirmaContrato.objects.create(
             contrato=contrato, expediente=expediente, firmado_en=firmado_en, firmante=firmante,
-            firmante_nombre=firmante_nombre.strip(), huella=hashlib.sha256(contenido).hexdigest(),
+            firmante_nombre=firmante_nombre.strip(), tipo_firma=tipo_firma,
+            cadena_original=sello_efirma["cadena_original"] if sello_efirma else "",
+            sello_digital=sello_efirma["sello_digital"] if sello_efirma else "",
+            certificado_serie=sello_efirma["certificado_serie"] if sello_efirma else "",
+            huella=hashlib.sha256(contenido).hexdigest(),
             verificacion=[{"clave": p["clave"], "texto": p["texto"], "cumple": True} for p in puntos],
             fecha_programada=programada.vencimiento if programada is not None else None,
             fecha_liberacion=liberacion.vencimiento if liberacion is not None else None,
@@ -192,7 +214,9 @@ def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, 
         renglones = [
             ("Contrato", contrato.folio), ("Solicitud", expediente.folio),
             ("Persona beneficiaria", expediente.solicitante.nombre),
-            ("Firma", f"{Firmante(firmante).label}: {firma.firmante_nombre}"),
+            ("Firma", f"{Firmante(firmante).label}: {firma.firmante_nombre} ({firma.get_tipo_firma_display()})"),
+            *([("Certificado firma electrónica", firma.certificado_serie), ("Sello digital contrato", firma.sello_digital)]
+              if firma.sello_digital else []),
             ("Fecha y hora de la firma", f"{timezone.localtime(firmado_en):%d/%m/%Y %H:%M:%S} h"),
             ("Fecha programada de firma",
              f"{firma.fecha_programada:%d/%m/%Y}" if firma.fecha_programada else "Sin fecha en las reglas"),

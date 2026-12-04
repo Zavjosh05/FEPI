@@ -5,7 +5,7 @@
     <div class="leyenda-mapa small text-secondary mt-1">
       <span style="border-color:#1f5130;background:#1f513033"></span>Polígono vigente
       <span class="ms-3" style="border-color:#888;border-style:dashed"></span>Polígonos anteriores
-      <span class="ms-3" style="border-color:#c47f00"></span>Municipio {{ exp.predio.municipio.nombre }}
+      <span class="ms-3" style="border-color:#b45309;background:#f59e0b33"></span>Municipio {{ exp.predio.municipio.nombre }} (marcado)
       {% if puede_poligono %}<span class="ms-3" style="border-color:#1d5fbf;border-style:dashed;background:#1d5fbf22"></span>Archivo elegido (sin registrar){% endif %}
       {% if not MAPA_TESELAS_URL %}<em class="ms-3">· sin mapa base (no hay servidor de teselas configurado)</em>{% endif %}
     </div>
@@ -21,7 +21,7 @@
       {% if vigente.aviso %}<div class="alert alert-warning py-1 px-2 small mt-2 mb-0">{{ vigente.aviso }}</div>{% endif %}
     </div>
     {% else %}
-    <div class="alert alert-secondary small">El expediente aún no tiene polígono. La Delegación (o el prestador de servicios forestales) lo levanta en campo y se registra aquí.</div>
+    <div class="alert alert-secondary small">El expediente aún no tiene polígono. {% if permite_prestador_rfn %}La Delegación o un prestador con RFN vigente{% else %}El personal técnico de la Delegación{% endif %} lo levanta en campo y se registra aquí.</div>
     {% endif %}
     {% if puede_poligono %}
     <form class="tarjeta" method="post" action="{% url 'recepcion:poligono' exp.folio %}" enctype="multipart/form-data" id="form-poligono">
@@ -29,11 +29,18 @@
       <div class="titulo-seccion mb-2">{% if vigente %}Registrar cambio del polígono{% else %}Registrar polígono levantado en campo{% endif %}</div>
       {% include "recepcion/_campo.html" with campo=form_poligono.archivo %}
       <div id="vista-previa-poligono" class="small mb-2" data-prueba="vista-previa-poligono" aria-live="polite"></div>
-      <div class="small text-secondary mb-3">O dibújelo en el mapa con la herramienta de polígono (respaldo); el dibujo se guarda al registrar.</div>
+      <div class="small text-secondary mb-3">O dibújelo en el mapa con la herramienta de polígono (respaldo); debe ubicarse dentro del municipio de {{ exp.predio.municipio.nombre }}.</div>
       {{ form_poligono.dibujo }}
+      {% include "recepcion/_campo.html" with campo=form_poligono.tecnico %}
       {% include "recepcion/_campo.html" with campo=form_poligono.levantado_por %}
       {% include "recepcion/_campo.html" with campo=form_poligono.responsable %}
+      {% if permite_prestador_rfn %}
       {% include "recepcion/_campo.html" with campo=form_poligono.prestador_rfn %}
+      {% else %}
+      <div class="alert alert-light border py-1 px-2 small mb-2" data-prueba="sin-rfn-programa">
+        <strong>Sin RFN en {{ exp.programa.clave }}:</strong> {{ cfg_programa.nota_rfn }}
+      </div>
+      {% endif %}
       {% include "recepcion/_campo.html" with campo=form_poligono.fecha_levantamiento %}
       {% if vigente %}{% include "recepcion/_campo.html" with campo=form_poligono.motivo_cambio %}{% endif %}
       <button class="btn btn-primary w-100" type="submit">Registrar polígono</button>
@@ -53,7 +60,7 @@
     <td>{{ p.superficie_ha }} ha</td>
     <td>{% if p.vigente %}<span class="badge text-bg-success">Vigente</span>{% else %}<span class="badge text-bg-secondary">Anterior</span>{% endif %}</td>
     <td>{{ p.get_tipo_cambio_display }}{% if p.traslape_anterior_pct is not None %}<div class="small text-secondary">traslape {{ p.traslape_anterior_pct }} %</div>{% endif %}{% if p.motivo_cambio %}<div class="small">{{ p.motivo_cambio }}</div>{% endif %}</td>
-    <td>{{ p.get_levantado_por_display }}<div class="small">{{ p.responsable }}</div></td>
+    <td>{{ p.get_levantado_por_display }}<div class="small">{{ p.responsable }}{% if p.prestador %} · RFN {{ p.prestador.rfn }}{% endif %}</div></td>
     <td>{{ p.get_origen_display }}{% if p.archivo %} · <a href="{% url 'recepcion:archivo_poligono' exp.folio p.pk %}">archivo</a>{% endif %}</td>
     <td>{{ p.get_ubicacion_municipio_display }}</td>
   </tr>

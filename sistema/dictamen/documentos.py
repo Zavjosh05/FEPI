@@ -10,6 +10,7 @@ from django.core.files.base import ContentFile
 from django.template.loader import render_to_string
 from django.utils import timezone
 
+from nucleo import firma_electronica
 from nucleo.models import Consecutivo, Documento, TipoDocumento
 from recepcion.models import ResultadoValidacion, UbicacionMunicipio
 
@@ -56,10 +57,18 @@ def croquis_svg(geom, ancho=200, alto=170):
 def _contexto(dictamen, clase, folio):
     exp = dictamen.expediente
     validacion = exp.validaciones.filter(resultado=ResultadoValidacion.VALIDADO).order_by("-fecha_hora").first()
+    sello = firma_electronica.firmar_registro(
+        folio=folio,
+        expediente_folio=exp.folio,
+        tipo=f"dictamen_{clase}",
+        fecha_hora=dictamen.fecha_hora,
+        usuario=dictamen.usuario,
+        payload_datos={"folio": folio, "expediente": exp.folio, "resultado": dictamen.resultado, "motivo": dictamen.motivo},
+    )
     return {
         "dictamen": dictamen, "exp": exp, "conf": datos_dictamen()["documentos"][clase], "folio": folio,
         "fecha_local": timezone.localtime(dictamen.fecha_hora), "unidad": dictamen.usuario.unidad,
-        "validacion": validacion,
+        "validacion": validacion, "sello": sello,
     }
 
 

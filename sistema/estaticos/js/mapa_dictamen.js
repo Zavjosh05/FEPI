@@ -13,7 +13,10 @@
   fetch(div.dataset.url, { credentials: "same-origin" })
     .then((r) => r.json())
     .then((datos) => {
-      const municipio = L.geoJSON(datos.municipio, { style: { color: "#c47f00", weight: 2, fill: false } }).addTo(mapa);
+      const municipio = L.geoJSON(datos.municipio, {
+        style: { color: "#b45309", weight: 2.5, fill: true, fillColor: "#f59e0b", fillOpacity: 0.14 },
+        onEachFeature: (f, capa) => capa.bindTooltip("Municipio: " + f.properties.nombre, { sticky: true }),
+      }).addTo(mapa);
       const otros = L.geoJSON(datos.poligonos, {
         filter: (f) => f.properties.tipo === "traslape",
         style: { color: "#b02a37", weight: 2, fillOpacity: 0.15 },

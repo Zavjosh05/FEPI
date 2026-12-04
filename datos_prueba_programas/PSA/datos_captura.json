@@ -1,0 +1,62 @@
+{
+  "nombre": "Pago por Servicios Ambientales Hidrológicos (PSAHEM)",
+  "formato": "FO-PB-501-A + FO-PB-502",
+  "usa_rfn": true,
+  "usa_poligono": true,
+  "usuario_ventanilla": "del_valle",
+  "usuario_direccion": "dir_drff",
+  "municipio": "Valle de Bravo",
+  "tipo_persona": "nucleo_agrario",
+  "modalidad": "cuenca_alta",
+  "superficie_ha": 50.0,
+  "predio": "Bosque Hidrológico Monte Alto",
+  "localidad": "Avándaro",
+  "solicitante": {
+    "nombre": "Ejido Monte Alto Valle de Bravo",
+    "nombres": "Ernesto",
+    "primer_apellido": "Domínguez",
+    "segundo_apellido": "Peralta",
+    "curp": "DOPE760812HMCMRN06",
+    "rfc": "EMA800520EF5",
+    "fecha_nacimiento": "1976-08-12",
+    "sexo": "H",
+    "estado_civil": "casado",
+    "grado_estudios": "preparatoria",
+    "tipo_identificacion": "INE",
+    "folio_identificacion": "IDMEX76081205",
+    "telefono": "7262625070",
+    "correo": "ejido.montealto@ejemplo.mx",
+    "domicilio": {
+      "calle": "Camino Real",
+      "num_ext": "22",
+      "colonia": "Avándaro",
+      "cp": "51200"
+    },
+    "comisariado": {
+      "presidente": "Ernesto Domínguez Peralta",
+      "secretario": "Silvia Reyes Carbajal",
+      "tesorero": "Héctor Luna Esquivel"
+    }
+  },
+  "campos_programa": {
+    "pmf_vigente": "si",
+    "predio_certificado": "no",
+    "psa_fondos_concurrentes": "no",
+    "prestador_rfn": "Ing. Fernando Esteban Chávez Pineda — RFN-L2-PF-V1-0098-2020 (opcional)"
+  },
+  "tecnico_sugerido": "Ing. Verónica Estrada Salazar (Delegación Valle de Bravo) o Asesor Técnico RFN",
+  "docs_etapas_posteriores": [
+    [
+      "contrato_firmado_PSAHEM.pdf",
+      "Contrato de Adhesión y FO-PB-520-A firmados — PSAHEM"
+    ],
+    [
+      "informe_final_actividades_PSAHEM.pdf",
+      "Informe final de actividades y comprobación de gastos — PSAHEM"
+    ],
+    [
+      "minuta_verificacion_campo_PSAHEM.pdf",
+      "Minuta de verificación en campo firmada — PSAHEM"
+    ]
+  ]
+}

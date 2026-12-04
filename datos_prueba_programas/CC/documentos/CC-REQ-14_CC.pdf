@@ -1,0 +1,47 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 435 >>
+stream
+BT
+/F1 14 Tf
+55 740 Td
+(CC ? CC-REQ-14) Tj
+/F1 10 Tf
+0 -26 Td
+(Programa: Capturando Carbono) Tj
+0 -16 Td
+(Predio / Nucleo: Paraje Los Pinos de Nexapa \(Amecameca\)) Tj
+0 -16 Td
+(Requisito: Si en la documentación presentada no se advierte la superficie total del predio, integrar una c) Tj
+0 -16 Td
+(Fundamento: 8.1.1.2, fr. VII \(párrafo 6\)) Tj
+0 -16 Td
+(Documento digitalizado de prueba para validacion en ventanilla.) Tj
+0 -16 Td
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000727 00000 n 
+trailer << /Size 6 /Root 1 0 R >>
+startxref
+797
+%%EOF

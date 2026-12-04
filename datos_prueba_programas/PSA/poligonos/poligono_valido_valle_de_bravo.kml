@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document>
+  <Placemark><name>Bosque Hidrológico Monte Alto</name><Polygon><outerBoundaryIs><LinearRing><coordinates>-100.122053,19.182528,0 -100.115327,19.182528,0 -100.115327,19.188915,0 -100.122053,19.188915,0 -100.122053,19.182528,0</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>
+</Document></kml>

@@ -14,6 +14,17 @@ original (12-13 de noviembre de 2026).
   - las páginas de historias del PDF de la propuesta (11 a 15 y 21 a 22), con el mismo estilo y la misma
     numeración. Las demás páginas se conservan tal cual.
 
+## 4 de diciembre de 2026 · Fusión de registro con documentación obligatoria, formularios dinámicos y firma electrónica (rama `cambios-en-procesos`)
+
+**Motivo.** Observaciones de revisión de procesos y cotejo contra los diagramas de flujo de los seis programas y los formatos oficiales (`FO-PB-501-A`, `FO-PB-501-B`, `FO-PB-502` y `PEG`), registrados en `BITACORA.md` (D-46).
+
+- **HU-1.1 y HU-1.2 (registro fusionado con revisión documental):** en ventanilla, al registrar una nueva solicitud se capturan los campos dinámicos del programa (configurados en `sistema/datos/formularios_programas.json`, incluyendo Comisariado completo con Presidente, Secretario y **Tesorero** en núcleos agrarios, segunda persona beneficiaria, `FO-PB-502` y declaratoria) y se adjuntan obligatoriamente todos los documentos exigidos por programa, tipo de persona y modalidad con validación de extensiones permitidas. Si falta un documento obligatorio o algún dato no es consistente, no se completa el alta ni se emite el acuse.
+- **Firma electrónica e impresión de acuses (HU-1.1, M2, HU-3.3):** todos los acuses emitidos y los contratos con firma electrónica incorporan cadena original, sello digital verificable y huella SHA-256, además de vista directa para mandar a imprimir (`/acuses/<folio>/imprimir/`) y verificación (`/acuses/verificar/<folio>/`).
+- **HU-1.3 y HU-4.2 (polígonos, municipio y selector de técnicos):** los mapas destacan el municipio seleccionado, se rechazan polígonos fuera del municipio o inválidos, se confirma que `CC`, `PS` y `PEG` no utilizan prestadores externos con RFN, y se incorpora selector de técnicos de Delegación y prestadores RFN por programa.
+- **HU-3.4 (PS y RHF):** además del flujo tras la firma o con carta compromiso, el flujo admite la emisión del Vale de Salida de Planta tras el pago de la primera ministración (`pagada → vale_entregado`), alineado con los diagramas de secuencia.
+
+Los originales de la propuesta en `propuesta/original/` no se modifican.
+
 ## 25 de noviembre de 2026 · Observaciones del profesor al sprint 1 y trazabilidad en todas las historias
 
 **Motivo.** Observaciones del profesor del 23 de noviembre al sprint 1, atendidas en las ramas `sprint-1` y

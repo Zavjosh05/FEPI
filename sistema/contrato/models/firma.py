@@ -15,6 +15,11 @@ class Firmante(models.TextChoices):
     REPRESENTANTE = "representante", "Su representante"
 
 
+class TipoFirma(models.TextChoices):
+    AUTOGRAFA = "autografa", "Firma autógrafa digitalizada"
+    ELECTRONICA = "electronica", "Firma electrónica (e.firma / sello digital)"
+
+
 def ruta_firma(instancia, nombre):
     exp = getattr(instancia, "expediente", None) or instancia.firma.expediente
     return f"contratos/{exp.ejercicio.anio}/firmados/{exp.folio}/{nombre}"
@@ -28,6 +33,10 @@ class FirmaContrato(models.Model):
     firmado_en = models.DateTimeField(help_text="Fecha y hora de la firma.")
     firmante = models.CharField(max_length=15, choices=Firmante.choices)
     firmante_nombre = models.CharField(max_length=250)
+    tipo_firma = models.CharField(max_length=20, choices=TipoFirma.choices, default=TipoFirma.AUTOGRAFA)
+    cadena_original = models.TextField(blank=True, help_text="Cadena original de la firma electrónica del contrato.")
+    sello_digital = models.CharField(max_length=128, blank=True, help_text="Sello criptográfico de la firma electrónica.")
+    certificado_serie = models.CharField(max_length=64, blank=True, help_text="Número de serie del certificado e.firma.")
     archivo = models.FileField(upload_to=ruta_firma, max_length=300, help_text="Contrato firmado, digitalizado.")
     huella = models.CharField(max_length=64, blank=True, help_text="SHA-256 del archivo.")
     verificacion = models.JSONField(default=list, help_text="Puntos verificados: clave, texto y si se cumple.")

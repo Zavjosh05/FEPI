@@ -11,10 +11,11 @@
       <span class="badge text-bg-{% if v.resultado == 'cumple' %}success{% elif v.resultado == 'ajuste' %}warning{% else %}danger{% endif %}" data-prueba="resultado-verificacion">{{ v.get_resultado_display }}</span>
       {% if v.en_plazo is True %}<span class="badge text-bg-success" data-prueba="plazo-verificacion">Entregado en plazo</span>{% elif v.en_plazo is False %}<span class="badge text-bg-danger" data-prueba="plazo-verificacion">Entregado fuera de plazo</span>{% endif %}
       {% if not forloop.first %}<span class="badge text-bg-secondary">anterior</span>{% endif %}</div>
-    <div class="small text-nowrap">Entregado el {{ v.registrada_en|date:"d/m/Y H:i" }} h por {{ v.unidad.nombre }}{% if v.acuse %} · <a href="{% url 'nucleo:acuse' v.acuse.folio %}" target="_blank">{{ v.acuse.folio }}</a>{% endif %} · <a href="{% url 'ejecucion:verificacion_archivo' v.pk %}" target="_blank">documento</a></div>
+    <div class="small text-nowrap">Entregado el {{ v.registrada_en|date:"d/m/Y H:i" }} h por {{ v.unidad.nombre }}{% if v.acuse %} · <a href="{% url 'nucleo:acuse' v.acuse.folio %}" target="_blank">{{ v.acuse.folio }}</a> · <a href="{% url 'nucleo:acuse_imprimir' v.acuse.folio %}" target="_blank">imprimir</a>{% endif %} · <a href="{% url 'ejecucion:verificacion_archivo' v.pk %}" target="_blank">documento</a></div>
   </div>
   <div class="small mt-1">
     {% if v.fecha_visita %}Visita del {{ v.fecha_visita|date:"d/m/Y" }}. {% endif %}
+    {% if v.tecnico %}Técnico comisionado: <strong>{{ v.tecnico.nombre }}</strong>. {% endif %}
     {% if v.superficie_verificada_ha is not None %}<span data-prueba="superficie-verificada">Superficie verificada {{ v.verificada_texto }} ha de {{ v.aprobada_texto }} aprobadas: ajuste del <strong>{{ v.ajuste_pct|floatformat:"-2" }} %</strong></span>.{% endif %}
     {% if v.sobrevivencia_pct is not None %} Sobrevivencia {{ v.sobrevivencia_pct|floatformat:"-2" }} %.{% endif %}
     {% if v.importe_ajustado is not None %}<div data-prueba="importe-ajustado">Ministración {{ v.ministracion_ajustada }}: <strong>{{ v.importe_ajustado|moneda }}</strong> (lo verificado, {{ v.total_verificado|moneda }}, menos lo ya ministrado){% if v.excedente_ministrado %}; ministrado de más: {{ v.excedente_ministrado|moneda }} (lo atiende el seguimiento de incumplimientos y reintegros){% endif %}.</div>{% endif %}
@@ -44,6 +45,7 @@
     <div class="col-12 col-md-6">{{ form_verificacion.tipo_documento.label_tag }}{{ form_verificacion.tipo_documento }}</div>
     <div class="col-12 col-md-6">{{ form_verificacion.archivo.label_tag }}{{ form_verificacion.archivo }}</div>
     <div class="col-6 col-md-3">{{ form_verificacion.fecha_visita.label_tag }}{{ form_verificacion.fecha_visita }}</div>
+    {% if form_verificacion.tecnico.field.queryset.exists %}<div class="col-12 col-md-5">{{ form_verificacion.tecnico.label_tag }}{{ form_verificacion.tecnico }}</div>{% endif %}
     {% if form_verificacion.superficie_verificada %}<div class="col-6 col-md-3">{{ form_verificacion.superficie_verificada.label_tag }}{{ form_verificacion.superficie_verificada }}</div>{% endif %}
     {% if form_verificacion.sobrevivencia %}<div class="col-6 col-md-3">{{ form_verificacion.sobrevivencia.label_tag }}{{ form_verificacion.sobrevivencia }}</div>{% endif %}
     <div class="col-12">{{ form_verificacion.observaciones.label_tag }}{{ form_verificacion.observaciones }}</div>

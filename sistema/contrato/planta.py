@@ -35,7 +35,7 @@ from .models import Especie, RenglonVale, SalidaPlanta, ValePlanta, Vivero
 from nucleo.trazabilidad import registra_usuario
 
 ESTADOS_ANTICIPADOS = ("notificada", "contrato_elaborado", "contrato_en_delegacion")
-ESTADOS_CON_CONTRATO = ("contratada", "vale_entregado")
+ESTADOS_CON_CONTRATO = ("contratada", "vale_entregado", "pagada")
 EXTENSIONES_CARTA = (".pdf", ".jpg", ".jpeg", ".png")
 
 
@@ -262,7 +262,7 @@ def emitir_vale(usuario, expediente, vivero, renglones, carta=None, motivo_ajust
         plazos.registrar_hito(expediente, "entrega_vale", usuario, ahora, referencia=folio, datos={"vale": vale.pk})
         descripcion = (f"Vale de Planta {folio} entregado ({total} piezas, {vivero.nombre})"
                        + (f", repone al {repone.folio}" if repone else "") + (" antes de la firma del contrato" if anticipado else ""))
-        if expediente.estado.clave == "contratada":
+        if expediente.estado.clave in ("contratada", "pagada"):
             expediente.cambiar_estado("vale_entregado", usuario, tipo_evento="vale_entregado", acuse=vale.acuse,
                                       descripcion=descripcion, datos={"vale": vale.pk})
         else:

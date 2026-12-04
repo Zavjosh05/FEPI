@@ -21,7 +21,9 @@
   .firmas { margin-top: 48px; width: 100%; }
   .firmas td { border: none; width: 50%; text-align: center; padding-top: 34px; }
   .firmas span { border-top: 1px solid #333; display: inline-block; width: 80%; padding-top: 3px; font-size: 8.5pt; }
-  .huella { margin-top: 18px; font-size: 7pt; color: #777; }
+  .sello { margin-top: 14px; padding: 8px; border: 1px solid #bfd4c5; background: #f5faf6; font-size: 7.5pt; word-break: break-all; }
+  .sello strong { color: #1f5130; }
+  .huella { margin-top: 14px; font-size: 7pt; color: #777; }
 </style>
 </head>
 <body>
@@ -53,6 +55,14 @@
   </table>
   {% endif %}
   {% if nota %}<div class="nota">{{ nota }}</div>{% endif %}
+  {% if acuse.firmado_electronicamente %}
+  <div class="sello">
+    <div><strong>FIRMA ELECTRÓNICA · SELLO DIGITAL VERIFICABLE</strong></div>
+    <div><strong>Firmante:</strong> {{ acuse.firmante_nombre }}{% if acuse.firmante_rfc_curp %} ({{ acuse.firmante_rfc_curp }}){% endif %} · <strong>Certificado:</strong> {{ acuse.certificado_serie }} · <strong>Sellado:</strong> {{ fecha_local|date:"d/m/Y H:i:s" }} h</div>
+    <div><strong>Cadena original:</strong> {{ acuse.cadena_original }}</div>
+    <div><strong>Sello digital:</strong> {{ acuse.sello_digital }}</div>
+  </div>
+  {% endif %}
   <table class="firmas"><tr>
     <td><span>Nombre y firma de quien entrega o recibe</span></td>
     <td><span>Nombre y firma del personal de PROBOSQUE</span></td>

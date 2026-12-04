@@ -104,7 +104,7 @@ def test_sprint_1_una_solicitud_recorre_todo_por_la_interfaz(datos_e2e, page, li
         form.locator("button:has-text('Guardar')").click()
         expect(plano.locator("[data-prueba=estado-req]")).to_have_text("Entregado")
 
-    # ---- 1. Delegación: registro de la solicitud en la ventanilla (HU-1.1) -----------------------
+    # ---- 1. Delegación: registro fusionado con documentos en la ventanilla (HU-1.1 + HU-1.2) -----
     relevo("del_amecameca")
     page.click(".navbar a:has-text('Registrar solicitud')")
     page.wait_for_url("**/recepcion/registrar/")
@@ -114,12 +114,30 @@ def test_sprint_1_una_solicitud_recorre_todo_por_la_interfaz(datos_e2e, page, li
     page.fill("#id_nombre_predio", "Predio del recorrido")
     page.fill("#id_superficie_solicitada_ha", "6")
     page.fill("#id_solicitante_nombre", "Persona del Recorrido")
+    page.fill("#id_curp", "PERE800510HMCRDN09")
+    page.fill("input[name=seg_ben_nombre]", "María")
+    page.fill("input[name=seg_ben_primer_apellido]", "Recorrido")
+    page.fill("input[name=f502_nombres]", "Persona")
+    page.fill("input[name=f502_primer_apellido]", "Recorrido")
+    page.fill("input[name=f502_fecha_nacimiento]", "1980-05-10")
+    page.select_option("select[name=f502_sexo]", "H")
+    page.select_option("select[name=f502_tipo_identificacion]", "INE")
+    page.fill("input[name=f502_folio_identificacion]", "INE-800510")
+    page.fill("input[name=f502_dom_calle]", "Morelos")
+    page.fill("input[name=f502_dom_colonia]", "Centro")
+    page.fill("input[name=f502_dom_cp]", "56900")
+    page.check("#id_f502_aviso")
+    page.fill("input[name=din_sup_reforestacion_ha]", "6")
+    page.fill("input[name=din_anio_establecimiento]", "2020")
+    page.check("#id_declaratoria")
+    for inp in page.locator("#tabla-documentos-registro tr.req-obligatorio input[type=file]").all():
+        inp.set_input_files(pdf("requisito_registro.pdf"))
     _elegir(page, "#id_municipio", "^Amecameca")
     expect(page.locator("#delegacion-municipio")).to_contain_text("lo atiende esta Delegación")
-    page.click("button:has-text('Registrar y generar acuse')")
+    page.click("[data-prueba=boton-registrar-solicitud]")
     page.wait_for_url("**/recepcion/expediente/**")
     folio = re.search(r"/expediente/([^/?]+)/", page.url).group(1)
-    expect(page.locator(".alert-success")).to_contain_text("Acuse de recepción")
+    expect(page.locator(".alert-success")).to_contain_text("Acuse")
     expect(page.locator("[data-prueba=acuse-recepcion]")).to_be_visible()
     estado_exp("Solicitud recibida")
     captura("recorrido_sprint_1_01_registro")
@@ -134,19 +152,13 @@ def test_sprint_1_una_solicitud_recorre_todo_por_la_interfaz(datos_e2e, page, li
     assert respuesta.status in (403, 404), f"del_toluca abrió el expediente ajeno (HTTP {respuesta.status})"
     expect(page.locator("[data-prueba=estado]")).to_have_count(0)
 
-    # ---- 2. Delegación: requisitos (uno queda faltante), polígono y envío a la Dirección (HU-1.2, 1.3) ----
+    # ---- 2. Delegación: requisitos ya completos al registrar, polígono y envío a la Dirección (HU-1.2, 1.3) ----
     relevo("del_amecameca")
     ir_a_bandeja()
     abrir_expediente(folio)
     pestana("requisitos")
-    expect(page.locator("[data-prueba=boton-enviar]")).to_be_disabled()          # nada revisado todavía
-    revisar_requisitos(faltar=("CC-REQ-13",))
-    expect(page.locator("[data-prueba=panel-envio]")).to_contain_text("1 faltantes")
-    expect(page.locator("[data-prueba=panel-envio]")).to_contain_text("CC-REQ-13")
-    expect(page.locator("[data-prueba=boton-enviar]")).to_be_disabled()          # con un faltante no se puede enviar
-    captura("recorrido_sprint_1_02_requisitos_con_un_faltante")
-    entregar_plano()
     expect(page.locator("[data-prueba=boton-enviar]")).to_be_enabled()
+    captura("recorrido_sprint_1_02_requisitos_completos")
 
     pestana("ubicacion")
     page.wait_for_selector("#mapa[data-listo='1']")

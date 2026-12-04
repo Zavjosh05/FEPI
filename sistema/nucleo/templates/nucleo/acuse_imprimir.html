@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block titulo %}Imprimir acuse {{ acuse.folio }}{% endblock %}
+{% block contenido %}
+<style>
+  @media print {
+    nav, .navbar, .no-imprimir, .alert-impresion { display: none !important; }
+    body { background: #fff !important; color: #000 !important; font-size: 10pt; }
+    .container, .container-fluid { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+    .hoja-acuse { border: none !important; box-shadow: none !important; padding: 0 !important; }
+  }
+  .hoja-acuse { background: #fff; border: 1px solid #d7e2da; border-radius: .5rem; padding: 1.75rem; max-width: 920px; margin: 0 auto; }
+  .encabezado-acuse { border-bottom: 2px solid #1f5130; padding-bottom: .75rem; margin-bottom: 1rem; }
+  .sello-box { background: #f4f8f5; border: 1px solid #c5dacb; border-radius: .35rem; padding: .75rem 1rem; font-size: .82rem; word-break: break-all; }
+  .linea-firma { border-top: 1px solid #333; padding-top: .35rem; margin-top: 3rem; font-size: .85rem; }
+</style>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-imprimir">
+  <div>
+    <h1 class="h5 mb-0">Vista para impresión · Acuse {{ acuse.folio }}</h1>
+    <div class="small text-secondary">Revise los datos y pulse «Mandar a imprimir» o descargue el PDF oficial.</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <button type="button" class="btn btn-primary" onclick="window.print()" data-prueba="boton-imprimir-acuse">Mandar a imprimir</button>
+    <a class="btn btn-outline-primary" href="{% url 'nucleo:acuse' acuse.folio %}" target="_blank">Abrir PDF</a>
+    <a class="btn btn-outline-secondary" href="{% url 'nucleo:acuse' acuse.folio %}?descargar=1" download="{{ acuse.folio }}.pdf">Descargar PDF</a>
+    <a class="btn btn-outline-success" href="{% url 'nucleo:acuse_verificar' acuse.folio %}" data-prueba="verificar-firma-acuse">Verificar firma electrónica</a>
+    {% if acuse.expediente %}
+    <a class="btn btn-outline-dark" href="{% url 'recepcion:expediente' acuse.expediente.folio %}">Volver al expediente</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="hoja-acuse" data-prueba="hoja-acuse-imprimir">
+  <div class="encabezado-acuse d-flex justify-content-between align-items-start gap-3">
+    <div>
+      <div class="fw-bold text-uppercase small" style="color:#1f5130">Protectora de Bosques del Estado de México · PROBOSQUE</div>
+      <h2 class="h4 mb-0 mt-1">{{ acuse.titulo }}</h2>
+    </div>
+    <div class="text-end">
+      <div class="small text-secondary">Folio del acuse</div>
+      <div class="fs-5 fw-bold">{{ acuse.folio }}</div>
+      <div class="small">{{ fecha_local|date:"d/m/Y H:i:s" }} h</div>
+    </div>
+  </div>
+
+  <table class="table table-sm mb-3">
+    {% if acuse.expediente %}
+    <tr><th class="w-35 text-secondary fw-normal">Programa y ejercicio</th><td>{{ acuse.expediente.ejercicio.programa.nombre }} {{ acuse.expediente.ejercicio.anio }}</td></tr>
+    <tr><th class="text-secondary fw-normal">Folio de la solicitud</th><td class="fw-semibold">{{ acuse.expediente.folio }}</td></tr>
+    <tr><th class="text-secondary fw-normal">Predio</th><td>{{ acuse.expediente.predio.folio }} · {{ acuse.expediente.predio.nombre }}, {{ acuse.expediente.predio.municipio.nombre }}</td></tr>
+    <tr><th class="text-secondary fw-normal">Persona solicitante</th><td>{{ acuse.expediente.solicitante.nombre }}</td></tr>
+    {% else %}
+    <tr><th class="w-35 text-secondary fw-normal">Referencia</th><td>{{ acuse.referencia }}</td></tr>
+    {% endif %}
+    <tr><th class="text-secondary fw-normal">Fecha y hora</th><td>{{ fecha_local|date:"l j \d\e F \d\e Y, H:i:s" }} h (hora del centro de México)</td></tr>
+    <tr><th class="text-secondary fw-normal">Emite</th><td>{{ acuse.emitido_por }}{% if acuse.unidad %} · {{ acuse.unidad.nombre }}{% endif %}</td></tr>
+    {% if acuse.destinatario %}<tr><th class="text-secondary fw-normal">Destinatario</th><td>{{ acuse.destinatario }}</td></tr>{% endif %}
+    {% for etiqueta, valor in renglones %}
+    <tr><th class="text-secondary fw-normal">{{ etiqueta }}</th><td>{{ valor }}</td></tr>
+    {% endfor %}
+  </table>
+
+  {% if detalle %}
+  <div class="fw-semibold small text-uppercase text-secondary mb-1">Detalle de documentos y requisitos</div>
+  <table class="table table-sm table-bordered small mb-3">
+    <thead class="table-light"><tr><th>Clave</th><th>Requisito o concepto</th><th>Estado</th></tr></thead>
+    <tbody>
+      {% for d in detalle %}
+      <tr><td class="text-nowrap">{{ d.clave }}</td><td>{{ d.texto }}</td><td>{{ d.estado }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {% if nota %}
+  <div class="alert alert-light border small mb-3">{{ nota }}</div>
+  {% endif %}
+
+  {% if acuse.firmado_electronicamente %}
+  <div class="sello-box mb-4" data-prueba="bloque-firma-electronica">
+    <div class="d-flex justify-content-between align-items-center mb-1">
+      <strong style="color:#1f5130">Firma Electrónica · Sello Digital Verificable</strong>
+      {% if verificacion.valido %}
+      <span class="badge text-bg-success">Sello válido</span>
+      {% else %}
+      <span class="badge text-bg-danger">Sello no válido</span>
+      {% endif %}
+    </div>
+    <div><strong>Firmante:</strong> {{ acuse.firmante_nombre }}{% if acuse.firmante_rfc_curp %} ({{ acuse.firmante_rfc_curp }}){% endif %} · <strong>Certificado:</strong> {{ acuse.certificado_serie }}</div>
+    <div><strong>Fecha de sellado:</strong> {{ fecha_firma_local|date:"d/m/Y H:i:s" }} h · <strong>Huella PDF (SHA-256):</strong> <code>{{ acuse.huella }}</code></div>
+    <div class="mt-1"><strong>Cadena original:</strong> <code>{{ acuse.cadena_original }}</code></div>
+    <div class="mt-1"><strong>Sello digital:</strong> <code>{{ acuse.sello_digital }}</code></div>
+  </div>
+  {% endif %}
+
+  <div class="row text-center mt-4">
+    <div class="col-6"><div class="linea-firma">Nombre y firma de quien entrega o recibe</div></div>
+    <div class="col-6"><div class="linea-firma">Nombre, firma y sello del personal de PROBOSQUE</div></div>
+  </div>
+</div>
+
+{% if auto_imprimir %}
+<script>window.addEventListener("load", function () { window.print(); });</script>
+{% endif %}
+{% endblock %}

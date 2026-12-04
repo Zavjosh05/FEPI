@@ -6,6 +6,7 @@ los estados son los que produciría el sistema.
 """
 from datetime import timedelta
 from decimal import Decimal
+import json
 import math
 
 from django.contrib.gis.geos import MultiPolygon, Polygon
@@ -62,6 +63,27 @@ def archivo_demo(nombre, texto="Documento digitalizado de demostracion"):
     return ContentFile(_pdf_demo(texto), name=nombre)
 
 
+def _jpg_demo():
+    """Imagen JPEG mínima válida (1x1 px, cabecera JFIF) para requisitos fotográficos en pruebas y demostración."""
+    return (
+        b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+        b"\xff\xdb\x00C\x00\x03\x02\x02\x03\x02\x02\x03\x03\x03\x03\x04\x03\x03\x04\x05\x08\x05\x05\x04\x04\x05\n\x07\x07\x06\x08\x0c\n\x0c\x0c\x0b\n\x0b\x0b\r\x0e\x12\x10\r\x0e\x11\x0e\x0b\x0b\x10\x16\x10\x11\x13\x14\x15\x15\x15\x0c\x0f\x17\x18\x16\x14\x18\x12\x14\x15\x14"
+        b"\xff\xc0\x00\x0b\x08\x00\x01\x00\x01\x01\x01\x11\x00"
+        b"\xff\xc4\x00\x14\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x09"
+        b"\xff\xc4\x00\x14\x10\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+        b"\xff\xda\x00\x08\x01\x01\x00\x00?\x00\xd2\xcf \xff\xd9"
+    )
+
+
+def _geojson_demo(municipio, hectareas, nombre="Poligono demo"):
+    geom = cuadro_en_municipio(municipio, float(hectareas or 10))
+    fc = {
+        "type": "FeatureCollection",
+        "features": [{"type": "Feature", "properties": {"nombre": nombre}, "geometry": json.loads(geom.geojson)}],
+    }
+    return json.dumps(fc).encode("utf-8")
+
+
 def cuadro_en_municipio(municipio, hectareas, desplazamiento_m=(0, 0)):
     """Polígono cuadrado de ``hectareas`` dentro del municipio (para la demostración y las pruebas)."""
     centro = municipio.geom.point_on_surface.transform(32614, clone=True)
@@ -104,6 +126,17 @@ def completar_requisitos(usuario, exp, faltar=(), fecha_archivo=None):
         elif fecha_archivo and servicios.puede_usar_archivo_probosque(r):
             servicios.revisar_requisito(usuario, r, EstadoRevision.ENTREGADO, en_archivo_probosque=True,
                                         fecha_documento=fecha_archivo)
+        elif clave == "MFS-REQ-17":
+            ha = exp.superficie_solicitada_ha or Decimal("20")
+            servicios.revisar_requisito(
+                usuario, r, EstadoRevision.ENTREGADO,
+                archivo=ContentFile(_geojson_demo(exp.predio.municipio, ha, exp.predio.nombre), name=f"{clave}.geojson"),
+            )
+        elif clave == "PEG-REQ-17":
+            servicios.revisar_requisito(
+                usuario, r, EstadoRevision.ENTREGADO,
+                archivo=ContentFile(_jpg_demo(), name=f"{clave}.jpg"),
+            )
         else:
             servicios.revisar_requisito(usuario, r, EstadoRevision.ENTREGADO,
                                         archivo=archivo_demo(f"{clave}.pdf", f"{clave} - {exp.predio.nombre}"))
@@ -176,7 +209,7 @@ def crear_solicitudes():
             completar_requisitos(u["del_amecameca"], exp)
         with paso("2026-02-18", 12):
             servicios.registrar_poligono(u["del_amecameca"], exp, cuadro_en_municipio(exp.predio.municipio, 3.1),
-                                         "dibujo", "prestador", "Servicios Técnicos Forestales del Oriente, S.C.",
+                                         "dibujo", "delegacion", "Brigada técnica de la Delegación Amecameca",
                                          timezone.localdate() - timedelta(days=2))
         with paso("2026-02-19", 10):
             servicios.enviar_a_direccion(u["del_amecameca"], exp)

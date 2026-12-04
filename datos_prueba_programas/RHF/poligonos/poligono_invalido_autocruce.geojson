@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Poligono invalido"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -98.744869,
+              19.120065
+            ],
+            [
+              -98.74218,
+              19.12262
+            ],
+            [
+              -98.74218,
+              19.120065
+            ],
+            [
+              -98.744869,
+              19.12262
+            ],
+            [
+              -98.744869,
+              19.120065
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

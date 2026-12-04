@@ -184,3 +184,14 @@ Desde la reorganización de carpetas todo se trabaja en `main` (W-29). Decisione
 | M-5 | Documentación del sprint 3 como la de los sprints 1 y 2: planeación, tareas por persona, datos y secuencia de prueba y video (D-43) | Hecho | este commit |
 | M-6 | Revisión de inconsistencias: horas en UTC, panel de oficios, textos (P-41), generador de datos del sprint 1, estados de la bitácora y este tablero (D-44) | Hecho | este commit |
 | M-7 | Correcciones al recorrer la secuencia del sprint 3: concluir con la segunda ministración pagada, sesiones anteriores a la propuesta o al informe, inscripción en el Listado tras el cierre, recurso liberado del ejercicio (D-45) | Hecho | este commit |
+
+## Rama `cambios-en-procesos` (4-dic-2026)
+
+Cambios integrales de procesos, formularios dinámicos por programa, validación documental/cartográfica, firma electrónica e impresión de acuses (D-46).
+
+| Tarea | Qué | Estado | Commit |
+| --- | --- | --- | --- |
+| CP-1 | Fusión de registro y documentos obligatorios en ventanilla (HU-1.1 + HU-1.2), formularios dinámicos en JSON (`formularios_programas.json`), formatos oficiales (`FO-PB-501-A`, `FO-PB-501-B`, `FO-PB-502`, `PEG` con Tesorero obligatorio) y validación cruzada de datos | Hecho | en rama `cambios-en-procesos` |
+| CP-2 | Firma electrónica verificable en acuses, dictámenes y contratos; vista de impresión y verificación de acuses | Hecho | en rama `cambios-en-procesos` |
+| CP-3 | Contorno de municipio en mapas, validación estricta de polígonos, reglas de RFN por programa (sin RFN en CC/PS/PEG), selector de técnicos (`tecnicos.json`, `nucleo.Tecnico`) y ajuste `pagada → vale_entregado` en PS/RHF | Hecho | en rama `cambios-en-procesos` |
+| CP-4 | Batería de pruebas (`test_cambios_procesos.py` + 649 rápidas + 40 navegador), regeneración de modelo de datos (79 tablas) y carpeta `datos_prueba_programas/` para los 6 programas | Hecho | en rama `cambios-en-procesos` |

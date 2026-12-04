@@ -1,6 +1,6 @@
 <div class="row g-3">
   <div class="col-12 col-lg-6">
-    <div class="titulo-seccion">Solicitud</div>
+    <div class="titulo-seccion">Solicitud ({{ cfg_programa.formato|default:"Solicitud Única" }})</div>
     <table class="table table-sm">
       <tr><th class="w-50 fw-normal text-secondary">Folio de la solicitud</th><td data-prueba="folio">{{ exp.folio }}</td></tr>
       <tr><th class="fw-normal text-secondary">Fecha y hora de recepción</th><td>{{ exp.fecha_recepcion|date:"d/m/Y H:i:s" }} h</td></tr>
@@ -24,8 +24,13 @@
         {% if not exp.delegacion.asignacion_confirmada %}<div><span class="badge text-bg-warning etiqueta-provisional">Asignación según la Convocatoria 2026, por confirmar con el cliente</span></div>{% endif %}</td></tr>
       <tr><th class="fw-normal text-secondary">Persona solicitante</th><td>{{ exp.solicitante.nombre }}</td></tr>
       {% if exp.solicitante.curp %}<tr><th class="fw-normal text-secondary">CURP</th><td>{{ exp.solicitante.curp }}</td></tr>{% endif %}
-      {% if exp.solicitante.representante %}<tr><th class="fw-normal text-secondary">Representante</th><td>{{ exp.solicitante.representante }}</td></tr>{% endif %}
+      {% if exp.solicitante.rfc %}<tr><th class="fw-normal text-secondary">RFC</th><td>{{ exp.solicitante.rfc }}</td></tr>{% endif %}
+      {% if exp.solicitante.representante %}<tr><th class="fw-normal text-secondary">Representante / Comisariado</th><td>{{ exp.solicitante.representante }}</td></tr>{% endif %}
       {% if exp.solicitante.telefono %}<tr><th class="fw-normal text-secondary">Teléfono</th><td>{{ exp.solicitante.telefono }}</td></tr>{% endif %}
+      {% if exp.solicitante.domicilio %}<tr><th class="fw-normal text-secondary">Domicilio</th><td>{{ exp.solicitante.domicilio }}</td></tr>{% endif %}
+      {% if exp.persona_beneficiaria %}
+      <tr><th class="fw-normal text-secondary">Persona beneficiaria (Guardabosque)</th><td>{{ exp.persona_beneficiaria.nombre }}{% if exp.persona_beneficiaria.curp %} · CURP {{ exp.persona_beneficiaria.curp }}{% endif %}</td></tr>
+      {% endif %}
     </table>
     {% with otros=exp.predio.expedientes.all %}{% if otros|length > 1 %}
     <div class="small text-secondary">Otras solicitudes del mismo predio:
@@ -33,9 +38,67 @@
     {% endif %}{% endwith %}
   </div>
 </div>
-<div class="d-flex flex-wrap gap-2 mt-2">
+
+{% if exp.datos_solicitud %}
+<div class="row g-3 mt-1">
+  {% with com=exp.datos_solicitud.comisariado %}
+  {% if com.presidente_nombre or com.secretario_nombre or com.tesorero_nombre %}
+  <div class="col-12 col-lg-6">
+    <div class="titulo-seccion">Órgano de Representación del Núcleo Agrario (Comisariado)</div>
+    <table class="table table-sm small">
+      <tr><th class="w-40 fw-normal text-secondary">Presidente(a)</th><td>{{ com.presidente_nombre }} {{ com.presidente_primer_apellido }} {{ com.presidente_segundo_apellido }}</td></tr>
+      <tr><th class="fw-normal text-secondary">Secretario(a)</th><td>{{ com.secretario_nombre }} {{ com.secretario_primer_apellido }} {{ com.secretario_segundo_apellido }}</td></tr>
+      <tr><th class="fw-normal text-secondary">Tesorero(a)</th><td>{{ com.tesorero_nombre }} {{ com.tesorero_primer_apellido }} {{ com.tesorero_segundo_apellido }}</td></tr>
+    </table>
+  </div>
+  {% endif %}
+  {% endwith %}
+  {% with seg=exp.datos_solicitud.segunda_beneficiaria %}
+  {% if seg.nombre %}
+  <div class="col-12 col-lg-6">
+    <div class="titulo-seccion">Segunda persona beneficiaria</div>
+    <table class="table table-sm small">
+      <tr><th class="w-40 fw-normal text-secondary">Nombre completo</th><td>{{ seg.nombre }} {{ seg.primer_apellido }} {{ seg.segundo_apellido }}</td></tr>
+      {% if seg.curp %}<tr><th class="fw-normal text-secondary">CURP</th><td>{{ seg.curp }}</td></tr>{% endif %}
+    </table>
+  </div>
+  {% endif %}
+  {% endwith %}
+  {% if exp.datos_solicitud.programa_extra or exp.datos_solicitud.predio_extra %}
+  <div class="col-12">
+    <div class="titulo-seccion">Datos específicos del formato ({{ exp.datos_solicitud.formato|default:cfg_programa.formato }})</div>
+    <div class="row g-2 small">
+      {% for k, v in exp.datos_solicitud.predio_extra.items %}{% if v %}
+      <div class="col-md-4"><span class="text-secondary">{{ k }}:</span> <strong>{{ v }}</strong></div>
+      {% endif %}{% endfor %}
+      {% for k, v in exp.datos_solicitud.programa_extra.items %}{% if v %}
+      <div class="col-md-4"><span class="text-secondary">{{ k }}:</span> <strong>{{ v }}</strong></div>
+      {% endif %}{% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if consistencia_datos %}
+<div class="mt-3" data-prueba="consistencia-datos">
+  <div class="titulo-seccion">Validación de consistencia de los datos capturados</div>
+  <ul class="list-group list-group-flush small">
+    {% for h in consistencia_datos %}
+    <li class="list-group-item px-0 py-1 d-flex align-items-center gap-2">
+      <span class="badge {% if h.ok %}text-bg-success{% else %}text-bg-warning{% endif %}">{% if h.ok %}OK{% else %}Revisar{% endif %}</span>
+      <span>{{ h.mensaje }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="d-flex flex-wrap gap-2 mt-3">
   {% for a in exp.acuses.all %}{% if a.tipo == "recepcion" %}
+  <a class="btn btn-primary btn-sm" href="{% url 'nucleo:acuse_imprimir' a.folio %}" target="_blank" data-prueba="imprimir-acuse-recepcion">Mandar a imprimir acuse {{ a.folio }}</a>
   <a class="btn btn-outline-primary btn-sm" href="{% url 'nucleo:acuse' a.folio %}" target="_blank" data-prueba="acuse-recepcion">Acuse de recepción {{ a.folio }} (PDF)</a>
+  <a class="btn btn-outline-success btn-sm" href="{% url 'nucleo:acuse_verificar' a.folio %}" target="_blank" data-prueba="verificar-firma-recepcion">Verificar firma electrónica</a>
   {% endif %}{% endfor %}
   {% for t in transiciones_motivo %}
   <form method="post" action="{% url 'recepcion:cambiar_estado' exp.folio %}" class="d-flex gap-2 align-items-center" onsubmit="return confirm('¿Confirma: {{ t.accion }}?')">

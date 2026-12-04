@@ -1,3 +1,4 @@
+from datetime import date
 import json
 from pathlib import Path
 
@@ -9,11 +10,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from nucleo.models import Expediente, Persona, TipoPersonaGeneral, TipoUnidad, expedientes_visibles
+from nucleo.models import (
+    Expediente, Municipio, Persona, Tecnico, TipoPersonaGeneral, TipoTecnico, TipoUnidad, expedientes_visibles,
+)
 from nucleo.pasos import siguiente_paso
 from nucleo.views import _entregar_archivo
 
-from . import geometria, servicios
+from . import formularios_dinamicos, geometria, servicios
 from .forms import PoligonoForm, RegistroSolicitudForm, RevisionForm
 from .models import EstadoRevision, Poligono, ResultadoValidacion
 
@@ -35,15 +38,125 @@ def _expediente(request, folio):
     return exp
 
 
-# ----------------------------------------------------------------------------- HU-1.1
+# ----------------------------------------------------------------------------- HU-1.1 + HU-1.2 (fusionados)
+def _contexto_registro(request, form, fuente_datos=None):
+    """Arma el contexto dinámico del formulario de registro: secciones de formatos A/B/502/PEG,
+    checklist de documentos obligatorios del programa, prestadores RFN y mapa del municipio."""
+    fuente = fuente_datos if fuente_datos is not None else (request.POST if request.method == "POST" else request.GET)
+    ej = form.ejercicio_actual
+    cfg = formularios_dinamicos.config_programa(ej) if ej else {}
+    tp = None
+    tp_val = fuente.get("tipo_persona")
+    if ej and tp_val:
+        tp = ej.tipos_persona.filter(pk=tp_val).first()
+    if ej and tp is None:
+        tp = form.fields["tipo_persona"].queryset.first()
+    mod = None
+    mod_val = fuente.get("modalidad")
+    if ej and mod_val:
+        mod = ej.modalidades.filter(pk=mod_val, vigente=True, seleccionable=True).first()
+    if ej and mod is None:
+        mod = form.fields["modalidad"].queryset.first()
+    es_refrendo = fuente.get("es_refrendo") in ("on", "true", "1", True)
+    con_rep = fuente.get("con_representante_legal") in ("on", "true", "1", True)
+    campos_predio, secciones = ([], [])
+    requisitos_items = []
+    if ej and tp:
+        campos_predio, secciones = formularios_dinamicos.campos_dinamicos_para(ej, modalidad=mod, es_refrendo=es_refrendo)
+        for req in servicios.requisitos_aplicables(ej, tp, mod):
+            exts, desc_ext, _ = formularios_dinamicos.extensiones_para_requisito(ej, req)
+            oblig = formularios_dinamicos.es_requisito_obligatorio_en_registro(
+                ej, req, con_representante_legal=con_rep, es_refrendo=es_refrendo,
+            )
+            requisitos_items.append({
+                "req": req,
+                "obligatorio": oblig,
+                "accept": ",".join(exts),
+                "extensiones_texto": ", ".join(exts),
+                "descripcion_ext": desc_ext,
+                "permite_archivo_probosque": es_refrendo and req.aplica_en_refrendo is False,
+                "estado_previo": fuente.get(f"doc_estado_{req.clave}", "entregado" if oblig else "no_aplica"),
+                "obs_previo": fuente.get(f"doc_obs_{req.clave}", ""),
+                "en_archivo_previo": fuente.get(f"doc_archivo_pb_{req.clave}") in ("on", "true", "1"),
+                "fecha_doc_previo": fuente.get(f"doc_fecha_{req.clave}", ""),
+            })
+    prestadores = []
+    if ej and formularios_dinamicos.usa_rfn(ej):
+        for t in Tecnico.objects.filter(activo=True, vigente=True, tipo=TipoTecnico.PRESTADOR, programas=ej.programa):
+            prestadores.append({
+                "pk": t.pk, "clave": t.clave, "nombre": t.nombre, "rfn": t.rfn,
+                "rfn_libro": t.rfn_libro, "rfn_tipo": t.rfn_tipo, "rfn_volumen": t.rfn_volumen,
+                "rfn_numero": t.rfn_numero, "rfn_anio": t.rfn_anio or "", "domicilio": t.domicilio,
+                "telefono": t.telefono, "correo": t.correo, "registro_conafor": t.registro_conafor,
+            })
+    datos_din = formularios_dinamicos.extraer_datos_post(fuente, ej, modalidad=mod, es_refrendo=es_refrendo) if ej else {}
+    for c in campos_predio:
+        c["valor"] = (datos_din.get("predio_extra") or {}).get(c["clave"], "")
+    for sec in secciones:
+        for c in sec["campos"]:
+            c["valor"] = (datos_din.get("programa_extra") or {}).get(c["clave"], "")
+    return {
+        "form": form,
+        "delegacion": request.user.unidad,
+        "cfg_programa": cfg,
+        "catalogos_fmt": formularios_dinamicos.catalogos_generales(),
+        "tipo_persona_actual": tp,
+        "modalidad_actual": mod,
+        "es_nucleo_agrario": bool(tp and tp.clave == "nucleo_agrario"),
+        "es_refrendo_actual": es_refrendo,
+        "con_rep_actual": con_rep,
+        "campos_predio": campos_predio,
+        "secciones_programa": secciones,
+        "requisitos_registro": requisitos_items,
+        "prestadores_rfn": prestadores,
+        "prestadores_rfn_json": json.dumps(prestadores, ensure_ascii=False),
+        "datos_din": datos_din,
+    }
+
+
+def _extraer_documentos_registro(request, ejercicio, tipo_persona, modalidad):
+    """Construye el diccionario ``documentos_registro`` a partir de request.POST y request.FILES."""
+    docs = {}
+    for req in servicios.requisitos_aplicables(ejercicio, tipo_persona, modalidad):
+        clave = req.clave
+        estado = (request.POST.get(f"doc_estado_{clave}") or "").strip()
+        archivo = request.FILES.get(f"doc_archivo_{clave}")
+        en_archivo = request.POST.get(f"doc_archivo_pb_{clave}") in ("on", "true", "1")
+        fecha_raw = (request.POST.get(f"doc_fecha_{clave}") or "").strip()
+        fecha_doc = None
+        if fecha_raw:
+            try:
+                fecha_doc = date.fromisoformat(fecha_raw)
+            except ValueError:
+                fecha_doc = None
+        docs[clave] = {
+            "estado": estado,
+            "archivo": archivo,
+            "en_archivo_probosque": en_archivo,
+            "fecha_documento": fecha_doc,
+            "observaciones": (request.POST.get(f"doc_obs_{clave}") or "").strip(),
+        }
+    return docs
+
+
 @login_required
 def registrar(request):
     if request.user.tipo_unidad != TipoUnidad.DELEGACION:
         raise PermissionDenied("Solo la Delegación registra solicitudes en ventanilla.")
     if request.method == "POST":
-        form = RegistroSolicitudForm(request.POST)
+        form = RegistroSolicitudForm(request.POST, request.FILES)
         if form.is_valid():
             d = form.cleaned_data
+            datos_din = formularios_dinamicos.extraer_datos_post(
+                request.POST, d["ejercicio"], modalidad=d.get("modalidad"), es_refrendo=d["es_refrendo"],
+            )
+            docs_reg = _extraer_documentos_registro(request, d["ejercicio"], d["tipo_persona"], d.get("modalidad"))
+            datos_firma = {
+                "firmante_nombre": (request.POST.get("firma_firmante_nombre") or str(request.user)).strip(),
+                "firmante_rfc_curp": (request.POST.get("firma_rfc_curp") or "").strip(),
+                "archivo_cer": request.FILES.get("firma_certificado"),
+                "clave_firma": (request.POST.get("firma_clave") or "").strip(),
+            }
             datos = servicios.DatosSolicitud(
                 ejercicio=d["ejercicio"], municipio=d["municipio"], nombre_predio=d["nombre_predio"],
                 tipo_persona=d["tipo_persona"], modalidad=d.get("modalidad"),
@@ -54,39 +167,62 @@ def registrar(request):
                 predio_existente=d["predio_existente"], observaciones=d["observaciones"],
                 beneficiaria_nombre=d.get("beneficiaria_nombre", ""), beneficiaria_curp=d.get("beneficiaria_curp", ""),
                 beneficiaria_telefono=d.get("beneficiaria_telefono", ""),
+                datos_solicitud=datos_din,
+                documentos_registro=docs_reg,
+                exigir_documentos=True,
+                validar_formato_estricto=True,
+                datos_firma=datos_firma,
             )
             try:
                 exp = servicios.registrar_solicitud(request.user, datos)
             except ValidationError as e:
                 for m in _mensajes_error(e):
-                    form.add_error("municipio" if "municipio" in m else None, m)
+                    form.add_error("municipio" if "municipio que atiende" in m else None, m)
             else:
                 acuse = exp.acuses.get(tipo="recepcion")
-                messages.success(request, f"Solicitud {exp.folio} registrada. Acuse de recepción {acuse.folio} "
-                                          f"con fecha y hora {servicios.fmt_fecha_hora(acuse.fecha_hora)}.")
+                messages.success(
+                    request,
+                    f"Solicitud {exp.folio} registrada con documentación completa. Acuse {acuse.folio} "
+                    f"(firma electrónica {acuse.certificado_serie}) emitido el {servicios.fmt_fecha_hora(acuse.fecha_hora)}.",
+                )
                 return redirect("recepcion:expediente", exp.folio)
     else:
         form = RegistroSolicitudForm(initial={"ejercicio": request.GET.get("ejercicio")})
-    return render(request, "recepcion/registrar.html", {"form": form, "delegacion": request.user.unidad})
+    return render(request, "recepcion/registrar.html", _contexto_registro(request, form))
 
 
 @login_required
 @require_POST
 def campos_registro(request):
-    """Actualiza el formulario al cambiar de ejercicio, conservando la captura en el cuerpo del POST."""
+    """Actualiza el formulario y la lista de requisitos al cambiar programa, tipo de persona, modalidad o refrendo."""
     if request.user.tipo_unidad != TipoUnidad.DELEGACION:
         raise PermissionDenied("Solo la Delegación registra solicitudes en ventanilla.")
     form = RegistroSolicitudForm(initial=request.POST.dict())
-    return render(request, "recepcion/registrar.html", {"form": form, "delegacion": request.user.unidad})
+    return render(request, "recepcion/registrar.html", _contexto_registro(request, form, fuente_datos=request.POST))
 
 
 @login_required
 def delegacion_de_municipio(request):
     """Fragmento HTMX: qué Delegación atiende el municipio elegido."""
-    from nucleo.models import Municipio
-
     m = Municipio.objects.select_related("delegacion").filter(pk=request.GET.get("municipio") or 0).first()
     return render(request, "recepcion/_delegacion_municipio.html", {"municipio": m, "delegacion": request.user.unidad})
+
+
+@login_required
+def municipio_geojson(request, pk):
+    """GeoJSON del municipio seleccionado para marcarlo en el mapa al registrar la solicitud."""
+    m = get_object_or_404(Municipio.objects.select_related("delegacion"), pk=pk)
+    corresponde = m.delegacion_id == request.user.unidad_id if request.user.tipo_unidad == TipoUnidad.DELEGACION else True
+    return JsonResponse({
+        "type": "Feature",
+        "geometry": json.loads(m.geom.geojson),
+        "properties": {
+            "id": m.pk,
+            "nombre": m.nombre,
+            "delegacion": m.delegacion.nombre if m.delegacion else "Sin asignar",
+            "corresponde": corresponde,
+        },
+    })
 
 
 # ----------------------------------------------------------------------------- expediente
@@ -110,7 +246,8 @@ def expediente(request, folio):
         contexto.update(extra[pestana]["contexto"](request, exp))
     contexto.update({"pestana": pestana, "pestanas": pestanas})
     if pestana == "ubicacion":
-        contexto["form_poligono"] = PoligonoForm()
+        contexto["form_poligono"] = PoligonoForm(expediente=exp)
+        contexto["permite_prestador_rfn"] = formularios_dinamicos.permite_prestador_externo(exp.ejercicio)
     if pestana == "trazabilidad":
         from nucleo.trazabilidad import historial_expediente
 
@@ -154,6 +291,8 @@ def contexto_expediente(request, exp):
         "es_direccion": es_direccion,
         "siguiente_paso": siguiente_paso(usuario, exp),
         "sin_poligono": exp.programa.usa_poligono and not any(p.vigente for p in exp.poligonos.all()),
+        "consistencia_datos": formularios_dinamicos.validar_consistencia_expediente(exp),
+        "cfg_programa": formularios_dinamicos.config_programa(exp.ejercicio),
     }
 
 
@@ -226,7 +365,7 @@ def cambiar_con_motivo(request, folio):
 @require_POST
 def registrar_poligono(request, folio):
     exp = _expediente(request, folio)
-    form = PoligonoForm(request.POST, request.FILES)
+    form = PoligonoForm(request.POST, request.FILES, expediente=exp)
     destino = reverse("recepcion:expediente", args=[folio]) + "?pestana=ubicacion"
     if not form.is_valid():
         for errores in form.errors.values():
@@ -246,6 +385,7 @@ def registrar_poligono(request, folio):
         pol = servicios.registrar_poligono(
             request.user, exp, geom, origen, d["levantado_por"], d["responsable"], d["fecha_levantamiento"],
             prestador=prestador, archivo=d.get("archivo"), motivo_cambio=d.get("motivo_cambio", ""),
+            tecnico=d.get("tecnico"),
         )
     except (ValidationError, PermissionDenied) as e:
         for m in _mensajes_error(e):

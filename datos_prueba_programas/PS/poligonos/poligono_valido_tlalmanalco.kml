@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document>
+  <Placemark><name>Rancho Plantación Los Pinos</name><Polygon><outerBoundaryIs><LinearRing><coordinates>-98.764661,19.207726,0 -98.762759,19.207726,0 -98.762759,19.209532,0 -98.764661,19.209532,0 -98.764661,19.207726,0</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>
+</Document></kml>

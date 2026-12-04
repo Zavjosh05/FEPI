@@ -32,6 +32,14 @@ class UnidadAdmin(admin.ModelAdmin):
     inlines = [MunicipioEnLinea]
 
 
+@admin.register(models.Tecnico)
+class TecnicoAdmin(SimpleHistoryAdmin):
+    list_display = ["clave", "nombre", "tipo", "delegacion", "rfn", "vigente", "activo"]
+    list_filter = ["tipo", "delegacion", "vigente", "activo", "programas"]
+    search_fields = ["clave", "nombre", "rfn", "registro_conafor"]
+    filter_horizontal = ["programas"]
+
+
 @admin.register(models.Municipio)
 class MunicipioAdmin(GISModelAdmin):
     list_display = ["nombre", "clave", "delegacion"]

@@ -11,6 +11,16 @@
 </div>
 <form method="post" class="tarjeta">
   {% csrf_token %}
+  {% if consistencia_datos %}
+  <div class="alert alert-light border small mb-3" data-prueba="consistencia-validacion">
+    <div class="fw-semibold mb-1">Verificación automática de consistencia de datos capturados:</div>
+    <ul class="mb-0 ps-3">
+      {% for h in consistencia_datos %}
+      <li class="{% if not h.ok %}text-danger fw-semibold{% endif %}">{{ h.mensaje }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
   <p class="small text-secondary mb-2">Revise cada requisito que envió {{ exp.delegacion.nombre }}. Marque como faltante lo que no cumpla y <strong>escriba en cada uno su observación</strong>: qué falta o por qué no es válido (ilegible, incompleto, no vigente, no corresponde al titular…). El aviso de faltantes lleva la observación de cada requisito. Los que no pasan la revisión automática de las reglas ya vienen marcados con su motivo; puede precisarlo.
   {% if vigencia_refrendo %}En refrendo, la documentación que obra en PROBOSQUE vale si no tiene más de <strong>{{ vigencia_refrendo.texto_plazo }}</strong> ({{ vigencia_refrendo.fundamento }}).{% endif %}</p>
   <div class="table-responsive">

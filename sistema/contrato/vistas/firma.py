@@ -57,7 +57,9 @@ def firmar(request, folio):
             f = firma.registrar_firma(
                 request.user, exp, form.cleaned_data["firmado_en"], form.cleaned_data["firmante"],
                 form.cleaned_data["firmante_nombre"], form.cleaned_data["archivo"], form.verificadas(),
-                form.datos_elementos(), form.cleaned_data["observaciones"])
+                form.datos_elementos(), form.cleaned_data["observaciones"],
+                tipo_firma=form.cleaned_data.get("tipo_firma") or "autografa",
+                certificado_efirma=form.cleaned_data.get("certificado_efirma"))
         except (ValidationError, PermissionDenied) as e:
             for m in mensajes_error(e):
                 messages.error(request, m)

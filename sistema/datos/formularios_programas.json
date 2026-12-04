@@ -1,0 +1,386 @@
+{
+  "nota": "Configuración dinámica de captura de solicitud, formatos oficiales (FO-PB-501-A, FO-PB-501-B, FO-PB-502 y PEG), requisitos por programa, extensiones de archivo permitidas y reglas de RFN/técnicos. Para agregar un nuevo programa basta agregar su bloque aquí y su archivo reglas/<CLAVE>.json sin modificar el código.",
+  "catalogos_generales": {
+    "grupos_prioritarios": [
+      {"clave": "ninguno", "etiqueta": "Ninguno"},
+      {"clave": "mujeres_indigenas", "etiqueta": "Grupos de mujeres y/o pueblos indígenas"},
+      {"clave": "afromexicanas", "etiqueta": "Comunidad y/o grupo de personas que se autorreconocen como afromexicanas"},
+      {"clave": "enfermedades_cronicas", "etiqueta": "Personas con enfermedades crónico degenerativas"},
+      {"clave": "victimas_genero", "etiqueta": "Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género"},
+      {"clave": "repatriadas", "etiqueta": "Repatriadas"},
+      {"clave": "mujeres_cuidadoras", "etiqueta": "Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial"}
+    ],
+    "calidades_juridicas": [
+      {"clave": "propietario", "etiqueta": "Propietario(a)"},
+      {"clave": "poseedor", "etiqueta": "Poseedor(a) / Posesionario(a)"},
+      {"clave": "nucleo_agrario", "etiqueta": "Núcleo Agrario (Ejido o Comunidad)"},
+      {"clave": "sociedad", "etiqueta": "Sociedad / Persona Jurídico Colectiva"},
+      {"clave": "otro", "etiqueta": "Otro"}
+    ],
+    "tipos_identificacion": [
+      {"clave": "INE", "etiqueta": "Credencial para votar (INE)"},
+      {"clave": "PASAPORTE", "etiqueta": "Pasaporte vigente"},
+      {"clave": "CEDULA", "etiqueta": "Cédula profesional"},
+      {"clave": "CARTILLA", "etiqueta": "Cartilla del Servicio Militar Nacional"},
+      {"clave": "INAPAM", "etiqueta": "Credencial del INAPAM"},
+      {"clave": "RAN", "etiqueta": "Credencial vigente expedida por el RAN"}
+    ],
+    "sexos": [
+      {"clave": "H", "etiqueta": "Hombre (H)"},
+      {"clave": "M", "etiqueta": "Mujer (M)"}
+    ],
+    "estados_civiles": [
+      {"clave": "soltero", "etiqueta": "Soltero(a)"},
+      {"clave": "casado", "etiqueta": "Casado(a)"},
+      {"clave": "union_libre", "etiqueta": "Unión libre"},
+      {"clave": "divorciado", "etiqueta": "Divorciado(a)"},
+      {"clave": "viudo", "etiqueta": "Viudo(a)"}
+    ],
+    "grados_estudio": [
+      {"clave": "sin_estudios", "etiqueta": "Sin estudios"},
+      {"clave": "primaria", "etiqueta": "Primaria"},
+      {"clave": "secundaria", "etiqueta": "Secundaria"},
+      {"clave": "bachillerato", "etiqueta": "Preparatoria o bachillerato"},
+      {"clave": "tecnico", "etiqueta": "Carrera técnica"},
+      {"clave": "licenciatura", "etiqueta": "Licenciatura"},
+      {"clave": "posgrado", "etiqueta": "Posgrado"}
+    ],
+    "extensiones_default": [".pdf", ".jpg", ".jpeg", ".png"],
+    "extensiones_poligono": [".zip", ".geojson", ".json", ".kml"]
+  },
+  "por_omision": {
+    "formato": "FO-PB-501-A",
+    "nombre_formato": "Solicitud Única (FO-PB-501-A) y Registro de Información (FO-PB-502)",
+    "requiere_fo_pb_502": true,
+    "usa_superficie": true,
+    "usa_poligono": true,
+    "usa_rfn": false,
+    "permite_prestador_externo": false,
+    "rfn_obligatorio_modalidades": [],
+    "permite_refrendo": true,
+    "permite_representante_legal": true,
+    "requiere_comisariado_en_nucleo": true,
+    "requiere_segunda_beneficiaria": true,
+    "requiere_vigencia_organo": false,
+    "declaratoria_titulo": "Declaratoria de no litigio ni condicionante (FO-PB-501-A)",
+    "declaratoria_texto": "Bajo protesta de decir verdad, manifiesto que el predio descrito en esta solicitud no presenta problemas de litigio de cualquier índole ni gravamen, que la documentación presentada no es apócrifa o falsa, que no existen problemas de representación ni conflictos sociales, y que el predio no tiene como condicionante la restauración de la superficie propuesta.",
+    "extensiones_permitidas": [".pdf", ".jpg", ".jpeg", ".png"],
+    "extensiones_por_requisito": {},
+    "requisitos_representante_legal": [],
+    "requisitos_condicionales_en_registro": [],
+    "campos_predio": [],
+    "secciones": []
+  },
+  "programas": {
+    "CC": {
+      "formato": "FO-PB-501-A",
+      "nombre_formato": "Solicitud Única FO-PB-501-A (versión 15) + FO-PB-502",
+      "requiere_fo_pb_502": true,
+      "usa_superficie": true,
+      "usa_poligono": true,
+      "usa_rfn": false,
+      "permite_prestador_externo": false,
+      "nota_rfn": "Capturando Carbono no utiliza RFN ni prestadores externos: el levantamiento de poligonal en campo lo realizan los técnicos de la Delegación Regional Forestal (ROP CC 10.1 fr. III).",
+      "rfn_obligatorio_modalidades": [],
+      "permite_refrendo": true,
+      "permite_representante_legal": true,
+      "requiere_comisariado_en_nucleo": true,
+      "requiere_segunda_beneficiaria": true,
+      "requiere_vigencia_organo": false,
+      "declaratoria_titulo": "Declaratoria de no litigio ni condicionante (FO-PB-501-A)",
+      "declaratoria_texto": "Bajo protesta de decir verdad, manifiesto que el predio descrito en esta solicitud no presenta problemas de litigio de cualquier índole ni gravamen, la documentación que se presenta no es apócrifa o falsa, no se cuenta con problemas de representación ni conflictos sociales, ni tiene condicionante de restauración ni pago por captura de carbono de otras dependencias.",
+      "extensiones_permitidas": [".pdf", ".jpg", ".jpeg", ".png"],
+      "extensiones_por_requisito": {
+        "CC-REQ-13": {
+          "extensiones": [".pdf", ".jpg", ".jpeg", ".png", ".geojson", ".kml", ".zip"],
+          "descripcion": "Plano o croquis de localización (PDF, imagen o archivo geográfico GeoJSON/KML/Shapefile .zip)"
+        }
+      },
+      "requisitos_representante_legal": ["CC-REQ-17"],
+      "campos_predio": [
+        {"clave": "pmf_vigente", "etiqueta": "¿El predio cuenta con PMF vigente?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
+        {"clave": "predio_certificado", "etiqueta": "¿El predio cuenta con certificación?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
+        {"clave": "tipo_certificado", "etiqueta": "Tipo de certificado (si aplica)", "tipo": "text", "obligatorio": false},
+        {"clave": "folios_refrendo_anteriores", "etiqueta": "Folios de refrendo / mantenimiento anteriores (2023, 2024, 2025)", "tipo": "text", "obligatorio": false, "solo_refrendo": true},
+        {"clave": "otro_programa_apoyo", "etiqueta": "¿El predio recibe otro apoyo federal, estatal o municipal con el mismo propósito?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
+        {"clave": "otro_programa_donde", "etiqueta": "¿En qué programa o dependencia? (si respondió Sí)", "tipo": "text", "obligatorio": false}
+      ],
+      "secciones": [
+        {
+          "titulo": "III.d) Capturando Carbono — Desglose de superficie (FO-PB-501-A)",
+          "descripcion": "Indique la superficie por tipo de cobertura (mín. 1 ha, máx. 200 ha; plantación o reforestación de al menos 4 años de establecida). La suma del desglose debe coincidir con la superficie total solicitada.",
+          "campos": [
+            {"clave": "sup_pfc_maderable_ha", "etiqueta": "Plantación Forestal Comercial Maderable (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0},
+            {"clave": "sup_pfc_navidena_ha", "etiqueta": "Plantación Forestal Comercial Navideña (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0},
+            {"clave": "sup_reforestacion_ha", "etiqueta": "Reforestación (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0},
+            {"clave": "anio_establecimiento", "etiqueta": "Año de establecimiento de la plantación o reforestación", "tipo": "integer", "obligatorio": true, "min": 1950, "max": 2022, "ayuda": "Debe tener al menos 4 años de establecida (2022 o anterior para ejercicio 2026)."},
+            {"clave": "registro_plantacion_folio", "etiqueta": "Folio de registro de plantación o bitácora (si es PFC)", "tipo": "text", "obligatorio": false, "modalidades": ["plantacion_maderable", "plantacion_navidena"]}
+          ]
+        }
+      ]
+    },
+    "MFS": {
+      "formato": "FO-PB-501-B",
+      "nombre_formato": "Solicitud Única de Manejo Forestal Sustentable FO-PB-501-B (versión 6) + FO-PB-502",
+      "requiere_fo_pb_502": true,
+      "usa_superficie": true,
+      "usa_poligono": true,
+      "usa_rfn": true,
+      "permite_prestador_externo": true,
+      "nota_rfn": "MFS utiliza Prestador de Servicios Técnicos Forestales con Registro Forestal Nacional (RFN) vigente ante SEMARNAT (FO-PB-501-B, apartado III.a).",
+      "rfn_obligatorio_modalidades": [
+        "etf_pmf_maderable_mayor_250",
+        "etf_pmf_maderable_no_maderable_mayor_250",
+        "etf_pmf_maderable_95_250",
+        "etf_pmf_maderable_y_no_maderable_95_250",
+        "etf_pmf_maderable_7_95",
+        "etf_pmf_maderable_y_no_maderable_7_95",
+        "etf_no_maderables",
+        "etf_dtu_maderable",
+        "etf_uma",
+        "etf_informe_preventivo"
+      ],
+      "permite_refrendo": false,
+      "permite_representante_legal": true,
+      "requiere_comisariado_en_nucleo": true,
+      "requiere_segunda_beneficiaria": true,
+      "requiere_vigencia_organo": false,
+      "declaratoria_titulo": "Declaratoria de no litigio ni condicionante (FO-PB-501-B)",
+      "declaratoria_texto": "Bajo protesta de decir verdad, manifiesto que el predio o predios descritos en esta solicitud no presentan problemas de litigio de cualquier índole ni gravamen, que la documentación presentada no es apócrifa o falsa, que no existen problemas de representación ni conflictos sociales, y que no tienen como condicionante la restauración de la superficie propuesta.",
+      "extensiones_permitidas": [".pdf", ".jpg", ".jpeg", ".png"],
+      "extensiones_por_requisito": {
+        "MFS-REQ-17": {
+          "extensiones": [".zip", ".geojson", ".kml"],
+          "descripcion": "Polígono georreferenciado del estudio en formato Shapefile (.zip), GeoJSON o KML (validado contra el municipio)",
+          "validar_poligono": true
+        },
+        "MFS-REQ-24": {
+          "extensiones": [".pdf", ".jpg", ".jpeg", ".png", ".geojson", ".kml", ".zip"],
+          "descripcion": "Croquis de localización con coordenadas UTM de la industria"
+        }
+      },
+      "requisitos_representante_legal": ["MFS-REQ-19"],
+      "campos_predio": [
+        {"clave": "predios_adicionales", "etiqueta": "Nombres de predios adicionales (si aplica conjunto predial)", "tipo": "text", "obligatorio": false}
+      ],
+      "secciones": [
+        {
+          "titulo": "III. Concepto y modalidad a solicitar — MFS (FO-PB-501-B)",
+          "descripcion": "Complete los datos del estudio técnico forestal (ETF) o certificación internacional FSC y los datos del Prestador de Servicios Forestales propuesto con RFN vigente.",
+          "campos": [
+            {"clave": "recursos_aprovechar", "etiqueta": "Recursos a aprovechar (No maderables / Combinado / UMA / Informe preventivo)", "tipo": "text", "obligatorio": false, "modalidades": ["etf_pmf_maderable_no_maderable_mayor_250", "etf_pmf_maderable_y_no_maderable_95_250", "etf_pmf_maderable_y_no_maderable_7_95", "etf_no_maderables", "etf_uma", "etf_informe_preventivo"]},
+            {"clave": "prestador_selector", "etiqueta": "Seleccionar Prestador de Servicios Forestales (catálogo RFN)", "tipo": "tecnico_rfn", "obligatorio": false, "ayuda": "Elija un prestador registrado para autocompletar su RFN y datos de contacto, o capture uno nuevo abajo."},
+            {"clave": "psf_nombre", "etiqueta": "Nombre del Prestador de Servicios Forestales propuesto", "tipo": "text", "obligatorio_si_rfn": true},
+            {"clave": "psf_rfn_libro", "etiqueta": "RFN — Libro", "tipo": "text", "obligatorio_si_rfn": true},
+            {"clave": "psf_rfn_tipo", "etiqueta": "RFN — Tipo", "tipo": "text", "obligatorio_si_rfn": true},
+            {"clave": "psf_rfn_volumen", "etiqueta": "RFN — Volumen", "tipo": "text", "obligatorio_si_rfn": true},
+            {"clave": "psf_rfn_numero", "etiqueta": "RFN — Número", "tipo": "text", "obligatorio_si_rfn": true},
+            {"clave": "psf_rfn_anio", "etiqueta": "RFN — Año", "tipo": "integer", "obligatorio_si_rfn": true, "min": 1990, "max": 2030},
+            {"clave": "psf_domicilio", "etiqueta": "Domicilio del Prestador", "tipo": "text", "obligatorio_si_rfn": true},
+            {"clave": "psf_telefono", "etiqueta": "Teléfono del Prestador", "tipo": "text", "obligatorio_si_rfn": true},
+            {"clave": "psf_correo", "etiqueta": "Correo electrónico del Prestador", "tipo": "email", "obligatorio_si_rfn": true},
+            {"clave": "fsc_entidad_certificadora", "etiqueta": "Entidad certificadora / código FSC (si es certificación o mantenimiento FSC)", "tipo": "text", "obligatorio": false, "modalidades": ["fsc_certificacion_manejo_grupal", "fsc_certificacion_cadena_custodia", "fsc_mantenimiento_manejo_grupal", "fsc_mantenimiento_cadena_custodia", "fsc_declaracion_servicios_ecosistemicos"]}
+          ]
+        }
+      ]
+    },
+    "PS": {
+      "formato": "FO-PB-501-A",
+      "nombre_formato": "Solicitud Única FO-PB-501-A (versión 15) + FO-PB-502",
+      "requiere_fo_pb_502": true,
+      "usa_superficie": true,
+      "usa_poligono": true,
+      "usa_rfn": false,
+      "permite_prestador_externo": false,
+      "nota_rfn": "Plantaciones Sustentables no requiere prestador con RFN: la visita técnica, delimitación del polígono y acompañamiento son realizados por los técnicos de la Delegación Regional Forestal.",
+      "rfn_obligatorio_modalidades": [],
+      "permite_refrendo": true,
+      "permite_representante_legal": true,
+      "requiere_comisariado_en_nucleo": true,
+      "requiere_segunda_beneficiaria": true,
+      "requiere_vigencia_organo": false,
+      "declaratoria_titulo": "Declaratoria de no litigio ni condicionante (FO-PB-501-A)",
+      "declaratoria_texto": "Bajo protesta de decir verdad, manifiesto que el predio descrito en esta solicitud no presenta problemas de litigio de cualquier índole ni gravamen, la documentación que se presenta no es apócrifa o falsa, y no existen problemas de representación ni conflictos sociales.",
+      "extensiones_permitidas": [".pdf", ".jpg", ".jpeg", ".png"],
+      "extensiones_por_requisito": {},
+      "requisitos_representante_legal": ["PS-REQ-17"],
+      "campos_predio": [
+        {"clave": "pmf_vigente", "etiqueta": "¿El predio cuenta con PMF vigente?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
+        {"clave": "predio_certificado", "etiqueta": "¿El predio cuenta con certificación?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
+        {"clave": "tipo_certificado", "etiqueta": "Tipo de certificado (si aplica)", "tipo": "text", "obligatorio": false},
+        {"clave": "folios_refrendo_anteriores", "etiqueta": "Folios de mantenimiento / refrendo anteriores (2023, 2024, 2025)", "tipo": "text", "obligatorio": false, "solo_refrendo": true},
+        {"clave": "otro_programa_apoyo", "etiqueta": "¿El predio se encuentra beneficiado por otro programa federal, estatal o municipal con el mismo propósito?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
+        {"clave": "otro_programa_donde", "etiqueta": "¿Dónde / qué programa? (si respondió Sí)", "tipo": "text", "obligatorio": false}
+      ],
+      "secciones": [
+        {
+          "titulo": "III.c) Plantaciones Sustentables — Concepto y desglose (FO-PB-501-A)",
+          "descripcion": "Indique la superficie por tipo de plantación (0.5 a 150 ha) o años de mantenimiento conforme al formato FO-PB-501-A.",
+          "campos": [
+            {"clave": "ps_maderable_ha", "etiqueta": "Maderable (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0, "modalidades": ["plantacion_forestal_comercial"]},
+            {"clave": "ps_navideno_ha", "etiqueta": "Navideño (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0, "modalidades": ["plantacion_forestal_comercial"]},
+            {"clave": "ps_agave_ha", "etiqueta": "Agave (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0, "modalidades": ["plantacion_forestal_comercial"]},
+            {"clave": "ps_celulosico_ha", "etiqueta": "Celulósico (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0, "modalidades": ["plantacion_forestal_comercial"]},
+            {"clave": "ps_dendroenergeticos_ha", "etiqueta": "Dendroenergéticos (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0, "modalidades": ["plantacion_forestal_comercial"]},
+            {"clave": "ps_follaje_ha", "etiqueta": "Follaje (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0, "modalidades": ["plantacion_forestal_comercial"]},
+            {"clave": "ps_biocombustible_ha", "etiqueta": "Biocombustible (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0, "modalidades": ["plantacion_forestal_comercial"]},
+            {"clave": "ps_agroforestal_ha", "etiqueta": "Agroforestal (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0, "modalidades": ["plantacion_forestal_comercial"]},
+            {"clave": "ps_otros_ha", "etiqueta": "Otros (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0, "modalidades": ["plantacion_forestal_comercial"]},
+            {"clave": "ps_mant_2023_ha", "etiqueta": "Mantenimiento superficie 2023 (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0, "modalidades": ["mantenimiento_plantaciones"]},
+            {"clave": "ps_mant_2024_ha", "etiqueta": "Mantenimiento superficie 2024 (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0, "modalidades": ["mantenimiento_plantaciones"]},
+            {"clave": "ps_mant_2025_ha", "etiqueta": "Mantenimiento superficie 2025 (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0, "modalidades": ["mantenimiento_plantaciones"]},
+            {"clave": "ps_navidenas_anio", "etiqueta": "Año de establecimiento (Mantenimiento Navideñas)", "tipo": "integer", "obligatorio": false, "min": 1990, "max": 2026, "modalidades": ["mantenimiento_navidenas"]}
+          ]
+        }
+      ]
+    },
+    "RHF": {
+      "formato": "FO-PB-501-A",
+      "nombre_formato": "Solicitud Única FO-PB-501-A (versión 15) + FO-PB-502",
+      "requiere_fo_pb_502": true,
+      "usa_superficie": true,
+      "usa_poligono": true,
+      "usa_rfn": true,
+      "permite_prestador_externo": true,
+      "nota_rfn": "En RHF (Restauración Forestal Integral) un Prestador de Servicios Forestales con RFN vigente puede elaborar y ejecutar el PTRFI (opcional).",
+      "rfn_obligatorio_modalidades": [],
+      "permite_refrendo": true,
+      "permite_representante_legal": true,
+      "requiere_comisariado_en_nucleo": true,
+      "requiere_segunda_beneficiaria": true,
+      "requiere_vigencia_organo": false,
+      "declaratoria_titulo": "Declaratoria de no litigio ni condicionante (FO-PB-501-A)",
+      "declaratoria_texto": "Bajo protesta de decir verdad, manifiesto que el predio descrito en esta solicitud no presenta problemas de litigio de cualquier índole ni gravamen, la documentación presentada no es apócrifa o falsa, no existen conflictos sociales ni condicionante de restauración.",
+      "extensiones_permitidas": [".pdf", ".jpg", ".jpeg", ".png"],
+      "extensiones_por_requisito": {
+        "RHF-REQ-22": {"extensiones": [".pdf", ".zip"], "descripcion": "PTRFI en formato PDF o paquete digital (.zip)"},
+        "RHF-REQ-23": {"extensiones": [".pdf", ".zip"], "descripcion": "PTRFI actualizado en formato PDF o paquete digital (.zip)"}
+      },
+      "requisitos_representante_legal": ["RHF-REQ-19"],
+      "campos_predio": [
+        {"clave": "pmf_vigente", "etiqueta": "¿El predio cuenta con PMF vigente?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
+        {"clave": "predio_certificado", "etiqueta": "¿El predio cuenta con certificación?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
+        {"clave": "tipo_certificado", "etiqueta": "Tipo de certificado (si aplica)", "tipo": "text", "obligatorio": false},
+        {"clave": "folios_refrendo_anteriores", "etiqueta": "Folios de refrendo / mantenimiento anteriores (2023, 2024, 2025)", "tipo": "text", "obligatorio": false, "solo_refrendo": true}
+      ],
+      "secciones": [
+        {
+          "titulo": "III.b) Restauración Hidrológico-Forestal — Superficie por concepto y PTRFI (FO-PB-501-A)",
+          "descripcion": "Indique la superficie por concepto y, en caso de contar con Prestador de Servicios Forestales (RFN) para el PTRFI, selecciónelo o capture sus datos.",
+          "campos": [
+            {"clave": "rhf_mod_uno_ha", "etiqueta": "RFI Modalidad uno (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0, "modalidades": ["rfi_modalidad_uno"]},
+            {"clave": "rhf_mod_dos_ha", "etiqueta": "RFI Modalidad dos (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0, "modalidades": ["rfi_modalidad_dos"]},
+            {"clave": "rhf_bosques_agua_ha", "etiqueta": "Bosques de Agua (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0, "modalidades": ["bosques_de_agua"]},
+            {"clave": "rhf_preservacion_2023_ha", "etiqueta": "Preservación de Reforestaciones 2023 (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0, "modalidades": ["preservacion_reforestaciones"]},
+            {"clave": "rhf_preservacion_2024_ha", "etiqueta": "Preservación de Reforestaciones 2024 (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0, "modalidades": ["preservacion_reforestaciones"]},
+            {"clave": "rhf_preservacion_2025_ha", "etiqueta": "Preservación de Reforestaciones 2025 (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0, "modalidades": ["preservacion_reforestaciones"]},
+            {"clave": "prestador_selector", "etiqueta": "Prestador de Servicios Forestales con RFN que elabora el PTRFI (opcional)", "tipo": "tecnico_rfn", "obligatorio": false, "modalidades": ["rfi_modalidad_uno", "rfi_modalidad_dos"]},
+            {"clave": "psf_nombre", "etiqueta": "Nombre del Prestador (si aplica)", "tipo": "text", "obligatorio": false, "modalidades": ["rfi_modalidad_uno", "rfi_modalidad_dos"]},
+            {"clave": "psf_rfn", "etiqueta": "Clave RFN del Prestador (si aplica)", "tipo": "text", "obligatorio": false, "modalidades": ["rfi_modalidad_uno", "rfi_modalidad_dos"]}
+          ]
+        }
+      ]
+    },
+    "PSA": {
+      "formato": "FO-PB-501-A",
+      "nombre_formato": "Solicitud Única FO-PB-501-A (versión 15) + FO-PB-502",
+      "requiere_fo_pb_502": true,
+      "usa_superficie": true,
+      "usa_poligono": true,
+      "usa_rfn": true,
+      "permite_prestador_externo": true,
+      "nota_rfn": "En PSAHEM puede participar un Asesor Técnico externo independiente con RFN (SEMARNAT) o inscrito en el mecanismo de asesores técnicos de la CONAFOR (ROP PSAHEM 7.2, línea 1364).",
+      "rfn_obligatorio_modalidades": [],
+      "permite_refrendo": true,
+      "permite_representante_legal": true,
+      "requiere_comisariado_en_nucleo": true,
+      "requiere_segunda_beneficiaria": true,
+      "requiere_vigencia_organo": false,
+      "declaratoria_titulo": "Declaratoria de no litigio ni condicionante (FO-PB-501-A)",
+      "declaratoria_texto": "Bajo protesta de decir verdad, manifiesto que el predio descrito en esta solicitud no presenta problemas de litigio de cualquier índole ni gravamen, la documentación que se presenta no es apócrifa o falsa, y no existen problemas de representación ni conflictos sociales.",
+      "extensiones_permitidas": [".pdf", ".jpg", ".jpeg", ".png"],
+      "extensiones_por_requisito": {
+        "PSA-REQ-12": {
+          "extensiones": [".pdf", ".jpg", ".jpeg", ".png", ".geojson", ".kml", ".zip"],
+          "descripcion": "Plano o croquis de localización (PDF, imagen o archivo geográfico GeoJSON/KML/Shapefile .zip)"
+        }
+      },
+      "requisitos_representante_legal": ["PSA-REQ-15"],
+      "campos_predio": [
+        {"clave": "pmf_vigente", "etiqueta": "¿El predio cuenta con PMF vigente?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
+        {"clave": "predio_certificado", "etiqueta": "¿El predio cuenta con certificación FSC u otra?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
+        {"clave": "tipo_certificado", "etiqueta": "Tipo de certificado (ej. FSC)", "tipo": "text", "obligatorio": false},
+        {"clave": "folios_refrendo_anteriores", "etiqueta": "Folios de refrendo anteriores (2023, 2024, 2025)", "tipo": "text", "obligatorio": false, "solo_refrendo": true}
+      ],
+      "secciones": [
+        {
+          "titulo": "III.a) PSAHEM — Convocatoria estatal, Fondos Concurrentes y Asesor Técnico (FO-PB-501-A)",
+          "descripcion": "Indique si es beneficiario de fondos concurrentes de PSA-CONAFOR y, en su caso, el asesor técnico independiente con RFN o registro CONAFOR.",
+          "campos": [
+            {"clave": "psa_fondos_concurrentes", "etiqueta": "¿Es beneficiario de fondos concurrentes de PSA-CONAFOR?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
+            {"clave": "psa_anio_convenio", "etiqueta": "Año de convenio PSA-CONAFOR (si aplica)", "tipo": "integer", "obligatorio": false, "min": 2015, "max": 2026},
+            {"clave": "psa_superficie_conafor_ha", "etiqueta": "Superficie en convenio PSA-CONAFOR (ha)", "tipo": "number", "obligatorio": false, "min": 0},
+            {"clave": "prestador_selector", "etiqueta": "Asesor Técnico externo con RFN / CONAFOR (opcional)", "tipo": "tecnico_rfn", "obligatorio": false},
+            {"clave": "psf_nombre", "etiqueta": "Nombre del Asesor Técnico (si aplica)", "tipo": "text", "obligatorio": false},
+            {"clave": "psf_rfn", "etiqueta": "Clave RFN o Registro CONAFOR (si aplica)", "tipo": "text", "obligatorio": false},
+            {"clave": "psa_observaciones", "etiqueta": "Observaciones específicas PSAHEM", "tipo": "textarea", "obligatorio": false}
+          ]
+        }
+      ]
+    },
+    "PEG": {
+      "formato": "SOLICITUD-PEG",
+      "nombre_formato": "Solicitud Única PEG (Núcleo Agrario + Guardabosque) + Registro de Información",
+      "requiere_fo_pb_502": true,
+      "usa_superficie": false,
+      "usa_poligono": false,
+      "usa_rfn": false,
+      "permite_prestador_externo": false,
+      "nota_rfn": "El Programa Estatal de Guardabosques no utiliza polígono ni prestador con RFN; solicita el Núcleo Agrario (con Presidente, Secretario y Tesorero del Comisariado) y la persona beneficiaria es el Guardabosque designado en Asamblea.",
+      "rfn_obligatorio_modalidades": [],
+      "permite_refrendo": true,
+      "permite_representante_legal": false,
+      "requiere_comisariado_en_nucleo": true,
+      "requiere_segunda_beneficiaria": false,
+      "cobeneficiaria_opcional": true,
+      "requiere_vigencia_organo": true,
+      "declaratoria_titulo": "Declaratoria bajo protesta de decir verdad — PEG",
+      "declaratoria_texto": "Bajo protesta de decir verdad, el Órgano de Representación del Núcleo Agrario manifiesta que no cuenta con sanciones administrativas ni adeudos con PROBOSQUE, que no existe conflicto de ningún tipo en el núcleo agrario y que se compromete a la protección de afluentes y manantiales conforme a las Reglas de Operación del PEG 2026.",
+      "extensiones_permitidas": [".pdf", ".jpg", ".jpeg", ".png"],
+      "extensiones_por_requisito": {
+        "PEG-REQ-17": {
+          "extensiones": [".jpg", ".jpeg"],
+          "descripcion": "Fotografía tamaño infantil reciente en formato digital JPG (160 x 200 píxeles recomendados)",
+          "validar_imagen_jpg": true
+        }
+      },
+      "requisitos_representante_legal": [],
+      "campos_predio": [
+        {"clave": "vigencia_representacion_inicio", "etiqueta": "Inicio de vigencia del Órgano de Representación (Comisariado)", "tipo": "date", "obligatorio": true},
+        {"clave": "vigencia_representacion_fin", "etiqueta": "Término de vigencia del Órgano de Representación (Comisariado)", "tipo": "date", "obligatorio": true},
+        {"clave": "consejo_vigilancia_presidente", "etiqueta": "Presidente(a) del Consejo de Vigilancia (opcional)", "tipo": "text", "obligatorio": false},
+        {"clave": "otro_programa_apoyo", "etiqueta": "¿El núcleo agrario recibe otro apoyo federal, estatal o municipal con el mismo propósito?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
+        {"clave": "otro_programa_donde", "etiqueta": "¿Qué programa o dependencia? (si respondió Sí)", "tipo": "text", "obligatorio": false}
+      ],
+      "secciones": [
+        {
+          "titulo": "Criterios de selección del PEG (ROP 8.1.2 a–i) y Persona Cobeneficiaria",
+          "descripcion": "Marque los criterios que acredita el núcleo agrario y la persona Guardabosque designada en Asamblea para el cálculo de puntaje del CASPEG.",
+          "campos": [
+            {"clave": "peg_criterio_indigena", "etiqueta": "8.1.2 a) Pertenece a comunidad o pueblo originario (5 pts)", "tipo": "boolean", "obligatorio": false},
+            {"clave": "peg_criterio_sin_otro_apoyo", "etiqueta": "8.1.2 b) Núcleo agrario sin otro apoyo de PROBOSQUE (5 pts)", "tipo": "boolean", "obligatorio": false},
+            {"clave": "peg_criterio_zona_critica", "etiqueta": "8.1.2 c) Superficie en zona crítica de tala ilegal, incendios o plagas (5 pts)", "tipo": "boolean", "obligatorio": false},
+            {"clave": "peg_criterio_cosecha_agua", "etiqueta": "8.1.2 d) Infraestructura activa de recarga y cosecha de agua pluvial (5 pts)", "tipo": "boolean", "obligatorio": false},
+            {"clave": "peg_criterio_anp", "etiqueta": "8.1.2 e) Superficie forestal dentro de ANP estatal (4 pts)", "tipo": "boolean", "obligatorio": false},
+            {"clave": "peg_criterio_bosque_agua", "etiqueta": "8.1.2 f) Poligonal Bosque de Agua o cuencas Lerma/Balsas/Pánuco (5 pts)", "tipo": "boolean", "obligatorio": false},
+            {"clave": "peg_criterio_mujer", "etiqueta": "8.1.2 g) Participación de mujer como Guardabosque (5 pts)", "tipo": "boolean", "obligatorio": false},
+            {"clave": "peg_criterio_victima_genero", "etiqueta": "8.1.2 h) Víctima u ofendida en delito con perspectiva de género (5 pts)", "tipo": "boolean", "obligatorio": false},
+            {"clave": "peg_criterio_joven", "etiqueta": "8.1.2 i) Guardabosque joven de 18 a 29 años (3 pts)", "tipo": "boolean", "obligatorio": false},
+            {"clave": "peg_cobeneficiaria_nombre", "etiqueta": "Persona cobeneficiaria (opcional, 8.1.6 h: gestiona apoyo en caso de enfermedad grave)", "tipo": "text", "obligatorio": false},
+            {"clave": "peg_cobeneficiaria_curp", "etiqueta": "CURP de la persona cobeneficiaria (opcional)", "tipo": "text", "obligatorio": false}
+          ]
+        }
+      ]
+    }
+  }
+}

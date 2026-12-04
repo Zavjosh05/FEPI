@@ -108,21 +108,50 @@ def test_hu_1_1_predio_ya_registrado_conserva_su_folio(nueva_solicitud, cc, usua
     assert segundo.predio == primero.predio and segundo.folio != primero.folio
 
 
-def test_hu_1_1_pantalla_de_registro(client, cc, contrasena):
+def test_hu_1_1_pantalla_de_registro(client, cc, contrasena, pdf):
+    """Ventanilla fusionada: sin documentos/campos obligatorios no se registra ni emite acuse; completo sí."""
     client.login(username="del_amecameca", password=contrasena)
     form = client.get("/recepcion/registrar/")
     assert form.status_code == 200 and "Registro de la solicitud" in form.content.decode()
     tp = cc.tipos_persona.get(clave="fisica")
     mod = cc.modalidades.get(clave="reforestacion")
-    datos = {"ejercicio": cc.pk, "tipo_persona": tp.pk, "modalidad": mod.pk,
-             "municipio": Municipio.objects.get(nombre="Toluca").pk, "nombre_predio": "Predio Web",
-             "solicitante_nombre": "Persona Web"}
+    datos = {
+        "ejercicio": cc.pk, "tipo_persona": tp.pk, "modalidad": mod.pk,
+        "municipio": Municipio.objects.get(nombre="Toluca").pk, "nombre_predio": "Predio Web",
+        "superficie_solicitada_ha": "5", "solicitante_nombre": "Persona Web",
+        "curp": "PEWA850415HMCRRN09",
+        "calidad_juridica": "propietario", "grupo_prioritario": "ninguno",
+        "seg_ben_nombre": "Elena", "seg_ben_primer_apellido": "Web",
+        "f502_nombres": "Persona", "f502_primer_apellido": "Web", "f502_fecha_nacimiento": "1985-04-15",
+        "f502_sexo": "H", "f502_tipo_identificacion": "INE", "f502_folio_identificacion": "INE123456",
+        "f502_dom_calle": "Juárez", "f502_dom_colonia": "Centro", "f502_dom_cp": "56900",
+        "f502_aviso_privacidad": "on",
+        "din_pmf_vigente": "no", "din_predio_certificado": "no", "din_otro_programa_apoyo": "no",
+        "din_sup_reforestacion_ha": "5", "din_anio_establecimiento": "2020",
+        "declaratoria_aceptada": "on",
+    }
+    # Municipio de otra Delegación: rechazado
     r = client.post("/recepcion/registrar/", datos)
     assert r.status_code == 200 and "Delegación Regional Forestal Toluca" in r.content.decode()
+    # Municipio correcto pero sin documentos obligatorios: rechazado (no crea expediente ni acuse)
     datos["municipio"] = Municipio.objects.get(nombre="Ayapango").pk
     r = client.post("/recepcion/registrar/", datos)
+    assert r.status_code == 200 and not Expediente.objects.filter(predio__nombre="Predio Web").exists()
+    # Adjuntando todos los documentos obligatorios del programa CC: registra y emite acuse firmado
+    for req in servicios.requisitos_aplicables(cc, tp, mod):
+        if req.es_condicional:
+            datos[f"doc_estado_{req.clave}"] = "no_aplica"
+        else:
+            datos[f"doc_estado_{req.clave}"] = "entregado"
+            if req.requiere_documento:
+                datos[f"doc_archivo_{req.clave}"] = pdf(f"{req.clave}.pdf")
+    r = client.post("/recepcion/registrar/", datos)
     assert r.status_code == 302
-    assert Expediente.objects.filter(predio__nombre="Predio Web").exists()
+    exp = Expediente.objects.get(predio__nombre="Predio Web")
+    acuse = exp.acuses.get(tipo="recepcion")
+    assert acuse.firmado_electronicamente and acuse.sello_digital
+    assert client.get(f"/acuses/{acuse.folio}/imprimir/").status_code == 200
+    assert client.get(f"/acuses/verificar/{acuse.folio}/").status_code == 200
 
 
 def test_hu_1_1_trazabilidad(nueva_solicitud, usuarios):

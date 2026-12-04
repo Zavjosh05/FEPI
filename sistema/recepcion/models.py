@@ -92,6 +92,10 @@ class Poligono(models.Model):
     geom = models.MultiPolygonField(srid=4326)
     superficie_ha = models.DecimalField(max_digits=12, decimal_places=4, help_text="Calculada en EPSG:32614.")
     levantado_por = models.CharField(max_length=20, choices=LevantadoPor.choices)
+    tecnico = models.ForeignKey(
+        "nucleo.Tecnico", null=True, blank=True, on_delete=models.PROTECT, related_name="poligonos",
+        help_text="Técnico de la Delegación o Prestador con RFN seleccionado del catálogo.",
+    )
     prestador = models.ForeignKey(Persona, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
     responsable = models.CharField(max_length=200, help_text="Nombre de quien levantó el polígono en campo.")
     fecha_levantamiento = models.DateField()

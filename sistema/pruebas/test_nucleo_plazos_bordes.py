@@ -201,7 +201,7 @@ def test_nucleo_borde_dictaminacion_en_cc_hasta_el_30_de_junio(cc, usuarios):
         a = _validada(usuarios["del_amecameca"], usuarios["dir_drff"], cc, "Amecameca", "Predio Borde Uno", "Persona Uno",
                       "reforestacion", 5)
         b = _validada(usuarios["del_amecameca"], usuarios["dir_drff"], cc, "Ozumba", "Predio Borde Dos", "Persona Dos",
-                      "reforestacion", 5, desplazamiento=(2000, 2000))
+                      "reforestacion", 5)
     assert tecnico.situacion_plazo(a, D("2026-06-30"))["situacion"] == "por_vencer"      # el último día todavía vale
     assert tecnico.situacion_plazo(a, D("2026-07-01"))["situacion"] == "vencido"
     with reloj.en("2026-06-30 23:00"):

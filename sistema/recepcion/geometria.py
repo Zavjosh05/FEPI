@@ -106,11 +106,16 @@ def leer_geojson_texto(texto):
 
 
 def revisar_validez(geom):
+    if geom.empty:
+        raise ValidationError("El polígono está vacío.")
     if not geom.valid:
         raise ValidationError(f"La geometría no es válida ({geom.valid_reason}). Corrija el polígono "
                               "(por ejemplo, lados que se cruzan) y vuelva a cargarlo.")
-    if geom.empty:
-        raise ValidationError("El polígono está vacío.")
+    xmin, ymin, xmax, ymax = geom.extent
+    if not (-180 <= xmin <= 180 and -180 <= xmax <= 180 and -90 <= ymin <= 90 and -90 <= ymax <= 90):
+        raise ValidationError("Las coordenadas del polígono están fuera de rango geográfico válido (WGS84).")
+    if superficie_ha(geom) <= Decimal("0"):
+        raise ValidationError("La superficie del polígono debe ser mayor a cero hectáreas.")
 
 
 def superficie_ha(geom):
@@ -118,19 +123,36 @@ def superficie_ha(geom):
     return Decimal(utm.area / 10000).quantize(Decimal("0.0001"))
 
 
+def municipios_que_intersecta(geom):
+    """Nombres de los municipios del Estado de México que intersectan con la geometría."""
+    from nucleo.models import Municipio
+
+    return list(Municipio.objects.filter(geom__intersects=geom).order_by("nombre").values_list("nombre", flat=True))
+
+
 def ubicacion_en_municipio(geom, municipio):
-    """('dentro'|'parcial'|'fuera', aviso)."""
+    """('dentro'|'parcial'|'fuera', aviso). Identifica en qué municipio cae cuando está fuera o parcial."""
     mun = municipio.geom
     if mun.contains(geom):
         return "dentro", ""
     if not mun.intersects(geom):
-        return "fuera", f"El polígono está fuera del municipio de {municipio.nombre}. Revise el archivo o el municipio del predio."
+        detectados = municipios_que_intersecta(geom)
+        donde = (
+            f" (se ubica en {', '.join(detectados)})"
+            if detectados else " (se ubica fuera del Estado de México)"
+        )
+        return "fuera", (
+            f"El polígono está fuera del municipio de {municipio.nombre}{donde}. "
+            "Revise el archivo o el municipio del predio."
+        )
     fuera = geom.difference(mun)
     pct = 100 * superficie_ha(fuera) / max(superficie_ha(geom), Decimal("0.0001")) if not fuera.empty else 0
     if pct < Decimal("0.5"):
         # Diferencias por la simplificación del límite municipal (tolerancia de ~40 m).
         return "dentro", ""
-    return "parcial", f"El {pct:.1f} % del polígono queda fuera del municipio de {municipio.nombre}."
+    otros = [m for m in municipios_que_intersecta(geom) if m != municipio.nombre]
+    extra = f" (comparte área con {', '.join(otros)})" if otros else ""
+    return "parcial", f"El {pct:.1f} % del polígono queda fuera del municipio de {municipio.nombre}{extra}."
 
 
 def traslape_pct(nuevo, anterior):

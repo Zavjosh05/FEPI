@@ -52,6 +52,14 @@
     <td><span>Elaboró<br><strong>{{ dictamen.usuario.get_full_name|default:dictamen.usuario.username }}</strong><br>{{ dictamen.usuario.cargo|default:"" }}{% if unidad %}<br>{{ unidad.nombre }}{% endif %}</span></td>
     <td><span>Vo. Bo.<br><strong>{{ conf.firma_titular }}</strong></span></td>
   </tr></table>
+  {% if sello %}
+  <div style="margin-top:12px;padding:7px;border:1px solid #bfd4c5;background:#f5faf6;font-size:7.2pt;word-break:break-all;">
+    <div><strong style="color:#1f5130">FIRMA ELECTRÓNICA · SELLO DIGITAL VERIFICABLE</strong></div>
+    <div><strong>Firmante:</strong> {{ sello.firmante_nombre }} · <strong>Certificado:</strong> {{ sello.certificado_serie }} · <strong>Sellado:</strong> {{ fecha_local|date:"d/m/Y H:i:s" }} h</div>
+    <div><strong>Cadena original:</strong> {{ sello.cadena_original }}</div>
+    <div><strong>Sello digital:</strong> {{ sello.sello_digital }}</div>
+  </div>
+  {% endif %}
   <div class="huella">Documento emitido por el Sistema de programas de PROBOSQUE (prototipo) el {{ fecha_local|date:"d/m/Y" }} a las {{ fecha_local|date:"H:i:s" }} h y adjunto al expediente {{ exp.folio }}. Su folio, su huella SHA-256 y quién lo emitió quedan registrados en la base de datos y en la bitácora del expediente.</div>
 </body>
 </html>

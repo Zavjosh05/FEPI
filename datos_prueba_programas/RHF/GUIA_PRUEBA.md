@@ -1,0 +1,93 @@
+# Guía de prueba completa — RHF (Restauración Hidrológico-Forestal)
+
+- **Formato oficial:** FO-PB-501-A + FO-PB-502
+- **Ventanilla (Delegación):** usuario `del_amecameca` / contraseña `Probosque2026`
+- **Instancia Ejecutora (Dirección):** usuario `dir_drff`
+- **Municipio del predio:** Amecameca
+- **¿Aplica RFN / Prestador externo?:** Sí
+- **¿Usa polígono?:** Sí
+- **Técnico sugerido:** Ing. Luis Fernando Aguilar Soto (Delegación) o Prestador RFN (PTRFI)
+
+## 1. Datos de captura (Ventanilla: `/recepcion/registrar/`)
+
+```json
+{
+  "tipo_persona": "nucleo_agrario",
+  "modalidad": "rfi_modalidad_dos",
+  "municipio": "Amecameca",
+  "predio": "Microcuenca Barranca Honda",
+  "localidad": "Santiago Cuauhtenco",
+  "superficie_solicitada_ha": 8.0,
+  "solicitante": {
+    "nombre": "Comunidad Agraria Santiago Cuauhtenco",
+    "nombres": "Miguel Ángel",
+    "primer_apellido": "Castillo",
+    "segundo_apellido": "Herrera",
+    "curp": "CAHM720918HMCSRN01",
+    "rfc": "CAS850410CD4",
+    "fecha_nacimiento": "1972-09-18",
+    "sexo": "H",
+    "estado_civil": "casado",
+    "grado_estudios": "secundaria",
+    "tipo_identificacion": "INE",
+    "folio_identificacion": "IDMEX72091804",
+    "telefono": "5979784060",
+    "correo": "comunidad.cuauhtenco@ejemplo.mx",
+    "domicilio": {
+      "calle": "Av. Reforma",
+      "num_ext": "7",
+      "colonia": "Cuauhtenco",
+      "cp": "56905"
+    },
+    "comisariado": {
+      "presidente": "Miguel Ángel Castillo Herrera",
+      "secretario": "Rosa María Juárez Vega",
+      "tesorero": "Antonio Morales León"
+    }
+  },
+  "campos_programa": {
+    "pmf_vigente": "no",
+    "predio_certificado": "no",
+    "rhf_mod_dos_ha": 8.0,
+    "prestador_rfn": "Ing. Mariana Leticia Peñaloza Guzmán — RFN-L3-PF-V4-0412-2023 (opcional PTRFI)"
+  }
+}
+```
+
+## 2. Documentos de registro (`documentos/`)
+
+| Clave | Archivo generado | En registro |
+| --- | --- | --- |
+| `RHF-REQ-02` | `documentos/RHF-REQ-02_RHF.pdf` | **Obligatorio** |
+| `RHF-REQ-05` | `documentos/RHF-REQ-05_RHF.pdf` | **Obligatorio** |
+| `RHF-REQ-06` | `documentos/RHF-REQ-06_RHF.pdf` | **Obligatorio** |
+| `RHF-REQ-07` | `documentos/RHF-REQ-07_RHF.pdf` | Condicional / Opcional |
+| `RHF-REQ-08` | `documentos/RHF-REQ-08_RHF.pdf` | **Obligatorio** |
+| `RHF-REQ-09` | `documentos/RHF-REQ-09_RHF.pdf` | **Obligatorio** |
+| `RHF-REQ-15` | `documentos/RHF-REQ-15_RHF.pdf` | Condicional / Opcional |
+| `RHF-REQ-16` | `documentos/RHF-REQ-16_RHF.pdf` | Condicional / Opcional |
+| `RHF-REQ-17` | `documentos/RHF-REQ-17_RHF.pdf` | **Obligatorio** |
+| `RHF-REQ-18` | `documentos/RHF-REQ-18_RHF.pdf` | Condicional / Opcional |
+| `RHF-REQ-23` | `documentos/RHF-REQ-23_RHF.pdf` | Condicional / Opcional |
+| `RHF-REQ-24` | `documentos/RHF-REQ-24_RHF.pdf` | **Obligatorio** |
+| `RHF-REQ-26` | `documentos/RHF-REQ-26_RHF.pdf` | Condicional / Opcional |
+| `RHF-REQ-27` | `documentos/RHF-REQ-27_RHF.pdf` | Condicional / Opcional |
+| `RHF-REQ-28` | `documentos/RHF-REQ-28_RHF.pdf` | Condicional / Opcional |
+| `RHF-REQ-29` | `documentos/RHF-REQ-29_RHF.pdf` | Condicional / Opcional |
+| `RHF-REQ-30` | `documentos/RHF-REQ-30_RHF.pdf` | Condicional / Opcional |
+| `RHF-REQ-32` | `documentos/RHF-REQ-32_RHF.pdf` | Condicional / Opcional |
+
+## 3. Pruebas negativas recomendadas
+
+1. Intentar registrar **sin adjuntar documentos obligatorios** → el sistema debe bloquear el alta y **NO generar acuse**.
+2. Intentar subir `archivos_invalidos/archivo_extension_no_permitida.txt` → debe rechazar la extensión.
+3. Cambiar la fecha de nacimiento o sexo para que no coincida con la CURP → debe marcar inconsistencia.
+4. En **Ubicación**, cargar `poligonos/poligono_fuera_municipio_toluca.geojson` → el mapa marca el municipio y rechaza el polígono por estar fuera.
+5. Cargar `poligonos/poligono_invalido_autocruce.geojson` → rechaza geometría inválida.
+6. Cargar `poligonos/poligono_valido_amecameca.geojson` (o `.kml` / `.zip`) y elegir técnico del selector → registra correctamente.
+
+## 4. Firma electrónica e impresión de acuse
+
+- Al registrar puede adjuntar `../firma_electronica/certificado_prueba_probosque.cer` (opcional).
+- Al terminar el registro, pulse **«Mandar a imprimir acuse»** y **«Verificar firma electrónica»**.
+- En **Firma del contrato** (HU-3.3), puede probar tanto firma autógrafa como **Firma electrónica** usando el mismo `.cer`.

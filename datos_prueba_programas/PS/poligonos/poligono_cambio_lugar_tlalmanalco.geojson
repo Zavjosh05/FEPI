@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Rancho Plantación Los Pinos (cambio)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -98.758003,
+              19.210436
+            ],
+            [
+              -98.7561,
+              19.210436
+            ],
+            [
+              -98.7561,
+              19.212242
+            ],
+            [
+              -98.758003,
+              19.212242
+            ],
+            [
+              -98.758003,
+              19.210436
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}
