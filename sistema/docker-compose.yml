@@ -47,8 +47,9 @@ services:
     environment:
       <<: *entorno
       PREPARAR_SITIO: "1"   # migraciones, estáticos, reglas y datos de demostración al arrancar
-      # W-03: AC de prueba solo en desarrollo/demostración; en producción sustituir con las AC públicas del SAT.
+      # W-03 / Y-01: AC de prueba solo en desarrollo/demostración; al poner CARGAR_DEMO=0 en producción se activa el aviso nucleo.W001.
       EFIRMA_AC_DIR: ${EFIRMA_AC_DIR:-/srv/ac_prueba}
+      EFIRMA_PERMITIR_AC_PRUEBA: ${EFIRMA_PERMITIR_AC_PRUEBA:-${CARGAR_DEMO:-1}}
       # Cambio 2 (HU-4.2): rásters locales de la Calculadora forestal en solo lectura (sin duplicar archivos).
       CALCULADORA_RESULTADOS_DIR: ${CALCULADORA_RESULTADOS_DIR:-/srv/calculadora_resultados}
     volumes:
@@ -114,8 +115,9 @@ services:
       # Capturas: solo con CAPTURAS=1 (docker compose ... run --rm -e CAPTURAS=1 pruebas); carpeta por sprint.
       CAPTURAS: ${CAPTURAS:-0}
       CAPTURAS_DIR: ${CAPTURAS_DIR:-/documentacion/3_sprints/sprint_1/capturas}
-      # W-03: AC de prueba únicamente en el entorno de pruebas.
+      # W-03 / Y-01: AC de prueba únicamente en el entorno de pruebas (silencia el aviso de producción nucleo.W001).
       EFIRMA_AC_DIR: ${EFIRMA_AC_DIR:-/srv/ac_prueba}
+      EFIRMA_PERMITIR_AC_PRUEBA: ${EFIRMA_PERMITIR_AC_PRUEBA:-1}
       # Cambio 2 (HU-4.2): rásters de la Calculadora en solo lectura (las pruebas unitarias usan rásters sintéticos).
       CALCULADORA_RESULTADOS_DIR: ${CALCULADORA_RESULTADOS_DIR:-/srv/calculadora_resultados}
     volumes:

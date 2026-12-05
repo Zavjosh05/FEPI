@@ -328,3 +328,35 @@ def test_hu_1_1_criterio_r1_acuse_solo_completo_y_correo_fuera_de_transaccion(
         archivo=pdf("subsanado_r1.pdf"), fecha_documento=timezone.localdate(),
     )
     assert exp.acuses.filter(tipo="recepcion").exists()
+
+
+def test_hu_1_1_aviso_faltantes_on_commit_robusto_si_falla_notificacion(
+        transactional_db, pdf, mailoutbox, monkeypatch):
+    """Y-02: on_commit(..., robust=True) y manejo de errores al guardar Notificacion impiden que un fallo
+    posterior al commit del registro se muestre como error al registrar la solicitud."""
+    from decimal import Decimal
+    from nucleo.models import Ejercicio, Notificacion, Usuario
+    from pruebas.conftest import asegurar_catalogos
+
+    asegurar_catalogos()
+    cc = Ejercicio.objects.get(programa__clave="CC", anio=2026)
+    del_ame = Usuario.objects.get(username="del_amecameca")
+    tp = cc.tipos_persona.get(clave="fisica")
+    mod = cc.modalidades.get(clave="reforestacion")
+    docs, _ = _docs_con_un_faltante(cc, tp, mod, pdf)
+
+    def _fallar_notificacion(*args, **kwargs):
+        raise RuntimeError("Error transitorio al escribir Notificacion")
+
+    monkeypatch.setattr(Notificacion.objects, "create", _fallar_notificacion)
+    mailoutbox.clear()
+    exp = servicios.registrar_solicitud(del_ame, servicios.DatosSolicitud(
+        ejercicio=cc, municipio=Municipio.objects.get(nombre="Amecameca"),
+        nombre_predio="Predio Robusto OnCommit", tipo_persona=tp, modalidad=mod,
+        solicitante_nombre="Persona Robusta", solicitante_tipo="fisica",
+        localidad="Amecameca", superficie_solicitada_ha=Decimal("5"),
+        correo="robusto@example.com", documentos_registro=docs, exigir_documentos=True,
+    ))
+    assert Expediente.objects.filter(pk=exp.pk).exists()
+    assert exp.acuses.filter(tipo="aviso_faltantes_ventanilla").exists()
+    assert len(mailoutbox) == 1 and exp._correo_aviso_enviado is True

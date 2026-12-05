@@ -183,13 +183,13 @@ HU-4.2. El archivo `.env` no se sube a git. La contraseña de la base se fija cu
 después, borra la base con `docker compose down -v` antes de volver a levantar.
 
 **Antes de ponerlo en un servidor real**: cambia la clave secreta y la contraseña de la base de datos, quita los
-usuarios de demostración (`CARGAR_DEMO=0` sobre una base vacía), define `EFIRMA_AC_DIR` apuntando a los certificados
-públicos de las AC del SAT retirando el montaje `/srv/ac_prueba` de `docker-compose.yml` (con `DEBUG=False`, el sistema
-muestra la advertencia de arranque `nucleo.W001` si sigue apuntando a la AC de prueba; `X-03`), configura el servidor
-SMTP (`EMAIL_HOST`) y habilita HTTPS. Si se actualiza una base existente que ya tenga expedientes en estado «Validada»
-sin visita de campo registrada (`X-04`), cambia temporalmente `exigir_visita_verificada` a `"no"` en
-`sistema/datos/formularios_programas.json` hasta cargar las visitas pendientes y luego vuelve a dejarlo en
-`"antes_de_dictamen"`. El prototipo no se ha probado en un servidor real.
+usuarios de demostración (`CARGAR_DEMO=0` sobre una base vacía, lo que además desactiva `EFIRMA_PERMITIR_AC_PRUEBA` y
+enciende el aviso `nucleo.W001` si quedara montada la AC de prueba; en demostración local ese aviso permanece silenciado,
+`Y-01`), define `EFIRMA_AC_DIR` apuntando a los certificados públicos de las AC del SAT retirando el montaje
+`/srv/ac_prueba` de `docker-compose.yml`, configura el servidor SMTP (`EMAIL_HOST`) y habilita HTTPS. Si se actualiza
+una base existente que ya tenga expedientes en estado «Validada» sin visita de campo registrada (`X-04`), cambia
+temporalmente `exigir_visita_verificada` a `"no"` en `sistema/datos/formularios_programas.json` hasta cargar las
+visitas pendientes y luego vuelve a dejarlo en `"antes_de_dictamen"`. El prototipo no se ha probado en un servidor real.
 
 ### 1.7 Si algo falla
 

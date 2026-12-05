@@ -7,12 +7,20 @@ from django.core import checks
 logger = logging.getLogger(__name__)
 
 
-@checks.register(checks.Tags.security)
-def verificar_ac_efirma_produccion(app_configs, **kwargs):
-    """Avisa en arranque con DEBUG=False si EFIRMA_AC_DIR apunta a una AC de prueba (W-03, X-03)."""
+def _debe_avisar_ac_prueba():
     from . import firma_electronica
 
-    if not settings.DEBUG and firma_electronica.es_ac_de_prueba():
+    return (
+        not settings.DEBUG
+        and not getattr(settings, "EFIRMA_PERMITIR_AC_PRUEBA", False)
+        and firma_electronica.es_ac_de_prueba()
+    )
+
+
+@checks.register(checks.Tags.security)
+def verificar_ac_efirma_produccion(app_configs, **kwargs):
+    """Avisa en arranque con DEBUG=False si EFIRMA_AC_DIR apunta a una AC de prueba fuera de demo/pruebas (W-03, X-03, Y-01)."""
+    if _debe_avisar_ac_prueba():
         return [
             checks.Warning(
                 "EFIRMA_AC_DIR apunta a una Autoridad Certificadora (AC) de prueba "
@@ -34,7 +42,7 @@ class NucleoConfig(AppConfig):
     verbose_name = "Núcleo común"
 
     def ready(self):
-        from . import avisos, extensiones, firma_electronica, trazabilidad
+        from . import avisos, extensiones, trazabilidad
 
         if avisos.panel_por_vencer not in extensiones.PANELES_BANDEJA:
             extensiones.PANELES_BANDEJA.insert(0, avisos.panel_por_vencer)
@@ -44,7 +52,7 @@ class NucleoConfig(AppConfig):
         if trazabilidad.fuentes_nucleo not in extensiones.TRAZABILIDAD:
             extensiones.TRAZABILIDAD.insert(0, trazabilidad.fuentes_nucleo)
 
-        if not settings.DEBUG and firma_electronica.es_ac_de_prueba():
+        if _debe_avisar_ac_prueba():
             logger.warning(
                 "AVISO DE SEGURIDAD (X-03): EFIRMA_AC_DIR apunta a una AC de prueba (%s) con DEBUG=False. "
                 "En producción sustituya EFIRMA_AC_DIR con las AC públicas del SAT.",

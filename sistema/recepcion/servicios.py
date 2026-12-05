@@ -587,41 +587,47 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                 _limite=limite, _destino=correo_destino, _sol=solicitante,
                 _usr=usuario, _del=delegacion, _ahora=ahora,
             ):
-                # X-01: envío SMTP y notificación fuera de la transacción de registro (solo tras commit).
+                # X-01 / Y-02: envío SMTP y notificación fuera de la transacción de registro (solo tras commit y robusto).
                 enviado, err = _enviar_aviso_faltantes_correo(_exp, _aviso, _docs, _limite, _destino)
-                momento_envio = timezone.now()
-                Notificacion.objects.create(
-                    expediente=_exp,
-                    tipo=TipoNotificacion.FALTANTES,
-                    asunto=f"Aviso de documentación faltante ({_exp.folio})",
-                    destinatario=_sol,
-                    enviada_por=_usr,
-                    unidad_origen=_del,
-                    delegacion=_del,
-                    enviada_en=_ahora,
-                    acuse_envio=_aviso,
-                    notificada_en=momento_envio if enviado else None,
-                    notificada_por=_usr if enviado else None,
-                    medio=MedioNotificacion.CORREO if enviado else MedioNotificacion.PERSONAL,
-                    acuse_notificacion=_aviso if enviado else None,
-                    observaciones=(
-                        f"Aviso enviado por correo electrónico a {_destino}."
-                        if enviado
-                        else f"No se pudo enviar por correo ({err}); entregar aviso impreso en ventanilla."
-                    ),
-                    datos={
-                        "origen": "ventanilla",
-                        "correo": _destino,
-                        "correo_enviado": enviado,
-                        "error_correo": err,
-                        "fecha_limite": _limite.isoformat() if _limite else "",
-                        "faltantes": [r.requisito.clave for r in _docs],
-                    },
-                )
                 _exp._correo_aviso_enviado = enviado
                 _exp._correo_aviso_error = err
+                momento_envio = timezone.now()
+                try:
+                    Notificacion.objects.create(
+                        expediente=_exp,
+                        tipo=TipoNotificacion.FALTANTES,
+                        asunto=f"Aviso de documentación faltante ({_exp.folio})",
+                        destinatario=_sol,
+                        enviada_por=_usr,
+                        unidad_origen=_del,
+                        delegacion=_del,
+                        enviada_en=_ahora,
+                        acuse_envio=_aviso,
+                        notificada_en=momento_envio if enviado else None,
+                        notificada_por=_usr if enviado else None,
+                        medio=MedioNotificacion.CORREO if enviado else MedioNotificacion.PERSONAL,
+                        acuse_notificacion=_aviso if enviado else None,
+                        observaciones=(
+                            f"Aviso enviado por correo electrónico a {_destino}."
+                            if enviado
+                            else f"No se pudo enviar por correo ({err}); entregar aviso impreso en ventanilla."
+                        ),
+                        datos={
+                            "origen": "ventanilla",
+                            "correo": _destino,
+                            "correo_enviado": enviado,
+                            "error_correo": err,
+                            "fecha_limite": _limite.isoformat() if _limite else "",
+                            "faltantes": [r.requisito.clave for r in _docs],
+                        },
+                    )
+                except Exception:
+                    logger.exception(
+                        "No se pudo registrar la Notificacion del aviso de faltantes %s para %s tras el commit.",
+                        _aviso.folio, _exp.folio,
+                    )
 
-            transaction.on_commit(_despachar_aviso_faltantes)
+            transaction.on_commit(_despachar_aviso_faltantes, robust=True)
             Evento.registrar(
                 expediente, usuario, "registro",
                 f"Solicitud registrada a nombre del predio {predio.folio} en {delegacion.nombre} con "

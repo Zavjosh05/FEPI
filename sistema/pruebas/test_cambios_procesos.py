@@ -1181,8 +1181,9 @@ def test_hu_3_3_efirma_representante_legal_segunda_beneficiaria_y_sin_ac(en_dele
 
 
 def test_hu_3_3_aviso_arranque_si_ac_de_prueba_con_debug_false(tmp_path):
-    """X-03: con DEBUG=False, el chequeo de sistema nucleo.W001 avisa si EFIRMA_AC_DIR apunta a /srv/ac_prueba
-    o contiene una AC de prueba, y no emite advertencia cuando EFIRMA_AC_DIR está vacío o con DEBUG=True."""
+    """X-03 y Y-01: con DEBUG=False y EFIRMA_PERMITIR_AC_PRUEBA=False (producción), el chequeo de sistema
+    nucleo.W001 avisa si EFIRMA_AC_DIR apunta a /srv/ac_prueba o contiene una AC de prueba; en demostración/pruebas
+    (EFIRMA_PERMITIR_AC_PRUEBA=True), con DEBUG=True o con EFIRMA_AC_DIR vacío queda silenciado."""
     from django.test import override_settings
     from nucleo.apps import verificar_ac_efirma_produccion
 
@@ -1191,19 +1192,22 @@ def test_hu_3_3_aviso_arranque_si_ac_de_prueba_con_debug_false(tmp_path):
     ac_dir.mkdir()
     (ac_dir / "ac.cer").write_bytes(ac_bytes)
 
-    with override_settings(DEBUG=False, EFIRMA_AC_DIR=None):
+    with override_settings(DEBUG=False, EFIRMA_PERMITIR_AC_PRUEBA=False, EFIRMA_AC_DIR=None):
         assert firma_electronica.es_ac_de_prueba() is False
         assert verificar_ac_efirma_produccion(None) == []
 
-    with override_settings(DEBUG=False, EFIRMA_AC_DIR="/srv/ac_prueba"):
+    with override_settings(DEBUG=False, EFIRMA_PERMITIR_AC_PRUEBA=False, EFIRMA_AC_DIR="/srv/ac_prueba"):
         assert firma_electronica.es_ac_de_prueba() is True
         avisos = verificar_ac_efirma_produccion(None)
         assert len(avisos) == 1 and avisos[0].id == "nucleo.W001"
 
-    with override_settings(DEBUG=False, EFIRMA_AC_DIR=ac_dir):
+    with override_settings(DEBUG=False, EFIRMA_PERMITIR_AC_PRUEBA=False, EFIRMA_AC_DIR=ac_dir):
         assert firma_electronica.es_ac_de_prueba() is True
         avisos = verificar_ac_efirma_produccion(None)
         assert len(avisos) == 1 and avisos[0].id == "nucleo.W001"
 
-    with override_settings(DEBUG=True, EFIRMA_AC_DIR="/srv/ac_prueba"):
+    with override_settings(DEBUG=False, EFIRMA_PERMITIR_AC_PRUEBA=True, EFIRMA_AC_DIR="/srv/ac_prueba"):
+        assert verificar_ac_efirma_produccion(None) == []
+
+    with override_settings(DEBUG=True, EFIRMA_PERMITIR_AC_PRUEBA=False, EFIRMA_AC_DIR="/srv/ac_prueba"):
         assert verificar_ac_efirma_produccion(None) == []

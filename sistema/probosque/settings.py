@@ -120,11 +120,13 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Carpetas de datos del sistema
 REGLAS_DIR = BASE_DIR / "reglas"
 DATOS_DIR = BASE_DIR / "datos"
-# Certificados públicos (.cer/.pem) de Autoridades Certificadoras (AC) de confianza para e.firma local (V-01, W-03).
+# Certificados públicos (.cer/.pem) de Autoridades Certificadoras (AC) de confianza para e.firma local (V-01, W-03, Y-01).
 # Vacío por omisión: sin AC configurada no se acepta ningún certificado. En producción apuntar a las AC públicas del SAT;
 # en desarrollo/pruebas se configura en docker-compose.yml hacia la AC de prueba.
+# EFIRMA_PERMITIR_AC_PRUEBA silencia nucleo.W001 solo en demostración/pruebas (CARGAR_DEMO=1); en producción vale False.
 _efirma_ac_dir = _env("EFIRMA_AC_DIR", "").strip()
 EFIRMA_AC_DIR = Path(_efirma_ac_dir) if _efirma_ac_dir else None
+EFIRMA_PERMITIR_AC_PRUEBA = _env("EFIRMA_PERMITIR_AC_PRUEBA", _env("CARGAR_DEMO", "0")) == "1"
 
 # Correo electrónico para envío de avisos de documentación faltante (R-1, decisión 5-dic-2026).
 # Con EMAIL_HOST configurado usa SMTP (sin credenciales en el repositorio); sin EMAIL_HOST usa consola en desarrollo.
