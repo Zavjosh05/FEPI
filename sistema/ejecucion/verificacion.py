@@ -260,8 +260,15 @@ def registrar_verificacion(usuario, expediente, tipo_documento, archivo, fecha_v
     comprobacion = expediente.comprobaciones.filter(cambio_estado="comprobacion_enviada").order_by("-enviada_en").first() \
         or expediente.comprobaciones.order_by("-enviada_en").first()
     if tecnico is not None:
+        from nucleo.models import TipoTecnico
         if not tecnico.activo:
             raise ValidationError(f"El técnico «{tecnico.nombre}» no está activo.")
+        if tecnico.tipo != TipoTecnico.DELEGACION:
+            raise ValidationError(
+                f"La verificación en campo debe realizarla personal técnico de la Delegación, no un prestador externo («{tecnico.nombre}»)."
+            )
+        if tecnico.delegacion_id and tecnico.delegacion_id != expediente.delegacion_id:
+            raise ValidationError(f"El técnico «{tecnico.nombre}» pertenece a otra Delegación.")
         if not tecnico.programas.filter(pk=expediente.programa.pk).exists():
             raise ValidationError(f"El técnico «{tecnico.nombre}» no está asignado al programa {expediente.programa.nombre}.")
     with transaction.atomic():

@@ -192,4 +192,7 @@ class PoligonoForm(Bs, forms.Form):
             self.add_error("responsable", "Seleccione un técnico del catálogo o escriba el nombre de quien levantó el polígono.")
         if datos.get("levantado_por") == LevantadoPor.PRESTADOR and not datos.get("prestador_rfn"):
             self.add_error("prestador_rfn", "Indique el RFN del prestador de servicios forestales.")
+        fecha_lev = datos.get("fecha_levantamiento")
+        if fecha_lev and fecha_lev > timezone.localdate():
+            self.add_error("fecha_levantamiento", "La fecha del levantamiento no puede ser posterior a hoy.")
         return datos

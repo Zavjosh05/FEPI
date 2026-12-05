@@ -164,3 +164,45 @@ def traslape_pct(nuevo, anterior):
     inter = a.intersection(n).area
     union = a.union(n).area
     return Decimal(100 * inter / union).quantize(Decimal("0.01"))
+
+
+def validar_reglas_geometricas(ejercicio, tipo_persona, geom, superficie_total_ha=None):
+    """Valida reglas geométricas propias del programa desde reglas/<CLAVE>.json (M-17).
+
+    - RHF (8.1.1.1 inciso c): cada polígono del MultiPolygon debe tener al menos ``poligono_minimo_ha`` (0.25 ha).
+    - PS (7.2 criterio general 2): para persona física, superficies <= 1 ha admiten máximo 2 polígonos y
+      superficies > 1 ha máximo 5 polígonos (no aplica a núcleos agrarios ni personas jurídico colectivas).
+
+    Devuelve lista de mensajes de incumplimiento (vacía si cumple).
+    """
+    errores = []
+    if geom is None or geom.empty:
+        return errores
+    sup_cfg = (ejercicio.datos or {}).get("superficie") or {}
+    partes = list(geom) if isinstance(geom, MultiPolygon) else [geom]
+    total_ha = superficie_total_ha if superficie_total_ha is not None else superficie_ha(geom)
+
+    min_parte = sup_cfg.get("poligono_minimo_ha")
+    if min_parte is not None:
+        umbral = Decimal(str(min_parte))
+        menores = []
+        for idx, p in enumerate(partes, 1):
+            ha_p = superficie_ha(p)
+            if ha_p < umbral:
+                menores.append(f"polígono #{idx} ({ha_p:.4f} ha)")
+        if menores:
+            errores.append(
+                f"Cada polígono debe tener al menos {umbral} ha ({sup_cfg.get('numeral', 'ROP')}): "
+                + ", ".join(menores) + "."
+            )
+
+    clave_prog = getattr(getattr(ejercicio, "programa", None), "clave", "")
+    tp_clave = getattr(tipo_persona, "clave", tipo_persona) or ""
+    if clave_prog == "PS" and sup_cfg.get("poligonos_maximos") and tp_clave == "fisica":
+        max_pol = 2 if Decimal(str(total_ha)) <= Decimal("1") else 5
+        if len(partes) > max_pol:
+            errores.append(
+                f"En Plantaciones Sustentables (persona física, {Decimal(str(total_ha)):.2f} ha) se permiten "
+                f"como máximo {max_pol} polígonos y se cargaron {len(partes)} (ROP PS 7.2, criterio general 2)."
+            )
+    return errores
