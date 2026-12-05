@@ -101,7 +101,15 @@
     },
     "numeral": "1.1, 5 c) y 7.2",
     "linea": 5369,
-    "poligonos_maximos": "Superficies de 1 ha: máximo dos polígonos; superficies mayores: máximo cinco; la limitante no aplica a núcleos agrarios, sociedades, asociaciones u organizaciones (7.2, criterio general 2, línea 5426).",
+    "poligonos_maximos": {
+      "hasta_ha": 1,
+      "maximo_hasta": 2,
+      "maximo_mas_de": 5,
+      "excepto_tipos_persona": ["nucleo_agrario", "juridica_colectiva"],
+      "descripcion": "Superficies de 1 ha: máximo dos polígonos; superficies mayores: máximo cinco; la limitante no aplica a núcleos agrarios, sociedades, asociaciones u organizaciones.",
+      "numeral": "7.2, criterio general 2",
+      "linea": 5426
+    },
     "ajuste_minimo_pct": 70,
     "ajuste_minimo_numeral": "7.2, criterio general 10 (línea 5455) y 8.1.9 c) inciso c) (línea 6041)",
     "distribucion": "La planta debe distribuirse en el 100 % de la superficie asignada; no cuenta como cumplimiento concentrarla en una fracción (7.2, criterio general 9, línea 5452).",

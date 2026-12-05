@@ -86,7 +86,12 @@ def sesion_aprobacion(st, ejercicio, fecha, documentos, observaciones="Se aprueb
         else:
             aprobacion.proponer_listados(st, sesion, presupuesto)
     with paso(fecha_sesion, 13):
-        aprobacion.registrar_acta(st, sesion, True, observaciones)
+        aprobacion.registrar_acta(
+            st, sesion, True, observaciones,
+            quorum_verificado=True,
+            asistentes="Presidencia, Secretaría Técnica y Vocales del Comité",
+            votacion="Aprobado por unanimidad",
+        )
     sesion.refresh_from_db()
     return sesion
 

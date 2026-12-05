@@ -15,8 +15,8 @@
       <div class="titulo-seccion mb-1">Cotejo automático</div>
       <div class="small text-secondary mb-2">Listado de Personas Beneficiarias Incumplidas y predios con procedimiento o sanción (por persona, CURP, RFC, nombre y predio).</div>
       {% if cotejo %}
-      <div class="alert alert-danger small py-2">El titular o el predio aparece en los catálogos: la solicitud <strong>no puede ser procedente</strong> (CC 8.1.1.1, inelegibles).</div>
-      <ul class="small mb-0">{% for c in cotejo %}<li><strong>{{ c.catalogo }}</strong>: {{ c.nombre }} — coincide por {{ c.coincide_por }}. {{ c.motivo }} ({{ c.fecha }})</li>{% endfor %}</ul>
+      <div class="alert alert-warning small py-2">Se encontraron coincidencias en los catálogos: ante una coincidencia confirmada (persona, CURP, RFC o predio) la solicitud <strong>no puede ser procedente</strong> (ROP 8.1.1.1); las coincidencias solo por nombre son avisos de posible homonimia que la Unidad Jurídica resuelve en el motivo del dictamen.</div>
+      <ul class="small mb-0">{% for c in cotejo %}<li><strong>{{ c.catalogo }}</strong>: {{ c.nombre }} — coincide por {{ c.coincide_por }}{% if c.rol %} ({{ c.rol }}){% endif %} {% if c.bloqueante %}<span class="badge text-bg-danger">bloqueante</span>{% else %}<span class="badge text-bg-warning text-dark">aviso · posible homonimia</span>{% endif %}. {{ c.motivo }} ({{ c.fecha }})</li>{% endfor %}</ul>
       {% else %}<div class="text-success">Sin coincidencias.</div>{% endif %}
     </div>
     {% if exp.es_refrendo %}<div class="alert alert-info small">Refrendo: las ROP piden un nuevo dictamen jurídico aunque la documentación legal obre en PROBOSQUE (CC 10.1 fr. IV).</div>{% endif %}

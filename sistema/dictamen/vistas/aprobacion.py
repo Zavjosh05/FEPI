@@ -75,11 +75,15 @@ def ajustar(request, pk, resolucion):
 def acta(request, pk):
     sesion = _sesion(request, pk)
     form = ActaForm(request.POST)
-    form.is_valid()
+    if not form.is_valid():
+        for campo, errs in form.errors.items():
+            etiqueta = form.fields[campo].label if campo in form.fields else ""
+            for err in errs:
+                messages.error(request, f"{etiqueta}: {err}" if etiqueta else err)
+        return redirect("dictamen:sesion", pk)
     d = form.cleaned_data
-    quorum = d.get("quorum_verificado", False) if "acta_con_quorum" in request.POST else True
     _intentar(request, lambda: aprobacion.registrar_acta(
         request.user, sesion, d.get("autoriza_publicacion", False), d.get("observaciones", ""),
-        asistentes=d.get("asistentes", ""), quorum_verificado=quorum, votacion=d.get("votacion", ""),
+        asistentes=d["asistentes"], quorum_verificado=d["quorum_verificado"], votacion=d["votacion"],
     ), lambda a: f"Acta registrada (acuse {a.folio}); los expedientes pasaron a sus listados.")
     return redirect("dictamen:sesion", pk)

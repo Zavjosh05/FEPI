@@ -82,21 +82,29 @@ def cotejar(expediente):
     vistos = set()
     for s in _sujetos_a_cotejar(expediente):
         s_nom = _normal(s["nombre"])
+        s_curp = s["curp"]
         for p in activas:
+            p_curp = (p.curp or "").strip().upper()
+            curps_distintas = bool(s_curp and p_curp and s_curp != p_curp)
             criterio = None
             if s["persona"] is not None and p.persona_id == s["persona"].pk:
                 criterio = "persona"
-            elif s["curp"] and p.curp and p.curp.strip().upper() == s["curp"]:
+            elif s_curp and p_curp and p_curp == s_curp:
                 criterio = "CURP"
             elif s["rfc"] and p.rfc and p.rfc.strip().upper() == s["rfc"]:
                 criterio = "RFC"
-            elif s_nom and _normal(p.nombre) == s_nom:
+            elif s_nom and _normal(p.nombre) == s_nom and not curps_distintas:
+                # N-05: si hay CURP en ambos lados y no coinciden, manda la CURP (no es la misma persona).
+                # Si solo coincide por nombre (falta alguna CURP), queda como aviso por posible homonimia.
                 criterio = "nombre"
             if criterio and (p.pk, s["rol"]) not in vistos:
                 vistos.add((p.pk, s["rol"]))
+                es_bloqueante = criterio != "nombre"
                 coincidencias.append({
                     "catalogo": "Listado de Personas Beneficiarias Incumplidas", "id": p.pk, "nombre": p.nombre,
                     "coincide_por": criterio, "rol": s["rol"],
+                    "bloqueante": es_bloqueante,
+                    "nivel": "bloqueante" if es_bloqueante else "aviso",
                     "motivo": p.motivo, "fecha": p.fecha_inscripcion.isoformat(),
                     "fundamento": "8.1.1.1 inelegibles fr. I y II",
                 })
@@ -105,7 +113,8 @@ def cotejar(expediente):
             Q(predio=predio) | Q(descripcion_predio__iexact=predio.folio)):
         coincidencias.append({
             "catalogo": "Predios con procedimiento o sanción", "id": s.pk, "nombre": s.descripcion_predio,
-            "coincide_por": "predio", "motivo": f"{s.get_tipo_display()}: {s.descripcion}", "fecha": s.fecha.isoformat(),
+            "coincide_por": "predio", "bloqueante": True, "nivel": "bloqueante",
+            "motivo": f"{s.get_tipo_display()}: {s.descripcion}", "fecha": s.fecha.isoformat(),
             "fundamento": "8.1.1.1 inelegibles fr. III y V",
         })
     return coincidencias
@@ -259,10 +268,21 @@ def dictaminar(usuario, expediente, resultado, motivo, propiedad=None, documenta
     revision_propiedad = evaluar_propiedad(expediente, propiedad)
     coincidencias = cotejar(expediente)
     if resultado == ResultadoJuridico.PROCEDENTE:
-        if coincidencias:
-            nombres = "; ".join(f"{c['catalogo']}: {c['nombre']}" for c in coincidencias)
+        bloqueantes = [c for c in coincidencias if c.get("bloqueante", True)]
+        if bloqueantes:
+            nombres = "; ".join(f"{c['catalogo']}: {c['nombre']}" for c in bloqueantes)
             raise ValidationError(f"No puede ser procedente: el titular o el predio está en {nombres} "
                                   "(ROP CC 8.1.1.1, inelegibles).")
+        avisos_nombre = [c for c in coincidencias if not c.get("bloqueante", True)]
+        if avisos_nombre:
+            mot_norm = _normal(motivo)
+            resuelto = any(k in mot_norm for k in ("HOMONIM", "DESCART", "DISTINT", "DIFERENT", "CURP", "NO ES LA MISMA"))
+            if not resuelto:
+                nombres = "; ".join(f"{c['nombre']} ({c.get('rol', 'sujeto')})" for c in avisos_nombre)
+                raise ValidationError(
+                    f"No puede ser procedente sin descartar expresamente en el motivo la coincidencia por nombre "
+                    f"(posible homonimia): {nombres}."
+                )
         no_validos = [d["clave"] for d in revision_documentos if not d["valido"]]
         if no_validos:
             raise ValidationError("No puede ser procedente: hay documentos legales no válidos (" + ", ".join(no_validos) + ").")

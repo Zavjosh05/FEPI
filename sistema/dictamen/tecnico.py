@@ -69,6 +69,47 @@ def lista_verificacion(ejercicio, modalidad=None, expediente=None):
     return items
 
 
+def validar_puntos_criterio(item, valor):
+    """Valida el puntaje capturado para un criterio de selección (N-01 / PSAHEM 8.1.2).
+
+    - Si el criterio tiene ``opciones`` con puntajes fijos, solo admite uno de esos valores (o 0).
+    - Si solo declara ``puntaje`` máximo, solo admite enteros en ``[0, puntaje]``.
+    - Rechaza valores no enteros, negativos o mayores al máximo con ``ValidationError``.
+    """
+    if valor is None or str(valor).strip() == "":
+        return None
+    texto_val = str(valor).strip()
+    try:
+        puntos = int(texto_val)
+    except (ValueError, TypeError):
+        raise ValidationError(
+            f"El puntaje capturado en «{item.get('clave', 'criterio')}» ({texto_val}) debe ser un número entero."
+        )
+    maximo = item.get("puntaje")
+    opciones = item.get("opciones") or []
+    puntos_opciones = sorted({int(o["puntos"]) for o in opciones if o.get("puntos") is not None})
+    if puntos_opciones:
+        permitidos = set(puntos_opciones) | {0}
+        if puntos not in permitidos:
+            lista = ", ".join(str(x) for x in sorted(permitidos))
+            raise ValidationError(
+                f"El puntaje capturado en «{item.get('texto', item.get('clave'))[:80]}» ({puntos}) no es válido; "
+                f"solo se permiten los valores de la tabla de las ROP: {lista}."
+            )
+    elif maximo is not None:
+        max_int = int(maximo)
+        if puntos < 0 or puntos > max_int:
+            raise ValidationError(
+                f"El puntaje capturado en «{item.get('texto', item.get('clave'))[:80]}» ({puntos}) "
+                f"debe estar entre 0 y {max_int} puntos (ROP 8.1.2)."
+            )
+    elif puntos < 0:
+        raise ValidationError(
+            f"El puntaje capturado en «{item.get('clave', 'criterio')}» ({puntos}) no puede ser negativo."
+        )
+    return puntos
+
+
 def calcular_puntaje(expediente, verificacion_items=None):
     """Calcula el puntaje de selección de PSAHEM (8.1.2, 1-12) y PEG (8.1.2 a-i) para el orden del Comité (A-05)."""
     clave = expediente.programa.clave
@@ -123,10 +164,7 @@ def calcular_puntaje(expediente, verificacion_items=None):
             opciones = item.get("opciones") or []
             pts_elegido = item.get("puntos_obtenidos")
             if pts_elegido is not None and str(pts_elegido).strip() != "":
-                try:
-                    ganados = int(pts_elegido)
-                except (ValueError, TypeError):
-                    ganados = 0
+                ganados = validar_puntos_criterio(item, pts_elegido)
                 origen = "dictamen técnico"
             elif "certificado" in (item.get("texto") or "").lower() and "criterio 14" in (item.get("texto") or "").lower():
                 ganados = 14 if es_fsc else 5
@@ -289,7 +327,9 @@ def dictaminar(usuario, expediente, resultado, motivo, verificacion=None, superf
                 nota_val = "Evaluación automática: " + "; ".join(motivos_auto)
         fila_item = {**item, "respuesta": resp_val, "nota": nota_val}
         if "puntos_obtenidos" in respuesta:
-            fila_item["puntos_obtenidos"] = respuesta["puntos_obtenidos"]
+            pts_val = validar_puntos_criterio(item, respuesta["puntos_obtenidos"])
+            if pts_val is not None:
+                fila_item["puntos_obtenidos"] = pts_val
         items.append(fila_item)
     if exigir_revision:
         faltan = sum(1 for i in items if not i.get("informativo") and i["respuesta"] not in RESPUESTAS)

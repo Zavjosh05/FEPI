@@ -62,7 +62,6 @@
   {% elif es_st %}
   <form method="post" action="{% url 'dictamen:sesion_acta' sesion.pk %}">
     {% csrf_token %}
-    <input type="hidden" name="acta_con_quorum" value="1">
     <div class="form-check mb-2">{{ form_acta.quorum_verificado }} <label class="form-check-label" for="{{ form_acta.quorum_verificado.id_for_label }}">{{ form_acta.quorum_verificado.label }}</label></div>
     <div class="row g-2 mb-2">
       <div class="col-md-7">{% include "recepcion/_campo.html" with campo=form_acta.asistentes %}</div>

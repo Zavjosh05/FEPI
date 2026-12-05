@@ -196,13 +196,19 @@ def validar_reglas_geometricas(ejercicio, tipo_persona, geom, superficie_total_h
                 + ", ".join(menores) + "."
             )
 
-    clave_prog = getattr(getattr(ejercicio, "programa", None), "clave", "")
     tp_clave = getattr(tipo_persona, "clave", tipo_persona) or ""
-    if clave_prog == "PS" and sup_cfg.get("poligonos_maximos") and tp_clave == "fisica":
-        max_pol = 2 if Decimal(str(total_ha)) <= Decimal("1") else 5
-        if len(partes) > max_pol:
-            errores.append(
-                f"En Plantaciones Sustentables (persona física, {Decimal(str(total_ha)):.2f} ha) se permiten "
-                f"como máximo {max_pol} polígonos y se cargaron {len(partes)} (ROP PS 7.2, criterio general 2)."
-            )
+    regla_max = sup_cfg.get("poligonos_maximos")
+    if isinstance(regla_max, dict):
+        excepciones = set(regla_max.get("excepto_tipos_persona") or [])
+        if tp_clave and tp_clave not in excepciones:
+            hasta_ha = Decimal(str(regla_max.get("hasta_ha", 1)))
+            max_hasta = int(regla_max.get("maximo_hasta", 0))
+            max_mas = int(regla_max.get("maximo_mas_de", 0))
+            max_pol = max_hasta if Decimal(str(total_ha)) <= hasta_ha else max_mas
+            if max_pol > 0 and len(partes) > max_pol:
+                numeral = regla_max.get("numeral") or sup_cfg.get("numeral", "ROP")
+                errores.append(
+                    f"En {ejercicio.programa.nombre} ({tp_clave}, {Decimal(str(total_ha)):.2f} ha) se permiten "
+                    f"como máximo {max_pol} polígonos y se cargaron {len(partes)} (ROP {numeral})."
+                )
     return errores

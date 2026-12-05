@@ -145,8 +145,8 @@ def ajustar(usuario, resolucion, resultado, orden, motivo):
 
 @registra_usuario
 def registrar_acta(usuario, sesion, autoriza_publicacion, observaciones="", momento=None,
-                   asistentes="", quorum_verificado=True, votacion=""):
-    """Acta con los listados aprobados, quórum, asistentes, votación (M-14) y autorización de publicación; mueve
+                   asistentes="", quorum_verificado=None, votacion=""):
+    """Acta con los listados aprobados, quórum, asistentes, votación (M-14 / N-03) y autorización de publicación; mueve
     cada expediente a su estado.
 
     No se registra antes de la fecha y hora de la sesión. `momento` (solo servicios, pruebas y demostración)
@@ -158,8 +158,12 @@ def registrar_acta(usuario, sesion, autoriza_publicacion, observaciones="", mome
         raise ValidationError("Primero se envía la convocatoria.")
     if sesion.estado == EstadoSesion.CELEBRADA:
         raise ValidationError("La sesión ya tiene acta.")
-    if not quorum_verificado:
-        raise ValidationError("No se puede registrar el acta de aprobación sin verificar quórum legal (ROP 9.4).")
+    if quorum_verificado is not True:
+        raise ValidationError("Debe verificar expresamente el quórum legal del Comité antes de registrar el acta (ROP 9.4).")
+    if not (asistentes or "").strip():
+        raise ValidationError("Registre los asistentes de la sesión de aprobación (ROP 9.4).")
+    if not (votacion or "").strip():
+        raise ValidationError("Registre el sentido de la votación del Comité (ROP 9.4).")
     ahora = momento or timezone.now()
     if ahora < sesion.fecha_hora:
         raise ValidationError(f"El acta no se registra antes de la sesión: está convocada para el "

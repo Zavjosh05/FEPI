@@ -30,14 +30,14 @@ class AjusteForm(Bs, forms.Form):
 
 class ActaForm(Bs, forms.Form):
     quorum_verificado = forms.BooleanField(
-        label="Se verificó quórum legal de los integrantes del Comité (ROP 9.4)", required=False, initial=True,
+        label="Se verificó quórum legal de los integrantes del Comité (ROP 9.4)", required=True, initial=False,
     )
     asistentes = forms.CharField(
-        label="Asistentes registrados (Presidencia, Secretaría Técnica y Vocales)", required=False, max_length=1000,
+        label="Asistentes registrados (Presidencia, Secretaría Técnica y Vocales)", required=True, max_length=1000,
         widget=forms.Textarea(attrs={"rows": 2, "placeholder": "Nombres o cargos de integrantes presentes"}),
     )
     votacion = forms.CharField(
-        label="Sentido de la votación", required=False, max_length=250,
+        label="Sentido de la votación", required=True, max_length=250,
         widget=forms.TextInput(attrs={"placeholder": "Ej. Aprobado por unanimidad / Mayoría (5 a favor, 0 en contra)"}),
     )
     autoriza_publicacion = forms.BooleanField(

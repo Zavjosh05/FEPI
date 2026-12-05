@@ -74,6 +74,8 @@
               <option value="{{ op.puntos }}">{{ op.puntos }} pts · {{ op.opcion|truncatechars:60 }}</option>
               {% endfor %}
             </select>
+            {% elif i.puntaje and exp.programa.clave == "PSA" %}
+            <input type="number" min="0" max="{{ i.puntaje }}" step="1" name="p-{{ i.clave }}" class="form-control form-control-sm" placeholder="0 a {{ i.puntaje }} pts" aria-label="Puntaje {{ i.clave }}">
             {% elif i.puntaje %}
             <span class="text-secondary">Puntaje ({{ i.puntaje }} pts · orden del Comité)</span>
             {% else %}
