@@ -269,7 +269,7 @@ sistema/
 ├── reglas/            CC.json, PS.json, RHF.json, PSA.json, catalogos.json, indice_rop.json (extraídos de las ROP;
 │                      no se editan a mano)
 ├── datos/             municipios_edomex.geojson, flujo_tramite.json, sistema.json, dictamen.json, contrato.json, ejecucion.json,
-│                      pagos.json, dias_inhabiles_2026.json, formularios_programas.json, tecnicos.json
+│                      pagos.json, dias_inhabiles_2026.json, formularios_programas.json, tecnicos.json, ac_confianza/
 ├── especificacion/    modelo.json, necesidades_v12.json y el texto de las ROP 2026
 ├── docs/              modelo_datos.md y .mmd (diagrama entidad-relación por áreas, ocho secciones)
 ├── herramientas/      preparar_municipios.py (convierte la capa de IDEFOR a GeoJSON) y diagrama_er.py

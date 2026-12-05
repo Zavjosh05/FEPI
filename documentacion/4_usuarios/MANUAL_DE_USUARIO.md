@@ -209,11 +209,11 @@ Usuario de ejemplo: `del_amecameca`. En la bandeja, pulsa **Registrar solicitud*
   - En **PEG (Guardabosques)** usa su formato propio (sin `FO-PB-502`), exige los datos del núcleo agrario (con Presidencia, Secretaría y Tesorería vigentes) y del **Guardabosque** (con fotografía `.jpg` exacta de `160 × 200 px`), y calcula automáticamente los criterios `g)` mujer e `i)` joven.
   - Incluye el texto literal oficial de la **declaratoria bajo protesta de decir verdad** (con su versión registrada).
 - **Documentación del programa (obligatoria al registrar)**: muestra únicamente los documentos aplicables al programa, tipo de persona y modalidad con sus formatos admitidos y vigencias reguladas (p. ej. 90 días / 3 meses). **Todos los documentos obligatorios deben adjuntarse con formato válido en este acto**: si falta alguno, el sistema bloquea el registro y **no genera folio ni acuse** *(la convivencia con la prevención de 5 días hábiles de ROP 8.1.1.2, fr. XIV queda registrada como decisión para el cliente; la subsanación de faltantes sigue disponible en la validación de la Dirección, sección 3.4)*.
-- **Firma electrónica local (e.firma X.509) o sello de integridad**: de forma opcional puede adjuntar certificado `.cer`, llave privada `.key` y contraseña para firmar localmente la cadena original del acuse con **RSA-SHA256** (la llave privada y la contraseña solo se usan en memoria y nunca se almacenan; la consulta de revocación OCSP/CRL del SAT queda fuera de alcance en operación local). Si no se adjunta e.firma, el acuse se respalda con el **Sello de integridad del sistema PROBOSQUE (HMAC-SHA256)** indicando expresamente que no constituye e.firma.
+- **Firma electrónica local (e.firma X.509) o sello de integridad**: de forma opcional puede adjuntar certificado `.cer`, llave privada `.key` y contraseña para firmar localmente la cadena original del acuse con **RSA-SHA256**. El sistema verifica que el certificado esté vigente, autorice firma digital o no repudio (`KeyUsage`), haya sido emitido por una **Autoridad Certificadora (AC) de confianza** configurada en `sistema/datos/ac_confianza/` (rechaza certificados autofirmados o de emisores desconocidos) y que su **RFC o CURP coincida con el del servidor público que emite el acuse** (la llave privada y la contraseña solo se usan en memoria y nunca se almacenan; la consulta de revocación OCSP/CRL del SAT queda fuera de alcance en operación local). Si no se adjunta e.firma, el acuse se respalda con el **Sello de integridad del sistema PROBOSQUE (HMAC-SHA256)** indicando expresamente que no constituye e.firma.
 
 Pulsa **Registrar y generar acuse**. Se genera el **folio único** de la solicitud (por ejemplo `CC-2026-AME-0001`), el expediente queda en «Solicitud recibida» y se emite el **acuse de recepción** en PDF con su código de verificación y el botón **Mandar a imprimir acuse** (sección 12.1).
 
-![Solicitud registrada con su acuse](../3_sprints/sprint_1/capturas/hu_1_1_05_solicitud_registrada_con_acuse.png)
+![Registro dinámico por programa con documentos obligatorios y firma electrónica](capturas/01_registro_dinamico_documentos.png)
 
 > Si el municipio del predio lo atiende otra Delegación, el formulario lo avisa al elegirlo y el sistema no deja
 > registrar: dice qué Delegación corresponde.
@@ -308,6 +308,8 @@ cartográfico, y la última con el resultado y las firmas. Las cuatro páginas e
 
 ![Análisis cartográfico y lista de verificación](../3_sprints/sprint_1/capturas/hu_2_1_02_analisis_cartografico_y_lista_de_verificacion.png)
 
+![Dictamen técnico PSAHEM con análisis cartográfico y tabla de puntajes de priorización](capturas/02_dictamen_tecnico_puntaje.png)
+
 En el menú **Listados**, **Listado preliminar** reúne el resultado técnico y jurídico de cada solicitud validada.
 **Exportar CSV (Excel)** lo descarga para abrirlo en Excel con acentos.
 
@@ -349,6 +351,8 @@ Ejemplo del documento (Las Trojes, `CC-2026-VAL-0011`), en sus dos páginas:
 
 ![Cotejo automático](../3_sprints/sprint_1/capturas/hu_2_2_03_cotejo_automatico.png)
 
+![Cotejo jurídico con aviso de posible homonimia y casilla explícita para descartarla](capturas/03_dictamen_juridico_homonimia.png)
+
 ![Revisión de la propiedad o legal posesión](../3_sprints/sprint_1/capturas/hu_2_2_07_revision_de_la_propiedad.png)
 
 ### 4.3 Secretaría Técnica: sesión de aprobación del Comité
@@ -368,6 +372,8 @@ Usuario de ejemplo: `comite`. En el menú, **Dictamen y Comité → Sesiones del
 ![Listados propuestos](../3_sprints/sprint_1/capturas/hu_2_3_04_listados_propuestos.png)
 
 ![Acta y autorización de publicación](../3_sprints/sprint_1/capturas/hu_2_3_06_acta_y_autorizacion_de_publicacion.png)
+
+![Sesión del Comité con registro de acta, quórum sin premarcar, asistentes y votación](capturas/04_acta_comite_quorum.png)
 
 **Candidatos y beneficiarios.** En el menú **Listados** hay dos vistas separadas (las consultan la Delegación, con solo
 sus expedientes, la Dirección, la Unidad Jurídica y la Secretaría Técnica), con su selector de programa y ejercicio y
@@ -475,7 +481,8 @@ liberar el recurso**, con los días hábiles que faltan. Pulsa **Registrar la fi
 
 - **Fecha y hora de la firma** (por omisión, ahora; no puede ser futura ni anterior al envío del contrato).
 - **Firma**: quién firma (la persona o su representante) y **Nombre de quien firma**.
-- **Modalidad de registro**: **Firma autógrafa digitalizada** o **Firma electrónica local (e.firma X.509: `.cer`, `.key` y contraseña)**. Al elegir e.firma, el sistema valida localmente la vigencia del certificado y la correspondencia de la llave privada, firma la cadena original con **RSA-SHA256** y guarda el certificado público para verificación independiente (la llave privada y la contraseña solo se usan en memoria y nunca se almacenan; la verificación de revocación OCSP/CRL en línea ante el SAT queda fuera de alcance en operación local).
+- **Modalidad de registro**: **Firma autógrafa digitalizada** o **Firma electrónica local (e.firma X.509: `.cer`, `.key` y contraseña)**. Al elegir e.firma, el sistema valida localmente que el certificado X.509 esté vigente, autorice firma digital o no repudio (`KeyUsage`), haya sido emitido por una **Autoridad Certificadora (AC) de confianza** (rechaza certificados autofirmados o de emisores desconocidos) y que su **RFC o CURP coincida con el de la persona beneficiaria, su representante legal o un integrante del comisariado**; firma la cadena original con **RSA-SHA256** y guarda el certificado público para verificación independiente (la consulta de revocación OCSP/CRL en línea ante el SAT queda fuera de alcance en operación local).
+  - **Procedimiento en ventanilla (e.firma personal e intransferible):** la e.firma es personal; al registrar la firma en ventanilla, la persona titular (beneficiaria, representante legal o integrante del comisariado) escribe directamente su propia contraseña y el sistema utiliza el archivo `.key` y la contraseña únicamente en memoria sin guardarlos jamás. En una etapa posterior se habilitará la firma directa desde el portal de personas beneficiarias.
 - **Contrato firmado, digitalizado (PDF, JPG o PNG)**, obligatorio.
 - **Verificación de firmas y sello**: una lista por tipo de persona (por ejemplo, en un núcleo agrario, Presidencia, Secretaría, Tesorería y sello). **Todos los puntos deben marcarse**; si no, el contrato no se recibe.
 - En **MFS (solo modalidades ETF)** y **PEG**, los elementos de formalización propios: contrato de servicios técnicos con el prestador (cotejando que su **RFN esté activo y vigente** y coincida con el propuesto) y carta compromiso en MFS ETF (estos campos se ocultan en **MFS FSC**); credencial del Guardabosque entregada, con su folio, en PEG.
@@ -488,6 +495,8 @@ Una firma posterior a la fecha programada y anterior al vencimiento es válida y
 programada». Una posterior al vencimiento no se recibe.
 
 ![Contratos por firmar con las dos fechas](../3_sprints/sprint_2/capturas/hu_3_3_02_contratos_por_firmar_con_las_dos_fechas.png)
+
+![Firma de contrato con modalidad e.firma X.509 y aviso de procedimiento en ventanilla](capturas/05_firma_contrato_efirma.png)
 
 **Contrato sin firma en plazo (Dirección).** Al vencer el plazo, el sistema **señala** el contrato («Sin firma en
 plazo · recurso por liberar») y aparece el panel «Sin firma en plazo» en la bandeja de la Dirección. **Liberar el
@@ -955,8 +964,10 @@ Cada acuse generado cuenta con dos vistas adicionales a su PDF oficial:
 
 - **Mandar a imprimir (`/acuses/<folio>/imprimir/`)**: muestra la hoja limpia lista para impresora con el botón **Mandar a imprimir**, enlace para abrir o descargar el PDF, datos de la firma electrónica (e.firma X.509) o del sello de integridad del sistema y botón para abrir la verificación.
 - **Verificación de autenticidad (`/acuses/verificar/<folio>/?codigo=<código>`)**:
-  - **Con sesión iniciada** (personal con permiso sobre el expediente): muestra si la firma electrónica RSA-SHA256 (verificada localmente con la llave pública del certificado X.509) o el sello de integridad HMAC-SHA256 y la huella SHA-256 del PDF son válidos, junto con la serie del certificado, titular, cadena original y código de verificación.
+  - **Con sesión iniciada** (personal con permiso sobre el expediente): muestra si la firma electrónica RSA-SHA256 (verificada localmente con la llave pública del certificado X.509 y la Autoridad Certificadora de confianza) o el sello de integridad HMAC-SHA256 y la huella SHA-256 del PDF son válidos, junto con el titular, la **Autoridad Certificadora (AC) emisora**, el uso de llave (`KeyUsage`), la serie del certificado, la cadena original y el código de verificación.
   - **Sin sesión (verificación externa)**: exige el parámetro `?codigo=<código de 16 caracteres>` impreso en el pie del acuse (sin el código válido devuelve 404 para evitar enumeración) y muestra únicamente la validez, la modalidad de respaldo, el folio y la fecha/hora de emisión, sin exponer datos personales ni la cadena original.
+
+![Verificación de un acuse firmado con e.firma X.509 y Autoridad Certificadora emisora](capturas/06_verificacion_acuse_efirma.png)
 
 ---
 

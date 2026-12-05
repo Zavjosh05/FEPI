@@ -37,10 +37,12 @@ Abrir **http://localhost:8080/entrar/**. Contraseña de todos los usuarios de pr
 | **PSA** (Pago por Servicios Ambientales Hidrológicos (PSAHEM)) | [`PSA/`](PSA/GUIA_PRUEBA.md) | FO-PB-501-A + FO-PB-502 | Sí | Sí |
 | **PEG** (Programa Estatal de Guardabosques (PEG)) | [`PEG/`](PEG/GUIA_PRUEBA.md) | SOLICITUD-PEG (sin FO-PB-502) | No | No |
 
-## Par e.firma X.509 de prueba (RSA-2048 local)
+## Autoridad Certificadora (AC) y pares e.firma X.509 de prueba (RSA-2048 local)
 
-- Certificado público: [`firma_electronica/certificado_prueba_probosque.cer`](firma_electronica/certificado_prueba_probosque.cer) (serie `00001000000700002026`, titular `SERVIDOR PUBLICO DE PRUEBA PROBOSQUE`, RFC `PRUE850415AB1`)
-- Llave privada PKCS#8 cifrada: [`firma_electronica/llave_privada_prueba_probosque.key`](firma_electronica/llave_privada_prueba_probosque.key)
-- Contraseña de prueba: **`Probosque2026`** *(uso exclusivamente local de pruebas; nunca usar en producción)*
+- **AC de confianza de prueba (solo certificado público, también instalado en `sistema/datos/ac_confianza/`):** [`firma_electronica/ac_prueba_probosque.cer`](firma_electronica/ac_prueba_probosque.cer) (`AC DE PRUEBA PROBOSQUE EDOMEX`)
+- **Par servidor público (`del_amecameca`, para acuses de recepción):** [`firma_electronica/certificado_prueba_probosque.cer`](firma_electronica/certificado_prueba_probosque.cer) + [`firma_electronica/llave_privada_prueba_probosque.key`](firma_electronica/llave_privada_prueba_probosque.key) (serie `00001000000700002026`, `LAURA MENDOZA RUIZ`, RFC `MERL820418AB1`)
+- **Par beneficiario (caso CC, para firma de contrato HU-3.3):** [`firma_electronica/certificado_beneficiario_CC.cer`](firma_electronica/certificado_beneficiario_CC.cer) + [`firma_electronica/llave_privada_beneficiario_CC.key`](firma_electronica/llave_privada_beneficiario_CC.key) (serie `00001000000700002027`, `CARLOS ALBERTO MENDOZA SOTO`, RFC `MESC8406204A1`)
+- **Prueba negativa (autofirmado, rechazado por `V-01`):** `firma_electronica/certificado_autofirmado_invalido.cer` + `llave_privada_autofirmado_invalido.key`
+- **Contraseña de prueba de todos los `.key`:** **`Probosque2026`** *(uso exclusivamente local de pruebas; nunca usar en producción)*
 
-Para regenerar toda esta carpeta en cualquier momento (dentro de un entorno con `cryptography`, por ejemplo el contenedor Docker): `python herramientas/generar_datos_prueba_programas.py`.
+Para regenerar toda esta carpeta y la AC de prueba en cualquier momento (dentro de un entorno con `cryptography`, por ejemplo el contenedor Docker): `python herramientas/generar_datos_prueba_programas.py`.
