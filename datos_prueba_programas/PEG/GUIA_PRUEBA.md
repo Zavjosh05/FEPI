@@ -1,6 +1,6 @@
 # Guía de prueba completa — PEG (Programa Estatal de Guardabosques (PEG))
 
-- **Formato oficial:** SOLICITUD-PEG + FO-PB-502
+- **Formato oficial:** SOLICITUD-PEG (sin FO-PB-502)
 - **Ventanilla (Delegación):** usuario `del_amecameca` / contraseña `Probosque2026`
 - **Instancia Ejecutora (Dirección):** usuario `dir_dpf`
 - **Municipio del predio:** Amecameca
@@ -20,10 +20,14 @@
   "superficie_solicitada_ha": null,
   "solicitante": {
     "nombre": "Ejido San Juan Grande",
+    "calidad_juridica": "ejido",
     "comisariado": {
       "presidente": "Francisco Javier Nava Ortiz",
+      "presidente_curp": "NAOF730614HMCNVR03",
       "secretario": "Teresa Mendoza Ríos",
-      "tesorero": "Guillermo Paredes Salas"
+      "secretario_curp": "MERT790821MMCNDR03",
+      "tesorero": "Guillermo Paredes Salas",
+      "tesorero_curp": "PASG760110HMCRDS00"
     },
     "vigencia_organo": {
       "inicio": "2024-06-01",
@@ -42,6 +46,7 @@
       "tipo_identificacion": "INE",
       "folio_identificacion": "IDMEX85041509",
       "telefono": "5979789012",
+      "correo": "guardabosque.sanjuangrande@example.com",
       "domicilio": {
         "calle": "Calle Bosque",
         "num_ext": "10",
@@ -51,7 +56,6 @@
     }
   },
   "campos_programa": {
-    "otro_programa_apoyo": "no",
     "criterios_seleccion": [
       "8.1.2 a) Pueblo originario",
       "8.1.2 b) Sin otro apoyo PROBOSQUE",
@@ -85,14 +89,14 @@
 
 ## 3. Pruebas negativas recomendadas
 
-1. Intentar registrar **sin adjuntar documentos obligatorios** → el sistema debe bloquear el alta y **NO generar acuse**.
+1. Intentar registrar **dejando documentos obligatorios sin revisar** → el sistema bloquea el alta; si se marcan expresamente como **Faltante**, genera acuse con prevención de **5 días hábiles** (ROP 9.1 / R-12) y bloquea el envío a Dirección hasta completarlos.
 2. Intentar subir `archivos_invalidos/archivo_extension_no_permitida.txt` → debe rechazar la extensión.
-3. Cambiar la fecha de nacimiento o sexo para que no coincida con la CURP → debe marcar inconsistencia.
-4. Intentar omitir el **Tesorero(a)** del Comisariado → el sistema debe bloquear el registro.
-5. Intentar subir un PDF en `PEG-REQ-17` (fotografía) → solo admite `.jpg` válido.
+3. Cambiar la fecha de nacimiento, sexo o último dígito verificador de la CURP → debe marcar inconsistencia.
+4. Intentar omitir el **Tesorero(a)** del Comisariado o su CURP → el sistema debe bloquear el registro.
+5. Intentar subir un PDF o un JPG distinto a **160×200 px** en `PEG-REQ-17` (fotografía) → solo admite `.jpg` válido de 160×200 px.
 
-## 4. Firma electrónica e impresión de acuse
+## 4. Sello de integridad e impresión de acuse
 
-- Al registrar puede adjuntar `../firma_electronica/certificado_prueba_probosque.cer` (opcional).
-- Al terminar el registro, pulse **«Mandar a imprimir acuse»** y **«Verificar firma electrónica»**.
-- En **Firma del contrato** (HU-3.3), puede probar tanto firma autógrafa como **Firma electrónica** usando el mismo `.cer`.
+- Al registrar puede adjuntar `../firma_electronica/certificado_prueba_probosque.cer` como referencia opcional (sello de integridad SHA-256 + HMAC del sistema PROBOSQUE).
+- Al terminar el registro, pulse **«Mandar a imprimir acuse»** y **«Verificar sello de integridad»**.
+- En **Firma del contrato** (HU-3.3), puede probar tanto firma autógrafa como **Sello digital** usando el mismo `.cer`.

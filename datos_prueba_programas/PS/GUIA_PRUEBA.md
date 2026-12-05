@@ -23,7 +23,7 @@
     "nombres": "María Guadalupe",
     "primer_apellido": "Ramírez",
     "segundo_apellido": "Flores",
-    "curp": "RAFM881105MMCLRN07",
+    "curp": "RAFM881105MMCLRN04",
     "rfc": "RAFM8811059K3",
     "fecha_nacimiento": "1988-11-05",
     "sexo": "M",
@@ -32,12 +32,19 @@
     "tipo_identificacion": "INE",
     "folio_identificacion": "IDMEX88110503",
     "telefono": "5979773050",
-    "correo": "guadalupe.ramirez@ejemplo.mx",
+    "correo": "guadalupe.ramirez@example.com",
+    "calidad_juridica": "propietario",
     "domicilio": {
       "calle": "Calle Pino",
       "num_ext": "18",
       "colonia": "San Rafael",
       "cp": "56740"
+    },
+    "fo_pb_502": {
+      "f502_telefono_fijo": "5979773050",
+      "f502_celular": "5534567890",
+      "f502_correo": "guadalupe.ramirez@example.com",
+      "f502_notificacion_persona": "Jorge Ramírez Flores"
     },
     "segunda_beneficiaria": {
       "nombre": "Jorge",
@@ -76,15 +83,15 @@
 
 ## 3. Pruebas negativas recomendadas
 
-1. Intentar registrar **sin adjuntar documentos obligatorios** → el sistema debe bloquear el alta y **NO generar acuse**.
+1. Intentar registrar **dejando documentos obligatorios sin revisar** → el sistema bloquea el alta; si se marcan expresamente como **Faltante**, genera acuse con prevención de **5 días hábiles** (ROP 9.1 / R-12) y bloquea el envío a Dirección hasta completarlos.
 2. Intentar subir `archivos_invalidos/archivo_extension_no_permitida.txt` → debe rechazar la extensión.
-3. Cambiar la fecha de nacimiento o sexo para que no coincida con la CURP → debe marcar inconsistencia.
+3. Cambiar la fecha de nacimiento, sexo o último dígito verificador de la CURP → debe marcar inconsistencia.
 4. En **Ubicación**, cargar `poligonos/poligono_fuera_municipio_toluca.geojson` → el mapa marca el municipio y rechaza el polígono por estar fuera.
 5. Cargar `poligonos/poligono_invalido_autocruce.geojson` → rechaza geometría inválida.
 6. Cargar `poligonos/poligono_valido_tlalmanalco.geojson` (o `.kml` / `.zip`) y elegir técnico del selector → registra correctamente.
 
-## 4. Firma electrónica e impresión de acuse
+## 4. Sello de integridad e impresión de acuse
 
-- Al registrar puede adjuntar `../firma_electronica/certificado_prueba_probosque.cer` (opcional).
-- Al terminar el registro, pulse **«Mandar a imprimir acuse»** y **«Verificar firma electrónica»**.
-- En **Firma del contrato** (HU-3.3), puede probar tanto firma autógrafa como **Firma electrónica** usando el mismo `.cer`.
+- Al registrar puede adjuntar `../firma_electronica/certificado_prueba_probosque.cer` como referencia opcional (sello de integridad SHA-256 + HMAC del sistema PROBOSQUE).
+- Al terminar el registro, pulse **«Mandar a imprimir acuse»** y **«Verificar sello de integridad»**.
+- En **Firma del contrato** (HU-3.3), puede probar tanto firma autógrafa como **Sello digital** usando el mismo `.cer`.

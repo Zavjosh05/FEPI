@@ -23,7 +23,7 @@
     "nombres": "Carlos Alberto",
     "primer_apellido": "Mendoza",
     "segundo_apellido": "Soto",
-    "curp": "MESC840620HMCNDR04",
+    "curp": "MESC840620HMCNDR09",
     "rfc": "MESC8406204A1",
     "fecha_nacimiento": "1984-06-20",
     "sexo": "H",
@@ -32,12 +32,19 @@
     "tipo_identificacion": "INE",
     "folio_identificacion": "IDMEX84062001",
     "telefono": "5979781020",
-    "correo": "carlos.mendoza@ejemplo.mx",
+    "correo": "carlos.mendoza@example.com",
+    "calidad_juridica": "propietario",
     "domicilio": {
       "calle": "Av. Hidalgo",
       "num_ext": "45",
       "colonia": "Centro",
       "cp": "56900"
+    },
+    "fo_pb_502": {
+      "f502_telefono_fijo": "5979781020",
+      "f502_celular": "5512345678",
+      "f502_correo": "carlos.mendoza@example.com",
+      "f502_notificacion_persona": "Laura Mendoza Soto"
     },
     "segunda_beneficiaria": {
       "nombre": "Laura",
@@ -48,7 +55,6 @@
   "campos_programa": {
     "pmf_vigente": "no",
     "predio_certificado": "no",
-    "otro_programa_apoyo": "no",
     "sup_reforestacion_ha": 10.0,
     "anio_establecimiento": 2019
   }
@@ -81,15 +87,15 @@
 
 ## 3. Pruebas negativas recomendadas
 
-1. Intentar registrar **sin adjuntar documentos obligatorios** → el sistema debe bloquear el alta y **NO generar acuse**.
+1. Intentar registrar **dejando documentos obligatorios sin revisar** → el sistema bloquea el alta; si se marcan expresamente como **Faltante**, genera acuse con prevención de **5 días hábiles** (ROP 9.1 / R-12) y bloquea el envío a Dirección hasta completarlos.
 2. Intentar subir `archivos_invalidos/archivo_extension_no_permitida.txt` → debe rechazar la extensión.
-3. Cambiar la fecha de nacimiento o sexo para que no coincida con la CURP → debe marcar inconsistencia.
+3. Cambiar la fecha de nacimiento, sexo o último dígito verificador de la CURP → debe marcar inconsistencia.
 4. En **Ubicación**, cargar `poligonos/poligono_fuera_municipio_toluca.geojson` → el mapa marca el municipio y rechaza el polígono por estar fuera.
 5. Cargar `poligonos/poligono_invalido_autocruce.geojson` → rechaza geometría inválida.
 6. Cargar `poligonos/poligono_valido_amecameca.geojson` (o `.kml` / `.zip`) y elegir técnico del selector → registra correctamente.
 
-## 4. Firma electrónica e impresión de acuse
+## 4. Sello de integridad e impresión de acuse
 
-- Al registrar puede adjuntar `../firma_electronica/certificado_prueba_probosque.cer` (opcional).
-- Al terminar el registro, pulse **«Mandar a imprimir acuse»** y **«Verificar firma electrónica»**.
-- En **Firma del contrato** (HU-3.3), puede probar tanto firma autógrafa como **Firma electrónica** usando el mismo `.cer`.
+- Al registrar puede adjuntar `../firma_electronica/certificado_prueba_probosque.cer` como referencia opcional (sello de integridad SHA-256 + HMAC del sistema PROBOSQUE).
+- Al terminar el registro, pulse **«Mandar a imprimir acuse»** y **«Verificar sello de integridad»**.
+- En **Firma del contrato** (HU-3.3), puede probar tanto firma autógrafa como **Sello digital** usando el mismo `.cer`.

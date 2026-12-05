@@ -16,7 +16,7 @@
     "nombres": "Ernesto",
     "primer_apellido": "Domínguez",
     "segundo_apellido": "Peralta",
-    "curp": "DOPE760812HMCMRN06",
+    "curp": "DOPE760812HMCMRN00",
     "rfc": "EMA800520EF5",
     "fecha_nacimiento": "1976-08-12",
     "sexo": "H",
@@ -25,17 +25,33 @@
     "tipo_identificacion": "INE",
     "folio_identificacion": "IDMEX76081205",
     "telefono": "7262625070",
-    "correo": "ejido.montealto@ejemplo.mx",
+    "correo": "ejido.montealto@example.com",
+    "calidad_juridica": "ejido",
     "domicilio": {
       "calle": "Camino Real",
       "num_ext": "22",
       "colonia": "Avándaro",
       "cp": "51200"
     },
+    "fo_pb_502": {
+      "f502_telefono_fijo": "7262625070",
+      "f502_celular": "7225678901",
+      "f502_correo": "ejido.montealto@example.com",
+      "f502_notificacion_persona": "Silvia Reyes Carbajal"
+    },
     "comisariado": {
       "presidente": "Ernesto Domínguez Peralta",
+      "presidente_curp": "DOPE760812HMCMRN00",
       "secretario": "Silvia Reyes Carbajal",
-      "tesorero": "Héctor Luna Esquivel"
+      "secretario_curp": "RECS800403MMCYCR09",
+      "tesorero": "Héctor Luna Esquivel",
+      "tesorero_curp": "LUEH771019HMCNLQ02"
+    },
+    "segunda_beneficiaria": {
+      "cargo": "secretario",
+      "nombre": "Silvia",
+      "primer_apellido": "Reyes",
+      "segundo_apellido": "Carbajal"
     }
   },
   "campos_programa": {

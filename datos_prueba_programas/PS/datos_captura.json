@@ -16,7 +16,7 @@
     "nombres": "María Guadalupe",
     "primer_apellido": "Ramírez",
     "segundo_apellido": "Flores",
-    "curp": "RAFM881105MMCLRN07",
+    "curp": "RAFM881105MMCLRN04",
     "rfc": "RAFM8811059K3",
     "fecha_nacimiento": "1988-11-05",
     "sexo": "M",
@@ -25,12 +25,19 @@
     "tipo_identificacion": "INE",
     "folio_identificacion": "IDMEX88110503",
     "telefono": "5979773050",
-    "correo": "guadalupe.ramirez@ejemplo.mx",
+    "correo": "guadalupe.ramirez@example.com",
+    "calidad_juridica": "propietario",
     "domicilio": {
       "calle": "Calle Pino",
       "num_ext": "18",
       "colonia": "San Rafael",
       "cp": "56740"
+    },
+    "fo_pb_502": {
+      "f502_telefono_fijo": "5979773050",
+      "f502_celular": "5534567890",
+      "f502_correo": "guadalupe.ramirez@example.com",
+      "f502_notificacion_persona": "Jorge Ramírez Flores"
     },
     "segunda_beneficiaria": {
       "nombre": "Jorge",

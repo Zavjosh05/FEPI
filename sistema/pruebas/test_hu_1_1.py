@@ -109,35 +109,45 @@ def test_hu_1_1_predio_ya_registrado_conserva_su_folio(nueva_solicitud, cc, usua
 
 
 def test_hu_1_1_pantalla_de_registro(client, cc, contrasena, pdf):
-    """Ventanilla fusionada: sin documentos/campos obligatorios no se registra ni emite acuse; completo sí."""
+    """Ventanilla integrada: valida formato completo (FO-PB-501-A + FO-PB-502) y documentos obligatorios/faltantes."""
+    from django.utils import timezone
+
     client.login(username="del_amecameca", password=contrasena)
     form = client.get("/recepcion/registrar/")
     assert form.status_code == 200 and "Registro de la solicitud" in form.content.decode()
     tp = cc.tipos_persona.get(clave="fisica")
     mod = cc.modalidades.get(clave="reforestacion")
+    hoy_iso = timezone.localdate().isoformat()
     datos = {
         "ejercicio": cc.pk, "tipo_persona": tp.pk, "modalidad": mod.pk,
         "municipio": Municipio.objects.get(nombre="Toluca").pk, "nombre_predio": "Predio Web",
-        "superficie_solicitada_ha": "5", "solicitante_nombre": "Persona Web",
-        "curp": "PEWA850415HMCRRN09",
+        "localidad": "San Pedro Nexapa", "superficie_solicitada_ha": "5", "solicitante_nombre": "Persona Web",
+        "curp": "PEWA850415HMCRRN07", "telefono": "5979781020", "correo": "persona.web@example.com",
         "calidad_juridica": "propietario", "grupo_prioritario": "ninguno",
         "seg_ben_nombre": "Elena", "seg_ben_primer_apellido": "Web",
-        "f502_nombres": "Persona", "f502_primer_apellido": "Web", "f502_fecha_nacimiento": "1985-04-15",
-        "f502_sexo": "H", "f502_tipo_identificacion": "INE", "f502_folio_identificacion": "INE123456",
-        "f502_dom_calle": "Juárez", "f502_dom_colonia": "Centro", "f502_dom_cp": "56900",
+        "f502_nombres": "Persona", "f502_primer_apellido": "Web", "f502_sin_segundo_apellido": "on",
+        "f502_fecha_nacimiento": "1985-04-15", "f502_sexo": "H", "f502_estado_civil": "soltero",
+        "f502_grado_estudios": "bachillerato", "f502_entidad_nacimiento": "MC", "f502_nacionalidad": "Mexicana",
+        "f502_tipo_identificacion": "INE", "f502_folio_identificacion": "INE123456",
+        "f502_sin_telefono_fijo": "on", "f502_telefono_celular": "5979781020",
+        "f502_correo": "persona.web@example.com", "f502_sin_red_social": "on",
+        "f502_dom_calle": "Juárez", "f502_dom_num_ext": "12", "f502_sin_num_int": "on",
+        "f502_dom_entre_calle": "Hidalgo", "f502_dom_y_calle": "Morelos", "f502_dom_referencia": "Frente a la plaza",
+        "f502_dom_colonia": "Centro", "f502_dom_localidad": "Ayapango", "f502_dom_municipio": "Ayapango",
+        "f502_dom_entidad": "Estado de México", "f502_dom_cp": "56900",
         "f502_aviso_privacidad": "on",
-        "din_pmf_vigente": "no", "din_predio_certificado": "no", "din_otro_programa_apoyo": "no",
+        "din_pmf_vigente": "no", "din_predio_certificado": "no",
         "din_sup_reforestacion_ha": "5", "din_anio_establecimiento": "2020",
         "declaratoria_aceptada": "on",
     }
     # Municipio de otra Delegación: rechazado
     r = client.post("/recepcion/registrar/", datos)
     assert r.status_code == 200 and "Delegación Regional Forestal Toluca" in r.content.decode()
-    # Municipio correcto pero sin documentos obligatorios: rechazado (no crea expediente ni acuse)
+    # Municipio correcto pero sin marcar ni adjuntar documentos: rechazado
     datos["municipio"] = Municipio.objects.get(nombre="Ayapango").pk
     r = client.post("/recepcion/registrar/", datos)
     assert r.status_code == 200 and not Expediente.objects.filter(predio__nombre="Predio Web").exists()
-    # Adjuntando todos los documentos obligatorios del programa CC: registra y emite acuse firmado
+    # Adjuntando todos los documentos obligatorios del programa CC (con fecha vigente en CC-REQ-07): registra con acuse sellado
     for req in servicios.requisitos_aplicables(cc, tp, mod):
         if req.es_condicional:
             datos[f"doc_estado_{req.clave}"] = "no_aplica"
@@ -145,6 +155,8 @@ def test_hu_1_1_pantalla_de_registro(client, cc, contrasena, pdf):
             datos[f"doc_estado_{req.clave}"] = "entregado"
             if req.requiere_documento:
                 datos[f"doc_archivo_{req.clave}"] = pdf(f"{req.clave}.pdf")
+            if req.clave == "CC-REQ-07":
+                datos[f"doc_fecha_{req.clave}"] = hoy_iso
     r = client.post("/recepcion/registrar/", datos)
     assert r.status_code == 302
     exp = Expediente.objects.get(predio__nombre="Predio Web")

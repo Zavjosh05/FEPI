@@ -1,6 +1,6 @@
 {
   "nombre": "Programa Estatal de Guardabosques (PEG)",
-  "formato": "SOLICITUD-PEG + FO-PB-502",
+  "formato": "SOLICITUD-PEG (sin FO-PB-502)",
   "usa_rfn": false,
   "usa_poligono": false,
   "usuario_ventanilla": "del_amecameca",
@@ -13,10 +13,14 @@
   "localidad": "San Juan Grande",
   "solicitante": {
     "nombre": "Ejido San Juan Grande",
+    "calidad_juridica": "ejido",
     "comisariado": {
       "presidente": "Francisco Javier Nava Ortiz",
+      "presidente_curp": "NAOF730614HMCNVR03",
       "secretario": "Teresa Mendoza Ríos",
-      "tesorero": "Guillermo Paredes Salas"
+      "secretario_curp": "MERT790821MMCNDR03",
+      "tesorero": "Guillermo Paredes Salas",
+      "tesorero_curp": "PASG760110HMCRDS00"
     },
     "vigencia_organo": {
       "inicio": "2024-06-01",
@@ -35,6 +39,7 @@
       "tipo_identificacion": "INE",
       "folio_identificacion": "IDMEX85041509",
       "telefono": "5979789012",
+      "correo": "guardabosque.sanjuangrande@example.com",
       "domicilio": {
         "calle": "Calle Bosque",
         "num_ext": "10",
@@ -44,7 +49,6 @@
     }
   },
   "campos_programa": {
-    "otro_programa_apoyo": "no",
     "criterios_seleccion": [
       "8.1.2 a) Pueblo originario",
       "8.1.2 b) Sin otro apoyo PROBOSQUE",

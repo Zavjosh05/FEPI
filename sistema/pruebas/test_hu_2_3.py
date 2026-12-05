@@ -172,7 +172,7 @@ def test_hu_2_3_pantallas_de_la_sesion(sesion, dictaminada, client, contrasena):
     url = r["Location"]
     client.post(url + "documento/", {"archivo": documento_sesion(), "nombre": "Listado"})
     client.post(url + "convocar/")
-    client.post(url + "proponer/", {"presupuesto": ""})
+    client.post(url + "proponer/", {"presupuesto": "", "confirmar_sin_presupuesto": "on"})
     r = client.get(url)
     assert "Lista de Personas Beneficiarias" in r.content.decode()
     # La sesión es dentro de 8 días hábiles: el acta no se registra todavía.

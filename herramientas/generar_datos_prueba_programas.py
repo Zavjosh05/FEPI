@@ -16,6 +16,16 @@ RAIZ = Path(__file__).resolve().parent.parent
 SISTEMA = RAIZ / "sistema"
 SALIDA = RAIZ / "datos_prueba_programas"
 
+_ALFABETO_CURP = "0123456789ABCDEFGHIJKLMNÑOPQRSTUVWXYZ"
+
+
+def curp_con_dv(base17: str) -> str:
+    """Completa una CURP de 17 caracteres con su dígito verificador RENAPO oficial (módulo 10)."""
+    base = base17.strip().upper()[:17]
+    suma = sum(_ALFABETO_CURP.index(c) * (18 - i) for i, c in enumerate(base))
+    dv = (10 - (suma % 10)) % 10
+    return f"{base}{dv}"
+
 
 def pdf_simple(titulo, lineas):
     """Genera un PDF válido (PDF-1.4) legible con título y líneas de texto."""
@@ -187,16 +197,22 @@ CASOS = {
         "solicitante": {
             "nombre": "Carlos Alberto Mendoza Soto",
             "nombres": "Carlos Alberto", "primer_apellido": "Mendoza", "segundo_apellido": "Soto",
-            "curp": "MESC840620HMCNDR04", "rfc": "MESC8406204A1",
+            "curp": curp_con_dv("MESC840620HMCNDR0"), "rfc": "MESC8406204A1",
             "fecha_nacimiento": "1984-06-20", "sexo": "H", "estado_civil": "casado",
             "grado_estudios": "bachillerato", "tipo_identificacion": "INE",
             "folio_identificacion": "IDMEX84062001", "telefono": "5979781020",
-            "correo": "carlos.mendoza@ejemplo.mx",
+            "correo": "carlos.mendoza@example.com",
+            "calidad_juridica": "propietario",
             "domicilio": {"calle": "Av. Hidalgo", "num_ext": "45", "colonia": "Centro", "cp": "56900"},
+            "fo_pb_502": {
+                "f502_telefono_fijo": "5979781020", "f502_celular": "5512345678",
+                "f502_correo": "carlos.mendoza@example.com",
+                "f502_notificacion_persona": "Laura Mendoza Soto",
+            },
             "segunda_beneficiaria": {"nombre": "Laura", "primer_apellido": "Mendoza", "segundo_apellido": "Soto"},
         },
         "campos_programa": {
-            "pmf_vigente": "no", "predio_certificado": "no", "otro_programa_apoyo": "no",
+            "pmf_vigente": "no", "predio_certificado": "no",
             "sup_reforestacion_ha": 10.0, "anio_establecimiento": 2019,
         },
         "tecnico_sugerido": "Ing. Carlos Alberto Morales Reyes (Delegación Amecameca — CC NO usa RFN)",
@@ -224,19 +240,33 @@ CASOS = {
         "solicitante": {
             "nombre": "Ejido San Antonio Zoyatzingo",
             "nombres": "Roberto", "primer_apellido": "Martínez", "segundo_apellido": "Cruz",
-            "curp": "MACR780315HMCRTN02", "rfc": "ESZ900101AB2",
+            "curp": curp_con_dv("MACR780315HMCRTN0"), "rfc": "ESZ900101AB2",
             "fecha_nacimiento": "1978-03-15", "sexo": "H", "estado_civil": "casado",
             "grado_estudios": "secundaria", "tipo_identificacion": "INE",
             "folio_identificacion": "IDMEX78031502", "telefono": "5979782040",
-            "correo": "ejido.zoyatzingo@ejemplo.mx",
+            "correo": "ejido.zoyatzingo@example.com",
+            "calidad_juridica": "ejido",
             "domicilio": {"calle": "Plaza Ejidal", "num_ext": "S/N", "colonia": "Centro", "cp": "56910"},
+            "fo_pb_502": {
+                "f502_telefono_fijo": "5979782040", "f502_celular": "5523456789",
+                "f502_correo": "ejido.zoyatzingo@example.com",
+                "f502_notificacion_persona": "Lucía Gómez Nava",
+            },
             "comisariado": {
                 "presidente": "Roberto Martínez Cruz",
+                "presidente_curp": curp_con_dv("MACR780315HMCRTN0"),
                 "secretario": "Lucía Gómez Nava",
+                "secretario_curp": curp_con_dv("GONL810722MMCMNV0"),
                 "tesorero": "Pedro Sánchez Díaz",
+                "tesorero_curp": curp_con_dv("SADP751109HMCNDZ0"),
+            },
+            "segunda_beneficiaria": {
+                "cargo": "secretario",
+                "nombre": "Lucía", "primer_apellido": "Gómez", "segundo_apellido": "Nava",
             },
         },
         "campos_programa": {
+            "recursos_aprovechar": "maderables",
             "prestador_rfn": "Ing. Raúl Antonio Ortega Villalobos — RFN-L3-PF-V2-0145-2021 (Libro 3, Persona Física, Vol. II, Núm. 0145, Año 2021)",
         },
         "tecnico_sugerido": "Ing. Raúl Antonio Ortega Villalobos (RFN-L3-PF-V2-0145-2021) o técnico de Delegación",
@@ -265,12 +295,18 @@ CASOS = {
         "solicitante": {
             "nombre": "María Guadalupe Ramírez Flores",
             "nombres": "María Guadalupe", "primer_apellido": "Ramírez", "segundo_apellido": "Flores",
-            "curp": "RAFM881105MMCLRN07", "rfc": "RAFM8811059K3",
+            "curp": curp_con_dv("RAFM881105MMCLRN0"), "rfc": "RAFM8811059K3",
             "fecha_nacimiento": "1988-11-05", "sexo": "M", "estado_civil": "soltero",
             "grado_estudios": "licenciatura", "tipo_identificacion": "INE",
             "folio_identificacion": "IDMEX88110503", "telefono": "5979773050",
-            "correo": "guadalupe.ramirez@ejemplo.mx",
+            "correo": "guadalupe.ramirez@example.com",
+            "calidad_juridica": "propietario",
             "domicilio": {"calle": "Calle Pino", "num_ext": "18", "colonia": "San Rafael", "cp": "56740"},
+            "fo_pb_502": {
+                "f502_telefono_fijo": "5979773050", "f502_celular": "5534567890",
+                "f502_correo": "guadalupe.ramirez@example.com",
+                "f502_notificacion_persona": "Jorge Ramírez Flores",
+            },
             "segunda_beneficiaria": {"nombre": "Jorge", "primer_apellido": "Ramírez", "segundo_apellido": "Flores"},
         },
         "campos_programa": {
@@ -301,16 +337,29 @@ CASOS = {
         "solicitante": {
             "nombre": "Comunidad Agraria Santiago Cuauhtenco",
             "nombres": "Miguel Ángel", "primer_apellido": "Castillo", "segundo_apellido": "Herrera",
-            "curp": "CAHM720918HMCSRN01", "rfc": "CAS850410CD4",
+            "curp": curp_con_dv("CAHM720918HMCSRN0"), "rfc": "CAS850410CD4",
             "fecha_nacimiento": "1972-09-18", "sexo": "H", "estado_civil": "casado",
             "grado_estudios": "secundaria", "tipo_identificacion": "INE",
             "folio_identificacion": "IDMEX72091804", "telefono": "5979784060",
-            "correo": "comunidad.cuauhtenco@ejemplo.mx",
+            "correo": "comunidad.cuauhtenco@example.com",
+            "calidad_juridica": "comunidad",
             "domicilio": {"calle": "Av. Reforma", "num_ext": "7", "colonia": "Cuauhtenco", "cp": "56905"},
+            "fo_pb_502": {
+                "f502_telefono_fijo": "5979784060", "f502_celular": "5545678901",
+                "f502_correo": "comunidad.cuauhtenco@example.com",
+                "f502_notificacion_persona": "Rosa María Juárez Vega",
+            },
             "comisariado": {
                 "presidente": "Miguel Ángel Castillo Herrera",
+                "presidente_curp": curp_con_dv("CAHM720918HMCSRN0"),
                 "secretario": "Rosa María Juárez Vega",
+                "secretario_curp": curp_con_dv("JUVR790512MMCRVG0"),
                 "tesorero": "Antonio Morales León",
+                "tesorero_curp": curp_con_dv("MOLA740228HMCRLN0"),
+            },
+            "segunda_beneficiaria": {
+                "cargo": "tesorero",
+                "nombre": "Antonio", "primer_apellido": "Morales", "segundo_apellido": "León",
             },
         },
         "campos_programa": {
@@ -342,16 +391,29 @@ CASOS = {
         "solicitante": {
             "nombre": "Ejido Monte Alto Valle de Bravo",
             "nombres": "Ernesto", "primer_apellido": "Domínguez", "segundo_apellido": "Peralta",
-            "curp": "DOPE760812HMCMRN06", "rfc": "EMA800520EF5",
+            "curp": curp_con_dv("DOPE760812HMCMRN0"), "rfc": "EMA800520EF5",
             "fecha_nacimiento": "1976-08-12", "sexo": "H", "estado_civil": "casado",
             "grado_estudios": "preparatoria", "tipo_identificacion": "INE",
             "folio_identificacion": "IDMEX76081205", "telefono": "7262625070",
-            "correo": "ejido.montealto@ejemplo.mx",
+            "correo": "ejido.montealto@example.com",
+            "calidad_juridica": "ejido",
             "domicilio": {"calle": "Camino Real", "num_ext": "22", "colonia": "Avándaro", "cp": "51200"},
+            "fo_pb_502": {
+                "f502_telefono_fijo": "7262625070", "f502_celular": "7225678901",
+                "f502_correo": "ejido.montealto@example.com",
+                "f502_notificacion_persona": "Silvia Reyes Carbajal",
+            },
             "comisariado": {
                 "presidente": "Ernesto Domínguez Peralta",
+                "presidente_curp": curp_con_dv("DOPE760812HMCMRN0"),
                 "secretario": "Silvia Reyes Carbajal",
+                "secretario_curp": curp_con_dv("RECS800403MMCYCR0"),
                 "tesorero": "Héctor Luna Esquivel",
+                "tesorero_curp": curp_con_dv("LUEH771019HMCNLQ0"),
+            },
+            "segunda_beneficiaria": {
+                "cargo": "secretario",
+                "nombre": "Silvia", "primer_apellido": "Reyes", "segundo_apellido": "Carbajal",
             },
         },
         "campos_programa": {
@@ -368,7 +430,7 @@ CASOS = {
     },
     "PEG": {
         "nombre": "Programa Estatal de Guardabosques (PEG)",
-        "formato": "SOLICITUD-PEG + FO-PB-502",
+        "formato": "SOLICITUD-PEG (sin FO-PB-502)",
         "usa_rfn": False,
         "usa_poligono": False,
         "usuario_ventanilla": "del_amecameca",
@@ -381,24 +443,28 @@ CASOS = {
         "localidad": "San Juan Grande",
         "solicitante": {
             "nombre": "Ejido San Juan Grande",
+            "calidad_juridica": "ejido",
             "comisariado": {
                 "presidente": "Francisco Javier Nava Ortiz",
+                "presidente_curp": curp_con_dv("NAOF730614HMCNVR0"),
                 "secretario": "Teresa Mendoza Ríos",
+                "secretario_curp": curp_con_dv("MERT790821MMCNDR0"),
                 "tesorero": "Guillermo Paredes Salas",
+                "tesorero_curp": curp_con_dv("PASG760110HMCRDS0"),
             },
             "vigencia_organo": {"inicio": "2024-06-01", "fin": "2027-05-31"},
             "guardabosque": {
                 "nombre_completo": "Margarito Sánchez Ruiz",
                 "nombres": "Margarito", "primer_apellido": "Sánchez", "segundo_apellido": "Ruiz",
-                "curp": "SARM850415HMCNZR09",
+                "curp": curp_con_dv("SARM850415HMCNZR0"),
                 "fecha_nacimiento": "1985-04-15", "sexo": "H", "estado_civil": "casado",
                 "grado_estudios": "secundaria", "tipo_identificacion": "INE",
                 "folio_identificacion": "IDMEX85041509", "telefono": "5979789012",
+                "correo": "guardabosque.sanjuangrande@example.com",
                 "domicilio": {"calle": "Calle Bosque", "num_ext": "10", "colonia": "San Juan Grande", "cp": "56900"},
             },
         },
         "campos_programa": {
-            "otro_programa_apoyo": "no",
             "criterios_seleccion": ["8.1.2 a) Pueblo originario", "8.1.2 b) Sin otro apoyo PROBOSQUE", "8.1.2 f) Bosque de Agua"],
         },
         "tecnico_sugerido": "PEG NO usa polígono ni RFN ni verificación de campo (opera con reportes mensuales evaluados por DPF y CASPEG)",
@@ -580,9 +646,9 @@ def generar():
             "",
             "## 3. Pruebas negativas recomendadas",
             "",
-            "1. Intentar registrar **sin adjuntar documentos obligatorios** → el sistema debe bloquear el alta y **NO generar acuse**.",
+            "1. Intentar registrar **dejando documentos obligatorios sin revisar** → el sistema bloquea el alta; si se marcan expresamente como **Faltante**, genera acuse con prevención de **5 días hábiles** (ROP 9.1 / R-12) y bloquea el envío a Dirección hasta completarlos.",
             "2. Intentar subir `archivos_invalidos/archivo_extension_no_permitida.txt` → debe rechazar la extensión.",
-            "3. Cambiar la fecha de nacimiento o sexo para que no coincida con la CURP → debe marcar inconsistencia.",
+            "3. Cambiar la fecha de nacimiento, sexo o último dígito verificador de la CURP → debe marcar inconsistencia.",
         ]
         if info["usa_poligono"]:
             guia += [
@@ -592,16 +658,16 @@ def generar():
             ]
         if clave == "PEG":
             guia += [
-                "4. Intentar omitir el **Tesorero(a)** del Comisariado → el sistema debe bloquear el registro.",
-                "5. Intentar subir un PDF en `PEG-REQ-17` (fotografía) → solo admite `.jpg` válido.",
+                "4. Intentar omitir el **Tesorero(a)** del Comisariado o su CURP → el sistema debe bloquear el registro.",
+                "5. Intentar subir un PDF o un JPG distinto a **160×200 px** en `PEG-REQ-17` (fotografía) → solo admite `.jpg` válido de 160×200 px.",
             ]
         guia += [
             "",
-            "## 4. Firma electrónica e impresión de acuse",
+            "## 4. Sello de integridad e impresión de acuse",
             "",
-            "- Al registrar puede adjuntar `../firma_electronica/certificado_prueba_probosque.cer` (opcional).",
-            "- Al terminar el registro, pulse **«Mandar a imprimir acuse»** y **«Verificar firma electrónica»**.",
-            "- En **Firma del contrato** (HU-3.3), puede probar tanto firma autógrafa como **Firma electrónica** usando el mismo `.cer`.",
+            "- Al registrar puede adjuntar `../firma_electronica/certificado_prueba_probosque.cer` como referencia opcional (sello de integridad SHA-256 + HMAC del sistema PROBOSQUE).",
+            "- Al terminar el registro, pulse **«Mandar a imprimir acuse»** y **«Verificar sello de integridad»**.",
+            "- En **Firma del contrato** (HU-3.3), puede probar tanto firma autógrafa como **Sello digital** usando el mismo `.cer`.",
             "",
         ]
         (pdir / "GUIA_PRUEBA.md").write_text("\n".join(guia), encoding="utf-8")

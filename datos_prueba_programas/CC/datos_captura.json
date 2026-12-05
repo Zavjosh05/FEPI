@@ -16,7 +16,7 @@
     "nombres": "Carlos Alberto",
     "primer_apellido": "Mendoza",
     "segundo_apellido": "Soto",
-    "curp": "MESC840620HMCNDR04",
+    "curp": "MESC840620HMCNDR09",
     "rfc": "MESC8406204A1",
     "fecha_nacimiento": "1984-06-20",
     "sexo": "H",
@@ -25,12 +25,19 @@
     "tipo_identificacion": "INE",
     "folio_identificacion": "IDMEX84062001",
     "telefono": "5979781020",
-    "correo": "carlos.mendoza@ejemplo.mx",
+    "correo": "carlos.mendoza@example.com",
+    "calidad_juridica": "propietario",
     "domicilio": {
       "calle": "Av. Hidalgo",
       "num_ext": "45",
       "colonia": "Centro",
       "cp": "56900"
+    },
+    "fo_pb_502": {
+      "f502_telefono_fijo": "5979781020",
+      "f502_celular": "5512345678",
+      "f502_correo": "carlos.mendoza@example.com",
+      "f502_notificacion_persona": "Laura Mendoza Soto"
     },
     "segunda_beneficiaria": {
       "nombre": "Laura",
@@ -41,7 +48,6 @@
   "campos_programa": {
     "pmf_vigente": "no",
     "predio_certificado": "no",
-    "otro_programa_apoyo": "no",
     "sup_reforestacion_ha": 10.0,
     "anio_establecimiento": 2019
   },

@@ -23,7 +23,7 @@
     "nombres": "Roberto",
     "primer_apellido": "Martínez",
     "segundo_apellido": "Cruz",
-    "curp": "MACR780315HMCRTN02",
+    "curp": "MACR780315HMCRTN01",
     "rfc": "ESZ900101AB2",
     "fecha_nacimiento": "1978-03-15",
     "sexo": "H",
@@ -32,20 +32,37 @@
     "tipo_identificacion": "INE",
     "folio_identificacion": "IDMEX78031502",
     "telefono": "5979782040",
-    "correo": "ejido.zoyatzingo@ejemplo.mx",
+    "correo": "ejido.zoyatzingo@example.com",
+    "calidad_juridica": "ejido",
     "domicilio": {
       "calle": "Plaza Ejidal",
       "num_ext": "S/N",
       "colonia": "Centro",
       "cp": "56910"
     },
+    "fo_pb_502": {
+      "f502_telefono_fijo": "5979782040",
+      "f502_celular": "5523456789",
+      "f502_correo": "ejido.zoyatzingo@example.com",
+      "f502_notificacion_persona": "Lucía Gómez Nava"
+    },
     "comisariado": {
       "presidente": "Roberto Martínez Cruz",
+      "presidente_curp": "MACR780315HMCRTN01",
       "secretario": "Lucía Gómez Nava",
-      "tesorero": "Pedro Sánchez Díaz"
+      "secretario_curp": "GONL810722MMCMNV04",
+      "tesorero": "Pedro Sánchez Díaz",
+      "tesorero_curp": "SADP751109HMCNDZ06"
+    },
+    "segunda_beneficiaria": {
+      "cargo": "secretario",
+      "nombre": "Lucía",
+      "primer_apellido": "Gómez",
+      "segundo_apellido": "Nava"
     }
   },
   "campos_programa": {
+    "recursos_aprovechar": "maderables",
     "prestador_rfn": "Ing. Raúl Antonio Ortega Villalobos — RFN-L3-PF-V2-0145-2021 (Libro 3, Persona Física, Vol. II, Núm. 0145, Año 2021)"
   }
 }
@@ -73,15 +90,15 @@
 
 ## 3. Pruebas negativas recomendadas
 
-1. Intentar registrar **sin adjuntar documentos obligatorios** → el sistema debe bloquear el alta y **NO generar acuse**.
+1. Intentar registrar **dejando documentos obligatorios sin revisar** → el sistema bloquea el alta; si se marcan expresamente como **Faltante**, genera acuse con prevención de **5 días hábiles** (ROP 9.1 / R-12) y bloquea el envío a Dirección hasta completarlos.
 2. Intentar subir `archivos_invalidos/archivo_extension_no_permitida.txt` → debe rechazar la extensión.
-3. Cambiar la fecha de nacimiento o sexo para que no coincida con la CURP → debe marcar inconsistencia.
+3. Cambiar la fecha de nacimiento, sexo o último dígito verificador de la CURP → debe marcar inconsistencia.
 4. En **Ubicación**, cargar `poligonos/poligono_fuera_municipio_toluca.geojson` → el mapa marca el municipio y rechaza el polígono por estar fuera.
 5. Cargar `poligonos/poligono_invalido_autocruce.geojson` → rechaza geometría inválida.
 6. Cargar `poligonos/poligono_valido_amecameca.geojson` (o `.kml` / `.zip`) y elegir técnico del selector → registra correctamente.
 
-## 4. Firma electrónica e impresión de acuse
+## 4. Sello de integridad e impresión de acuse
 
-- Al registrar puede adjuntar `../firma_electronica/certificado_prueba_probosque.cer` (opcional).
-- Al terminar el registro, pulse **«Mandar a imprimir acuse»** y **«Verificar firma electrónica»**.
-- En **Firma del contrato** (HU-3.3), puede probar tanto firma autógrafa como **Firma electrónica** usando el mismo `.cer`.
+- Al registrar puede adjuntar `../firma_electronica/certificado_prueba_probosque.cer` como referencia opcional (sello de integridad SHA-256 + HMAC del sistema PROBOSQUE).
+- Al terminar el registro, pulse **«Mandar a imprimir acuse»** y **«Verificar sello de integridad»**.
+- En **Firma del contrato** (HU-3.3), puede probar tanto firma autógrafa como **Sello digital** usando el mismo `.cer`.

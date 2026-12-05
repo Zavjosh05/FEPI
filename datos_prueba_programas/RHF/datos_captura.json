@@ -16,7 +16,7 @@
     "nombres": "Miguel Ángel",
     "primer_apellido": "Castillo",
     "segundo_apellido": "Herrera",
-    "curp": "CAHM720918HMCSRN01",
+    "curp": "CAHM720918HMCSRN09",
     "rfc": "CAS850410CD4",
     "fecha_nacimiento": "1972-09-18",
     "sexo": "H",
@@ -25,17 +25,33 @@
     "tipo_identificacion": "INE",
     "folio_identificacion": "IDMEX72091804",
     "telefono": "5979784060",
-    "correo": "comunidad.cuauhtenco@ejemplo.mx",
+    "correo": "comunidad.cuauhtenco@example.com",
+    "calidad_juridica": "comunidad",
     "domicilio": {
       "calle": "Av. Reforma",
       "num_ext": "7",
       "colonia": "Cuauhtenco",
       "cp": "56905"
     },
+    "fo_pb_502": {
+      "f502_telefono_fijo": "5979784060",
+      "f502_celular": "5545678901",
+      "f502_correo": "comunidad.cuauhtenco@example.com",
+      "f502_notificacion_persona": "Rosa María Juárez Vega"
+    },
     "comisariado": {
       "presidente": "Miguel Ángel Castillo Herrera",
+      "presidente_curp": "CAHM720918HMCSRN09",
       "secretario": "Rosa María Juárez Vega",
-      "tesorero": "Antonio Morales León"
+      "secretario_curp": "JUVR790512MMCRVG03",
+      "tesorero": "Antonio Morales León",
+      "tesorero_curp": "MOLA740228HMCRLN04"
+    },
+    "segunda_beneficiaria": {
+      "cargo": "tesorero",
+      "nombre": "Antonio",
+      "primer_apellido": "Morales",
+      "segundo_apellido": "León"
     }
   },
   "campos_programa": {

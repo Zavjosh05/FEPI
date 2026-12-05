@@ -35,7 +35,7 @@ Abrir **http://localhost:8080/entrar/**. Contraseña de todos los usuarios de pr
 | **PS** (Plantaciones Sustentables) | [`PS/`](PS/GUIA_PRUEBA.md) | FO-PB-501-A + FO-PB-502 | No | Sí |
 | **RHF** (Restauración Hidrológico-Forestal) | [`RHF/`](RHF/GUIA_PRUEBA.md) | FO-PB-501-A + FO-PB-502 | Sí | Sí |
 | **PSA** (Pago por Servicios Ambientales Hidrológicos (PSAHEM)) | [`PSA/`](PSA/GUIA_PRUEBA.md) | FO-PB-501-A + FO-PB-502 | Sí | Sí |
-| **PEG** (Programa Estatal de Guardabosques (PEG)) | [`PEG/`](PEG/GUIA_PRUEBA.md) | SOLICITUD-PEG + FO-PB-502 | No | No |
+| **PEG** (Programa Estatal de Guardabosques (PEG)) | [`PEG/`](PEG/GUIA_PRUEBA.md) | SOLICITUD-PEG (sin FO-PB-502) | No | No |
 
 ## Certificado e.firma de prueba
 

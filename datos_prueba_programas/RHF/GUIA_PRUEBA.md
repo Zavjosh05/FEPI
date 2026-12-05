@@ -23,7 +23,7 @@
     "nombres": "Miguel Ángel",
     "primer_apellido": "Castillo",
     "segundo_apellido": "Herrera",
-    "curp": "CAHM720918HMCSRN01",
+    "curp": "CAHM720918HMCSRN09",
     "rfc": "CAS850410CD4",
     "fecha_nacimiento": "1972-09-18",
     "sexo": "H",
@@ -32,17 +32,33 @@
     "tipo_identificacion": "INE",
     "folio_identificacion": "IDMEX72091804",
     "telefono": "5979784060",
-    "correo": "comunidad.cuauhtenco@ejemplo.mx",
+    "correo": "comunidad.cuauhtenco@example.com",
+    "calidad_juridica": "comunidad",
     "domicilio": {
       "calle": "Av. Reforma",
       "num_ext": "7",
       "colonia": "Cuauhtenco",
       "cp": "56905"
     },
+    "fo_pb_502": {
+      "f502_telefono_fijo": "5979784060",
+      "f502_celular": "5545678901",
+      "f502_correo": "comunidad.cuauhtenco@example.com",
+      "f502_notificacion_persona": "Rosa María Juárez Vega"
+    },
     "comisariado": {
       "presidente": "Miguel Ángel Castillo Herrera",
+      "presidente_curp": "CAHM720918HMCSRN09",
       "secretario": "Rosa María Juárez Vega",
-      "tesorero": "Antonio Morales León"
+      "secretario_curp": "JUVR790512MMCRVG03",
+      "tesorero": "Antonio Morales León",
+      "tesorero_curp": "MOLA740228HMCRLN04"
+    },
+    "segunda_beneficiaria": {
+      "cargo": "tesorero",
+      "nombre": "Antonio",
+      "primer_apellido": "Morales",
+      "segundo_apellido": "León"
     }
   },
   "campos_programa": {
@@ -79,15 +95,15 @@
 
 ## 3. Pruebas negativas recomendadas
 
-1. Intentar registrar **sin adjuntar documentos obligatorios** → el sistema debe bloquear el alta y **NO generar acuse**.
+1. Intentar registrar **dejando documentos obligatorios sin revisar** → el sistema bloquea el alta; si se marcan expresamente como **Faltante**, genera acuse con prevención de **5 días hábiles** (ROP 9.1 / R-12) y bloquea el envío a Dirección hasta completarlos.
 2. Intentar subir `archivos_invalidos/archivo_extension_no_permitida.txt` → debe rechazar la extensión.
-3. Cambiar la fecha de nacimiento o sexo para que no coincida con la CURP → debe marcar inconsistencia.
+3. Cambiar la fecha de nacimiento, sexo o último dígito verificador de la CURP → debe marcar inconsistencia.
 4. En **Ubicación**, cargar `poligonos/poligono_fuera_municipio_toluca.geojson` → el mapa marca el municipio y rechaza el polígono por estar fuera.
 5. Cargar `poligonos/poligono_invalido_autocruce.geojson` → rechaza geometría inválida.
 6. Cargar `poligonos/poligono_valido_amecameca.geojson` (o `.kml` / `.zip`) y elegir técnico del selector → registra correctamente.
 
-## 4. Firma electrónica e impresión de acuse
+## 4. Sello de integridad e impresión de acuse
 
-- Al registrar puede adjuntar `../firma_electronica/certificado_prueba_probosque.cer` (opcional).
-- Al terminar el registro, pulse **«Mandar a imprimir acuse»** y **«Verificar firma electrónica»**.
-- En **Firma del contrato** (HU-3.3), puede probar tanto firma autógrafa como **Firma electrónica** usando el mismo `.cer`.
+- Al registrar puede adjuntar `../firma_electronica/certificado_prueba_probosque.cer` como referencia opcional (sello de integridad SHA-256 + HMAC del sistema PROBOSQUE).
+- Al terminar el registro, pulse **«Mandar a imprimir acuse»** y **«Verificar sello de integridad»**.
+- En **Firma del contrato** (HU-3.3), puede probar tanto firma autógrafa como **Sello digital** usando el mismo `.cer`.

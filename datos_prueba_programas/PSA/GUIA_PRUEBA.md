@@ -23,7 +23,7 @@
     "nombres": "Ernesto",
     "primer_apellido": "Domínguez",
     "segundo_apellido": "Peralta",
-    "curp": "DOPE760812HMCMRN06",
+    "curp": "DOPE760812HMCMRN00",
     "rfc": "EMA800520EF5",
     "fecha_nacimiento": "1976-08-12",
     "sexo": "H",
@@ -32,17 +32,33 @@
     "tipo_identificacion": "INE",
     "folio_identificacion": "IDMEX76081205",
     "telefono": "7262625070",
-    "correo": "ejido.montealto@ejemplo.mx",
+    "correo": "ejido.montealto@example.com",
+    "calidad_juridica": "ejido",
     "domicilio": {
       "calle": "Camino Real",
       "num_ext": "22",
       "colonia": "Avándaro",
       "cp": "51200"
     },
+    "fo_pb_502": {
+      "f502_telefono_fijo": "7262625070",
+      "f502_celular": "7225678901",
+      "f502_correo": "ejido.montealto@example.com",
+      "f502_notificacion_persona": "Silvia Reyes Carbajal"
+    },
     "comisariado": {
       "presidente": "Ernesto Domínguez Peralta",
+      "presidente_curp": "DOPE760812HMCMRN00",
       "secretario": "Silvia Reyes Carbajal",
-      "tesorero": "Héctor Luna Esquivel"
+      "secretario_curp": "RECS800403MMCYCR09",
+      "tesorero": "Héctor Luna Esquivel",
+      "tesorero_curp": "LUEH771019HMCNLQ02"
+    },
+    "segunda_beneficiaria": {
+      "cargo": "secretario",
+      "nombre": "Silvia",
+      "primer_apellido": "Reyes",
+      "segundo_apellido": "Carbajal"
     }
   },
   "campos_programa": {
@@ -71,15 +87,15 @@
 
 ## 3. Pruebas negativas recomendadas
 
-1. Intentar registrar **sin adjuntar documentos obligatorios** → el sistema debe bloquear el alta y **NO generar acuse**.
+1. Intentar registrar **dejando documentos obligatorios sin revisar** → el sistema bloquea el alta; si se marcan expresamente como **Faltante**, genera acuse con prevención de **5 días hábiles** (ROP 9.1 / R-12) y bloquea el envío a Dirección hasta completarlos.
 2. Intentar subir `archivos_invalidos/archivo_extension_no_permitida.txt` → debe rechazar la extensión.
-3. Cambiar la fecha de nacimiento o sexo para que no coincida con la CURP → debe marcar inconsistencia.
+3. Cambiar la fecha de nacimiento, sexo o último dígito verificador de la CURP → debe marcar inconsistencia.
 4. En **Ubicación**, cargar `poligonos/poligono_fuera_municipio_toluca.geojson` → el mapa marca el municipio y rechaza el polígono por estar fuera.
 5. Cargar `poligonos/poligono_invalido_autocruce.geojson` → rechaza geometría inválida.
 6. Cargar `poligonos/poligono_valido_valle_de_bravo.geojson` (o `.kml` / `.zip`) y elegir técnico del selector → registra correctamente.
 
-## 4. Firma electrónica e impresión de acuse
+## 4. Sello de integridad e impresión de acuse
 
-- Al registrar puede adjuntar `../firma_electronica/certificado_prueba_probosque.cer` (opcional).
-- Al terminar el registro, pulse **«Mandar a imprimir acuse»** y **«Verificar firma electrónica»**.
-- En **Firma del contrato** (HU-3.3), puede probar tanto firma autógrafa como **Firma electrónica** usando el mismo `.cer`.
+- Al registrar puede adjuntar `../firma_electronica/certificado_prueba_probosque.cer` como referencia opcional (sello de integridad SHA-256 + HMAC del sistema PROBOSQUE).
+- Al terminar el registro, pulse **«Mandar a imprimir acuse»** y **«Verificar sello de integridad»**.
+- En **Firma del contrato** (HU-3.3), puede probar tanto firma autógrafa como **Sello digital** usando el mismo `.cer`.
