@@ -193,6 +193,19 @@ def test_sprint_1_una_solicitud_recorre_todo_por_la_interfaz(datos_e2e, page, li
     page.click("button:has-text('Registrar polígono')")
     page.wait_for_selector("#mapa[data-listo='1']")
     expect(page.locator("[data-prueba=poligono-vigente]")).to_contain_text("ha")
+    # Cambio 1 (HU-1.3): asignar técnico del catálogo y registrar resultado verificado de la visita de campo
+    form_asig = page.locator("[data-prueba=form-asignar-visita]")
+    form_asig.locator("select[name=tecnico]").select_option(index=1)
+    form_asig.locator("input[name=lugar_reunion]").fill("Cabecera municipal de Amecameca")
+    form_asig.locator("button[type=submit]").click()
+    page.wait_for_selector("[data-prueba=form-resultado-visita]")
+    form_res = page.locator("[data-prueba=form-resultado-visita]")
+    form_res.locator("select[name=resultado]").select_option("verificado_coincide")
+    form_res.locator("input[name=archivo_poligono]").set_input_files(str(ruta))
+    if form_res.locator("input[name=motivo_cambio]").count():
+        form_res.locator("input[name=motivo_cambio]").fill("Confirmación en visita técnica de campo")
+    form_res.locator("button[type=submit]").click()
+    page.wait_for_selector("#mapa[data-listo='1']")
     captura("recorrido_sprint_1_03_poligono_cargado")
 
     pestana("requisitos")

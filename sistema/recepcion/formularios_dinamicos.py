@@ -128,6 +128,17 @@ def grupos_prioritarios_para(ejercicio_o_clave):
     return list(cat.get(clave_cat) or cat.get("grupos_prioritarios") or [])
 
 
+def config_visita_campo(ejercicio_o_clave):
+    """Configuración de visita técnica de campo para el programa (HU-1.3, Cambio 1)."""
+    cfg = config_programa(ejercicio_o_clave)
+    visita = dict(cfg.get("visita_campo") or {})
+    visita.setdefault("exigir_visita_verificada", "antes_de_dictamen")
+    visita.setdefault("umbral_diferencia_superficie_pct", 10)
+    visita["requisitos_terreno"] = list(cfg.get("requisitos_terreno") or [])
+    visita["admite_croquis_referencia"] = bool(cfg.get("admite_croquis_referencia", False))
+    return visita
+
+
 def calidades_para_tipo_persona(tipo_persona):
     """Opciones válidas de calidad jurídica (I.1) coherentes con el tipo de persona."""
     tp_clave = getattr(tipo_persona, "clave", tipo_persona) or ""

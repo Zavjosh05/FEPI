@@ -27,6 +27,14 @@
         filter: (f) => !f.properties.vigente,
         style: { color: "#888", weight: 2, dashArray: "6 4", fillOpacity: 0.05 }, pmIgnore: true,
       }).addTo(mapa);
+      let declarado = null;
+      if (datos.terreno_declarado) {
+        declarado = L.geoJSON(datos.terreno_declarado, {
+          style: { color: "#7c3aed", weight: 2.5, dashArray: "6 4", fillColor: "#8b5cf6", fillOpacity: 0.14 },
+          pmIgnore: true,
+          onEachFeature: (f, capa) => capa.bindTooltip("Terreno declarado: " + f.properties.superficie_ha.toFixed(2) + " ha"),
+        }).addTo(mapa);
+      }
       const vigente = L.geoJSON(datos.poligonos, {
         filter: (f) => f.properties.vigente,
         style: { color: "#1f5130", weight: 3, fillOpacity: 0.28 }, pmIgnore: true,
@@ -34,6 +42,7 @@
       }).addTo(mapa);
       const limites = capaMunicipio.getBounds();
       if (vigente.getLayers().length) limites.extend(vigente.getBounds());
+      if (declarado && declarado.getLayers().length) limites.extend(declarado.getBounds());
       if (anteriores.getLayers().length) limites.extend(anteriores.getBounds());
       mapa.fitBounds(vigente.getLayers().length ? vigente.getBounds().pad(0.4) : limites, { padding: [20, 20] });
       div.dataset.listo = "1";

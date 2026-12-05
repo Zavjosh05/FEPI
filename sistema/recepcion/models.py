@@ -189,3 +189,74 @@ class ObservacionValidacion(models.Model):
 
     def __str__(self):
         return f"{self.revision.requisito.clave}: {'Faltante' if self.faltante else 'Válido'} · {self.observacion[:60]}"
+
+
+class EstadoVisita(models.TextChoices):
+    ASIGNADA = "asignada", "Asignada (por realizar)"
+    REALIZADA = "realizada", "Realizada"
+    NO_REALIZADA = "no_realizada", "No realizada"
+
+
+class ResultadoVisita(models.TextChoices):
+    COINCIDE = "verificado_coincide", "Verificado: coincide con el terreno declarado"
+    CON_DIFERENCIAS = "verificado_diferencias", "Verificado con diferencias"
+    NO_VERIFICADO = "no_verificado", "No verificado"
+
+
+def ruta_minuta_visita(instancia, nombre):
+    exp = instancia.expediente
+    return f"expedientes/{exp.ejercicio.anio}/{exp.folio}/visitas/{nombre}"
+
+
+class VisitaCampo(models.Model):
+    """HU-1.3 · Visita técnica de campo con técnico del catálogo para verificar el terreno declarado y levantar el polígono."""
+
+    expediente = models.ForeignKey(Expediente, on_delete=models.CASCADE, related_name="visitas_campo")
+    documento_terreno = models.ForeignKey(
+        Documento, null=True, blank=True, on_delete=models.SET_NULL, related_name="visitas_terreno",
+        help_text="Archivo del terreno declarado por la persona solicitante (croquis, plano o polígono).",
+    )
+    tecnico = models.ForeignKey(
+        "nucleo.Tecnico", on_delete=models.PROTECT, related_name="visitas_campo",
+        help_text="Técnico del catálogo asignado para realizar la visita de campo.",
+    )
+    asignada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    asignada_en = models.DateTimeField(default=timezone.now)
+    fecha_programada = models.DateField(help_text="Fecha programada de la visita técnica de campo (FO-PB-501-A).")
+    lugar_reunion = models.CharField(max_length=250, help_text="Lugar de reunión acordado para la visita.")
+    estado = models.CharField(max_length=20, choices=EstadoVisita.choices, default=EstadoVisita.ASIGNADA)
+    motivo_reasignacion = models.CharField(max_length=500, blank=True)
+    fecha_realizada = models.DateField(null=True, blank=True)
+    poligono = models.ForeignKey(
+        Poligono, null=True, blank=True, on_delete=models.SET_NULL, related_name="visitas_campo",
+        help_text="Polígono levantado en campo durante esta visita.",
+    )
+    resultado = models.CharField(max_length=30, choices=ResultadoVisita.choices, blank=True)
+    traslape_declarado_pct = models.DecimalField(
+        max_digits=6, decimal_places=2, null=True, blank=True,
+        help_text="Porcentaje de traslape entre el polígono levantado y el terreno declarado geográfico.",
+    )
+    diferencia_superficie_pct = models.DecimalField(
+        max_digits=7, decimal_places=2, null=True, blank=True,
+        help_text="Diferencia porcentual de superficie respecto a la declarada.",
+    )
+    minuta = models.FileField(upload_to=ruta_minuta_visita, blank=True, max_length=300)
+    observaciones = models.TextField(blank=True)
+    registrada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+",
+    )
+    registrada_en = models.DateTimeField(null=True, blank=True)
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ["-asignada_en", "-id"]
+        verbose_name = "visita de campo"
+        verbose_name_plural = "visitas de campo"
+
+    def __str__(self):
+        return f"{self.expediente.folio} · {self.tecnico.nombre} ({self.get_estado_display()})"
+
+    @property
+    def verificada(self):
+        return (self.estado == EstadoVisita.REALIZADA
+                and self.resultado in (ResultadoVisita.COINCIDE, ResultadoVisita.CON_DIFERENCIAS))

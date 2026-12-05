@@ -138,6 +138,12 @@
     "requisitos_con_vigencia": [],
     "requisitos_representante_legal": [],
     "requisitos_condicionales_en_registro": [],
+    "requisitos_terreno": [],
+    "admite_croquis_referencia": false,
+    "visita_campo": {
+      "exigir_visita_verificada": "antes_de_dictamen",
+      "umbral_diferencia_superficie_pct": 10
+    },
     "campos_predio": [],
     "secciones": []
   },
@@ -168,6 +174,7 @@
       },
       "requisitos_con_vigencia": ["CC-REQ-07"],
       "requisitos_representante_legal": ["CC-REQ-15", "CC-REQ-17"],
+      "requisitos_terreno": ["CC-REQ-13"],
       "campos_predio": [
         {"clave": "pmf_vigente", "etiqueta": "¿El predio cuenta con PMF vigente?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
         {"clave": "predio_certificado", "etiqueta": "¿El predio cuenta con certificación?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
@@ -230,6 +237,7 @@
       },
       "requisitos_con_vigencia": ["MFS-REQ-07"],
       "requisitos_representante_legal": ["MFS-REQ-19"],
+      "requisitos_terreno": ["MFS-REQ-17"],
       "campos_predio": [
         {"clave": "predios_adicionales", "etiqueta": "Nombres de predios adicionales (si aplica conjunto predial)", "tipo": "text", "obligatorio": false}
       ],
@@ -275,6 +283,8 @@
       "extensiones_por_requisito": {},
       "requisitos_con_vigencia": ["PS-REQ-07"],
       "requisitos_representante_legal": ["PS-REQ-17", "PS-REQ-18"],
+      "requisitos_terreno": [],
+      "admite_croquis_referencia": true,
       "campos_predio": [
         {"clave": "pmf_vigente", "etiqueta": "¿El predio cuenta con PMF vigente?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
         {"clave": "predio_certificado", "etiqueta": "¿El predio cuenta con certificación?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
@@ -330,6 +340,8 @@
       },
       "requisitos_con_vigencia": ["RHF-REQ-07"],
       "requisitos_representante_legal": ["RHF-REQ-19"],
+      "requisitos_terreno": ["RHF-REQ-22", "RHF-REQ-23"],
+      "admite_croquis_referencia": true,
       "campos_predio": [
         {"clave": "pmf_vigente", "etiqueta": "¿El predio cuenta con PMF vigente?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
         {"clave": "predio_certificado", "etiqueta": "¿El predio cuenta con certificación?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
@@ -381,6 +393,7 @@
       },
       "requisitos_con_vigencia": ["PSA-REQ-07"],
       "requisitos_representante_legal": ["PSA-REQ-15"],
+      "requisitos_terreno": ["PSA-REQ-12"],
       "campos_predio": [
         {"clave": "pmf_vigente", "etiqueta": "¿El predio cuenta con PMF vigente?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
         {"clave": "predio_certificado", "etiqueta": "¿El predio cuenta con certificación FSC u otra?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},

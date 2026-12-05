@@ -25,8 +25,8 @@ logger = logging.getLogger(__name__)
 
 from . import formularios_dinamicos, geometria
 from .models import (
-    EstadoRevision, ObservacionValidacion, OrigenObservacion, OrigenPoligono, Poligono, ResultadoValidacion,
-    RevisionRequisito, TipoCambio, Validacion,
+    EstadoRevision, EstadoVisita, ObservacionValidacion, OrigenObservacion, OrigenPoligono, Poligono,
+    ResultadoValidacion, ResultadoVisita, RevisionRequisito, TipoCambio, Validacion, VisitaCampo,
 )
 
 ESTADOS_EDITABLES_DELEGACION = {"recibida", "faltantes"}
@@ -938,6 +938,331 @@ def registrar_poligono(usuario, expediente, geom, origen, levantado_por, respons
                          datos={"poligono": pol.pk, "ubicacion": ubicacion, "aviso": aviso,
                                 "tecnico": tecnico.clave if tecnico else ""})
     return pol
+
+
+# ----------------------------------------------------------------------------- HU-1.3 visita de campo (Cambio 1)
+EXTENSIONES_TERRENO_GEO = (".geojson", ".json", ".kml", ".zip")
+EXTENSIONES_TERRENO_DOC = (".pdf", ".jpg", ".jpeg", ".png", ".geojson", ".json", ".kml", ".zip")
+EXTENSIONES_MINUTA = (".pdf", ".jpg", ".jpeg", ".png")
+
+
+def documento_terreno_de(expediente):
+    """Devuelve el archivo del terreno declarado (croquis, plano o polígono) cargado para el expediente, o None."""
+    cfg = formularios_dinamicos.config_visita_campo(expediente.ejercicio)
+    claves = cfg.get("requisitos_terreno") or []
+    if claves:
+        rev = (
+            expediente.revisiones.filter(requisito__clave__in=claves, documento__isnull=False)
+            .select_related("documento", "requisito")
+            .order_by("-revisado_en", "-id")
+            .first()
+        )
+        if rev and rev.documento_id:
+            return rev.documento
+    # Croquis / punto / archivo de terreno declarado subido directamente (p. ej. PS y RHF o complemento)
+    doc = (
+        expediente.documentos.filter(tipo=TipoDocumento.POLIGONO, clave="terreno_declarado")
+        .order_by("-fecha_entrega", "-id")
+        .first()
+    )
+    return doc
+
+
+def geometria_terreno_declarado(expediente):
+    """Si existe un archivo geográfico (.geojson/.kml/.zip) del terreno declarado (en el requisito de terreno o
+    en ``terreno_declarado``), devuelve ``(geom, doc)``; si solo hay PDF/imagen, ``(None, doc)``; si no hay,
+    ``(None, None)``."""
+    candidatos = []
+    doc_terreno = (
+        expediente.documentos.filter(tipo=TipoDocumento.POLIGONO, clave="terreno_declarado")
+        .order_by("-fecha_entrega", "-id")
+        .first()
+    )
+    doc_req = documento_terreno_de(expediente)
+    for d in (doc_terreno, doc_req):
+        if d is not None and d.archivo and d not in candidatos:
+            candidatos.append(d)
+    for d in candidatos:
+        nombre = (d.archivo.name or "").lower()
+        if nombre.endswith(EXTENSIONES_TERRENO_GEO):
+            try:
+                with d.archivo.open("rb") as f:
+                    geom, _ = geometria.leer_archivo(f)
+                return geom, d
+            except Exception:
+                continue
+    return None, (doc_req or doc_terreno)
+
+
+@registra_usuario
+def subir_terreno_declarado(usuario, expediente, archivo, descripcion=""):
+    """Registra el croquis, plano o archivo geográfico del terreno declarado por la persona (HU-1.3, Cambio 1)."""
+    _exigir_unidad(usuario, TipoUnidad.DELEGACION)
+    _exigir_acceso(usuario, expediente)
+    if not expediente.programa.usa_poligono:
+        raise ValidationError(f"{expediente.programa.nombre} no utiliza polígono ni visita técnica de terreno.")
+    if expediente.estado.clave not in ESTADOS_POLIGONO:
+        raise ValidationError(f"El expediente está «{expediente.estado}»; no se puede adjuntar terreno declarado.")
+    if archivo is None or not getattr(archivo, "name", ""):
+        raise ValidationError("Adjunte el archivo del terreno declarado (croquis, plano, GeoJSON, KML o Shapefile .zip).")
+    if not archivo.name.lower().endswith(EXTENSIONES_TERRENO_DOC):
+        raise ValidationError("El archivo del terreno debe ser PDF, JPG, PNG, GeoJSON, KML o Shapefile en .zip.")
+    if archivo.name.lower().endswith(EXTENSIONES_TERRENO_GEO):
+        archivo.seek(0)
+        geom, _ = geometria.leer_archivo(archivo)
+        geometria.revisar_validez(geom)
+        archivo.seek(0)
+    with transaction.atomic():
+        doc = Documento.objects.create(
+            expediente=expediente, tipo=TipoDocumento.POLIGONO, clave="terreno_declarado",
+            nombre=f"Terreno declarado · {archivo.name}", archivo=archivo,
+            registrado_por=usuario, unidad=usuario.unidad,
+            datos={"descripcion": (descripcion or "").strip()},
+        )
+        Evento.registrar(
+            expediente, usuario, "terreno_declarado",
+            f"Archivo del terreno declarado cargado ({archivo.name}).",
+            datos={"documento": doc.pk},
+        )
+    return doc
+
+
+def _validar_tecnico_visita(expediente, tecnico):
+    if tecnico is None:
+        raise ValidationError("Seleccione un técnico del catálogo para la visita de campo.")
+    if not tecnico.activo:
+        raise ValidationError(f"El técnico «{tecnico.nombre}» no está activo en el catálogo.")
+    if not tecnico.programas.filter(pk=expediente.programa.pk).exists():
+        raise ValidationError(
+            f"«{tecnico.nombre}» no está habilitado para el programa {expediente.programa.nombre}."
+        )
+    if tecnico.tipo == TipoTecnico.DELEGACION:
+        if tecnico.delegacion_id and tecnico.delegacion_id != expediente.delegacion_id:
+            raise ValidationError(
+                f"El técnico «{tecnico.nombre}» pertenece a otra Delegación ({tecnico.delegacion.nombre})."
+            )
+    else:
+        if not formularios_dinamicos.permite_prestador_externo(expediente.ejercicio):
+            raise ValidationError(
+                f"El programa {expediente.programa.nombre} no admite prestadores externos con RFN; "
+                "asigne personal técnico de la Delegación."
+            )
+        if not tecnico.vigente:
+            raise ValidationError(f"El RFN del prestador «{tecnico.nombre}» no está vigente.")
+
+
+def visita_actual(expediente):
+    """Última visita de campo registrada para el expediente, o None."""
+    return (
+        expediente.visitas_campo.select_related("tecnico", "poligono", "documento_terreno", "asignada_por", "registrada_por")
+        .order_by("-asignada_en", "-id")
+        .first()
+    )
+
+
+def visita_verificada_vigente(expediente):
+    """Última visita de campo con resultado verificado (coincide o con diferencias), o None."""
+    return (
+        expediente.visitas_campo.filter(
+            estado=EstadoVisita.REALIZADA,
+            resultado__in=(ResultadoVisita.COINCIDE, ResultadoVisita.CON_DIFERENCIAS),
+        )
+        .select_related("tecnico", "poligono", "documento_terreno")
+        .order_by("-registrada_en", "-id")
+        .first()
+    )
+
+
+def visitas_por_realizar(usuario):
+    """Visitas de campo asignadas y pendientes de resultado visibles para la unidad (panel de bandeja)."""
+    from nucleo.models import expedientes_visibles
+
+    return (
+        VisitaCampo.objects.filter(
+            estado=EstadoVisita.ASIGNADA,
+            expediente__in=expedientes_visibles(usuario),
+        )
+        .select_related("expediente__predio__municipio", "expediente__ejercicio__programa", "tecnico")
+        .order_by("fecha_programada", "id")
+    )
+
+
+@registra_usuario
+def asignar_tecnico(usuario, expediente, tecnico, fecha_programada, lugar_reunion, *, documento_terreno=None):
+    """Asigna un técnico del catálogo para la visita de campo del expediente (HU-1.3, Cambio 1)."""
+    _exigir_unidad(usuario, TipoUnidad.DELEGACION)
+    _exigir_acceso(usuario, expediente)
+    if not expediente.programa.usa_poligono:
+        raise ValidationError(f"{expediente.programa.nombre} no utiliza polígono ni visita técnica de campo.")
+    if expediente.estado.clave not in ESTADOS_POLIGONO:
+        raise ValidationError(f"El expediente está «{expediente.estado}»; no se puede asignar visita de campo.")
+    doc_terreno = documento_terreno or documento_terreno_de(expediente)
+    if doc_terreno is None:
+        raise ValidationError(
+            "Antes de asignar un técnico para la visita de campo debe estar cargado el archivo del terreno "
+            "declarado (croquis, plano o polígono)."
+        )
+    _validar_tecnico_visita(expediente, tecnico)
+    if fecha_programada is None:
+        raise ValidationError("Indique la fecha programada de la visita de campo.")
+    if not (lugar_reunion or "").strip():
+        raise ValidationError("Indique el lugar de reunión para la visita de campo.")
+    with transaction.atomic():
+        visita = VisitaCampo.objects.create(
+            expediente=expediente,
+            documento_terreno=doc_terreno,
+            tecnico=tecnico,
+            asignada_por=usuario,
+            fecha_programada=fecha_programada,
+            lugar_reunion=lugar_reunion.strip(),
+            estado=EstadoVisita.ASIGNADA,
+        )
+        Evento.registrar(
+            expediente, usuario, "visita_asignada",
+            f"Visita de campo asignada a {tecnico.nombre} para el {fecha_programada:%d/%m/%Y} "
+            f"(lugar de reunión: {lugar_reunion.strip()}).",
+            datos={"visita": visita.pk, "tecnico": tecnico.clave, "fecha_programada": fecha_programada.isoformat()},
+        )
+    return visita
+
+
+@registra_usuario
+def reasignar_tecnico(usuario, visita, nuevo_tecnico, motivo, *, fecha_programada=None, lugar_reunion=None):
+    """Reasigna el técnico de una visita de campo pendiente, dejando motivo e historial (HU-1.3, Cambio 1)."""
+    exp = visita.expediente
+    _exigir_unidad(usuario, TipoUnidad.DELEGACION)
+    _exigir_acceso(usuario, exp)
+    if visita.estado != EstadoVisita.ASIGNADA:
+        raise ValidationError("Solo se puede reasignar una visita de campo en estado «Asignada».")
+    if not (motivo or "").strip():
+        raise ValidationError("Indique el motivo de la reasignación del técnico.")
+    _validar_tecnico_visita(exp, nuevo_tecnico)
+    anterior = visita.tecnico
+    with transaction.atomic():
+        visita.tecnico = nuevo_tecnico
+        visita.motivo_reasignacion = motivo.strip()[:500]
+        if fecha_programada is not None:
+            visita.fecha_programada = fecha_programada
+        if lugar_reunion and lugar_reunion.strip():
+            visita.lugar_reunion = lugar_reunion.strip()
+        visita._change_reason = f"Reasignación de técnico: {motivo.strip()[:70]}"
+        visita.save()
+        Evento.registrar(
+            exp, usuario, "visita_reasignada",
+            f"Visita de campo reasignada de {anterior.nombre} a {nuevo_tecnico.nombre}. Motivo: {motivo.strip()}.",
+            datos={"visita": visita.pk, "tecnico_anterior": anterior.clave, "tecnico_nuevo": nuevo_tecnico.clave},
+        )
+    return visita
+
+
+@registra_usuario
+def registrar_resultado_visita(usuario, visita, fecha_realizada, resultado, *, geom=None, origen="dibujo",
+                               archivo_poligono=None, minuta=None, motivo_cambio="", observaciones="",
+                               permitir_fuera=False):
+    """Registra el resultado de la visita de campo asignada (HU-1.3, Cambio 1).
+
+    - Si ``resultado`` es «Verificado» (coincide o con diferencias), registra el polígono levantado por el
+      técnico asignado reutilizando ``registrar_poligono``, calcula el traslape contra el terreno declarado
+      geográfico (si existe) y la diferencia porcentual de superficie, y liga el polígono a la visita.
+    - Si ``resultado`` es «No verificado», exige motivo en ``observaciones`` y deja la visita en «No realizada».
+    """
+    exp = visita.expediente
+    _exigir_unidad(usuario, TipoUnidad.DELEGACION)
+    _exigir_acceso(usuario, exp)
+    if visita.estado != EstadoVisita.ASIGNADA:
+        raise ValidationError("Esta visita de campo ya tiene resultado registrado; asigne una nueva visita si corresponde.")
+    if resultado not in ResultadoVisita.values:
+        raise ValidationError("Elija un resultado válido para la visita de campo.")
+    if fecha_realizada is None:
+        fecha_realizada = timezone.localdate()
+    if fecha_realizada > timezone.localdate():
+        raise ValidationError("La fecha de realización de la visita no puede ser futura.")
+    if minuta is not None and getattr(minuta, "name", ""):
+        if not minuta.name.lower().endswith(EXTENSIONES_MINUTA):
+            raise ValidationError("La minuta o formato de campo debe ser PDF, JPG o PNG.")
+
+    ahora = timezone.now()
+    if resultado == ResultadoVisita.NO_VERIFICADO:
+        if not (observaciones or "").strip():
+            raise ValidationError(
+                "Indique el motivo por el cual no se verificó el terreno (sin acceso, conflicto, persona ausente…)."
+            )
+        with transaction.atomic():
+            visita.estado = EstadoVisita.NO_REALIZADA
+            visita.resultado = resultado
+            visita.fecha_realizada = fecha_realizada
+            visita.observaciones = observaciones.strip()
+            visita.registrada_por = usuario
+            visita.registrada_en = ahora
+            if minuta is not None and getattr(minuta, "name", ""):
+                minuta.seek(0)
+                visita.minuta.save(minuta.name, minuta, save=False)
+            visita._change_reason = "Visita no verificada"
+            visita.save()
+            Evento.registrar(
+                exp, usuario, "visita_no_verificada",
+                f"Visita de campo ({visita.tecnico.nombre}) marcada como «No verificado»: {observaciones.strip()}.",
+                datos={"visita": visita.pk, "resultado": resultado},
+            )
+        return visita
+
+    # Resultado verificado (coincide o con diferencias): requiere polígono levantado
+    if geom is None and archivo_poligono is not None:
+        archivo_poligono.seek(0)
+        geom, origen = geometria.leer_archivo(archivo_poligono)
+        archivo_poligono.seek(0)
+    if geom is None:
+        raise ValidationError("Adjunte o dibuje el polígono levantado en campo por el técnico para concluir la visita.")
+
+    levantado_por = "prestador" if visita.tecnico.tipo == TipoTecnico.PRESTADOR else "delegacion"
+    prestador = None
+    if levantado_por == "prestador" and visita.tecnico.rfn:
+        prestador, _ = Persona.objects.get_or_create(
+            rfn=visita.tecnico.rfn[:40], tipo="prestador", defaults={"nombre": visita.tecnico.nombre[:250]},
+        )
+
+    geom_decl, _ = geometria_terreno_declarado(exp)
+    with transaction.atomic():
+        pol = registrar_poligono(
+            usuario, exp, geom, origen, levantado_por, visita.tecnico.nombre, fecha_realizada,
+            prestador=prestador, archivo=archivo_poligono, motivo_cambio=motivo_cambio,
+            tecnico=visita.tecnico, permitir_fuera=permitir_fuera,
+        )
+        traslape_decl = geometria.traslape_pct(pol.geom, geom_decl) if geom_decl is not None else None
+        sup_ref = geometria.superficie_ha(geom_decl) if geom_decl is not None else exp.superficie_solicitada_ha
+        diff_pct = None
+        if sup_ref and sup_ref > 0:
+            diff_pct = round(abs(pol.superficie_ha - sup_ref) * Decimal("100") / sup_ref, 2)
+        visita.estado = EstadoVisita.REALIZADA
+        visita.resultado = resultado
+        visita.fecha_realizada = fecha_realizada
+        visita.poligono = pol
+        visita.traslape_declarado_pct = traslape_decl
+        visita.diferencia_superficie_pct = diff_pct
+        visita.observaciones = (observaciones or "").strip()
+        visita.registrada_por = usuario
+        visita.registrada_en = ahora
+        if minuta is not None and getattr(minuta, "name", ""):
+            minuta.seek(0)
+            visita.minuta.save(minuta.name, minuta, save=False)
+        visita._change_reason = f"Resultado de visita: {ResultadoVisita(resultado).label[:60]}"
+        visita.save()
+        detalle_comp = []
+        if traslape_decl is not None:
+            detalle_comp.append(f"traslape con terreno declarado {traslape_decl} %")
+        if diff_pct is not None:
+            detalle_comp.append(f"diferencia de superficie {diff_pct} %")
+        Evento.registrar(
+            exp, usuario, "visita_verificada",
+            f"Visita de campo verificada por {visita.tecnico.nombre}: {visita.get_resultado_display()} "
+            f"({pol.superficie_ha} ha" + (f"; {', '.join(detalle_comp)}" if detalle_comp else "") + ").",
+            datos={
+                "visita": visita.pk, "poligono": pol.pk, "resultado": resultado,
+                "traslape_declarado_pct": float(traslape_decl) if traslape_decl is not None else None,
+                "diferencia_superficie_pct": float(diff_pct) if diff_pct is not None else None,
+            },
+        )
+    return visita
 
 
 # ----------------------------------------------------------------------------- HU-1.4 validación

@@ -221,6 +221,42 @@ def completar_requisitos(usuario, exp, faltar=(), fecha_archivo=None):
                                         archivo=archivo_requisito(r))
 
 
+def visita_y_poligono(usuario, exp, geom, fecha=None, levantado_por="delegacion", quien="", origen="dibujo"):
+    """Asigna un técnico del catálogo y registra la visita de campo verificada con su polígono (HU-1.3, Cambio 1)."""
+    from recepcion import formularios_dinamicos, servicios
+    from recepcion.models import ResultadoVisita
+    from .models import Tecnico, TipoTecnico
+
+    fecha = fecha or timezone.localdate()
+    if servicios.documento_terreno_de(exp) is None:
+        servicios.subir_terreno_declarado(
+            usuario, exp, ContentFile(pdf_prueba(f"Terreno declarado {exp.predio.nombre}"), name="terreno_declarado.pdf"),
+            descripcion="Croquis / plano de referencia del predio",
+        )
+    if levantado_por == "prestador" and formularios_dinamicos.permite_prestador_externo(exp.ejercicio):
+        tec = Tecnico.objects.filter(activo=True, vigente=True, tipo=TipoTecnico.PRESTADOR, programas=exp.programa).first()
+    else:
+        tec = Tecnico.objects.filter(
+            activo=True, tipo=TipoTecnico.DELEGACION, delegacion=exp.delegacion, programas=exp.programa,
+        ).first()
+    if tec is None:
+        clave = f"TEC-{exp.delegacion.clave[:6]}-{exp.programa.clave}"
+        tec, _ = Tecnico.objects.get_or_create(
+            clave=clave,
+            defaults={
+                "tipo": TipoTecnico.DELEGACION, "nombre": quien or f"Brigada {exp.delegacion.nombre_corto}",
+                "delegacion": exp.delegacion, "cargo": "Técnico forestal", "activo": True, "vigente": True,
+            },
+        )
+        tec.programas.add(exp.programa)
+    visita = servicios.asignar_tecnico(usuario, exp, tec, fecha, f"Cabecera municipal de {exp.predio.municipio.nombre}")
+    visita = servicios.registrar_resultado_visita(
+        usuario, visita, fecha, ResultadoVisita.COINCIDE, geom=geom, origen=origen,
+        observaciones="Verificación en campo conforme al terreno declarado.",
+    )
+    return visita.poligono
+
+
 def _solicitud(usuario, ejercicio, municipio, predio, persona, tipo, modalidad, superficie, **extra):
     from recepcion import servicios
 

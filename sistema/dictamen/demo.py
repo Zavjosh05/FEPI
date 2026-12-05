@@ -16,7 +16,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from nucleo import reloj
-from nucleo.demo import _solicitud, archivo_demo, completar_requisitos, cuadro_en_municipio
+from nucleo.demo import _solicitud, archivo_demo, completar_requisitos, cuadro_en_municipio, visita_y_poligono
 from nucleo.demo_calendario import con_corte, cuando, habil, habil_antes, reciente
 from nucleo.models import Ejercicio, Predio, Unidad, Usuario
 from recepcion import servicios as recepcion
@@ -42,8 +42,8 @@ def _validada(u_del, u_dir, ejercicio, municipio, predio, persona, modalidad, ha
         exp = _solicitud(u_del, ejercicio, municipio, predio, persona, tipo, modalidad, superficie, **extra)
         completar_requisitos(u_del, exp)
         if usa_poligono:
-            recepcion.registrar_poligono(u_del, exp, cuadro_en_municipio(exp.predio.municipio, ha, desplazamiento), "dibujo",
-                                         levantado_por, quien, timezone.localdate() - timedelta(days=5))
+            visita_y_poligono(u_del, exp, cuadro_en_municipio(exp.predio.municipio, ha, desplazamiento),
+                              timezone.localdate() - timedelta(days=5), levantado_por=levantado_por, quien=quien)
         recepcion.enviar_a_direccion(u_del, exp)
         recepcion.validar_expediente(u_dir, exp)
         exp.refresh_from_db()
@@ -54,8 +54,8 @@ def _validada(u_del, u_dir, ejercicio, municipio, predio, persona, modalidad, ha
         completar_requisitos(u_del, exp)
     if usa_poligono:
         with paso(habil(registro, 1), 12):
-            recepcion.registrar_poligono(u_del, exp, cuadro_en_municipio(exp.predio.municipio, ha, desplazamiento), "dibujo",
-                                         levantado_por, quien, timezone.localdate() - timedelta(days=1))
+            visita_y_poligono(u_del, exp, cuadro_en_municipio(exp.predio.municipio, ha, desplazamiento),
+                              timezone.localdate() - timedelta(days=1), levantado_por=levantado_por, quien=quien)
     with paso(habil(registro, 2), 10):
         recepcion.enviar_a_direccion(u_del, exp)
     with paso(habil(registro, 5), 11):

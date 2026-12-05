@@ -18,8 +18,11 @@ from nucleo.pasos import siguiente_paso
 from nucleo.views import _entregar_archivo
 
 from . import formularios_dinamicos, geometria, servicios
-from .forms import PoligonoForm, RegistroSolicitudForm, RevisionForm
-from .models import EstadoRevision, Poligono, ResultadoValidacion
+from .forms import (
+    AsignarTecnicoForm, PoligonoForm, ReasignarTecnicoForm, RegistroSolicitudForm, ResultadoVisitaForm,
+    RevisionForm, TerrenoDeclaradoForm,
+)
+from .models import EstadoRevision, EstadoVisita, Poligono, ResultadoValidacion, VisitaCampo
 
 PESTANAS = [
     ("solicitud", "Solicitud"), ("requisitos", "Requisitos"), ("ubicacion", "Ubicación"),
@@ -279,6 +282,17 @@ def expediente(request, folio):
     if pestana == "ubicacion":
         contexto["form_poligono"] = PoligonoForm(expediente=exp)
         contexto["permite_prestador_rfn"] = formularios_dinamicos.permite_prestador_externo(exp.ejercicio)
+        doc_terreno = servicios.documento_terreno_de(exp)
+        visita_act = servicios.visita_actual(exp)
+        contexto["doc_terreno"] = doc_terreno
+        contexto["cfg_visita"] = formularios_dinamicos.config_visita_campo(exp.ejercicio)
+        contexto["visita_actual"] = visita_act
+        contexto["visitas_campo"] = list(exp.visitas_campo.select_related("tecnico", "poligono", "asignada_por", "registrada_por"))
+        contexto["form_terreno"] = TerrenoDeclaradoForm(auto_id="id_terreno_%s")
+        contexto["form_asignar_visita"] = AsignarTecnicoForm(expediente=exp, auto_id="id_visita_%s")
+        if visita_act and visita_act.estado == EstadoVisita.ASIGNADA:
+            contexto["form_reasignar_visita"] = ReasignarTecnicoForm(expediente=exp, auto_id="id_reasig_%s")
+            contexto["form_resultado_visita"] = ResultadoVisitaForm(auto_id="id_resvis_%s")
     if pestana == "trazabilidad":
         from nucleo.trazabilidad import historial_expediente
 
@@ -457,11 +471,143 @@ def poligonos_geojson(request, folio):
                            "registrado": p.registrado_en.isoformat(), "tipo_cambio": p.get_tipo_cambio_display()},
         })
     municipio = exp.predio.municipio
+    geom_decl, doc_decl = servicios.geometria_terreno_declarado(exp)
+    terreno_declarado = None
+    if geom_decl is not None:
+        terreno_declarado = {
+            "type": "Feature",
+            "geometry": json.loads(geom_decl.geojson),
+            "properties": {
+                "nombre": doc_decl.nombre if doc_decl else "Terreno declarado",
+                "superficie_ha": float(geometria.superficie_ha(geom_decl)),
+            },
+        }
     return JsonResponse({
         "poligonos": {"type": "FeatureCollection", "features": elementos},
+        "terreno_declarado": terreno_declarado,
         "municipio": {"type": "Feature", "geometry": json.loads(municipio.geom.geojson),
                       "properties": {"nombre": municipio.nombre}},
     })
+
+
+@login_required
+@require_POST
+def subir_terreno(request, folio):
+    """Carga el archivo de terreno declarado (croquis, plano o polígono) en la pestaña Ubicación (HU-1.3)."""
+    exp = _expediente(request, folio)
+    destino = reverse("recepcion:expediente", args=[folio]) + "?pestana=ubicacion"
+    form = TerrenoDeclaradoForm(request.POST, request.FILES)
+    if not form.is_valid():
+        for errores in form.errors.values():
+            for m in errores:
+                messages.error(request, m)
+        return redirect(destino)
+    try:
+        servicios.subir_terreno_declarado(
+            request.user, exp, form.cleaned_data["archivo"], form.cleaned_data.get("descripcion", ""),
+        )
+    except (ValidationError, PermissionDenied) as e:
+        for m in _mensajes_error(e):
+            messages.error(request, m)
+    else:
+        messages.success(request, "Archivo del terreno declarado cargado; ya puede asignar técnico para la visita de campo.")
+    return redirect(destino)
+
+
+@login_required
+@require_POST
+def asignar_visita(request, folio):
+    """Asigna un técnico del catálogo para la visita de campo (HU-1.3, Cambio 1)."""
+    exp = _expediente(request, folio)
+    destino = reverse("recepcion:expediente", args=[folio]) + "?pestana=ubicacion"
+    form = AsignarTecnicoForm(request.POST, expediente=exp)
+    if not form.is_valid():
+        for errores in form.errors.values():
+            for m in errores:
+                messages.error(request, m)
+        return redirect(destino)
+    d = form.cleaned_data
+    try:
+        visita = servicios.asignar_tecnico(request.user, exp, d["tecnico"], d["fecha_programada"], d["lugar_reunion"])
+    except (ValidationError, PermissionDenied) as e:
+        for m in _mensajes_error(e):
+            messages.error(request, m)
+    else:
+        messages.success(
+            request,
+            f"Visita de campo asignada a {visita.tecnico.nombre} para el {visita.fecha_programada:%d/%m/%Y}.",
+        )
+    return redirect(destino)
+
+
+@login_required
+@require_POST
+def reasignar_visita(request, folio, pk):
+    """Reasigna el técnico de una visita de campo pendiente (HU-1.3, Cambio 1)."""
+    exp = _expediente(request, folio)
+    visita = get_object_or_404(VisitaCampo, pk=pk, expediente=exp)
+    destino = reverse("recepcion:expediente", args=[folio]) + "?pestana=ubicacion"
+    form = ReasignarTecnicoForm(request.POST, expediente=exp)
+    if not form.is_valid():
+        for errores in form.errors.values():
+            for m in errores:
+                messages.error(request, m)
+        return redirect(destino)
+    d = form.cleaned_data
+    try:
+        servicios.reasignar_tecnico(
+            request.user, visita, d["tecnico"], d["motivo"],
+            fecha_programada=d.get("fecha_programada"), lugar_reunion=d.get("lugar_reunion"),
+        )
+    except (ValidationError, PermissionDenied) as e:
+        for m in _mensajes_error(e):
+            messages.error(request, m)
+    else:
+        messages.success(request, f"Visita de campo reasignada a {d['tecnico'].nombre}.")
+    return redirect(destino)
+
+
+@login_required
+@require_POST
+def registrar_resultado_visita(request, folio, pk):
+    """Registra el resultado de la visita de campo y el polígono levantado por el técnico (HU-1.3, Cambio 1)."""
+    exp = _expediente(request, folio)
+    visita = get_object_or_404(VisitaCampo, pk=pk, expediente=exp)
+    destino = reverse("recepcion:expediente", args=[folio]) + "?pestana=ubicacion"
+    form = ResultadoVisitaForm(request.POST, request.FILES)
+    if not form.is_valid():
+        for errores in form.errors.values():
+            for m in errores:
+                messages.error(request, m)
+        return redirect(destino)
+    d = form.cleaned_data
+    geom, origen = None, "dibujo"
+    try:
+        if d.get("archivo_poligono"):
+            geom, origen = geometria.leer_archivo(d["archivo_poligono"])
+        elif d.get("dibujo"):
+            geom, origen = geometria.leer_geojson_texto(d["dibujo"]), "dibujo"
+        visita = servicios.registrar_resultado_visita(
+            request.user, visita, d["fecha_realizada"], d["resultado"],
+            geom=geom, origen=origen, archivo_poligono=d.get("archivo_poligono"),
+            minuta=d.get("minuta"), motivo_cambio=d.get("motivo_cambio", ""),
+            observaciones=d.get("observaciones", ""),
+        )
+    except (ValidationError, PermissionDenied) as e:
+        for m in _mensajes_error(e):
+            messages.error(request, m)
+    else:
+        messages.success(request, f"Resultado de la visita registrado: {visita.get_resultado_display()}.")
+    return redirect(destino)
+
+
+@login_required
+def minuta_visita(request, folio, pk):
+    exp = _expediente(request, folio)
+    visita = get_object_or_404(VisitaCampo, pk=pk, expediente=exp)
+    if not visita.minuta:
+        raise Http404
+    return _entregar_archivo(visita.minuta, Path(visita.minuta.name).name)
 
 
 @login_required

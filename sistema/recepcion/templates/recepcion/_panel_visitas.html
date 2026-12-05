@@ -1,0 +1,27 @@
+<details class="aviso-bandeja mb-2" data-aviso-clave="visitas-campo" data-prueba="panel-visitas-por-realizar">
+  <summary class="d-flex justify-content-between align-items-center">
+    <span>Visitas técnicas de campo por realizar</span>
+    <span class="badge text-bg-warning">{{ total_visitas_pendientes }}</span>
+  </summary>
+  <div class="p-2">
+    <div class="table-responsive">
+      <table class="table table-sm mb-0 small">
+        <thead class="table-light">
+          <tr><th>Folio</th><th>Predio / Municipio</th><th>Programa</th><th>Técnico asignado</th><th>Fecha programada</th><th>Lugar de reunión</th></tr>
+        </thead>
+        <tbody>
+        {% for v in visitas_pendientes %}
+        <tr>
+          <td class="font-monospace"><a href="{% url 'recepcion:expediente' v.expediente.folio %}?pestana=ubicacion">{{ v.expediente.folio }}</a></td>
+          <td>{{ v.expediente.predio.nombre }} <span class="text-secondary">· {{ v.expediente.predio.municipio.nombre }}</span></td>
+          <td>{{ v.expediente.programa.clave }}</td>
+          <td>{{ v.tecnico.nombre }}</td>
+          <td>{{ v.fecha_programada|date:"d/m/Y" }}</td>
+          <td>{{ v.lugar_reunion }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</details>

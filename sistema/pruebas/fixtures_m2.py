@@ -7,7 +7,7 @@ from django.core.files.base import ContentFile
 from django.utils import timezone
 
 from nucleo import dias_habiles
-from nucleo.demo import pdf_prueba, completar_requisitos, cuadro_en_municipio
+from nucleo.demo import pdf_prueba, completar_requisitos, cuadro_en_municipio, visita_y_poligono
 from nucleo.models import Ejercicio, Ministracion, Municipio, Plazo, Requisito, TipoPersona, TipoPersonaGeneral
 from dictamen.demo import propiedad_en_regla
 from recepcion import servicios as recepcion
@@ -33,8 +33,8 @@ def registrar_validada(usuarios, ejercicio, municipio="Amecameca", nombre="Predi
     exp = recepcion.registrar_solicitud(deleg, datos)
     completar_requisitos(deleg, exp, fecha_archivo=timezone.localdate() - timedelta(days=300) if refrendo else None)
     if exp.programa.usa_poligono:
-        recepcion.registrar_poligono(deleg, exp, cuadro_en_municipio(exp.predio.municipio, ha, desplazamiento), "dibujo",
-                                     "delegacion", "Brigada", timezone.localdate())
+        visita_y_poligono(deleg, exp, cuadro_en_municipio(exp.predio.municipio, ha, desplazamiento),
+                          timezone.localdate(), quien="Brigada")
     recepcion.enviar_a_direccion(deleg, exp)
     recepcion.validar_expediente(usuarios[direccion], exp)
     exp.refresh_from_db()

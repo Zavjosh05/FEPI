@@ -8,8 +8,8 @@ from django.utils import timezone
 from nucleo import dias_habiles, reglas
 from nucleo.models import Evento, Expediente, TipoUnidad
 from nucleo.trazabilidad import registra_usuario
-from recepcion import geometria
-from recepcion.models import Poligono
+from recepcion import formularios_dinamicos, geometria, servicios as recepcion_servicios
+from recepcion.models import Poligono, ResultadoVisita
 
 from . import documentos
 from .comun import completar_si_ya_hay_dos, datos_dictamen, exigir_acceso, exigir_programa, exigir_unidad, resultado_combinado
@@ -206,8 +206,38 @@ def analisis_cartografico(expediente):
     expedientes del mismo ejercicio (consulta espacial en PostGIS)."""
     poligono = expediente.poligonos.filter(vigente=True).first()
     conds = reglas.condiciones(expediente)
-    resultado = {"tiene_poligono": poligono is not None, "usa_poligono": expediente.programa.usa_poligono,
-                 "traslapes": [], "reglas_geometricas_errores": [], "condiciones": list(conds)}
+    cfg_visita = formularios_dinamicos.config_visita_campo(expediente.ejercicio)
+    visita = recepcion_servicios.visita_actual(expediente)
+    visita_ver = recepcion_servicios.visita_verificada_vigente(expediente)
+    umbral_diff = Decimal(str(cfg_visita.get("umbral_diferencia_superficie_pct", 10)))
+    visita_info = None
+    if visita is not None:
+        supera_umbral = (
+            visita.diferencia_superficie_pct is not None and visita.diferencia_superficie_pct > umbral_diff
+        )
+        visita_info = {
+            "id": visita.pk,
+            "estado": visita.estado,
+            "estado_texto": visita.get_estado_display(),
+            "resultado": visita.resultado,
+            "resultado_texto": visita.get_resultado_display() if visita.resultado else "",
+            "verificada": visita.verificada,
+            "tecnico": visita.tecnico.nombre,
+            "fecha_programada": visita.fecha_programada.isoformat() if visita.fecha_programada else "",
+            "fecha_realizada": visita.fecha_realizada.isoformat() if visita.fecha_realizada else "",
+            "traslape_declarado_pct": float(visita.traslape_declarado_pct) if visita.traslape_declarado_pct is not None else None,
+            "diferencia_superficie_pct": float(visita.diferencia_superficie_pct) if visita.diferencia_superficie_pct is not None else None,
+            "supera_umbral": supera_umbral,
+            "umbral_pct": float(umbral_diff),
+            "observaciones": visita.observaciones,
+        }
+    resultado = {
+        "tiene_poligono": poligono is not None, "usa_poligono": expediente.programa.usa_poligono,
+        "traslapes": [], "reglas_geometricas_errores": [], "condiciones": list(conds),
+        "tiene_terreno_declarado": recepcion_servicios.documento_terreno_de(expediente) is not None,
+        "visita_campo": visita_info,
+        "visita_verificada": visita_ver is not None,
+    }
     sup = reglas.rango_superficie(expediente.ejercicio, expediente.modalidad, condiciones=conds)
     if poligono is None:
         return resultado
@@ -305,6 +335,20 @@ def dictaminar(usuario, expediente, resultado, motivo, verificacion=None, superf
         raise ValidationError("El dictamen técnico debe llevar su motivo.")
     verificacion = verificacion or {}
     analisis = analisis_cartografico(expediente)
+    # Cambio 1 (decisión 5-dic-2026): exigir visita técnica de campo verificada antes del dictamen (configurable)
+    if expediente.programa.usa_poligono:
+        cfg_visita = formularios_dinamicos.config_visita_campo(expediente.ejercicio)
+        if cfg_visita.get("exigir_visita_verificada") == "antes_de_dictamen":
+            if not analisis.get("visita_verificada"):
+                raise ValidationError(
+                    "No se puede emitir el dictamen técnico sin una visita de campo verificada "
+                    "(técnico asignado del catálogo y resultado «Verificado»)."
+                )
+        visita_info = analisis.get("visita_campo") or {}
+        if visita_info.get("resultado") == ResultadoVisita.NO_VERIFICADO and resultado == ResultadoTecnico.FACTIBLE:
+            raise ValidationError(
+                "La visita de campo quedó como «No verificado»; no puede emitirse un dictamen técnico factible."
+            )
     superficie_falla = (
         analisis.get("superficie_en_rango") is False
         or analisis.get("ubicacion_municipio") == "fuera"

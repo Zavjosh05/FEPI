@@ -7,7 +7,7 @@ from nucleo import reglas
 from nucleo.models import Ejercicio, Modalidad, Municipio, Predio, Tecnico, TipoPersona, TipoPersonaGeneral, TipoTecnico
 
 from . import formularios_dinamicos
-from .models import EstadoRevision, LevantadoPor
+from .models import EstadoRevision, LevantadoPor, ResultadoVisita
 
 
 class Bs:
@@ -200,3 +200,92 @@ class PoligonoForm(Bs, forms.Form):
         if fecha_lev and fecha_lev > timezone.localdate():
             self.add_error("fecha_levantamiento", "La fecha del levantamiento no puede ser posterior a hoy.")
         return datos
+
+
+def _tecnicos_visita_queryset(expediente):
+    from django.db.models import Q
+
+    if expediente is None:
+        return Tecnico.objects.none()
+    if not formularios_dinamicos.permite_prestador_externo(expediente.ejercicio):
+        return Tecnico.objects.filter(
+            activo=True, tipo=TipoTecnico.DELEGACION, delegacion=expediente.delegacion,
+            programas=expediente.programa,
+        ).order_by("nombre")
+    return Tecnico.objects.filter(
+        activo=True, programas=expediente.programa,
+    ).filter(
+        Q(tipo=TipoTecnico.DELEGACION, delegacion=expediente.delegacion)
+        | Q(tipo=TipoTecnico.PRESTADOR, vigente=True)
+    ).order_by("tipo", "nombre")
+
+
+class TerrenoDeclaradoForm(Bs, forms.Form):
+    """Carga del archivo de terreno declarado (croquis, plano o polígono) en pestaña Ubicación (HU-1.3)."""
+
+    archivo = forms.FileField(label="Archivo del terreno declarado (PDF, imagen, GeoJSON, KML o .zip)")
+    descripcion = forms.CharField(label="Referencia o nota (opcional)", max_length=250, required=False)
+
+
+class AsignarTecnicoForm(Bs, forms.Form):
+    """Asignación de técnico del catálogo para la visita técnica de campo (HU-1.3, Cambio 1)."""
+
+    tecnico = forms.ModelChoiceField(
+        label="Técnico comisionado (del catálogo del programa)",
+        queryset=Tecnico.objects.none(), empty_label="— Seleccione técnico —",
+    )
+    fecha_programada = forms.DateField(
+        label="Fecha programada de la visita", initial=timezone.localdate,
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+    )
+    lugar_reunion = forms.CharField(
+        label="Lugar de reunión acordado (comprobante FO-PB-501-A)", max_length=250,
+    )
+
+    def __init__(self, *args, expediente=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["tecnico"].queryset = _tecnicos_visita_queryset(expediente)
+        self.fields["tecnico"].label_from_instance = lambda t: (
+            f"[RFN {t.rfn}] {t.nombre}" if t.tipo == TipoTecnico.PRESTADOR else f"[Delegación] {t.nombre} ({t.cargo or 'Técnico'})"
+        )
+
+
+class ReasignarTecnicoForm(Bs, forms.Form):
+    """Reasignación del técnico de una visita de campo pendiente (HU-1.3, Cambio 1)."""
+
+    tecnico = forms.ModelChoiceField(
+        label="Nuevo técnico del catálogo", queryset=Tecnico.objects.none(), empty_label="— Seleccione técnico —",
+    )
+    motivo = forms.CharField(label="Motivo de la reasignación", max_length=500)
+    fecha_programada = forms.DateField(
+        label="Nueva fecha programada (opcional)", required=False,
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+    )
+    lugar_reunion = forms.CharField(label="Nuevo lugar de reunión (opcional)", max_length=250, required=False)
+
+    def __init__(self, *args, expediente=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["tecnico"].queryset = _tecnicos_visita_queryset(expediente)
+        self.fields["tecnico"].label_from_instance = lambda t: (
+            f"[RFN {t.rfn}] {t.nombre}" if t.tipo == TipoTecnico.PRESTADOR else f"[Delegación] {t.nombre} ({t.cargo or 'Técnico'})"
+        )
+
+
+class ResultadoVisitaForm(Bs, forms.Form):
+    """Registro del resultado de la visita técnica de campo y del polígono levantado (HU-1.3, Cambio 1)."""
+
+    fecha_realizada = forms.DateField(
+        label="Fecha real de la visita", initial=timezone.localdate,
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+    )
+    resultado = forms.ChoiceField(label="Resultado de la verificación en campo", choices=ResultadoVisita.choices)
+    archivo_poligono = forms.FileField(
+        label="Polígono levantado en campo (GeoJSON, KML o Shapefile en .zip)", required=False,
+    )
+    dibujo = forms.CharField(required=False, widget=forms.HiddenInput)
+    minuta = forms.FileField(label="Minuta o formato de campo firmado (PDF, JPG o PNG)", required=False)
+    motivo_cambio = forms.CharField(label="Motivo del cambio (si ya existía un polígono)", max_length=500, required=False)
+    observaciones = forms.CharField(
+        label="Observaciones / motivo si no se verificó", required=False,
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )

@@ -87,11 +87,12 @@ def test_sprint_1_una_solicitud_recorre_recepcion_validacion_dictamenes_y_aproba
     recepcion.revisar_requisito(deleg, plano, EstadoRevision.ENTREGADO, archivo=pdf("plano.pdf"))
     assert not recepcion.problemas_para_enviar(exp)
 
-    # --- M1.3 Polígono levantado en campo (HU-1.3) ----------------------------------------------
+    # --- M1.3 Polígono levantado en campo con visita técnica (HU-1.3, Cambio 1) -------------------
     if cc.programa.usa_poligono:
+        from nucleo.demo import visita_y_poligono
         quien = "prestador" if programa == "MFS" else "delegacion"   # MFS: el prestador con RFN (8.1.7 c)
-        pol = recepcion.registrar_poligono(deleg, exp, cuadro_en_municipio(exp.predio.municipio, float(superficie)),
-                                           "dibujo", quien, "Levantamiento en campo", timezone.localdate())
+        pol = visita_y_poligono(deleg, exp, cuadro_en_municipio(exp.predio.municipio, float(superficie)),
+                                timezone.localdate(), levantado_por=quien, quien="Levantamiento en campo")
         assert pol.vigente and abs(float(pol.superficie_ha) - float(superficie)) < 0.1 and pol.levantado_por == quien
     else:
         with pytest.raises(Exception):

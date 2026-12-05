@@ -225,3 +225,121 @@ def test_hu_1_3_trazabilidad(nueva_solicitud, usuarios):
     _registrar(usuarios, exp, cuadro_en_municipio(mun, 4, (800, 0)), motivo_cambio="Cambio de área")
     cambios = list(primero.history.order_by("history_date", "history_id").values_list("vigente", "history_user__username"))
     assert cambios == [(True, "del_amecameca"), (False, "del_amecameca")]
+
+
+def test_hu_1_3_visita_campo_terreno_asignacion_reasignacion_diferencias_y_dictamen(
+        nueva_solicitud, usuarios, client, contrasena):
+    """Cambio 1 (HU-1.3, decisión 5-dic-2026):
+    - No se asigna técnico sin archivo del terreno declarado.
+    - Solo técnicos activos de la Delegación y del programa (rechaza otra Delegación o prestador RFN en CC).
+    - Reasignación con motivo queda en historial (trazabilidad) y el panel «Visitas por realizar» muestra la visita.
+    - Resultado «Verificado con diferencias» liga el polígono al técnico y calcula traslape y diferencia de superficie.
+    - Dictamen técnico se bloquea sin visita verificada (incl. en refrendo) y funciona al quedar verificada."""
+    from datetime import timedelta
+    from django.utils import timezone
+    from dictamen import tecnico as serv_tecnico
+    from nucleo.demo import completar_requisitos
+    from nucleo.models import Tecnico, TipoTecnico
+    from recepcion.models import EstadoVisita, ResultadoVisita, VisitaCampo
+
+    del_u = usuarios["del_amecameca"]
+    dir_u = usuarios["dir_drff"]
+    exp = nueva_solicitud(refrendo=True)
+    mun = exp.predio.municipio
+    tec_ame = Tecnico.objects.filter(
+        activo=True, tipo=TipoTecnico.DELEGACION, delegacion=exp.delegacion, programas=exp.programa,
+    ).first()
+    assert tec_ame is not None
+    tec_otro = Tecnico.objects.filter(
+        activo=True, tipo=TipoTecnico.DELEGACION,
+    ).exclude(delegacion=exp.delegacion).first()
+    tec_prest = Tecnico.objects.filter(activo=True, tipo=TipoTecnico.PRESTADOR).first()
+
+    # 1. Sin archivo del terreno declarado -> no se puede asignar técnico
+    with pytest.raises(ValidationError, match="archivo del terreno"):
+        servicios.asignar_tecnico(del_u, exp, tec_ame, timezone.localdate(), "Palacio Municipal")
+
+    # Subir archivo geográfico del terreno declarado (cuadro de 5 ha)
+    geom_decl = cuadro_en_municipio(mun, 5)
+    doc_t = servicios.subir_terreno_declarado(
+        del_u, exp, SimpleUploadedFile("terreno_decl.geojson", geom_decl.geojson.encode()),
+    )
+    assert servicios.documento_terreno_de(exp) == doc_t
+
+    # 2. Técnico de otra Delegación o prestador RFN en CC -> rechazados
+    if tec_otro is not None:
+        with pytest.raises(ValidationError, match="otra Delegación|no está habilitado"):
+            servicios.asignar_tecnico(del_u, exp, tec_otro, timezone.localdate(), "Palacio Municipal")
+    if tec_prest is not None:
+        with pytest.raises(ValidationError, match="no está habilitado|no admite prestadores"):
+            servicios.asignar_tecnico(del_u, exp, tec_prest, timezone.localdate(), "Palacio Municipal")
+
+    # 3. Asignación válida -> aparece en el panel «Visitas por realizar» de la bandeja de la Delegación
+    visita = servicios.asignar_tecnico(del_u, exp, tec_ame, timezone.localdate(), "Cabecera municipal Amecameca")
+    assert visita.estado == EstadoVisita.ASIGNADA and visita.documento_terreno == doc_t
+    client.login(username="del_amecameca", password=contrasena)
+    html_bandeja = client.get("/bandeja/").content.decode()
+    assert "Visitas técnicas de campo por realizar" in html_bandeja and exp.folio in html_bandeja
+    # Mapa devuelve capa «terreno_declarado»
+    geo = client.get(f"/recepcion/expediente/{exp.folio}/poligonos.json").json()
+    assert geo["terreno_declarado"] is not None
+
+    # 4. Reasignar técnico (con motivo obligatorio) queda en historial
+    tec_ame_2, _ = Tecnico.objects.get_or_create(
+        clave="TEC-AME-EXTRA",
+        defaults={"tipo": TipoTecnico.DELEGACION, "nombre": "Ing. Suplente Amecameca",
+                  "delegacion": exp.delegacion, "cargo": "Técnico forestal", "activo": True, "vigente": True},
+    )
+    tec_ame_2.programas.add(exp.programa)
+    with pytest.raises(ValidationError, match="motivo"):
+        servicios.reasignar_tecnico(del_u, visita, tec_ame_2, "  ")
+    servicios.reasignar_tecnico(del_u, visita, tec_ame_2, "Comisión previa en otro ejido")
+    visita.refresh_from_db()
+    assert visita.tecnico == tec_ame_2
+    assert visita.history.count() >= 2
+
+    # 5. Enviar y validar expediente SIN visita verificada -> dictamen técnico bloqueado (también en refrendo)
+    completar_requisitos(del_u, exp, fecha_archivo=timezone.localdate() - timedelta(days=200))
+    servicios.enviar_a_direccion(del_u, exp)
+    servicios.validar_expediente(dir_u, exp)
+    exp.refresh_from_db()
+    with pytest.raises(ValidationError, match="visita de campo verificada"):
+        serv_tecnico.dictaminar(dir_u, exp, "factible", "Intento sin visita verificada")
+
+    # 6. Resultado «No verificado» exige motivo y sigue impidiendo dictamen factible
+    with pytest.raises(ValidationError, match="motivo"):
+        servicios.registrar_resultado_visita(del_u, visita, timezone.localdate(), ResultadoVisita.NO_VERIFICADO)
+    servicios.registrar_resultado_visita(
+        del_u, visita, timezone.localdate(), ResultadoVisita.NO_VERIFICADO,
+        observaciones="Sin acceso al predio por derrumbe",
+    )
+    visita.refresh_from_db()
+    assert visita.estado == EstadoVisita.NO_REALIZADA and visita.verificada is False
+    with pytest.raises(ValidationError, match="visita de campo verificada"):
+        serv_tecnico.dictaminar(dir_u, exp, "factible", "Intento con visita no verificada")
+
+    # 7. Nueva visita -> resultado «Verificado con diferencias» calcula traslape y diferencia y habilita dictamen
+    visita2 = servicios.asignar_tecnico(del_u, exp, tec_ame_2, timezone.localdate(), "Paraje Los Pinos")
+    geom_campo = cuadro_en_municipio(mun, 6, (40, 0))
+    servicios.registrar_resultado_visita(
+        del_u, visita2, timezone.localdate(), ResultadoVisita.CON_DIFERENCIAS,
+        geom=geom_campo, origen="geojson",
+        minuta=SimpleUploadedFile("minuta_campo.pdf", b"%PDF-1.4\n%%EOF"),
+        observaciones="Ajuste de lindero oriente en campo",
+    )
+    visita2.refresh_from_db()
+    assert visita2.verificada is True
+    assert visita2.poligono is not None and visita2.poligono.tecnico == tec_ame_2
+    assert visita2.traslape_declarado_pct is not None and visita2.traslape_declarado_pct > 0
+    assert visita2.diferencia_superficie_pct is not None and visita2.diferencia_superficie_pct > 0
+    analisis = serv_tecnico.analisis_cartografico(exp)
+    assert analisis["visita_verificada"] is True
+    assert analisis["visita_campo"]["tecnico"] == tec_ame_2.nombre
+    assert analisis["visita_campo"]["supera_umbral"] is True  # ~20 % > umbral 10 %
+    # Ahora sí se puede emitir el dictamen técnico
+    dt = serv_tecnico.dictaminar(dir_u, exp, "factible", "Terreno verificado en campo con ajuste de lindero aceptado.")
+    assert dt.resultado == "factible"
+    # Trazabilidad incluye Visita de campo
+    from nucleo.trazabilidad import historial_expediente
+    registros = {f["registro"] for f in historial_expediente(exp)}
+    assert "Visita de campo" in registros

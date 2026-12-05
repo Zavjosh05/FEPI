@@ -17,7 +17,7 @@ from decimal import Decimal
 from django.db import transaction
 
 from . import acuses, reloj
-from .demo import _solicitud, completar_requisitos, cuadro_en_municipio
+from .demo import _solicitud, completar_requisitos, cuadro_en_municipio, visita_y_poligono
 from .demo_calendario import cuando, habil
 from .models import Ejercicio, Municipio, Predio, Usuario
 
@@ -150,8 +150,7 @@ def _avanzar(spec, ejercicio, por_unidad, drff, uj, aprobables, dictaminadas_pen
             geom = cuadro_en_municipio(municipio, hectareas, ((i % 5) * 80 - 160, ((i // 5) % 5) * 80 - 160))
         if not municipio.geom.intersects(geom):
             geom = cuadro_en_municipio(municipio, hectareas, (0, 0))
-        servicios.registrar_poligono(delegado, exp, geom, "dibujo",
-                                     "delegacion", "Brigada de la Delegación", reloj_hoy())
+        visita_y_poligono(delegado, exp, geom, reloj_hoy(), quien="Brigada de la Delegación")
     if objetivo == "recibida_completa":
         return 1
     with _paso(habil(registro, 2), 10):

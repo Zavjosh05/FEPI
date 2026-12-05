@@ -40,6 +40,16 @@
         {% if analisis.reglas_geometricas_errores %}
         <tr><th class="fw-normal text-secondary">Reglas geométricas</th><td class="text-danger">{% for err in analisis.reglas_geometricas_errores %}<div>{{ err }}</div>{% endfor %}</td></tr>
         {% endif %}
+        {% if analisis.visita_campo %}
+        <tr><th class="fw-normal text-secondary">Visita técnica de campo</th><td data-prueba="analisis-visita-campo">
+          <strong>{{ analisis.visita_campo.resultado_texto|default:analisis.visita_campo.estado_texto }}</strong>
+          ({{ analisis.visita_campo.tecnico }})
+          {% if analisis.visita_campo.traslape_declarado_pct != None %} · traslape {{ analisis.visita_campo.traslape_declarado_pct }} %{% endif %}
+          {% if analisis.visita_campo.diferencia_superficie_pct != None %} · dif. sup. {{ analisis.visita_campo.diferencia_superficie_pct }} %{% if analisis.visita_campo.supera_umbral %} <span class="badge text-bg-warning">supera umbral {{ analisis.visita_campo.umbral_pct }} %</span>{% endif %}{% endif %}
+        </td></tr>
+        {% elif analisis.usa_poligono %}
+        <tr><th class="fw-normal text-secondary">Visita técnica de campo</th><td class="text-danger">Sin visita de campo verificada (requerida antes del dictamen técnico).</td></tr>
+        {% endif %}
       </table>
       {% elif analisis.usa_poligono %}
       <div class="alert alert-warning small">El expediente no tiene polígono vigente: la Delegación debe levantarlo (pestaña Ubicación).</div>
