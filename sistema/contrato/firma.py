@@ -136,6 +136,38 @@ def _nombre(archivo, base):
     return f"{base}{extension}"
 
 
+def _identidades_firmantes_contrato(expediente):
+    """Identidades (RFC y CURP) autorizadas para firmar el contrato con e.firma (V-02):
+    persona beneficiaria/solicitante, representante legal o integrantes del comisariado del núcleo agrario."""
+    lista = []
+    if expediente.solicitante_id:
+        lista.append({
+            "nombre": expediente.solicitante.nombre,
+            "rfc": expediente.solicitante.rfc,
+            "curp": expediente.solicitante.curp,
+        })
+    if expediente.persona_beneficiaria_id:
+        lista.append({
+            "nombre": expediente.persona_beneficiaria.nombre,
+            "rfc": expediente.persona_beneficiaria.rfc,
+            "curp": expediente.persona_beneficiaria.curp,
+        })
+    datos = expediente.datos_solicitud or {}
+    com = datos.get("comisariado") or {}
+    for cargo in ("presidente", "secretario", "tesorero"):
+        curp_c = (com.get(f"{cargo}_curp") or "").strip()
+        rfc_c = (com.get(f"{cargo}_rfc") or "").strip()
+        if curp_c or rfc_c:
+            lista.append({"nombre": f"{cargo} del comisariado", "rfc": rfc_c, "curp": curp_c})
+    rep = datos.get("representante_legal") or {}
+    if rep.get("curp") or rep.get("rfc"):
+        lista.append({"nombre": "representante legal", "rfc": rep.get("rfc", ""), "curp": rep.get("curp", "")})
+    seg = datos.get("segunda_beneficiaria") or {}
+    if seg.get("curp") or seg.get("rfc"):
+        lista.append({"nombre": "segunda persona beneficiaria", "rfc": seg.get("rfc", ""), "curp": seg.get("curp", "")})
+    return lista
+
+
 @registra_usuario
 def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, archivo, verificacion,
                     elementos=None, observaciones="", momento=None, tipo_firma=TipoFirma.AUTOGRAFA,
@@ -193,6 +225,8 @@ def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, 
             archivo_key=llave_efirma,
             contrasena_efirma=contrasena_efirma,
             exigir_efirma=True,
+            identidades_permitidas=_identidades_firmantes_contrato(expediente),
+            rol_esperado="la persona beneficiaria, su representante legal o un integrante del comisariado del expediente",
         )
     # verificación de firmas y sello
     puntos = puntos_de_verificacion(expediente)
@@ -263,6 +297,7 @@ def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, 
             ("Persona beneficiaria", expediente.solicitante.nombre),
             ("Firma", f"{Firmante(firmante).label}: {firma.firmante_nombre} ({firma.get_tipo_firma_display()})"),
             *([("Certificado e.firma (serie X.509)", firma.certificado_serie),
+               ("Autoridad Certificadora (AC) emisora", sello_efirma.get("certificado_emisor") or "AC de confianza"),
                ("Titular e.firma (RFC / CURP)", sello_efirma.get("firmante_rfc_curp") or firma.firmante_nombre),
                ("Firma electrónica (RSA-SHA256)", firma.sello_digital)]
               if firma.certificado_pem else (

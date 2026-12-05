@@ -39,6 +39,16 @@ def emitir_acuse(expediente, tipo, titulo, usuario, renglones, destinatario="", 
     )
     acuse.save()  # asigna el folio
     firma_kw = datos_firma or {}
+    identidades = firma_kw.get("identidades_permitidas")
+    rol_esperado = firma_kw.get("rol_esperado") or (
+        f"el servidor público que emite el acuse ({usuario})" if usuario else "el servidor público emisor"
+    )
+    if identidades is None and usuario is not None:
+        identidades = [{
+            "nombre": str(usuario),
+            "rfc": getattr(usuario, "rfc", ""),
+            "curp": getattr(usuario, "curp", ""),
+        }]
     sello = firma_electronica.firmar_registro(
         folio=acuse.folio,
         expediente_folio=expediente.folio if expediente else referencia,
@@ -53,6 +63,9 @@ def emitir_acuse(expediente, tipo, titulo, usuario, renglones, destinatario="", 
         contrasena_efirma=firma_kw.get("contrasena_efirma", ""),
         serie_manual=firma_kw.get("serie_manual", ""),
         exigir_efirma=bool(firma_kw.get("exigir_efirma")),
+        autoridades=firma_kw.get("autoridades"),
+        identidades_permitidas=identidades,
+        rol_esperado=rol_esperado,
     )
     acuse.firmado_electronicamente = sello["firmado_electronicamente"]
     acuse.cadena_original = sello["cadena_original"]
@@ -69,6 +82,7 @@ def emitir_acuse(expediente, tipo, titulo, usuario, renglones, destinatario="", 
     html = render_to_string("nucleo/acuse_pdf.html", {
         "acuse": acuse, "expediente": expediente, "renglones": renglones, "detalle": detalle_pdf,
         "nota": nota, "fecha_local": timezone.localtime(ahora), "codigo_verificacion": codigo_verif,
+        "emisor_certificado": sello.get("certificado_emisor", ""),
         "encabezado_detalle": encabezado_detalle or ["Clave", "Requisito o concepto", "Estado"],
     })
     contenido = _pdf(html)

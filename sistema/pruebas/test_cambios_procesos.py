@@ -145,58 +145,104 @@ def test_hu_1_2_registro_bloquea_sin_documentos_obligatorios_y_no_genera_acuse(c
     assert exp.acuses.filter(tipo="recepcion").exists()
 
 
-def test_hu_1_1_efirma_x509_acuse_valida_vigencia_llave_y_verifica_sin_secret_key(cc, usuarios, pdf, client, contrasena):
-    """R-6: firma electrónica real local con e.firma X.509 (.cer, .key y contraseña) en el acuse de recepción.
-    Valida vigencia, correspondencia de llave, firma RSA-SHA256, verifica sin SECRET_KEY y nunca guarda .key/clave."""
+def test_hu_1_1_efirma_x509_acuse_valida_vigencia_llave_y_verifica_sin_secret_key(cc, usuarios, pdf, client, contrasena, tmp_path):
+    """R-6, V-01 y V-02: firma electrónica real local con e.firma X.509 (.cer, .key y contraseña) en el acuse.
+    Valida AC de confianza (rechaza autofirmado y sin KeyUsage), coteja RFC/CURP del servidor público emisor,
+    verifica sin SECRET_KEY, muestra el emisor en la verificación y nunca guarda .key/clave."""
+    ac_cert, ac_key, ac_bytes = firma_electronica.generar_ac_prueba()
+    ac_dir = tmp_path / "ac_confianza"
+    ac_dir.mkdir()
+    (ac_dir / "ac_prueba.cer").write_bytes(ac_bytes)
+
+    u_del = usuarios["del_amecameca"]
     cer_bytes, key_bytes, serie = firma_electronica.generar_efirma_prueba(
-        "MARIA DEL CARMEN LOPEZ PEREZ", rfc="LOPM800512AB1",
-        curp=_curp_valida("LOPM800512MMCLRN0"), contrasena="ClaveSecretaPrueba2026!",
+        u_del.get_full_name().upper(), rfc=u_del.rfc, curp=u_del.curp,
+        contrasena="ClaveSecretaPrueba2026!", ac_cert=ac_cert, ac_key=ac_key,
+    )
+    cer_auto, key_auto, _ = firma_electronica.generar_efirma_prueba(
+        u_del.get_full_name().upper(), rfc=u_del.rfc, curp=u_del.curp,
+        contrasena="ClaveSecretaPrueba2026!", autofirmado=True,
+    )
+    cer_otra_p, key_otra_p, _ = firma_electronica.generar_efirma_prueba(
+        "OTRO SERVIDOR PUBLICO", rfc="OTRO900101XX1", curp=_curp_valida("OTRO900101HMCRRN0"),
+        contrasena="ClaveSecretaPrueba2026!", ac_cert=ac_cert, ac_key=ac_key,
     )
     tp = cc.tipos_persona.get(clave="fisica")
     mod = cc.modalidades.get(clave="reforestacion")
-    docs = {}
-    for req in servicios.requisitos_aplicables(cc, tp, mod):
-        if req.es_condicional:
-            docs[req.clave] = {"estado": EstadoRevision.NO_APLICA}
-        else:
-            docs[req.clave] = {
-                "estado": EstadoRevision.ENTREGADO,
-                "archivo": pdf(f"{req.clave}.pdf") if req.requiere_documento else None,
-                "fecha_documento": timezone.localdate() if req.clave == "CC-REQ-07" else None,
-            }
-    datos = servicios.DatosSolicitud(
-        ejercicio=cc, municipio=Municipio.objects.get(nombre="Amecameca"), nombre_predio="Predio Con Efirma",
-        tipo_persona=tp, modalidad=mod, solicitante_nombre="Persona Efirma", solicitante_tipo="fisica",
-        localidad="Amecameca", superficie_solicitada_ha=Decimal("5"),
-        curp=_curp_valida("PEPR850415HMCRRN0"), documentos_registro=docs, exigir_documentos=True,
-        datos_firma={
-            "archivo_cer": SimpleUploadedFile("prueba.cer", cer_bytes),
-            "archivo_key": SimpleUploadedFile("prueba.key", key_bytes),
-            "contrasena_efirma": "ClaveSecretaPrueba2026!",
-        },
-    )
-    exp = servicios.registrar_solicitud(usuarios["del_amecameca"], datos)
-    acuse = exp.acuses.get(tipo="recepcion")
-    assert acuse.certificado_pem.startswith("-----BEGIN CERTIFICATE-----")
-    assert acuse.certificado_serie == serie
-    assert acuse.firmante_nombre == "MARIA DEL CARMEN LOPEZ PEREZ"
-    assert acuse.firmante_rfc_curp == "LOPM800512AB1"
-    # Jamás se almacena la llave privada ni la contraseña en el acuse
-    volcado = json.dumps(acuse.contenido, ensure_ascii=False) + acuse.certificado_pem + acuse.cadena_original + acuse.sello_digital
-    assert "ClaveSecretaPrueba2026!" not in volcado
-    assert "PRIVATE KEY" not in volcado
-    # La verificación X.509 RSA-SHA256 es independiente de SECRET_KEY
-    with override_settings(SECRET_KEY="clave-totalmente-diferente-para-prueba-x509"):
-        ver = firma_electronica.verificar_sello_acuse(acuse)
-        assert ver["valido"] is True and ver["es_efirma"] is True and ver["sello_coincide"] is True
-    # En la vista de verificación muestra la modalidad e.firma X.509
-    client.login(username="del_amecameca", password=contrasena)
-    html_ver = client.get(f"/acuses/verificar/{acuse.folio}/").content.decode()
-    assert "Firma Electrónica (e.firma X.509)" in html_ver
-    assert serie in html_ver
-    # Si se altera la cadena original, la verificación falla
-    acuse.cadena_original = acuse.cadena_original + "ALTERADO"
-    assert firma_electronica.verificar_sello_acuse(acuse)["valido"] is False
+
+    def _docs_ok(prefijo):
+        docs = {}
+        for req in servicios.requisitos_aplicables(cc, tp, mod):
+            if req.es_condicional:
+                docs[req.clave] = {"estado": EstadoRevision.NO_APLICA}
+            else:
+                docs[req.clave] = {
+                    "estado": EstadoRevision.ENTREGADO,
+                    "archivo": pdf(f"{prefijo}_{req.clave}.pdf") if req.requiere_documento else None,
+                    "fecha_documento": timezone.localdate() if req.clave == "CC-REQ-07" else None,
+                }
+        return docs
+
+    with override_settings(EFIRMA_AC_DIR=ac_dir):
+        # V-01: certificado autofirmado -> rechazado
+        with pytest.raises(ValidationError, match="autofirmado"):
+            servicios.registrar_solicitud(u_del, servicios.DatosSolicitud(
+                ejercicio=cc, municipio=Municipio.objects.get(nombre="Amecameca"), nombre_predio="Predio Auto",
+                tipo_persona=tp, modalidad=mod, solicitante_nombre="Persona Auto", solicitante_tipo="fisica",
+                localidad="Amecameca", superficie_solicitada_ha=Decimal("5"),
+                curp=_curp_valida("PEPR850415HMCRRN0"), documentos_registro=_docs_ok("a"), exigir_documentos=True,
+                datos_firma={
+                    "archivo_cer": SimpleUploadedFile("auto.cer", cer_auto),
+                    "archivo_key": SimpleUploadedFile("auto.key", key_auto),
+                    "contrasena_efirma": "ClaveSecretaPrueba2026!",
+                },
+            ))
+        # V-02: certificado emitido por la AC pero de otra persona (RFC/CURP distinto al servidor público) -> rechazado
+        with pytest.raises(ValidationError, match="no coincide con el servidor público"):
+            servicios.registrar_solicitud(u_del, servicios.DatosSolicitud(
+                ejercicio=cc, municipio=Municipio.objects.get(nombre="Amecameca"), nombre_predio="Predio Ajeno",
+                tipo_persona=tp, modalidad=mod, solicitante_nombre="Persona Ajeno", solicitante_tipo="fisica",
+                localidad="Amecameca", superficie_solicitada_ha=Decimal("5"),
+                curp=_curp_valida("PEPR850415HMCRRN0"), documentos_registro=_docs_ok("b"), exigir_documentos=True,
+                datos_firma={
+                    "archivo_cer": SimpleUploadedFile("otro.cer", cer_otra_p),
+                    "archivo_key": SimpleUploadedFile("otro.key", key_otra_p),
+                    "contrasena_efirma": "ClaveSecretaPrueba2026!",
+                },
+            ))
+        # Certificado emitido por la AC de confianza y con el RFC/CURP del servidor público -> aceptado
+        exp = servicios.registrar_solicitud(u_del, servicios.DatosSolicitud(
+            ejercicio=cc, municipio=Municipio.objects.get(nombre="Amecameca"), nombre_predio="Predio Con Efirma",
+            tipo_persona=tp, modalidad=mod, solicitante_nombre="Persona Efirma", solicitante_tipo="fisica",
+            localidad="Amecameca", superficie_solicitada_ha=Decimal("5"),
+            curp=_curp_valida("PEPR850415HMCRRN0"), documentos_registro=_docs_ok("c"), exigir_documentos=True,
+            datos_firma={
+                "archivo_cer": SimpleUploadedFile("prueba.cer", cer_bytes),
+                "archivo_key": SimpleUploadedFile("prueba.key", key_bytes),
+                "contrasena_efirma": "ClaveSecretaPrueba2026!",
+            },
+        ))
+        acuse = exp.acuses.get(tipo="recepcion")
+        assert acuse.certificado_pem.startswith("-----BEGIN CERTIFICATE-----")
+        assert acuse.certificado_serie == serie
+        assert acuse.firmante_rfc_curp == u_del.rfc
+        volcado = json.dumps(acuse.contenido, ensure_ascii=False) + acuse.certificado_pem + acuse.cadena_original + acuse.sello_digital
+        assert "ClaveSecretaPrueba2026!" not in volcado
+        assert "PRIVATE KEY" not in volcado
+        # La verificación X.509 RSA-SHA256 es independiente de SECRET_KEY y comprueba la AC
+        with override_settings(SECRET_KEY="clave-totalmente-diferente-para-prueba-x509"):
+            ver = firma_electronica.verificar_sello_acuse(acuse)
+            assert ver["valido"] is True and ver["es_efirma"] is True and ver["sello_coincide"] is True
+            assert "AC DE PRUEBA PROBOSQUE EDOMEX" in ver["certificado"]["emisor"]
+        # En la vista de verificación muestra la modalidad e.firma X.509 y la AC emisora
+        client.login(username="del_amecameca", password=contrasena)
+        html_ver = client.get(f"/acuses/verificar/{acuse.folio}/").content.decode()
+        assert "Firma Electrónica (e.firma X.509)" in html_ver
+        assert "AC DE PRUEBA PROBOSQUE EDOMEX" in html_ver
+        assert serie in html_ver
+        # Si se altera la cadena original, la verificación falla
+        acuse.cadena_original = acuse.cadena_original + "ALTERADO"
+        assert firma_electronica.verificar_sello_acuse(acuse)["valido"] is False
 
 
 def test_hu_1_1_declaratoria_literal_y_grupos_501b_y_limites_dinamicos(cc, mfs):
@@ -541,8 +587,8 @@ def test_hu_3_3_mfs_fsc_oculta_contrato_pstf_y_etf_valida_rfn_vigente(en_delegac
         )
 
 
-def test_hu_3_4_contrato_sello_y_vale_tras_primera_ministracion_ps(en_delegacion, catalogo_planta, usuarios, pdf):
-    """HU-3.3 / HU-3.4 / R-6: firma electrónica e.firma X.509 en contrato y emisión de Vale tras 1a ministración."""
+def test_hu_3_4_contrato_sello_y_vale_tras_primera_ministracion_ps(en_delegacion, catalogo_planta, usuarios, pdf, tmp_path):
+    """HU-3.3 / HU-3.4 / R-6 / V-01 / V-02: firma electrónica e.firma X.509 en contrato y emisión de Vale tras 1a ministración."""
     from pagos import pagos as serv_pagos, solicitudes as serv_sol
     from pagos.models import ResultadoRevision
 
@@ -550,19 +596,31 @@ def test_hu_3_4_contrato_sello_y_vale_tras_primera_ministracion_ps(en_delegacion
     _, (exp,) = en_delegacion("PS", cuantas=1)
     del_u = usuarios["del_amecameca"] if exp.delegacion.clave == "AMECAMECA" else usuarios["del_toluca"]
     puntos = [p["clave"] for p in serv_firma.puntos_de_verificacion(exp)]
-    cer_b, key_b, serie_c = firma_electronica.generar_efirma_prueba(exp.solicitante.nombre, contrasena="Probosque2026")
-    f = serv_firma.registrar_firma(
-        del_u, exp, None, "persona", exp.solicitante.nombre, pdf("contrato.pdf"), puntos,
-        tipo_firma=TipoFirma.ELECTRONICA,
-        certificado_efirma=SimpleUploadedFile("prueba.cer", cer_b),
-        llave_efirma=SimpleUploadedFile("prueba.key", key_b),
-        contrasena_efirma="Probosque2026",
+    # Garantizar RFC/CURP del solicitante y emitir certificado con AC de confianza
+    if not exp.solicitante.rfc:
+        exp.solicitante.rfc = "PSBE850415AB1"
+        exp.solicitante.save(update_fields=["rfc"])
+    ac_cert, ac_key, ac_bytes = firma_electronica.generar_ac_prueba()
+    ac_dir = tmp_path / "ac_ps"
+    ac_dir.mkdir()
+    (ac_dir / "ac.cer").write_bytes(ac_bytes)
+    cer_b, key_b, serie_c = firma_electronica.generar_efirma_prueba(
+        exp.solicitante.nombre, rfc=exp.solicitante.rfc, curp=exp.solicitante.curp or _curp_valida("PSBE850415HMCRRN0"),
+        contrasena="Probosque2026", ac_cert=ac_cert, ac_key=ac_key,
     )
-    assert f.tipo_firma == TipoFirma.ELECTRONICA and f.certificado_serie == serie_c
-    assert f.certificado_pem.startswith("-----BEGIN CERTIFICATE-----")
-    with override_settings(SECRET_KEY="otra-clave-no-afecta-x509"):
-        ver = firma_electronica.verificar_sello_contrato(f)
-        assert ver["valido"] is True and ver["es_efirma"] is True
+    with override_settings(EFIRMA_AC_DIR=ac_dir):
+        f = serv_firma.registrar_firma(
+            del_u, exp, None, "persona", exp.solicitante.nombre, pdf("contrato.pdf"), puntos,
+            tipo_firma=TipoFirma.ELECTRONICA,
+            certificado_efirma=SimpleUploadedFile("prueba.cer", cer_b),
+            llave_efirma=SimpleUploadedFile("prueba.key", key_b),
+            contrasena_efirma="Probosque2026",
+        )
+        assert f.tipo_firma == TipoFirma.ELECTRONICA and f.certificado_serie == serie_c
+        assert f.certificado_pem.startswith("-----BEGIN CERTIFICATE-----")
+        with override_settings(SECRET_KEY="otra-clave-no-afecta-x509"):
+            ver = firma_electronica.verificar_sello_contrato(f)
+            assert ver["valido"] is True and ver["es_efirma"] is True
     serv_sol.adjuntar_comprobante(del_u, exp, pdf("cuenta.pdf"), "CLABE 012180001234567897 BBVA")
     serv_sol.emitir_oficio(del_u, exp)
     sol = serv_sol.enviar_solicitud(usuarios["dir_drff"], exp, 1)
@@ -661,64 +719,143 @@ def test_hu_2_1_psahem_rechaza_puntajes_fuera_de_rango_o_invalidos(psa, usuarios
     assert dt.analisis["puntaje"]["total"] >= 8
 
 
-def test_hu_3_3_efirma_contrato_rechaza_clave_incorrecta_vencido_y_par_desigual(en_delegacion, usuarios, pdf):
-    """R-6 (HU-3.3): la firma electrónica del contrato valida .cer, .key y contraseña con X.509 RSA-SHA256;
-    rechaza contraseña errónea, certificado vencido y llave de otro par; nunca almacena .key ni contraseña."""
+def test_hu_3_3_efirma_contrato_rechaza_clave_incorrecta_vencido_y_par_desigual(en_delegacion, usuarios, pdf, client, contrasena, tmp_path):
+    """R-6, V-01, V-02 y V-03 (HU-3.3): la firma electrónica del contrato valida AC de confianza (rechaza
+    autofirmado, AC desconocida y sin KeyUsage de firma), coteja RFC/CURP del titular/representante/comisariado,
+    rechaza clave errónea, vencido y par desigual, y muestra el aviso de procedimiento personal V-03."""
     assert "e.firma" in TipoFirma.ELECTRONICA.label.lower()
     _, (exp,) = en_delegacion("CC", cuantas=1)
     del_u = delegado_de(usuarios, exp)
-    puntos = [p["clave"] for p in serv_firma.puntos_de_verificacion(exp)]
-    cer_ok, key_ok, _ = firma_electronica.generar_efirma_prueba(exp.solicitante.nombre, rfc="PEXX850415AB1",
-                                                                contrasena="ClaveCorrecta2026!")
-    _, key_otro, _ = firma_electronica.generar_efirma_prueba("OTRA PERSONA", contrasena="ClaveCorrecta2026!")
-    cer_v, key_v, _ = firma_electronica.generar_efirma_prueba("VENCIDO", dias_vigencia=30, vencido=True,
-                                                              contrasena="ClaveCorrecta2026!")
+    if not exp.solicitante.rfc:
+        exp.solicitante.rfc = "PEXX850415AB1"
+        exp.solicitante.save(update_fields=["rfc"])
+    rfc_tit = exp.solicitante.rfc
+    curp_tit = exp.solicitante.curp or _curp_valida("PEXX850415HMCRRN0")
 
-    # Contraseña incorrecta -> rechazada
-    with pytest.raises(ValidationError, match="contraseña"):
-        serv_firma.registrar_firma(
+    # V-03: la pantalla de firma muestra explícitamente el procedimiento de e.firma personal e intransferible
+    client.login(username=del_u.username, password=contrasena)
+    html_firmar = client.get(f"/contrato/contratos/{exp.folio}/firmar/").content.decode()
+    assert 'data-prueba="procedimiento-efirma-v03"' in html_firmar
+    assert "personal e intransferible" in html_firmar.lower()
+
+    ac_cert, ac_key, ac_bytes = firma_electronica.generar_ac_prueba()
+    ac_otra_cert, ac_otra_key, _ = firma_electronica.generar_ac_prueba(nombre="AC DESCONOCIDA")
+    ac_dir = tmp_path / "ac_contrato"
+    ac_dir.mkdir()
+    (ac_dir / "ac.cer").write_bytes(ac_bytes)
+
+    puntos = [p["clave"] for p in serv_firma.puntos_de_verificacion(exp)]
+    cer_ok, key_ok, _ = firma_electronica.generar_efirma_prueba(
+        exp.solicitante.nombre, rfc=rfc_tit, curp=curp_tit, contrasena="ClaveCorrecta2026!",
+        ac_cert=ac_cert, ac_key=ac_key,
+    )
+    _, key_otro, _ = firma_electronica.generar_efirma_prueba(
+        "OTRA LLAVE", rfc=rfc_tit, curp=curp_tit, contrasena="ClaveCorrecta2026!", ac_cert=ac_cert, ac_key=ac_key,
+    )
+    cer_v, key_v, _ = firma_electronica.generar_efirma_prueba(
+        exp.solicitante.nombre, rfc=rfc_tit, curp=curp_tit, dias_vigencia=30, vencido=True,
+        contrasena="ClaveCorrecta2026!", ac_cert=ac_cert, ac_key=ac_key,
+    )
+    cer_auto, key_auto, _ = firma_electronica.generar_efirma_prueba(
+        exp.solicitante.nombre, rfc=rfc_tit, curp=curp_tit, contrasena="ClaveCorrecta2026!", autofirmado=True,
+    )
+    cer_ac_des, key_ac_des, _ = firma_electronica.generar_efirma_prueba(
+        exp.solicitante.nombre, rfc=rfc_tit, curp=curp_tit, contrasena="ClaveCorrecta2026!",
+        ac_cert=ac_otra_cert, ac_key=ac_otra_key,
+    )
+    cer_sin_ku, key_sin_ku, _ = firma_electronica.generar_efirma_prueba(
+        exp.solicitante.nombre, rfc=rfc_tit, curp=curp_tit, contrasena="ClaveCorrecta2026!",
+        ac_cert=ac_cert, ac_key=ac_key, sin_uso_firma=True,
+    )
+    cer_ajeno, key_ajeno, _ = firma_electronica.generar_efirma_prueba(
+        "TERCERO NO AUTORIZADO", rfc="AJEN900101ZZ9", curp=_curp_valida("AJEN900101HMCRRN0"),
+        contrasena="ClaveCorrecta2026!", ac_cert=ac_cert, ac_key=ac_key,
+    )
+
+    with override_settings(EFIRMA_AC_DIR=ac_dir):
+        # V-01: autofirmado -> rechazado
+        with pytest.raises(ValidationError, match="autofirmado"):
+            serv_firma.registrar_firma(
+                del_u, exp, None, "persona", exp.solicitante.nombre, pdf("contrato.pdf"), puntos,
+                tipo_firma=TipoFirma.ELECTRONICA,
+                certificado_efirma=SimpleUploadedFile("auto.cer", cer_auto),
+                llave_efirma=SimpleUploadedFile("auto.key", key_auto),
+                contrasena_efirma="ClaveCorrecta2026!",
+            )
+        # V-01: emitido por AC desconocida -> rechazado
+        with pytest.raises(ValidationError, match="Autoridad Certificadora"):
+            serv_firma.registrar_firma(
+                del_u, exp, None, "persona", exp.solicitante.nombre, pdf("contrato.pdf"), puntos,
+                tipo_firma=TipoFirma.ELECTRONICA,
+                certificado_efirma=SimpleUploadedFile("des.cer", cer_ac_des),
+                llave_efirma=SimpleUploadedFile("des.key", key_ac_des),
+                contrasena_efirma="ClaveCorrecta2026!",
+            )
+        # V-01: sin KeyUsage de firma digital / no repudio -> rechazado
+        with pytest.raises(ValidationError, match="KeyUsage"):
+            serv_firma.registrar_firma(
+                del_u, exp, None, "persona", exp.solicitante.nombre, pdf("contrato.pdf"), puntos,
+                tipo_firma=TipoFirma.ELECTRONICA,
+                certificado_efirma=SimpleUploadedFile("noku.cer", cer_sin_ku),
+                llave_efirma=SimpleUploadedFile("noku.key", key_sin_ku),
+                contrasena_efirma="ClaveCorrecta2026!",
+            )
+        # V-02: certificado válido de la AC pero de otra persona -> rechazado
+        with pytest.raises(ValidationError, match="no coincide con la persona beneficiaria"):
+            serv_firma.registrar_firma(
+                del_u, exp, None, "persona", exp.solicitante.nombre, pdf("contrato.pdf"), puntos,
+                tipo_firma=TipoFirma.ELECTRONICA,
+                certificado_efirma=SimpleUploadedFile("ajeno.cer", cer_ajeno),
+                llave_efirma=SimpleUploadedFile("ajeno.key", key_ajeno),
+                contrasena_efirma="ClaveCorrecta2026!",
+            )
+        # Contraseña incorrecta -> rechazada
+        with pytest.raises(ValidationError, match="contraseña"):
+            serv_firma.registrar_firma(
+                del_u, exp, None, "persona", exp.solicitante.nombre, pdf("contrato.pdf"), puntos,
+                tipo_firma=TipoFirma.ELECTRONICA,
+                certificado_efirma=SimpleUploadedFile("ok.cer", cer_ok),
+                llave_efirma=SimpleUploadedFile("ok.key", key_ok),
+                contrasena_efirma="ClaveErronea!",
+            )
+        # Certificado vencido -> rechazado
+        with pytest.raises(ValidationError, match="no está vigente"):
+            serv_firma.registrar_firma(
+                del_u, exp, None, "persona", exp.solicitante.nombre, pdf("contrato.pdf"), puntos,
+                tipo_firma=TipoFirma.ELECTRONICA,
+                certificado_efirma=SimpleUploadedFile("v.cer", cer_v),
+                llave_efirma=SimpleUploadedFile("v.key", key_v),
+                contrasena_efirma="ClaveCorrecta2026!",
+            )
+        # Par desigual (.cer de uno, .key de otro) -> rechazado
+        with pytest.raises(ValidationError, match="corresponde"):
+            serv_firma.registrar_firma(
+                del_u, exp, None, "persona", exp.solicitante.nombre, pdf("contrato.pdf"), puntos,
+                tipo_firma=TipoFirma.ELECTRONICA,
+                certificado_efirma=SimpleUploadedFile("ok.cer", cer_ok),
+                llave_efirma=SimpleUploadedFile("otro.key", key_otro),
+                contrasena_efirma="ClaveCorrecta2026!",
+            )
+        # Par válido emitido por la AC de confianza con el RFC/CURP del beneficiario -> firma correctamente
+        f = serv_firma.registrar_firma(
             del_u, exp, None, "persona", exp.solicitante.nombre, pdf("contrato.pdf"), puntos,
             tipo_firma=TipoFirma.ELECTRONICA,
             certificado_efirma=SimpleUploadedFile("ok.cer", cer_ok),
             llave_efirma=SimpleUploadedFile("ok.key", key_ok),
-            contrasena_efirma="ClaveErronea!",
-        )
-    # Certificado vencido -> rechazado
-    with pytest.raises(ValidationError, match="no está vigente"):
-        serv_firma.registrar_firma(
-            del_u, exp, None, "persona", exp.solicitante.nombre, pdf("contrato.pdf"), puntos,
-            tipo_firma=TipoFirma.ELECTRONICA,
-            certificado_efirma=SimpleUploadedFile("v.cer", cer_v),
-            llave_efirma=SimpleUploadedFile("v.key", key_v),
             contrasena_efirma="ClaveCorrecta2026!",
         )
-    # Par desigual (.cer de uno, .key de otro) -> rechazado
-    with pytest.raises(ValidationError, match="corresponde"):
-        serv_firma.registrar_firma(
-            del_u, exp, None, "persona", exp.solicitante.nombre, pdf("contrato.pdf"), puntos,
-            tipo_firma=TipoFirma.ELECTRONICA,
-            certificado_efirma=SimpleUploadedFile("ok.cer", cer_ok),
-            llave_efirma=SimpleUploadedFile("otro.key", key_otro),
-            contrasena_efirma="ClaveCorrecta2026!",
-        )
-    # Par válido -> firma correctamente y el acuse refleja e.firma X.509 sin guardar llave ni contraseña
-    f = serv_firma.registrar_firma(
-        del_u, exp, None, "persona", exp.solicitante.nombre, pdf("contrato.pdf"), puntos,
-        tipo_firma=TipoFirma.ELECTRONICA,
-        certificado_efirma=SimpleUploadedFile("ok.cer", cer_ok),
-        llave_efirma=SimpleUploadedFile("ok.key", key_ok),
-        contrasena_efirma="ClaveCorrecta2026!",
-    )
-    etiquetas_acuse = {k for k, _ in f.acuse.contenido["renglones"]}
-    assert "Certificado e.firma (serie X.509)" in etiquetas_acuse
-    assert "Firma electrónica (RSA-SHA256)" in etiquetas_acuse
-    volcado = json.dumps(f.acuse.contenido, ensure_ascii=False) + f.certificado_pem + f.cadena_original + f.sello_digital
-    assert "ClaveCorrecta2026!" not in volcado
-    assert "PRIVATE KEY" not in volcado
-    with override_settings(SECRET_KEY="clave-distinta-verifica-contrato"):
-        assert firma_electronica.verificar_sello_contrato(f)["valido"] is True
-    f.cadena_original += "X"
-    assert firma_electronica.verificar_sello_contrato(f)["valido"] is False
+        etiquetas_acuse = {k for k, _ in f.acuse.contenido["renglones"]}
+        assert "Certificado e.firma (serie X.509)" in etiquetas_acuse
+        assert "Autoridad Certificadora (AC) emisora" in etiquetas_acuse
+        assert "Firma electrónica (RSA-SHA256)" in etiquetas_acuse
+        volcado = json.dumps(f.acuse.contenido, ensure_ascii=False) + f.certificado_pem + f.cadena_original + f.sello_digital
+        assert "ClaveCorrecta2026!" not in volcado
+        assert "PRIVATE KEY" not in volcado
+        with override_settings(SECRET_KEY="clave-distinta-verifica-contrato"):
+            ver = firma_electronica.verificar_sello_contrato(f)
+            assert ver["valido"] is True and "AC DE PRUEBA PROBOSQUE EDOMEX" in ver["certificado"]["emisor"]
+        f.cadena_original += "X"
+        assert firma_electronica.verificar_sello_contrato(f)["valido"] is False
 
 
 def test_hu_2_3_acta_exige_quorum_sin_premarcar_asistentes_y_votacion(cc, dictaminada, usuarios, client, contrasena):

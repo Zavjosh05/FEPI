@@ -189,6 +189,8 @@ erDiagram
     texto username UK
     int unidad_id FK
     texto cargo
+    texto rfc
+    texto curp
   }
 ```
 

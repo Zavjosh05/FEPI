@@ -37,6 +37,10 @@
         <tr><th class="text-secondary fw-normal">{% if verificacion.es_efirma %}Titular del certificado e.firma{% else %}Servidor público emisor{% endif %}</th><td>{{ acuse.firmante_nombre|default:acuse.emitido_por }}{% if acuse.firmante_rfc_curp %} ({{ acuse.firmante_rfc_curp }}){% endif %}</td></tr>
         <tr><th class="text-secondary fw-normal">{% if verificacion.es_efirma %}Número de serie X.509{% else %}Identificador del sello{% endif %}</th><td><code>{{ acuse.certificado_serie|default:"—" }}</code></td></tr>
         {% if verificacion.certificado %}
+        <tr><th class="text-secondary fw-normal">Autoridad Certificadora (AC) emisora</th><td data-prueba="ac-emisor-verificacion">{{ verificacion.certificado.emisor }}</td></tr>
+        {% if verificacion.certificado.uso_llave %}
+        <tr><th class="text-secondary fw-normal">Uso de llave (KeyUsage)</th><td>{{ verificacion.certificado.uso_llave|join:", " }}</td></tr>
+        {% endif %}
         <tr><th class="text-secondary fw-normal">Vigencia del certificado</th><td>{{ verificacion.certificado.vigente_desde|date:"d/m/Y" }} al {{ verificacion.certificado.vigente_hasta|date:"d/m/Y" }} (verificación local; OCSP/CRL del SAT fuera de alcance)</td></tr>
         {% endif %}
         <tr><th class="text-secondary fw-normal">Código de verificación externa</th><td><code>{{ codigo_verificacion|default:"—" }}</code></td></tr>

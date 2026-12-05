@@ -59,7 +59,7 @@
   <div class="sello">
     {% if acuse.certificado_pem %}
     <div><strong>FIRMA ELECTRÓNICA LOCAL (e.firma · X.509 RSA-SHA256)</strong></div>
-    <div><strong>Firmante:</strong> {{ acuse.firmante_nombre }}{% if acuse.firmante_rfc_curp %} ({{ acuse.firmante_rfc_curp }}){% endif %} · <strong>Serie certificado X.509:</strong> {{ acuse.certificado_serie }} · <strong>Fecha de firma:</strong> {{ fecha_local|date:"d/m/Y H:i:s" }} h</div>
+    <div><strong>Firmante:</strong> {{ acuse.firmante_nombre }}{% if acuse.firmante_rfc_curp %} ({{ acuse.firmante_rfc_curp }}){% endif %} · <strong>Serie certificado X.509:</strong> {{ acuse.certificado_serie }}{% if emisor_certificado %} · <strong>Emisor (AC):</strong> {{ emisor_certificado }}{% endif %} · <strong>Fecha de firma:</strong> {{ fecha_local|date:"d/m/Y H:i:s" }} h</div>
     <div><strong>Cadena original:</strong> {{ acuse.cadena_original }}</div>
     <div><strong>Firma electrónica (RSA-SHA256 Base64):</strong> {{ acuse.sello_digital }}</div>
     {% if codigo_verificacion %}<div><strong>Código de verificación:</strong> {{ codigo_verificacion }} · <strong>Consulta:</strong> /acuses/verificar/{{ acuse.folio }}/?codigo={{ codigo_verificacion }}</div>{% endif %}

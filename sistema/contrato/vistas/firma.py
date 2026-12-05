@@ -130,8 +130,12 @@ def contexto_firma_exp(request, exp):
     programada = liberacion = None
     if f is None and contrato is not None and contrato.enviado or exp.estado.clave == "sin_firma_en_plazo":
         programada, liberacion = firma.fechas_de_firma(exp)
+    from nucleo import firma_electronica
+
     return {
-        "firma": f, "sin_firma": senal, "fecha_programada": programada, "fecha_liberacion": liberacion,
+        "firma": f,
+        "verificacion_firma": firma_electronica.verificar_sello_contrato(f) if (f and f.sello_digital) else None,
+        "sin_firma": senal, "fecha_programada": programada, "fecha_liberacion": liberacion,
         "faltan_firma": firma.dias_que_faltan(liberacion) if liberacion else None,
         "puede_firmar": tipo == TipoUnidad.DELEGACION and exp.estado.clave == "contrato_en_delegacion",
         "puede_liberar": tipo == TipoUnidad.DIRECCION and exp.estado.clave == "sin_firma_en_plazo",

@@ -614,8 +614,8 @@
           <input type="text" name="firma_firmante_nombre" id="id_firma_nombre" class="form-control form-control-sm" value="{{ request.user.get_full_name|default:request.user.username }}">
         </div>
         <div class="col-md-6">
-          <label class="form-label small" for="id_firma_rfc">RFC / CURP (se extrae del certificado si adjunta e.firma)</label>
-          <input type="text" name="firma_rfc_curp" id="id_firma_rfc" class="form-control form-control-sm text-uppercase" maxlength="18">
+          <label class="form-label small" for="id_firma_rfc">RFC / CURP (se extrae del certificado y se coteja con el servidor público)</label>
+          <input type="text" name="firma_rfc_curp" id="id_firma_rfc" class="form-control form-control-sm text-uppercase" maxlength="18" value="{{ request.user.rfc|default:request.user.curp }}">
         </div>
       </div>
       <div class="row g-2">
@@ -632,7 +632,7 @@
           <input type="password" name="firma_contrasena" id="id_firma_contrasena" autocomplete="off" class="form-control form-control-sm" placeholder="Solo se usa en memoria para firmar">
         </div>
       </div>
-      <div class="form-text">Con e.firma (.cer, .key y contraseña), el sistema valida la vigencia del certificado X.509 y la correspondencia de la llave, firma la cadena original con RSA-SHA256 y la verifica con la llave pública del certificado <strong>sin guardar jamás la llave privada ni la contraseña</strong> (la consulta en línea de revocación ante el SAT queda fuera por operación local). Si se dejan vacíos, el acuse se expide con sello de integridad del sistema (HMAC-SHA256).</div>
+      <div class="form-text">Con e.firma (.cer, .key y contraseña), el sistema valida localmente la vigencia del certificado X.509, su uso de llave (firma digital/no repudio), que haya sido emitido por una Autoridad Certificadora (AC) de confianza y que su RFC o CURP coincida con la persona servidora pública que registra el acuse, firmando la cadena original con RSA-SHA256 <strong>sin guardar jamás la llave privada ni la contraseña</strong> (la consulta en línea de revocación ante el SAT queda fuera por operación local). Si se dejan vacíos, el acuse se expide con sello de integridad del sistema (HMAC-SHA256).</div>
     </div>
   </div>
 

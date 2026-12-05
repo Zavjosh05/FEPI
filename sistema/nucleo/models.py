@@ -70,6 +70,14 @@ class Unidad(models.Model):
 class Usuario(AbstractUser):
     unidad = models.ForeignKey(Unidad, null=True, blank=True, on_delete=models.PROTECT, related_name="usuarios")
     cargo = models.CharField(max_length=120, blank=True)
+    rfc = models.CharField(
+        "RFC", max_length=13, blank=True,
+        help_text="RFC del servidor público para cotejar al firmar acuses con e.firma (V-02).",
+    )
+    curp = models.CharField(
+        "CURP", max_length=18, blank=True,
+        help_text="CURP del servidor público para cotejar al firmar acuses con e.firma (V-02).",
+    )
 
     class Meta:
         verbose_name = "usuario"

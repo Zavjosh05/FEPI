@@ -8,10 +8,10 @@ from . import models
 
 @admin.register(models.Usuario)
 class UsuarioAdmin(UserAdmin):
-    list_display = ["username", "first_name", "last_name", "unidad", "is_active"]
+    list_display = ["username", "first_name", "last_name", "unidad", "rfc", "curp", "is_active"]
     list_filter = ["unidad__tipo", "unidad", "is_active"]
-    fieldsets = UserAdmin.fieldsets + (("PROBOSQUE", {"fields": ["unidad", "cargo"]}),)
-    add_fieldsets = UserAdmin.add_fieldsets + (("PROBOSQUE", {"fields": ["unidad", "cargo"]}),)
+    fieldsets = UserAdmin.fieldsets + (("PROBOSQUE", {"fields": ["unidad", "cargo", "rfc", "curp"]}),)
+    add_fieldsets = UserAdmin.add_fieldsets + (("PROBOSQUE", {"fields": ["unidad", "cargo", "rfc", "curp"]}),)
 
 
 class MunicipioEnLinea(admin.TabularInline):
