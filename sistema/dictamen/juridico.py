@@ -34,6 +34,7 @@ def _sujetos_a_cotejar(expediente):
     en PEG, segunda persona beneficiaria, integrantes del comisariado y representante legal)."""
     sujetos = [{
         "rol": "Titular / persona solicitante",
+        "rol_clave": "titular",
         "persona": expediente.solicitante,
         "nombre": expediente.solicitante.nombre,
         "curp": (expediente.solicitante.curp or "").strip().upper(),
@@ -43,6 +44,7 @@ def _sujetos_a_cotejar(expediente):
         ben = expediente.persona_beneficiaria
         sujetos.append({
             "rol": "Persona beneficiaria (Guardabosque)",
+            "rol_clave": "beneficiaria",
             "persona": ben,
             "nombre": ben.nombre,
             "curp": (ben.curp or "").strip().upper(),
@@ -54,6 +56,7 @@ def _sujetos_a_cotejar(expediente):
     if seg_nom or seg.get("curp"):
         sujetos.append({
             "rol": "Segunda persona beneficiaria",
+            "rol_clave": "segunda",
             "persona": None,
             "nombre": seg_nom,
             "curp": (seg.get("curp") or "").strip().upper(),
@@ -66,11 +69,11 @@ def _sujetos_a_cotejar(expediente):
                                      com.get(f"{pref}_segundo_apellido", "")) if x).strip()
         c_curp = (com.get(f"{pref}_curp") or "").strip().upper()
         if c_nom or c_curp:
-            sujetos.append({"rol": etiq, "persona": None, "nombre": c_nom, "curp": c_curp, "rfc": ""})
+            sujetos.append({"rol": etiq, "rol_clave": pref, "persona": None, "nombre": c_nom, "curp": c_curp, "rfc": ""})
     rep_nom = (expediente.solicitante.representante or "").strip()
     rep_curp = (datos.get("representante_curp") or "").strip().upper()
     if rep_nom or rep_curp:
-        sujetos.append({"rol": "Representante legal", "persona": None, "nombre": rep_nom, "curp": rep_curp, "rfc": ""})
+        sujetos.append({"rol": "Representante legal", "rol_clave": "representante", "persona": None, "nombre": rep_nom, "curp": rep_curp, "rfc": ""})
     return sujetos
 
 
@@ -101,7 +104,8 @@ def cotejar(expediente):
                 vistos.add((p.pk, s["rol"]))
                 es_bloqueante = criterio != "nombre"
                 coincidencias.append({
-                    "catalogo": "Listado de Personas Beneficiarias Incumplidas", "id": p.pk, "nombre": p.nombre,
+                    "catalogo": "Listado de Personas Beneficiarias Incumplidas", "id": p.pk,
+                    "clave": f"{p.pk}-{s['rol_clave']}", "nombre": p.nombre,
                     "coincide_por": criterio, "rol": s["rol"],
                     "bloqueante": es_bloqueante,
                     "nivel": "bloqueante" if es_bloqueante else "aviso",
@@ -248,12 +252,16 @@ def evaluar_propiedad(expediente, datos, hoy=None):
 
 # ----------------------------------------------------------------------------- dictamen
 @registra_usuario
-def dictaminar(usuario, expediente, resultado, motivo, propiedad=None, documentacion=None, exigir_revision=False):
+def dictaminar(usuario, expediente, resultado, motivo, propiedad=None, documentacion=None, exigir_revision=False,
+               descartes_homonimia=None):
     """La Unidad Jurídica emite el dictamen jurídico y se expide su documento en PDF.
 
     No puede ser procedente si un documento legal no es válido, si no se acredita la propiedad o legal posesión del
-    predio, o si el titular o el predio aparecen en los catálogos. Con ``exigir_revision`` (el dictamen llega de la
-    pantalla) cada documento legal debe quedar marcado."""
+    predio, o si existe una coincidencia bloqueante en los catálogos. Las coincidencias solo por nombre (posible
+    homonimia, N-05 / T-01) exigen marcar explícitamente «Descarto la homonimia» y su justificación por cada
+    coincidencia (``descartes_homonimia={clave: {"descartada": bool, "justificacion": str}}``), guardadas en
+    ``DictamenJuridico.cotejo``. Con ``exigir_revision`` (el dictamen llega de la pantalla) cada documento legal debe
+    quedar marcado."""
     exigir_unidad(usuario, TipoUnidad.JURIDICA)
     exigir_acceso(usuario, expediente)
     if expediente.estado.clave != "validada":
@@ -267,6 +275,13 @@ def dictaminar(usuario, expediente, resultado, motivo, propiedad=None, documenta
     revision_documentos = revisar_documentacion(expediente, documentacion, exigir_revision)
     revision_propiedad = evaluar_propiedad(expediente, propiedad)
     coincidencias = cotejar(expediente)
+    descartes = descartes_homonimia or {}
+    for c in coincidencias:
+        if not c.get("bloqueante", True):
+            clave_c = c.get("clave") or str(c.get("id", ""))
+            marca = descartes.get(clave_c) or descartes.get(str(c.get("id", ""))) or {}
+            c["homonimia_descartada"] = bool(marca.get("descartada"))
+            c["justificacion_descarte"] = (marca.get("justificacion") or "").strip()
     if resultado == ResultadoJuridico.PROCEDENTE:
         bloqueantes = [c for c in coincidencias if c.get("bloqueante", True)]
         if bloqueantes:
@@ -275,13 +290,23 @@ def dictaminar(usuario, expediente, resultado, motivo, propiedad=None, documenta
                                   "(ROP CC 8.1.1.1, inelegibles).")
         avisos_nombre = [c for c in coincidencias if not c.get("bloqueante", True)]
         if avisos_nombre:
-            mot_norm = _normal(motivo)
-            resuelto = any(k in mot_norm for k in ("HOMONIM", "DESCART", "DISTINT", "DIFERENT", "CURP", "NO ES LA MISMA"))
-            if not resuelto:
-                nombres = "; ".join(f"{c['nombre']} ({c.get('rol', 'sujeto')})" for c in avisos_nombre)
+            sin_descartar = [
+                f"{c['nombre']} ({c.get('rol', 'sujeto')})"
+                for c in avisos_nombre if not c.get("homonimia_descartada")
+            ]
+            if sin_descartar:
                 raise ValidationError(
-                    f"No puede ser procedente sin descartar expresamente en el motivo la coincidencia por nombre "
-                    f"(posible homonimia): {nombres}."
+                    "No puede ser procedente sin marcar la casilla «Descarto la homonimia» y justificar cada "
+                    "coincidencia por nombre: " + "; ".join(sin_descartar) + "."
+                )
+            sin_justificacion = [
+                f"{c['nombre']} ({c.get('rol', 'sujeto')})"
+                for c in avisos_nombre if not c.get("justificacion_descarte")
+            ]
+            if sin_justificacion:
+                raise ValidationError(
+                    "No puede ser procedente sin escribir la justificación del descarte de homonimia para: "
+                    + "; ".join(sin_justificacion) + "."
                 )
         no_validos = [d["clave"] for d in revision_documentos if not d["valido"]]
         if no_validos:

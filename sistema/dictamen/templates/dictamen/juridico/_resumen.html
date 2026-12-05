@@ -7,7 +7,7 @@
   {% if cotejo is not None %}
   <div class="small mb-2">Cotejo con el Listado de Incumplidas y predios sancionados:
     {% if cotejo %}<span class="text-danger fw-semibold">{{ cotejo|length }} coincidencia{{ cotejo|length|pluralize }}</span>
-    <ul class="mb-0">{% for c in cotejo %}<li>{{ c.catalogo }}: {{ c.nombre }} (por {{ c.coincide_por }})</li>{% endfor %}</ul>
+    <ul class="mb-0">{% for c in cotejo %}<li>{{ c.catalogo }}: {{ c.nombre }} (por {{ c.coincide_por }}{% if c.rol %}, {{ c.rol }}{% endif %}){% if c.homonimia_descartada %} — <em>homonimia descartada: {{ c.justificacion_descarte }}</em>{% endif %}</li>{% endfor %}</ul>
     {% else %}<span class="text-success">sin coincidencias</span>{% endif %}
   </div>
   {% endif %}

@@ -15,7 +15,7 @@
       <div class="titulo-seccion mb-1">Cotejo automático</div>
       <div class="small text-secondary mb-2">Listado de Personas Beneficiarias Incumplidas y predios con procedimiento o sanción (por persona, CURP, RFC, nombre y predio).</div>
       {% if cotejo %}
-      <div class="alert alert-warning small py-2">Se encontraron coincidencias en los catálogos: ante una coincidencia confirmada (persona, CURP, RFC o predio) la solicitud <strong>no puede ser procedente</strong> (ROP 8.1.1.1); las coincidencias solo por nombre son avisos de posible homonimia que la Unidad Jurídica resuelve en el motivo del dictamen.</div>
+      <div class="alert alert-warning small py-2">Se encontraron coincidencias en los catálogos: ante una coincidencia confirmada (persona, CURP, RFC o predio) la solicitud <strong>no puede ser procedente</strong> (ROP 8.1.1.1); las coincidencias solo por nombre son avisos de posible homonimia que requieren marcar «Descarto la homonimia» y su justificación explícita.</div>
       <ul class="small mb-0">{% for c in cotejo %}<li><strong>{{ c.catalogo }}</strong>: {{ c.nombre }} — coincide por {{ c.coincide_por }}{% if c.rol %} ({{ c.rol }}){% endif %} {% if c.bloqueante %}<span class="badge text-bg-danger">bloqueante</span>{% else %}<span class="badge text-bg-warning text-dark">aviso · posible homonimia</span>{% endif %}. {{ c.motivo }} ({{ c.fecha }})</li>{% endfor %}</ul>
       {% else %}<div class="text-success">Sin coincidencias.</div>{% endif %}
     </div>
@@ -24,6 +24,21 @@
   <div class="col-12 col-lg-7">
     <form method="post" id="form-dictamen-juridico">
       {% csrf_token %}
+      {% if avisos_homonimia %}
+      <div class="tarjeta mb-3 border-warning" data-prueba="descarte-homonimia">
+        <div class="titulo-seccion mb-1">Resolución de avisos por posible homonimia</div>
+        <div class="small text-secondary mb-2">Para dictaminar <strong>procedente</strong> ante una coincidencia solo por nombre, marque «Descarto la homonimia» y registre la justificación en cada aviso (quedará asentado en el dictamen).</div>
+        {% for a in avisos_homonimia %}
+        <div class="border rounded p-2 mb-2 bg-light-subtle" data-homonimo="{{ a.c.clave }}">
+          <div class="form-check">
+            <input type="checkbox" class="form-check-input" name="descartar_{{ a.c.clave }}" id="descartar-{{ a.c.clave }}" {% if a.descartada %}checked{% endif %}>
+            <label class="form-check-label small fw-semibold" for="descartar-{{ a.c.clave }}">Descarto la homonimia — {{ a.c.nombre }} ({{ a.c.rol }})</label>
+          </div>
+          <input type="text" class="form-control form-control-sm mt-1" name="justif_{{ a.c.clave }}" value="{{ a.justificacion }}" placeholder="Justificación del descarte (identificación, fecha de nacimiento o domicilio distinto)" aria-label="Justificación descarte {{ a.c.clave }}">
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
       <div class="tarjeta mb-3" data-prueba="documentacion-legal">
         <div class="titulo-seccion mb-1">1. Documentación legal del expediente</div>
         <div class="small text-secondary mb-2">Marque cada documento legal como válido o no válido; si no es válido, escriba por qué. Un documento no válido impide el dictamen procedente.</div>

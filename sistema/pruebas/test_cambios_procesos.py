@@ -645,8 +645,9 @@ def test_hu_1_1_codigo_verificacion_impreso_en_pdf_y_derivado_del_sello(nueva_so
     assert f"/acuses/verificar/{acuse.folio}/?codigo={codigo}" in html_capturado["html"]
 
 
-def test_hu_2_2_cotejo_juridico_prioriza_curp_y_homonimo_por_nombre_es_aviso(cc, usuarios):
-    """N-05: si hay CURP en ambos lados manda la CURP (sin falso bloqueo); solo nombre queda como aviso."""
+def test_hu_2_2_cotejo_juridico_prioriza_curp_y_homonimo_por_nombre_es_aviso(cc, usuarios, client, contrasena):
+    """N-05 y T-01: si hay CURP en ambos lados manda la CURP; solo nombre exige casilla explícita y justificación
+    guardadas en DictamenJuridico.cotejo (sin heurística de palabras en el motivo)."""
     curp_incumplida = _curp_valida("PEPR850415HMCRRN0")
     curp_homonimo = _curp_valida("PEPR900101HMCRRN0")
     PersonaIncumplida.objects.create(
@@ -659,7 +660,7 @@ def test_hu_2_2_cotejo_juridico_prioriza_curp_y_homonimo_por_nombre_es_aviso(cc,
     )
     assert juridico.cotejar(exp_distinta) == []
 
-    # Caso 2: incumplida SIN CURP, mismo nombre -> aviso (bloqueante=False), permite dictamen procedente con motivo
+    # Caso 2: incumplida SIN CURP, mismo nombre -> aviso (bloqueante=False)
     PersonaIncumplida.objects.create(
         nombre="María López Díaz", curp="", motivo="Registro histórico sin CURP", registrado_por=usuarios["juridica"],
     )
@@ -669,11 +670,48 @@ def test_hu_2_2_cotejo_juridico_prioriza_curp_y_homonimo_por_nombre_es_aviso(cc,
     )
     cotejo = juridico.cotejar(exp_aviso)
     assert len(cotejo) == 1 and cotejo[0]["coincide_por"] == "nombre" and cotejo[0]["bloqueante"] is False
-    dj = juridico.dictaminar(
-        usuarios["juridica"], exp_aviso, ResultadoJuridico.PROCEDENTE,
-        "Se descartó homonimia tras cotejar identificación oficial y CURP.", propiedad=propiedad_en_regla(exp_aviso),
-    )
-    assert dj.resultado == ResultadoJuridico.PROCEDENTE and len(dj.cotejo) == 1
+    clave_aviso = cotejo[0]["clave"]
+
+    # T-01: un motivo con palabras como «Documentación y CURP verificadas» NO basta sin casilla explícita
+    with pytest.raises(ValidationError, match="Descarto la homonimia"):
+        juridico.dictaminar(
+            usuarios["juridica"], exp_aviso, ResultadoJuridico.PROCEDENTE,
+            "Documentación y CURP verificadas.", propiedad=propiedad_en_regla(exp_aviso),
+        )
+    # Marcar la casilla sin justificación también se rechaza
+    with pytest.raises(ValidationError, match="justificación"):
+        juridico.dictaminar(
+            usuarios["juridica"], exp_aviso, ResultadoJuridico.PROCEDENTE,
+            "Documentación en orden.", propiedad=propiedad_en_regla(exp_aviso),
+            descartes_homonimia={clave_aviso: {"descartada": True, "justificacion": ""}},
+        )
+    # Con casilla explícita y justificación, desde la pantalla (POST), procede y queda guardado en cotejo y PDF
+    client.login(username="juridica", password=contrasena)
+    html_get = client.get(f"/dictamen/juridico/{exp_aviso.folio}/").content.decode()
+    assert f'name="descartar_{clave_aviso}"' in html_get and f'name="justif_{clave_aviso}"' in html_get
+    post_datos = {
+        "resultado": "procedente",
+        "motivo": "Documentación legal y propiedad en regla.",
+        "tipo_documento": "escritura",
+        "numero_documento": "Escritura 123",
+        "fecha_documento": "2018-01-10",
+        "titular_documento": exp_aviso.solicitante.nombre,
+        "titular_coincide": "si",
+        "superficie_documento_ha": "5",
+        "sin_conflicto": "si",
+        f"descartar_{clave_aviso}": "on",
+        f"justif_{clave_aviso}": "Se cotejó acta de nacimiento y domicilio: corresponde a persona distinta.",
+    }
+    for r in juridico.documentos_legales(exp_aviso):
+        if r.estado != EstadoRevision.NO_APLICA:
+            post_datos[f"doc_{r.requisito.clave}"] = "si"
+    r_post = client.post(f"/dictamen/juridico/{exp_aviso.folio}/", post_datos)
+    assert r_post.status_code == 302
+    exp_aviso.refresh_from_db()
+    dj = exp_aviso.dictamen_juridico
+    assert dj.resultado == ResultadoJuridico.PROCEDENTE
+    assert dj.cotejo[0]["homonimia_descartada"] is True
+    assert "persona distinta" in dj.cotejo[0]["justificacion_descarte"]
 
 
 def test_hu_1_3_ps_limites_poligonos_leidos_desde_reglas_json(ps):
