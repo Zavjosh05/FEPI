@@ -14,6 +14,18 @@ original (12-13 de noviembre de 2026).
   - las páginas de historias del PDF de la propuesta (11 a 15 y 21 a 22), con el mismo estilo y la misma
     numeración. Las demás páginas se conservan tal cual.
 
+## 5 de diciembre de 2026 · Decisiones de negocio, integración sobre BD 3FN, visita de campo (HU-1.3) y revisión satelital preliminar (HU-4.2)
+
+**Motivo.** Cierre de la sexta revisión, integración limpia de `cambios-en-procesos` sobre la base normalizada en 3FN de `main` (`integracion-procesos-3fn`, `D-57` a `D-61`), decisiones confirmadas el 5 de diciembre (`R-1`, `M-06`, `B-07`, `W-01`–`W-04`) y aprobación de los Cambios 1 y 2.
+
+| Historia | Antes | Ahora |
+| --- | --- | --- |
+| HU-1.3, criterio nuevo (3 de 4) | — | Existe el técnico asignado del catálogo y el resultado de la visita de campo. |
+
+- **HU-1.1 y HU-1.2 (`R-1`, decisión 5-dic):** al registrar una solicitud con requisitos obligatorios marcados como «Faltante», se asigna el folio único en estado «Solicitud recibida» **sin emitir acuse de recepción**, se genera el PDF «Aviso de documentación faltante» (plazo de 5 días hábiles topado al cierre de la Convocatoria) y se envía por correo electrónico dejando notificación y trazabilidad; al completar los requisitos dentro del plazo, el sistema emite automáticamente el acuse de recepción. Los dos criterios de HU-1.1 en `modelo.json` (folio único y trazabilidad) permanecen sin cambio.
+- **HU-1.3 (Cambio 1 aprobado):** se agrega el criterio «Existe el técnico asignado del catálogo y el resultado de la visita de campo» en `sistema/especificacion/modelo.json` y se actualiza la propuesta (`CONTEXTO.md`, matriz y PDF con `herramientas/propuesta/actualizar_propuesta.py`), manteniendo intactos los originales en `propuesta/original/`.
+- **HU-4.2 (Cambio 2 aprobado):** se incorpora la revisión satelital preliminar de apoyo (CC, PS, RHF y PSAHEM) leyendo los rásters locales de la Calculadora forestal. Al ser una herramienta informativa de gabinete (no está en las ROP, nunca cambia el estado ni autoriza pagos), **no agrega criterio obligatorio** a HU-4.2 en `modelo.json`.
+
 ## 4 de diciembre de 2026 · Fusión de registro con revisión documental, formularios dinámicos, correcciones de auditoría y firma electrónica e.firma X.509 (rama `cambios-en-procesos`)
 
 **Motivo.** Observaciones de revisión de procesos, cotejo contra los diagramas de flujo de los seis programas, formatos oficiales (`FO-PB-501-A v15`, `FO-PB-501-B v6`, `FO-PB-502` y `PEG`) y las cuatro rondas de la auditoría de cumplimiento de historias de usuario, registrados en `BITACORA.md` (`D-46` a `D-50`).

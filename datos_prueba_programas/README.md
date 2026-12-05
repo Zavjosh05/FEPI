@@ -39,7 +39,7 @@ Abrir **http://localhost:8080/entrar/**. Contraseña de todos los usuarios de pr
 
 ## Autoridad Certificadora (AC) y pares e.firma X.509 de prueba (RSA-2048 local)
 
-- **AC de confianza de prueba (solo certificado público, también instalado en `sistema/datos/ac_confianza/`):** [`firma_electronica/ac_prueba_probosque.cer`](firma_electronica/ac_prueba_probosque.cer) (`AC DE PRUEBA PROBOSQUE EDOMEX`)
+- **AC de confianza de prueba (solo certificado público, montada únicamente en desarrollo/pruebas en `ac_prueba/`, W-03):** [`firma_electronica/ac_prueba/ac_prueba_probosque.cer`](firma_electronica/ac_prueba/ac_prueba_probosque.cer) (`AC DE PRUEBA PROBOSQUE EDOMEX`)
 - **Par servidor público (`del_amecameca`, para acuses de recepción):** [`firma_electronica/certificado_prueba_probosque.cer`](firma_electronica/certificado_prueba_probosque.cer) + [`firma_electronica/llave_privada_prueba_probosque.key`](firma_electronica/llave_privada_prueba_probosque.key) (serie `00001000000700002026`, `LAURA MENDOZA RUIZ`, RFC `MERL820418AB1`)
 - **Par beneficiario (caso CC, para firma de contrato HU-3.3):** [`firma_electronica/certificado_beneficiario_CC.cer`](firma_electronica/certificado_beneficiario_CC.cer) + [`firma_electronica/llave_privada_beneficiario_CC.key`](firma_electronica/llave_privada_beneficiario_CC.key) (serie `00001000000700002027`, `CARLOS ALBERTO MENDOZA SOTO`, RFC `MESC8406204A1`)
 - **Prueba negativa (autofirmado, rechazado por `V-01`):** `firma_electronica/certificado_autofirmado_invalido.cer` + `llave_privada_autofirmado_invalido.key`

@@ -43,7 +43,7 @@ AREAS = [
 ]
 APP_MODULO = {"nucleo": "Núcleo", "recepcion": "M1", "dictamen": "M2", "contrato": "M3", "pagos": "M5",
               "portal": "Portal", "ejecucion": "M4", "seguimiento": "M6"}
-AREA_EXTRA = {"Consecutivo": 1, "Prorroga": 8}
+AREA_EXTRA = {"Consecutivo": 1, "Tecnico": 1, "VisitaCampo": 2, "RevisionSatelital": 7, "Prorroga": 8}
 # Descripción de las tablas cuyo modelo no trae docstring.
 DESCRIPCIONES = {
     "DiaInhabil": "Días inhábiles del calendario oficial, con su fuente; cuentan para los plazos en días hábiles.",

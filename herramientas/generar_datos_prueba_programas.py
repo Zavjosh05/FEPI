@@ -565,9 +565,10 @@ def generar_efirma_x509_prueba(efirma_dir: Path):
         .sign(ac_key, hashes.SHA256())
     )
     ac_cer_bytes = ac_cert.public_bytes(serialization.Encoding.DER)
-    ac_confianza_dir = SISTEMA / "datos" / "ac_confianza"
-    ac_confianza_dir.mkdir(parents=True, exist_ok=True)
-    (ac_confianza_dir / "ac_prueba_probosque.cer").write_bytes(ac_cer_bytes)
+    # W-03: la AC de prueba solo vive en datos_prueba_programas/firma_electronica/ac_prueba/ (montada en dev/pruebas)
+    ac_prueba_dir = efirma_dir / "ac_prueba"
+    ac_prueba_dir.mkdir(parents=True, exist_ok=True)
+    (ac_prueba_dir / "ac_prueba_probosque.cer").write_bytes(ac_cer_bytes)
     (efirma_dir / "ac_prueba_probosque.cer").write_bytes(ac_cer_bytes)
 
     # Par 1: servidor público de ventanilla (del_amecameca: Laura Mendoza Ruiz)
@@ -759,7 +760,7 @@ def generar():
             "",
             "## 3. Pruebas negativas recomendadas",
             "",
-            "1. Intentar registrar **sin adjuntar algún documento obligatorio** → el sistema bloquea el registro y **no genera folio ni acuse** (acuerdo de revisión R-1; la convivencia con la prevención de 5 días hábiles de ROP 8.1.1.2, fr. XIV queda registrada como decisión para el cliente y la subsanación de faltantes sigue disponible en la validación de la Dirección, HU-1.4).",
+            "1. Marcar algún documento obligatorio como **«Faltante»** al registrar → el sistema registra la solicitud con folio y estado «Solicitud recibida» **sin emitir acuse de recepción**, genera el **Aviso de documentación faltante** (plazo de 5 días hábiles, topado al cierre de Convocatoria) y lo envía por correo electrónico; al completar el requisito dentro del plazo en la pestaña «Requisitos», emite automáticamente el acuse de recepción (decisión R-1 del 5-dic-2026).",
             "2. Intentar subir `archivos_invalidos/archivo_extension_no_permitida.txt` → debe rechazar la extensión.",
             "3. Cambiar la fecha de nacimiento, sexo o último dígito verificador de la CURP → debe marcar inconsistencia.",
         ]
@@ -778,7 +779,7 @@ def generar():
             "",
             "## 4. Firma electrónica (e.firma X.509) e impresión de acuse",
             "",
-            "- En la sección **7. Firma electrónica (e.firma)** del registro (como `del_amecameca`) puede adjuntar `../firma_electronica/certificado_prueba_probosque.cer`, `../firma_electronica/llave_privada_prueba_probosque.key` y contraseña **`Probosque2026`** (emitido por la AC de prueba instalada en `sistema/datos/ac_confianza/ac_prueba_probosque.cer`, con el RFC/CURP de `del_amecameca`). La llave privada y la contraseña solo se usan en memoria y nunca se almacenan.",
+            "- En la sección **7. Firma electrónica (e.firma)** del registro (como `del_amecameca`) puede adjuntar `../firma_electronica/certificado_prueba_probosque.cer`, `../firma_electronica/llave_privada_prueba_probosque.key` y contraseña **`Probosque2026`** (emitido por la AC de prueba montada en desarrollo desde `datos_prueba_programas/firma_electronica/ac_prueba/`, con el RFC/CURP de `del_amecameca`). La llave privada y la contraseña solo se usan en memoria y nunca se almacenan.",
             "- Pruebas negativas de e.firma (`V-01` y `V-02`):",
             "  1. Introducir una contraseña errónea → el sistema rechaza la firma.",
             "  2. Adjuntar `../firma_electronica/certificado_autofirmado_invalido.cer` + `llave_privada_autofirmado_invalido.key` → el sistema rechaza el certificado por ser autofirmado (no emitido por una AC de confianza).",
@@ -799,7 +800,7 @@ def generar():
         "",
         "## Autoridad Certificadora (AC) y pares e.firma X.509 de prueba (RSA-2048 local)",
         "",
-        "- **AC de confianza de prueba (solo certificado público, también instalado en `sistema/datos/ac_confianza/`):** [`firma_electronica/ac_prueba_probosque.cer`](firma_electronica/ac_prueba_probosque.cer) (`AC DE PRUEBA PROBOSQUE EDOMEX`)",
+        "- **AC de confianza de prueba (solo certificado público, montada únicamente en desarrollo/pruebas en `ac_prueba/`, W-03):** [`firma_electronica/ac_prueba/ac_prueba_probosque.cer`](firma_electronica/ac_prueba/ac_prueba_probosque.cer) (`AC DE PRUEBA PROBOSQUE EDOMEX`)",
         "- **Par servidor público (`del_amecameca`, para acuses de recepción):** [`firma_electronica/certificado_prueba_probosque.cer`](firma_electronica/certificado_prueba_probosque.cer) + [`firma_electronica/llave_privada_prueba_probosque.key`](firma_electronica/llave_privada_prueba_probosque.key) (serie `00001000000700002026`, `LAURA MENDOZA RUIZ`, RFC `MERL820418AB1`)",
         "- **Par beneficiario (caso CC, para firma de contrato HU-3.3):** [`firma_electronica/certificado_beneficiario_CC.cer`](firma_electronica/certificado_beneficiario_CC.cer) + [`firma_electronica/llave_privada_beneficiario_CC.key`](firma_electronica/llave_privada_beneficiario_CC.key) (serie `00001000000700002027`, `CARLOS ALBERTO MENDOZA SOTO`, RFC `MESC8406204A1`)",
         "- **Prueba negativa (autofirmado, rechazado por `V-01`):** `firma_electronica/certificado_autofirmado_invalido.cer` + `llave_privada_autofirmado_invalido.key`",

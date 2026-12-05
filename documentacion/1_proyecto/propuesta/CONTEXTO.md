@@ -109,7 +109,7 @@ Recibe la solicitud en la Delegación, integra el expediente digital del predio 
 **M1.3 · HU-1.3 · Ubicación del predio** — 5 puntos · sprint 1
 - Función: Ubicación del predio: polígono levantado en campo por la Delegación o por el prestador de servicios forestales, Diagnóstico Técnico (RHF) y cambio de lugar del polígono antes de plantar (PS).
 - Historia: Como personal de la Delegación, quiero registrar el polígono del predio levantado en campo por la Delegación o por el prestador de servicios forestales, para conocer su ubicación y su superficie real al dictaminar y verificar.
-- Criterios: (1) Existe un polígono asociado al expediente del predio. (2) Si el polígono cambia de lugar, existen el anterior y el nuevo. (3) Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad).
+- Criterios: (1) Existe un polígono asociado al expediente del predio. (2) Si el polígono cambia de lugar, existen el anterior y el nuevo. (3) Existe el técnico asignado del catálogo y el resultado de la visita de campo. (4) Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad).
 - Necesidades: CC-DRF-01, MFS-PSF-01, MFS-DRF-01, PS-BEN-01, PS-DRF-01, PS-DRF-05, RHF-DRF-01, PSA-DRF-01
 
 **M1.4 · HU-1.4 · Validación del expediente** — 3 puntos · sprint 1

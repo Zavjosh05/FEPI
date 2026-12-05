@@ -2,7 +2,7 @@
 
 Diagrama entidad-relación del Sistema de programas, generado a partir de los modelos de Django con
 `herramientas/diagrama_er.py` (no se dibuja a mano: si cambia un modelo, se vuelve a generar). Son
-66 tablas propias en ocho apps (`nucleo`, `recepcion`, `dictamen`, `contrato`, `pagos`, `portal`, `ejecucion` y
+68 tablas propias en ocho apps (`nucleo`, `recepcion`, `dictamen`, `contrato`, `pagos`, `portal`, `ejecucion` y
 `seguimiento`) sobre PostgreSQL + PostGIS, en ocho áreas (secciones 1 a 8). El diagrama
 completo, con todos los campos, está en [`modelo_datos.mmd`](modelo_datos.mmd).
 
@@ -204,6 +204,7 @@ erDiagram
   Acuse |o--o{ Notificacion : acuse_notificacion
   Acuse |o--o{ Validacion : acuse
   Documento |o--o{ RevisionRequisito : documento
+  Documento |o--o{ VisitaCampo : documento_terreno
   Ejercicio |o--o{ Ejercicio : generado_de
   Ejercicio ||--o{ Expediente : ejercicio
   Ejercicio ||--o{ Requisito : ejercicio
@@ -218,6 +219,7 @@ erDiagram
   Expediente ||--o{ Poligono : expediente
   Expediente ||--o{ RevisionRequisito : expediente
   Expediente ||--o{ Validacion : expediente
+  Expediente ||--o{ VisitaCampo : expediente
   Municipio |o--o{ Unidad : municipio
   Municipio ||--o{ Predio : municipio
   Notificacion ||--o| Validacion : notificacion
@@ -227,11 +229,13 @@ erDiagram
   Persona ||--o{ Expediente : solicitante
   Persona ||--o{ Predio : titular
   Poligono |o--o{ Poligono : anterior
+  Poligono |o--o{ VisitaCampo : poligono
   Predio ||--o{ Expediente : predio
   Requisito |o--o{ Documento : requisito
   Requisito ||--o{ RevisionRequisito : requisito
   RevisionRequisito ||--o{ ObservacionValidacion : revision
   Tecnico |o--o{ Poligono : tecnico
+  Tecnico ||--o{ VisitaCampo : tecnico
   Unidad |o--o{ Acuse : unidad
   Unidad |o--o{ Documento : unidad
   Unidad |o--o{ Evento : unidad
@@ -441,6 +445,19 @@ erDiagram
     texto plazo_aplicado
     int acuse_id FK
     int notificacion_id FK
+  }
+  VisitaCampo {
+    int id PK
+    int expediente_id FK
+    int documento_terreno_id FK
+    int tecnico_id FK
+    fecha_hora asignada_en
+    fecha fecha_programada
+    texto lugar_reunion
+    texto estado
+    texto motivo_reasignacion
+    fecha fecha_realizada
+    int poligono_id FK
   }
 ```
 
@@ -914,7 +931,9 @@ erDiagram
   EnvioEvaluacion |o--o{ EvaluacionPeriodo : envio
   Expediente ||--o{ Comprobacion : expediente
   Expediente ||--o{ EvaluacionPeriodo : expediente
+  Expediente ||--o{ RevisionSatelital : expediente
   Expediente ||--o{ Verificacion : expediente
+  Verificacion |o--o{ RevisionSatelital : verificacion
   Verificacion ||--o{ Incidencia : verificacion
   Acuerdo {
     int id PK
@@ -965,6 +984,17 @@ erDiagram
     texto huella
     fecha_hora registrada_en
     fecha_hora atendida_en
+  }
+  RevisionSatelital {
+    int id PK
+    int expediente_id FK
+    json corridas
+    json cifras
+    texto resultado
+    texto motivo
+    fecha_hora registrada_en
+    int verificacion_id FK
+    texto confirmacion
   }
   Verificacion {
     int id PK

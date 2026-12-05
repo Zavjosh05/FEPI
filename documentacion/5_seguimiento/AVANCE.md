@@ -6,12 +6,13 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 ## Siguiente paso
 
 > **Desde el 30-nov-2026 se trabaja solo en `main`** (W-29); las ramas `sprint-1` y `sprint-2` quedan congeladas con sus
-> entregas. Las 26 historias están construidas y la documentación de los tres sprints está completa (planeación, tareas
-> por persona, datos y secuencia de prueba, video y resumen; tabla «Trabajo en main», abajo). La rama de revisión
-> `cambios-en-procesos` (`D-46` a `D-51`) está lista con las cinco rondas de auditoría cerradas en código (`R-1`, `R-6`,
-> `V-01`–`V-03`), manual con 6 capturas nuevas en `documentacion/4_usuarios/capturas/` y `datos_prueba_programas/` con AC
-> de confianza y pares X.509 reales. Sigue la revisión de Joshua para decidir e integrar `cambios-en-procesos` con `main`,
-> junto con las 7 decisiones del cliente y la aprobación de la propuesta de procesos (Paso 8).
+> entregas. Las 26 historias están construidas y la documentación de los tres sprints está completa. La rama
+> `integracion-procesos-3fn` (`D-57` a `D-61`) integra `cambios-en-procesos` limpiamente sobre `main` 3FN (`52628d7`,
+> 65 → 68 tablas con 6 migraciones estrictamente aditivas), aplica las correcciones `W-01`–`W-04`, ejecuta las decisiones
+> del 5-dic-2026 (`R-1` con aviso por correo y acuse al completar, `M-06`, `B-07`), implementa el **Cambio 1** (visita de
+> campo `VisitaCampo` en HU-1.3) y el **Cambio 2** (revisión satelital preliminar `RevisionSatelital` en HU-4.2) y
+> regenera `modelo_datos.md`/`.mmd`, `Diseno_capa_de_persistencia.pdf`, la propuesta, el manual y `datos_prueba_programas/`.
+> Sigue la revisión y autorización de Joshua para unir `integracion-procesos-3fn` a `main` y subir a GitHub.
 
 ## Cómo retomar un trabajo interrumpido
 
@@ -215,4 +216,8 @@ Cambios integrales de procesos, formularios dinámicos por programa, validación
 | CP-8 | Tercera auditoría (`T-01` y `T-03`, `D-55`): casilla explícita «Descarto la homonimia» con justificación por coincidencia y separación de rondas en `BITACORA.md` | Hecho | `7f4d729` |
 | CP-9 | Cuarta auditoría (`R-1` y `R-6`, `D-56`): firma electrónica local real con e.firma X.509 RSA-SHA256 (`cryptography==44.0.2`), manual, guía y `datos_prueba_programas/` | Hecho | `cfa8dc5`, `61305f0` |
 | CP-10 | Quinta auditoría (`V-01`, `V-02`, `V-03` y 6 capturas nuevas del Manual de Usuario, `D-51`): AC de confianza (`EFIRMA_AC_DIR`), `KeyUsage`, RFC/CURP en `Usuario` y cotejo de identidad del firmante | Hecho | `7903d35`, `42688a5` |
-| CP-11 | Etapa 1: Integración limpia sobre `main` 3FN (`52628d7`, 65 → 66 tablas) con 4 migraciones aditivas, actualización desde respaldo y reversibilidad comprobadas | En curso | — |
+| CP-11 | Etapa 1: Integración limpia sobre `main` 3FN (`52628d7`, 65 → 66 tablas) con 4 migraciones aditivas, actualización desde respaldo y reversibilidad comprobadas (`D-57`) | Hecho | `5cd1492` |
+| CP-12 | Etapa 2: Correcciones `W-01`–`W-04` y decisiones del 5-dic (`R-1` con aviso por correo y acuse al completar, `M-06`, `B-07`, `D-58`, `D-59`) | Hecho | `f07af78` |
+| CP-13 | Etapa 3: Cambio 1 · Visita técnica de campo con técnico del catálogo (`VisitaCampo`, migración `recepcion 0005`, 67 tablas, `D-60`) | Hecho | `573808a` |
+| CP-14 | Etapa 4: Cambio 2 · Revisión satelital preliminar con rásters locales GDAL (`RevisionSatelital`, migración `ejecucion 0008`, 68 tablas, `D-61`) | Hecho | `e17e5da` |
+| CP-15 | Etapa 5: Historias (`modelo.json` y propuesta), documentación (`MANUAL_DE_USUARIO.md`, `GUIA_DE_INICIO.md`, `BITACORA.md`, `CAMBIOS_HU.md`, `sistema/README.md`), diseño de persistencia (`68` tablas, `Diseno_capa_de_persistencia.pdf`, `Modelo_relacional.html`), `datos_prueba_programas/` (`155/155`), 6 capturas y verificación completa BD.6 (717 rápidas + 41/41 Playwright E2E) | Hecho | este commit |

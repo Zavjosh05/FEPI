@@ -218,6 +218,8 @@ def _emitir_acuse_recepcion(expediente, usuario, *, datos_firma=None, con_detall
     com_rep = _representante_desde_comisariado(expediente.datos_solicitud)
     if com_rep:
         renglones.append(("Comisariado (Pres./Sec./Tes.)", com_rep))
+    venc = plazos.vencimiento(expediente, "faltantes_ventanilla")
+    limite = venc.vencimiento if venc and venc.tiene_fecha else None
     if por_complemento:
         nota = ("Documentación obligatoria completada en ventanilla dentro del plazo de 5 días hábiles. "
                 "La recepción de la solicitud y su documentación anexa no implica compromiso para el otorgamiento "
@@ -226,6 +228,13 @@ def _emitir_acuse_recepcion(expediente, usuario, *, datos_firma=None, con_detall
         nota = ("Documentación completa verificada en ventanilla al momento del registro. La recepción de la "
                 "solicitud y su documentación anexa no implica compromiso para el otorgamiento del apoyo, "
                 "sujeta a validación y dictamen técnico y jurídico.")
+    if limite:
+        nota += (f" Plazo normativo para documentación complementaria: {venc.texto_plazo} a partir de la "
+                 f"recepción (hasta el {limite:%d/%m/%Y}), sin exceder la fecha límite de la Convocatoria "
+                 f"({venc.fundamento}).")
+        if venc.evento_despues_del_tope:
+            nota += (f" Aviso: la solicitud se recibió después de la fecha límite de recepción de la "
+                     f"Convocatoria ({venc.tope:%d/%m/%Y}).")
     return emitir_acuse(
         expediente, "recepcion", "Acuse de recepción de la solicitud", usuario, renglones,
         destinatario=expediente.solicitante.nombre,

@@ -173,8 +173,14 @@ En PowerShell, cada comando con `wsl` delante: `wsl docker compose down`, `wsl d
 
 Sin configuración, el sistema usa valores de desarrollo. Para cambiarlos, copia `sistema/.env.ejemplo` a
 `sistema/.env` y edítalo. Ahí están la clave secreta de Django, los nombres de servidor permitidos, la contraseña de
-la base de datos, el mapa base y `CARGAR_DEMO`. El archivo `.env` no se sube a git. La contraseña de la base se fija
-cuando la base se crea: si la cambias después, borra la base con `docker compose down -v` antes de volver a levantar.
+la base de datos, el mapa base, `CARGAR_DEMO`, la carpeta de **Autoridades Certificadoras de confianza para e.firma**
+(`EFIRMA_AC_DIR`, vacía por omisión en producción; en desarrollo `docker-compose.yml` monta la AC de prueba desde
+`datos_prueba_programas/firma_electronica/ac_prueba/`), las variables de **correo electrónico SMTP** (`EMAIL_HOST`,
+`EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL`) para enviar los avisos
+de documentación faltante (en desarrollo se muestran en consola sin enviar correos reales) y la ruta de solo lectura de
+los **rásters de la Calculadora forestal** (`CALCULADORA_RESULTADOS_DIR`) para la revisión satelital preliminar de
+HU-4.2. El archivo `.env` no se sube a git. La contraseña de la base se fija cuando la base se crea: si la cambias
+después, borra la base con `docker compose down -v` antes de volver a levantar.
 
 **Antes de ponerlo en un servidor real**: cambia la clave secreta y la contraseña de la base de datos, quita los
 usuarios de demostración (`CARGAR_DEMO=0` sobre una base vacía) y configura HTTPS. El prototipo no se ha probado en

@@ -27,7 +27,7 @@ def _registrar(usuarios, exp, geom, **extra):
 
 def test_hu_1_3_criterios_del_modelo(modelo):
     criterios = historia(modelo, "HU-1.3")["criterios"]
-    assert len(criterios) == 3 and "trazabilidad" in criterios[2]
+    assert len(criterios) == 4 and "técnico asignado" in criterios[2] and "trazabilidad" in criterios[3]
 
 
 def test_hu_1_3_existe_poligono_asociado_al_expediente(nueva_solicitud, usuarios):

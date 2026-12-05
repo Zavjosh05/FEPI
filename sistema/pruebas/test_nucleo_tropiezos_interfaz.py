@@ -5,7 +5,7 @@ import pytest
 
 from dictamen import juridico, tecnico
 from dictamen.demo import propiedad_en_regla
-from nucleo.demo import completar_requisitos, cuadro_en_municipio
+from nucleo.demo import completar_requisitos, cuadro_en_municipio, visita_y_poligono
 from nucleo.pasos import siguiente_paso
 from recepcion import servicios
 
@@ -21,8 +21,8 @@ def _paso(usuario, exp):
 def _poligono(usuarios, exp):
     from django.utils import timezone
 
-    servicios.registrar_poligono(usuarios["del_amecameca"], exp, cuadro_en_municipio(exp.predio.municipio, 6),
-                                 "dibujo", "delegacion", "Brigada", timezone.localdate())
+    visita_y_poligono(usuarios["del_amecameca"], exp, cuadro_en_municipio(exp.predio.municipio, 6),
+                      timezone.localdate(), "delegacion", "Brigada")
 
 
 def test_nucleo_p13_siguiente_paso_en_cada_relevo(nueva_solicitud, usuarios):

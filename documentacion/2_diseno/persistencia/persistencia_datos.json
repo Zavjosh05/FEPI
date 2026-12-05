@@ -184,6 +184,98 @@
      "descripcion": "SHA-256 del PDF.",
      "verbose": "huella",
      "max": 64
+    },
+    {
+     "nombre": "firmado_electronicamente",
+     "columna": "firmado_electronicamente",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "firmado electronicamente",
+     "omision": false
+    },
+    {
+     "nombre": "cadena_original",
+     "columna": "cadena_original",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Cadena original de la firma electrónica o sello de integridad.",
+     "verbose": "cadena original"
+    },
+    {
+     "nombre": "sello_digital",
+     "columna": "sello_digital",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Firma electrónica RSA-SHA256 en Base64 (e.firma X.509) o sello de integridad HMAC-SHA256 del sistema.",
+     "verbose": "sello digital"
+    },
+    {
+     "nombre": "certificado_serie",
+     "columna": "certificado_serie",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(64)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Número de serie real del certificado X.509 (e.firma) o identificador del sello de integridad.",
+     "verbose": "certificado serie",
+     "max": 64
+    },
+    {
+     "nombre": "certificado_pem",
+     "columna": "certificado_pem",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Certificado público X.509 en formato PEM (e.firma) para verificar la firma sin SECRET_KEY.",
+     "verbose": "certificado pem"
+    },
+    {
+     "nombre": "firmante_nombre",
+     "columna": "firmante_nombre",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(250)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "firmante nombre",
+     "max": 250
+    },
+    {
+     "nombre": "firmante_rfc_curp",
+     "columna": "firmante_rfc_curp",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(20)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "firmante rfc curp",
+     "max": 20
+    },
+    {
+     "nombre": "fecha_firma",
+     "columna": "fecha_firma",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "fecha firma"
     }
    ],
    "muchos_a_muchos": [],
@@ -1328,6 +1420,18 @@
      "unico": false,
      "descripcion": "",
      "verbose": "observaciones"
+    },
+    {
+     "nombre": "datos_solicitud",
+     "columna": "datos_solicitud",
+     "tipo_django": "JSONField",
+     "tipo_bd": "jsonb",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Campos dinámicos capturados conforme a los formatos del programa (FO-PB-501-A/B, FO-PB-502, PEG).",
+     "verbose": "datos solicitud",
+     "omision": "dict()"
     },
     {
      "nombre": "actualizado",
@@ -2963,6 +3067,258 @@
   },
   {
    "app": "nucleo",
+   "modelo": "Tecnico",
+   "tabla": "nucleo_tecnico",
+   "verbose": "técnico o prestador",
+   "verbose_plural": "técnicos y prestadores",
+   "doc": "Catálogo de técnicos forestales de las Delegaciones y Prestadores/Asesores técnicos externos con RFN. Los programas asignados controlan en qué programas aparece cada técnico en los selectores (los prestadores con RFN solo aplican a MFS, RHF y PSAHEM; nunca a Capturando Carbono, Plantaciones Sustentables ni PEG).",
+   "orden": [
+    "tipo",
+    "nombre"
+   ],
+   "columnas": [
+    {
+     "nombre": "id",
+     "columna": "id",
+     "tipo_django": "BigAutoField",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": true,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "ID"
+    },
+    {
+     "nombre": "clave",
+     "columna": "clave",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(40)",
+     "nulo": false,
+     "pk": false,
+     "unico": true,
+     "descripcion": "",
+     "verbose": "clave",
+     "max": 40
+    },
+    {
+     "nombre": "tipo",
+     "columna": "tipo",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(20)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "tipo",
+     "max": 20,
+     "opciones": [
+      "delegacion",
+      "prestador"
+     ]
+    },
+    {
+     "nombre": "nombre",
+     "columna": "nombre",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(250)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "nombre",
+     "max": 250
+    },
+    {
+     "nombre": "delegacion",
+     "columna": "delegacion_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Delegación Regional Forestal a la que pertenece (solo para técnicos de PROBOSQUE).",
+     "verbose": "delegacion",
+     "fk": {
+      "tabla": "nucleo_unidad",
+      "modelo": "Unidad",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "cargo",
+     "columna": "cargo",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(150)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "cargo",
+     "max": 150
+    },
+    {
+     "nombre": "rfn",
+     "columna": "rfn",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(60)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Clave completa del Registro Forestal Nacional.",
+     "verbose": "RFN",
+     "max": 60
+    },
+    {
+     "nombre": "rfn_libro",
+     "columna": "rfn_libro",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(30)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "Libro RFN",
+     "max": 30
+    },
+    {
+     "nombre": "rfn_tipo",
+     "columna": "rfn_tipo",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(40)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "Tipo RFN",
+     "max": 40
+    },
+    {
+     "nombre": "rfn_volumen",
+     "columna": "rfn_volumen",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(30)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "Volumen RFN",
+     "max": 30
+    },
+    {
+     "nombre": "rfn_numero",
+     "columna": "rfn_numero",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(30)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "Número RFN",
+     "max": 30
+    },
+    {
+     "nombre": "rfn_anio",
+     "columna": "rfn_anio",
+     "tipo_django": "PositiveIntegerField",
+     "tipo_bd": "integer",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "Año RFN"
+    },
+    {
+     "nombre": "registro_conafor",
+     "columna": "registro_conafor",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(60)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "Registro CONAFOR",
+     "max": 60
+    },
+    {
+     "nombre": "domicilio",
+     "columna": "domicilio",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(300)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "domicilio",
+     "max": 300
+    },
+    {
+     "nombre": "telefono",
+     "columna": "telefono",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(40)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "telefono",
+     "max": 40
+    },
+    {
+     "nombre": "correo",
+     "columna": "correo",
+     "tipo_django": "EmailField",
+     "tipo_bd": "varchar(254)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "correo",
+     "max": 254
+    },
+    {
+     "nombre": "vigente",
+     "columna": "vigente",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Si su registro/RFN está vigente (no suspendido ni revocado).",
+     "verbose": "vigente",
+     "omision": true
+    },
+    {
+     "nombre": "activo",
+     "columna": "activo",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "activo",
+     "omision": true
+    }
+   ],
+   "muchos_a_muchos": [
+    {
+     "nombre": "programas",
+     "modelo": "Programa",
+     "tabla": "nucleo_programa",
+     "tabla_intermedia": "nucleo_tecnico_programas"
+    }
+   ],
+   "restricciones": [],
+   "indices": [],
+   "historial": true,
+   "tabla_historial": "nucleo_historicaltecnico",
+   "area": 1,
+   "sprint": 3
+  },
+  {
+   "app": "nucleo",
    "modelo": "TipoPersona",
    "tabla": "nucleo_tipopersona",
    "verbose": "tipo de persona",
@@ -3560,6 +3916,30 @@
      "descripcion": "",
      "verbose": "cargo",
      "max": 120
+    },
+    {
+     "nombre": "rfc",
+     "columna": "rfc",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(13)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "RFC del servidor público para cotejar al firmar acuses con e.firma (V-02).",
+     "verbose": "RFC",
+     "max": 13
+    },
+    {
+     "nombre": "curp",
+     "columna": "curp",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(18)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "CURP del servidor público para cotejar al firmar acuses con e.firma (V-02).",
+     "verbose": "CURP",
+     "max": 18
     }
    ],
    "muchos_a_muchos": [
@@ -3769,6 +4149,24 @@
       "delegacion",
       "prestador"
      ]
+    },
+    {
+     "nombre": "tecnico",
+     "columna": "tecnico_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Técnico de la Delegación o Prestador con RFN seleccionado del catálogo.",
+     "verbose": "tecnico",
+     "fk": {
+      "tabla": "nucleo_tecnico",
+      "modelo": "Tecnico",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
     },
     {
      "nombre": "prestador",
@@ -4351,6 +4749,295 @@
    "tabla_historial": "recepcion_historicalvalidacion",
    "area": 2,
    "sprint": 1
+  },
+  {
+   "app": "recepcion",
+   "modelo": "VisitaCampo",
+   "tabla": "recepcion_visitacampo",
+   "verbose": "visita de campo",
+   "verbose_plural": "visitas de campo",
+   "doc": "HU-1.3 · Visita técnica de campo con técnico del catálogo para verificar el terreno declarado y levantar el polígono.",
+   "orden": [
+    "-asignada_en",
+    "-id"
+   ],
+   "columnas": [
+    {
+     "nombre": "id",
+     "columna": "id",
+     "tipo_django": "BigAutoField",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": true,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "ID"
+    },
+    {
+     "nombre": "expediente",
+     "columna": "expediente_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "expediente",
+     "fk": {
+      "tabla": "nucleo_expediente",
+      "modelo": "Expediente",
+      "al_borrar": "CASCADE",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "documento_terreno",
+     "columna": "documento_terreno_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Archivo del terreno declarado por la persona solicitante (croquis, plano o polígono).",
+     "verbose": "documento terreno",
+     "fk": {
+      "tabla": "nucleo_documento",
+      "modelo": "Documento",
+      "al_borrar": "SET_NULL",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "tecnico",
+     "columna": "tecnico_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Técnico del catálogo asignado para realizar la visita de campo.",
+     "verbose": "tecnico",
+     "fk": {
+      "tabla": "nucleo_tecnico",
+      "modelo": "Tecnico",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "asignada_por",
+     "columna": "asignada_por_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "asignada por",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "asignada_en",
+     "columna": "asignada_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "asignada en",
+     "omision": "now()"
+    },
+    {
+     "nombre": "fecha_programada",
+     "columna": "fecha_programada",
+     "tipo_django": "DateField",
+     "tipo_bd": "date",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Fecha programada de la visita técnica de campo (FO-PB-501-A).",
+     "verbose": "fecha programada"
+    },
+    {
+     "nombre": "lugar_reunion",
+     "columna": "lugar_reunion",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(250)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Lugar de reunión acordado para la visita.",
+     "verbose": "lugar reunion",
+     "max": 250
+    },
+    {
+     "nombre": "estado",
+     "columna": "estado",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(20)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "estado",
+     "max": 20,
+     "omision": "asignada",
+     "opciones": [
+      "asignada",
+      "realizada",
+      "no_realizada"
+     ]
+    },
+    {
+     "nombre": "motivo_reasignacion",
+     "columna": "motivo_reasignacion",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(500)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "motivo reasignacion",
+     "max": 500
+    },
+    {
+     "nombre": "fecha_realizada",
+     "columna": "fecha_realizada",
+     "tipo_django": "DateField",
+     "tipo_bd": "date",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "fecha realizada"
+    },
+    {
+     "nombre": "poligono",
+     "columna": "poligono_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Polígono levantado en campo durante esta visita.",
+     "verbose": "poligono",
+     "fk": {
+      "tabla": "recepcion_poligono",
+      "modelo": "Poligono",
+      "al_borrar": "SET_NULL",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "resultado",
+     "columna": "resultado",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(30)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "resultado",
+     "max": 30,
+     "opciones": [
+      "verificado_coincide",
+      "verificado_diferencias",
+      "no_verificado"
+     ]
+    },
+    {
+     "nombre": "traslape_declarado_pct",
+     "columna": "traslape_declarado_pct",
+     "tipo_django": "DecimalField",
+     "tipo_bd": "numeric(6, 2)",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Porcentaje de traslape entre el polígono levantado y el terreno declarado geográfico.",
+     "verbose": "traslape declarado pct"
+    },
+    {
+     "nombre": "diferencia_superficie_pct",
+     "columna": "diferencia_superficie_pct",
+     "tipo_django": "DecimalField",
+     "tipo_bd": "numeric(7, 2)",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Diferencia porcentual de superficie respecto a la declarada.",
+     "verbose": "diferencia superficie pct"
+    },
+    {
+     "nombre": "minuta",
+     "columna": "minuta",
+     "tipo_django": "FileField",
+     "tipo_bd": "varchar(300)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "minuta",
+     "max": 300
+    },
+    {
+     "nombre": "observaciones",
+     "columna": "observaciones",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "observaciones"
+    },
+    {
+     "nombre": "registrada_por",
+     "columna": "registrada_por_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "registrada por",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "registrada_en",
+     "columna": "registrada_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "registrada en"
+    }
+   ],
+   "muchos_a_muchos": [],
+   "restricciones": [],
+   "indices": [],
+   "historial": true,
+   "tabla_historial": "recepcion_historicalvisitacampo",
+   "area": 2,
+   "sprint": 3
   },
   {
    "app": "dictamen",
@@ -6539,6 +7226,68 @@
      "descripcion": "",
      "verbose": "firmante nombre",
      "max": 250
+    },
+    {
+     "nombre": "firma_tipo",
+     "columna": "firma_tipo",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(20)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "firma tipo",
+     "max": 20,
+     "omision": "autografa",
+     "opciones": [
+      "autografa",
+      "electronica"
+     ]
+    },
+    {
+     "nombre": "firma_cadena_original",
+     "columna": "firma_cadena_original",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Cadena original de la firma electrónica (e.firma).",
+     "verbose": "firma cadena original"
+    },
+    {
+     "nombre": "firma_sello",
+     "columna": "firma_sello",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Firma electrónica RSA-SHA256 en Base64 generada con la llave privada (.key) y verificable con el certificado.",
+     "verbose": "firma sello"
+    },
+    {
+     "nombre": "firma_certificado_serie",
+     "columna": "firma_certificado_serie",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(64)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Número de serie real del certificado X.509 (e.firma).",
+     "verbose": "firma certificado serie",
+     "max": 64
+    },
+    {
+     "nombre": "firma_certificado_pem",
+     "columna": "firma_certificado_pem",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Certificado público X.509 en formato PEM (e.firma) para verificar la firma sin SECRET_KEY.",
+     "verbose": "firma certificado pem"
     },
     {
      "nombre": "archivo_firmado",
@@ -10082,6 +10831,223 @@
   },
   {
    "app": "ejecucion",
+   "modelo": "RevisionSatelital",
+   "tabla": "ejecucion_revisionsatelital",
+   "verbose": "revisión satelital preliminar",
+   "verbose_plural": "revisiones satelitales preliminares",
+   "doc": "HU-4.2 (Cambio 2) · Revisión satelital preliminar de apoyo antes de la verificación en campo. Lee los rásters locales de la Calculadora forestal dentro del polígono vigente (CC, PS, RHF y PSAHEM). Es estrictamente informativa: nunca cambia el estado del expediente ni autoriza pagos.",
+   "orden": [
+    "-registrada_en",
+    "-id"
+   ],
+   "columnas": [
+    {
+     "nombre": "id",
+     "columna": "id",
+     "tipo_django": "BigAutoField",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": true,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "ID"
+    },
+    {
+     "nombre": "expediente",
+     "columna": "expediente_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "expediente",
+     "fk": {
+      "tabla": "nucleo_expediente",
+      "modelo": "Expediente",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "poligono",
+     "columna": "poligono_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "poligono",
+     "fk": {
+      "tabla": "recepcion_poligono",
+      "modelo": "Poligono",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "corridas",
+     "columna": "corridas",
+     "tipo_django": "JSONField",
+     "tipo_bd": "jsonb",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Corridas y rásters de la Calculadora usados.",
+     "verbose": "corridas",
+     "omision": "list()"
+    },
+    {
+     "nombre": "cifras",
+     "columna": "cifras",
+     "tipo_django": "JSONField",
+     "tipo_bd": "jsonb",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Cobertura arbórea anual (2023–2025), cambio (estable, incendio, otra pérdida, ganancia) y último año de pérdida.",
+     "verbose": "cifras",
+     "omision": "dict()"
+    },
+    {
+     "nombre": "resultado",
+     "columna": "resultado",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(30)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "resultado",
+     "max": 30,
+     "opciones": [
+      "probable_cumplimiento",
+      "posible_incumplimiento",
+      "no_concluyente"
+     ]
+    },
+    {
+     "nombre": "motivo",
+     "columna": "motivo",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "motivo"
+    },
+    {
+     "nombre": "registrada_por",
+     "columna": "registrada_por_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "registrada por",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "unidad",
+     "columna": "unidad_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "unidad",
+     "fk": {
+      "tabla": "nucleo_unidad",
+      "modelo": "Unidad",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "registrada_en",
+     "columna": "registrada_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "registrada en",
+     "omision": "now()"
+    },
+    {
+     "nombre": "verificacion",
+     "columna": "verificacion_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Verificación en campo que confirmó o contradijo este resultado preliminar.",
+     "verbose": "verificacion",
+     "fk": {
+      "tabla": "ejecucion_verificacion",
+      "modelo": "Verificacion",
+      "al_borrar": "SET_NULL",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "confirmacion",
+     "columna": "confirmacion",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(20)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "confirmacion",
+     "max": 20,
+     "omision": "pendiente",
+     "opciones": [
+      "pendiente",
+      "coincide",
+      "difiere",
+      "informativa"
+     ]
+    },
+    {
+     "nombre": "nota_confirmacion",
+     "columna": "nota_confirmacion",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(300)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "nota confirmacion",
+     "max": 300
+    }
+   ],
+   "muchos_a_muchos": [],
+   "restricciones": [],
+   "indices": [],
+   "historial": true,
+   "tabla_historial": "ejecucion_historicalrevisionsatelital",
+   "area": 7,
+   "sprint": 3
+  },
+  {
+   "app": "ejecucion",
    "modelo": "Verificacion",
    "tabla": "ejecucion_verificacion",
    "verbose": "verificación en campo",
@@ -10173,6 +11139,24 @@
      "unico": false,
      "descripcion": "",
      "verbose": "fecha visita"
+    },
+    {
+     "nombre": "tecnico",
+     "columna": "tecnico_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Técnico comisionado de la Delegación que realizó la verificación en campo.",
+     "verbose": "tecnico",
+     "fk": {
+      "tabla": "nucleo_tecnico",
+      "modelo": "Tecnico",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
     },
     {
      "nombre": "superficie_aprobada_ha",

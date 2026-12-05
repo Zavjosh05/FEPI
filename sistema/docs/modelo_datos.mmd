@@ -47,6 +47,7 @@ erDiagram
   Documento |o--o{ DictamenJuridico : documento
   Documento |o--o{ DictamenTecnico : documento
   Documento |o--o{ RevisionRequisito : documento
+  Documento |o--o{ VisitaCampo : documento_terreno
   Ejercicio |o--o{ Ejercicio : generado_de
   Ejercicio ||--o{ EnvioEvaluacion : ejercicio
   Ejercicio ||--o{ Expediente : ejercicio
@@ -84,12 +85,14 @@ erDiagram
   Expediente ||--o{ ResolucionSesion : expediente
   Expediente ||--o{ ResultadoPublicado : expediente
   Expediente ||--o{ RevisionRequisito : expediente
+  Expediente ||--o{ RevisionSatelital : expediente
   Expediente ||--o{ Senalamiento : expediente
   Expediente ||--o{ SolicitudPago : expediente
   Expediente ||--o{ SolicitudPersona : expediente
   Expediente ||--o{ ValePlanta : expediente
   Expediente ||--o{ Validacion : expediente
   Expediente ||--o{ Verificacion : expediente
+  Expediente ||--o{ VisitaCampo : expediente
   Expediente ||--o| CierreExpediente : expediente
   Expediente ||--o| CodigoConsulta : expediente
   Expediente ||--o| Contrato : expediente
@@ -115,6 +118,8 @@ erDiagram
   Persona ||--o{ Expediente : solicitante
   Persona ||--o{ Predio : titular
   Poligono |o--o{ Poligono : anterior
+  Poligono |o--o{ VisitaCampo : poligono
+  Poligono ||--o{ RevisionSatelital : poligono
   Predio |o--o{ PredioSancionado : predio
   Predio ||--o{ Expediente : predio
   Programa |o--o{ PersonaIncumplida : programa
@@ -141,6 +146,7 @@ erDiagram
   SolicitudPago ||--o| Pago : solicitud
   Tecnico |o--o{ Poligono : tecnico
   Tecnico |o--o{ Verificacion : tecnico
+  Tecnico ||--o{ VisitaCampo : tecnico
   Tecnico }o--o{ Programa : programas
   TipoPersona ||--o{ Expediente : tipo_persona
   Unidad |o--o{ Acuse : unidad
@@ -152,6 +158,7 @@ erDiagram
   Unidad |o--o{ Municipio : delegacion
   Unidad |o--o{ Notificacion : unidad_origen
   Unidad |o--o{ Propuesta : unidad
+  Unidad |o--o{ RevisionSatelital : unidad
   Unidad |o--o{ Tecnico : delegacion
   Unidad |o--o{ Usuario : unidad
   Unidad |o--o{ Verificacion : unidad
@@ -164,6 +171,7 @@ erDiagram
   ValePlanta ||--o{ RenglonVale : vale
   Validacion ||--o{ ObservacionValidacion : validacion
   Validacion }o--o{ RevisionRequisito : faltantes
+  Verificacion |o--o{ RevisionSatelital : verificacion
   Verificacion ||--o{ Incidencia : verificacion
   VersionModelo |o--o{ Adendum : version_modelo
   VersionModelo |o--o{ Contrato : version_modelo
@@ -512,6 +520,21 @@ erDiagram
     fecha_hora registrada_en
     fecha_hora atendida_en
     json datos
+  }
+  RevisionSatelital {
+    int id PK
+    int expediente_id FK
+    int poligono_id FK
+    json corridas
+    json cifras
+    texto resultado
+    texto motivo
+    int registrada_por_id FK
+    int unidad_id FK
+    fecha_hora registrada_en
+    int verificacion_id FK
+    texto confirmacion
+    texto nota_confirmacion
   }
   Verificacion {
     int id PK
@@ -983,6 +1006,27 @@ erDiagram
     int acuse_id FK
     int notificacion_id FK
     bool vencimiento_avisado
+  }
+  VisitaCampo {
+    int id PK
+    int expediente_id FK
+    int documento_terreno_id FK
+    int tecnico_id FK
+    int asignada_por_id FK
+    fecha_hora asignada_en
+    fecha fecha_programada
+    texto lugar_reunion
+    texto estado
+    texto motivo_reasignacion
+    fecha fecha_realizada
+    int poligono_id FK
+    texto resultado
+    decimal traslape_declarado_pct
+    decimal diferencia_superficie_pct
+    archivo minuta
+    texto observaciones
+    int registrada_por_id FK
+    fecha_hora registrada_en
   }
   AvisoOmision {
     int id PK

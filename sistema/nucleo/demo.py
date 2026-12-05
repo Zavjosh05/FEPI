@@ -221,7 +221,8 @@ def completar_requisitos(usuario, exp, faltar=(), fecha_archivo=None):
                                         archivo=archivo_requisito(r))
 
 
-def visita_y_poligono(usuario, exp, geom, fecha=None, levantado_por="delegacion", quien="", origen="dibujo"):
+def visita_y_poligono(usuario, exp, geom, fecha=None, levantado_por="delegacion", quien="", origen="dibujo",
+                      motivo_cambio=""):
     """Asigna un técnico del catálogo y registra la visita de campo verificada con su polígono (HU-1.3, Cambio 1)."""
     from recepcion import formularios_dinamicos, servicios
     from recepcion.models import ResultadoVisita
@@ -252,6 +253,7 @@ def visita_y_poligono(usuario, exp, geom, fecha=None, levantado_por="delegacion"
     visita = servicios.asignar_tecnico(usuario, exp, tec, fecha, f"Cabecera municipal de {exp.predio.municipio.nombre}")
     visita = servicios.registrar_resultado_visita(
         usuario, visita, fecha, ResultadoVisita.COINCIDE, geom=geom, origen=origen,
+        motivo_cambio=motivo_cambio,
         observaciones="Verificación en campo conforme al terreno declarado.",
     )
     return visita.poligono
@@ -311,9 +313,9 @@ def crear_solicitudes():
                              representante="Comisariado ejidal: Pedro Ramírez Solís", con_representante_legal=True)
             completar_requisitos(u["del_amecameca"], exp)
         with paso("2026-02-12", 12):
-            servicios.registrar_poligono(u["del_amecameca"], exp, cuadro_en_municipio(exp.predio.municipio, 47.2),
-                                         "dibujo", "delegacion", "Ing. Carlos Ortega (Delegación Amecameca)",
-                                         timezone.localdate() - timedelta(days=1))
+            visita_y_poligono(u["del_amecameca"], exp, cuadro_en_municipio(exp.predio.municipio, 47.2),
+                              timezone.localdate() - timedelta(days=1), "delegacion",
+                              "Ing. Carlos Ortega (Delegación Amecameca)")
         creadas += 1
 
     # 3) Enviada a la Dirección (Atlautla)
@@ -323,9 +325,9 @@ def crear_solicitudes():
                              "fisica", "plantacion_navidena", "3.2", curp="PEGJ810523HMCRLN08")
             completar_requisitos(u["del_amecameca"], exp)
         with paso("2026-02-18", 12):
-            servicios.registrar_poligono(u["del_amecameca"], exp, cuadro_en_municipio(exp.predio.municipio, 3.1),
-                                         "dibujo", "delegacion", "Brigada técnica de la Delegación Amecameca",
-                                         timezone.localdate() - timedelta(days=2))
+            visita_y_poligono(u["del_amecameca"], exp, cuadro_en_municipio(exp.predio.municipio, 3.1),
+                              timezone.localdate() - timedelta(days=2), "delegacion",
+                              "Brigada técnica de la Delegación Amecameca")
         with paso("2026-02-19", 10):
             servicios.enviar_a_direccion(u["del_amecameca"], exp)
         creadas += 1
@@ -363,12 +365,12 @@ def crear_solicitudes():
             completar_requisitos(u["del_toluca"], exp, fecha_archivo=hoy.replace(year=hoy.year - 2))
         municipio = exp.predio.municipio
         with paso("2026-02-05", 12):
-            servicios.registrar_poligono(u["del_toluca"], exp, cuadro_en_municipio(municipio, 8.4), "dibujo",
-                                         "delegacion", "Téc. Ana Laura Zepeda", timezone.localdate() - timedelta(days=1))
+            visita_y_poligono(u["del_toluca"], exp, cuadro_en_municipio(municipio, 8.4),
+                              timezone.localdate() - timedelta(days=1), "delegacion", "Téc. Ana Laura Zepeda")
         with paso("2026-02-10", 12):
-            servicios.registrar_poligono(u["del_toluca"], exp, cuadro_en_municipio(municipio, 7.9, (900, 600)),
-                                         "dibujo", "delegacion", "Téc. Ana Laura Zepeda", timezone.localdate() - timedelta(days=1),
-                                         motivo_cambio="La persona beneficiaria cambió el área por un incendio en la parte baja.")
+            visita_y_poligono(u["del_toluca"], exp, cuadro_en_municipio(municipio, 7.9, (900, 600)),
+                              timezone.localdate() - timedelta(days=1), "delegacion", "Téc. Ana Laura Zepeda",
+                              motivo_cambio="La persona beneficiaria cambió el área por un incendio en la parte baja.")
         with paso("2026-02-11", 10):
             servicios.enviar_a_direccion(u["del_toluca"], exp)
         with paso("2026-02-17", 11):

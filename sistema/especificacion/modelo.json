@@ -460,6 +460,7 @@
    "criterios": [
     "Existe un polígono asociado al expediente del predio.",
     "Si el polígono cambia de lugar, existen el anterior y el nuevo.",
+    "Existe el técnico asignado del catálogo y el resultado de la visita de campo.",
     "Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad)."
    ],
    "puntos": 5,
