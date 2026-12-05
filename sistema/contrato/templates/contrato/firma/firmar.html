@@ -38,9 +38,10 @@
         {% include "recepcion/_campo.html" with campo=form.firmante_nombre %}
         <div class="mb-3"><label class="form-label">{{ form.tipo_firma.label }}</label>
           <div class="d-flex flex-wrap gap-3">{% for r in form.tipo_firma %}<div class="form-check">{{ r.tag }}<label class="form-check-label" for="{{ r.id_for_label }}">{{ r.choice_label }}</label></div>{% endfor %}</div>
+          <div class="form-text">El sello de integridad es generado internamente por el sistema PROBOSQUE (HMAC-SHA256) y no constituye firma electrónica avanzada (e.firma del SAT).</div>
         </div>
         {% include "recepcion/_campo.html" with campo=form.archivo %}
-        {% include "recepcion/_campo.html" with campo=form.certificado_efirma %}
+        <div id="bloque-cert-ref">{% include "recepcion/_campo.html" with campo=form.certificado_efirma %}</div>
         <div class="titulo-seccion mb-1">Verificación de firmas y sello</div>
         <div class="small text-secondary mb-2">Marque cada punto una vez comprobado en el contrato firmado. Todos son necesarios para recibirlo.</div>
         <div class="mb-3" data-prueba="verificacion">{% for c in form.campos_verificacion %}
@@ -54,6 +55,18 @@
         {% include "recepcion/_campo.html" with campo=form.observaciones %}
         <div class="d-flex justify-content-end"><button class="btn btn-primary" type="submit">Registrar la firma</button></div>
       </form>
+      <script>
+      (function () {
+        var bloque = document.getElementById("bloque-cert-ref");
+        if (!bloque) return;
+        function sync() {
+          var sel = document.querySelector("input[name='tipo_firma']:checked");
+          bloque.style.display = (sel && sel.value === "electronica") ? "" : "none";
+        }
+        document.querySelectorAll("input[name='tipo_firma']").forEach(function (el) { el.addEventListener("change", sync); });
+        sync();
+      })();
+      </script>
       {% endif %}
     </div>
   </div>

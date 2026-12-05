@@ -140,7 +140,7 @@ def _nombre(archivo, base):
 def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, archivo, verificacion,
                     elementos=None, observaciones="", momento=None, tipo_firma=TipoFirma.AUTOGRAFA,
                     certificado_efirma=None):
-    """La Delegación registra el contrato firmado (firma autógrafa digitalizada o firma electrónica e.firma).
+    """La Delegación registra el contrato firmado (firma autógrafa digitalizada o con sello de integridad del sistema).
 
     ``verificacion``: claves de los puntos verificados (deben ser todos). ``elementos``: ``{clave: {"archivo", "dato"}}``
     de la formalización propia del programa (MFS, PEG)."""
@@ -258,7 +258,8 @@ def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, 
             ("Contrato", contrato.folio), ("Solicitud", expediente.folio),
             ("Persona beneficiaria", expediente.solicitante.nombre),
             ("Firma", f"{Firmante(firmante).label}: {firma.firmante_nombre} ({firma.get_tipo_firma_display()})"),
-            *([("Certificado firma electrónica", firma.certificado_serie), ("Sello digital contrato", firma.sello_digital)]
+            *([("Identificador de sello de integridad", firma.certificado_serie),
+               ("Sello de integridad del sistema (no es e.firma)", firma.sello_digital)]
               if firma.sello_digital else []),
             ("Fecha y hora de la firma", f"{timezone.localtime(firmado_en):%d/%m/%Y %H:%M:%S} h"),
             ("Fecha programada de firma",

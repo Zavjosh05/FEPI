@@ -117,7 +117,7 @@ def descargar_acuse(request, folio):
 
 @login_required
 def imprimir_acuse(request, folio):
-    """Vista limpia para mandar a imprimir el acuse generado con su sello de firma electrónica."""
+    """Vista limpia para mandar a imprimir el acuse generado con su sello de integridad del sistema."""
     acuse = get_object_or_404(Acuse.objects.select_related("expediente__ejercicio__programa",
                                                            "expediente__predio__municipio",
                                                            "expediente__solicitante", "emitido_por", "unidad"),

@@ -33,8 +33,9 @@ def validar_certificado_efirma(archivo_cer):
 
 
 def codigo_verificacion(acuse):
-    """Código no adivinable (16 caracteres hex en mayúsculas) impreso en el acuse para verificación externa (M-16)."""
-    base = (acuse.huella or acuse.sello_digital or "").strip()
+    """Código no adivinable (16 caracteres hex en mayúsculas) derivado del sello de integridad para verificación
+    externa (M-16 / N-04). Se calcula con el sello (antes de renderizar el PDF) para imprimirse en el pie del PDF."""
+    base = (acuse.sello_digital or acuse.cadena_original or acuse.huella or "").strip()
     if not base:
         return ""
     return hmac.new(
@@ -132,9 +133,9 @@ def verificar_sello_acuse(acuse):
             huella_ok = False
     valido = sello_ok and huella_ok
     if valido:
-        motivo = "Firma electrónica y archivo PDF íntegros y verificados."
+        motivo = "Sello de integridad del sistema y archivo PDF íntegros y verificados."
     elif not sello_ok:
-        motivo = "El sello digital no coincide con la cadena original registrada."
+        motivo = "El sello de integridad no coincide con la cadena original registrada."
     else:
         motivo = "La huella SHA-256 del archivo PDF no coincide con la registrada."
     return {
@@ -146,12 +147,15 @@ def verificar_sello_acuse(acuse):
 
 
 def verificar_sello_contrato(firma):
-    """Verifica el sello electrónico de una FirmaContrato registrada con firma electrónica."""
+    """Verifica el sello de integridad del sistema de una FirmaContrato (no constituye e.firma del SAT)."""
     if not firma.sello_digital or not firma.cadena_original:
-        return {"valido": False, "motivo": "La firma del contrato es autógrafa (sin sello electrónico)."}
+        return {"valido": False, "motivo": "La firma del contrato es autógrafa (sin sello de integridad del sistema)."}
     esperado = generar_sello_digital(firma.cadena_original, firma.certificado_serie)
     ok = hmac.compare_digest(esperado, firma.sello_digital)
     return {
         "valido": ok,
-        "motivo": "Sello electrónico del contrato verificado." if ok else "El sello electrónico del contrato no coincide.",
+        "motivo": (
+            "Sello de integridad del contrato verificado (sello del sistema; no constituye e.firma del SAT)."
+            if ok else "El sello de integridad del contrato no coincide."
+        ),
     }

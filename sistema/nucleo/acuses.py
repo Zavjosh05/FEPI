@@ -23,12 +23,12 @@ def _pdf(html):
 
 def emitir_acuse(expediente, tipo, titulo, usuario, renglones, destinatario="", detalle=None, nota="", referencia="",
                  encabezado_detalle=None, datos_firma=None):
-    """Crea el Acuse, sella con firma electrónica verificable, genera su PDF y lo guarda.
+    """Crea el Acuse, sella con sello de integridad verificable del sistema, genera su PDF y lo guarda.
 
     ``renglones``: lista de pares (etiqueta, valor) del cuerpo del acuse.
     ``detalle``: lista opcional de dicts {"clave", "texto", "estado"} (requisitos, faltantes…).
     ``expediente`` puede ser None (acuses de una sesión del Comité); entonces ``referencia`` la nombra.
-    ``datos_firma``: dict opcional (firmante_nombre, firmante_rfc_curp, archivo_cer, serie_manual, clave_firma).
+    ``datos_firma``: dict opcional (firmante_nombre, firmante_rfc_curp, archivo_cer, serie_manual).
     """
     ahora = timezone.now()
     contenido_json = {"renglones": [[str(a), str(b)] for a, b in renglones], "detalle": detalle or [], "nota": nota}
@@ -58,11 +58,13 @@ def emitir_acuse(expediente, tipo, titulo, usuario, renglones, destinatario="", 
     acuse.firmante_nombre = sello["firmante_nombre"]
     acuse.firmante_rfc_curp = sello["firmante_rfc_curp"]
     acuse.fecha_firma = sello["fecha_firma"]
+    # N-04: el código de verificación se deriva del sello (ya calculado) para imprimirse en el pie del PDF.
+    codigo_verif = firma_electronica.codigo_verificacion(acuse)
     # En el PDF las claves (CC-REQ-06) no se parten en el guion: guion que no separa (U+2011).
     detalle_pdf = [{**d, "clave": str(d.get("clave", "")).replace("-", "\u2011")} for d in (detalle or [])]
     html = render_to_string("nucleo/acuse_pdf.html", {
         "acuse": acuse, "expediente": expediente, "renglones": renglones, "detalle": detalle_pdf,
-        "nota": nota, "fecha_local": timezone.localtime(ahora),
+        "nota": nota, "fecha_local": timezone.localtime(ahora), "codigo_verificacion": codigo_verif,
         "encabezado_detalle": encabezado_detalle or ["Clave", "Requisito o concepto", "Estado"],
     })
     contenido = _pdf(html)

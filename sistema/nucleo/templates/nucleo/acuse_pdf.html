@@ -61,6 +61,8 @@
     <div><strong>Emisor:</strong> {{ acuse.firmante_nombre }}{% if acuse.firmante_rfc_curp %} ({{ acuse.firmante_rfc_curp }}){% endif %} · <strong>Identificador:</strong> {{ acuse.certificado_serie }} · <strong>Sellado:</strong> {{ fecha_local|date:"d/m/Y H:i:s" }} h</div>
     <div><strong>Cadena original:</strong> {{ acuse.cadena_original }}</div>
     <div><strong>Sello de integridad:</strong> {{ acuse.sello_digital }}</div>
+    {% if codigo_verificacion %}<div><strong>Código de verificación:</strong> {{ codigo_verificacion }} · <strong>Consulta:</strong> /acuses/verificar/{{ acuse.folio }}/?codigo={{ codigo_verificacion }}</div>{% endif %}
+    <div><em>Sello de integridad interno (HMAC-SHA256). No constituye firma electrónica avanzada (e.firma del SAT).</em></div>
   </div>
   {% endif %}
   <table class="firmas"><tr>
