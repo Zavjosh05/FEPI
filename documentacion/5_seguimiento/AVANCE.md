@@ -7,8 +7,11 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 
 > **Desde el 30-nov-2026 se trabaja solo en `main`** (W-29); las ramas `sprint-1` y `sprint-2` quedan congeladas con sus
 > entregas. Las 26 historias están construidas y la documentación de los tres sprints está completa (planeación, tareas
-> por persona, datos y secuencia de prueba, video y resumen; tabla «Trabajo en main», abajo). Sigue la revisión de Joshua
-> y las decisiones del cliente (sección 9 del resumen del sprint 3; en la bitácora, estado «Por decidir»).
+> por persona, datos y secuencia de prueba, video y resumen; tabla «Trabajo en main», abajo). La rama de revisión
+> `cambios-en-procesos` (`D-46` a `D-50`) está lista con las cuatro rondas de auditoría, bloqueo documental en ventanilla
+> (`R-1`), firma electrónica local real X.509 (`R-6`), manual/guía actualizados y `datos_prueba_programas/` regenerados.
+> Sigue la revisión de Joshua para decidir e integrar `cambios-en-procesos` con `main`, junto con las decisiones del cliente
+> (sección 9 del resumen del sprint 3; en la bitácora, estado «Por decidir»).
 
 ## Cómo retomar un trabajo interrumpido
 
@@ -198,4 +201,6 @@ Cambios integrales de procesos, formularios dinámicos por programa, validación
 | CP-5 | Correcciones integrales de la auditoría de cumplimiento de HU y formatos (`A-01` a `A-06`, `M-01` a `M-18`, `B-01` a `B-07`, D-47) y ocultamiento en interfaz de archivos/secciones no usados por cada programa | Hecho | `e2101b0` a `6271f86` |
 | CP-6 | Pruebas por identificador de HU, datos de prueba por programa validados (148 archivos contra PostGIS) y documentación inicial de D-47 | Hecho | `1c2ff5d` |
 | CP-7 | Correcciones de la segunda auditoría (`N-01` a `N-06` y `P-04`): tope de puntajes PSAHEM, sello de integridad honesto en contrato, quórum sin premarcar + asistentes/votación obligatorios, código de verificación en PDF, CURP prioritaria en cotejo jurídico y límites de polígonos de PS en `reglas/PS.json` | Hecho | `a2faf75` a `115fd32` |
-| CP-8 | Tercera auditoría (`T-01` y `T-03`): casilla explícita «Descarto la homonimia» con justificación por coincidencia guardada en `DictamenJuridico.cotejo` y PDF (sin heurística en el motivo), y separación de rondas de correcciones en `BITACORA.md` (`D-47`, `D-48`, `D-49`) | Hecho | en rama `cambios-en-procesos` |
+| CP-8 | Tercera auditoría (`T-01` y `T-03`): casilla explícita «Descarto la homonimia» con justificación por coincidencia guardada en `DictamenJuridico.cotejo` y PDF (sin heurística en el motivo), y separación de rondas de correcciones en `BITACORA.md` (`D-47`, `D-48`, `D-49`) | Hecho | `7f4d729` |
+| CP-9 | Cuarta auditoría Paso 0 (`R-1` y `R-6`, `D-50`): bloqueo de registro y acuse sin documentos obligatorios en ventanilla; firma electrónica local real con e.firma X.509 RSA-SHA256 (`.cer`, `.key` y contraseña, `cryptography==44.0.2`, sin guardar llave/clave) en acuses y contratos | Hecho | en rama `cambios-en-procesos` |
+| CP-10 | Cuarta auditoría Pasos 3 y 6 (`D-50`): actualización de `MANUAL_DE_USUARIO.md` (incl. verificación e impresión de acuses), `GUIA_DE_INICIO.md`, `AGENTS.md`, `sistema/README.md`, `modelo_datos.md`/`.mmd` y regeneración de `datos_prueba_programas/` con par X.509 real (`151/151` archivos validados) | Hecho | en rama `cambios-en-procesos` |

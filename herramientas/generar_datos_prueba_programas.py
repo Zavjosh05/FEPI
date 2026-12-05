@@ -479,16 +479,53 @@ CASOS = {
 }
 
 
+def generar_efirma_x509_prueba(efirma_dir: Path):
+    """Genera un par X.509 RSA-2048 real (.cer DER + .key PKCS#8 cifrada con Probosque2026)
+    usando cryptography (el mismo generador del módulo nucleo.firma_electronica)."""
+    import datetime as dt
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.x509.oid import NameOID
+
+    llave = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    ahora = dt.datetime.now(dt.timezone.utc)
+    sujeto = x509.Name([
+        x509.NameAttribute(NameOID.COUNTRY_NAME, "MX"),
+        x509.NameAttribute(NameOID.STATE_OR_PROVINCE_NAME, "Estado de Mexico"),
+        x509.NameAttribute(NameOID.ORGANIZATION_NAME, "PROBOSQUE Pruebas Locales"),
+        x509.NameAttribute(NameOID.COMMON_NAME, "SERVIDOR PUBLICO DE PRUEBA PROBOSQUE"),
+        x509.NameAttribute(NameOID.X500_UNIQUE_IDENTIFIER, "PRUE850415AB1"),
+        x509.NameAttribute(NameOID.SERIAL_NUMBER, curp_con_dv("PRUE850415HMCMRN0")),
+    ])
+    serie_ascii = "00001000000700002026"
+    cert = (
+        x509.CertificateBuilder()
+        .subject_name(sujeto)
+        .issuer_name(sujeto)
+        .public_key(llave.public_key())
+        .serial_number(int.from_bytes(serie_ascii.encode("ascii"), "big"))
+        .not_valid_before(ahora - dt.timedelta(days=1))
+        .not_valid_after(ahora + dt.timedelta(days=365))
+        .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+        .sign(llave, hashes.SHA256())
+    )
+    cer_bytes = cert.public_bytes(serialization.Encoding.DER)
+    key_bytes = llave.private_bytes(
+        encoding=serialization.Encoding.DER,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.BestAvailableEncryption(b"Probosque2026"),
+    )
+    (efirma_dir / "certificado_prueba_probosque.cer").write_bytes(cer_bytes)
+    (efirma_dir / "llave_privada_prueba_probosque.key").write_bytes(key_bytes)
+
+
 def generar():
     SALIDA.mkdir(parents=True, exist_ok=True)
-    # 1. Certificado e.firma de prueba
+    # 1. Par e.firma X.509 real de prueba (.cer + .key cifrada con Probosque2026)
     efirma_dir = SALIDA / "firma_electronica"
     efirma_dir.mkdir(exist_ok=True)
-    (efirma_dir / "certificado_prueba_probosque.cer").write_bytes(
-        b"-----BEGIN CERTIFICATE-----\n"
-        b"PROBOSQUE-EDOMEX-EFIRMA-PRUEBA-2026-CERTIFICADO-DESARROLLO\n"
-        b"-----END CERTIFICATE-----\n"
-    )
+    generar_efirma_x509_prueba(efirma_dir)
 
     centro_toluca = centro_municipio("Toluca")
     resumen_readme = [
@@ -646,7 +683,7 @@ def generar():
             "",
             "## 3. Pruebas negativas recomendadas",
             "",
-            "1. Intentar registrar **dejando documentos obligatorios sin revisar** → el sistema bloquea el alta; si se marcan expresamente como **Faltante**, genera acuse con prevención de **5 días hábiles** (ROP 9.1 / R-12) y bloquea el envío a Dirección hasta completarlos.",
+            "1. Intentar registrar **sin adjuntar algún documento obligatorio** → el sistema bloquea el registro y **no genera folio ni acuse** (acuerdo de revisión R-1; la convivencia con la prevención de 5 días hábiles de ROP 8.1.1.2, fr. XIV queda registrada como decisión para el cliente y la subsanación de faltantes sigue disponible en la validación de la Dirección, HU-1.4).",
             "2. Intentar subir `archivos_invalidos/archivo_extension_no_permitida.txt` → debe rechazar la extensión.",
             "3. Cambiar la fecha de nacimiento, sexo o último dígito verificador de la CURP → debe marcar inconsistencia.",
         ]
@@ -663,11 +700,13 @@ def generar():
             ]
         guia += [
             "",
-            "## 4. Sello de integridad e impresión de acuse",
+            "## 4. Firma electrónica (e.firma X.509) e impresión de acuse",
             "",
-            "- Al registrar puede adjuntar `../firma_electronica/certificado_prueba_probosque.cer` como referencia opcional (sello de integridad SHA-256 + HMAC del sistema PROBOSQUE).",
-            "- Al terminar el registro, pulse **«Mandar a imprimir acuse»** y **«Verificar sello de integridad»**.",
-            "- En **Firma del contrato** (HU-3.3), puede probar tanto firma autógrafa como **Sello digital** usando el mismo `.cer`.",
+            "- En la sección **7. Firma electrónica (e.firma)** del registro puede adjuntar `../firma_electronica/certificado_prueba_probosque.cer`, `../firma_electronica/llave_privada_prueba_probosque.key` y contraseña **`Probosque2026`** para firmar localmente la cadena original con **RSA-SHA256** (la llave privada y la contraseña solo se usan en memoria y nunca se almacenan).",
+            "- Prueba negativa de e.firma: introduzca una contraseña errónea → el sistema rechaza la firma.",
+            "- Si no adjunta e.firma al registrar, el acuse se respalda con el **Sello de integridad del sistema PROBOSQUE (HMAC-SHA256)** (indicando explícitamente que no constituye e.firma).",
+            "- Al terminar el registro, pulse **«Mandar a imprimir acuse»** y **«Verificar firma electrónica»** (o **«Verificar sello de integridad»**).",
+            "- En **Firma del contrato** (HU-3.3), puede probar tanto firma autógrafa como **Firma electrónica (e.firma)** usando el mismo `.cer`, `.key` y contraseña **`Probosque2026`**.",
             "",
         ]
         (pdir / "GUIA_PRUEBA.md").write_text("\n".join(guia), encoding="utf-8")
@@ -679,11 +718,13 @@ def generar():
 
     resumen_readme += [
         "",
-        "## Certificado e.firma de prueba",
+        "## Par e.firma X.509 de prueba (RSA-2048 local)",
         "",
-        "- [`firma_electronica/certificado_prueba_probosque.cer`](firma_electronica/certificado_prueba_probosque.cer)",
+        "- Certificado público: [`firma_electronica/certificado_prueba_probosque.cer`](firma_electronica/certificado_prueba_probosque.cer) (serie `00001000000700002026`, titular `SERVIDOR PUBLICO DE PRUEBA PROBOSQUE`, RFC `PRUE850415AB1`)",
+        "- Llave privada PKCS#8 cifrada: [`firma_electronica/llave_privada_prueba_probosque.key`](firma_electronica/llave_privada_prueba_probosque.key)",
+        "- Contraseña de prueba: **`Probosque2026`** *(uso exclusivamente local de pruebas; nunca usar en producción)*",
         "",
-        "Para regenerar toda esta carpeta en cualquier momento: `python herramientas/generar_datos_prueba_programas.py`.",
+        "Para regenerar toda esta carpeta en cualquier momento (dentro de un entorno con `cryptography`, por ejemplo el contenedor Docker): `python herramientas/generar_datos_prueba_programas.py`.",
         "",
     ]
     (SALIDA / "README.md").write_text("\n".join(resumen_readme), encoding="utf-8")

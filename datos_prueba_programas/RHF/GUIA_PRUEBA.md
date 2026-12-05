@@ -95,15 +95,17 @@
 
 ## 3. Pruebas negativas recomendadas
 
-1. Intentar registrar **dejando documentos obligatorios sin revisar** → el sistema bloquea el alta; si se marcan expresamente como **Faltante**, genera acuse con prevención de **5 días hábiles** (ROP 9.1 / R-12) y bloquea el envío a Dirección hasta completarlos.
+1. Intentar registrar **sin adjuntar algún documento obligatorio** → el sistema bloquea el registro y **no genera folio ni acuse** (acuerdo de revisión R-1; la convivencia con la prevención de 5 días hábiles de ROP 8.1.1.2, fr. XIV queda registrada como decisión para el cliente y la subsanación de faltantes sigue disponible en la validación de la Dirección, HU-1.4).
 2. Intentar subir `archivos_invalidos/archivo_extension_no_permitida.txt` → debe rechazar la extensión.
 3. Cambiar la fecha de nacimiento, sexo o último dígito verificador de la CURP → debe marcar inconsistencia.
 4. En **Ubicación**, cargar `poligonos/poligono_fuera_municipio_toluca.geojson` → el mapa marca el municipio y rechaza el polígono por estar fuera.
 5. Cargar `poligonos/poligono_invalido_autocruce.geojson` → rechaza geometría inválida.
 6. Cargar `poligonos/poligono_valido_amecameca.geojson` (o `.kml` / `.zip`) y elegir técnico del selector → registra correctamente.
 
-## 4. Sello de integridad e impresión de acuse
+## 4. Firma electrónica (e.firma X.509) e impresión de acuse
 
-- Al registrar puede adjuntar `../firma_electronica/certificado_prueba_probosque.cer` como referencia opcional (sello de integridad SHA-256 + HMAC del sistema PROBOSQUE).
-- Al terminar el registro, pulse **«Mandar a imprimir acuse»** y **«Verificar sello de integridad»**.
-- En **Firma del contrato** (HU-3.3), puede probar tanto firma autógrafa como **Sello digital** usando el mismo `.cer`.
+- En la sección **7. Firma electrónica (e.firma)** del registro puede adjuntar `../firma_electronica/certificado_prueba_probosque.cer`, `../firma_electronica/llave_privada_prueba_probosque.key` y contraseña **`Probosque2026`** para firmar localmente la cadena original con **RSA-SHA256** (la llave privada y la contraseña solo se usan en memoria y nunca se almacenan).
+- Prueba negativa de e.firma: introduzca una contraseña errónea → el sistema rechaza la firma.
+- Si no adjunta e.firma al registrar, el acuse se respalda con el **Sello de integridad del sistema PROBOSQUE (HMAC-SHA256)** (indicando explícitamente que no constituye e.firma).
+- Al terminar el registro, pulse **«Mandar a imprimir acuse»** y **«Verificar firma electrónica»** (o **«Verificar sello de integridad»**).
+- En **Firma del contrato** (HU-3.3), puede probar tanto firma autógrafa como **Firma electrónica (e.firma)** usando el mismo `.cer`, `.key` y contraseña **`Probosque2026`**.

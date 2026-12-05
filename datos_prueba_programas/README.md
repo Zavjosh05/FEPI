@@ -37,8 +37,10 @@ Abrir **http://localhost:8080/entrar/**. Contraseña de todos los usuarios de pr
 | **PSA** (Pago por Servicios Ambientales Hidrológicos (PSAHEM)) | [`PSA/`](PSA/GUIA_PRUEBA.md) | FO-PB-501-A + FO-PB-502 | Sí | Sí |
 | **PEG** (Programa Estatal de Guardabosques (PEG)) | [`PEG/`](PEG/GUIA_PRUEBA.md) | SOLICITUD-PEG (sin FO-PB-502) | No | No |
 
-## Certificado e.firma de prueba
+## Par e.firma X.509 de prueba (RSA-2048 local)
 
-- [`firma_electronica/certificado_prueba_probosque.cer`](firma_electronica/certificado_prueba_probosque.cer)
+- Certificado público: [`firma_electronica/certificado_prueba_probosque.cer`](firma_electronica/certificado_prueba_probosque.cer) (serie `00001000000700002026`, titular `SERVIDOR PUBLICO DE PRUEBA PROBOSQUE`, RFC `PRUE850415AB1`)
+- Llave privada PKCS#8 cifrada: [`firma_electronica/llave_privada_prueba_probosque.key`](firma_electronica/llave_privada_prueba_probosque.key)
+- Contraseña de prueba: **`Probosque2026`** *(uso exclusivamente local de pruebas; nunca usar en producción)*
 
-Para regenerar toda esta carpeta en cualquier momento: `python herramientas/generar_datos_prueba_programas.py`.
+Para regenerar toda esta carpeta en cualquier momento (dentro de un entorno con `cryptography`, por ejemplo el contenedor Docker): `python herramientas/generar_datos_prueba_programas.py`.

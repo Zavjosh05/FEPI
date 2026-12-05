@@ -49,7 +49,8 @@ línea de las Reglas de Operación.
 | `calculadora/` | `src/` (motor y generadores de la página), `pruebas/`, `datos/`, `resultados/` (solo las corridas versionadas, cada una con su `LEEME.md`), `CHANGELOG.md` |
 | `docs/` | Página publicada de la Calculadora (`calculadora/` y `mapa_edomex.html`). Se genera; no se edita a mano salvo para corregir lo generado y su plantilla a la vez |
 | `documentacion/` | `1_proyecto/` (propuesta, necesidades, historias), `2_diseno/` (arquitectura, persistencia, historias e interfaces), `3_sprints/sprint_N/` (planeación, resumen, capturas, datos de prueba, video), `4_usuarios/` (guía de inicio y manual), `5_seguimiento/` (avance, bitácora) |
-| `herramientas/` | Generadores de PDF: resúmenes, `md_a_pdf.py`, historias e interfaces, persistencia y propuesta |
+| `datos_prueba_programas/` | Datos de prueba por programa (CC, MFS, PS, RHF, PSA y PEG): documentos PDF/JPG, polígonos GeoJSON/KML/SHP válidos e inválidos, par e.firma X.509 de prueba y guías paso a paso (generado por `herramientas/generar_datos_prueba_programas.py`) |
+| `herramientas/` | Generadores de PDF y utilidades: resúmenes, `md_a_pdf.py`, historias e interfaces, persistencia, propuesta y `generar_datos_prueba_programas.py` |
 
 ## 4. Entorno y comandos
 
@@ -188,3 +189,4 @@ su tarea. Si un cambio ajeno rompe tus pruebas, avisa con un mensaje con la prue
 | # | Fecha y hora | De | Para | Mensaje |
 | --- | --- | --- | --- | --- |
 | M-1 | 2026-12-01 | Coordinación | Todos | Tablero abierto. Pendientes conocidos en `AVANCE.md` («Siguiente paso») y en la bitácora (estados «Aceptado», «Propuesto» y «Por decidir»). |
+| M-2 | 2026-12-04 | Agente 2026-12-04 21:00 | Joshua | Rama `cambios-en-procesos` lista para revisión e integración a `main` (`D-46` a `D-50`): incluye bloqueo de registro y acuse sin documentos obligatorios (`R-1`), firma electrónica local real con e.firma X.509 RSA-SHA256 (`R-6`), manual/guía actualizados (Paso 3) y `datos_prueba_programas/` regenerados (Paso 6). Quedan pendientes las decisiones de negocio del cliente (Paso 1) y la autorización de Joshua para integrar con `main`, renumerar `D-46`–`D-50`, consolidar migraciones sobre 3FN y regenerar `Diseno_capa_de_persistencia.pdf` (Pasos 2 y 4). |
