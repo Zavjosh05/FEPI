@@ -142,7 +142,8 @@
     "admite_croquis_referencia": false,
     "visita_campo": {
       "exigir_visita_verificada": "antes_de_dictamen",
-      "umbral_diferencia_superficie_pct": 10
+      "umbral_diferencia_superficie_pct": 10,
+      "nota_puesta_en_marcha": "En demostración las visitas se cargan con cargar_demo. Al actualizar una base real con expedientes ya validados sin visita, usar temporalmente \"no\" hasta registrar las visitas pendientes y después encender \"antes_de_dictamen\" (BD.4, X-04)."
     },
     "campos_predio": [],
     "secciones": []

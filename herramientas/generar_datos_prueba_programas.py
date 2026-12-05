@@ -565,11 +565,13 @@ def generar_efirma_x509_prueba(efirma_dir: Path):
         .sign(ac_key, hashes.SHA256())
     )
     ac_cer_bytes = ac_cert.public_bytes(serialization.Encoding.DER)
-    # W-03: la AC de prueba solo vive en datos_prueba_programas/firma_electronica/ac_prueba/ (montada en dev/pruebas)
+    # W-03 / X-03: una sola copia de la AC de prueba en datos_prueba_programas/firma_electronica/ac_prueba/
     ac_prueba_dir = efirma_dir / "ac_prueba"
     ac_prueba_dir.mkdir(parents=True, exist_ok=True)
     (ac_prueba_dir / "ac_prueba_probosque.cer").write_bytes(ac_cer_bytes)
-    (efirma_dir / "ac_prueba_probosque.cer").write_bytes(ac_cer_bytes)
+    copia_raiz = efirma_dir / "ac_prueba_probosque.cer"
+    if copia_raiz.exists():
+        copia_raiz.unlink()
 
     # Par 1: servidor público de ventanilla (del_amecameca: Laura Mendoza Ruiz)
     cer_srv, key_srv = _emitir_cert_x509(

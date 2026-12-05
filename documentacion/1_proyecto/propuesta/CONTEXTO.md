@@ -97,7 +97,7 @@ Recibe la solicitud en la Delegación, integra el expediente digital del predio 
 **M1.1 · HU-1.1 · Registro de la solicitud** — 3 puntos · sprint 1
 - Función: Registro de la solicitud a nombre del predio en la Delegación que le corresponde, con su acuse y la fecha y la hora de recepción.
 - Historia: Como personal de la Delegación, quiero registrar la solicitud con los datos generales de la persona solicitante, los datos del predio y los datos específicos del programa, para iniciar su trámite.
-- Criterios: (1) Se genera un folio único para la solicitud. (2) Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad).
+- Criterios: (1) Se genera un folio único para la solicitud. (2) El acuse de recepción solo se emite con la documentación obligatoria completa; si falta algún requisito, se envía por correo el aviso de documentación faltante con su fecha límite. (3) Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad).
 - Necesidades: CC-DRF-01, MFS-DRF-01, PS-DRF-01, RHF-DRF-01, PSA-DRF-01, PEG-DRF-01
 
 **M1.2 · HU-1.2 · Revisión del expediente** — 3 puntos · sprint 1

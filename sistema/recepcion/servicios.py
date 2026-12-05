@@ -577,55 +577,63 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                 or (datos.correo or "").strip()
                 or (solicitante.correo or "").strip()
             )
-            correo_enviado, error_correo = _enviar_aviso_faltantes_correo(
-                expediente, aviso, docs_faltantes, limite, correo_destino,
-            )
-            Notificacion.objects.create(
-                expediente=expediente,
-                tipo=TipoNotificacion.FALTANTES,
-                asunto=f"Aviso de documentación faltante ({expediente.folio})",
-                destinatario=solicitante,
-                enviada_por=usuario,
-                unidad_origen=delegacion,
-                delegacion=delegacion,
-                enviada_en=ahora,
-                acuse_envio=aviso,
-                notificada_en=ahora if correo_enviado else None,
-                notificada_por=usuario if correo_enviado else None,
-                medio=MedioNotificacion.CORREO if correo_enviado else MedioNotificacion.PERSONAL,
-                acuse_notificacion=aviso if correo_enviado else None,
-                observaciones=(
-                    f"Aviso enviado por correo electrónico a {correo_destino}."
-                    if correo_enviado
-                    else f"No se pudo enviar por correo ({error_correo}); entregar aviso impreso en ventanilla."
-                ),
-                datos={
-                    "origen": "ventanilla",
-                    "correo": correo_destino,
-                    "correo_enviado": correo_enviado,
-                    "error_correo": error_correo,
-                    "fecha_limite": limite.isoformat() if limite else "",
-                    "faltantes": [r.requisito.clave for r in docs_faltantes],
-                },
-            )
+            expediente._aviso_faltantes = aviso
+            expediente._correo_aviso_enviado = False
+            expediente._correo_aviso_destino = correo_destino
+            expediente._correo_aviso_error = ""
+
+            def _despachar_aviso_faltantes(
+                _exp=expediente, _aviso=aviso, _docs=tuple(docs_faltantes),
+                _limite=limite, _destino=correo_destino, _sol=solicitante,
+                _usr=usuario, _del=delegacion, _ahora=ahora,
+            ):
+                # X-01: envío SMTP y notificación fuera de la transacción de registro (solo tras commit).
+                enviado, err = _enviar_aviso_faltantes_correo(_exp, _aviso, _docs, _limite, _destino)
+                momento_envio = timezone.now()
+                Notificacion.objects.create(
+                    expediente=_exp,
+                    tipo=TipoNotificacion.FALTANTES,
+                    asunto=f"Aviso de documentación faltante ({_exp.folio})",
+                    destinatario=_sol,
+                    enviada_por=_usr,
+                    unidad_origen=_del,
+                    delegacion=_del,
+                    enviada_en=_ahora,
+                    acuse_envio=_aviso,
+                    notificada_en=momento_envio if enviado else None,
+                    notificada_por=_usr if enviado else None,
+                    medio=MedioNotificacion.CORREO if enviado else MedioNotificacion.PERSONAL,
+                    acuse_notificacion=_aviso if enviado else None,
+                    observaciones=(
+                        f"Aviso enviado por correo electrónico a {_destino}."
+                        if enviado
+                        else f"No se pudo enviar por correo ({err}); entregar aviso impreso en ventanilla."
+                    ),
+                    datos={
+                        "origen": "ventanilla",
+                        "correo": _destino,
+                        "correo_enviado": enviado,
+                        "error_correo": err,
+                        "fecha_limite": _limite.isoformat() if _limite else "",
+                        "faltantes": [r.requisito.clave for r in _docs],
+                    },
+                )
+                _exp._correo_aviso_enviado = enviado
+                _exp._correo_aviso_error = err
+
+            transaction.on_commit(_despachar_aviso_faltantes)
             Evento.registrar(
                 expediente, usuario, "registro",
                 f"Solicitud registrada a nombre del predio {predio.folio} en {delegacion.nombre} con "
-                f"{len(docs_faltantes)} requisito(s) faltante(s); aviso {aviso.folio} emitido"
-                + (f" y enviado por correo a {correo_destino}." if correo_enviado
-                   else " (entregar impreso en ventanilla)."),
+                f"{len(docs_faltantes)} requisito(s) faltante(s); aviso {aviso.folio} emitido "
+                f"(plazo de 5 días hábiles para complementar).",
                 estado_destino=expediente.estado, acuse=aviso,
                 datos={
                     "aviso_faltantes": aviso.folio,
-                    "correo_enviado": correo_enviado,
                     "correo": correo_destino,
                     "fecha_limite": limite.isoformat() if limite else "",
                 },
             )
-            expediente._aviso_faltantes = aviso
-            expediente._correo_aviso_enviado = correo_enviado
-            expediente._correo_aviso_destino = correo_destino
-            expediente._correo_aviso_error = error_correo
         else:
             acuse = _emitir_acuse_recepcion(
                 expediente, usuario, datos_firma=datos.datos_firma or None,

@@ -115,6 +115,24 @@ def cargar_autoridades_confianza(directorio=None):
     return autoridades
 
 
+def es_ac_de_prueba(directorio=None):
+    """Indica si ``EFIRMA_AC_DIR`` apunta a una AC de prueba (ruta ``/srv/ac_prueba`` o sujeto con «PRUEBA»; X-03)."""
+    valor = directorio if directorio is not None else getattr(settings, "EFIRMA_AC_DIR", None)
+    if not valor:
+        return False
+    ruta_txt = str(valor).replace("\\", "/").lower()
+    if "/ac_prueba" in ruta_txt or ruta_txt.endswith("ac_prueba"):
+        return True
+    try:
+        for ac in cargar_autoridades_confianza(valor):
+            sujeto = ac.subject.rfc4514_string().upper()
+            if "PRUEBA" in sujeto:
+                return True
+    except Exception:
+        return False
+    return False
+
+
 def _es_certificado_ac(cert):
     try:
         bc = cert.extensions.get_extension_for_class(x509.BasicConstraints).value

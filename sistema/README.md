@@ -37,6 +37,13 @@ En Ubuntu, Linux o macOS basta con `docker compose up --build` dentro de `sistem
   `cargar_catalogos`, `cargar_reglas` y `cargar_demo` (los tres son idempotentes).
 - Variables: copiar `.env.ejemplo` a `.env` y cambiar los valores. Sin `.env` se usan los valores de
   desarrollo de `docker-compose.yml`. `.env` no se versiona.
+- **Producción — AC de e.firma (`W-03`/`X-03`) y visitas de campo (`X-04`):** `docker-compose.yml` monta la AC de
+  prueba (`/srv/ac_prueba`) únicamente para desarrollo y demostración local. En un despliegue real defina
+  `EFIRMA_AC_DIR` en `.env` con las AC públicas del SAT y retire el volumen de `ac_prueba` (con `DEBUG=False`, el
+  sistema emite la advertencia `nucleo.W001` al detectar una AC de prueba). Asimismo, si actualiza una base existente
+  con expedientes ya validados sin `VisitaCampo`, ponga temporalmente `exigir_visita_verificada: "no"` en
+  `datos/formularios_programas.json` mientras se registran sus visitas pendientes y vuelva a encenderlo en
+  `"antes_de_dictamen"`.
 - Para borrar todo (base y archivos): `docker compose down -v`.
 
 Servicios de `docker-compose.yml`:

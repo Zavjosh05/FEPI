@@ -428,6 +428,7 @@
    "texto": "Como personal de la Delegación, quiero registrar la solicitud con los datos generales de la persona solicitante, los datos del predio y los datos específicos del programa, para iniciar su trámite.",
    "criterios": [
     "Se genera un folio único para la solicitud.",
+    "El acuse de recepción solo se emite con la documentación obligatoria completa; si falta algún requisito, se envía por correo el aviso de documentación faltante con su fecha límite.",
     "Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad)."
    ],
    "puntos": 3,

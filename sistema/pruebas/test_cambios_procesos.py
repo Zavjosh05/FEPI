@@ -86,7 +86,7 @@ def _f502_completo(nombres="Persona", ap1="Prueba", ap2="", fecha="1985-04-15", 
 
 # ----------------------------------------------------------------------------- HU-1.1 y HU-1.2 (R-1 5-dic, W-04, A-02..A-03, M-01..M-11)
 def test_hu_1_1_registro_con_faltantes_genera_aviso_correo_sin_acuse_y_emite_acuse_al_completar(
-        cc, usuarios, pdf, client, contrasena, mailoutbox):
+        cc, usuarios, pdf, client, contrasena, mailoutbox, django_capture_on_commit_callbacks):
     """R-1 (decisión 5-dic-2026) y W-04: registrar con requisitos obligatorios marcados «Faltante» genera folio
     en «Solicitud recibida», NO emite acuse de recepción, genera «Aviso de documentación faltante» (5 días hábiles),
     lo envía por correo con PDF adjunto dejando Notificacion(medio='correo'), mantiene bloqueado el envío a la
@@ -125,14 +125,15 @@ def test_hu_1_1_registro_con_faltantes_genera_aviso_correo_sin_acuse_y_emite_acu
                 }
 
     mailoutbox.clear()
-    exp_inc = servicios.registrar_solicitud(usuarios["del_amecameca"], servicios.DatosSolicitud(
-        ejercicio=cc, municipio=Municipio.objects.get(nombre="Amecameca"), nombre_predio="Predio Con Faltante",
-        tipo_persona=tp, modalidad=mod, solicitante_nombre="Persona Prueba", solicitante_tipo="fisica",
-        localidad="Amecameca", superficie_solicitada_ha=Decimal("5"),
-        curp=_curp_valida("PEPR850415HMCRRN0"), correo="solicitante@example.com",
-        datos_solicitud={"fo_pb_502": {"correo": "avisos502@example.com"}},
-        documentos_registro=docs_incompletos, exigir_documentos=True,
-    ))
+    with django_capture_on_commit_callbacks(execute=True):
+        exp_inc = servicios.registrar_solicitud(usuarios["del_amecameca"], servicios.DatosSolicitud(
+            ejercicio=cc, municipio=Municipio.objects.get(nombre="Amecameca"), nombre_predio="Predio Con Faltante",
+            tipo_persona=tp, modalidad=mod, solicitante_nombre="Persona Prueba", solicitante_tipo="fisica",
+            localidad="Amecameca", superficie_solicitada_ha=Decimal("5"),
+            curp=_curp_valida("PEPR850415HMCRRN0"), correo="solicitante@example.com",
+            datos_solicitud={"fo_pb_502": {"correo": "avisos502@example.com"}},
+            documentos_registro=docs_incompletos, exigir_documentos=True,
+        ))
     assert exp_inc.folio.startswith("CC-2026-")
     assert exp_inc.estado.clave == "recibida"
     assert not exp_inc.acuses.filter(tipo="recepcion").exists()
@@ -170,7 +171,8 @@ def test_hu_1_1_registro_con_faltantes_genera_aviso_correo_sin_acuse_y_emite_acu
     assert not exp.acuses.filter(tipo="aviso_faltantes_ventanilla").exists()
 
 
-def test_hu_1_1_aviso_faltantes_falla_correo_conserva_aviso_y_peg_exige_correo(cc, peg, usuarios, pdf, monkeypatch):
+def test_hu_1_1_aviso_faltantes_falla_correo_conserva_aviso_y_peg_exige_correo(
+        cc, peg, usuarios, pdf, monkeypatch, django_capture_on_commit_callbacks):
     """R-1: si falla el envío de correo, el aviso se conserva generado y pide entrega impresa; PEG exige correo."""
     from django.core.mail import EmailMessage
     from nucleo.models import MedioNotificacion, Notificacion
@@ -196,13 +198,14 @@ def test_hu_1_1_aviso_faltantes_falla_correo_conserva_aviso_y_peg_exige_correo(c
         raise OSError("SMTP no disponible")
 
     monkeypatch.setattr(EmailMessage, "send", _fallar)
-    exp = servicios.registrar_solicitud(usuarios["del_amecameca"], servicios.DatosSolicitud(
-        ejercicio=cc, municipio=Municipio.objects.get(nombre="Amecameca"), nombre_predio="Predio Sin SMTP",
-        tipo_persona=tp, modalidad=mod, solicitante_nombre="Persona Sin SMTP", solicitante_tipo="fisica",
-        localidad="Amecameca", superficie_solicitada_ha=Decimal("5"),
-        curp=_curp_valida("PEPR850415HMCRRN0"), correo="persona@example.com",
-        documentos_registro=docs, exigir_documentos=True,
-    ))
+    with django_capture_on_commit_callbacks(execute=True):
+        exp = servicios.registrar_solicitud(usuarios["del_amecameca"], servicios.DatosSolicitud(
+            ejercicio=cc, municipio=Municipio.objects.get(nombre="Amecameca"), nombre_predio="Predio Sin SMTP",
+            tipo_persona=tp, modalidad=mod, solicitante_nombre="Persona Sin SMTP", solicitante_tipo="fisica",
+            localidad="Amecameca", superficie_solicitada_ha=Decimal("5"),
+            curp=_curp_valida("PEPR850415HMCRRN0"), correo="persona@example.com",
+            documentos_registro=docs, exigir_documentos=True,
+        ))
     assert not exp.acuses.filter(tipo="recepcion").exists()
     aviso = exp.acuses.get(tipo="aviso_faltantes_ventanilla")
     assert exp._correo_aviso_enviado is False
@@ -1175,3 +1178,32 @@ def test_hu_3_3_efirma_representante_legal_segunda_beneficiaria_y_sin_ac(en_dele
             contrasena_efirma="Clave2026!",
         )
         assert f2.firma_tipo == TipoFirma.ELECTRONICA and firma_electronica.verificar_sello_contrato(f2)["valido"] is True
+
+
+def test_hu_3_3_aviso_arranque_si_ac_de_prueba_con_debug_false(tmp_path):
+    """X-03: con DEBUG=False, el chequeo de sistema nucleo.W001 avisa si EFIRMA_AC_DIR apunta a /srv/ac_prueba
+    o contiene una AC de prueba, y no emite advertencia cuando EFIRMA_AC_DIR está vacío o con DEBUG=True."""
+    from django.test import override_settings
+    from nucleo.apps import verificar_ac_efirma_produccion
+
+    _, _, ac_bytes = firma_electronica.generar_ac_prueba()
+    ac_dir = tmp_path / "ac_sat_simulada"
+    ac_dir.mkdir()
+    (ac_dir / "ac.cer").write_bytes(ac_bytes)
+
+    with override_settings(DEBUG=False, EFIRMA_AC_DIR=None):
+        assert firma_electronica.es_ac_de_prueba() is False
+        assert verificar_ac_efirma_produccion(None) == []
+
+    with override_settings(DEBUG=False, EFIRMA_AC_DIR="/srv/ac_prueba"):
+        assert firma_electronica.es_ac_de_prueba() is True
+        avisos = verificar_ac_efirma_produccion(None)
+        assert len(avisos) == 1 and avisos[0].id == "nucleo.W001"
+
+    with override_settings(DEBUG=False, EFIRMA_AC_DIR=ac_dir):
+        assert firma_electronica.es_ac_de_prueba() is True
+        avisos = verificar_ac_efirma_produccion(None)
+        assert len(avisos) == 1 and avisos[0].id == "nucleo.W001"
+
+    with override_settings(DEBUG=True, EFIRMA_AC_DIR="/srv/ac_prueba"):
+        assert verificar_ac_efirma_produccion(None) == []

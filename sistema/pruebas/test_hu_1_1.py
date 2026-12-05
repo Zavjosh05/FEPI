@@ -13,7 +13,8 @@ pytestmark = pytest.mark.django_db
 def test_hu_1_1_criterios_y_necesidades_vienen_del_modelo(modelo, necesidades):
     hu = historia(modelo, "HU-1.1")
     assert hu["criterios"][0] == "Se genera un folio único para la solicitud."
-    assert len(hu["criterios"]) == 2 and "trazabilidad" in hu["criterios"][1]
+    assert "acuse de recepción" in hu["criterios"][1] and "aviso de documentación faltante" in hu["criterios"][1]
+    assert len(hu["criterios"]) == 3 and "trazabilidad" in hu["criterios"][2]
     assert "CC-DRF-01" in modelo["necesidad_a_funciones"] and "M1.1" in modelo["necesidad_a_funciones"]["CC-DRF-01"]
     assert "municipio que atiende la Delegación" in necesidades["CC-DRF-01"]["texto"]
 
@@ -212,7 +213,7 @@ def test_hu_1_1_pantalla_de_registro(client, cc, contrasena, pdf):
 
 
 def test_hu_1_1_trazabilidad(nueva_solicitud, usuarios):
-    """Criterio 2: el alta de la solicitud, del predio y de la persona queda en la base de datos con quién la hizo."""
+    """Criterio 3: el alta de la solicitud, del predio y de la persona queda en la base de datos con quién la hizo."""
     from nucleo.trazabilidad import historial_expediente
 
     exp = nueva_solicitud(nombre="Predio Trazable")
@@ -223,3 +224,107 @@ def test_hu_1_1_trazabilidad(nueva_solicitud, usuarios):
     filas = historial_expediente(exp)
     alta = next(f for f in filas if f["registro"] == "Expediente" and f["tipo"] == "Alta")
     assert alta["usuario"] == del_ame and any(c["despues"] == exp.folio for c in alta["cambios"])
+
+
+def _docs_con_un_faltante(cc, tp, mod, pdf):
+    from django.utils import timezone
+    from recepcion.models import EstadoRevision
+
+    docs = {}
+    omitido = None
+    for req in servicios.requisitos_aplicables(cc, tp, mod):
+        if req.es_condicional:
+            docs[req.clave] = {"estado": EstadoRevision.NO_APLICA}
+        elif omitido is None and req.requiere_documento:
+            omitido = req.clave
+            docs[req.clave] = {"estado": EstadoRevision.FALTANTE, "observaciones": "Pendiente de original"}
+        else:
+            docs[req.clave] = {
+                "estado": EstadoRevision.ENTREGADO,
+                "archivo": pdf(f"{req.clave}.pdf") if req.requiere_documento else None,
+                "fecha_documento": timezone.localdate() if req.clave == "CC-REQ-07" else None,
+            }
+    return docs, omitido
+
+
+def test_hu_1_1_aviso_faltantes_no_envia_correo_si_falla_la_transaccion(
+        cc, usuarios, pdf, mailoutbox, monkeypatch, django_capture_on_commit_callbacks):
+    """X-01 y criterio 2 (R-1): el correo se programa con transaction.on_commit; si falla la transacción
+    después de registrar el envío (por ejemplo al escribir el evento), no se manda ningún correo ni queda folio."""
+    from decimal import Decimal
+    from nucleo.models import Evento, Notificacion
+
+    tp = cc.tipos_persona.get(clave="fisica")
+    mod = cc.modalidades.get(clave="reforestacion")
+    docs, _ = _docs_con_un_faltante(cc, tp, mod, pdf)
+
+    def _fallar_tras_aviso(*args, **kwargs):
+        raise RuntimeError("Fallo simulado al cerrar la transacción de registro")
+
+    monkeypatch.setattr(Evento, "registrar", classmethod(lambda cls, *a, **k: _fallar_tras_aviso()))
+    mailoutbox.clear()
+    with pytest.raises(RuntimeError, match="Fallo simulado"):
+        with django_capture_on_commit_callbacks(execute=True):
+            servicios.registrar_solicitud(usuarios["del_amecameca"], servicios.DatosSolicitud(
+                ejercicio=cc, municipio=Municipio.objects.get(nombre="Amecameca"),
+                nombre_predio="Predio Rollback Correo", tipo_persona=tp, modalidad=mod,
+                solicitante_nombre="Persona Rollback", solicitante_tipo="fisica",
+                localidad="Amecameca", superficie_solicitada_ha=Decimal("5"),
+                correo="rollback@example.com", documentos_registro=docs, exigir_documentos=True,
+            ))
+    assert len(mailoutbox) == 0
+    assert not Expediente.objects.filter(predio__nombre="Predio Rollback Correo").exists()
+    assert Notificacion.objects.count() == 0
+
+
+def test_hu_1_1_criterio_r1_acuse_solo_completo_y_correo_fuera_de_transaccion(
+        transactional_db, pdf, mailoutbox, monkeypatch):
+    """X-01 y X-02 (criterio 2 de HU-1.1): el correo de aviso se despacha fuera de transaction.atomic()
+    (connection.in_atomic_block es False) con su fecha límite, registra Notificacion(medio='correo'), no emite
+    acuse de recepción mientras haya faltantes y sí lo emite al completar el requisito."""
+    from decimal import Decimal
+    from django.core.mail import EmailMessage
+    from django.db import connection
+    from django.utils import timezone
+    from nucleo.models import Ejercicio, MedioNotificacion, Notificacion, Usuario
+    from pruebas.conftest import asegurar_catalogos
+    from recepcion.models import EstadoRevision
+
+    asegurar_catalogos()
+    cc = Ejercicio.objects.get(programa__clave="CC", anio=2026)
+    del_ame = Usuario.objects.get(username="del_amecameca")
+    tp = cc.tipos_persona.get(clave="fisica")
+    mod = cc.modalidades.get(clave="reforestacion")
+    docs, omitido = _docs_con_un_faltante(cc, tp, mod, pdf)
+
+    estados_atomicos = []
+    send_orig = EmailMessage.send
+
+    def _espiar_send(self, *args, **kwargs):
+        estados_atomicos.append(connection.in_atomic_block)
+        return send_orig(self, *args, **kwargs)
+
+    monkeypatch.setattr(EmailMessage, "send", _espiar_send)
+    mailoutbox.clear()
+    exp = servicios.registrar_solicitud(del_ame, servicios.DatosSolicitud(
+        ejercicio=cc, municipio=Municipio.objects.get(nombre="Amecameca"),
+        nombre_predio="Predio Commit Correo", tipo_persona=tp, modalidad=mod,
+        solicitante_nombre="Persona Commit", solicitante_tipo="fisica",
+        localidad="Amecameca", superficie_solicitada_ha=Decimal("5"),
+        correo="commit@example.com", documentos_registro=docs, exigir_documentos=True,
+    ))
+    assert estados_atomicos == [False]
+    assert len(mailoutbox) == 1 and mailoutbox[0].to == ["commit@example.com"]
+    assert "Fecha límite para presentar faltantes:" in mailoutbox[0].body
+    assert exp._correo_aviso_enviado is True
+    assert not exp.acuses.filter(tipo="recepcion").exists()
+    aviso = exp.acuses.get(tipo="aviso_faltantes_ventanilla")
+    notif = Notificacion.objects.get(expediente=exp, acuse_envio=aviso)
+    assert notif.medio == MedioNotificacion.CORREO and notif.notificada is True
+    # Al completar el requisito faltante en plazo se emite el acuse de recepción
+    rev_falt = exp.revisiones.get(requisito__clave=omitido)
+    servicios.revisar_requisito(
+        del_ame, rev_falt, EstadoRevision.ENTREGADO,
+        archivo=pdf("subsanado_r1.pdf"), fecha_documento=timezone.localdate(),
+    )
+    assert exp.acuses.filter(tipo="recepcion").exists()
