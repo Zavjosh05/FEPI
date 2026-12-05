@@ -141,10 +141,11 @@ def contexto_solicitudes_exp(request, exp):
         fila["plazo_remision"] = solicitudes.plazo_remision(sol) if sol is not None else None
     firmado = getattr(exp, "firma_contrato", None) is not None
     oficio = getattr(exp, "oficio_pago", None)
+    pide_oficio = solicitudes.pide_oficio(exp.programa)
     pide_comprobante = any(s["clave"] == "comprobante_cuenta" for s in solicitudes.soportes_requeridos(exp, 1))
     return {
-        "oficio": oficio, "ministraciones": filas, "firmado": firmado,
-        "puede_emitir_oficio": (tipo == TipoUnidad.DELEGACION and firmado and oficio is None
+        "oficio": oficio, "pide_oficio": pide_oficio, "ministraciones": filas, "firmado": firmado,
+        "puede_emitir_oficio": (pide_oficio and tipo == TipoUnidad.DELEGACION and firmado and oficio is None
                                 and exp.estado.clave not in ("sin_firma_en_plazo", "recurso_liberado", "baja")),
         "es_area": tipo == TipoUnidad.DIRECCION, "pide_comprobante": pide_comprobante,
         "comprobantes": list(exp.comprobantes_cuenta.all()),

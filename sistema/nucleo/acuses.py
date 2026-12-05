@@ -50,7 +50,6 @@ def emitir_acuse(expediente, tipo, titulo, usuario, renglones, destinatario="", 
         firmante_rfc_curp=firma_kw.get("firmante_rfc_curp", ""),
         archivo_cer=firma_kw.get("archivo_cer"),
         serie_manual=firma_kw.get("serie_manual", ""),
-        clave_firma=firma_kw.get("clave_firma", ""),
     )
     acuse.firmado_electronicamente = sello["firmado_electronicamente"]
     acuse.cadena_original = sello["cadena_original"]

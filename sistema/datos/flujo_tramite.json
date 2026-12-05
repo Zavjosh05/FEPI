@@ -66,7 +66,7 @@
     {"origen": "contrato_en_delegacion", "destino": "sin_firma_en_plazo", "tipo_unidad": "direccion", "accion": "Señalar sin firma en plazo", "requiere_motivo": true},
     {"origen": "sin_firma_en_plazo", "destino": "recurso_liberado", "tipo_unidad": "direccion", "accion": "Confirmar la liberación del recurso", "requiere_motivo": true},
     {"origen": "contratada", "destino": "vale_entregado", "tipo_unidad": "delegacion", "programas": ["PS", "RHF"], "accion": "Entregar el Vale de Planta"},
-    {"origen": "pagada", "destino": "vale_entregado", "tipo_unidad": "delegacion", "programas": ["PS", "RHF"], "accion": "Entregar el Vale de Planta (tras la primera ministración)"},
+    {"origen": "pagada", "destino": "vale_entregado", "tipo_unidad": "delegacion", "programas": ["PS", "RHF"], "accion": "Entregar el Vale de Planta (tras la primera ministración; supuesto por confirmar con el cliente, ROP 8.1.7 e)"},
     {"origen": "contratada", "destino": "planta_entregada", "tipo_unidad": "delegacion", "programas": ["PS", "RHF"], "accion": "Registrar la firma con la planta ya entregada antes del contrato"},
     {"origen": "vale_entregado", "destino": "planta_entregada", "tipo_unidad": "vivero", "programas": ["PS", "RHF"], "accion": "Registrar la salida de planta"},
     {"origen": "contratada", "destino": "ministracion_solicitada", "tipo_unidad": "direccion", "accion": "Solicitar la ministración"},

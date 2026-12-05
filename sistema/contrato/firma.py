@@ -53,8 +53,32 @@ def puntos_de_verificacion(expediente):
 
 
 def formalizacion_propia(expediente):
-    """``{"fundamento", "elementos": [...]}`` que el programa pide además del contrato (MFS y PEG), o vacío."""
-    return datos_contrato()["formalizacion_propia"].get(expediente.programa.clave) or {"fundamento": "", "elementos": []}
+    """``{"fundamento", "elementos": [...]}`` que el programa y modalidad piden además del contrato (MFS ETF y PEG), o vacío (M-15)."""
+    bloque = datos_contrato()["formalizacion_propia"].get(expediente.programa.clave) or {"fundamento": "", "elementos": []}
+    clave_mod = expediente.modalidad.clave if expediente.modalidad_id else ""
+    filtrados = []
+    for e in bloque.get("elementos", []):
+        mods = e.get("modalidades")
+        prefs = e.get("modalidades_prefijo")
+        if mods and clave_mod not in mods:
+            continue
+        if prefs and clave_mod and not any(clave_mod.startswith(p) for p in prefs):
+            continue
+        filtrados.append(e)
+    return {"fundamento": bloque.get("fundamento", "") if filtrados else "", "elementos": filtrados}
+
+
+def rfn_de_solicitud(expediente):
+    """Reconstruye el RFN capturado en la solicitud (FO-PB-501-B) para prellenar y cotejar en firma de MFS (M-15)."""
+    prog_extra = (expediente.datos_solicitud or {}).get("programa_extra") or {}
+    if prog_extra.get("psf_rfn"):
+        return str(prog_extra["psf_rfn"]).strip()
+    partes = [
+        str(prog_extra.get(k) or "").strip()
+        for k in ("psf_rfn_libro", "psf_rfn_tipo", "psf_rfn_volumen", "psf_rfn_numero", "psf_rfn_anio")
+    ]
+    partes = [p for p in partes if p]
+    return "-".join(partes) if partes else ""
 
 
 def fechas_de_firma(expediente):
@@ -162,6 +186,7 @@ def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, 
             payload_datos={
                 "contrato": contrato.folio, "expediente": expediente.folio,
                 "firmante": firmante, "firmante_nombre": firmante_nombre.strip(),
+                "registrado_por": usuario.username,
             },
             firmante_nombre=firmante_nombre.strip(),
             archivo_cer=certificado_efirma,
@@ -172,14 +197,32 @@ def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, 
     faltan = [p["texto"] for p in puntos if p["clave"] not in marcados]
     if faltan:
         raise ValidationError("Falta verificar: " + "; ".join(faltan) + ". El contrato no se recibe incompleto.")
-    # formalización propia del programa
+    # formalización propia del programa y modalidad (M-15)
     pedidos = formalizacion_propia(expediente)["elementos"]
     recibidos = elementos or {}
+    from nucleo.models import Tecnico, TipoTecnico
+    rfn_esperado = rfn_de_solicitud(expediente)
     for e in pedidos:
         r = recibidos.get(e["clave"]) or {}
         _validar_archivo(r.get("archivo"), e["nombre"])
-        if e.get("dato") and not (r.get("dato") or "").strip():
-            raise ValidationError(f"Falta el dato «{e['dato']['etiqueta']}» de {e['nombre']}.")
+        if e.get("dato"):
+            dato_val = (r.get("dato") or "").strip()
+            if not dato_val:
+                raise ValidationError(f"Falta el dato «{e['dato']['etiqueta']}» de {e['nombre']}.")
+            if e["dato"].get("clave") == "rfn":
+                tec_match = Tecnico.objects.filter(tipo=TipoTecnico.PRESTADOR, rfn__iexact=dato_val).first()
+                if tec_match is not None and (not tec_match.activo or not tec_match.vigente):
+                    raise ValidationError(
+                        f"El prestador con RFN «{dato_val}» ({tec_match.nombre}) no se encuentra activo o vigente en el catálogo."
+                    )
+                if rfn_esperado and dato_val.upper() != rfn_esperado.upper():
+                    # Si la solicitud capturó el RFN por partes o clave completa, comparar cuando coincida formato
+                    tec_sol = Tecnico.objects.filter(tipo=TipoTecnico.PRESTADOR, rfn__iexact=rfn_esperado).first()
+                    if tec_sol is not None or rfn_esperado.upper().startswith("RFN-"):
+                        raise ValidationError(
+                            f"El RFN capturado en el contrato ({dato_val}) no coincide con el RFN del prestador "
+                            f"propuesto en la solicitud ({rfn_esperado})."
+                        )
     # las dos fechas (R-03)
     programada, liberacion = fechas_de_firma(expediente)
     dia_firma = timezone.localtime(firmado_en).date()

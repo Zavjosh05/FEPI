@@ -51,7 +51,12 @@ def firmar(request, folio):
         raise PermissionDenied("La firma del contrato la registra la Delegación.")
     puede = exp.estado.clave == "contrato_en_delegacion"
     puntos, formalizacion = firma.puntos_de_verificacion(exp), firma.formalizacion_propia(exp)
-    form = FirmaForm(request.POST or None, request.FILES or None, puntos=puntos, elementos=formalizacion["elementos"])
+    inicial = {}
+    rfn_ini = firma.rfn_de_solicitud(exp)
+    if rfn_ini:
+        inicial["e_contrato_servicios_tecnicos_dato"] = rfn_ini
+    form = FirmaForm(request.POST or None, request.FILES or None, puntos=puntos,
+                     elementos=formalizacion["elementos"], initial=inicial)
     if request.method == "POST" and form.is_valid():
         try:
             f = firma.registrar_firma(

@@ -21,7 +21,7 @@ class FirmaForm(Bs, forms.Form):
     firmante_nombre = forms.CharField(label="Nombre de quien firma", max_length=250)
     archivo = forms.FileField(label="Contrato firmado, digitalizado (PDF, JPG o PNG)", required=False)
     certificado_efirma = forms.FileField(
-        label="Certificado e.firma (.cer / .pem, opcional en firma electrónica)", required=False,
+        label="Referencia de certificado (.cer / .pem, opcional en sello electrónico)", required=False,
     )
     observaciones = forms.CharField(label="Observaciones", required=False, widget=forms.Textarea(attrs={"rows": 2}))
 

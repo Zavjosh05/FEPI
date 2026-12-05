@@ -40,7 +40,7 @@
 <div class="small text-secondary mb-3" data-prueba="motivo-sin-envio">{{ motivo_sin_envio }}</div>
 {% endif %}
 
-{% if prestadores or es_delegacion_exp %}
+{% if cfg_programa.usa_rfn and es_delegacion_exp or prestadores %}
 <div class="tarjeta mb-3" data-prueba="prestadores-portal">
   <div class="fw-semibold mb-1">Prestador de servicios forestales (RFN) en el portal</div>
   {% if prestadores %}<ul class="small mb-2">{% for a in prestadores %}<li data-prueba="prestador">{{ a.cuenta.persona.nombre }}{% if a.cuenta.persona.rfn %} · RFN {{ a.cuenta.persona.rfn }}{% endif %} · usuario {{ a.cuenta.usuario.username }} · {% if a.cuenta.activada_en %}cuenta activa desde el {{ a.cuenta.activada_en|date:"d/m/Y" }}{% else %}falta su primer acceso{% endif %}{% if a.acuse %} · acuse <a href="{% url 'nucleo:acuse' a.acuse.folio %}" target="_blank">{{ a.acuse.folio }}</a>{% endif %}</li>{% endfor %}</ul>

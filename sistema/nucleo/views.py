@@ -137,15 +137,39 @@ def imprimir_acuse(request, folio):
         "fecha_local": timezone.localtime(acuse.fecha_hora),
         "fecha_firma_local": timezone.localtime(acuse.fecha_firma) if acuse.fecha_firma else None,
         "verificacion": firma_electronica.verificar_sello_acuse(acuse),
+        "codigo_verificacion": firma_electronica.codigo_verificacion(acuse),
         "auto_imprimir": request.GET.get("auto") in ("1", "si"),
     })
 
 
 def verificar_acuse(request, folio):
-    """Verificación pública/autenticada de la firma electrónica y huella SHA-256 de un acuse."""
+    """Verificación del sello de integridad y huella SHA-256 de un acuse (M-16).
+
+    - Con sesión iniciada y permiso sobre el expediente: muestra el detalle completo del sello.
+    - Sin sesión: exige el parámetro ``?codigo=<código de verificación>`` impreso en el acuse (no adivinable)
+      y muestra únicamente validez, folio y fecha/hora, sin exponer datos personales ni cadena original.
+    """
+    import hmac
+
     acuse = get_object_or_404(Acuse.objects.select_related("expediente__ejercicio__programa", "emitido_por", "unidad"),
                               folio=folio)
+    vista_minima = True
+    if request.user.is_authenticated:
+        if acuse.expediente_id is None:
+            permitido = request.user.is_superuser or request.user.unidad_id is not None
+        else:
+            permitido = puede_ver_expediente(request.user, acuse.expediente)
+        if not permitido:
+            raise Http404
+        vista_minima = False
+    else:
+        codigo_enviado = (request.GET.get("codigo") or "").strip().upper()
+        codigo_real = firma_electronica.codigo_verificacion(acuse)
+        if not codigo_enviado or not codigo_real or not hmac.compare_digest(codigo_enviado, codigo_real):
+            raise Http404
     return render(request, "nucleo/acuse_verificar.html", {
         "acuse": acuse,
         "verificacion": firma_electronica.verificar_sello_acuse(acuse),
+        "codigo_verificacion": firma_electronica.codigo_verificacion(acuse),
+        "vista_minima": vista_minima,
     })

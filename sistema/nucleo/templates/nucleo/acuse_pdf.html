@@ -57,10 +57,10 @@
   {% if nota %}<div class="nota">{{ nota }}</div>{% endif %}
   {% if acuse.firmado_electronicamente %}
   <div class="sello">
-    <div><strong>FIRMA ELECTRÓNICA · SELLO DIGITAL VERIFICABLE</strong></div>
-    <div><strong>Firmante:</strong> {{ acuse.firmante_nombre }}{% if acuse.firmante_rfc_curp %} ({{ acuse.firmante_rfc_curp }}){% endif %} · <strong>Certificado:</strong> {{ acuse.certificado_serie }} · <strong>Sellado:</strong> {{ fecha_local|date:"d/m/Y H:i:s" }} h</div>
+    <div><strong>SELLO DE INTEGRIDAD DEL SISTEMA PROBOSQUE (VERIFICABLE)</strong></div>
+    <div><strong>Emisor:</strong> {{ acuse.firmante_nombre }}{% if acuse.firmante_rfc_curp %} ({{ acuse.firmante_rfc_curp }}){% endif %} · <strong>Identificador:</strong> {{ acuse.certificado_serie }} · <strong>Sellado:</strong> {{ fecha_local|date:"d/m/Y H:i:s" }} h</div>
     <div><strong>Cadena original:</strong> {{ acuse.cadena_original }}</div>
-    <div><strong>Sello digital:</strong> {{ acuse.sello_digital }}</div>
+    <div><strong>Sello de integridad:</strong> {{ acuse.sello_digital }}</div>
   </div>
   {% endif %}
   <table class="firmas"><tr>
