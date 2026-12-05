@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Bosque Hidrológico Monte Alto (cambio)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -100.115395,
+              19.185238
+            ],
+            [
+              -100.108669,
+              19.185238
+            ],
+            [
+              -100.108669,
+              19.191625
+            ],
+            [
+              -100.115395,
+              19.191625
+            ],
+            [
+              -100.115395,
+              19.185238
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

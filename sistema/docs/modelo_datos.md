@@ -2,7 +2,7 @@
 
 Diagrama entidad-relación del Sistema de programas, generado a partir de los modelos de Django con
 `herramientas/diagrama_er.py` (no se dibuja a mano: si cambia un modelo, se vuelve a generar). Son
-65 tablas propias en ocho apps (`nucleo`, `recepcion`, `dictamen`, `contrato`, `pagos`, `portal`, `ejecucion` y
+66 tablas propias en ocho apps (`nucleo`, `recepcion`, `dictamen`, `contrato`, `pagos`, `portal`, `ejecucion` y
 `seguimiento`) sobre PostgreSQL + PostGIS, en ocho áreas (secciones 1 a 8). El diagrama
 completo, con todos los campos, está en [`modelo_datos.mmd`](modelo_datos.mmd).
 
@@ -41,7 +41,9 @@ erDiagram
   Programa ||--o{ Ejercicio : programa
   Requisito }o--o{ Modalidad : modalidades
   Requisito }o--o{ TipoPersona : tipos_persona
+  Tecnico }o--o{ Programa : programas
   Unidad |o--o{ Municipio : delegacion
+  Unidad |o--o{ Tecnico : delegacion
   Unidad |o--o{ Usuario : unidad
   Unidad }o--o{ Programa : programas
   DiaInhabil {
@@ -135,6 +137,17 @@ erDiagram
     bool es_documento_legal
     bool requiere_documento
   }
+  Tecnico {
+    int id PK
+    texto clave UK
+    texto tipo
+    texto nombre
+    int delegacion_id FK
+    texto cargo
+    texto rfn
+    texto rfn_libro
+    texto rfn_tipo
+  }
   TipoPersona {
     int id PK
     bool vigente
@@ -169,6 +182,8 @@ erDiagram
     texto username UK
     int unidad_id FK
     texto cargo
+    texto rfc
+    texto curp
   }
 ```
 
@@ -216,11 +231,13 @@ erDiagram
   Requisito |o--o{ Documento : requisito
   Requisito ||--o{ RevisionRequisito : requisito
   RevisionRequisito ||--o{ ObservacionValidacion : revision
+  Tecnico |o--o{ Poligono : tecnico
   Unidad |o--o{ Acuse : unidad
   Unidad |o--o{ Documento : unidad
   Unidad |o--o{ Evento : unidad
   Unidad |o--o{ Municipio : delegacion
   Unidad |o--o{ Notificacion : unidad_origen
+  Unidad |o--o{ Tecnico : delegacion
   Unidad ||--o{ Expediente : delegacion
   Unidad ||--o{ Notificacion : delegacion
   Validacion ||--o{ ObservacionValidacion : validacion
@@ -359,6 +376,17 @@ erDiagram
     bool es_documento_legal
     bool requiere_documento
   }
+  Tecnico {
+    int id PK
+    texto clave UK
+    texto tipo
+    texto nombre
+    int delegacion_id FK
+    texto cargo
+    texto rfn
+    texto rfn_libro
+    texto rfn_tipo
+  }
   Unidad {
     int id PK
     texto clave UK
@@ -384,6 +412,7 @@ erDiagram
     geom_multipoligono geom
     decimal superficie_ha
     texto levantado_por
+    int tecnico_id FK
     int prestador_id FK
     texto responsable
     fecha fecha_levantamiento

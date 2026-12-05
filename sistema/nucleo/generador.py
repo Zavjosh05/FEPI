@@ -145,7 +145,12 @@ def _avanzar(spec, ejercicio, por_unidad, drff, uj, aprobables, dictaminadas_pen
     with _paso(registro, 12):
         completar_requisitos(delegado, exp)
     with _paso(habil(registro, 1), 10):
-        servicios.registrar_poligono(delegado, exp, cuadro_en_municipio(municipio, hectareas, desplazamiento), "dibujo",
+        geom = cuadro_en_municipio(municipio, hectareas, desplazamiento)
+        if not municipio.geom.intersects(geom):
+            geom = cuadro_en_municipio(municipio, hectareas, ((i % 5) * 80 - 160, ((i // 5) % 5) * 80 - 160))
+        if not municipio.geom.intersects(geom):
+            geom = cuadro_en_municipio(municipio, hectareas, (0, 0))
+        servicios.registrar_poligono(delegado, exp, geom, "dibujo",
                                      "delegacion", "Brigada de la Delegación", reloj_hoy())
     if objetivo == "recibida_completa":
         return 1

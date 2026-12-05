@@ -2,6 +2,7 @@
 <div class="titulo-seccion mt-3">Solicitud de pago</div>
 <div class="small text-secondary mb-2">Forma de pago: <strong data-prueba="tipo-pago">{{ tipo_pago }}</strong>.{% if nota_pago %} {{ nota_pago }}{% endif %}</div>
 
+{% if pide_oficio %}
 <div class="tarjeta mb-3" data-prueba="oficio-pago">
   <div class="fw-semibold mb-1">Oficio de solicitud de pago de la Delegación</div>
   {% if oficio %}
@@ -17,6 +18,7 @@
   <div class="small text-secondary" data-prueba="oficio-pendiente">El oficio se emite en cuanto el contrato está firmado.</div>
   {% endif %}
 </div>
+{% endif %}
 
 {% if pide_comprobante %}
 <div class="tarjeta mb-3" data-prueba="comprobante-cuenta">

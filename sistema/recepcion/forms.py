@@ -4,8 +4,9 @@ from django.urls import reverse
 from django.utils import timezone
 
 from nucleo import reglas
-from nucleo.models import Ejercicio, Modalidad, Municipio, Predio, TipoPersona, TipoPersonaGeneral
+from nucleo.models import Ejercicio, Modalidad, Municipio, Predio, Tecnico, TipoPersona, TipoPersonaGeneral, TipoTecnico
 
+from . import formularios_dinamicos
 from .models import EstadoRevision, LevantadoPor
 
 
@@ -71,6 +72,8 @@ class RegistroSolicitudForm(Bs, forms.Form):
                 pass  # El formulario enlazado indicará si la elección es inválida.
         ejercicio = ejercicio or ejercicios.first()
         if ejercicio:
+            self.ejercicio_actual = ejercicio
+            self.config_programa = formularios_dinamicos.config_programa(ejercicio)
             self.fields["ejercicio"].initial = ejercicio.pk
             if ejercicio.periodo_texto:
                 self.fields["ejercicio"].help_text = f"El programa recibe solicitudes {ejercicio.periodo_texto}."
@@ -79,13 +82,20 @@ class RegistroSolicitudForm(Bs, forms.Form):
             if self.beneficiaria:
                 self.fields["beneficiaria_nombre"].label = f"Nombre: {self.beneficiaria['etiqueta']}"
             self.fields["modalidad"].queryset = ejercicio.modalidades.filter(vigente=True, seleccionable=True)
+            if not self.config_programa.get("permite_refrendo", True):
+                self.fields["es_refrendo"].initial = False
+        else:
+            self.ejercicio_actual = None
+            self.config_programa = {}
         self.fields["municipio"].label_from_instance = lambda m: (
             f"{m.nombre} — {m.delegacion.nombre.replace('Delegación Regional Forestal', 'DRF')}" if m.delegacion
             else m.nombre)
-        self.fields["ejercicio"].widget.attrs.update({
+        htmx_recarga = {
             "hx-post": reverse("recepcion:campos_registro"), "hx-target": "#formulario-registro",
             "hx-select": "#formulario-registro", "hx-swap": "outerHTML",
-        })
+        }
+        for nombre_campo in ("ejercicio", "tipo_persona", "modalidad", "es_refrendo", "con_representante_legal"):
+            self.fields[nombre_campo].widget.attrs.update(htmx_recarga)
 
     def clean(self):
         datos = super().clean()
@@ -128,16 +138,65 @@ class PoligonoForm(Bs, forms.Form):
     archivo = forms.FileField(label="Archivo del polígono (GeoJSON, KML o Shapefile en .zip)", required=False)
     dibujo = forms.CharField(required=False, widget=forms.HiddenInput)
     levantado_por = forms.ChoiceField(label="Levantado en campo por", choices=LevantadoPor.choices)
-    responsable = forms.CharField(label="Nombre de quien lo levantó", max_length=200)
-    prestador_rfn = forms.CharField(label="RFN del prestador de servicios forestales", max_length=40, required=False)
+    tecnico = forms.ModelChoiceField(
+        label="Técnico forestal / Prestador (selector del programa)", queryset=Tecnico.objects.none(),
+        required=False, empty_label="— Seleccione del catálogo (o capture manualmente abajo) —",
+    )
+    responsable = forms.CharField(label="Nombre de quien lo levantó", max_length=200, required=False)
+    prestador_rfn = forms.CharField(label="RFN del prestador de servicios forestales", max_length=60, required=False)
     fecha_levantamiento = forms.DateField(label="Fecha del levantamiento", initial=timezone.localdate,
                                           widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
     motivo_cambio = forms.CharField(label="Motivo del cambio (si ya había polígono)", max_length=500, required=False)
+
+    def __init__(self, *args, expediente=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.expediente = expediente
+        self.permite_prestador = True
+        if expediente is not None:
+            self.permite_prestador = formularios_dinamicos.permite_prestador_externo(expediente.ejercicio)
+            if not self.permite_prestador:
+                self.fields["levantado_por"].choices = [(LevantadoPor.DELEGACION, LevantadoPor.DELEGACION.label)]
+                self.fields["levantado_por"].initial = LevantadoPor.DELEGACION
+                self.fields["tecnico"].queryset = Tecnico.objects.filter(
+                    activo=True, tipo=TipoTecnico.DELEGACION, delegacion=expediente.delegacion,
+                    programas=expediente.programa,
+                ).order_by("nombre")
+            else:
+                from django.db.models import Q
+                self.fields["tecnico"].queryset = Tecnico.objects.filter(
+                    activo=True, programas=expediente.programa,
+                ).filter(
+                    Q(tipo=TipoTecnico.DELEGACION, delegacion=expediente.delegacion)
+                    | Q(tipo=TipoTecnico.PRESTADOR, vigente=True)
+                ).order_by("tipo", "nombre")
+        self.fields["tecnico"].label_from_instance = lambda t: (
+            f"[RFN {t.rfn}] {t.nombre}" if t.tipo == TipoTecnico.PRESTADOR else f"[Delegación] {t.nombre} ({t.cargo or 'Técnico'})"
+        )
 
     def clean(self):
         datos = super().clean()
         if not datos.get("archivo") and not datos.get("dibujo"):
             raise forms.ValidationError("Cargue un archivo o dibuje el polígono en el mapa.")
+        tec = datos.get("tecnico")
+        if tec is not None:
+            if not datos.get("responsable"):
+                datos["responsable"] = tec.nombre
+            if tec.tipo == TipoTecnico.PRESTADOR:
+                datos["levantado_por"] = LevantadoPor.PRESTADOR
+                if not datos.get("prestador_rfn"):
+                    datos["prestador_rfn"] = tec.rfn
+            else:
+                datos["levantado_por"] = LevantadoPor.DELEGACION
+        if not self.permite_prestador and datos.get("levantado_por") == LevantadoPor.PRESTADOR:
+            self.add_error(
+                "levantado_por",
+                f"El programa {self.expediente.programa.nombre} no utiliza prestadores externos con RFN.",
+            )
+        if not datos.get("responsable"):
+            self.add_error("responsable", "Seleccione un técnico del catálogo o escriba el nombre de quien levantó el polígono.")
         if datos.get("levantado_por") == LevantadoPor.PRESTADOR and not datos.get("prestador_rfn"):
             self.add_error("prestador_rfn", "Indique el RFN del prestador de servicios forestales.")
+        fecha_lev = datos.get("fecha_levantamiento")
+        if fecha_lev and fecha_lev > timezone.localdate():
+            self.add_error("fecha_levantamiento", "La fecha del levantamiento no puede ser posterior a hoy.")
         return datos

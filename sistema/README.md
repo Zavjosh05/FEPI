@@ -44,7 +44,7 @@ Servicios de `docker-compose.yml`:
 | Servicio | Qué hace |
 | --- | --- |
 | `bd` | PostgreSQL 17 + PostGIS 3.5 (volumen `bd_datos`). |
-| `web` | Django 5.2 LTS con Gunicorn (imagen de producción, sin herramientas de prueba). |
+| `web` | Django 5.2 LTS con Gunicorn (imagen de producción, sin herramientas de prueba; incluye `cryptography` para firma electrónica local X.509 RSA-SHA256). |
 | `nginx` | Sirve los estáticos y entrega los archivos del expediente solo después de que Django revisa el permiso (`X-Accel-Redirect`). Puerto 8080. |
 | `plazos` | Corre `manage.py revisar_plazos` cada 24 h (bucle simple, sin cron ni Celery). |
 | `pruebas` | Perfil aparte: pytest + Playwright con Chromium (etapa `pruebas` del Dockerfile). |
@@ -284,7 +284,7 @@ sistema/
 ├── reglas/            CC.json, PS.json, RHF.json, PSA.json, catalogos.json, indice_rop.json (extraídos de las ROP;
 │                      no se editan a mano)
 ├── datos/             municipios_edomex.geojson, flujo_tramite.json, sistema.json, dictamen.json, contrato.json, ejecucion.json,
-│                      pagos.json, dias_inhabiles_2026.json
+│                      pagos.json, dias_inhabiles_2026.json, formularios_programas.json, tecnicos.json, ac_confianza/
 ├── especificacion/    modelo.json, necesidades_v12.json y el texto de las ROP 2026
 ├── docs/              modelo_datos.md y .mmd (diagrama entidad-relación por áreas, ocho secciones)
 ├── herramientas/      preparar_municipios.py (convierte la capa de IDEFOR a GeoJSON) y diagrama_er.py

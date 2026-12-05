@@ -97,6 +97,11 @@ class Firmante(models.TextChoices):
     REPRESENTANTE = "representante", "Su representante"
 
 
+class TipoFirma(models.TextChoices):
+    AUTOGRAFA = "autografa", "Firma autógrafa digitalizada"
+    ELECTRONICA = "electronica", "Firma electrónica (e.firma: .cer, .key y contraseña)"
+
+
 def ruta_contrato(instancia, nombre):
     exp = getattr(instancia, "expediente", None) or instancia.contrato.expediente  # el adendum cuelga del contrato
     return f"contratos/{exp.ejercicio.anio}/{nombre}"
@@ -130,6 +135,20 @@ class Contrato(models.Model):
     firmado_en = models.DateTimeField(null=True, blank=True, help_text="Fecha y hora de la firma.")
     firmante = models.CharField(max_length=15, choices=Firmante.choices, blank=True)
     firmante_nombre = models.CharField(max_length=250, blank=True)
+    firma_tipo = models.CharField(max_length=20, choices=TipoFirma.choices, default=TipoFirma.AUTOGRAFA)
+    firma_cadena_original = models.TextField(blank=True, help_text="Cadena original de la firma electrónica (e.firma).")
+    firma_sello = models.TextField(
+        blank=True,
+        help_text="Firma electrónica RSA-SHA256 en Base64 generada con la llave privada (.key) y verificable con el certificado.",
+    )
+    firma_certificado_serie = models.CharField(
+        max_length=64, blank=True,
+        help_text="Número de serie real del certificado X.509 (e.firma).",
+    )
+    firma_certificado_pem = models.TextField(
+        blank=True,
+        help_text="Certificado público X.509 en formato PEM (e.firma) para verificar la firma sin SECRET_KEY.",
+    )
     archivo_firmado = models.FileField(upload_to=ruta_firma, max_length=300, blank=True, help_text="Contrato firmado, digitalizado.")
     huella_firma = models.CharField(max_length=64, blank=True, help_text="SHA-256 del archivo firmado.")
     verificacion_firma = models.JSONField(default=list, blank=True, help_text="Puntos verificados: clave, texto y si se cumple.")
@@ -212,6 +231,29 @@ class Contrato(models.Model):
     @property
     def motivo(self):
         return self.motivo_sin_firma
+
+    @property
+    def tipo_firma(self):
+        return self.firma_tipo
+
+    def get_tipo_firma_display(self):
+        return self.get_firma_tipo_display()
+
+    @property
+    def cadena_original(self):
+        return self.firma_cadena_original
+
+    @property
+    def sello_digital(self):
+        return self.firma_sello
+
+    @property
+    def certificado_serie(self):
+        return self.firma_certificado_serie
+
+    @property
+    def certificado_pem(self):
+        return self.firma_certificado_pem
 
     @property
     def elementos(self):

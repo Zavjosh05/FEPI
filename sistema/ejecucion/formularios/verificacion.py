@@ -1,6 +1,7 @@
 """HU-4.2 · Formularios: resultado de la verificación en campo (con hasta dos incidencias) y devolución de la comprobación."""
 from django import forms
 
+from nucleo.models import Tecnico, TipoTecnico
 from recepcion.forms import Bs
 
 FECHA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
@@ -10,6 +11,10 @@ class VerificacionForm(Bs, forms.Form):
     tipo_documento = forms.ChoiceField(label="Documento del resultado", choices=())
     archivo = forms.FileField(label="Documento firmado (PDF, JPG o PNG)", required=False)
     fecha_visita = forms.DateField(label="Fecha de la visita", required=False, widget=FECHA)
+    tecnico = forms.ModelChoiceField(
+        label="Técnico comisionado (Delegación)", queryset=Tecnico.objects.none(), required=False,
+        empty_label="— Seleccione al técnico de campo (opcional) —",
+    )
     superficie_verificada = forms.DecimalField(label="Superficie verificada (ha)", required=False, max_digits=10,
                                                decimal_places=4, min_value=0)
     sobrevivencia = forms.DecimalField(label="Sobrevivencia (%)", required=False, max_digits=5, decimal_places=2,
@@ -22,11 +27,16 @@ class VerificacionForm(Bs, forms.Form):
     incidencia_2_descripcion = forms.CharField(label="Descripción", required=False)
     incidencia_2_archivo = forms.FileField(label="Documento que la avala", required=False)
 
-    def __init__(self, *args, documentos=(), incidencias=(), superficie=True, sobrevivencia=False, **kwargs):
+    def __init__(self, *args, documentos=(), incidencias=(), superficie=True, sobrevivencia=False, expediente=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["tipo_documento"].choices = list(documentos)
         for n in (1, 2):
             self.fields[f"incidencia_{n}_tipo"].choices = [("", "—")] + list(incidencias)
+        if expediente is not None:
+            self.fields["tecnico"].queryset = Tecnico.objects.filter(
+                activo=True, tipo=TipoTecnico.DELEGACION, delegacion=expediente.delegacion,
+                programas=expediente.programa,
+            ).order_by("nombre")
         if not superficie:
             del self.fields["superficie_verificada"]
         if not sobrevivencia:

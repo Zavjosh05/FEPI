@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Poligono fuera de municipio"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -99.6694,
+              19.338722
+            ],
+            [
+              -99.667496,
+              19.338722
+            ],
+            [
+              -99.667496,
+              19.340528
+            ],
+            [
+              -99.6694,
+              19.340528
+            ],
+            [
+              -99.6694,
+              19.338722
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

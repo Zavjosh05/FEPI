@@ -36,7 +36,20 @@
           <div class="d-flex flex-wrap gap-3">{% for r in form.firmante %}<div class="form-check">{{ r.tag }}<label class="form-check-label" for="{{ r.id_for_label }}">{{ r.choice_label }}</label></div>{% endfor %}</div>
           {% for e in form.firmante.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
         {% include "recepcion/_campo.html" with campo=form.firmante_nombre %}
+        <div class="mb-3"><label class="form-label">{{ form.tipo_firma.label }}</label>
+          <div class="d-flex flex-wrap gap-3">{% for r in form.tipo_firma %}<div class="form-check">{{ r.tag }}<label class="form-check-label" for="{{ r.id_for_label }}">{{ r.choice_label }}</label></div>{% endfor %}</div>
+          <div class="form-text">Para firma electrónica (e.firma) se valida localmente que el certificado X.509 esté vigente, autorice firma digital, haya sido emitido por una Autoridad Certificadora (AC) de confianza y corresponda al RFC o CURP de la persona beneficiaria, su representante legal o un integrante del comisariado. La consulta de revocación en línea ante el SAT (OCSP/CRL) queda fuera de alcance en operación local.</div>
+        </div>
         {% include "recepcion/_campo.html" with campo=form.archivo %}
+        <div id="bloque-cert-ref" class="border rounded p-3 mb-3 bg-light" data-prueba="bloque-efirma-contrato">
+          <div class="fw-semibold small mb-2">Firma electrónica local (e.firma · X.509 RSA-SHA256)</div>
+          <div class="alert alert-warning py-2 small mb-2" data-prueba="procedimiento-efirma-v03">
+            <strong>Procedimiento en ventanilla:</strong> la e.firma es <strong>personal e intransferible</strong>. La persona titular (beneficiaria, representante legal o integrante del comisariado) debe escribir directamente su propia contraseña al momento de firmar; ni el archivo <code>.key</code> ni la contraseña se almacenan en el sistema. En una etapa posterior se habilitará la firma directa desde el portal de personas beneficiarias.
+          </div>
+          {% include "recepcion/_campo.html" with campo=form.certificado_efirma %}
+          {% include "recepcion/_campo.html" with campo=form.llave_efirma %}
+          {% include "recepcion/_campo.html" with campo=form.contrasena_efirma %}
+        </div>
         <div class="titulo-seccion mb-1">Verificación de firmas y sello</div>
         <div class="small text-secondary mb-2">Marque cada punto una vez comprobado en el contrato firmado. Todos son necesarios para recibirlo.</div>
         <div class="mb-3" data-prueba="verificacion">{% for c in form.campos_verificacion %}
@@ -50,6 +63,18 @@
         {% include "recepcion/_campo.html" with campo=form.observaciones %}
         <div class="d-flex justify-content-end"><button class="btn btn-primary" type="submit">Registrar la firma</button></div>
       </form>
+      <script>
+      (function () {
+        var bloque = document.getElementById("bloque-cert-ref");
+        if (!bloque) return;
+        function sync() {
+          var sel = document.querySelector("input[name='tipo_firma']:checked");
+          bloque.style.display = (sel && sel.value === "electronica") ? "" : "none";
+        }
+        document.querySelectorAll("input[name='tipo_firma']").forEach(function (el) { el.addEventListener("change", sync); });
+        sync();
+      })();
+      </script>
       {% endif %}
     </div>
   </div>

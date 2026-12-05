@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Ejido Bosque Los Volcanes (cambio)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -98.742076,
+              19.119104
+            ],
+            [
+              -98.731661,
+              19.119104
+            ],
+            [
+              -98.731661,
+              19.129
+            ],
+            [
+              -98.742076,
+              19.129
+            ],
+            [
+              -98.742076,
+              19.119104
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

@@ -29,15 +29,26 @@ def dictaminar(request, folio):
         "resultado": "no_procedente" if cotejo else "procedente", "titular_documento": exp.solicitante.nombre,
         "titular_coincide": "si", "sin_conflicto": "si"})
     marcas = {}
+    descartes = {}
     if request.method == "POST":
         for r in legales:
             valor = request.POST.get(f"doc_{r.requisito.clave}")
             marcas[r.requisito.clave] = {"valido": None if valor not in ("si", "no") else valor == "si",
                                          "observacion": request.POST.get(f"obs_{r.requisito.clave}", "")}
+        for c in cotejo:
+            if not c.get("bloqueante", True):
+                clave_c = c["clave"]
+                descartes[clave_c] = {
+                    "descartada": request.POST.get(f"descartar_{clave_c}") == "on",
+                    "justificacion": request.POST.get(f"justif_{clave_c}", "").strip(),
+                }
     if request.method == "POST" and form.is_valid():
         try:
-            d = juridico.dictaminar(request.user, exp, form.cleaned_data["resultado"], form.cleaned_data["motivo"],
-                                    propiedad=form.propiedad(), documentacion=marcas, exigir_revision=True)
+            d = juridico.dictaminar(
+                request.user, exp, form.cleaned_data["resultado"], form.cleaned_data["motivo"],
+                propiedad=form.propiedad(), documentacion=marcas, exigir_revision=True,
+                descartes_homonimia=descartes,
+            )
         except (ValidationError, PermissionDenied) as e:
             for m in mensajes_error(e):
                 messages.error(request, m)
@@ -46,8 +57,17 @@ def dictaminar(request, folio):
                                       f"documento {d.folio} y quedó adjunto al expediente.")
             return redirect(destino)
     filas = [{"r": r, "marca": marcas.get(r.requisito.clave, {})} for r in legales]
+    avisos_homonimia = [
+        {
+            "c": c,
+            "descartada": descartes.get(c["clave"], {}).get("descartada", False),
+            "justificacion": descartes.get(c["clave"], {}).get("justificacion", ""),
+        }
+        for c in cotejo if not c.get("bloqueante", True)
+    ]
     return render(request, "dictamen/juridico/dictaminar.html", {
         "exp": exp, "form": form, "cotejo": cotejo, "filas_legales": filas,
+        "avisos_homonimia": avisos_homonimia,
         "superficie_a_acreditar": juridico.superficie_a_acreditar(exp),
         "tipos_documento": juridico.tipos_documento_propiedad(exp),
         "requisitos_propiedad": set(juridico.datos_dictamen()["propiedad"]["requisitos"].get(exp.programa.clave, [])),

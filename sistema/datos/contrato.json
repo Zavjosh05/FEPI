@@ -38,10 +38,10 @@
   "formalizacion_propia": {
     "nota": "Lo que cada programa pide además del contrato firmado. Sin estos elementos la firma no se da por completa. Las reglas de MFS y PEG no traen estos elementos como lista (solo en el texto que se cita): se definen aquí.",
     "MFS": {
-      "fundamento": "MFS: el apoyo se otorga al contar con el Contrato de Adhesión y, en su caso, el contrato de Prestación de Servicios Técnicos (línea 8091); la persona elige libremente al prestador, con su RFN, y presenta carta compromiso bajo protesta de decir verdad de que no está suspendido o revocado (derechos, inciso f, líneas 7775 a 7778).",
+      "fundamento": "MFS: el apoyo se otorga al contar con el Contrato de Adhesión y, en su caso (Estudios Técnicos Forestales), el contrato de Prestación de Servicios Técnicos (línea 8091); la persona elige libremente al prestador, con su RFN vigente, y presenta carta compromiso bajo protesta de decir verdad de que no está suspendido o revocado (derechos, inciso f, líneas 7775 a 7778). En modalidades FSC no interviene prestador de ETF (M-15).",
       "elementos": [
-        {"clave": "contrato_servicios_tecnicos", "nombre": "Contrato de servicios técnicos con el prestador (PSTF)", "dato": {"clave": "rfn", "etiqueta": "RFN del prestador de servicios técnicos forestales"}},
-        {"clave": "carta_compromiso_psf", "nombre": "Carta compromiso (bajo protesta de decir verdad, RFN vigente)"}
+        {"clave": "contrato_servicios_tecnicos", "nombre": "Contrato de servicios técnicos con el prestador (PSTF)", "modalidades_prefijo": ["etf_"], "dato": {"clave": "rfn", "etiqueta": "RFN del prestador de servicios técnicos forestales"}},
+        {"clave": "carta_compromiso_psf", "nombre": "Carta compromiso (bajo protesta de decir verdad, RFN vigente)", "modalidades_prefijo": ["etf_"]}
       ]
     },
     "PEG": {

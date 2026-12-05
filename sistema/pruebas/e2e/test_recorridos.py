@@ -22,15 +22,23 @@ def _solicitud(usuario="del_amecameca", municipio="Amecameca", refrendo=False, n
 
 def _elegir(page, selector, patron):
     """Elige la opción cuyo texto coincide con la expresión regular (select_option pide texto exacto)."""
+    sel = page.locator(selector)
+    actual = sel.input_value()
+    usa_htmx = bool(sel.get_attribute("hx-post"))
     opciones = page.locator(f"{selector} option").all()
     for o in opciones:
         if re.search(patron, o.inner_text()):
-            page.select_option(selector, o.get_attribute("value"))
+            nuevo = o.get_attribute("value")
+            if usa_htmx and nuevo != actual:
+                with page.expect_response(lambda r: "/registrar/campos/" in r.url):
+                    page.select_option(selector, nuevo)
+            else:
+                page.select_option(selector, nuevo)
             return
     raise AssertionError(f"No hay opción {patron} en {selector}")
 
 
-def test_hu_1_1_recorrido_registro_de_la_solicitud(datos_e2e, page, live_server, entrar, captura):
+def test_hu_1_1_recorrido_registro_de_la_solicitud(datos_e2e, page, live_server, entrar, captura, tmp_path):
     cargar_demo()
     page.goto(f"{live_server.url}/entrar/")
     captura("hu_1_1_01_inicio_de_sesion")
@@ -58,23 +66,70 @@ def test_hu_1_1_recorrido_registro_de_la_solicitud(datos_e2e, page, live_server,
     assert Expediente.objects.count() == iniciales
     _elegir(page, "#id_tipo_persona", "Persona física")
     _elegir(page, "#id_modalidad", "Reforestación")
+    page.select_option("#id_calidad_juridica", "propietario")
     page.fill("#id_nombre_predio", "Predio Tepetlixpa Alto")
+    page.fill("#id_localidad", "Tepetlixpa Centro")
     page.fill("#id_superficie_solicitada_ha", "4.5")
     page.fill("#id_solicitante_nombre", "Teresa Aguilar Montiel")
-    page.fill("#id_curp", "AUMT750210MMCGNR03")
+    page.fill("#id_curp", "AUMT750210MMCGNR08")
+    page.fill("#id_telefono", "5979781122")
+    page.fill("input[name=seg_ben_nombre]", "Carlos")
+    page.fill("input[name=seg_ben_primer_apellido]", "Aguilar")
+    page.fill("input[name=f502_nombres]", "Teresa")
+    page.fill("input[name=f502_primer_apellido]", "Aguilar")
+    page.fill("input[name=f502_segundo_apellido]", "Montiel")
+    page.fill("input[name=f502_fecha_nacimiento]", "1975-02-10")
+    page.select_option("select[name=f502_sexo]", "M")
+    page.select_option("select[name=f502_estado_civil]", "casado")
+    page.select_option("select[name=f502_grado_estudios]", "bachillerato")
+    page.select_option("select[name=f502_entidad_nacimiento]", "MC")
+    page.select_option("select[name=f502_tipo_identificacion]", "INE")
+    page.fill("input[name=f502_folio_identificacion]", "INE-750210")
+    page.check("#id_f502_sin_telfijo")
+    page.fill("input[name=f502_telefono_celular]", "5979781122")
+    page.fill("input[name=f502_correo]", "teresa.aguilar@example.com")
+    page.check("#id_f502_sin_red")
+    page.fill("input[name=f502_dom_calle]", "Hidalgo")
+    page.fill("input[name=f502_dom_num_ext]", "14")
+    page.check("#id_f502_sin_numint")
+    page.fill("input[name=f502_dom_entre_calle]", "Juárez")
+    page.fill("input[name=f502_dom_y_calle]", "Morelos")
+    page.fill("input[name=f502_dom_referencia]", "Junto al parque")
+    page.fill("input[name=f502_dom_colonia]", "Centro")
+    page.fill("input[name=f502_dom_localidad]", "Tepetlixpa")
+    page.fill("input[name=f502_dom_municipio]", "Tepetlixpa")
+    page.fill("input[name=f502_dom_cp]", "56880")
+    page.check("#id_f502_aviso")
+    page.fill("input[name=din_sup_reforestacion_ha]", "4.5")
+    page.fill("input[name=din_anio_establecimiento]", "2020")
+    page.check("#id_declaratoria")
+    from django.utils import timezone
+    hoy_iso = timezone.localdate().isoformat()
+    if page.locator("#fdoc_reg_CC-REQ-07").count():
+        page.fill("#fdoc_reg_CC-REQ-07", hoy_iso)
+    doc_pdf = tmp_path / "requisito.pdf"
+    from nucleo.demo import _pdf_demo
+    doc_pdf.write_bytes(_pdf_demo("Documento obligatorio"))
+    for inp in page.locator("#tabla-documentos-registro tr.req-obligatorio input[type=file]").all():
+        inp.set_input_files(str(doc_pdf))
     _elegir(page, "#id_municipio", "^Toluca")
     expect(page.locator("#delegacion-municipio")).to_contain_text("Delegación Regional Forestal Toluca")
     captura("hu_1_1_03_registro_municipio_de_otra_delegacion")
-    page.click("button:has-text('Registrar y generar acuse')")
+    page.click("[data-prueba=boton-registrar-solicitud]")
     expect(page.locator("[data-prueba=error-municipio]")).to_contain_text("Delegación Regional Forestal Toluca")
     captura("hu_1_1_04_registro_rechazado")
 
+    for inp in page.locator("#tabla-documentos-registro tr.req-obligatorio input[type=file]").all():
+        inp.set_input_files(str(doc_pdf))
+    if page.locator("#fdoc_reg_CC-REQ-07").count():
+        page.fill("#fdoc_reg_CC-REQ-07", hoy_iso)
     _elegir(page, "#id_municipio", "^Tepetlixpa")
     expect(page.locator("#delegacion-municipio")).to_contain_text("lo atiende esta Delegación")
-    page.click("button:has-text('Registrar y generar acuse')")
+    page.click("[data-prueba=boton-registrar-solicitud]")
     page.wait_for_url("**/recepcion/expediente/**")
-    expect(page.locator(".alert-success")).to_contain_text("Acuse de recepción")
+    expect(page.locator(".alert-success")).to_contain_text("Acuse")
     expect(page.locator("[data-prueba=acuse-recepcion]")).to_be_visible()
+    expect(page.locator("[data-prueba=imprimir-acuse-recepcion]")).to_be_visible()
     captura("hu_1_1_05_solicitud_registrada_con_acuse")
     exp = Expediente.objects.get(predio__nombre="Predio Tepetlixpa Alto")
     assert exp.acuses.filter(tipo="recepcion").exists()
@@ -152,9 +207,8 @@ def test_hu_1_3_recorrido_ubicacion_del_predio(datos_e2e, page, live_server, ent
         page.mouse.click(x, y)
     page.mouse.click(*puntos[0])
     page.wait_for_function("document.querySelector('#form-poligono input[name=dibujo]').value.length > 0")
-    page.fill("#id_responsable", "Servicios Técnicos Forestales del Oriente")
-    page.select_option("#id_levantado_por", "prestador")
-    page.fill("#id_prestador_rfn", "RFN-MEX-PSF-0421")
+    expect(page.locator("[data-prueba=sin-rfn-programa]")).to_be_visible()
+    page.fill("#id_responsable", "Ing. Patricia Hernández Gómez")
     page.fill("#id_motivo_cambio", "La persona solicitante propuso otra área del predio.")
     captura("hu_1_3_03_dibujo_en_el_mapa")
     page.click("button:has-text('Registrar polígono')")

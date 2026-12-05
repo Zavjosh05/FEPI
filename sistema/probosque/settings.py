@@ -120,6 +120,9 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Carpetas de datos del sistema
 REGLAS_DIR = BASE_DIR / "reglas"
 DATOS_DIR = BASE_DIR / "datos"
+# Certificados públicos (.cer/.pem) de Autoridades Certificadoras (AC) de confianza para e.firma local (V-01).
+# En producción colocar las AC públicas del SAT; en demostración incluye la AC de prueba local.
+EFIRMA_AC_DIR = Path(_env("EFIRMA_AC_DIR", str(DATOS_DIR / "ac_confianza")))
 
 MAPA_TESELAS_URL = _env("MAPA_TESELAS_URL", "https://tile.openstreetmap.org/{z}/{x}/{y}.png")
 # Calculadora forestal (página estática de docs/calculadora): Nginx la sirve en /calculadora/ (docker/nginx.conf).

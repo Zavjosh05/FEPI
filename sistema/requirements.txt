@@ -3,3 +3,4 @@ psycopg[binary]==3.3.9
 gunicorn==27.0.1
 django-simple-history==3.13.0
 weasyprint==70.0
+cryptography==44.0.2

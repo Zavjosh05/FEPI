@@ -25,11 +25,16 @@ def dictaminar(request, folio):
     if hasattr(exp, "dictamen_tecnico") or exp.estado.clave != "validada":
         messages.info(request, "No hay dictamen técnico pendiente para este expediente.")
         return redirect(destino)
-    items = tecnico.lista_verificacion(exp.ejercicio, exp.modalidad)
+    items = tecnico.lista_verificacion(exp.ejercicio, exp.modalidad, expediente=exp)
     form = DictamenTecnicoForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        verificacion = {i["clave"]: {"respuesta": request.POST.get(f"v-{i['clave']}", ""),
-                                     "nota": request.POST.get(f"n-{i['clave']}", "")} for i in items}
+        verificacion = {}
+        for i in items:
+            entrada = {"respuesta": request.POST.get(f"v-{i['clave']}", ""),
+                       "nota": request.POST.get(f"n-{i['clave']}", "")}
+            if f"p-{i['clave']}" in request.POST:
+                entrada["puntos_obtenidos"] = request.POST.get(f"p-{i['clave']}", "")
+            verificacion[i["clave"]] = entrada
         try:
             d = tecnico.dictaminar(request.user, exp, form.cleaned_data["resultado"], form.cleaned_data["motivo"],
                                    verificacion, form.cleaned_data.get("superficie_factible_ha"),

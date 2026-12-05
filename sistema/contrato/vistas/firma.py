@@ -51,13 +51,22 @@ def firmar(request, folio):
         raise PermissionDenied("La firma del contrato la registra la Delegación.")
     puede = exp.estado.clave == "contrato_en_delegacion"
     puntos, formalizacion = firma.puntos_de_verificacion(exp), firma.formalizacion_propia(exp)
-    form = FirmaForm(request.POST or None, request.FILES or None, puntos=puntos, elementos=formalizacion["elementos"])
+    inicial = {}
+    rfn_ini = firma.rfn_de_solicitud(exp)
+    if rfn_ini:
+        inicial["e_contrato_servicios_tecnicos_dato"] = rfn_ini
+    form = FirmaForm(request.POST or None, request.FILES or None, puntos=puntos,
+                     elementos=formalizacion["elementos"], initial=inicial)
     if request.method == "POST" and form.is_valid():
         try:
             f = firma.registrar_firma(
                 request.user, exp, form.cleaned_data["firmado_en"], form.cleaned_data["firmante"],
                 form.cleaned_data["firmante_nombre"], form.cleaned_data["archivo"], form.verificadas(),
-                form.datos_elementos(), form.cleaned_data["observaciones"])
+                form.datos_elementos(), form.cleaned_data["observaciones"],
+                tipo_firma=form.cleaned_data.get("tipo_firma") or "autografa",
+                certificado_efirma=form.cleaned_data.get("certificado_efirma"),
+                llave_efirma=form.cleaned_data.get("llave_efirma"),
+                contrasena_efirma=form.cleaned_data.get("contrasena_efirma") or "")
         except (ValidationError, PermissionDenied) as e:
             for m in mensajes_error(e):
                 messages.error(request, m)
@@ -123,8 +132,12 @@ def contexto_firma_exp(request, exp):
     programada = liberacion = None
     if f is None and contrato is not None and contrato.enviado or exp.estado.clave == "sin_firma_en_plazo":
         programada, liberacion = firma.fechas_de_firma(exp)
+    from nucleo import firma_electronica
+
     return {
-        "firma": f, "sin_firma": senal, "fecha_programada": programada, "fecha_liberacion": liberacion,
+        "firma": f,
+        "verificacion_firma": firma_electronica.verificar_sello_contrato(f) if (f and f.sello_digital) else None,
+        "sin_firma": senal, "fecha_programada": programada, "fecha_liberacion": liberacion,
         "faltan_firma": firma.dias_que_faltan(liberacion) if liberacion else None,
         "puede_firmar": tipo == TipoUnidad.DELEGACION and exp.estado.clave == "contrato_en_delegacion",
         "puede_liberar": tipo == TipoUnidad.DIRECCION and exp.estado.clave == "sin_firma_en_plazo",

@@ -80,6 +80,14 @@ class Unidad(models.Model):
 class Usuario(AbstractUser):
     unidad = models.ForeignKey(Unidad, null=True, blank=True, on_delete=models.PROTECT, related_name="usuarios")
     cargo = models.CharField(max_length=120, blank=True)
+    rfc = models.CharField(
+        "RFC", max_length=13, blank=True,
+        help_text="RFC del servidor público para cotejar al firmar acuses con e.firma (V-02).",
+    )
+    curp = models.CharField(
+        "CURP", max_length=18, blank=True,
+        help_text="CURP del servidor público para cotejar al firmar acuses con e.firma (V-02).",
+    )
 
     class Meta:
         verbose_name = "usuario"
@@ -109,6 +117,58 @@ class Usuario(AbstractUser):
         if deseado:
             grupo, _ = Group.objects.get_or_create(name=deseado)
             self.groups.add(grupo)
+
+
+class TipoTecnico(models.TextChoices):
+    DELEGACION = "delegacion", "Personal técnico de la Delegación (PROBOSQUE)"
+    PRESTADOR = "prestador", "Prestador / Asesor técnico externo (RFN)"
+
+
+class Tecnico(models.Model):
+    """Catálogo de técnicos forestales de las Delegaciones y Prestadores/Asesores técnicos externos con RFN.
+
+    Los programas asignados controlan en qué programas aparece cada técnico en los selectores (los prestadores
+    con RFN solo aplican a MFS, RHF y PSAHEM; nunca a Capturando Carbono, Plantaciones Sustentables ni PEG).
+    """
+
+    clave = models.CharField(max_length=40, unique=True)
+    tipo = models.CharField(max_length=20, choices=TipoTecnico.choices)
+    nombre = models.CharField(max_length=250)
+    delegacion = models.ForeignKey(
+        Unidad, null=True, blank=True, on_delete=models.PROTECT, related_name="tecnicos",
+        limit_choices_to={"tipo": TipoUnidad.DELEGACION},
+        help_text="Delegación Regional Forestal a la que pertenece (solo para técnicos de PROBOSQUE).",
+    )
+    cargo = models.CharField(max_length=150, blank=True)
+    programas = models.ManyToManyField(
+        "Programa", blank=True, related_name="tecnicos",
+        help_text="Programas en los que puede intervenir este técnico o prestador.",
+    )
+    rfn = models.CharField("RFN", max_length=60, blank=True, help_text="Clave completa del Registro Forestal Nacional.")
+    rfn_libro = models.CharField("Libro RFN", max_length=30, blank=True)
+    rfn_tipo = models.CharField("Tipo RFN", max_length=40, blank=True)
+    rfn_volumen = models.CharField("Volumen RFN", max_length=30, blank=True)
+    rfn_numero = models.CharField("Número RFN", max_length=30, blank=True)
+    rfn_anio = models.PositiveIntegerField("Año RFN", null=True, blank=True)
+    registro_conafor = models.CharField("Registro CONAFOR", max_length=60, blank=True)
+    domicilio = models.CharField(max_length=300, blank=True)
+    telefono = models.CharField(max_length=40, blank=True)
+    correo = models.EmailField(blank=True)
+    vigente = models.BooleanField(default=True, help_text="Si su registro/RFN está vigente (no suspendido ni revocado).")
+    activo = models.BooleanField(default=True)
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ["tipo", "nombre"]
+        verbose_name = "técnico o prestador"
+        verbose_name_plural = "técnicos y prestadores"
+
+    def __str__(self):
+        if self.tipo == TipoTecnico.PRESTADOR and self.rfn:
+            return f"{self.nombre} (RFN {self.rfn})"
+        if self.delegacion_id:
+            return f"{self.nombre} · {self.delegacion.nombre}"
+        return self.nombre
 
 
 class Municipio(models.Model):
@@ -521,6 +581,10 @@ class Expediente(models.Model):
     registrado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     enviado_direccion = models.DateTimeField(null=True, blank=True)
     observaciones = models.TextField(blank=True)
+    datos_solicitud = models.JSONField(
+        default=dict, blank=True,
+        help_text="Campos dinámicos capturados conforme a los formatos del programa (FO-PB-501-A/B, FO-PB-502, PEG).",
+    )
     actualizado = models.DateTimeField(auto_now=True)
     history = HistoricalRecords()
 
@@ -703,6 +767,23 @@ class Acuse(models.Model):
     contenido = models.JSONField(default=dict)
     archivo = models.FileField(upload_to="acuses/%Y/", max_length=300, blank=True)
     huella = models.CharField(max_length=64, blank=True, help_text="SHA-256 del PDF.")
+    firmado_electronicamente = models.BooleanField(default=False)
+    cadena_original = models.TextField(blank=True, help_text="Cadena original de la firma electrónica o sello de integridad.")
+    sello_digital = models.TextField(
+        blank=True,
+        help_text="Firma electrónica RSA-SHA256 en Base64 (e.firma X.509) o sello de integridad HMAC-SHA256 del sistema.",
+    )
+    certificado_serie = models.CharField(
+        max_length=64, blank=True,
+        help_text="Número de serie real del certificado X.509 (e.firma) o identificador del sello de integridad.",
+    )
+    certificado_pem = models.TextField(
+        blank=True,
+        help_text="Certificado público X.509 en formato PEM (e.firma) para verificar la firma sin SECRET_KEY.",
+    )
+    firmante_nombre = models.CharField(max_length=250, blank=True)
+    firmante_rfc_curp = models.CharField(max_length=20, blank=True)
+    fecha_firma = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-fecha_hora"]

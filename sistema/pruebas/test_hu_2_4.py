@@ -36,7 +36,10 @@ def listados(cc, dictaminada, usuarios):
         sesiones.agregar_documento(usuarios["comite"], s, documento_sesion(), "Listado")
         sesiones.enviar_convocatoria(usuarios["comite"], s)
         aprobacion.proponer_listados(usuarios["comite"], s, Decimal("20000"))
-        aprobacion.registrar_acta(usuarios["comite"], s, True, "Unanimidad", momento=despues_de(s))
+        aprobacion.registrar_acta(
+            usuarios["comite"], s, True, "Unanimidad", momento=despues_de(s),
+            quorum_verificado=True, asistentes="Presidencia, Secretaría Técnica y Vocales", votacion="Unanimidad",
+        )
         for e in (b1, b2, e1, e2, e3):
             e.refresh_from_db()
         assert [e.estado.clave for e in (b1, b2, e1, e2, e3)] == ["aprobada"] * 2 + ["lista_espera"] * 3

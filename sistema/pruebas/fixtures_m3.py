@@ -79,7 +79,11 @@ def aprobadas(catalogos, usuarios):
         sesiones.agregar_documento(u["comite"], sesion, documento_sesion("preliminar.pdf"), "Listado preliminar")
         sesiones.enviar_convocatoria(u["comite"], sesion, momento=fecha - timedelta(days=21))
         aprobacion.proponer_listados(u["comite"], sesion, presupuesto=presupuesto)
-        aprobacion.registrar_acta(u["comite"], sesion, autoriza, "Acta de prueba.", momento=fecha + timedelta(minutes=30))
+        aprobacion.registrar_acta(
+            u["comite"], sesion, autoriza, "Acta de prueba.", momento=fecha + timedelta(minutes=30),
+            quorum_verificado=True, asistentes="Presidencia, Secretaría Técnica y Vocales",
+            votacion="Aprobado por unanimidad",
+        )
         sesion.refresh_from_db()
         for e in exps:
             e.refresh_from_db()

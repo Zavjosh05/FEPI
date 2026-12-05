@@ -21,7 +21,9 @@
   .firmas { margin-top: 48px; width: 100%; }
   .firmas td { border: none; width: 50%; text-align: center; padding-top: 34px; }
   .firmas span { border-top: 1px solid #333; display: inline-block; width: 80%; padding-top: 3px; font-size: 8.5pt; }
-  .huella { margin-top: 18px; font-size: 7pt; color: #777; }
+  .sello { margin-top: 14px; padding: 8px; border: 1px solid #bfd4c5; background: #f5faf6; font-size: 7.5pt; word-break: break-all; }
+  .sello strong { color: #1f5130; }
+  .huella { margin-top: 14px; font-size: 7pt; color: #777; }
 </style>
 </head>
 <body>
@@ -53,6 +55,25 @@
   </table>
   {% endif %}
   {% if nota %}<div class="nota">{{ nota }}</div>{% endif %}
+  {% if acuse.firmado_electronicamente %}
+  <div class="sello">
+    {% if acuse.certificado_pem %}
+    <div><strong>FIRMA ELECTRÓNICA LOCAL (e.firma · X.509 RSA-SHA256)</strong></div>
+    <div><strong>Firmante:</strong> {{ acuse.firmante_nombre }}{% if acuse.firmante_rfc_curp %} ({{ acuse.firmante_rfc_curp }}){% endif %} · <strong>Serie certificado X.509:</strong> {{ acuse.certificado_serie }}{% if emisor_certificado %} · <strong>Emisor (AC):</strong> {{ emisor_certificado }}{% endif %} · <strong>Fecha de firma:</strong> {{ fecha_local|date:"d/m/Y H:i:s" }} h</div>
+    <div><strong>Cadena original:</strong> {{ acuse.cadena_original }}</div>
+    <div><strong>Firma electrónica (RSA-SHA256 Base64):</strong> {{ acuse.sello_digital }}</div>
+    {% if codigo_verificacion %}<div><strong>Código de verificación:</strong> {{ codigo_verificacion }} · <strong>Consulta:</strong> /acuses/verificar/{{ acuse.folio }}/?codigo={{ codigo_verificacion }}</div>{% endif %}
+    <div><em>Verificable localmente con la llave pública del certificado X.509 adjunto (sin depender de claves internas). La consulta en línea de revocación ante el SAT (OCSP/CRL) queda fuera de alcance en operación local.</em></div>
+    {% else %}
+    <div><strong>SELLO DE INTEGRIDAD DEL SISTEMA PROBOSQUE (VERIFICABLE)</strong></div>
+    <div><strong>Emisor:</strong> {{ acuse.firmante_nombre }}{% if acuse.firmante_rfc_curp %} ({{ acuse.firmante_rfc_curp }}){% endif %} · <strong>Identificador:</strong> {{ acuse.certificado_serie }} · <strong>Sellado:</strong> {{ fecha_local|date:"d/m/Y H:i:s" }} h</div>
+    <div><strong>Cadena original:</strong> {{ acuse.cadena_original }}</div>
+    <div><strong>Sello de integridad:</strong> {{ acuse.sello_digital }}</div>
+    {% if codigo_verificacion %}<div><strong>Código de verificación:</strong> {{ codigo_verificacion }} · <strong>Consulta:</strong> /acuses/verificar/{{ acuse.folio }}/?codigo={{ codigo_verificacion }}</div>{% endif %}
+    <div><em>Sello de integridad interno (HMAC-SHA256). No constituye firma electrónica avanzada (e.firma del SAT).</em></div>
+    {% endif %}
+  </div>
+  {% endif %}
   <table class="firmas"><tr>
     <td><span>Nombre y firma de quien entrega o recibe</span></td>
     <td><span>Nombre y firma del personal de PROBOSQUE</span></td>

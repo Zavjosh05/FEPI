@@ -189,7 +189,7 @@ def fuente_verificacion(expediente, numero):
 # ----------------------------------------------------------------------------- registro
 @registra_usuario
 def registrar_verificacion(usuario, expediente, tipo_documento, archivo, fecha_visita=None, superficie_verificada=None,
-                           sobrevivencia=None, observaciones="", incidencias=(), momento=None):
+                           sobrevivencia=None, observaciones="", incidencias=(), momento=None, tecnico=None):
     """Registra el resultado de la verificación. ``incidencias``: ``[{"tipo", "descripcion", "archivo"}]``."""
     exigir_acceso(usuario, expediente)
     exigir_programa(usuario, expediente)
@@ -259,10 +259,23 @@ def registrar_verificacion(usuario, expediente, tipo_documento, archivo, fecha_v
     v_plazo = plazos.vencimiento(expediente, "entrega_comprobacion")
     comprobacion = expediente.comprobaciones.filter(cambio_estado="comprobacion_enviada").order_by("-enviada_en").first() \
         or expediente.comprobaciones.order_by("-enviada_en").first()
+    if tecnico is not None:
+        from nucleo.models import TipoTecnico
+        if not tecnico.activo:
+            raise ValidationError(f"El técnico «{tecnico.nombre}» no está activo.")
+        if tecnico.tipo != TipoTecnico.DELEGACION:
+            raise ValidationError(
+                f"La verificación en campo debe realizarla personal técnico de la Delegación, no un prestador externo («{tecnico.nombre}»)."
+            )
+        if tecnico.delegacion_id and tecnico.delegacion_id != expediente.delegacion_id:
+            raise ValidationError(f"El técnico «{tecnico.nombre}» pertenece a otra Delegación.")
+        if not tecnico.programas.filter(pk=expediente.programa.pk).exists():
+            raise ValidationError(f"El técnico «{tecnico.nombre}» no está asignado al programa {expediente.programa.nombre}.")
     with transaction.atomic():
         v = Verificacion(
             expediente=expediente, comprobacion=comprobacion, tipo_documento=tipo_documento,
-            nombre_documento=docs[tipo_documento][:200], fecha_visita=fecha_visita, superficie_aprobada_ha=aprobada,
+            nombre_documento=docs[tipo_documento][:200], fecha_visita=fecha_visita, tecnico=tecnico,
+            superficie_aprobada_ha=aprobada,
             superficie_verificada_ha=verificada, ajuste_pct=ajuste, sobrevivencia_pct=sobre, resultado=resultado,
             observaciones=(observaciones or "").strip(), registrada_por=usuario, unidad=usuario.unidad, registrada_en=ahora,
             huella=hashlib.sha256(contenido).hexdigest(), pago_proporcional=bool(cfg.get("pago_proporcional")),
@@ -309,6 +322,8 @@ def _acuse(v, expediente, cfg, incidencias, usuario, motivos):
     ]
     if v.fecha_visita:
         renglones.append(("Fecha de la visita", f"{v.fecha_visita:%d/%m/%Y}"))
+    if v.tecnico_id:
+        renglones.append(("Técnico comisionado", str(v.tecnico)))
     if v.superficie_verificada_ha is not None:
         renglones += [("Superficie aprobada", f"{v.superficie_aprobada_ha.normalize():f} ha"),
                       ("Superficie verificada", f"{v.superficie_verificada_ha.normalize():f} ha"),

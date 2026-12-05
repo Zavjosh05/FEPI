@@ -1,0 +1,88 @@
+{
+  "nombre": "Manejo Forestal Sustentable",
+  "formato": "FO-PB-501-B + FO-PB-502",
+  "usa_rfn": true,
+  "usa_poligono": true,
+  "usuario_ventanilla": "del_amecameca",
+  "usuario_direccion": "dir_drff",
+  "municipio": "Amecameca",
+  "tipo_persona": "nucleo_agrario",
+  "modalidad": "etf_pmf_maderable_95_250",
+  "superficie_ha": 120.0,
+  "predio": "Ejido Bosque Los Volcanes",
+  "localidad": "San Antonio Zoyatzingo",
+  "solicitante": {
+    "nombre": "Ejido San Antonio Zoyatzingo",
+    "nombres": "Roberto",
+    "primer_apellido": "Martínez",
+    "segundo_apellido": "Cruz",
+    "curp": "MACR780315HMCRTN01",
+    "rfc": "ESZ900101AB2",
+    "fecha_nacimiento": "1978-03-15",
+    "sexo": "H",
+    "estado_civil": "casado",
+    "grado_estudios": "secundaria",
+    "tipo_identificacion": "INE",
+    "folio_identificacion": "IDMEX78031502",
+    "telefono": "5979782040",
+    "correo": "ejido.zoyatzingo@example.com",
+    "calidad_juridica": "ejido",
+    "domicilio": {
+      "calle": "Plaza Ejidal",
+      "num_ext": "S/N",
+      "colonia": "Centro",
+      "cp": "56910"
+    },
+    "fo_pb_502": {
+      "f502_telefono_fijo": "5979782040",
+      "f502_celular": "5523456789",
+      "f502_correo": "ejido.zoyatzingo@example.com",
+      "f502_notificacion_persona": "Lucía Gómez Nava"
+    },
+    "comisariado": {
+      "presidente": "Roberto Martínez Cruz",
+      "presidente_curp": "MACR780315HMCRTN01",
+      "secretario": "Lucía Gómez Nava",
+      "secretario_curp": "GONL810722MMCMNV04",
+      "tesorero": "Pedro Sánchez Díaz",
+      "tesorero_curp": "SADP751109HMCNDZ06"
+    },
+    "segunda_beneficiaria": {
+      "cargo": "secretario",
+      "nombre": "Lucía",
+      "primer_apellido": "Gómez",
+      "segundo_apellido": "Nava"
+    }
+  },
+  "campos_programa": {
+    "recursos_aprovechar": "maderables",
+    "prestador_rfn": "Ing. Raúl Antonio Ortega Villalobos — RFN-L3-PF-V2-0145-2021 (Libro 3, Persona Física, Vol. II, Núm. 0145, Año 2021)"
+  },
+  "tecnico_sugerido": "Ing. Raúl Antonio Ortega Villalobos (RFN-L3-PF-V2-0145-2021) o técnico de Delegación",
+  "docs_etapas_posteriores": [
+    [
+      "contrato_adhesion_firmado_MFS.pdf",
+      "Contrato de Adhesión firmado — MFS"
+    ],
+    [
+      "contrato_servicios_tecnicos_PSF_MFS.pdf",
+      "Contrato de Prestación de Servicios Técnicos (RFN vigente)"
+    ],
+    [
+      "carta_compromiso_prestador_MFS.pdf",
+      "Carta compromiso bajo protesta de decir verdad (RFN vigente)"
+    ],
+    [
+      "comprobante_cuenta_mancomunada_MFS.pdf",
+      "Cuenta bancaria mancomunada del Núcleo Agrario"
+    ],
+    [
+      "bitacora_autorizacion_PMF_MFS.pdf",
+      "Copia de Bitácora para autorización del PMF (2ª ministración)"
+    ],
+    [
+      "revision_entregable_MFS.pdf",
+      "Constancia de revisión de entregable MFS"
+    ]
+  ]
+}

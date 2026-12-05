@@ -139,6 +139,9 @@ erDiagram
   SesionComite ||--o| Publicacion : sesion
   SolicitudPago ||--o{ RevisionSolicitud : solicitud
   SolicitudPago ||--o| Pago : solicitud
+  Tecnico |o--o{ Poligono : tecnico
+  Tecnico |o--o{ Verificacion : tecnico
+  Tecnico }o--o{ Programa : programas
   TipoPersona ||--o{ Expediente : tipo_persona
   Unidad |o--o{ Acuse : unidad
   Unidad |o--o{ Comprobacion : revision_unidad
@@ -149,6 +152,7 @@ erDiagram
   Unidad |o--o{ Municipio : delegacion
   Unidad |o--o{ Notificacion : unidad_origen
   Unidad |o--o{ Propuesta : unidad
+  Unidad |o--o{ Tecnico : delegacion
   Unidad |o--o{ Usuario : unidad
   Unidad |o--o{ Verificacion : unidad
   Unidad ||--o{ Acuerdo : unidad_responsable
@@ -194,6 +198,11 @@ erDiagram
     fecha_hora firmado_en
     texto firmante
     texto firmante_nombre
+    texto firma_tipo
+    texto firma_cadena_original
+    texto firma_sello
+    texto firma_certificado_serie
+    texto firma_certificado_pem
     archivo archivo_firmado
     texto huella_firma
     json verificacion_firma
@@ -511,6 +520,7 @@ erDiagram
     texto tipo_documento
     texto nombre_documento
     fecha fecha_visita
+    int tecnico_id FK
     decimal superficie_aprobada_ha
     decimal superficie_verificada_ha
     decimal ajuste_pct
@@ -547,6 +557,14 @@ erDiagram
     json contenido
     archivo archivo
     texto huella
+    bool firmado_electronicamente
+    texto cadena_original
+    texto sello_digital
+    texto certificado_serie
+    texto certificado_pem
+    texto firmante_nombre
+    texto firmante_rfc_curp
+    fecha_hora fecha_firma
   }
   Consecutivo {
     int id PK
@@ -633,6 +651,7 @@ erDiagram
     int registrado_por_id FK
     fecha_hora enviado_direccion
     texto observaciones
+    json datos_solicitud
     fecha_hora actualizado
   }
   Hito {
@@ -761,6 +780,26 @@ erDiagram
     int linea_rop
     int orden
   }
+  Tecnico {
+    int id PK
+    texto clave UK
+    texto tipo
+    texto nombre
+    int delegacion_id FK
+    texto cargo
+    texto rfn
+    texto rfn_libro
+    texto rfn_tipo
+    texto rfn_volumen
+    texto rfn_numero
+    int rfn_anio
+    texto registro_conafor
+    texto domicilio
+    texto telefono
+    texto correo
+    bool vigente
+    bool activo
+  }
   TipoPersona {
     int id PK
     bool vigente
@@ -797,6 +836,8 @@ erDiagram
     texto username UK
     int unidad_id FK
     texto cargo
+    texto rfc
+    texto curp
   }
   Pago {
     int id PK
@@ -901,6 +942,7 @@ erDiagram
     geom_multipoligono geom
     decimal superficie_ha
     texto levantado_por
+    int tecnico_id FK
     int prestador_id FK
     texto responsable
     fecha fecha_levantamiento

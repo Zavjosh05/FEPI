@@ -241,67 +241,49 @@ Los botones de cada pestaña aparecen solo cuando a tu unidad le toca ese paso.
 
 ### 3.1 Registrar la solicitud
 
-Usuario de ejemplo: `del_amecameca`. En la bandeja, pulsa **Registrar solicitud** y llena los datos.
+Usuario de ejemplo: `del_amecameca`. En la bandeja, pulsa **Registrar solicitud**.
 
-**Programa y ejercicio** solo ofrece los programas que están en su periodo ese día, y debajo dice cuándo recibe
-solicitudes el programa elegido (por ejemplo, «El programa recibe solicitudes del 27/01/2026 al 31/12/2026»). Si el
-programa aún no empieza o ya terminó, el sistema no registra la solicitud y explica por qué. Los datos son:
+**Programa y ejercicio** solo ofrece los programas que están en su periodo ese día, y debajo dice cuándo recibe solicitudes el programa elegido (por ejemplo, «El programa recibe solicitudes del 27/01/2026 al 31/12/2026»). Si el programa aún no empieza o ya terminó, el sistema no registra la solicitud y explica por qué. El formulario se adapta dinámicamente al programa elegido (`sistema/datos/formularios_programas.json`) y fusiona la captura de datos con la revisión y carga de documentos:
 
-- **Datos específicos del programa**: programa y ejercicio, tipo de persona, modalidad, si es refrendo, si se
-  solicita por medio de representante legal y observaciones de la ventanilla.
-- **Datos del predio**: folio de predio ya registrado (si ya tuvo expediente en PROBOSQUE), municipio, nombre del
-  predio, superficie solicitada en hectáreas y localidad o paraje.
-- **Datos generales de la persona solicitante**: nombre o razón social, CURP, RFC, teléfono, correo y representante
-  legal o comisariado.
-- **Persona beneficiaria** (solo en PEG): nombre, CURP y teléfono del Guardabosque. Sin ellos no se recibe la
-  solicitud del núcleo agrario.
+- **Datos específicos del programa**: programa y ejercicio, tipo de persona, modalidad, si es refrendo (solo en los programas que lo admiten; MFS no admite refrendo) y si se solicita por medio de representante legal (no aplica en PEG).
+- **Datos del predio y calidad jurídica**: folio de predio ya registrado (cotejando CURP de titularidad), municipio (con contorno del municipio en mapa), nombre del predio, superficie solicitada en hectáreas, localidad o paraje, calidad jurídica coherente con el tipo de persona y campos específicos del programa (por ejemplo, certificación FSC en PSAHEM con tope de hasta 450 ha en Cuenca Alta).
+- **Datos generales de la persona solicitante y formatos oficiales**:
+  - En CC, PS, RHF y PSAHEM sigue el formato **FO-PB-501-A (Versión 15)** y en MFS el **FO-PB-501-B (Versión 6)** (con sus 8 grupos prioritarios), más el formato **FO-PB-502** completo (nombre, nacimiento, sexo, entidad, domicilio con código postal del Estado de México `50000–57999`, teléfonos a 10 dígitos, correo y aviso de privacidad), validados de forma cruzada con la CURP y su dígito verificador RENAPO.
+  - En **núcleos agrarios** se exigen los datos y CURP de los tres integrantes del Comisariado (**Presidencia, Secretaría y Tesorería**), la vigencia del órgano de representación y la **segunda persona beneficiaria** como integrante del propio Comisariado (salvo PEG).
+  - En **PEG (Guardabosques)** usa su formato propio (sin `FO-PB-502`), exige los datos del núcleo agrario (con Presidencia, Secretaría y Tesorería vigentes) y del **Guardabosque** (con fotografía `.jpg` exacta de `160 × 200 px`), y calcula automáticamente los criterios `g)` mujer e `i)` joven.
+  - Incluye el texto literal oficial de la **declaratoria bajo protesta de decir verdad** (con su versión registrada).
+- **Documentación del programa (obligatoria al registrar)**: muestra únicamente los documentos aplicables al programa, tipo de persona y modalidad con sus formatos admitidos y vigencias reguladas (p. ej. 90 días / 3 meses). **Todos los documentos obligatorios deben adjuntarse con formato válido en este acto**: si falta alguno, el sistema bloquea el registro y **no genera folio ni acuse** *(la convivencia con la prevención de 5 días hábiles de ROP 8.1.1.2, fr. XIV queda registrada como decisión para el cliente; la subsanación de faltantes sigue disponible en la validación de la Dirección, sección 3.4)*.
+- **Firma electrónica local (e.firma X.509) o sello de integridad**: de forma opcional puede adjuntar certificado `.cer`, llave privada `.key` y contraseña para firmar localmente la cadena original del acuse con **RSA-SHA256**. El sistema verifica que el certificado esté vigente, autorice firma digital o no repudio (`KeyUsage`), haya sido emitido por una **Autoridad Certificadora (AC) de confianza** configurada en `sistema/datos/ac_confianza/` (rechaza certificados autofirmados o de emisores desconocidos) y que su **RFC o CURP coincida con el del servidor público que emite el acuse** (la llave privada y la contraseña solo se usan en memoria y nunca se almacenan; la consulta de revocación OCSP/CRL del SAT queda fuera de alcance en operación local). Si no se adjunta e.firma, el acuse se respalda con el **Sello de integridad del sistema PROBOSQUE (HMAC-SHA256)** indicando expresamente que no constituye e.firma.
 
-Pulsa **Registrar y generar acuse**. Se genera el **folio único** de la solicitud (por ejemplo `CC-2026-AME-0001`:
-programa, ejercicio, Delegación y un consecutivo que no se repite en el programa y ejercicio). El expediente queda en
-«Solicitud recibida» y se emite el **acuse de recepción** en PDF, con el folio, la fecha, la hora y el plazo para
-completar la documentación (5 días hábiles en CC).
+Pulsa **Registrar y generar acuse**. Se genera el **folio único** de la solicitud (por ejemplo `CC-2026-AME-0001`), el expediente queda en «Solicitud recibida» y se emite el **acuse de recepción** en PDF con su código de verificación y el botón **Mandar a imprimir acuse** (sección 12.1).
 
-![Solicitud registrada con su acuse](../3_sprints/sprint_1/capturas/hu_1_1_05_solicitud_registrada_con_acuse.png)
+![Registro dinámico por programa con documentos obligatorios y firma electrónica](capturas/01_registro_dinamico_documentos.png)
 
 > Si el municipio del predio lo atiende otra Delegación, el formulario lo avisa al elegirlo y el sistema no deja
 > registrar: dice qué Delegación corresponde.
 
 ### 3.2 Revisar los requisitos
 
-En la pestaña **Requisitos** está la lista que piden las reglas para el tipo de persona y la modalidad, cada uno con
-su numeral de las ROP. Arriba, un resumen: entregados, faltantes, «no aplican» y sin revisar.
+En la pestaña **Requisitos** aparece la lista que piden las reglas para el programa, tipo de persona y modalidad con su numeral de las ROP y los archivos que ya se cargaron al registrar. Arriba se ve el resumen: entregados, faltantes, «no aplican» y sin revisar.
 
-En cada renglón pulsa **Revisar** y elige **Entregado** (con su archivo digitalizado, **Elegir archivo**) o
-**Faltante**; en los requisitos opcionales o condicionales aparece también **No aplica**, y en los que son condiciones
-y no documentos, **Cumple** o **No cumple**. Pulsa **Guardar**: el renglón cambia sin recargar la página.
+En cada renglón pulsa **Revisar** si necesitas actualizar un requisito condicional/opcional o reponer un documento señalado como **Faltante** en el aviso de la Dirección (sección 3.4), eligiendo **Entregado** (con su archivo en formato admitido), **Faltante** o **No aplica** (en condicionales/opcionales). Pulsa **Guardar**: el renglón cambia sin recargar la página.
 
-**Enviar a la Dirección.** El botón **Enviar expediente digital a la Dirección** se habilita cuando todos los
-requisitos están revisados, ninguno está faltante y cada entregado tiene su archivo (en un refrendo, la documentación
-vigente que ya obra en PROBOSQUE vale sin volver a subirla). Si falta algo, la pantalla dice qué. Al enviar se genera
-un acuse y el expediente pasa a la bandeja de la Dirección.
+**Enviar a la Dirección.** El botón **Enviar expediente digital a la Dirección** se habilita cuando todos los requisitos están revisados, ninguno está faltante y cada entregado tiene su archivo (en un refrendo, la documentación vigente que ya obra en PROBOSQUE vale sin volver a subirla). Al enviar se genera un acuse y el expediente pasa a la bandeja de la Dirección.
 
-Si la persona no completó su documentación en el plazo, la Delegación puede **Tener por desechada la solicitud**
-(pide un motivo).
+Si un expediente tiene faltantes señalados y la persona no los completó en plazo, la Delegación puede **Tener por desechada la solicitud** (pide un motivo).
 
 ### 3.3 Ubicar el predio
 
-En la pestaña **Ubicación** se registra el polígono del predio, levantado en campo (los programas con polígono; no
-aplica a Guardabosques). No es requisito para enviar el expediente.
+En la pestaña **Ubicación** se registra el polígono del predio, levantado en campo (los programas con polígono; **no aplica a Guardabosques**). No es requisito para enviar el expediente.
 
-1. Sube el archivo del polígono (**GeoJSON, KML o Shapefile en .zip**) o dibújalo en el mapa con la herramienta de
-   polígono. Al elegir el archivo, el mapa lo muestra punteado en azul como **vista previa**, con su superficie, si cae
-   dentro del municipio y si es corrección o cambio de lugar. **Todavía no se guarda**: el mapa y el historial cambian
-   hasta que pulsas **Registrar polígono** (paso 4).
-2. Indica quién lo levantó (personal de la Delegación o prestador de servicios forestales, con su RFN), su nombre y
-   la fecha del levantamiento.
+1. El mapa resalta el **contorno del municipio** registrado para la solicitud. Sube el archivo del polígono (**GeoJSON, KML o Shapefile en .zip**) o dibújalo en el mapa con la herramienta de polígono. Al elegir el archivo, el mapa muestra la **vista previa** con su superficie y si cae dentro del municipio. **Todavía no se guarda** hasta pulsar **Registrar polígono**.
+2. Selecciona quién levantó el polígono desde el **selector de técnicos** (personal técnico de la Delegación o, **solo en MFS, RHF y PSAHEM**, prestador de servicios forestales con RFN vigente; **CC, PS y PEG no utilizan prestadores externos con RFN**) y la **fecha del levantamiento** (no puede ser futura).
 3. Si ya había un polígono, escribe el motivo del cambio.
 4. Pulsa **Registrar polígono**.
 
 ![Polígono cargado](../3_sprints/sprint_1/capturas/hu_1_3_02_poligono_cargado.png)
 
-El sistema calcula la superficie en hectáreas y avisa si el polígono cae fuera del municipio. Rechaza una geometría
-inválida. Cada cambio conserva el polígono anterior en el **Historial de polígonos**, marcado como «corrección» o
-«cambio de lugar» según cuánto se traslapan.
+El sistema calcula la superficie en hectáreas, **rechaza polígonos fuera del municipio o con geometría inválida**, y valida las reglas geométricas del programa (en **RHF**, mínimo `0.25 ha` por cada polígono individual; en **PS**, máximo 2 polígonos para persona física hasta 1 ha o 5 en el resto de casos). Cada cambio conserva el polígono anterior en el **Historial de polígonos**, marcado como «corrección» o «cambio de lugar» según el traslape.
 
 ### 3.4 Dirección: validar el expediente
 
@@ -350,14 +332,10 @@ dictámenes, el expediente pasa a «Dictaminada», en la bandeja de la Secretar�
 
 Usuario de ejemplo: `dir_drff`. En la pestaña **Dictámenes**, pulsa **Elaborar dictamen técnico**. La pantalla tiene:
 
-- **Análisis cartográfico**: el mapa con el polígono vigente, los de otros expedientes que se traslapan y el
-  municipio; la superficie, si está dentro del rango del programa (1 a 200 ha en Capturando Carbono), si cae dentro
-  del municipio y los traslapes con otras solicitudes del mismo ejercicio, en hectáreas.
-- **Plazo de dictaminación**: en Capturando Carbono, la fecha límite de la Convocatoria (30 de junio de 2026); en
-  PEG, 45 días hábiles desde la recepción. Dice si va en plazo, por vencer o vencido.
-- **Lista de verificación** con los criterios del programa: **Cumple**, **No cumple** o **No aplica**, con una nota.
-  Un criterio que no se cumple impide el dictamen factible.
-- **Resultado**: **Factible** (con la superficie factible en hectáreas) o **No factible** (con su motivo).
+- **Análisis cartográfico**: el mapa con el polígono vigente, los de otros expedientes que se traslapan y el contorno del municipio; la superficie, si está dentro del rango del programa (1 a 200 ha en Capturando Carbono; en PSAHEM Cuenca Alta hasta 450 ha cuando acredita certificación FSC con tarifa de \$3,600/ha o \$1,700/ha en Bosque de Agua), si cae dentro del municipio y los traslapes con otras solicitudes del mismo ejercicio, en hectáreas. Una falla cartográfica (fuera del municipio, fuera de rango o traslape) **impide el dictamen factible**.
+- **Plazo de dictaminación**: en Capturando Carbono, la fecha límite de la Convocatoria (30 de junio de 2026); en PEG, 45 días hábiles desde la recepción. Dice si va en plazo, por vencer o vencido.
+- **Lista de verificación y puntajes de selección**: criterios del programa (**Cumple**, **No cumple** o **No aplica**, con nota). En **PSAHEM** se capturan los puntos de priorización validados contra las tablas de las ROP y en **PEG** se calcula el puntaje acumulado de los criterios 8.1.2 (con `g)` mujer e `i)` joven automáticos). Un criterio que no se cumple impide el dictamen factible.
+- **Resultado**: **Factible** (con la superficie factible en hectáreas, que no puede superar el menor límite entre la solicitada, el polígono vigente y el tope del programa) o **No factible** (con su motivo).
 
 Pulsa **Registrar dictamen técnico**. El sistema **expide el documento «Dictamen técnico»** en PDF, con folio propio
 (por ejemplo, `DT-CC-2026-0001`): datos de la solicitud, análisis cartográfico con el croquis del polígono, verificación
@@ -374,6 +352,8 @@ cartográfico, y la última con el resultado y las firmas. Las cuatro páginas e
 
 ![Análisis cartográfico y lista de verificación](../3_sprints/sprint_1/capturas/hu_2_1_02_analisis_cartografico_y_lista_de_verificacion.png)
 
+![Dictamen técnico PSAHEM con análisis cartográfico y tabla de puntajes de priorización](capturas/02_dictamen_tecnico_puntaje.png)
+
 En el menú **Listados**, **Listado preliminar** reúne el resultado técnico y jurídico de cada solicitud validada.
 **Exportar CSV (Excel)** lo descarga para abrirlo en Excel con acentos.
 
@@ -386,8 +366,12 @@ procedimiento o sanción. Se agregan con **Inscribir** y se retiran con **Baja**
 borra: queda su historial. (Las cancelaciones de la sección 8.2 inscriben a la persona aquí automáticamente.)
 
 **Dictamen jurídico.** En la pestaña **Dictámenes** de un expediente validado, pulsa **Elaborar dictamen jurídico**.
-El sistema **coteja automáticamente** a la persona (CURP, RFC y nombre) con el Listado de Incumplidas y al predio con
-los predios con procedimiento o sanción, y muestra las coincidencias. La pantalla tiene tres pasos:
+El sistema **coteja automáticamente** a la persona titular, al **Guardabosque** (PEG), a la **segunda persona beneficiaria**, a los integrantes del **Comisariado** y al **representante legal** (CURP, RFC y nombre) con el Listado de Incumplidas, y al predio con los predios con procedimiento o sanción.
+
+- Si hay coincidencia por **CURP** (o por predio sancionado), la coincidencia es **bloqueante** e impide el dictamen procedente.
+- Si hay coincidencia únicamente por **nombre** (sin CURP coincidente), se muestra como **aviso de posible homonimia**: para dictaminar procedente es obligatorio marcar expresamente la casilla **«Descarto la homonimia»** en esa coincidencia y capturar la **justificación del descarte** (ambos quedan guardados en el expediente y en el PDF del dictamen).
+
+La pantalla tiene tres pasos:
 
 1. **Documentación legal**: marca cada documento legal del expediente como **Válido** o **No válido**; si no es válido,
    escribe por qué. Los que no aplican no se revisan.
@@ -411,6 +395,8 @@ Ejemplo del documento (Las Trojes, `CC-2026-VAL-0011`), en sus dos páginas:
 
 ![Cotejo automático](../3_sprints/sprint_1/capturas/hu_2_2_03_cotejo_automatico.png)
 
+![Cotejo jurídico con aviso de posible homonimia y casilla explícita para descartarla](capturas/03_dictamen_juridico_homonimia.png)
+
 ![Revisión de la propiedad o legal posesión](../3_sprints/sprint_1/capturas/hu_2_2_07_revision_de_la_propiedad.png)
 
 ### 4.3 Secretaría Técnica: sesión de aprobación del Comité
@@ -423,20 +409,15 @@ Usuario de ejemplo: `comite`. En el menú, **Dictamen y Comité → Sesiones del
 3. **Enviar convocatoria a los integrantes**: el sistema exige la anticipación de las reglas (en CC, 3 días hábiles
    antes de la sesión, 24 horas si es extraordinaria; en PEG, 5 días hábiles o 1 día) y genera el acuse con la
    fecha, la hora, el orden del día y los integrantes del Comité (en PEG, los del CASPEG).
-4. **Generar propuesta** de listados: ordena las solicitudes factibles por los criterios de priorización que se
-   pueden leer del expediente (reforestaciones primero, luego refrendos, y por fecha y hora de registro) y asigna
-   hasta donde alcance el recurso disponible; las demás van a la lista de espera con su lugar. Las no factibles van a
-   su propia lista.
-5. Si el Comité decide otra cosa, **Ajustar** mueve una solicitud de lista o de lugar, con un motivo obligatorio que
-   queda en el acta. Una no factible no puede pasar a las listas de apoyo.
-6. **Registrar acta con los listados aprobados**: genera el acta en PDF con la Lista de Personas Beneficiarias, la
-   Lista de espera, la Lista de solicitudes No factibles y la autorización de publicación, y mueve cada expediente a
-   «Aprobada», «Lista de espera» o «No factible». **Cerrar la sesión (acta registrada)** deja la sesión como
-   celebrada.
+4. **Generar propuesta** de listados: ordena las solicitudes factibles según los criterios de priorización del programa (en **PSAHEM** y **PEG**, por **puntaje acumulado** de mayor a menor; en CC y demás, reforestaciones primero, luego refrendos y fecha/hora de registro) y asigna hasta donde alcance el **presupuesto disponible** indicado (si no se captura presupuesto, pide confirmación expresa para aprobar sin límite). Las demás van a la lista de espera con su lugar y las no factibles a su propia lista.
+5. Si el Comité decide otra cosa, **Ajustar** mueve una solicitud de lista o de lugar, con un motivo obligatorio que queda en el acta. Una no factible no puede pasar a las listas de apoyo.
+6. **Registrar acta con los listados aprobados**: exige confirmar el **quórum** (casilla sin premarcar), registrar la lista de **asistentes** y el resultado de la **votación**; genera el acta en PDF con la Lista de Personas Beneficiarias, la Lista de espera, la Lista de solicitudes No factibles y la autorización de publicación, y mueve cada expediente a «Aprobada», «Lista de espera» o «No factible». **Cerrar la sesión (acta registrada)** deja la sesión como celebrada.
 
 ![Listados propuestos](../3_sprints/sprint_1/capturas/hu_2_3_04_listados_propuestos.png)
 
 ![Acta y autorización de publicación](../3_sprints/sprint_1/capturas/hu_2_3_06_acta_y_autorizacion_de_publicacion.png)
+
+![Sesión del Comité con registro de acta, quórum sin premarcar, asistentes y votación](capturas/04_acta_comite_quorum.png)
 
 **Candidatos y beneficiarios.** En el menú **Listados** hay dos vistas separadas (las consultan la Delegación, con solo
 sus expedientes, la Dirección, la Unidad Jurídica y la Secretaría Técnica), con su selector de programa y ejercicio y
@@ -544,11 +525,11 @@ liberar el recurso**, con los días hábiles que faltan. Pulsa **Registrar la fi
 
 - **Fecha y hora de la firma** (por omisión, ahora; no puede ser futura ni anterior al envío del contrato).
 - **Firma**: quién firma (la persona o su representante) y **Nombre de quien firma**.
+- **Modalidad de registro**: **Firma autógrafa digitalizada** o **Firma electrónica local (e.firma X.509: `.cer`, `.key` y contraseña)**. Al elegir e.firma, el sistema valida localmente que el certificado X.509 esté vigente, autorice firma digital o no repudio (`KeyUsage`), haya sido emitido por una **Autoridad Certificadora (AC) de confianza** (rechaza certificados autofirmados o de emisores desconocidos) y que su **RFC o CURP coincida con el de la persona beneficiaria, su representante legal o un integrante del comisariado**; firma la cadena original con **RSA-SHA256** y guarda el certificado público para verificación independiente (la consulta de revocación OCSP/CRL en línea ante el SAT queda fuera de alcance en operación local).
+  - **Procedimiento en ventanilla (e.firma personal e intransferible):** la e.firma es personal; al registrar la firma en ventanilla, la persona titular (beneficiaria, representante legal o integrante del comisariado) escribe directamente su propia contraseña y el sistema utiliza el archivo `.key` y la contraseña únicamente en memoria sin guardarlos jamás. En una etapa posterior se habilitará la firma directa desde el portal de personas beneficiarias.
 - **Contrato firmado, digitalizado (PDF, JPG o PNG)**, obligatorio.
-- **Verificación de firmas y sello**: una lista por tipo de persona (por ejemplo, en un núcleo agrario, Presidencia,
-  Secretaría, Tesorería y sello). **Todos los puntos deben marcarse**; si no, el contrato no se recibe.
-- En MFS y PEG, los elementos de formalización propios: contrato de servicios técnicos con el prestador (con su RFN)
-  y carta compromiso en MFS; credencial del Guardabosque entregada, con su folio, en PEG.
+- **Verificación de firmas y sello**: una lista por tipo de persona (por ejemplo, en un núcleo agrario, Presidencia, Secretaría, Tesorería y sello). **Todos los puntos deben marcarse**; si no, el contrato no se recibe.
+- En **MFS (solo modalidades ETF)** y **PEG**, los elementos de formalización propios: contrato de servicios técnicos con el prestador (cotejando que su **RFN esté activo y vigente** y coincida con el propuesto) y carta compromiso en MFS ETF (estos campos se ocultan en **MFS FSC**); credencial del Guardabosque entregada, con su folio, en PEG.
 
 Pulsa **Registrar la firma**. El expediente pasa a «Contrato firmado · en ejecución», queda el acuse y se da de alta
 el acceso de la persona al portal (sección 9): la Delegación le entrega en persona el acuse «Acceso al portal de
@@ -558,6 +539,8 @@ Una firma posterior a la fecha programada y anterior al vencimiento es válida y
 programada». Una posterior al vencimiento no se recibe.
 
 ![Contratos por firmar con las dos fechas](../3_sprints/sprint_2/capturas/hu_3_3_02_contratos_por_firmar_con_las_dos_fechas.png)
+
+![Firma de contrato con modalidad e.firma X.509 y aviso de procedimiento en ventanilla](capturas/05_firma_contrato_efirma.png)
 
 **Contrato sin firma en plazo (Dirección).** Al vencer el plazo, el sistema **señala** el contrato («Sin firma en
 plazo · recurso por liberar») y aparece el panel «Sin firma en plazo» en la bandeja de la Dirección. **Liberar el
@@ -577,7 +560,8 @@ entregar su Vale de Planta»). Pulsa **Entregar el vale**:
   **Motivo del ajuste a la propuesta**.
 - Elige el **Vivero que entrega la planta** y la **Fecha y hora de entrega del vale**.
 - **Antes de la firma** del contrato se exige la **Carta compromiso (archivo)**: el vale se entrega de manera
-  voluntaria y bajo responsabilidad de la persona.
+  voluntaria y bajo responsabilidad de la persona. También se permite emitir el vale tras el pago de la primera
+  ministración (`pagada → vale_entregado`, supuesto operativo por confirmar con el cliente).
 
 Queda el acuse y el PDF del vale con su **vigencia** (PS, 30 días naturales desde la entrega; RHF, 15 días hábiles).
 **Un vale vencido no es válido.** En RHF, la Delegación puede **Reponer el vale**: el nuevo cubre solo lo no entregado
@@ -717,7 +701,7 @@ verificación en campo.**
 
 En la pestaña **Ejecución**, sección **Verificación en campo**, llena:
 
-- **Documento del resultado** (**Documento firmado (PDF, JPG o PNG)**) y la **Fecha de la visita**.
+- **Documento del resultado** (**Documento firmado (PDF, JPG o PNG)**), **Fecha de la visita** y **Técnico de la Delegación** (el selector únicamente muestra personal técnico de la propia Delegación; no se admiten prestadores externos con RFN ni técnicos de otra Delegación).
 - **Superficie verificada (ha)**, que no puede ser mayor que la aprobada.
 - **Sobrevivencia (%)** en PS y RHF.
 - **Incidencia** (hasta dos): su tipo (caso fortuito o incumplimiento; en MFS, incumplimiento o causa externa), su
@@ -1017,6 +1001,17 @@ Puntos que conviene recordar:
   conserva su historial.
 
 ![Trazabilidad](../3_sprints/sprint_1/capturas/hu_2_4_10_trazabilidad_de_la_reasignacion.png)
+
+### 12.1 Impresión y verificación de acuses
+
+Cada acuse generado cuenta con dos vistas adicionales a su PDF oficial:
+
+- **Mandar a imprimir (`/acuses/<folio>/imprimir/`)**: muestra la hoja limpia lista para impresora con el botón **Mandar a imprimir**, enlace para abrir o descargar el PDF, datos de la firma electrónica (e.firma X.509) o del sello de integridad del sistema y botón para abrir la verificación.
+- **Verificación de autenticidad (`/acuses/verificar/<folio>/?codigo=<código>`)**:
+  - **Con sesión iniciada** (personal con permiso sobre el expediente): muestra si la firma electrónica RSA-SHA256 (verificada localmente con la llave pública del certificado X.509 y la Autoridad Certificadora de confianza) o el sello de integridad HMAC-SHA256 y la huella SHA-256 del PDF son válidos, junto con el titular, la **Autoridad Certificadora (AC) emisora**, el uso de llave (`KeyUsage`), la serie del certificado, la cadena original y el código de verificación.
+  - **Sin sesión (verificación externa)**: exige el parámetro `?codigo=<código de 16 caracteres>` impreso en el pie del acuse (sin el código válido devuelve 404 para evitar enumeración) y muestra únicamente la validez, la modalidad de respaldo, el folio y la fecha/hora de emisión, sin exponer datos personales ni la cadena original.
+
+![Verificación de un acuse firmado con e.firma X.509 y Autoridad Certificadora emisora](capturas/06_verificacion_acuse_efirma.png)
 
 ---
 

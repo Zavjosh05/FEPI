@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2"><Document>
+  <Placemark><name>Ejido Bosque Los Volcanes</name><Polygon><outerBoundaryIs><LinearRing><coordinates>-98.748732,19.116394,0 -98.738317,19.116394,0 -98.738317,19.12629,0 -98.748732,19.12629,0 -98.748732,19.116394,0</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>
+</Document></kml>

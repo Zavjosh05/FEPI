@@ -31,6 +31,10 @@ class Verificacion(models.Model):
     tipo_documento = models.CharField(max_length=40, help_text="Clave de datos/ejecucion.json (verificacion.tipos_documento).")
     nombre_documento = models.CharField(max_length=200)
     fecha_visita = models.DateField(null=True, blank=True)
+    tecnico = models.ForeignKey(
+        "nucleo.Tecnico", null=True, blank=True, on_delete=models.PROTECT, related_name="verificaciones",
+        help_text="Técnico comisionado de la Delegación que realizó la verificación en campo.",
+    )
     superficie_aprobada_ha = models.DecimalField(max_digits=10, decimal_places=4, null=True, blank=True)
     superficie_verificada_ha = models.DecimalField(max_digits=10, decimal_places=4, null=True, blank=True)
     ajuste_pct = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True,

@@ -57,13 +57,13 @@ LOTES = {
            ("del_toluca", "Zinacantepec", "Plantación La Mesa", "Arturo Quiroz Peña", "mantenimiento_plantaciones", 2, "pagada")],
     "RHF": [("del_amecameca", "Ozumba", "Cañada Verde", "Raquel Montes Alba", "rfi_modalidad_uno", 3, "por_enviar"),
             ("del_valle", "Amanalco", "Manantial Alto", "Teodoro Ríos Cano", "rfi_modalidad_uno", 2, "pagada")],
-    "PSA": [("del_toluca", "Ocoyoacac", "Rancho El Pedregal", "Alberto Cruz Vilchis", "cuenca_alta", 20, "enviada"),
+    "PSA": [("del_toluca", "Ocoyoacac", "Rancho El Pedregal", "Alberto Cruz Vilchis", "cuenca_alta", 21, "enviada"),
             ("del_valle", "Villa Victoria", "Ejido La Joya", "Marcela Peña Dorantes", "cuenca_media_baja", 25, "aceptada"),
-            ("del_toluca", "Ocoyoacac", "Bosque Los Cedros", "Ramón Estrada Lugo", "cuenca_alta", 18, "remitida"),
+            ("del_toluca", "Ocoyoacac", "Bosque Los Cedros", "Ramón Estrada Lugo", "cuenca_alta", 23, "remitida"),
             ("del_valle", "Villa Victoria", "Paraje Las Ánimas", "Dolores Nava Ibáñez", "cuenca_media_baja", 22, "cheque_emitido"),
-            ("del_toluca", "Ocoyoacac", "Monte Alto", "Gerardo Salinas Mora", "cuenca_alta", 16, "cheque_enviado"),
+            ("del_toluca", "Ocoyoacac", "Monte Alto", "Gerardo Salinas Mora", "cuenca_alta", 26, "cheque_enviado"),
             ("del_valle", "Villa Victoria", "Cerro del Venado", "Patricia Lozano Gil", "cuenca_media_baja", 24, "cheque_entregado"),
-            ("del_toluca", "Ocoyoacac", "Loma Verde", "Efraín Rojas Soto", "cuenca_alta", 15, "cheque_por_vencer")],
+            ("del_toluca", "Ocoyoacac", "Loma Verde", "Efraín Rojas Soto", "cuenca_alta", 21, "cheque_por_vencer")],
 }
 SIN_COMPROBANTE = ("sin_oficio",)
 DESTINOS = {fila[2]: fila[6] for plan in LOTES.values() for fila in plan}

@@ -7,8 +7,11 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 
 > **Desde el 30-nov-2026 se trabaja solo en `main`** (W-29); las ramas `sprint-1` y `sprint-2` quedan congeladas con sus
 > entregas. Las 26 historias están construidas y la documentación de los tres sprints está completa (planeación, tareas
-> por persona, datos y secuencia de prueba, video y resumen; tabla «Trabajo en main», abajo). Sigue la revisión de Joshua
-> y las decisiones del cliente (sección 9 del resumen del sprint 3; en la bitácora, estado «Por decidir»).
+> por persona, datos y secuencia de prueba, video y resumen; tabla «Trabajo en main», abajo). La rama de revisión
+> `cambios-en-procesos` (`D-46` a `D-51`) está lista con las cinco rondas de auditoría cerradas en código (`R-1`, `R-6`,
+> `V-01`–`V-03`), manual con 6 capturas nuevas en `documentacion/4_usuarios/capturas/` y `datos_prueba_programas/` con AC
+> de confianza y pares X.509 reales. Sigue la revisión de Joshua para decidir e integrar `cambios-en-procesos` con `main`,
+> junto con las 7 decisiones del cliente y la aprobación de la propuesta de procesos (Paso 8).
 
 ## Cómo retomar un trabajo interrumpido
 
@@ -186,12 +189,30 @@ Desde la reorganización de carpetas todo se trabaja en `main` (W-29). Decisione
 | M-6 | Revisión de inconsistencias: horas en UTC, panel de oficios, textos (P-41), generador de datos del sprint 1, estados de la bitácora y este tablero (D-44) | Hecho | este commit |
 | M-7 | Correcciones al recorrer la secuencia del sprint 3: concluir con la segunda ministración pagada, sesiones anteriores a la propuesta o al informe, inscripción en el Listado tras el cierre, recurso liberado del ejercicio (D-45) | Hecho | este commit |
 | M-8 | Rediseño visual «Bitácora Operativa» (Propuesta 4) en todo el sistema, portal y riel de seis etapas del expediente (D-46) | Hecho (verificado con la batería completa, W-38) | `b1f67f8` |
-| M-9 | El inicio y el fin de cada programa se aplican: la ventanilla solo recibe solicitudes en el periodo y la entrada muestra el periodo de cada programa (D-47) | Hecho | este commit |
-| M-10 | Modelo relacional interactivo de toda la base, en una sola página (W-37) | Hecho | este commit |
-| M-12 | Interfaz ajustada a la propuesta 4 de la maqueta: barra, bandeja, expediente, portal y entrada (D-48) | Hecho | este commit |
-| M-13 | Avisos de la bandeja plegables e interfaz revisada de 360 a 1920 px (D-49) | Hecho | este commit |
-| M-11 | Documentación con la interfaz nueva: capturas de los tres sprints, manual, resúmenes y video del sprint 3 (W-38) | Hecho | este commit |
+| M-9 | El inicio y el fin de cada programa se aplican: la ventanilla solo recibe solicitudes en el periodo y la entrada muestra el periodo de cada programa (D-47) | Hecho | `main` |
+| M-10 | Modelo relacional interactivo de toda la base, en una sola página (W-37) | Hecho | `main` |
+| M-12 | Interfaz ajustada a la propuesta 4 de la maqueta: barra, bandeja, expediente, portal y entrada (D-48) | Hecho | `main` |
+| M-13 | Avisos de la bandeja plegables e interfaz revisada de 360 a 1920 px (D-49) | Hecho | `main` |
+| M-11 | Documentación con la interfaz nueva: capturas de los tres sprints, manual, resúmenes y video del sprint 3 (W-38) | Hecho | `main` |
 | M-14 | Consolidación y normalización 3FN de la base de datos: 78 → 65 tablas, bloques C1–C6 y N1, con su documentación (D-50) | Hecho | `0b4f7ae`, `4457cf6` (rama `nueva-bd`) |
-| M-15 | Revisión e integración de la rama `nueva-bd` en `main` (W-39) | Hecho | este commit |
+| M-15 | Revisión e integración de la rama `nueva-bd` en `main` (W-39) | Hecho | `main` |
 | M-16 | Batería de pruebas revisada y acortada: de ~12 min 20 s a ~7 min 40 s, con revisión aparte de las migraciones (W-40) | Hecho | `6bdd93b` |
-| M-17 | Documentos de prueba con apariencia real y videos de los tres sprints regrabados en `main` mostrando los documentos que se suben y los que genera el sistema (W-41) | Hecho | este commit |
+| M-17 | Documentos de prueba con apariencia real y videos de los tres sprints regrabados en `main` mostrando los documentos que se suben y los que genera el sistema (W-41) | Hecho | `52628d7` |
+
+## Rama `integracion-procesos-3fn` (integración de `cambios-en-procesos` sobre 3FN + decisiones del 5-dic-2026)
+
+Cambios integrales de procesos, formularios dinámicos por programa, validación documental/cartográfica, firma electrónica e impresión de acuses (`D-52` a `D-56` y `D-51`, renumerados al integrar sobre `main` 3FN).
+
+| Tarea | Qué | Estado | Commit |
+| --- | --- | --- | --- |
+| CP-1 | Fusión de registro y documentos obligatorios en ventanilla (HU-1.1 + HU-1.2), formularios dinámicos en JSON (`formularios_programas.json`), formatos oficiales (`FO-PB-501-A`, `FO-PB-501-B`, `FO-PB-502`, `PEG` con Tesorero obligatorio) y validación cruzada de datos (`D-52`) | Hecho | `07584c0` |
+| CP-2 | Firma electrónica verificable en acuses, dictámenes y contratos; vista de impresión y verificación de acuses (`D-52`) | Hecho | `07584c0` |
+| CP-3 | Contorno de municipio en mapas, validación estricta de polígonos, reglas de RFN por programa (sin RFN en CC/PS/PEG), selector de técnicos (`tecnicos.json`, `nucleo.Tecnico`) (`D-52`) | Hecho | `07584c0` |
+| CP-4 | Batería de pruebas (`test_cambios_procesos.py` + 649 rápidas + 40 navegador) y carpeta `datos_prueba_programas/` para los 6 programas (`D-52`) | Hecho | `07584c0` |
+| CP-5 | Correcciones integrales de la primera auditoría (`A-01` a `A-06`, `M-01` a `M-18`, `B-01` a `B-07`, `D-53`) y ocultamiento en interfaz de archivos/secciones no usados por cada programa | Hecho | `e2101b0` a `6271f86` |
+| CP-6 | Pruebas por identificador de HU, datos de prueba por programa validados y documentación inicial (`D-53`) | Hecho | `1c2ff5d` |
+| CP-7 | Correcciones de la segunda auditoría (`N-01` a `N-06` y `P-04`, `D-54`): puntajes PSAHEM, sello honesto, quórum, código en PDF, CURP prioritaria y límites PS en `reglas/PS.json` | Hecho | `a2faf75` a `115fd32` |
+| CP-8 | Tercera auditoría (`T-01` y `T-03`, `D-55`): casilla explícita «Descarto la homonimia» con justificación por coincidencia y separación de rondas en `BITACORA.md` | Hecho | `7f4d729` |
+| CP-9 | Cuarta auditoría (`R-1` y `R-6`, `D-56`): firma electrónica local real con e.firma X.509 RSA-SHA256 (`cryptography==44.0.2`), manual, guía y `datos_prueba_programas/` | Hecho | `cfa8dc5`, `61305f0` |
+| CP-10 | Quinta auditoría (`V-01`, `V-02`, `V-03` y 6 capturas nuevas del Manual de Usuario, `D-51`): AC de confianza (`EFIRMA_AC_DIR`), `KeyUsage`, RFC/CURP en `Usuario` y cotejo de identidad del firmante | Hecho | `7903d35`, `42688a5` |
+| CP-11 | Etapa 1: Integración limpia sobre `main` 3FN (`52628d7`, 65 → 66 tablas) con 4 migraciones aditivas, actualización desde respaldo y reversibilidad comprobadas | En curso | — |

@@ -8,10 +8,10 @@ from . import models
 
 @admin.register(models.Usuario)
 class UsuarioAdmin(UserAdmin):
-    list_display = ["username", "first_name", "last_name", "unidad", "is_active"]
+    list_display = ["username", "first_name", "last_name", "unidad", "rfc", "curp", "is_active"]
     list_filter = ["unidad__tipo", "unidad", "is_active"]
-    fieldsets = UserAdmin.fieldsets + (("PROBOSQUE", {"fields": ["unidad", "cargo"]}),)
-    add_fieldsets = UserAdmin.add_fieldsets + (("PROBOSQUE", {"fields": ["unidad", "cargo"]}),)
+    fieldsets = UserAdmin.fieldsets + (("PROBOSQUE", {"fields": ["unidad", "cargo", "rfc", "curp"]}),)
+    add_fieldsets = UserAdmin.add_fieldsets + (("PROBOSQUE", {"fields": ["unidad", "cargo", "rfc", "curp"]}),)
 
 
 class MunicipioEnLinea(admin.TabularInline):
@@ -30,6 +30,14 @@ class UnidadAdmin(admin.ModelAdmin):
     search_fields = ["nombre", "clave"]
     filter_horizontal = ["programas"]
     inlines = [MunicipioEnLinea]
+
+
+@admin.register(models.Tecnico)
+class TecnicoAdmin(SimpleHistoryAdmin):
+    list_display = ["clave", "nombre", "tipo", "delegacion", "rfn", "vigente", "activo"]
+    list_filter = ["tipo", "delegacion", "vigente", "activo", "programas"]
+    search_fields = ["clave", "nombre", "rfn", "registro_conafor"]
+    filter_horizontal = ["programas"]
 
 
 @admin.register(models.Municipio)

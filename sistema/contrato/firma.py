@@ -21,12 +21,12 @@ from django.utils import timezone
 
 from dictamen.comun import exigir_acceso, exigir_programa, exigir_unidad
 from dictamen.seguimiento import exigir_vigente
-from nucleo import dias_habiles, extensiones, plazos
+from nucleo import dias_habiles, extensiones, firma_electronica, plazos
 from nucleo.acuses import emitir_acuse
 from nucleo.catalogos import leer_json
 from nucleo.models import Documento, Expediente, TipoDocumento, TipoUnidad, expedientes_visibles
 
-from .models import Contrato, EstadoContrato, Firmante
+from .models import Contrato, EstadoContrato, Firmante, TipoFirma
 from nucleo.trazabilidad import registra_usuario
 
 ESTADOS_SIN_FIRMA = ("publicada", "notificada", "contrato_elaborado", "contrato_en_delegacion")
@@ -53,8 +53,32 @@ def puntos_de_verificacion(expediente):
 
 
 def formalizacion_propia(expediente):
-    """``{"fundamento", "elementos": [...]}`` que el programa pide además del contrato (MFS y PEG), o vacío."""
-    return datos_contrato()["formalizacion_propia"].get(expediente.programa.clave) or {"fundamento": "", "elementos": []}
+    """``{"fundamento", "elementos": [...]}`` que el programa y modalidad piden además del contrato (MFS ETF y PEG), o vacío (M-15)."""
+    bloque = datos_contrato()["formalizacion_propia"].get(expediente.programa.clave) or {"fundamento": "", "elementos": []}
+    clave_mod = expediente.modalidad.clave if expediente.modalidad_id else ""
+    filtrados = []
+    for e in bloque.get("elementos", []):
+        mods = e.get("modalidades")
+        prefs = e.get("modalidades_prefijo")
+        if mods and clave_mod not in mods:
+            continue
+        if prefs and clave_mod and not any(clave_mod.startswith(p) for p in prefs):
+            continue
+        filtrados.append(e)
+    return {"fundamento": bloque.get("fundamento", "") if filtrados else "", "elementos": filtrados}
+
+
+def rfn_de_solicitud(expediente):
+    """Reconstruye el RFN capturado en la solicitud (FO-PB-501-B) para prellenar y cotejar en firma de MFS (M-15)."""
+    prog_extra = (expediente.datos_solicitud or {}).get("programa_extra") or {}
+    if prog_extra.get("psf_rfn"):
+        return str(prog_extra["psf_rfn"]).strip()
+    partes = [
+        str(prog_extra.get(k) or "").strip()
+        for k in ("psf_rfn_libro", "psf_rfn_tipo", "psf_rfn_volumen", "psf_rfn_numero", "psf_rfn_anio")
+    ]
+    partes = [p for p in partes if p]
+    return "-".join(partes) if partes else ""
 
 
 def fechas_de_firma(expediente):
@@ -118,10 +142,43 @@ def _nombre(archivo, base):
     return f"{base}{extension}"
 
 
+def _identidades_firmantes_contrato(expediente):
+    """Identidades (RFC y CURP) autorizadas para firmar el contrato con e.firma (V-02):
+    persona beneficiaria/solicitante, representante legal o integrantes del comisariado del núcleo agrario."""
+    lista = []
+    if expediente.solicitante_id:
+        lista.append({
+            "nombre": expediente.solicitante.nombre,
+            "rfc": expediente.solicitante.rfc,
+            "curp": expediente.solicitante.curp,
+        })
+    if expediente.persona_beneficiaria_id:
+        lista.append({
+            "nombre": expediente.persona_beneficiaria.nombre,
+            "rfc": expediente.persona_beneficiaria.rfc,
+            "curp": expediente.persona_beneficiaria.curp,
+        })
+    datos = expediente.datos_solicitud or {}
+    com = datos.get("comisariado") or {}
+    for cargo in ("presidente", "secretario", "tesorero"):
+        curp_c = (com.get(f"{cargo}_curp") or "").strip()
+        rfc_c = (com.get(f"{cargo}_rfc") or "").strip()
+        if curp_c or rfc_c:
+            lista.append({"nombre": f"{cargo} del comisariado", "rfc": rfc_c, "curp": curp_c})
+    rep = datos.get("representante_legal") or {}
+    if rep.get("curp") or rep.get("rfc"):
+        lista.append({"nombre": "representante legal", "rfc": rep.get("rfc", ""), "curp": rep.get("curp", "")})
+    seg = datos.get("segunda_beneficiaria") or {}
+    if seg.get("curp") or seg.get("rfc"):
+        lista.append({"nombre": "segunda persona beneficiaria", "rfc": seg.get("rfc", ""), "curp": seg.get("curp", "")})
+    return lista
+
+
 @registra_usuario
 def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, archivo, verificacion,
-                    elementos=None, observaciones="", momento=None):
-    """La Delegación registra el contrato firmado.
+                    elementos=None, observaciones="", momento=None, tipo_firma=TipoFirma.AUTOGRAFA,
+                    certificado_efirma=None, llave_efirma=None, contrasena_efirma=""):
+    """La Delegación registra el contrato firmado (firma autógrafa digitalizada o firma electrónica e.firma X.509).
 
     ``verificacion``: claves de los puntos verificados (deben ser todos). ``elementos``: ``{clave: {"archivo", "dato"}}``
     de la formalización propia del programa (MFS, PEG)."""
@@ -153,21 +210,62 @@ def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, 
         raise ValidationError("Indique quién firma: la persona beneficiaria o su representante.")
     if not (firmante_nombre or "").strip():
         raise ValidationError("Indique el nombre de quien firma.")
+    if tipo_firma not in TipoFirma.values:
+        raise ValidationError("Tipo de firma no reconocido.")
     _validar_archivo(archivo, "el contrato firmado digitalizado")
+    sello_efirma = None
+    if tipo_firma == TipoFirma.ELECTRONICA:
+        sello_efirma = firma_electronica.firmar_registro(
+            folio=contrato.folio,
+            expediente_folio=expediente.folio,
+            tipo="firma_contrato",
+            fecha_hora=firmado_en,
+            usuario=usuario,
+            payload_datos={
+                "contrato": contrato.folio, "expediente": expediente.folio,
+                "firmante": firmante, "firmante_nombre": firmante_nombre.strip(),
+                "registrado_por": usuario.username,
+            },
+            firmante_nombre=firmante_nombre.strip(),
+            archivo_cer=certificado_efirma,
+            archivo_key=llave_efirma,
+            contrasena_efirma=contrasena_efirma,
+            exigir_efirma=True,
+            identidades_permitidas=_identidades_firmantes_contrato(expediente),
+            rol_esperado="la persona beneficiaria, su representante legal o un integrante del comisariado del expediente",
+        )
     # verificación de firmas y sello
     puntos = puntos_de_verificacion(expediente)
     marcados = set(verificacion or ())
     faltan = [p["texto"] for p in puntos if p["clave"] not in marcados]
     if faltan:
         raise ValidationError("Falta verificar: " + "; ".join(faltan) + ". El contrato no se recibe incompleto.")
-    # formalización propia del programa
+    # formalización propia del programa y modalidad (M-15)
     pedidos = formalizacion_propia(expediente)["elementos"]
     recibidos = elementos or {}
+    from nucleo.models import Tecnico, TipoTecnico
+    rfn_esperado = rfn_de_solicitud(expediente)
     for e in pedidos:
         r = recibidos.get(e["clave"]) or {}
         _validar_archivo(r.get("archivo"), e["nombre"])
-        if e.get("dato") and not (r.get("dato") or "").strip():
-            raise ValidationError(f"Falta el dato «{e['dato']['etiqueta']}» de {e['nombre']}.")
+        if e.get("dato"):
+            dato_val = (r.get("dato") or "").strip()
+            if not dato_val:
+                raise ValidationError(f"Falta el dato «{e['dato']['etiqueta']}» de {e['nombre']}.")
+            if e["dato"].get("clave") == "rfn":
+                tec_match = Tecnico.objects.filter(tipo=TipoTecnico.PRESTADOR, rfn__iexact=dato_val).first()
+                if tec_match is not None and (not tec_match.activo or not tec_match.vigente):
+                    raise ValidationError(
+                        f"El prestador con RFN «{dato_val}» ({tec_match.nombre}) no se encuentra activo o vigente en el catálogo."
+                    )
+                if rfn_esperado and dato_val.upper() != rfn_esperado.upper():
+                    # Si la solicitud capturó el RFN por partes o clave completa, comparar cuando coincida formato
+                    tec_sol = Tecnico.objects.filter(tipo=TipoTecnico.PRESTADOR, rfn__iexact=rfn_esperado).first()
+                    if tec_sol is not None or rfn_esperado.upper().startswith("RFN-"):
+                        raise ValidationError(
+                            f"El RFN capturado en el contrato ({dato_val}) no coincide con el RFN del prestador "
+                            f"propuesto en la solicitud ({rfn_esperado})."
+                        )
     # las dos fechas (R-03)
     programada, liberacion = fechas_de_firma(expediente)
     dia_firma = timezone.localtime(firmado_en).date()
@@ -182,6 +280,11 @@ def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, 
         contrato.firmado_en = firmado_en
         contrato.firmante = firmante
         contrato.firmante_nombre = firmante_nombre.strip()
+        contrato.firma_tipo = tipo_firma
+        contrato.firma_cadena_original = sello_efirma["cadena_original"] if sello_efirma else ""
+        contrato.firma_sello = sello_efirma["sello_digital"] if sello_efirma else ""
+        contrato.firma_certificado_serie = sello_efirma["certificado_serie"] if sello_efirma else ""
+        contrato.firma_certificado_pem = sello_efirma.get("certificado_pem", "") if sello_efirma else ""
         contrato.huella_firma = hashlib.sha256(contenido).hexdigest()
         contrato.verificacion_firma = [{"clave": p["clave"], "texto": p["texto"], "cumple": True} for p in puntos]
         contrato.fecha_programada = programada.vencimiento if programada is not None else None
@@ -209,7 +312,16 @@ def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, 
         renglones = [
             ("Contrato", contrato.folio), ("Solicitud", expediente.folio),
             ("Persona beneficiaria", expediente.solicitante.nombre),
-            ("Firma", f"{Firmante(firmante).label}: {contrato.firmante_nombre}"),
+            ("Firma", f"{Firmante(firmante).label}: {contrato.firmante_nombre} ({contrato.get_firma_tipo_display()})"),
+            *([("Certificado e.firma (serie X.509)", contrato.firma_certificado_serie),
+               ("Autoridad Certificadora (AC) emisora", sello_efirma.get("certificado_emisor") or "AC de confianza"),
+               ("Titular e.firma (RFC / CURP)", sello_efirma.get("firmante_rfc_curp") or contrato.firmante_nombre),
+               ("Firma electrónica (RSA-SHA256)", contrato.firma_sello)]
+              if contrato.firma_certificado_pem else (
+                  [("Identificador de sello de integridad", contrato.firma_certificado_serie),
+                   ("Sello de integridad del sistema (no es e.firma)", contrato.firma_sello)]
+                  if contrato.firma_sello else []
+              )),
             ("Fecha y hora de la firma", f"{timezone.localtime(firmado_en):%d/%m/%Y %H:%M:%S} h"),
             ("Fecha programada de firma",
              f"{contrato.fecha_programada:%d/%m/%Y}" if contrato.fecha_programada else "Sin fecha en las reglas"),

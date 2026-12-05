@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from .models import (
     DiaInhabil, Ejercicio, Estado, Ministracion, Modalidad, MontoApoyo, Municipio, Plazo, Programa,
-    Requisito, TipoPersona, TipoUnidad, Transicion, Unidad,
+    Requisito, Tecnico, TipoPersona, TipoTecnico, TipoUnidad, Transicion, Unidad,
 )
 
 
@@ -42,6 +42,10 @@ def datos_sistema():
 @lru_cache(maxsize=2)
 def _sistema(ruta):
     return leer_json(ruta)
+
+
+def datos_formularios():
+    return leer_json(settings.DATOS_DIR / "formularios_programas.json")
 
 
 # ----------------------------------------------------------------------------- municipios
@@ -174,6 +178,44 @@ def cargar_programas(sistema):
         Ejercicio.objects.get_or_create(programa=programa, anio=anio)
 
 
+def cargar_tecnicos(ruta=None):
+    """Carga el catálogo inicial de técnicos de Delegación y prestadores con RFN desde datos/tecnicos.json."""
+    ruta = ruta or settings.DATOS_DIR / "tecnicos.json"
+    if not Path(ruta).exists():
+        return 0
+    datos = leer_json(ruta)
+    programas = {p.clave: p for p in Programa.objects.all()}
+    unidades = {u.clave: u for u in Unidad.objects.filter(tipo=TipoUnidad.DELEGACION)}
+    n = 0
+    for t in datos.get("tecnicos_delegacion", []):
+        tec, _ = Tecnico.objects.update_or_create(
+            clave=t["clave"],
+            defaults={
+                "tipo": TipoTecnico.DELEGACION, "nombre": t["nombre"],
+                "delegacion": unidades.get(t.get("delegacion")), "cargo": t.get("cargo", ""),
+                "vigente": True, "activo": True,
+            },
+        )
+        tec.programas.set([programas[c] for c in t.get("programas", []) if c in programas])
+        n += 1
+    for p in datos.get("prestadores_rfn", []):
+        tec, _ = Tecnico.objects.update_or_create(
+            clave=p["clave"],
+            defaults={
+                "tipo": TipoTecnico.PRESTADOR, "nombre": p["nombre"], "delegacion": None,
+                "cargo": "Prestador / Asesor Técnico Forestal",
+                "rfn": p.get("rfn", ""), "rfn_libro": p.get("rfn_libro", ""), "rfn_tipo": p.get("rfn_tipo", ""),
+                "rfn_volumen": p.get("rfn_volumen", ""), "rfn_numero": p.get("rfn_numero", ""),
+                "rfn_anio": p.get("rfn_anio"), "registro_conafor": p.get("registro_conafor", ""),
+                "domicilio": p.get("domicilio", ""), "telefono": p.get("telefono", ""),
+                "correo": p.get("correo", ""), "vigente": p.get("vigente", True), "activo": True,
+            },
+        )
+        tec.programas.set([programas[c] for c in p.get("programas", []) if c in programas])
+        n += 1
+    return n
+
+
 def cargar_catalogos():
     sistema = datos_sistema()
     catalogos = leer_json(settings.REGLAS_DIR / "catalogos.json")
@@ -183,9 +225,10 @@ def cargar_catalogos():
         n_mun = cargar_municipios()
         cargar_unidades(catalogos, sistema)
         n_asig = cargar_delegaciones(catalogos)
+        n_tec = cargar_tecnicos()
         cargar_flujo()
         n_dias = cargar_dias_inhabiles()
-    return {"municipios": n_mun, "asignados": n_asig, "dias_inhabiles": n_dias}
+    return {"municipios": n_mun, "asignados": n_asig, "tecnicos": n_tec, "dias_inhabiles": n_dias}
 
 
 # ----------------------------------------------------------------------------- reglas de un programa

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block titulo %}{% if verificacion.es_efirma %}Verificación de firma electrónica{% else %}Verificación de sello de integridad{% endif %} · {{ acuse.folio }}{% endblock %}
+{% block contenido %}
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-8">
+    <div class="tarjeta" data-prueba="resultado-verificacion-firma">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h1 class="h4 mb-0">{% if verificacion.es_efirma %}Verificación de Firma Electrónica (e.firma X.509){% else %}Verificación del Sello de Integridad del Sistema{% endif %}</h1>
+          <div class="small text-secondary">Acuse {{ acuse.folio }}{% if not vista_minima %} · {{ acuse.titulo }}{% endif %}</div>
+        </div>
+        {% if verificacion.valido %}
+        <span class="badge text-bg-success fs-6">Válido e íntegro</span>
+        {% else %}
+        <span class="badge text-bg-danger fs-6">No verificado</span>
+        {% endif %}
+      </div>
+      <div class="alert {% if verificacion.valido %}alert-success{% else %}alert-danger{% endif %} small">
+        {% if vista_minima %}
+          {% if verificacion.valido %}
+            {% if verificacion.es_efirma %}El acuse {{ acuse.folio }} cuenta con una firma electrónica X.509 (RSA-SHA256) válida e íntegra.{% else %}El acuse {{ acuse.folio }} es auténtico y su sello de integridad coincide con el registro del sistema PROBOSQUE.{% endif %}
+          {% else %}La firma o el sello de integridad no pudo ser verificado.{% endif %}
+        {% else %}
+          {{ verificacion.motivo }}
+        {% endif %}
+      </div>
+      <table class="table table-sm small">
+        <tr><th class="w-35 text-secondary fw-normal">Folio del acuse</th><td>{{ acuse.folio }}</td></tr>
+        <tr><th class="text-secondary fw-normal">Modalidad de respaldo</th><td>{% if verificacion.es_efirma %}Firma electrónica local (e.firma · X.509 RSA-SHA256){% else %}Sello de integridad del sistema (HMAC-SHA256 · no es e.firma){% endif %}</td></tr>
+        <tr><th class="text-secondary fw-normal">Fecha y hora de emisión</th><td>{{ acuse.fecha_hora|date:"d/m/Y H:i:s" }} h</td></tr>
+        <tr><th class="text-secondary fw-normal">Integridad de la firma / sello</th><td>{% if verificacion.sello_coincide %}Coincide{% else %}No coincide{% endif %}</td></tr>
+        <tr><th class="text-secondary fw-normal">Integridad del archivo PDF</th><td>{% if verificacion.huella_coincide %}Coincide (SHA-256){% else %}No coincide{% endif %}</td></tr>
+        {% if not vista_minima %}
+        {% if acuse.expediente %}
+        <tr><th class="text-secondary fw-normal">Expediente</th><td>{{ acuse.expediente.folio }} ({{ acuse.expediente.ejercicio }})</td></tr>
+        {% endif %}
+        <tr><th class="text-secondary fw-normal">{% if verificacion.es_efirma %}Titular del certificado e.firma{% else %}Servidor público emisor{% endif %}</th><td>{{ acuse.firmante_nombre|default:acuse.emitido_por }}{% if acuse.firmante_rfc_curp %} ({{ acuse.firmante_rfc_curp }}){% endif %}</td></tr>
+        <tr><th class="text-secondary fw-normal">{% if verificacion.es_efirma %}Número de serie X.509{% else %}Identificador del sello{% endif %}</th><td><code>{{ acuse.certificado_serie|default:"—" }}</code></td></tr>
+        {% if verificacion.certificado %}
+        <tr><th class="text-secondary fw-normal">Autoridad Certificadora (AC) emisora</th><td data-prueba="ac-emisor-verificacion">{{ verificacion.certificado.emisor }}</td></tr>
+        {% if verificacion.certificado.uso_llave %}
+        <tr><th class="text-secondary fw-normal">Uso de llave (KeyUsage)</th><td>{{ verificacion.certificado.uso_llave|join:", " }}</td></tr>
+        {% endif %}
+        <tr><th class="text-secondary fw-normal">Vigencia del certificado</th><td>{{ verificacion.certificado.vigente_desde|date:"d/m/Y" }} al {{ verificacion.certificado.vigente_hasta|date:"d/m/Y" }} (verificación local; OCSP/CRL del SAT fuera de alcance)</td></tr>
+        {% endif %}
+        <tr><th class="text-secondary fw-normal">Código de verificación externa</th><td><code>{{ codigo_verificacion|default:"—" }}</code></td></tr>
+        <tr><th class="text-secondary fw-normal">Huella SHA-256</th><td class="text-break"><code>{{ acuse.huella|default:"—" }}</code></td></tr>
+        <tr><th class="text-secondary fw-normal">Cadena original</th><td class="text-break"><code>{{ acuse.cadena_original|default:"—" }}</code></td></tr>
+        <tr><th class="text-secondary fw-normal">{% if verificacion.es_efirma %}Firma electrónica (RSA-SHA256 Base64){% else %}Sello de integridad (HMAC-SHA256){% endif %}</th><td class="text-break"><code>{{ acuse.sello_digital|default:"—" }}</code></td></tr>
+        {% endif %}
+      </table>
+      {% if not vista_minima %}
+      <div class="d-flex gap-2 mt-3">
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'nucleo:acuse_imprimir' acuse.folio %}">Imprimir acuse</a>
+        {% if acuse.expediente %}
+        <a class="btn btn-outline-secondary btn-sm" href="{% url 'recepcion:expediente' acuse.expediente.folio %}">Volver al expediente</a>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

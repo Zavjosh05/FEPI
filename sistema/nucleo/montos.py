@@ -23,7 +23,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django.core.exceptions import ValidationError
 
-from . import extensiones
+from . import extensiones, reglas
 from .catalogos import datos_sistema
 from .templatetags.moneda import formato_moneda
 
@@ -210,7 +210,8 @@ def monto_aprobado(expediente, superficie=None, condiciones=()):
 
 def _monto_aprobado(expediente, superficie=None, condiciones=()):
     superficie = Decimal(superficie) if superficie is not None else superficie_aprobada(expediente)
-    concepto = concepto_de_monto(expediente, condiciones)
+    condiciones_efectivas = tuple(condiciones) if condiciones else reglas.condiciones(expediente)
+    concepto = concepto_de_monto(expediente, condiciones_efectivas)
     regimen = regimen_de_pago(expediente, superficie)
     if concepto is None or concepto.monto is None:
         nota = (f"Concepto sin recurso económico: {concepto.unidad}." if concepto else

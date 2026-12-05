@@ -29,7 +29,8 @@ def _errores(request, e):
 def _form(exp, *args):
     cfg = verificacion.config(exp) or {}
     return VerificacionForm(*args, documentos=verificacion.documentos(exp), incidencias=verificacion.tipos_incidencia(exp),
-                            superficie=bool(cfg.get("superficie")), sobrevivencia=bool(cfg.get("sobrevivencia")))
+                            superficie=bool(cfg.get("superficie")), sobrevivencia=bool(cfg.get("sobrevivencia")),
+                            expediente=exp)
 
 
 @login_required
@@ -44,7 +45,7 @@ def registrar(request, folio):
     try:
         v = verificacion.registrar_verificacion(
             request.user, exp, d["tipo_documento"], d.get("archivo"), d.get("fecha_visita"), d.get("superficie_verificada"),
-            d.get("sobrevivencia"), d.get("observaciones", ""), form.incidencias())
+            d.get("sobrevivencia"), d.get("observaciones", ""), form.incidencias(), tecnico=d.get("tecnico"))
     except (ValidationError, PermissionDenied) as e:
         _errores(request, e)
     else:

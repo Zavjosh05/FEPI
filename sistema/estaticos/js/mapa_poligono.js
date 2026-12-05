@@ -1,4 +1,4 @@
-// Mapa de la pestaña Ubicación (HU-1.3): municipio, polígono vigente, anteriores y dibujo de respaldo.
+// Mapa de la pestaña Ubicación (HU-1.3): municipio resaltado, polígono vigente, anteriores, vista previa y validación.
 (function () {
   const div = document.getElementById("mapa");
   if (!div || !window.L) return;
@@ -8,18 +8,20 @@
     L.tileLayer(div.dataset.teselas, {
       maxZoom: 19,
       attribution: "&copy; colaboradores de OpenStreetMap",
-      // OSM bloquea las teselas que llegan sin Referer; el sistema no lo envía a otros sitios (Referrer-Policy:
-      // same-origin), así que las teselas mandan solo el origen (sin la ruta ni el folio).
       referrerPolicy: "strict-origin-when-cross-origin",
     }).addTo(mapa);
   }
   mapa.setView([19.35, -99.6], 9);
 
+  let capaMunicipio = null;
+
   fetch(div.dataset.url, { credentials: "same-origin" })
     .then((r) => r.json())
     .then((datos) => {
-      const municipio = L.geoJSON(datos.municipio, {
-        style: { color: "#c47f00", weight: 2, fill: false }, pmIgnore: true,
+      capaMunicipio = L.geoJSON(datos.municipio, {
+        style: { color: "#b45309", weight: 2.5, fill: true, fillColor: "#f59e0b", fillOpacity: 0.14 },
+        pmIgnore: true,
+        onEachFeature: (f, capa) => capa.bindTooltip("Municipio: " + f.properties.nombre, { sticky: true }),
       }).addTo(mapa);
       const anteriores = L.geoJSON(datos.poligonos, {
         filter: (f) => !f.properties.vigente,
@@ -27,14 +29,39 @@
       }).addTo(mapa);
       const vigente = L.geoJSON(datos.poligonos, {
         filter: (f) => f.properties.vigente,
-        style: { color: "#1f5130", weight: 3, fillOpacity: 0.25 }, pmIgnore: true,
+        style: { color: "#1f5130", weight: 3, fillOpacity: 0.28 }, pmIgnore: true,
         onEachFeature: (f, capa) => capa.bindTooltip(f.properties.superficie_ha.toFixed(2) + " ha"),
       }).addTo(mapa);
-      const limites = vigente.getLayers().length ? vigente.getBounds() : municipio.getBounds();
+      const limites = capaMunicipio.getBounds();
+      if (vigente.getLayers().length) limites.extend(vigente.getBounds());
       if (anteriores.getLayers().length) limites.extend(anteriores.getBounds());
-      mapa.fitBounds(limites, { padding: [20, 20] });
+      mapa.fitBounds(vigente.getLayers().length ? vigente.getBounds().pad(0.4) : limites, { padding: [20, 20] });
       div.dataset.listo = "1";
     });
+
+  // Autocompletar campos al elegir un técnico o prestador del catálogo
+  const selTec = document.querySelector("#form-poligono select[name=tecnico]");
+  if (selTec) {
+    selTec.addEventListener("change", () => {
+      const opt = selTec.options[selTec.selectedIndex];
+      if (!opt || !opt.value) return;
+      const txt = opt.text || "";
+      const inpResp = document.querySelector("#form-poligono input[name=responsable]");
+      const inpRfn = document.querySelector("#form-poligono input[name=prestador_rfn]");
+      const selLev = document.querySelector("#form-poligono select[name=levantado_por]");
+      const mRfn = txt.match(/^\[RFN\s+([^\]]+)\]\s*(.+)$/);
+      if (mRfn) {
+        if (selLev) selLev.value = "prestador";
+        if (inpRfn) inpRfn.value = mRfn[1].trim();
+        if (inpResp) inpResp.value = mRfn[2].trim();
+      } else {
+        const mDel = txt.match(/^\[Delegación\]\s*(.+?)(?:\s*\(.*\))?$/);
+        if (selLev) selLev.value = "delegacion";
+        if (inpResp && mDel) inpResp.value = mDel[1].trim();
+        if (inpRfn) inpRfn.value = "";
+      }
+    });
+  }
 
   if (div.dataset.editable !== "1" || !mapa.pm) return;
   mapa.pm.setLang("es");
@@ -55,8 +82,7 @@
   });
   mapa.on("pm:remove", actualizar);
 
-  // Vista previa del archivo elegido: el sistema lo lee (igual que al registrar) y se dibuja punteado en azul, con su
-  // superficie y su ubicación. No se guarda hasta pulsar «Registrar polígono».
+  // Vista previa del archivo elegido: el sistema lo valida contra el municipio, rango y traslapes.
   const entrada = document.querySelector("#form-poligono input[name=archivo]");
   const aviso = document.getElementById("vista-previa-poligono");
   let previa = null;
@@ -68,24 +94,40 @@
       const datos = new FormData();
       datos.append("archivo", entrada.files[0]);
       datos.append("csrfmiddlewaretoken", document.querySelector("#form-poligono input[name=csrfmiddlewaretoken]").value);
-      texto("alert-secondary", "Leyendo el archivo…");
+      texto("alert-secondary", "Leyendo y validando el archivo…");
       fetch(div.dataset.vistaPrevia, { method: "POST", body: datos, credentials: "same-origin" })
         .then((r) => r.json())
         .then((r) => {
           if (r.error) { texto("alert-danger", r.error); return; }
+          const colorPrevia = r.ubicacion === "fuera" ? "#b02a37" : "#1d5fbf";
           previa = L.geoJSON(r.geometria, {
-            style: { color: "#1d5fbf", weight: 3, dashArray: "8 5", fillOpacity: 0.15 }, pmIgnore: true,
+            style: { color: colorPrevia, weight: 3, dashArray: "8 5", fillOpacity: 0.18 }, pmIgnore: true,
           }).addTo(mapa);
           previa.bindTooltip("Archivo elegido: " + r.superficie_ha.toFixed(2) + " ha (sin registrar)");
-          mapa.fitBounds(previa.getBounds(), { padding: [30, 30], maxZoom: 15 });
-          const ubicacion = { dentro: "dentro del municipio", parcial: "parte fuera del municipio", fuera: "fuera del municipio" };
+          const bounds = previa.getBounds();
+          if (r.ubicacion !== "dentro" && capaMunicipio) bounds.extend(capaMunicipio.getBounds());
+          mapa.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+          const ubicacion = { dentro: "dentro del municipio", parcial: "parte fuera del municipio", fuera: "FUERA del municipio" };
           let html = "<strong>Vista previa, aún sin registrar:</strong> " + r.superficie_ha.toFixed(2) + " ha, " +
             ubicacion[r.ubicacion] + ". " + r.tipo_cambio +
             (r.traslape_pct !== null ? " (cubre el " + r.traslape_pct.toFixed(1) + " % del polígono vigente)" : "") + ".";
-          if (r.aviso) html += "<div>" + r.aviso + "</div>";
-          html += "<div>Complete los datos" + (r.pide_motivo ? ", incluido el <strong>motivo del cambio</strong>," : "") +
-            " y pulse «Registrar polígono».</div>";
-          texto(r.ubicacion === "dentro" ? "alert-info" : "alert-warning", html);
+          if (r.superficie_solicitada_ha) {
+            html += "<div>Superficie solicitada: " + Number(r.superficie_solicitada_ha).toFixed(2) + " ha.</div>";
+          }
+          if (r.aviso) html += "<div class='fw-semibold'>" + r.aviso + "</div>";
+          if (r.aviso_rango) html += "<div class='text-danger'>" + r.aviso_rango + "</div>";
+          if (r.traslapes && r.traslapes.length) {
+            html += "<div class='text-danger'>Traslape detectado con: " +
+              r.traslapes.map((t) => t.folio + " (" + t.superficie_ha.toFixed(2) + " ha)").join(", ") + ".</div>";
+          }
+          if (r.bloqueado_fuera) {
+            html += "<div><strong>No se podrá registrar:</strong> el polígono debe ubicarse dentro del municipio del predio.</div>";
+          } else {
+            html += "<div>Complete los datos" + (r.pide_motivo ? ", incluido el <strong>motivo del cambio</strong>," : "") +
+              " y pulse «Registrar polígono».</div>";
+          }
+          const clase = r.ubicacion === "fuera" ? "alert-danger" : (r.ubicacion === "dentro" && !r.aviso_rango ? "alert-info" : "alert-warning");
+          texto(clase, html);
           const motivo = document.querySelector("#form-poligono [name=motivo_cambio]");
           if (motivo) motivo.required = !!r.pide_motivo;
         })

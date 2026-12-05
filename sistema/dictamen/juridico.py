@@ -29,35 +29,97 @@ def _normal(texto):
     return " ".join(texto.upper().split())
 
 
-def cotejar(expediente):
-    """Coincidencias del titular y del predio con los catálogos (automático; se muestra en pantalla)."""
-    titular = expediente.solicitante
-    coincidencias = []
-    filtro = Q(persona=titular)
-    if titular.curp:
-        filtro |= Q(curp__iexact=titular.curp)
-    if titular.rfc:
-        filtro |= Q(rfc__iexact=titular.rfc)
-    candidatos = set(PersonaIncumplida.objects.filter(activa=True).filter(filtro))
-    nombre = _normal(titular.nombre)
-    for p in PersonaIncumplida.objects.filter(activa=True):
-        if _normal(p.nombre) == nombre:
-            candidatos.add(p)
-    for p in sorted(candidatos, key=lambda x: x.pk):
-        criterio = ("persona" if p.persona_id == titular.pk else "CURP" if titular.curp and p.curp.upper() == titular.curp.upper()
-                    else "RFC" if titular.rfc and p.rfc.upper() == titular.rfc.upper() else "nombre")
-        coincidencias.append({
-            "catalogo": "Listado de Personas Beneficiarias Incumplidas", "id": p.pk, "nombre": p.nombre,
-            "coincide_por": criterio, "motivo": p.motivo, "fecha": p.fecha_inscripcion.isoformat(),
-            "fundamento": "CC 8.1.1.1 inelegibles fr. I y II",
+def _sujetos_a_cotejar(expediente):
+    """M-13: toda persona que puede recibir el recurso o representar al titular (titular, persona beneficiaria
+    en PEG, segunda persona beneficiaria, integrantes del comisariado y representante legal)."""
+    sujetos = [{
+        "rol": "Titular / persona solicitante",
+        "rol_clave": "titular",
+        "persona": expediente.solicitante,
+        "nombre": expediente.solicitante.nombre,
+        "curp": (expediente.solicitante.curp or "").strip().upper(),
+        "rfc": (expediente.solicitante.rfc or "").strip().upper(),
+    }]
+    if expediente.persona_beneficiaria_id:
+        ben = expediente.persona_beneficiaria
+        sujetos.append({
+            "rol": "Persona beneficiaria (Guardabosque)",
+            "rol_clave": "beneficiaria",
+            "persona": ben,
+            "nombre": ben.nombre,
+            "curp": (ben.curp or "").strip().upper(),
+            "rfc": (ben.rfc or "").strip().upper(),
         })
+    datos = expediente.datos_solicitud or {}
+    seg = datos.get("segunda_beneficiaria") or {}
+    seg_nom = " ".join(x for x in (seg.get("nombre", ""), seg.get("primer_apellido", ""), seg.get("segundo_apellido", "")) if x).strip()
+    if seg_nom or seg.get("curp"):
+        sujetos.append({
+            "rol": "Segunda persona beneficiaria",
+            "rol_clave": "segunda",
+            "persona": None,
+            "nombre": seg_nom,
+            "curp": (seg.get("curp") or "").strip().upper(),
+            "rfc": "",
+        })
+    com = datos.get("comisariado") or {}
+    for etiq, pref in [("Presidente(a) del Comisariado", "presidente"), ("Secretario(a) del Comisariado", "secretario"),
+                       ("Tesorero(a) del Comisariado", "tesorero")]:
+        c_nom = " ".join(x for x in (com.get(f"{pref}_nombre", ""), com.get(f"{pref}_primer_apellido", ""),
+                                     com.get(f"{pref}_segundo_apellido", "")) if x).strip()
+        c_curp = (com.get(f"{pref}_curp") or "").strip().upper()
+        if c_nom or c_curp:
+            sujetos.append({"rol": etiq, "rol_clave": pref, "persona": None, "nombre": c_nom, "curp": c_curp, "rfc": ""})
+    rep_nom = (expediente.solicitante.representante or "").strip()
+    rep_curp = (datos.get("representante_curp") or "").strip().upper()
+    if rep_nom or rep_curp:
+        sujetos.append({"rol": "Representante legal", "rol_clave": "representante", "persona": None, "nombre": rep_nom, "curp": rep_curp, "rfc": ""})
+    return sujetos
+
+
+def cotejar(expediente):
+    """Coincidencias de todos los sujetos (titular, beneficiaria, segunda beneficiaria, comisariado y representante)
+    y del predio con los catálogos (M-13; automático; se muestra en pantalla)."""
+    coincidencias = []
+    activas = list(PersonaIncumplida.objects.filter(activa=True))
+    vistos = set()
+    for s in _sujetos_a_cotejar(expediente):
+        s_nom = _normal(s["nombre"])
+        s_curp = s["curp"]
+        for p in activas:
+            p_curp = (p.curp or "").strip().upper()
+            curps_distintas = bool(s_curp and p_curp and s_curp != p_curp)
+            criterio = None
+            if s["persona"] is not None and p.persona_id == s["persona"].pk:
+                criterio = "persona"
+            elif s_curp and p_curp and p_curp == s_curp:
+                criterio = "CURP"
+            elif s["rfc"] and p.rfc and p.rfc.strip().upper() == s["rfc"]:
+                criterio = "RFC"
+            elif s_nom and _normal(p.nombre) == s_nom and not curps_distintas:
+                # N-05: si hay CURP en ambos lados y no coinciden, manda la CURP (no es la misma persona).
+                # Si solo coincide por nombre (falta alguna CURP), queda como aviso por posible homonimia.
+                criterio = "nombre"
+            if criterio and (p.pk, s["rol"]) not in vistos:
+                vistos.add((p.pk, s["rol"]))
+                es_bloqueante = criterio != "nombre"
+                coincidencias.append({
+                    "catalogo": "Listado de Personas Beneficiarias Incumplidas", "id": p.pk,
+                    "clave": f"{p.pk}-{s['rol_clave']}", "nombre": p.nombre,
+                    "coincide_por": criterio, "rol": s["rol"],
+                    "bloqueante": es_bloqueante,
+                    "nivel": "bloqueante" if es_bloqueante else "aviso",
+                    "motivo": p.motivo, "fecha": p.fecha_inscripcion.isoformat(),
+                    "fundamento": "8.1.1.1 inelegibles fr. I y II",
+                })
     predio = expediente.predio
     for s in PredioSancionado.objects.filter(activo=True, reintegro_realizado=False).filter(
             Q(predio=predio) | Q(descripcion_predio__iexact=predio.folio)):
         coincidencias.append({
             "catalogo": "Predios con procedimiento o sanción", "id": s.pk, "nombre": s.descripcion_predio,
-            "coincide_por": "predio", "motivo": f"{s.get_tipo_display()}: {s.descripcion}", "fecha": s.fecha.isoformat(),
-            "fundamento": "CC 8.1.1.1 inelegibles fr. III y V",
+            "coincide_por": "predio", "bloqueante": True, "nivel": "bloqueante",
+            "motivo": f"{s.get_tipo_display()}: {s.descripcion}", "fecha": s.fecha.isoformat(),
+            "fundamento": "8.1.1.1 inelegibles fr. III y V",
         })
     return coincidencias
 
@@ -190,12 +252,16 @@ def evaluar_propiedad(expediente, datos, hoy=None):
 
 # ----------------------------------------------------------------------------- dictamen
 @registra_usuario
-def dictaminar(usuario, expediente, resultado, motivo, propiedad=None, documentacion=None, exigir_revision=False):
+def dictaminar(usuario, expediente, resultado, motivo, propiedad=None, documentacion=None, exigir_revision=False,
+               descartes_homonimia=None):
     """La Unidad Jurídica emite el dictamen jurídico y se expide su documento en PDF.
 
     No puede ser procedente si un documento legal no es válido, si no se acredita la propiedad o legal posesión del
-    predio, o si el titular o el predio aparecen en los catálogos. Con ``exigir_revision`` (el dictamen llega de la
-    pantalla) cada documento legal debe quedar marcado."""
+    predio, o si existe una coincidencia bloqueante en los catálogos. Las coincidencias solo por nombre (posible
+    homonimia, N-05 / T-01) exigen marcar explícitamente «Descarto la homonimia» y su justificación por cada
+    coincidencia (``descartes_homonimia={clave: {"descartada": bool, "justificacion": str}}``), guardadas en
+    ``DictamenJuridico.cotejo``. Con ``exigir_revision`` (el dictamen llega de la pantalla) cada documento legal debe
+    quedar marcado."""
     exigir_unidad(usuario, TipoUnidad.JURIDICA)
     exigir_acceso(usuario, expediente)
     if expediente.estado.clave != "validada":
@@ -209,11 +275,39 @@ def dictaminar(usuario, expediente, resultado, motivo, propiedad=None, documenta
     revision_documentos = revisar_documentacion(expediente, documentacion, exigir_revision)
     revision_propiedad = evaluar_propiedad(expediente, propiedad)
     coincidencias = cotejar(expediente)
+    descartes = descartes_homonimia or {}
+    for c in coincidencias:
+        if not c.get("bloqueante", True):
+            clave_c = c.get("clave") or str(c.get("id", ""))
+            marca = descartes.get(clave_c) or descartes.get(str(c.get("id", ""))) or {}
+            c["homonimia_descartada"] = bool(marca.get("descartada"))
+            c["justificacion_descarte"] = (marca.get("justificacion") or "").strip()
     if resultado == ResultadoJuridico.PROCEDENTE:
-        if coincidencias:
-            nombres = "; ".join(f"{c['catalogo']}: {c['nombre']}" for c in coincidencias)
+        bloqueantes = [c for c in coincidencias if c.get("bloqueante", True)]
+        if bloqueantes:
+            nombres = "; ".join(f"{c['catalogo']}: {c['nombre']}" for c in bloqueantes)
             raise ValidationError(f"No puede ser procedente: el titular o el predio está en {nombres} "
                                   "(ROP CC 8.1.1.1, inelegibles).")
+        avisos_nombre = [c for c in coincidencias if not c.get("bloqueante", True)]
+        if avisos_nombre:
+            sin_descartar = [
+                f"{c['nombre']} ({c.get('rol', 'sujeto')})"
+                for c in avisos_nombre if not c.get("homonimia_descartada")
+            ]
+            if sin_descartar:
+                raise ValidationError(
+                    "No puede ser procedente sin marcar la casilla «Descarto la homonimia» y justificar cada "
+                    "coincidencia por nombre: " + "; ".join(sin_descartar) + "."
+                )
+            sin_justificacion = [
+                f"{c['nombre']} ({c.get('rol', 'sujeto')})"
+                for c in avisos_nombre if not c.get("justificacion_descarte")
+            ]
+            if sin_justificacion:
+                raise ValidationError(
+                    "No puede ser procedente sin escribir la justificación del descarte de homonimia para: "
+                    + "; ".join(sin_justificacion) + "."
+                )
         no_validos = [d["clave"] for d in revision_documentos if not d["valido"]]
         if no_validos:
             raise ValidationError("No puede ser procedente: hay documentos legales no válidos (" + ", ".join(no_validos) + ").")

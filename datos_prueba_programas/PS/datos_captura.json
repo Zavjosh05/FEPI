@@ -1,0 +1,73 @@
+{
+  "nombre": "Plantaciones Sustentables",
+  "formato": "FO-PB-501-A + FO-PB-502",
+  "usa_rfn": false,
+  "usa_poligono": true,
+  "usuario_ventanilla": "del_amecameca",
+  "usuario_direccion": "dir_drff",
+  "municipio": "Tlalmanalco",
+  "tipo_persona": "fisica",
+  "modalidad": "plantacion_forestal_comercial",
+  "superficie_ha": 4.0,
+  "predio": "Rancho Plantación Los Pinos",
+  "localidad": "San Rafael",
+  "solicitante": {
+    "nombre": "María Guadalupe Ramírez Flores",
+    "nombres": "María Guadalupe",
+    "primer_apellido": "Ramírez",
+    "segundo_apellido": "Flores",
+    "curp": "RAFM881105MMCLRN04",
+    "rfc": "RAFM8811059K3",
+    "fecha_nacimiento": "1988-11-05",
+    "sexo": "M",
+    "estado_civil": "soltero",
+    "grado_estudios": "licenciatura",
+    "tipo_identificacion": "INE",
+    "folio_identificacion": "IDMEX88110503",
+    "telefono": "5979773050",
+    "correo": "guadalupe.ramirez@example.com",
+    "calidad_juridica": "propietario",
+    "domicilio": {
+      "calle": "Calle Pino",
+      "num_ext": "18",
+      "colonia": "San Rafael",
+      "cp": "56740"
+    },
+    "fo_pb_502": {
+      "f502_telefono_fijo": "5979773050",
+      "f502_celular": "5534567890",
+      "f502_correo": "guadalupe.ramirez@example.com",
+      "f502_notificacion_persona": "Jorge Ramírez Flores"
+    },
+    "segunda_beneficiaria": {
+      "nombre": "Jorge",
+      "primer_apellido": "Ramírez",
+      "segundo_apellido": "Flores"
+    }
+  },
+  "campos_programa": {
+    "pmf_vigente": "no",
+    "predio_certificado": "no",
+    "otro_programa_apoyo": "no",
+    "ps_maderable_ha": 4.0
+  },
+  "tecnico_sugerido": "Ing. Patricia Hernández Gómez (Delegación Amecameca — PS NO usa RFN)",
+  "docs_etapas_posteriores": [
+    [
+      "contrato_firmado_PS.pdf",
+      "Contrato de Adhesión firmado — Plantaciones Sustentables"
+    ],
+    [
+      "comprobante_cuenta_bancaria_PS.pdf",
+      "Estado de cuenta bancario — PS"
+    ],
+    [
+      "carta_compromiso_vale_planta_PS.pdf",
+      "Carta compromiso para Vale de Planta anticipado (opcional)"
+    ],
+    [
+      "formato_verificacion_campo_PS.pdf",
+      "Formato de verificación en campo — PS (sobrevivencia y superficie)"
+    ]
+  ]
+}

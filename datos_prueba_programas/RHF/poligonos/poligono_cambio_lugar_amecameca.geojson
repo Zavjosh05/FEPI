@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Microcuenca Barranca Honda (cambio)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -98.738213,
+              19.122775
+            ],
+            [
+              -98.735524,
+              19.122775
+            ],
+            [
+              -98.735524,
+              19.12533
+            ],
+            [
+              -98.738213,
+              19.12533
+            ],
+            [
+              -98.738213,
+              19.122775
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

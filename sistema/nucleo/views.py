@@ -12,6 +12,7 @@ from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
+from . import firma_electronica
 from .models import (Acuse, Documento, Ejercicio, Estado, Programa, bandeja, expedientes_visibles,
                      puede_ver_expediente)
 
@@ -140,3 +141,63 @@ def descargar_acuse(request, folio):
     if not permitido or not acuse.archivo:
         raise Http404
     return _entregar_archivo(acuse.archivo, f"{acuse.folio}.pdf", adjunto=_pide_descarga(request))
+
+
+@login_required
+def imprimir_acuse(request, folio):
+    """Vista limpia para mandar a imprimir el acuse generado con su sello de integridad del sistema."""
+    acuse = get_object_or_404(Acuse.objects.select_related("expediente__ejercicio__programa",
+                                                           "expediente__predio__municipio",
+                                                           "expediente__solicitante", "emitido_por", "unidad"),
+                              folio=folio)
+    if acuse.expediente_id is None:
+        permitido = request.user.is_superuser or request.user.unidad_id is not None
+    else:
+        permitido = puede_ver_expediente(request.user, acuse.expediente)
+    if not permitido:
+        raise Http404
+    contenido = acuse.contenido or {}
+    return render(request, "nucleo/acuse_imprimir.html", {
+        "acuse": acuse,
+        "renglones": contenido.get("renglones", []),
+        "detalle": contenido.get("detalle", []),
+        "nota": contenido.get("nota", ""),
+        "fecha_local": timezone.localtime(acuse.fecha_hora),
+        "fecha_firma_local": timezone.localtime(acuse.fecha_firma) if acuse.fecha_firma else None,
+        "verificacion": firma_electronica.verificar_sello_acuse(acuse),
+        "codigo_verificacion": firma_electronica.codigo_verificacion(acuse),
+        "auto_imprimir": request.GET.get("auto") in ("1", "si"),
+    })
+
+
+def verificar_acuse(request, folio):
+    """Verificación del sello de integridad y huella SHA-256 de un acuse (M-16).
+
+    - Con sesión iniciada y permiso sobre el expediente: muestra el detalle completo del sello.
+    - Sin sesión: exige el parámetro ``?codigo=<código de verificación>`` impreso en el acuse (no adivinable)
+      y muestra únicamente validez, folio y fecha/hora, sin exponer datos personales ni cadena original.
+    """
+    import hmac
+
+    acuse = get_object_or_404(Acuse.objects.select_related("expediente__ejercicio__programa", "emitido_por", "unidad"),
+                              folio=folio)
+    vista_minima = True
+    if request.user.is_authenticated:
+        if acuse.expediente_id is None:
+            permitido = request.user.is_superuser or request.user.unidad_id is not None
+        else:
+            permitido = puede_ver_expediente(request.user, acuse.expediente)
+        if not permitido:
+            raise Http404
+        vista_minima = False
+    else:
+        codigo_enviado = (request.GET.get("codigo") or "").strip().upper()
+        codigo_real = firma_electronica.codigo_verificacion(acuse)
+        if not codigo_enviado or not codigo_real or not hmac.compare_digest(codigo_enviado, codigo_real):
+            raise Http404
+    return render(request, "nucleo/acuse_verificar.html", {
+        "acuse": acuse,
+        "verificacion": firma_electronica.verificar_sello_acuse(acuse),
+        "codigo_verificacion": firma_electronica.codigo_verificacion(acuse),
+        "vista_minima": vista_minima,
+    })

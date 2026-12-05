@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Rancho Plantación Los Pinos"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -98.764661,
+              19.207726
+            ],
+            [
+              -98.762759,
+              19.207726
+            ],
+            [
+              -98.762759,
+              19.209532
+            ],
+            [
+              -98.764661,
+              19.209532
+            ],
+            [
+              -98.764661,
+              19.207726
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

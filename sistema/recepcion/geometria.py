@@ -106,11 +106,16 @@ def leer_geojson_texto(texto):
 
 
 def revisar_validez(geom):
+    if geom.empty:
+        raise ValidationError("El polígono está vacío.")
     if not geom.valid:
         raise ValidationError(f"La geometría no es válida ({geom.valid_reason}). Corrija el polígono "
                               "(por ejemplo, lados que se cruzan) y vuelva a cargarlo.")
-    if geom.empty:
-        raise ValidationError("El polígono está vacío.")
+    xmin, ymin, xmax, ymax = geom.extent
+    if not (-180 <= xmin <= 180 and -180 <= xmax <= 180 and -90 <= ymin <= 90 and -90 <= ymax <= 90):
+        raise ValidationError("Las coordenadas del polígono están fuera de rango geográfico válido (WGS84).")
+    if superficie_ha(geom) <= Decimal("0"):
+        raise ValidationError("La superficie del polígono debe ser mayor a cero hectáreas.")
 
 
 def superficie_ha(geom):
@@ -118,19 +123,36 @@ def superficie_ha(geom):
     return Decimal(utm.area / 10000).quantize(Decimal("0.0001"))
 
 
+def municipios_que_intersecta(geom):
+    """Nombres de los municipios del Estado de México que intersectan con la geometría."""
+    from nucleo.models import Municipio
+
+    return list(Municipio.objects.filter(geom__intersects=geom).order_by("nombre").values_list("nombre", flat=True))
+
+
 def ubicacion_en_municipio(geom, municipio):
-    """('dentro'|'parcial'|'fuera', aviso)."""
+    """('dentro'|'parcial'|'fuera', aviso). Identifica en qué municipio cae cuando está fuera o parcial."""
     mun = municipio.geom
     if mun.contains(geom):
         return "dentro", ""
     if not mun.intersects(geom):
-        return "fuera", f"El polígono está fuera del municipio de {municipio.nombre}. Revise el archivo o el municipio del predio."
+        detectados = municipios_que_intersecta(geom)
+        donde = (
+            f" (se ubica en {', '.join(detectados)})"
+            if detectados else " (se ubica fuera del Estado de México)"
+        )
+        return "fuera", (
+            f"El polígono está fuera del municipio de {municipio.nombre}{donde}. "
+            "Revise el archivo o el municipio del predio."
+        )
     fuera = geom.difference(mun)
     pct = 100 * superficie_ha(fuera) / max(superficie_ha(geom), Decimal("0.0001")) if not fuera.empty else 0
     if pct < Decimal("0.5"):
         # Diferencias por la simplificación del límite municipal (tolerancia de ~40 m).
         return "dentro", ""
-    return "parcial", f"El {pct:.1f} % del polígono queda fuera del municipio de {municipio.nombre}."
+    otros = [m for m in municipios_que_intersecta(geom) if m != municipio.nombre]
+    extra = f" (comparte área con {', '.join(otros)})" if otros else ""
+    return "parcial", f"El {pct:.1f} % del polígono queda fuera del municipio de {municipio.nombre}{extra}."
 
 
 def traslape_pct(nuevo, anterior):
@@ -142,3 +164,51 @@ def traslape_pct(nuevo, anterior):
     inter = a.intersection(n).area
     union = a.union(n).area
     return Decimal(100 * inter / union).quantize(Decimal("0.01"))
+
+
+def validar_reglas_geometricas(ejercicio, tipo_persona, geom, superficie_total_ha=None):
+    """Valida reglas geométricas propias del programa desde reglas/<CLAVE>.json (M-17).
+
+    - RHF (8.1.1.1 inciso c): cada polígono del MultiPolygon debe tener al menos ``poligono_minimo_ha`` (0.25 ha).
+    - PS (7.2 criterio general 2): para persona física, superficies <= 1 ha admiten máximo 2 polígonos y
+      superficies > 1 ha máximo 5 polígonos (no aplica a núcleos agrarios ni personas jurídico colectivas).
+
+    Devuelve lista de mensajes de incumplimiento (vacía si cumple).
+    """
+    errores = []
+    if geom is None or geom.empty:
+        return errores
+    sup_cfg = (ejercicio.datos or {}).get("superficie") or {}
+    partes = list(geom) if isinstance(geom, MultiPolygon) else [geom]
+    total_ha = superficie_total_ha if superficie_total_ha is not None else superficie_ha(geom)
+
+    min_parte = sup_cfg.get("poligono_minimo_ha")
+    if min_parte is not None:
+        umbral = Decimal(str(min_parte))
+        menores = []
+        for idx, p in enumerate(partes, 1):
+            ha_p = superficie_ha(p)
+            if ha_p < umbral:
+                menores.append(f"polígono #{idx} ({ha_p:.4f} ha)")
+        if menores:
+            errores.append(
+                f"Cada polígono debe tener al menos {umbral} ha ({sup_cfg.get('numeral', 'ROP')}): "
+                + ", ".join(menores) + "."
+            )
+
+    tp_clave = getattr(tipo_persona, "clave", tipo_persona) or ""
+    regla_max = sup_cfg.get("poligonos_maximos")
+    if isinstance(regla_max, dict):
+        excepciones = set(regla_max.get("excepto_tipos_persona") or [])
+        if tp_clave and tp_clave not in excepciones:
+            hasta_ha = Decimal(str(regla_max.get("hasta_ha", 1)))
+            max_hasta = int(regla_max.get("maximo_hasta", 0))
+            max_mas = int(regla_max.get("maximo_mas_de", 0))
+            max_pol = max_hasta if Decimal(str(total_ha)) <= hasta_ha else max_mas
+            if max_pol > 0 and len(partes) > max_pol:
+                numeral = regla_max.get("numeral") or sup_cfg.get("numeral", "ROP")
+                errores.append(
+                    f"En {ejercicio.programa.nombre} ({tp_clave}, {Decimal(str(total_ha)):.2f} ha) se permiten "
+                    f"como máximo {max_pol} polígonos y se cargaron {len(partes)} (ROP {numeral})."
+                )
+    return errores

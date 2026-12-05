@@ -71,11 +71,14 @@ def test_hu_1_3_geometria_invalida_se_rechaza(nueva_solicitud, usuarios):
     assert not exp.poligonos.exists()
 
 
-def test_hu_1_3_poligono_fuera_del_municipio_avisa(nueva_solicitud, usuarios):
+def test_hu_1_3_poligono_fuera_del_municipio_se_rechaza(nueva_solicitud, usuarios):
+    """Validación de polígonos: un polígono completamente fuera del municipio se rechaza indicando en cuál cayó."""
     exp = nueva_solicitud()
     fuera = cuadro_en_municipio(Municipio.objects.get(nombre="Toluca"), 4)
-    pol = _registrar(usuarios, exp, fuera)
-    assert pol.ubicacion_municipio == "fuera" and "fuera del municipio de Amecameca" in pol.aviso
+    with pytest.raises(ValidationError) as err:
+        _registrar(usuarios, exp, fuera)
+    assert "fuera del municipio de Amecameca" in str(err.value) and "Toluca" in str(err.value)
+    assert not exp.poligonos.exists()
 
 
 def test_hu_1_3_lectura_de_geojson_kml_y_shapefile(catalogos, tmp_path):
@@ -120,15 +123,28 @@ def test_hu_1_3_programa_sin_poligono_no_lo_admite(nueva_solicitud, usuarios):
 
 
 def test_hu_1_3_pantalla_carga_archivo_y_dibujo(client, nueva_solicitud, contrasena):
+    """CC no admite prestador con RFN (solo técnicos de la Delegación); carga archivo y dibujo en el mapa."""
+    from nucleo.models import Tecnico, TipoTecnico
+
     exp = nueva_solicitud()
     client.login(username="del_amecameca", password=contrasena)
     geom = cuadro_en_municipio(exp.predio.municipio, 3)
-    r = client.post(f"/recepcion/expediente/{exp.folio}/poligono/", {
+    # CC rechaza prestador con RFN
+    r_bad = client.post(f"/recepcion/expediente/{exp.folio}/poligono/", {
         "archivo": SimpleUploadedFile("p.geojson", geom.geojson.encode()), "levantado_por": "prestador",
         "responsable": "Prestador SC", "prestador_rfn": "RFN-MEX-123", "fecha_levantamiento": "2026-03-10"})
+    assert r_bad.status_code == 302 and servicios.poligono_vigente(exp) is None
+    # Con técnico de la Delegación (selector) sí registra
+    tec = Tecnico.objects.filter(tipo=TipoTecnico.DELEGACION, delegacion=exp.delegacion, programas=exp.programa).first()
+    r = client.post(f"/recepcion/expediente/{exp.folio}/poligono/", {
+        "archivo": SimpleUploadedFile("p.geojson", geom.geojson.encode()), "levantado_por": "delegacion",
+        "tecnico": tec.pk if tec else "", "responsable": tec.nombre if tec else "Brigada de campo",
+        "fecha_levantamiento": "2026-03-10"})
     assert r.status_code == 302
     pol = servicios.poligono_vigente(exp)
-    assert pol.origen == "geojson" and pol.prestador.rfn == "RFN-MEX-123" and pol.archivo
+    assert pol is not None and pol.origen == "geojson" and pol.levantado_por == "delegacion" and pol.archivo
+    if tec:
+        assert pol.tecnico == tec
     dibujo = cuadro_en_municipio(exp.predio.municipio, 3, (2000, 0)).geojson
     r = client.post(f"/recepcion/expediente/{exp.folio}/poligono/", {
         "dibujo": dibujo, "levantado_por": "delegacion", "responsable": "Brigada",

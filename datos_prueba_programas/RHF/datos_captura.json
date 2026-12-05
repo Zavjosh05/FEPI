@@ -1,0 +1,82 @@
+{
+  "nombre": "Restauración Hidrológico-Forestal",
+  "formato": "FO-PB-501-A + FO-PB-502",
+  "usa_rfn": true,
+  "usa_poligono": true,
+  "usuario_ventanilla": "del_amecameca",
+  "usuario_direccion": "dir_drff",
+  "municipio": "Amecameca",
+  "tipo_persona": "nucleo_agrario",
+  "modalidad": "rfi_modalidad_dos",
+  "superficie_ha": 8.0,
+  "predio": "Microcuenca Barranca Honda",
+  "localidad": "Santiago Cuauhtenco",
+  "solicitante": {
+    "nombre": "Comunidad Agraria Santiago Cuauhtenco",
+    "nombres": "Miguel Ángel",
+    "primer_apellido": "Castillo",
+    "segundo_apellido": "Herrera",
+    "curp": "CAHM720918HMCSRN09",
+    "rfc": "CAS850410CD4",
+    "fecha_nacimiento": "1972-09-18",
+    "sexo": "H",
+    "estado_civil": "casado",
+    "grado_estudios": "secundaria",
+    "tipo_identificacion": "INE",
+    "folio_identificacion": "IDMEX72091804",
+    "telefono": "5979784060",
+    "correo": "comunidad.cuauhtenco@example.com",
+    "calidad_juridica": "comunidad",
+    "domicilio": {
+      "calle": "Av. Reforma",
+      "num_ext": "7",
+      "colonia": "Cuauhtenco",
+      "cp": "56905"
+    },
+    "fo_pb_502": {
+      "f502_telefono_fijo": "5979784060",
+      "f502_celular": "5545678901",
+      "f502_correo": "comunidad.cuauhtenco@example.com",
+      "f502_notificacion_persona": "Rosa María Juárez Vega"
+    },
+    "comisariado": {
+      "presidente": "Miguel Ángel Castillo Herrera",
+      "presidente_curp": "CAHM720918HMCSRN09",
+      "secretario": "Rosa María Juárez Vega",
+      "secretario_curp": "JUVR790512MMCRVG03",
+      "tesorero": "Antonio Morales León",
+      "tesorero_curp": "MOLA740228HMCRLN04"
+    },
+    "segunda_beneficiaria": {
+      "cargo": "tesorero",
+      "nombre": "Antonio",
+      "primer_apellido": "Morales",
+      "segundo_apellido": "León"
+    }
+  },
+  "campos_programa": {
+    "pmf_vigente": "no",
+    "predio_certificado": "no",
+    "rhf_mod_dos_ha": 8.0,
+    "prestador_rfn": "Ing. Mariana Leticia Peñaloza Guzmán — RFN-L3-PF-V4-0412-2023 (opcional PTRFI)"
+  },
+  "tecnico_sugerido": "Ing. Luis Fernando Aguilar Soto (Delegación) o Prestador RFN (PTRFI)",
+  "docs_etapas_posteriores": [
+    [
+      "contrato_firmado_RHF.pdf",
+      "Contrato de Adhesión firmado — RHF"
+    ],
+    [
+      "comprobante_cuenta_mancomunada_RHF.pdf",
+      "Cuenta bancaria mancomunada — RHF"
+    ],
+    [
+      "ptrfi_proyecto_tecnico_RHF.pdf",
+      "Proyecto Técnico de Restauración Forestal Integral (PTRFI)"
+    ],
+    [
+      "formato_verificacion_campo_RHF.pdf",
+      "Formato de verificación de conclusión de actividades — RHF"
+    ]
+  ]
+}

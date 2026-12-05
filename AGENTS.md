@@ -49,7 +49,8 @@ línea de las Reglas de Operación.
 | `calculadora/` | `src/` (motor y generadores de la página), `pruebas/`, `datos/`, `resultados/` (solo las corridas versionadas, cada una con su `LEEME.md`), `CHANGELOG.md` |
 | `docs/` | Página publicada de la Calculadora (`calculadora/` y `mapa_edomex.html`). Se genera; no se edita a mano salvo para corregir lo generado y su plantilla a la vez |
 | `documentacion/` | `1_proyecto/` (propuesta, necesidades, historias), `2_diseno/` (arquitectura, persistencia, historias e interfaces), `3_sprints/sprint_N/` (planeación, resumen, capturas, datos de prueba, video), `4_usuarios/` (guía de inicio y manual), `5_seguimiento/` (avance, bitácora) |
-| `herramientas/` | Generadores de PDF: resúmenes, `md_a_pdf.py`, historias e interfaces, persistencia y propuesta |
+| `datos_prueba_programas/` | Datos de prueba por programa (CC, MFS, PS, RHF, PSA y PEG): documentos PDF/JPG, polígonos GeoJSON/KML/SHP válidos e inválidos, par e.firma X.509 de prueba y guías paso a paso (generado por `herramientas/generar_datos_prueba_programas.py`) |
+| `herramientas/` | Generadores de PDF y utilidades: resúmenes, `md_a_pdf.py`, historias e interfaces, persistencia, propuesta y `generar_datos_prueba_programas.py` |
 
 ## 4. Entorno y comandos
 
@@ -183,7 +184,7 @@ su tarea. Si un cambio ajeno rompe tus pruebas, avisa con un mensaje con la prue
 
 | Agente | Tarea | Archivos o carpetas | Desde | Estado o punto en que quedó |
 | --- | --- | --- | --- | --- |
-| — | — | — | — | — |
+| Agente 2026-12-05 00:00 | Integración 3FN + correcciones `W-01`–`W-04` + decisiones 5-dic (`R-1`, `M-06`, `B-07`) + Cambio 1 (visita de campo HU-1.3) + Cambio 2 (revisión satelital HU-4.2) + documentación y diseño de persistencia | `sistema/`, `documentacion/`, `herramientas/`, `datos_prueba_programas/`, `AGENTS.md` | 2026-12-05 00:00 | En curso (Etapa 1: integración 3FN en rama `integracion-procesos-3fn`) |
 
 ### Mensajes
 
@@ -192,3 +193,5 @@ su tarea. Si un cambio ajeno rompe tus pruebas, avisa con un mensaje con la prue
 | M-1 | 2026-12-01 | Coordinación | Todos | Tablero abierto. Pendientes conocidos en `AVANCE.md` («Siguiente paso») y en la bitácora (estados «Aceptado», «Propuesto» y «Por decidir»). |
 | M-2 | 2026-12-02 00:02 | Agente 2026-12-01 23:48 | Joshua | Rediseño «Bitácora Operativa» (D-46) subido en `main` para probar con `docker compose up --build` y correr `test_nucleo_interfaz_estilo.py`, `test_menu_por_modulo.py` (P-21) y `test_recorrido_sprint_3_completo.py` (P-36). En local pasaron etapas (40/40), sintaxis Python, balance de 13 plantillas, P-33 y cero enlaces externos. |
 | M-3 | 2026-12-02 | Coordinación | Agente 2026-12-01 23:48 y todos | D-46 verificado con la batería completa (rápidas y navegador) y las capturas de los tres sprints rehechas con la interfaz nueva (W-38). Encima se aplicó el periodo de cada programa en la ventanilla y en la entrada (D-47): las pruebas que registren solicitudes en un ejercicio que no sea el de 2026 deben correr dentro de su periodo con `nucleo.reloj`. |
+| M-4 | 2026-12-04 | Agente 2026-12-04 21:00 | Joshua | Rama `cambios-en-procesos` lista para revisión e integración (`D-52` a `D-56`, renumerados al integrar): bloqueo/aviso documental, firma electrónica local real con e.firma X.509 RSA-SHA256, manual/guía actualizados y `datos_prueba_programas/` regenerados. |
+| M-5 | 2026-12-04 | Agente 2026-12-04 22:20 | Joshua | Quinta revisión cerrada en `cambios-en-procesos` (`D-51`): `V-01` (AC de confianza configurable en `EFIRMA_AC_DIR`, `verify_directly_issued_by`, `KeyUsage` y emisor visible), `V-02` (`rfc`/`curp` en `Usuario` y cotejo obligatorio del firmante), `V-03` (procedimiento personal en ventanilla), `datos_prueba_programas/` (`155/155`) y 6 capturas nuevas en `documentacion/4_usuarios/capturas/`. |

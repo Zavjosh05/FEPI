@@ -1,7 +1,7 @@
 """HU-3.3 · Formularios del registro de la firma y de la liberación del recurso."""
 from django import forms
 
-from ..models import Firmante
+from ..models import Firmante, TipoFirma
 from .base import Bs
 
 FECHA_HORA = forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M")
@@ -16,8 +16,20 @@ class FirmaForm(Bs, forms.Form):
         help_text="Si se deja vacía se usa el momento actual; no puede ser futura ni anterior al envío del contrato.")
     firmante = forms.ChoiceField(label="Firma", choices=Firmante.choices, initial=Firmante.PERSONA,
                                  widget=forms.RadioSelect)
+    tipo_firma = forms.ChoiceField(label="Modalidad de registro", choices=TipoFirma.choices, initial=TipoFirma.AUTOGRAFA,
+                                   required=False, widget=forms.RadioSelect)
     firmante_nombre = forms.CharField(label="Nombre de quien firma", max_length=250)
     archivo = forms.FileField(label="Contrato firmado, digitalizado (PDF, JPG o PNG)", required=False)
+    certificado_efirma = forms.FileField(
+        label="Certificado X.509 (.cer / .pem)", required=False,
+    )
+    llave_efirma = forms.FileField(
+        label="Llave privada (.key / .pem)", required=False,
+    )
+    contrasena_efirma = forms.CharField(
+        label="Contraseña de la llave privada", required=False,
+        widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "off"}),
+    )
     observaciones = forms.CharField(label="Observaciones", required=False, widget=forms.Textarea(attrs={"rows": 2}))
 
     def __init__(self, *args, puntos=(), elementos=(), **kwargs):
@@ -40,6 +52,9 @@ class FirmaForm(Bs, forms.Form):
     def campos_formalizacion(self):
         return [(e, self[f"e_{e['clave']}_archivo"], self[f"e_{e['clave']}_dato"] if e.get("dato") else None)
                 for e in self.elementos]
+
+    def clean_tipo_firma(self):
+        return self.cleaned_data.get("tipo_firma") or TipoFirma.AUTOGRAFA
 
     def verificadas(self):
         return [p["clave"] for p in self.puntos if self.cleaned_data.get(f"v_{p['clave']}")]
