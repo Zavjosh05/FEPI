@@ -575,7 +575,7 @@ def extraer_datos_post(post_data, ejercicio, modalidad=None, es_refrendo=False):
 def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solicitada_ha, datos_solicitud, *,
                             es_refrendo=False, con_representante_legal=False, curp="", rfc="",
                             beneficiaria_curp="", solicitante_nombre="", localidad="", telefono="",
-                            fecha_referencia=None, estricto=True, certificado_fsc_entregado=True):
+                            correo="", fecha_referencia=None, estricto=True, certificado_fsc_entregado=True):
     """Valida todos los campos de los formatos A/B/502/PEG y las consistencias cruzadas entre datos.
 
     Devuelve lista de errores (vacía si todo es válido y consistente).
@@ -720,7 +720,7 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
         if not f502.get("aviso_privacidad_aceptado"):
             errores.append("Debe confirmar la aceptación del Aviso de Privacidad del formato FO-PB-502.")
     elif estricto and es_peg:
-        # En PEG no aplica FO-PB-502 (M-09), pero sí los datos básicos del Guardabosque para edad/sexo/domicilio
+        # En PEG no aplica FO-PB-502 (M-09), pero sí los datos básicos del Guardabosque y un correo para avisos (R-1)
         for clave_f, etiqueta_f in [
             ("fecha_nacimiento", "Fecha de nacimiento del Guardabosque"),
             ("sexo", "Sexo (H/M) del Guardabosque"),
@@ -729,6 +729,14 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
         ]:
             if not (f502.get(clave_f) or "").strip():
                 errores.append(f"Falta completar: {etiqueta_f}.")
+        correo_peg = (correo or f502.get("correo") or "").strip()
+        if not correo_peg:
+            errores.append("Capture un correo electrónico de contacto para el envío de avisos en Guardabosques (PEG).")
+        elif not RE_CORREO.match(correo_peg):
+            errores.append("El correo electrónico de contacto capturado en PEG no tiene un formato válido.")
+
+    if correo and not RE_CORREO.match(correo.strip()):
+        errores.append("El correo electrónico de contacto no tiene un formato válido.")
 
     if f502.get("correo") and not RE_CORREO.match(f502["correo"].strip()):
         errores.append("El correo electrónico en FO-PB-502 no tiene un formato válido.")

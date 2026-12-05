@@ -190,13 +190,32 @@ def registrar(request):
                 for m in _mensajes_error(e):
                     form.add_error("municipio" if "municipio que atiende" in m else None, m)
             else:
-                acuse = exp.acuses.get(tipo="recepcion")
-                tipo_sello = "firma electrónica e.firma" if acuse.certificado_pem else "sello de integridad"
-                messages.success(
-                    request,
-                    f"Solicitud {exp.folio} registrada con documentación completa. Acuse {acuse.folio} "
-                    f"({tipo_sello} {acuse.certificado_serie}) emitido el {servicios.fmt_fecha_hora(acuse.fecha_hora)}.",
-                )
+                acuse = exp.acuses.filter(tipo="recepcion").first()
+                if acuse is not None:
+                    tipo_sello = "firma electrónica e.firma" if acuse.certificado_pem else "sello de integridad"
+                    messages.success(
+                        request,
+                        f"Solicitud {exp.folio} registrada con documentación completa. Acuse {acuse.folio} "
+                        f"({tipo_sello} {acuse.certificado_serie}) emitido el {servicios.fmt_fecha_hora(acuse.fecha_hora)}.",
+                    )
+                else:
+                    aviso = getattr(exp, "_aviso_faltantes", None) or exp.acuses.filter(tipo="aviso_faltantes_ventanilla").first()
+                    correo_ok = getattr(exp, "_correo_aviso_enviado", False)
+                    correo_dest = getattr(exp, "_correo_aviso_destino", "")
+                    if correo_ok:
+                        messages.warning(
+                            request,
+                            f"Solicitud {exp.folio} registrada con requisitos faltantes (sin acuse de recepción). "
+                            f"Se generó el Aviso de documentación faltante {aviso.folio} (plazo de 5 días hábiles) "
+                            f"y se envió por correo electrónico a {correo_dest}. El acuse de recepción se emitirá al completarlos.",
+                        )
+                    else:
+                        messages.warning(
+                            request,
+                            f"Solicitud {exp.folio} registrada con requisitos faltantes (sin acuse de recepción). "
+                            f"Se generó el Aviso de documentación faltante {aviso.folio} (plazo de 5 días hábiles), "
+                            f"pero no fue posible enviarlo por correo: imprímalo y entréguelo en ventanilla.",
+                        )
                 return redirect("recepcion:expediente", exp.folio)
     else:
         form = RegistroSolicitudForm(initial={"ejercicio": request.GET.get("ejercicio")})

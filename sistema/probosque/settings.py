@@ -120,9 +120,25 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Carpetas de datos del sistema
 REGLAS_DIR = BASE_DIR / "reglas"
 DATOS_DIR = BASE_DIR / "datos"
-# Certificados públicos (.cer/.pem) de Autoridades Certificadoras (AC) de confianza para e.firma local (V-01).
-# En producción colocar las AC públicas del SAT; en demostración incluye la AC de prueba local.
-EFIRMA_AC_DIR = Path(_env("EFIRMA_AC_DIR", str(DATOS_DIR / "ac_confianza")))
+# Certificados públicos (.cer/.pem) de Autoridades Certificadoras (AC) de confianza para e.firma local (V-01, W-03).
+# Vacío por omisión: sin AC configurada no se acepta ningún certificado. En producción apuntar a las AC públicas del SAT;
+# en desarrollo/pruebas se configura en docker-compose.yml hacia la AC de prueba.
+_efirma_ac_dir = _env("EFIRMA_AC_DIR", "").strip()
+EFIRMA_AC_DIR = Path(_efirma_ac_dir) if _efirma_ac_dir else None
+
+# Correo electrónico para envío de avisos de documentación faltante (R-1, decisión 5-dic-2026).
+# Con EMAIL_HOST configurado usa SMTP (sin credenciales en el repositorio); sin EMAIL_HOST usa consola en desarrollo.
+EMAIL_HOST = _env("EMAIL_HOST", "").strip()
+EMAIL_PORT = int(_env("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = _env("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = _env("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = _env("EMAIL_USE_TLS", "1") == "1"
+EMAIL_USE_SSL = _env("EMAIL_USE_SSL", "0") == "1"
+DEFAULT_FROM_EMAIL = _env("DEFAULT_FROM_EMAIL", "no-responder@probosque.edomex.gob.mx")
+EMAIL_BACKEND = _env(
+    "EMAIL_BACKEND",
+    "django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST else "django.core.mail.backends.console.EmailBackend",
+)
 
 MAPA_TESELAS_URL = _env("MAPA_TESELAS_URL", "https://tile.openstreetmap.org/{z}/{x}/{y}.png")
 # Calculadora forestal (página estática de docs/calculadora): Nginx la sirve en /calculadora/ (docker/nginx.conf).

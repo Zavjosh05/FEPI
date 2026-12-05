@@ -47,9 +47,12 @@ services:
     environment:
       <<: *entorno
       PREPARAR_SITIO: "1"   # migraciones, estáticos, reglas y datos de demostración al arrancar
+      # W-03: AC de prueba solo en desarrollo/demostración; en producción sustituir con las AC públicas del SAT.
+      EFIRMA_AC_DIR: ${EFIRMA_AC_DIR:-/srv/ac_prueba}
     volumes:
       - archivos:/srv/archivos
       - estaticos:/srv/estaticos
+      - ../datos_prueba_programas/firma_electronica/ac_prueba:/srv/ac_prueba:ro
     depends_on:
       bd:
         condition: service_healthy
@@ -108,9 +111,12 @@ services:
       # Capturas: solo con CAPTURAS=1 (docker compose ... run --rm -e CAPTURAS=1 pruebas); carpeta por sprint.
       CAPTURAS: ${CAPTURAS:-0}
       CAPTURAS_DIR: ${CAPTURAS_DIR:-/documentacion/3_sprints/sprint_1/capturas}
+      # W-03: AC de prueba únicamente en el entorno de pruebas.
+      EFIRMA_AC_DIR: ${EFIRMA_AC_DIR:-/srv/ac_prueba}
     volumes:
       - .:/app
       - ../documentacion:/documentacion
+      - ../datos_prueba_programas/firma_electronica/ac_prueba:/srv/ac_prueba:ro
     depends_on:
       bd:
         condition: service_healthy

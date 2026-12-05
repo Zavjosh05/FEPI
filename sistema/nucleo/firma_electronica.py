@@ -91,12 +91,15 @@ def cargar_certificado_x509(contenido_cer):
 
 
 def cargar_autoridades_confianza(directorio=None):
-    """Carga todos los certificados públicos de Autoridades Certificadoras (AC) de confianza desde disco (V-01).
+    """Carga todos los certificados públicos de Autoridades Certificadoras (AC) de confianza desde disco (V-01, W-03).
 
-    En producción apunta a la carpeta con las AC públicas del SAT (configurable con ``settings.EFIRMA_AC_DIR``);
-    en demostración carga la AC de prueba instalada en ``sistema/datos/ac_confianza/``.
+    Si ``EFIRMA_AC_DIR`` está vacío o no existe, devuelve lista vacía (ningún certificado pasa sin AC explícita).
+    En producción apunta a las AC públicas del SAT; en desarrollo/pruebas lo configura ``docker-compose.yml``.
     """
-    ruta = Path(directorio) if directorio is not None else Path(getattr(settings, "EFIRMA_AC_DIR", settings.DATOS_DIR / "ac_confianza"))
+    valor = directorio if directorio is not None else getattr(settings, "EFIRMA_AC_DIR", None)
+    if not valor:
+        return []
+    ruta = Path(valor)
     if not ruta.exists() or not ruta.is_dir():
         return []
     autoridades = []

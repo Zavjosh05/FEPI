@@ -11,7 +11,7 @@
 {% block contenido %}
 <div class="mb-3">
   <h1 class="h4 mb-0">Registro de la solicitud y documentación en ventanilla</h1>
-  <div class="text-secondary small">{{ delegacion.nombre }} · {{ cfg_programa.nombre_formato|default:"Solicitud Única" }}. Puede adjuntar los documentos en este mismo acto o marcar los pendientes como «Faltante» para complementar dentro del plazo de las ROP (5 días hábiles). El envío a la Dirección solo se habilita cuando la documentación está completa.</div>
+  <div class="text-secondary small">{{ delegacion.nombre }} · {{ cfg_programa.nombre_formato|default:"Solicitud Única" }}. Puede adjuntar todos los documentos en este mismo acto (se genera folio y acuse de recepción) o marcar los faltantes como «Faltante» (se registra con folio, sin acuse de recepción, y se envía por correo el «Aviso de documentación faltante» con plazo de 5 días hábiles). El envío a la Dirección solo se habilita cuando la documentación está completa.</div>
 </div>
 
 <form method="post" enctype="multipart/form-data" novalidate id="formulario-registro">
@@ -372,7 +372,7 @@
   <!-- Datos básicos del Guardabosque en PEG (sin FO-PB-502 de otros programas, M-09) -->
   <div class="tarjeta mb-3" data-prueba="bloque-datos-guardabosque">
     <div class="titulo-seccion">3. Datos de verificación y domicilio de la persona Guardabosque (PEG)</div>
-    <div class="small text-secondary mb-2">Estos datos se cotejan contra la CURP del Guardabosque para validar mayoría de edad (PEG-REQ-13) y calcular automáticamente los criterios g) mujer y i) joven 18-29 años (8.1.2).</div>
+    <div class="small text-secondary mb-2">Estos datos se cotejan contra la CURP del Guardabosque para validar mayoría de edad (PEG-REQ-13) y calcular automáticamente los criterios g) mujer y i) joven 18-29 años (8.1.2). El <strong>correo electrónico de contacto</strong> del apartado 2 es obligatorio en PEG para enviar avisos de documentación faltante.</div>
     <div class="row g-2">
       <div class="col-md-3">
         <label class="form-label small">Fecha de nacimiento *</label>
@@ -526,7 +526,7 @@
   <div class="tarjeta mb-3" data-prueba="bloque-documentos-registro">
     <div class="titulo-seccion">6. Documentación del programa (Apartado IV · Revisión y carga al registrar)</div>
     <div class="alert alert-info py-2 small mb-3">
-      <strong>Regla de ventanilla:</strong> para concluir el registro y generar el acuse es obligatorio adjuntar todos los documentos obligatorios del programa con un formato permitido. Si falta alguno, no se registra la solicitud ni se emite acuse.
+      <strong>Regla de ventanilla (R-1):</strong> con todos los documentos obligatorios adjuntos en formato permitido se registra la solicitud y se emite el <strong>acuse de recepción</strong>. Si falta algún requisito obligatorio, márquelo como <strong>«Faltante»</strong> (con motivo): se registra la solicitud con folio <strong>sin emitir acuse de recepción</strong>, se genera el <strong>Aviso de documentación faltante</strong> con plazo de 5 días hábiles (sin rebasar el cierre de la Convocatoria) y se envía por correo electrónico; el acuse de recepción se emite al completar los faltantes en la pestaña «Requisitos».
     </div>
     <div class="table-responsive">
       <table class="table table-sm align-middle" id="tabla-documentos-registro">
@@ -553,17 +553,13 @@
             </div>
           </td>
           <td>
-            {% if item.obligatorio %}
-            <input type="hidden" name="doc_estado_{{ req.clave }}" value="entregado">
-            <span class="badge text-bg-success">{% if req.requiere_documento %}Obligatorio · Entregado{% else %}Obligatorio · Cumple{% endif %}</span>
-            {% else %}
             <select name="doc_estado_{{ req.clave }}" class="form-select form-select-sm" aria-label="Estatus {{ req.clave }}">
               <option value="entregado" {% if item.estado_previo == "entregado" %}selected{% endif %}>{% if req.requiere_documento %}Entregado{% else %}Cumple{% endif %}</option>
-              {% if req.es_condicional %}
-              <option value="no_aplica" {% if item.estado_previo != "entregado" %}selected{% endif %}>No aplica</option>
+              <option value="faltante" {% if item.estado_previo == "faltante" %}selected{% endif %}>Faltante (aviso 5 días hábiles)</option>
+              {% if not item.obligatorio and req.es_condicional %}
+              <option value="no_aplica" {% if item.estado_previo == "no_aplica" %}selected{% endif %}>No aplica</option>
               {% endif %}
             </select>
-            {% endif %}
           </td>
           <td>
             {% if req.requiere_documento %}

@@ -143,8 +143,10 @@ def _nombre(archivo, base):
 
 
 def _identidades_firmantes_contrato(expediente):
-    """Identidades (RFC y CURP) autorizadas para firmar el contrato con e.firma (V-02):
-    persona beneficiaria/solicitante, representante legal o integrantes del comisariado del núcleo agrario."""
+    """Identidades (RFC y CURP) autorizadas para firmar el contrato con e.firma (V-02, W-01, W-02):
+    persona beneficiaria/solicitante, representante legal o integrantes del comisariado del núcleo agrario.
+    La segunda persona beneficiaria solo puede firmar si ya fue sustituida como titular por acuerdo del Comité
+    (HU-6.1), en cuyo caso figura en ``expediente.persona_beneficiaria``."""
     lista = []
     if expediente.solicitante_id:
         lista.append({
@@ -165,12 +167,15 @@ def _identidades_firmantes_contrato(expediente):
         rfc_c = (com.get(f"{cargo}_rfc") or "").strip()
         if curp_c or rfc_c:
             lista.append({"nombre": f"{cargo} del comisariado", "rfc": rfc_c, "curp": curp_c})
-    rep = datos.get("representante_legal") or {}
-    if rep.get("curp") or rep.get("rfc"):
-        lista.append({"nombre": "representante legal", "rfc": rep.get("rfc", ""), "curp": rep.get("curp", "")})
-    seg = datos.get("segunda_beneficiaria") or {}
-    if seg.get("curp") or seg.get("rfc"):
-        lista.append({"nombre": "segunda persona beneficiaria", "rfc": seg.get("rfc", ""), "curp": seg.get("curp", "")})
+    # W-01: leer representante_curp / representante_rfc guardados por formularios_dinamicos.extraer_datos_post
+    rep_curp = (datos.get("representante_curp") or "").strip()
+    rep_rfc = (datos.get("representante_rfc") or "").strip()
+    rep_obj = datos.get("representante_legal")
+    if isinstance(rep_obj, dict):
+        rep_curp = rep_curp or (rep_obj.get("curp") or "").strip()
+        rep_rfc = rep_rfc or (rep_obj.get("rfc") or "").strip()
+    if rep_curp or rep_rfc:
+        lista.append({"nombre": "representante legal", "rfc": rep_rfc, "curp": rep_curp})
     return lista
 
 

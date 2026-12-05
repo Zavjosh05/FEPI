@@ -274,7 +274,7 @@
       "extensiones_permitidas": [".pdf", ".jpg", ".jpeg", ".png"],
       "extensiones_por_requisito": {},
       "requisitos_con_vigencia": ["PS-REQ-07"],
-      "requisitos_representante_legal": ["PS-REQ-15", "PS-REQ-16", "PS-REQ-17", "PS-REQ-18"],
+      "requisitos_representante_legal": ["PS-REQ-17", "PS-REQ-18"],
       "campos_predio": [
         {"clave": "pmf_vigente", "etiqueta": "¿El predio cuenta con PMF vigente?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
         {"clave": "predio_certificado", "etiqueta": "¿El predio cuenta con certificación?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
@@ -329,7 +329,7 @@
         "RHF-REQ-23": {"extensiones": [".pdf", ".zip"], "descripcion": "PTRFI actualizado en formato PDF o paquete digital (.zip)"}
       },
       "requisitos_con_vigencia": ["RHF-REQ-07"],
-      "requisitos_representante_legal": ["RHF-REQ-15", "RHF-REQ-19"],
+      "requisitos_representante_legal": ["RHF-REQ-19"],
       "campos_predio": [
         {"clave": "pmf_vigente", "etiqueta": "¿El predio cuenta con PMF vigente?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
         {"clave": "predio_certificado", "etiqueta": "¿El predio cuenta con certificación?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},

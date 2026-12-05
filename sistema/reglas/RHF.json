@@ -420,14 +420,13 @@
     },
     {
       "clave": "RHF-REQ-15",
-      "texto": "Núcleos agrarios, cuando se solicite la entrega del apoyo a través de un representante legal: acta de asamblea de elección vigente de los órganos de representación, inscrita o presentada para su trámite ante el Registro Agrario Nacional (RAN); si los integrantes del comisariado ya cuentan con las credenciales expedidas por el RAN y son vigentes, éstas se aceptan como acreditación de dicho registro (copia legible, preferentemente a color).",
+      "texto": "Núcleos agrarios: acta de asamblea de elección vigente de los órganos de representación, inscrita o presentada para su trámite ante el Registro Agrario Nacional (RAN); si los integrantes del comisariado ya cuentan con las credenciales expedidas por el RAN y son vigentes, éstas se aceptan como acreditación de dicho registro (copia legible, preferentemente a color).",
       "tipos_persona": [
         "nucleo_agrario"
       ],
       "modalidades": [],
       "aplica_en_refrendo": false,
       "es_documento_legal": true,
-      "condicion": "Cuando la entrega del apoyo se solicita a través de un representante legal",
       "formato": null,
       "numeral": "8.1.1.2, inciso h.1) fr. I",
       "linea": 2922,

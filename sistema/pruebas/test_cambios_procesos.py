@@ -84,18 +84,21 @@ def _f502_completo(nombres="Persona", ap1="Prueba", ap2="", fecha="1985-04-15", 
     }
 
 
-# ----------------------------------------------------------------------------- HU-1.1 y HU-1.2 (R-1, A-02..A-03, M-01..M-11)
-def test_hu_1_2_registro_bloquea_sin_documentos_obligatorios_y_no_genera_acuse(cc, usuarios, pdf, client, contrasena):
-    """R-1 (acuerdo de revisión): al registrar una solicitud con documentos obligatorios incompletos o
-    marcados como faltantes se bloquea el alta y NO se genera folio ni acuse; la interfaz de registro no
-    ofrece la opción «Faltante». Con todos los obligatorios entregados sí registra y emite acuse."""
-    from nucleo.models import Acuse
+# ----------------------------------------------------------------------------- HU-1.1 y HU-1.2 (R-1 5-dic, W-04, A-02..A-03, M-01..M-11)
+def test_hu_1_1_registro_con_faltantes_genera_aviso_correo_sin_acuse_y_emite_acuse_al_completar(
+        cc, usuarios, pdf, client, contrasena, mailoutbox):
+    """R-1 (decisión 5-dic-2026) y W-04: registrar con requisitos obligatorios marcados «Faltante» genera folio
+    en «Solicitud recibida», NO emite acuse de recepción, genera «Aviso de documentación faltante» (5 días hábiles),
+    lo envía por correo con PDF adjunto dejando Notificacion(medio='correo'), mantiene bloqueado el envío a la
+    Dirección y, al completar el requisito dentro del plazo, emite automáticamente el acuse de recepción."""
+    from nucleo.models import MedioNotificacion, Notificacion
 
     tp = cc.tipos_persona.get(clave="fisica")
     mod = cc.modalidades.get(clave="reforestacion")
     client.login(username="del_amecameca", password=contrasena)
     html_reg = client.get(f"/recepcion/registrar/?programa={cc.pk}").content.decode()
-    assert 'value="faltante"' not in html_reg
+    assert 'value="faltante"' in html_reg
+    assert "Aviso de documentación faltante" in html_reg
 
     docs_incompletos = {}
     docs_completos = {}
@@ -113,7 +116,7 @@ def test_hu_1_2_registro_bloquea_sin_documentos_obligatorios_y_no_genera_acuse(c
             docs_completos[req.clave] = completo
             if omitido is None and req.requiere_documento:
                 omitido = req.clave
-                docs_incompletos[req.clave] = {"estado": EstadoRevision.FALTANTE}
+                docs_incompletos[req.clave] = {"estado": EstadoRevision.FALTANTE, "observaciones": "Falta original legible"}
             else:
                 docs_incompletos[req.clave] = {
                     "estado": EstadoRevision.ENTREGADO,
@@ -121,19 +124,40 @@ def test_hu_1_2_registro_bloquea_sin_documentos_obligatorios_y_no_genera_acuse(c
                     "fecha_documento": timezone.localdate() if req.clave == "CC-REQ-07" else None,
                 }
 
-    antes_exp = Expediente.objects.count()
-    antes_acuse = Acuse.objects.count()
-    with pytest.raises(ValidationError, match="documento obligatorio faltante"):
-        servicios.registrar_solicitud(usuarios["del_amecameca"], servicios.DatosSolicitud(
-            ejercicio=cc, municipio=Municipio.objects.get(nombre="Amecameca"), nombre_predio="Predio Incompleto",
-            tipo_persona=tp, modalidad=mod, solicitante_nombre="Persona Prueba", solicitante_tipo="fisica",
-            localidad="Amecameca", superficie_solicitada_ha=Decimal("5"),
-            curp=_curp_valida("PEPR850415HMCRRN0"), documentos_registro=docs_incompletos, exigir_documentos=True,
-        ))
-    assert Expediente.objects.count() == antes_exp
-    assert Acuse.objects.count() == antes_acuse
+    mailoutbox.clear()
+    exp_inc = servicios.registrar_solicitud(usuarios["del_amecameca"], servicios.DatosSolicitud(
+        ejercicio=cc, municipio=Municipio.objects.get(nombre="Amecameca"), nombre_predio="Predio Con Faltante",
+        tipo_persona=tp, modalidad=mod, solicitante_nombre="Persona Prueba", solicitante_tipo="fisica",
+        localidad="Amecameca", superficie_solicitada_ha=Decimal("5"),
+        curp=_curp_valida("PEPR850415HMCRRN0"), correo="solicitante@example.com",
+        datos_solicitud={"fo_pb_502": {"correo": "avisos502@example.com"}},
+        documentos_registro=docs_incompletos, exigir_documentos=True,
+    ))
+    assert exp_inc.folio.startswith("CC-2026-")
+    assert exp_inc.estado.clave == "recibida"
+    assert not exp_inc.acuses.filter(tipo="recepcion").exists()
+    aviso = exp_inc.acuses.get(tipo="aviso_faltantes_ventanilla")
+    assert "Aviso de documentación faltante" in aviso.titulo
+    assert len(mailoutbox) == 1
+    assert mailoutbox[0].to == ["avisos502@example.com"]
+    assert exp_inc.folio in mailoutbox[0].subject
+    assert any(a[2] == "application/pdf" for a in mailoutbox[0].attachments)
+    notif = Notificacion.objects.get(expediente=exp_inc, acuse_envio=aviso)
+    assert notif.medio == MedioNotificacion.CORREO and notif.notificada is True
+    # Envío a la Dirección sigue bloqueado mientras haya faltantes
+    assert servicios.problemas_para_enviar(exp_inc)
+    with pytest.raises(ValidationError):
+        servicios.enviar_a_direccion(usuarios["del_amecameca"], exp_inc)
+    # Al completar el requisito faltante dentro del plazo, se emite automáticamente el acuse de recepción
+    rev_falt = exp_inc.revisiones.get(requisito__clave=omitido)
+    servicios.revisar_requisito(
+        usuarios["del_amecameca"], rev_falt, EstadoRevision.ENTREGADO,
+        archivo=pdf("subsanado.pdf"), fecha_documento=timezone.localdate(),
+    )
+    assert exp_inc.acuses.filter(tipo="recepcion").exists()
+    assert not servicios.problemas_para_enviar(exp_inc)
 
-    # Con todos los documentos obligatorios entregados sí registra y emite acuse
+    # Con todos los documentos obligatorios entregados desde el inicio emite acuse de recepción directo
     exp = servicios.registrar_solicitud(usuarios["del_amecameca"], servicios.DatosSolicitud(
         ejercicio=cc, municipio=Municipio.objects.get(nombre="Amecameca"), nombre_predio="Predio Completo",
         tipo_persona=tp, modalidad=mod, solicitante_nombre="Persona Prueba", solicitante_tipo="fisica",
@@ -143,6 +167,66 @@ def test_hu_1_2_registro_bloquea_sin_documentos_obligatorios_y_no_genera_acuse(c
     assert exp.folio.startswith("CC-2026-")
     assert not exp.revisiones.filter(estado=EstadoRevision.FALTANTE).exists()
     assert exp.acuses.filter(tipo="recepcion").exists()
+    assert not exp.acuses.filter(tipo="aviso_faltantes_ventanilla").exists()
+
+
+def test_hu_1_1_aviso_faltantes_falla_correo_conserva_aviso_y_peg_exige_correo(cc, peg, usuarios, pdf, monkeypatch):
+    """R-1: si falla el envío de correo, el aviso se conserva generado y pide entrega impresa; PEG exige correo."""
+    from django.core.mail import EmailMessage
+    from nucleo.models import MedioNotificacion, Notificacion
+
+    tp = cc.tipos_persona.get(clave="fisica")
+    mod = cc.modalidades.get(clave="reforestacion")
+    docs = {}
+    omitido = None
+    for req in servicios.requisitos_aplicables(cc, tp, mod):
+        if req.es_condicional:
+            docs[req.clave] = {"estado": EstadoRevision.NO_APLICA}
+        elif omitido is None and req.requiere_documento:
+            omitido = req.clave
+            docs[req.clave] = {"estado": EstadoRevision.FALTANTE, "observaciones": "Pendiente"}
+        else:
+            docs[req.clave] = {
+                "estado": EstadoRevision.ENTREGADO,
+                "archivo": pdf(f"{req.clave}.pdf") if req.requiere_documento else None,
+                "fecha_documento": timezone.localdate() if req.clave == "CC-REQ-07" else None,
+            }
+
+    def _fallar(*args, **kwargs):
+        raise OSError("SMTP no disponible")
+
+    monkeypatch.setattr(EmailMessage, "send", _fallar)
+    exp = servicios.registrar_solicitud(usuarios["del_amecameca"], servicios.DatosSolicitud(
+        ejercicio=cc, municipio=Municipio.objects.get(nombre="Amecameca"), nombre_predio="Predio Sin SMTP",
+        tipo_persona=tp, modalidad=mod, solicitante_nombre="Persona Sin SMTP", solicitante_tipo="fisica",
+        localidad="Amecameca", superficie_solicitada_ha=Decimal("5"),
+        curp=_curp_valida("PEPR850415HMCRRN0"), correo="persona@example.com",
+        documentos_registro=docs, exigir_documentos=True,
+    ))
+    assert not exp.acuses.filter(tipo="recepcion").exists()
+    aviso = exp.acuses.get(tipo="aviso_faltantes_ventanilla")
+    assert exp._correo_aviso_enviado is False
+    notif = Notificacion.objects.get(expediente=exp, acuse_envio=aviso)
+    assert notif.medio == MedioNotificacion.PERSONAL and notif.notificada is False
+    assert "impreso" in notif.observaciones.lower()
+
+    # PEG exige correo de contacto para envío de avisos
+    tp_peg = peg.tipos_persona.get(clave="nucleo_agrario")
+    errs = formularios_dinamicos.validar_datos_solicitud(
+        peg, tp_peg, None, None,
+        {
+            "declaratoria_aceptada": True,
+            "comisariado": {
+                "presidente_nombre": "A", "presidente_primer_apellido": "B", "presidente_curp": _curp_valida("LOPE750110HMCLRN0"),
+                "secretario_nombre": "C", "secretario_primer_apellido": "D", "secretario_curp": _curp_valida("MAHE800512MMCRDN0"),
+                "tesorero_nombre": "E", "tesorero_primer_apellido": "F", "tesorero_curp": _curp_valida("ROGA780920HMCNDR0"),
+            },
+            "fo_pb_502": {"fecha_nacimiento": "1999-06-12", "sexo": "M", "dom_calle": "Principal 1", "dom_cp": "56900"},
+            "predio_extra": {"vigencia_representacion_inicio": "2024-01-01", "vigencia_representacion_fin": "2027-12-31"},
+        },
+        beneficiaria_curp=_curp_valida("SARG990612MMCRDN0"), correo="", fecha_referencia=date(2026, 4, 1), estricto=True,
+    )
+    assert any("correo electrónico" in e.lower() for e in errs)
 
 
 def test_hu_1_1_efirma_x509_acuse_valida_vigencia_llave_y_verifica_sin_secret_key(cc, usuarios, pdf, client, contrasena, tmp_path):
@@ -587,8 +671,9 @@ def test_hu_3_3_mfs_fsc_oculta_contrato_pstf_y_etf_valida_rfn_vigente(en_delegac
         )
 
 
-def test_hu_3_4_contrato_sello_y_vale_tras_primera_ministracion_ps(en_delegacion, catalogo_planta, usuarios, pdf, tmp_path):
-    """HU-3.3 / HU-3.4 / R-6 / V-01 / V-02: firma electrónica e.firma X.509 en contrato y emisión de Vale tras 1a ministración."""
+def test_hu_3_4_contrato_efirma_y_rechaza_vale_tras_primera_ministracion_ps(en_delegacion, catalogo_planta, usuarios, pdf, tmp_path):
+    """HU-3.3 / HU-3.4 / R-6 / V-01 / V-02 / B-07: firma electrónica e.firma X.509 en contrato y rechazo de
+    emisión de Vale de Planta desde estado «pagada» (solo desde contratada o anticipado con carta compromiso)."""
     from pagos import pagos as serv_pagos, solicitudes as serv_sol
     from pagos.models import ResultadoRevision
 
@@ -628,10 +713,9 @@ def test_hu_3_4_contrato_sello_y_vale_tras_primera_ministracion_ps(en_delegacion
     serv_pagos.registrar_pago(usuarios["finanzas"], sol, "TRF-PS-001", timezone.localdate())
     exp.refresh_from_db()
     assert exp.estado.clave == "pagada"
-    vale = serv_planta.emitir_vale(del_u, exp, vivero, [(esp["Pino patula"], 100)], motivo_ajuste="Posterior a 1a min.")
-    assert vale.folio.startswith("VP-PS-")
-    exp.refresh_from_db()
-    assert exp.estado.clave == "vale_entregado"
+    # B-07 (decisión 5-dic-2026): ya no se permite emitir Vale de Planta desde «pagada»
+    with pytest.raises(ValidationError):
+        serv_planta.emitir_vale(del_u, exp, vivero, [(esp["Pino patula"], 100)], motivo_ajuste="No permitido tras pago")
 
 
 def test_hu_1_1_verificacion_acuse_protegida_sin_enumeracion_publica(nueva_solicitud, client, contrasena):
@@ -724,7 +808,7 @@ def test_hu_3_3_efirma_contrato_rechaza_clave_incorrecta_vencido_y_par_desigual(
     autofirmado, AC desconocida y sin KeyUsage de firma), coteja RFC/CURP del titular/representante/comisariado,
     rechaza clave errónea, vencido y par desigual, y muestra el aviso de procedimiento personal V-03."""
     assert "e.firma" in TipoFirma.ELECTRONICA.label.lower()
-    _, (exp,) = en_delegacion("CC", cuantas=1)
+    _, (exp, exp2) = en_delegacion("CC", cuantas=2)
     del_u = delegado_de(usuarios, exp)
     if not exp.solicitante.rfc:
         exp.solicitante.rfc = "PEXX850415AB1"
@@ -993,3 +1077,101 @@ def test_hu_1_3_ps_limites_poligonos_leidos_desde_reglas_json(ps):
     # Al cambiar el límite en el JSON del ejercicio (ej. maximo_hasta=3), el código respeta el nuevo valor
     ps.datos["superficie"]["poligonos_maximos"] = {**regla, "maximo_hasta": 3}
     assert geometria.validar_reglas_geometricas(ps, tp_fis, geom_3, superficie_total_ha=Decimal("0.9")) == []
+
+
+def test_hu_1_1_m06_actas_nucleo_siempre_obligatorias_en_cinco_programas(cc, mfs, ps, rhf, psa):
+    """M-06 (decisión 5-dic-2026): las actas de elección y anuencia de núcleos agrarios son siempre obligatorias
+    (no condicionales al representante legal) en los cinco programas: CC, MFS, PS, RHF y PSAHEM."""
+    for ej, clave in [(ps, "PS-REQ-15"), (ps, "PS-REQ-16"), (rhf, "RHF-REQ-15")]:
+        req = ej.requisitos.get(clave=clave)
+        assert req.condicion == ""
+        assert req.es_condicional is False
+        assert formularios_dinamicos.es_requisito_obligatorio_en_registro(
+            ej, req, con_representante_legal=False, es_refrendo=False,
+        ) is True
+        cfg = formularios_dinamicos.config_programa(ej)
+        assert clave not in set(cfg.get("requisitos_representante_legal", []))
+
+
+def test_hu_3_3_efirma_representante_legal_segunda_beneficiaria_y_sin_ac(en_delegacion, usuarios, pdf, tmp_path):
+    """W-01, W-02 y W-03:
+    - W-01: el representante legal cuya CURP se guardó en datos_solicitud['representante_curp'] puede firmar.
+    - W-02: la segunda persona beneficiaria NO puede firmar antes de una sustitución aprobada por el Comité;
+      una vez sustituida en expediente.persona_beneficiaria (HU-6.1), sí puede firmar.
+    - W-03: sin EFIRMA_AC_DIR configurado (vacío por omisión), cargar_autoridades_confianza() devuelve [] y
+      se rechaza cualquier certificado e.firma."""
+    from nucleo.models import Persona, TipoPersonaGeneral
+
+    _, (exp, exp2) = en_delegacion("CC", cuantas=2)
+    del_u = usuarios["del_amecameca"] if exp.delegacion.clave == "AMECAMECA" else usuarios["del_toluca"]
+    puntos = [p["clave"] for p in serv_firma.puntos_de_verificacion(exp)]
+    curp_rep = _curp_valida("RELE820315HMCLRN0")
+    curp_seg = _curp_valida("SEBE880720MMCRDN0")
+    exp.con_representante_legal = True
+    exp.datos_solicitud = {
+        "representante_curp": curp_rep,
+        "segunda_beneficiaria": {"nombre": "Segunda Beneficiaria", "curp": curp_seg},
+    }
+    exp.save(update_fields=["con_representante_legal", "datos_solicitud"])
+
+    ac_cert, ac_key, ac_bytes = firma_electronica.generar_ac_prueba()
+    ac_dir = tmp_path / "ac_w"
+    ac_dir.mkdir()
+    (ac_dir / "ac.cer").write_bytes(ac_bytes)
+    cer_rep, key_rep, _ = firma_electronica.generar_efirma_prueba(
+        "Representante Legal", rfc="RELE820315AB1", curp=curp_rep, contrasena="Clave2026!",
+        ac_cert=ac_cert, ac_key=ac_key,
+    )
+    cer_seg, key_seg, _ = firma_electronica.generar_efirma_prueba(
+        "Segunda Beneficiaria", rfc="SEBE880720CD2", curp=curp_seg, contrasena="Clave2026!",
+        ac_cert=ac_cert, ac_key=ac_key,
+    )
+
+    # W-03: con EFIRMA_AC_DIR vacío/None -> lista vacía y certificado rechazado
+    with override_settings(EFIRMA_AC_DIR=None):
+        assert firma_electronica.cargar_autoridades_confianza() == []
+        with pytest.raises(ValidationError, match="Autoridad Certificadora"):
+            serv_firma.registrar_firma(
+                del_u, exp, None, "representante", "Representante Legal", pdf("c.pdf"), puntos,
+                tipo_firma=TipoFirma.ELECTRONICA,
+                certificado_efirma=SimpleUploadedFile("r.cer", cer_rep),
+                llave_efirma=SimpleUploadedFile("r.key", key_rep),
+                contrasena_efirma="Clave2026!",
+            )
+
+    with override_settings(EFIRMA_AC_DIR=ac_dir):
+        # W-02: segunda beneficiaria SIN sustitución aprobada -> rechazada
+        with pytest.raises(ValidationError, match="no coincide con la persona beneficiaria"):
+            serv_firma.registrar_firma(
+                del_u, exp, None, "persona", "Segunda Beneficiaria", pdf("c.pdf"), puntos,
+                tipo_firma=TipoFirma.ELECTRONICA,
+                certificado_efirma=SimpleUploadedFile("s.cer", cer_seg),
+                llave_efirma=SimpleUploadedFile("s.key", key_seg),
+                contrasena_efirma="Clave2026!",
+            )
+        # W-01: representante legal con representante_curp -> firma exitosa
+        f = serv_firma.registrar_firma(
+            del_u, exp, None, "representante", "Representante Legal", pdf("c.pdf"), puntos,
+            tipo_firma=TipoFirma.ELECTRONICA,
+            certificado_efirma=SimpleUploadedFile("r.cer", cer_rep),
+            llave_efirma=SimpleUploadedFile("r.key", key_rep),
+            contrasena_efirma="Clave2026!",
+        )
+        assert f.firma_tipo == TipoFirma.ELECTRONICA
+        assert firma_electronica.verificar_sello_contrato(f)["valido"] is True
+
+        # W-02 parte 2: cuando la segunda beneficiaria YA fue sustituida (persona_beneficiaria), SÍ puede firmar
+        del_u2 = usuarios["del_amecameca"] if exp2.delegacion.clave == "AMECAMECA" else usuarios["del_toluca"]
+        exp2.persona_beneficiaria = Persona.objects.create(
+            tipo=TipoPersonaGeneral.FISICA, nombre="Segunda Beneficiaria", curp=curp_seg,
+        )
+        exp2.save(update_fields=["persona_beneficiaria"])
+        f2 = serv_firma.registrar_firma(
+            del_u2, exp2, None, "persona", "Segunda Beneficiaria", pdf("c2.pdf"),
+            [p["clave"] for p in serv_firma.puntos_de_verificacion(exp2)],
+            tipo_firma=TipoFirma.ELECTRONICA,
+            certificado_efirma=SimpleUploadedFile("s2.cer", cer_seg),
+            llave_efirma=SimpleUploadedFile("s2.key", key_seg),
+            contrasena_efirma="Clave2026!",
+        )
+        assert f2.firma_tipo == TipoFirma.ELECTRONICA and firma_electronica.verificar_sello_contrato(f2)["valido"] is True

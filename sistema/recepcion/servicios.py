@@ -3,9 +3,11 @@ escritos aquí: todo sale del Ejercicio (cargado de reglas/<CLAVE>.json)."""
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
+import logging
 
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.mail import EmailMessage
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -15,9 +17,11 @@ from nucleo.acuses import emitir_acuse
 from nucleo.catalogos import datos_sistema
 from nucleo.trazabilidad import registra_usuario
 from nucleo.models import (
-    Documento, Ejercicio, Estado, Evento, Expediente, MedioNotificacion, Municipio, Persona, Predio, Tecnico, TipoDocumento,
-    TipoNotificacion, TipoTecnico, TipoUnidad, puede_ver_expediente,
+    Documento, Ejercicio, Estado, Evento, Expediente, MedioNotificacion, Municipio, Notificacion, Persona, Predio,
+    Tecnico, TipoDocumento, TipoNotificacion, TipoTecnico, TipoUnidad, puede_ver_expediente,
 )
+
+logger = logging.getLogger(__name__)
 
 from . import formularios_dinamicos, geometria
 from .models import (
@@ -136,14 +140,107 @@ def _fecha_minima_refrendo_para(ejercicio, fecha_recepcion):
     return dias_habiles.sumar_meses(fecha_recepcion, -meses)
 
 
+def _limite_faltantes_ventanilla(expediente):
+    """Devuelve ``(fecha_limite, vencimiento)`` para completar faltantes en ventanilla (5 días hábiles,
+    sin exceder el cierre de la Convocatoria; R-1, decisión del 5-dic-2026)."""
+    venc = plazos.vencimiento(expediente, "faltantes_ventanilla")
+    if venc is not None and venc.tiene_fecha:
+        return venc.vencimiento, venc
+    fecha_rec = timezone.localtime(expediente.fecha_recepcion).date()
+    limite = dias_habiles.sumar_dias_habiles(fecha_rec, 5)
+    cierre = plazo_recepcion(expediente)
+    if cierre is not None and cierre.fecha_fin and limite > cierre.fecha_fin:
+        limite = cierre.fecha_fin
+    return limite, venc
+
+
+def _enviar_aviso_faltantes_correo(expediente, aviso, docs_faltantes, limite, correo_destino):
+    """Envía por correo electrónico el PDF «Aviso de documentación faltante» (R-1).
+
+    Devuelve ``(enviado: bool, error: str)`` sin interrumpir el registro si falla el envío SMTP.
+    """
+    if not correo_destino:
+        return False, "No hay correo electrónico registrado en la solicitud."
+    lista_txt = "\n".join(
+        f"- {r.requisito.clave}: {r.requisito.titulo} — {r.observaciones or 'Pendiente de entrega'}"
+        for r in docs_faltantes
+    )
+    limite_txt = f"{limite:%d/%m/%Y}" if limite else "5 días hábiles a partir del registro"
+    cuerpo = (
+        f"Protectora de Bosques del Estado de México (PROBOSQUE)\n"
+        f"{expediente.delegacion.nombre}\n\n"
+        f"AVISO DE DOCUMENTACIÓN FALTANTE (NO CONSTITUYE ACUSE DE RECEPCIÓN)\n\n"
+        f"Folio asignado: {expediente.folio}\n"
+        f"Programa: {expediente.ejercicio}\n"
+        f"Persona solicitante: {expediente.solicitante.nombre}\n"
+        f"Predio: {expediente.predio.nombre} ({expediente.predio.municipio.nombre})\n"
+        f"Fecha límite para presentar faltantes: {limite_txt}\n\n"
+        f"Requisitos pendientes de entrega:\n{lista_txt}\n\n"
+        f"Una vez entregados todos los documentos obligatorios dentro del plazo, la Delegación emitirá "
+        f"el acuse de recepción correspondiente. De no completarlos en tiempo, la solicitud se tendrá por desechada.\n"
+    )
+    try:
+        correo = EmailMessage(
+            subject=f"PROBOSQUE · Aviso de documentación faltante · {expediente.folio}",
+            body=cuerpo,
+            from_email=getattr(settings, "DEFAULT_FROM_EMAIL", "no-responder@probosque.edomex.gob.mx"),
+            to=[correo_destino],
+        )
+        if aviso.archivo:
+            with aviso.archivo.open("rb") as f_pdf:
+                correo.attach(f"{aviso.folio}.pdf", f_pdf.read(), "application/pdf")
+        correo.send(fail_silently=False)
+        return True, ""
+    except Exception as exc:
+        logger.warning("No se pudo enviar por correo el aviso de faltantes %s: %s", aviso.folio, exc)
+        return False, str(exc) or "Error al enviar correo"
+
+
+def _emitir_acuse_recepcion(expediente, usuario, *, datos_firma=None, con_detalle=True, por_complemento=False):
+    """Emite el Acuse de recepción de la solicitud (al registrar completa o al completar faltantes en plazo)."""
+    conf_beneficiaria = reglas.persona_beneficiaria_distinta(expediente.ejercicio)
+    beneficiaria = expediente.persona_beneficiaria
+    docs_entregados = expediente.revisiones.filter(estado=EstadoRevision.ENTREGADO).count()
+    renglones = [
+        ("Delegación que recibe", expediente.delegacion.nombre),
+        ("Fecha y hora de recepción", fmt_fecha_hora(expediente.fecha_recepcion)),
+        ("Tipo de persona", expediente.tipo_persona.nombre),
+        *([(conf_beneficiaria["etiqueta"],
+            beneficiaria.nombre + (f" (CURP {beneficiaria.curp})" if beneficiaria.curp else ""))]
+          if conf_beneficiaria and beneficiaria else []),
+        ("Modalidad", expediente.modalidad.nombre if expediente.modalidad else "—"),
+        ("Refrendo", "Sí" if expediente.es_refrendo else "No"),
+        ("Superficie solicitada",
+         f"{expediente.superficie_solicitada_ha} ha" if expediente.superficie_solicitada_ha else "—"),
+        ("Requisitos verificados",
+         f"{docs_entregados} entregados / {expediente.revisiones.count()} aplicables"),
+    ]
+    com_rep = _representante_desde_comisariado(expediente.datos_solicitud)
+    if com_rep:
+        renglones.append(("Comisariado (Pres./Sec./Tes.)", com_rep))
+    if por_complemento:
+        nota = ("Documentación obligatoria completada en ventanilla dentro del plazo de 5 días hábiles. "
+                "La recepción de la solicitud y su documentación anexa no implica compromiso para el otorgamiento "
+                "del apoyo, sujeta a validación y dictamen técnico y jurídico.")
+    else:
+        nota = ("Documentación completa verificada en ventanilla al momento del registro. La recepción de la "
+                "solicitud y su documentación anexa no implica compromiso para el otorgamiento del apoyo, "
+                "sujeta a validación y dictamen técnico y jurídico.")
+    return emitir_acuse(
+        expediente, "recepcion", "Acuse de recepción de la solicitud", usuario, renglones,
+        destinatario=expediente.solicitante.nombre,
+        detalle=detalle_requisitos(expediente) if con_detalle else None,
+        nota=nota, datos_firma=datos_firma,
+    )
+
+
 @registra_usuario
 def registrar_solicitud(usuario, datos: DatosSolicitud):
-    """Registra la solicitud a nombre del predio en la Delegación del usuario y emite el acuse.
+    """Registra la solicitud a nombre del predio en la Delegación del usuario.
 
-    Cuando ``datos.exigir_documentos`` es True (siempre desde la ventanilla web) o se envían
-    ``datos.documentos_registro``, valida atómicamente todos los requisitos y extensiones del programa:
-    si falta un documento obligatorio o algún archivo no es válido, rechaza el registro sin crear
-    expediente ni emitir acuse.
+    Con documentación completa emite el acuse de recepción. Si se marca algún requisito como «Faltante» (R-1),
+    registra el folio sin acuse de recepción, genera el «Aviso de documentación faltante» con plazo de 5 días
+    hábiles y lo envía por correo electrónico; el acuse de recepción se emite al completar los requisitos en plazo.
     """
     _exigir_unidad(usuario, TipoUnidad.DELEGACION)
     delegacion = usuario.unidad
@@ -203,7 +300,7 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
             con_representante_legal=datos.con_representante_legal,
             curp=datos.curp, rfc=datos.rfc, beneficiaria_curp=datos.beneficiaria_curp,
             solicitante_nombre=datos.solicitante_nombre, localidad=datos.localidad, telefono=datos.telefono,
-            fecha_referencia=hoy, estricto=datos.validar_formato_estricto,
+            correo=datos.correo, fecha_referencia=hoy, estricto=datos.validar_formato_estricto,
             certificado_fsc_entregado=cert_fsc_entregado,
         )
         if errores_formato:
@@ -226,10 +323,11 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                     f"ejercicios previos de {datos.ejercicio.programa.nombre}."
                 )
 
-    # Revisión documental integrada en ventanilla (nota de revisión R-1):
-    # con ``exigir_documentos=True`` todos los requisitos obligatorios deben entregarse en el registro;
-    # si falta alguno, se bloquea el alta y NO se genera acuse. (El choque con ROP 8.1.1.2 fr. XIV / R-12
-    # queda documentado en la bitácora como duda para confirmar con el cliente.)
+    # Revisión documental integrada en ventanilla (R-1, decisión del 5-dic-2026):
+    # - Si todos los requisitos obligatorios están completos: se registra con folio y se emite el acuse de recepción.
+    # - Si alguno se marca «Faltante»: se registra la solicitud con folio y estado «Solicitud recibida» sin emitir
+    #   acuse de recepción; se emite «Aviso de documentación faltante» con plazo de 5 días hábiles (topado al cierre
+    #   de la Convocatoria) y se envía por correo electrónico; el acuse de recepción se emite al completar en plazo.
     reqs = list(requisitos_aplicables(datos.ejercicio, datos.tipo_persona, datos.modalidad))
     procesados_docs = {}
     poligono_en_registro = None
@@ -248,16 +346,10 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                 es_refrendo=datos.es_refrendo,
             )
             if estado_req == EstadoRevision.FALTANTE:
-                if datos.exigir_documentos and obligatorio:
-                    errores_docs.append(
-                        f"{req.clave}: documento obligatorio faltante ({req.titulo}); "
-                        "no se puede concluir el registro ni emitir acuse sin entregar todos los obligatorios."
-                    )
-                    continue
                 procesados_docs[req.clave] = {
                     "estado": EstadoRevision.FALTANTE, "archivo": None, "en_archivo_probosque": False,
                     "fecha_documento": None,
-                    "observaciones": obs_req or "Pendiente de complementar.",
+                    "observaciones": obs_req or "Pendiente de complementar en ventanilla.",
                 }
                 continue
             if not estado_req:
@@ -269,8 +361,7 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                     estado_req = EstadoRevision.ENTREGADO
                 elif obligatorio:
                     errores_docs.append(
-                        f"{req.clave}: falta adjuntar el documento obligatorio ({req.titulo}); "
-                        "sin todos los documentos obligatorios no se termina el registro ni se emite acuse."
+                        f"{req.clave}: falta adjuntar el documento obligatorio ({req.titulo}) o marcarlo como «Faltante»."
                     )
                     continue
                 else:
@@ -296,7 +387,9 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                         errores_docs.append(f"{req.clave}: la documentación en archivo de PROBOSQUE no está vigente o falta su fecha.")
                         continue
                 elif archivo is None:
-                    errores_docs.append(f"{req.clave}: falta adjuntar el archivo digitalizado ({req.titulo}).")
+                    errores_docs.append(
+                        f"{req.clave}: falta adjuntar el archivo digitalizado ({req.titulo}); adjúntelo o márquelo como «Faltante»."
+                    )
                     continue
                 else:
                     if datos.validar_formato_estricto and formularios_dinamicos.requisito_tiene_vigencia(datos.ejercicio, req):
@@ -426,56 +519,119 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                 usuario, expediente, geom_reg, origen_reg, lev_por, psf_nom, hoy,
                 prestador=prest_obj, archivo=poligono_en_registro,
             )
-        venc = plazos.vencimiento(expediente, "faltantes_ventanilla")
-        limite = venc.vencimiento if venc else None
+        limite, venc = _limite_faltantes_ventanilla(expediente)
         docs_entregados = expediente.revisiones.filter(estado=EstadoRevision.ENTREGADO).count()
         docs_faltantes = list(expediente.revisiones.filter(estado=EstadoRevision.FALTANTE).select_related("requisito"))
-        renglones = [
-            ("Delegación que recibe", delegacion.nombre),
-            ("Fecha y hora de recepción", fmt_fecha_hora(expediente.fecha_recepcion)),
-            ("Tipo de persona", datos.tipo_persona.nombre),
-            *([(conf_beneficiaria["etiqueta"],
-                beneficiaria.nombre + (f" (CURP {beneficiaria.curp})" if beneficiaria.curp else ""))]
-              if beneficiaria else []),
-            ("Modalidad", datos.modalidad.nombre if datos.modalidad else "—"),
-            ("Refrendo", "Sí" if datos.es_refrendo else "No"),
-            ("Superficie solicitada", f"{datos.superficie_solicitada_ha} ha" if datos.superficie_solicitada_ha else "—"),
-            ("Requisitos verificados al registrar",
-             f"{docs_entregados} entregados, {len(docs_faltantes)} faltantes / {expediente.revisiones.count()} aplicables"),
-        ]
-        if docs_faltantes:
-            renglones.append(("Requisitos faltantes", ", ".join(r.requisito.clave for r in docs_faltantes)))
-            if limite:
-                renglones.append(("Fecha límite para complementar", f"{limite:%d/%m/%Y}"))
         com_rep = _representante_desde_comisariado(datos.datos_solicitud)
-        if com_rep:
-            renglones.append(("Comisariado (Pres./Sec./Tes.)", com_rep))
-        nota = ""
-        if docs_faltantes or not procesados_docs:
-            if limite:
-                nota = (f"Si falta documentación, la persona solicitante cuenta con {venc.texto_plazo} a partir de la "
-                        f"recepción para presentarla (hasta el {limite:%d/%m/%Y}), sin exceder la fecha límite de la "
-                        f"Convocatoria; de lo contrario la solicitud se tendrá por desechada ({venc.fundamento}).")
-                if venc.evento_despues_del_tope:
-                    nota += (f" Aviso: la solicitud se recibió después de la fecha límite de recepción de la "
-                             f"Convocatoria ({venc.tope:%d/%m/%Y}).")
-            else:
-                nota = ("Existen requisitos faltantes pendientes de entrega en ventanilla antes de enviar el expediente "
-                        "a la Dirección (las reglas del programa no fijan un plazo en días para completar faltantes).")
+        if docs_faltantes:
+            # R-1 (decisión 5-dic-2026): con faltantes en ventanilla NO se emite acuse de recepción;
+            # se expide «Aviso de documentación faltante» con plazo de 5 días hábiles y se envía por correo.
+            renglones_aviso = [
+                ("Solicitud (folio asignado)", expediente.folio),
+                ("Delegación que recibe", delegacion.nombre),
+                ("Fecha y hora de registro", fmt_fecha_hora(expediente.fecha_recepcion)),
+                ("Persona solicitante", solicitante.nombre),
+                ("Tipo de persona", datos.tipo_persona.nombre),
+                ("Requisitos entregados / faltantes",
+                 f"{docs_entregados} entregados, {len(docs_faltantes)} faltantes / {expediente.revisiones.count()} aplicables"),
+                ("Requisitos faltantes", ", ".join(r.requisito.clave for r in docs_faltantes)),
+                ("Plazo para complementar",
+                 f"5 días hábiles — hasta el {limite:%d/%m/%Y}" if limite else "5 días hábiles desde el registro"),
+            ]
+            if com_rep:
+                renglones_aviso.append(("Comisariado (Pres./Sec./Tes.)", com_rep))
+            detalle_faltantes = [
+                {
+                    "clave": r.requisito.clave,
+                    "texto": r.requisito.titulo,
+                    "estado": r.observaciones or "Documento obligatorio faltante en ventanilla.",
+                }
+                for r in docs_faltantes
+            ]
+            nota_aviso = (
+                f"Este documento es un AVISO DE DOCUMENTACIÓN FALTANTE y NO constituye acuse de recepción. "
+                f"La persona solicitante cuenta con 5 días hábiles para presentar los requisitos faltantes "
+                f"(fecha límite: {limite:%d/%m/%Y}, sin exceder el cierre de la Convocatoria). "
+                "Una vez entregada la documentación completa dentro del plazo, la Delegación emitirá el acuse de "
+                "recepción correspondiente; de lo contrario, la solicitud se tendrá por desechada."
+            )
+            if venc and venc.evento_despues_del_tope and venc.tope:
+                nota_aviso += f" Aviso: la solicitud se registró después del cierre de la Convocatoria ({venc.tope:%d/%m/%Y})."
+            aviso = emitir_acuse(
+                expediente, "aviso_faltantes_ventanilla", "Aviso de documentación faltante", usuario, renglones_aviso,
+                destinatario=solicitante.nombre, detalle=detalle_faltantes,
+                encabezado_detalle=["Clave", "Requisito faltante", "Motivo / observación"],
+                nota=nota_aviso, datos_firma=datos.datos_firma or None,
+            )
+            correo_destino = (
+                ((datos.datos_solicitud or {}).get("fo_pb_502") or {}).get("correo", "").strip()
+                or (datos.correo or "").strip()
+                or (solicitante.correo or "").strip()
+            )
+            correo_enviado, error_correo = _enviar_aviso_faltantes_correo(
+                expediente, aviso, docs_faltantes, limite, correo_destino,
+            )
+            Notificacion.objects.create(
+                expediente=expediente,
+                tipo=TipoNotificacion.FALTANTES,
+                asunto=f"Aviso de documentación faltante ({expediente.folio})",
+                destinatario=solicitante,
+                enviada_por=usuario,
+                unidad_origen=delegacion,
+                delegacion=delegacion,
+                enviada_en=ahora,
+                acuse_envio=aviso,
+                notificada_en=ahora if correo_enviado else None,
+                notificada_por=usuario if correo_enviado else None,
+                medio=MedioNotificacion.CORREO if correo_enviado else MedioNotificacion.PERSONAL,
+                acuse_notificacion=aviso if correo_enviado else None,
+                observaciones=(
+                    f"Aviso enviado por correo electrónico a {correo_destino}."
+                    if correo_enviado
+                    else f"No se pudo enviar por correo ({error_correo}); entregar aviso impreso en ventanilla."
+                ),
+                datos={
+                    "origen": "ventanilla",
+                    "correo": correo_destino,
+                    "correo_enviado": correo_enviado,
+                    "error_correo": error_correo,
+                    "fecha_limite": limite.isoformat() if limite else "",
+                    "faltantes": [r.requisito.clave for r in docs_faltantes],
+                },
+            )
+            Evento.registrar(
+                expediente, usuario, "registro",
+                f"Solicitud registrada a nombre del predio {predio.folio} en {delegacion.nombre} con "
+                f"{len(docs_faltantes)} requisito(s) faltante(s); aviso {aviso.folio} emitido"
+                + (f" y enviado por correo a {correo_destino}." if correo_enviado
+                   else " (entregar impreso en ventanilla)."),
+                estado_destino=expediente.estado, acuse=aviso,
+                datos={
+                    "aviso_faltantes": aviso.folio,
+                    "correo_enviado": correo_enviado,
+                    "correo": correo_destino,
+                    "fecha_limite": limite.isoformat() if limite else "",
+                },
+            )
+            expediente._aviso_faltantes = aviso
+            expediente._correo_aviso_enviado = correo_enviado
+            expediente._correo_aviso_destino = correo_destino
+            expediente._correo_aviso_error = error_correo
         else:
-            nota = ("Documentación completa verificada en ventanilla al momento del registro. La recepción de la "
-                    "solicitud y su documentación anexa no implica compromiso para el otorgamiento del apoyo, "
-                    "sujeta a validación y dictamen técnico y jurídico.")
-        acuse = emitir_acuse(
-            expediente, "recepcion", "Acuse de recepción de la solicitud", usuario, renglones,
-            destinatario=solicitante.nombre,
-            detalle=detalle_requisitos(expediente) if procesados_docs else None,
-            nota=nota, datos_firma=datos.datos_firma or None,
-        )
-        Evento.registrar(expediente, usuario, "registro",
-                         f"Solicitud registrada a nombre del predio {predio.folio} en {delegacion.nombre}"
-                         + (f" con {docs_entregados} requisitos integrados." if procesados_docs else "."),
-                         estado_destino=expediente.estado, acuse=acuse)
+            acuse = _emitir_acuse_recepcion(
+                expediente, usuario, datos_firma=datos.datos_firma or None,
+                con_detalle=bool(procesados_docs),
+            )
+            Evento.registrar(
+                expediente, usuario, "registro",
+                f"Solicitud registrada a nombre del predio {predio.folio} en {delegacion.nombre}"
+                + (f" con {docs_entregados} requisitos integrados." if procesados_docs else "."),
+                estado_destino=expediente.estado, acuse=acuse,
+            )
+            expediente._aviso_faltantes = None
+            expediente._correo_aviso_enviado = False
+            expediente._correo_aviso_destino = ""
+            expediente._correo_aviso_error = ""
     return expediente
 
 
@@ -560,10 +716,23 @@ def revisar_requisito(usuario, revision, estado, archivo=None, en_archivo_probos
                          f"{revision.requisito.clave}: {revision.get_estado_display()}"
                          + (" (documentación en archivo de PROBOSQUE)" if revision.en_archivo_probosque else ""),
                          datos={"requisito": revision.requisito.clave, "estado": estado})
+        # R-1: si la solicitud se registró con faltantes (sin acuse de recepción) y ya se completó
+        # toda la documentación obligatoria dentro del plazo de 5 días hábiles, emitir el acuse de recepción.
+        if (exp.estado.clave == "recibida"
+                and not exp.acuses.filter(tipo="recepcion").exists()
+                and not problemas_para_enviar(exp, ignorar_acuse_recepcion=True)):
+            limite, _ = _limite_faltantes_ventanilla(exp)
+            if limite is None or timezone.localdate() <= limite:
+                acuse_rec = _emitir_acuse_recepcion(exp, usuario, con_detalle=True, por_complemento=True)
+                Evento.registrar(
+                    exp, usuario, "acuse_recepcion",
+                    f"Documentación completada dentro del plazo; acuse de recepción {acuse_rec.folio} emitido.",
+                    acuse=acuse_rec,
+                )
     return revision
 
 
-def problemas_para_enviar(expediente):
+def problemas_para_enviar(expediente, *, ignorar_acuse_recepcion=False):
     """Regla de envío a la Dirección (HU-1.2). Lista vacía = se puede enviar.
 
     1. Todos los requisitos aplicables están revisados (ninguno «sin revisar»).
@@ -571,6 +740,8 @@ def problemas_para_enviar(expediente):
        (CC 8.1.1.2 fr. XIV); la persona tiene el plazo de complemento para entregarlo.
     3. Cada requisito entregado tiene su archivo digitalizado, salvo la documentación que obra en
        PROBOSQUE en un refrendo (vigente según las reglas).
+    4. Si se registró con aviso de faltantes en ventanilla (R-1), debe haberse emitido el acuse de
+       recepción dentro del plazo de 5 días hábiles.
     El polígono no es condición: las ROP lo levantan después de entregar el expediente (CC 10.1 fr. III).
     """
     problemas = []
@@ -588,6 +759,13 @@ def problemas_para_enviar(expediente):
         problemas.append("Requisitos faltantes: " + ", ".join(faltantes))
     if sin_archivo:
         problemas.append("Requisitos entregados sin archivo digitalizado: " + ", ".join(sin_archivo))
+    if (not ignorar_acuse_recepcion and not problemas and expediente.estado.clave == "recibida"
+            and expediente.acuses.filter(tipo="aviso_faltantes_ventanilla").exists()
+            and not expediente.acuses.filter(tipo="recepcion").exists()):
+        problemas.append(
+            "El plazo para complementar la documentación faltante en ventanilla venció sin emitir acuse de "
+            "recepción; procede tener por desechada la solicitud."
+        )
     return problemas
 
 
