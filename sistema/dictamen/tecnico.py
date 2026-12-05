@@ -18,15 +18,29 @@ from .models import DictamenTecnico, ResultadoTecnico
 RESPUESTAS = {"si": "Cumple", "no": "No cumple", "na": "No aplica"}
 
 
-# ----------------------------------------------------------------------------- lista de verificación
-def lista_verificacion(ejercicio, modalidad=None):
+# ----------------------------------------------------------------------------- lista de verificación y puntaje
+CLAVES_CRITERIOS_PEG = [
+    ("a)", "peg_criterio_indigena", 5),
+    ("b)", "peg_criterio_sin_otro_apoyo", 5),
+    ("c)", "peg_criterio_zona_critica", 5),
+    ("d)", "peg_criterio_cosecha_agua", 5),
+    ("e)", "peg_criterio_anp", 4),
+    ("f)", "peg_criterio_bosque_agua", 5),
+    ("g)", "peg_criterio_mujer", 5),
+    ("h)", "peg_criterio_victima_genero", 5),
+    ("i)", "peg_criterio_joven", 3),
+]
+
+
+def lista_verificacion(ejercicio, modalidad=None, expediente=None):
     """Criterios del programa (de las reglas) como lista de verificación para el dictamen técnico. El rango de
-    superficie es el de la modalidad (concepto en PS, cuenca en PSAHEM) si las reglas lo distinguen."""
+    superficie incluye condiciones del expediente (p. ej. certificación FSC en PSAHEM, A-04)."""
     datos = ejercicio.datos or {}
     items = []
+    conds = reglas.condiciones(expediente) if expediente is not None else ()
     sup = datos.get("superficie")
     if sup and sup.get("aplica") is not False:  # PEG no usa superficie (paga por persona)
-        rango = reglas.rango_superficie(ejercicio, modalidad)
+        rango = reglas.rango_superficie(ejercicio, modalidad, condiciones=conds)
         items.append({"clave": "superficie", "grupo": "Superficie",
                       "texto": rango["texto"]
                                + (f"; edad mínima {sup['edad_minima_anios']} años" if sup.get("edad_minima_anios") else ""),
@@ -38,26 +52,136 @@ def lista_verificacion(ejercicio, modalidad=None):
         items.append({"clave": f"inelegible-{i}", "grupo": "No está en los supuestos de inelegibilidad",
                       "texto": c["texto"], "numeral": c.get("numeral", "")})
     for i, c in enumerate(datos.get("criterios_seleccion", []), 1):
-        items.append({"clave": f"priorizacion-{i}", "grupo": "Criterios de priorización (para el orden del Comité)",
-                      "texto": c["texto"], "numeral": c.get("numeral", ""), "informativo": True})
+        puntaje = c.get("puntaje")
+        opciones = c.get("opciones") or []
+        es_resumen = (puntaje is not None and not opciones and "máximo total" in (c.get("texto") or "").lower())
+        if es_resumen:
+            continue
+        items.append({
+            "clave": f"priorizacion-{i}",
+            "grupo": "Criterios de priorización (para el orden del Comité)",
+            "texto": c["texto"],
+            "numeral": c.get("numeral", ""),
+            "informativo": True,
+            "puntaje": puntaje,
+            "opciones": opciones,
+        })
     return items
+
+
+def calcular_puntaje(expediente, verificacion_items=None):
+    """Calcula el puntaje de selección de PSAHEM (8.1.2, 1-12) y PEG (8.1.2 a-i) para el orden del Comité (A-05)."""
+    clave = expediente.programa.clave
+    if clave not in set(datos_dictamen().get("priorizacion", {}).get("puntaje_programas", ["PSA", "PEG"])):
+        return None
+    detalle = []
+    total = 0
+    if clave == "PEG":
+        from recepcion import formularios_dinamicos
+        datos_sol = expediente.datos_solicitud or {}
+        prog_extra = datos_sol.get("programa_extra") or {}
+        f502 = datos_sol.get("fo_pb_502") or {}
+        ben_curp = expediente.persona_beneficiaria.curp if expediente.persona_beneficiaria else ""
+        auto = formularios_dinamicos.calcular_criterios_automaticos_peg(
+            curp=ben_curp,
+            fecha_nacimiento=f502.get("fecha_nacimiento"),
+            sexo=f502.get("sexo"),
+            fecha_referencia=timezone.localtime(expediente.fecha_recepcion).date(),
+        )
+        verif_por_idx = {i["clave"]: i for i in (verificacion_items or [])}
+        criterios_regla = [
+            c for c in (expediente.ejercicio.datos or {}).get("criterios_seleccion", [])
+            if c.get("puntaje") is not None
+        ]
+        for idx, (inciso, campo_extra, pts_default) in enumerate(CLAVES_CRITERIOS_PEG, 1):
+            pts_regla = criterios_regla[idx - 1].get("puntaje", pts_default) if idx <= len(criterios_regla) else pts_default
+            if campo_extra in ("peg_criterio_mujer", "peg_criterio_joven"):
+                cumple = bool(auto.get(campo_extra))
+                origen = "automático (CURP/datos)"
+            else:
+                v_item = verif_por_idx.get(f"priorizacion-{idx}")
+                if v_item and v_item.get("respuesta") in ("si", "no"):
+                    cumple = v_item["respuesta"] == "si"
+                    origen = "revisión técnica"
+                else:
+                    cumple = bool(prog_extra.get(campo_extra))
+                    origen = "solicitud"
+            ganados = int(pts_regla) if cumple else 0
+            total += ganados
+            detalle.append({"criterio": f"8.1.2 {inciso}", "cumple": cumple, "puntos": ganados, "maximo": int(pts_regla), "origen": origen})
+        return {"total": total, "detalle": detalle}
+
+    if clave == "PSA":
+        conds = reglas.condiciones(expediente)
+        es_fsc = "certificacion_FSC" in conds
+        verif_lista = list(verificacion_items or [])
+        if not verif_lista:
+            verif_lista = lista_verificacion(expediente.ejercicio, expediente.modalidad, expediente=expediente)
+        for item in verif_lista:
+            if not item.get("clave", "").startswith("priorizacion-") or not item.get("puntaje"):
+                continue
+            opciones = item.get("opciones") or []
+            pts_elegido = item.get("puntos_obtenidos")
+            if pts_elegido is not None and str(pts_elegido).strip() != "":
+                try:
+                    ganados = int(pts_elegido)
+                except (ValueError, TypeError):
+                    ganados = 0
+                origen = "dictamen técnico"
+            elif "certificado" in (item.get("texto") or "").lower() and "criterio 14" in (item.get("texto") or "").lower():
+                ganados = 14 if es_fsc else 5
+                origen = "automático (FSC)"
+            elif item.get("respuesta") == "si":
+                ganados = int(item["puntaje"])
+                origen = "dictamen técnico"
+            elif item.get("respuesta") == "no" and opciones:
+                ganados = min(int(o.get("puntos", 0)) for o in opciones)
+                origen = "dictamen técnico"
+            else:
+                ganados = 0
+                origen = "sin calificar"
+            total += ganados
+            detalle.append({
+                "criterio": item.get("texto", item["clave"])[:80],
+                "puntos": ganados,
+                "maximo": int(item["puntaje"]),
+                "origen": origen,
+            })
+        return {"total": total, "detalle": detalle}
+    return None
+
+
+def puntaje_expediente(expediente):
+    """Puntaje de selección guardado en el dictamen técnico o calculado al vuelo para PSAHEM/PEG (A-05)."""
+    dt = getattr(expediente, "dictamen_tecnico", None)
+    if dt is not None:
+        guardado = (dt.analisis or {}).get("puntaje")
+        if isinstance(guardado, dict) and "total" in guardado:
+            return int(guardado["total"])
+    calc = calcular_puntaje(expediente, dt.verificacion if dt else None)
+    return int(calc["total"]) if calc else 0
 
 
 # ----------------------------------------------------------------------------- análisis cartográfico
 def analisis_cartografico(expediente):
-    """Polígono vigente, superficie (EPSG:32614), ubicación en el municipio y traslapes con otros expedientes
-    del mismo ejercicio (consulta espacial en PostGIS)."""
+    """Polígono vigente, superficie (EPSG:32614), ubicación en el municipio, reglas geométricas y traslapes con otros
+    expedientes del mismo ejercicio (consulta espacial en PostGIS)."""
     poligono = expediente.poligonos.filter(vigente=True).first()
+    conds = reglas.condiciones(expediente)
     resultado = {"tiene_poligono": poligono is not None, "usa_poligono": expediente.programa.usa_poligono,
-                 "traslapes": []}
-    sup = reglas.rango_superficie(expediente.ejercicio, expediente.modalidad)
+                 "traslapes": [], "reglas_geometricas_errores": [], "condiciones": list(conds)}
+    sup = reglas.rango_superficie(expediente.ejercicio, expediente.modalidad, condiciones=conds)
     if poligono is None:
         return resultado
     ubicacion, aviso = geometria.ubicacion_en_municipio(poligono.geom, expediente.predio.municipio)
+    errores_geom = geometria.validar_reglas_geometricas(
+        expediente.ejercicio, expediente.tipo_persona, poligono.geom, poligono.superficie_ha,
+    )
     resultado.update({
         "poligono_id": poligono.pk, "superficie_ha": float(poligono.superficie_ha),
         "ubicacion_municipio": ubicacion, "aviso_municipio": aviso, "municipio": expediente.predio.municipio.nombre,
         "superficie_minima_ha": sup.get("minima_ha"), "superficie_maxima_ha": sup.get("maxima_ha"),
+        "reglas_geometricas_errores": errores_geom,
     })
     dentro = reglas.en_rango(sup, poligono.superficie_ha)
     if dentro is not None:
@@ -142,20 +266,68 @@ def dictaminar(usuario, expediente, resultado, motivo, verificacion=None, superf
     if not (motivo or "").strip():
         raise ValidationError("El dictamen técnico debe llevar su motivo.")
     verificacion = verificacion or {}
+    analisis = analisis_cartografico(expediente)
+    superficie_falla = (
+        analisis.get("superficie_en_rango") is False
+        or analisis.get("ubicacion_municipio") == "fuera"
+        or bool(analisis.get("reglas_geometricas_errores"))
+    )
     items = []
-    for item in lista_verificacion(expediente.ejercicio, expediente.modalidad):
+    for item in lista_verificacion(expediente.ejercicio, expediente.modalidad, expediente=expediente):
         respuesta = verificacion.get(item["clave"], {})
-        items.append({**item, "respuesta": respuesta.get("respuesta", ""), "nota": respuesta.get("nota", "")})
+        resp_val = respuesta.get("respuesta", "")
+        nota_val = respuesta.get("nota", "")
+        if item["clave"] == "superficie" and superficie_falla:
+            resp_val = "no"
+            if not nota_val:
+                motivos_auto = []
+                if analisis.get("superficie_en_rango") is False:
+                    motivos_auto.append("superficie fuera del rango permitido por las reglas")
+                if analisis.get("ubicacion_municipio") == "fuera":
+                    motivos_auto.append(analisis.get("aviso_municipio") or "polígono fuera del municipio")
+                motivos_auto.extend(analisis.get("reglas_geometricas_errores") or [])
+                nota_val = "Evaluación automática: " + "; ".join(motivos_auto)
+        fila_item = {**item, "respuesta": resp_val, "nota": nota_val}
+        if "puntos_obtenidos" in respuesta:
+            fila_item["puntos_obtenidos"] = respuesta["puntos_obtenidos"]
+        items.append(fila_item)
     if exigir_revision:
         faltan = sum(1 for i in items if not i.get("informativo") and i["respuesta"] not in RESPUESTAS)
         if faltan:
             raise ValidationError(f"Falta marcar {faltan} criterio{'s' if faltan != 1 else ''} de la lista de verificación "
                                   "(cumple, no cumple o no aplica): revise todos antes de registrar el dictamen.")
     if resultado == ResultadoTecnico.FACTIBLE and any(i["respuesta"] == "no" and not i.get("informativo") for i in items):
-        raise ValidationError("Hay criterios marcados como «no cumple»: el dictamen no puede ser factible.")
-    analisis = analisis_cartografico(expediente)
-    if superficie_factible_ha is None and analisis.get("superficie_ha") is not None and resultado == ResultadoTecnico.FACTIBLE:
-        superficie_factible_ha = Decimal(str(analisis["superficie_ha"]))
+        raise ValidationError("Hay criterios marcados como «no cumple» (incluyendo el análisis cartográfico automático): "
+                              "el dictamen no puede ser factible.")
+    if resultado == ResultadoTecnico.FACTIBLE and analisis.get("traslapes") and exigir_revision:
+        nota_sup = next((i.get("nota", "") for i in items if i["clave"] == "superficie"), "")
+        if not (nota_sup.strip() or "traslap" in motivo.lower()):
+            raise ValidationError(
+                "El análisis cartográfico detectó traslapes con otros expedientes: justifique explícitamente en el "
+                "motivo o en la nota de superficie por qué se dictamina factible."
+            )
+    # M-12: tope de superficie factible = menor entre polígono, solicitada y máximo del programa (con FSC si aplica)
+    if resultado == ResultadoTecnico.FACTIBLE and expediente.programa.usa_poligono:
+        conds = reglas.condiciones(expediente)
+        rango_prog = reglas.rango_superficie(expediente.ejercicio, expediente.modalidad, condiciones=conds)
+        limites_sup = []
+        if analisis.get("superficie_ha") is not None:
+            limites_sup.append(Decimal(str(analisis["superficie_ha"])))
+        if expediente.superficie_solicitada_ha is not None:
+            limites_sup.append(Decimal(str(expediente.superficie_solicitada_ha)))
+        if rango_prog.get("maxima_ha") is not None:
+            limites_sup.append(Decimal(str(rango_prog["maxima_ha"])))
+        tope_sup = min(limites_sup) if limites_sup else None
+        if superficie_factible_ha is None and tope_sup is not None:
+            superficie_factible_ha = tope_sup
+        elif superficie_factible_ha is not None and tope_sup is not None and Decimal(str(superficie_factible_ha)) > tope_sup + Decimal("0.01"):
+            raise ValidationError(
+                f"La superficie factible ({superficie_factible_ha} ha) supera el tope permitido ({tope_sup} ha: "
+                "el menor entre el polígono, la superficie solicitada y el máximo del programa)."
+            )
+    puntaje = calcular_puntaje(expediente, items)
+    if puntaje is not None:
+        analisis["puntaje"] = puntaje
     limite, plazo = fecha_limite_dictamen(expediente)
     ahora = timezone.now()
     dentro = None if limite is None else timezone.localtime(ahora).date() <= limite

@@ -41,7 +41,15 @@ def _intentar(request, accion, exito):
 def proponer(request, pk):
     sesion = _sesion(request, pk)
     form = PropuestaForm(request.POST)
-    presupuesto = form.cleaned_data.get("presupuesto") if form.is_valid() else None
+    if not form.is_valid():
+        for err in form.non_field_errors():
+            messages.error(request, err)
+        for campo, errs in form.errors.items():
+            if campo != "__all__":
+                for err in errs:
+                    messages.error(request, err)
+        return redirect("dictamen:sesion", pk)
+    presupuesto = form.cleaned_data.get("presupuesto")
     _intentar(request, lambda: aprobacion.proponer_listados(request.user, sesion, presupuesto),
               lambda r: f"Propuesta de listados generada ({len(r)} solicitudes dictaminadas).")
     return redirect("dictamen:sesion", pk)
@@ -69,7 +77,9 @@ def acta(request, pk):
     form = ActaForm(request.POST)
     form.is_valid()
     d = form.cleaned_data
-    _intentar(request, lambda: aprobacion.registrar_acta(request.user, sesion, d.get("autoriza_publicacion", False),
-                                                         d.get("observaciones", "")),
-              lambda a: f"Acta registrada (acuse {a.folio}); los expedientes pasaron a sus listados.")
+    quorum = d.get("quorum_verificado", False) if "acta_con_quorum" in request.POST else True
+    _intentar(request, lambda: aprobacion.registrar_acta(
+        request.user, sesion, d.get("autoriza_publicacion", False), d.get("observaciones", ""),
+        asistentes=d.get("asistentes", ""), quorum_verificado=quorum, votacion=d.get("votacion", ""),
+    ), lambda a: f"Acta registrada (acuse {a.folio}); los expedientes pasaron a sus listados.")
     return redirect("dictamen:sesion", pk)

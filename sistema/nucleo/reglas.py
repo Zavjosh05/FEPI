@@ -80,3 +80,38 @@ def en_rango(rango, superficie):
     s = float(superficie)
     minimo = mn is None or (s > mn if rango.get("minima_exclusiva") else s >= mn)
     return minimo and (mx is None or s <= mx)
+
+
+def condiciones_desde_datos(ejercicio, datos_solicitud=None, certificado_entregado=True):
+    """Condiciones activas derivadas de los datos de la solicitud (ej. ``certificacion_FSC`` en PSAHEM)."""
+    conds = []
+    clave = getattr(getattr(ejercicio, "programa", None), "clave", "")
+    if clave == "PSA":
+        predio_extra = (datos_solicitud or {}).get("predio_extra") or {}
+        if predio_extra.get("predio_certificado") == "si":
+            tipo = (predio_extra.get("tipo_certificado") or "").upper()
+            if (not tipo or "FSC" in tipo) and certificado_entregado:
+                conds.append("certificacion_FSC")
+    return tuple(conds)
+
+
+def condiciones(expediente):
+    """Condiciones vigentes del expediente para rango de superficie y cálculo de monto (A-04).
+
+    En PSAHEM, ``certificacion_FSC`` se activa cuando el predio declara certificación FSC y el
+    requisito ``PSA-REQ-17`` (certificado FSC) está entregado (y en etapa validada o posterior,
+    sin marcar como faltante).
+    """
+    clave = expediente.programa.clave
+    if clave != "PSA":
+        return ()
+    predio_extra = (expediente.datos_solicitud or {}).get("predio_extra") or {}
+    declara = predio_extra.get("predio_certificado") == "si"
+    tipo = (predio_extra.get("tipo_certificado") or "").upper()
+    es_fsc_declarado = declara and (not tipo or "FSC" in tipo)
+    tiene_req_17 = expediente.revisiones.filter(
+        requisito__clave="PSA-REQ-17", estado="entregado",
+    ).exists()
+    if es_fsc_declarado and tiene_req_17:
+        return ("certificacion_FSC",)
+    return ()

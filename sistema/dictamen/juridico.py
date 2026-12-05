@@ -29,35 +29,84 @@ def _normal(texto):
     return " ".join(texto.upper().split())
 
 
-def cotejar(expediente):
-    """Coincidencias del titular y del predio con los catálogos (automático; se muestra en pantalla)."""
-    titular = expediente.solicitante
-    coincidencias = []
-    filtro = Q(persona=titular)
-    if titular.curp:
-        filtro |= Q(curp__iexact=titular.curp)
-    if titular.rfc:
-        filtro |= Q(rfc__iexact=titular.rfc)
-    candidatos = set(PersonaIncumplida.objects.filter(activa=True).filter(filtro))
-    nombre = _normal(titular.nombre)
-    for p in PersonaIncumplida.objects.filter(activa=True):
-        if _normal(p.nombre) == nombre:
-            candidatos.add(p)
-    for p in sorted(candidatos, key=lambda x: x.pk):
-        criterio = ("persona" if p.persona_id == titular.pk else "CURP" if titular.curp and p.curp.upper() == titular.curp.upper()
-                    else "RFC" if titular.rfc and p.rfc.upper() == titular.rfc.upper() else "nombre")
-        coincidencias.append({
-            "catalogo": "Listado de Personas Beneficiarias Incumplidas", "id": p.pk, "nombre": p.nombre,
-            "coincide_por": criterio, "motivo": p.motivo, "fecha": p.fecha_inscripcion.isoformat(),
-            "fundamento": "CC 8.1.1.1 inelegibles fr. I y II",
+def _sujetos_a_cotejar(expediente):
+    """M-13: toda persona que puede recibir el recurso o representar al titular (titular, persona beneficiaria
+    en PEG, segunda persona beneficiaria, integrantes del comisariado y representante legal)."""
+    sujetos = [{
+        "rol": "Titular / persona solicitante",
+        "persona": expediente.solicitante,
+        "nombre": expediente.solicitante.nombre,
+        "curp": (expediente.solicitante.curp or "").strip().upper(),
+        "rfc": (expediente.solicitante.rfc or "").strip().upper(),
+    }]
+    if expediente.persona_beneficiaria_id:
+        ben = expediente.persona_beneficiaria
+        sujetos.append({
+            "rol": "Persona beneficiaria (Guardabosque)",
+            "persona": ben,
+            "nombre": ben.nombre,
+            "curp": (ben.curp or "").strip().upper(),
+            "rfc": (ben.rfc or "").strip().upper(),
         })
+    datos = expediente.datos_solicitud or {}
+    seg = datos.get("segunda_beneficiaria") or {}
+    seg_nom = " ".join(x for x in (seg.get("nombre", ""), seg.get("primer_apellido", ""), seg.get("segundo_apellido", "")) if x).strip()
+    if seg_nom or seg.get("curp"):
+        sujetos.append({
+            "rol": "Segunda persona beneficiaria",
+            "persona": None,
+            "nombre": seg_nom,
+            "curp": (seg.get("curp") or "").strip().upper(),
+            "rfc": "",
+        })
+    com = datos.get("comisariado") or {}
+    for etiq, pref in [("Presidente(a) del Comisariado", "presidente"), ("Secretario(a) del Comisariado", "secretario"),
+                       ("Tesorero(a) del Comisariado", "tesorero")]:
+        c_nom = " ".join(x for x in (com.get(f"{pref}_nombre", ""), com.get(f"{pref}_primer_apellido", ""),
+                                     com.get(f"{pref}_segundo_apellido", "")) if x).strip()
+        c_curp = (com.get(f"{pref}_curp") or "").strip().upper()
+        if c_nom or c_curp:
+            sujetos.append({"rol": etiq, "persona": None, "nombre": c_nom, "curp": c_curp, "rfc": ""})
+    rep_nom = (expediente.solicitante.representante or "").strip()
+    rep_curp = (datos.get("representante_curp") or "").strip().upper()
+    if rep_nom or rep_curp:
+        sujetos.append({"rol": "Representante legal", "persona": None, "nombre": rep_nom, "curp": rep_curp, "rfc": ""})
+    return sujetos
+
+
+def cotejar(expediente):
+    """Coincidencias de todos los sujetos (titular, beneficiaria, segunda beneficiaria, comisariado y representante)
+    y del predio con los catálogos (M-13; automático; se muestra en pantalla)."""
+    coincidencias = []
+    activas = list(PersonaIncumplida.objects.filter(activa=True))
+    vistos = set()
+    for s in _sujetos_a_cotejar(expediente):
+        s_nom = _normal(s["nombre"])
+        for p in activas:
+            criterio = None
+            if s["persona"] is not None and p.persona_id == s["persona"].pk:
+                criterio = "persona"
+            elif s["curp"] and p.curp and p.curp.strip().upper() == s["curp"]:
+                criterio = "CURP"
+            elif s["rfc"] and p.rfc and p.rfc.strip().upper() == s["rfc"]:
+                criterio = "RFC"
+            elif s_nom and _normal(p.nombre) == s_nom:
+                criterio = "nombre"
+            if criterio and (p.pk, s["rol"]) not in vistos:
+                vistos.add((p.pk, s["rol"]))
+                coincidencias.append({
+                    "catalogo": "Listado de Personas Beneficiarias Incumplidas", "id": p.pk, "nombre": p.nombre,
+                    "coincide_por": criterio, "rol": s["rol"],
+                    "motivo": p.motivo, "fecha": p.fecha_inscripcion.isoformat(),
+                    "fundamento": "8.1.1.1 inelegibles fr. I y II",
+                })
     predio = expediente.predio
     for s in PredioSancionado.objects.filter(activo=True, reintegro_realizado=False).filter(
             Q(predio=predio) | Q(descripcion_predio__iexact=predio.folio)):
         coincidencias.append({
             "catalogo": "Predios con procedimiento o sanción", "id": s.pk, "nombre": s.descripcion_predio,
             "coincide_por": "predio", "motivo": f"{s.get_tipo_display()}: {s.descripcion}", "fecha": s.fecha.isoformat(),
-            "fundamento": "CC 8.1.1.1 inelegibles fr. III y V",
+            "fundamento": "8.1.1.1 inelegibles fr. III y V",
         })
     return coincidencias
 

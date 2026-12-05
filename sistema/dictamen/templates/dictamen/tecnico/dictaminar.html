@@ -37,6 +37,9 @@
         <tr><th class="fw-normal text-secondary">Municipio {{ analisis.municipio }}</th><td>{% if analisis.ubicacion_municipio == "dentro" %}<span class="text-success">Dentro del municipio</span>{% else %}<span class="text-danger">{{ analisis.aviso_municipio }}</span>{% endif %}</td></tr>
         <tr><th class="fw-normal text-secondary">Traslapes con otros expedientes de {{ exp.ejercicio }}</th><td data-prueba="traslapes">
           {% for t in analisis.traslapes %}<div class="text-danger">{{ t.folio }} · {{ t.predio }}: {{ t.superficie_ha|floatformat:2 }} ha ({{ t.porcentaje }} %)</div>{% empty %}<span class="text-success">Ninguno</span>{% endfor %}</td></tr>
+        {% if analisis.reglas_geometricas_errores %}
+        <tr><th class="fw-normal text-secondary">Reglas geométricas</th><td class="text-danger">{% for err in analisis.reglas_geometricas_errores %}<div>{{ err }}</div>{% endfor %}</td></tr>
+        {% endif %}
       </table>
       {% elif analisis.usa_poligono %}
       <div class="alert alert-warning small">El expediente no tiene polígono vigente: la Delegación debe levantarlo (pestaña Ubicación).</div>
@@ -63,7 +66,20 @@
         <td class="req-texto">{{ i.texto|truncatechars:220 }}{% if i.automatico %} <span class="badge text-bg-light border">ver análisis</span>{% endif %}</td>
         <td class="text-nowrap text-secondary">{{ i.numeral|truncatechars:30 }}</td>
         <td>
-          {% if i.informativo %}<span class="text-secondary">Informativo (orden del Comité)</span>{% else %}
+          {% if i.informativo %}
+            {% if i.opciones %}
+            <select name="p-{{ i.clave }}" class="form-select form-select-sm" aria-label="Puntaje {{ i.clave }}">
+              <option value="">— Puntos (máx. {{ i.puntaje }}) —</option>
+              {% for op in i.opciones %}
+              <option value="{{ op.puntos }}">{{ op.puntos }} pts · {{ op.opcion|truncatechars:60 }}</option>
+              {% endfor %}
+            </select>
+            {% elif i.puntaje %}
+            <span class="text-secondary">Puntaje ({{ i.puntaje }} pts · orden del Comité)</span>
+            {% else %}
+            <span class="text-secondary">Informativo (orden del Comité)</span>
+            {% endif %}
+          {% else %}
           <div class="btn-group btn-group-sm" role="group">
             {% for valor, texto in respuestas.items %}
             <input type="radio" class="btn-check" name="v-{{ i.clave }}" id="v-{{ i.clave }}-{{ valor }}" value="{{ valor }}">

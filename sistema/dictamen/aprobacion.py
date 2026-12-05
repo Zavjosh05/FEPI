@@ -12,6 +12,7 @@ from nucleo.models import Evento, Expediente, TipoUnidad
 from nucleo.templatetags.moneda import formato_moneda
 from nucleo.trazabilidad import registra_usuario
 
+from . import tecnico
 from .comun import datos_dictamen, exigir_unidad, resultado_combinado
 from .models import EstadoSesion, ResolucionSesion, ResultadoListado, TipoSesion
 
@@ -20,9 +21,13 @@ DESTINO = {ResultadoListado.BENEFICIARIA: "aprobada", ResultadoListado.LISTA_ESP
 
 
 def criterios_priorizacion(expediente):
-    """Criterios de priorización (datos/dictamen.json) que cumple el expediente."""
+    """Criterios de priorización (datos/dictamen.json y puntaje PSAHEM/PEG, A-05) que cumple el expediente."""
     cumplidos = []
-    for c in datos_dictamen().get("priorizacion", {}).get(expediente.programa.clave, []):
+    prior = datos_dictamen().get("priorizacion", {})
+    if expediente.programa.clave in set(prior.get("puntaje_programas", ["PSA", "PEG"])):
+        pts = tecnico.puntaje_expediente(expediente)
+        cumplidos.append(f"Puntaje de selección: {pts} pts (ROP {expediente.programa.clave} 8.1.2)")
+    for c in prior.get(expediente.programa.clave, []):
         valor = getattr(expediente, c["campo"], None)
         valor = getattr(valor, "clave", valor)
         if valor in c["valores"]:
@@ -31,7 +36,10 @@ def criterios_priorizacion(expediente):
 
 
 def clave_orden(expediente):
-    criterios = datos_dictamen().get("priorizacion", {}).get(expediente.programa.clave, [])
+    prior = datos_dictamen().get("priorizacion", {})
+    if expediente.programa.clave in set(prior.get("puntaje_programas", ["PSA", "PEG"])):
+        return (-tecnico.puntaje_expediente(expediente), expediente.fecha_recepcion, expediente.pk)
+    criterios = prior.get(expediente.programa.clave, [])
     cumplidos = set(criterios_priorizacion(expediente))
     return tuple(0 if c["criterio"] in cumplidos else 1 for c in criterios) + (expediente.fecha_recepcion, expediente.pk)
 
@@ -136,8 +144,10 @@ def ajustar(usuario, resolucion, resultado, orden, motivo):
 
 
 @registra_usuario
-def registrar_acta(usuario, sesion, autoriza_publicacion, observaciones="", momento=None):
-    """Acta con los listados aprobados y la autorización de publicación; mueve cada expediente a su estado.
+def registrar_acta(usuario, sesion, autoriza_publicacion, observaciones="", momento=None,
+                   asistentes="", quorum_verificado=True, votacion=""):
+    """Acta con los listados aprobados, quórum, asistentes, votación (M-14) y autorización de publicación; mueve
+    cada expediente a su estado.
 
     No se registra antes de la fecha y hora de la sesión. `momento` (solo servicios, pruebas y demostración)
     es el instante contra el que se compara; por omisión, ahora."""
@@ -148,6 +158,8 @@ def registrar_acta(usuario, sesion, autoriza_publicacion, observaciones="", mome
         raise ValidationError("Primero se envía la convocatoria.")
     if sesion.estado == EstadoSesion.CELEBRADA:
         raise ValidationError("La sesión ya tiene acta.")
+    if not quorum_verificado:
+        raise ValidationError("No se puede registrar el acta de aprobación sin verificar quórum legal (ROP 9.4).")
     ahora = momento or timezone.now()
     if ahora < sesion.fecha_hora:
         raise ValidationError(f"El acta no se registra antes de la sesión: está convocada para el "
@@ -168,21 +180,34 @@ def registrar_acta(usuario, sesion, autoriza_publicacion, observaciones="", mome
                     texto += f" (ajuste del Comité: {r.motivo_ajuste})"
                 detalle.append({"clave": r.get_resultado_display(), "texto": texto[:220],
                                 "estado": str(r.orden) if r.orden else "—"})
+        renglones_acta = [
+            ("Comité", (sesion.integrantes or {}).get("nombre", "")),
+            ("Fecha y hora de la sesión", f"{timezone.localtime(sesion.fecha_hora):%d/%m/%Y %H:%M} h"),
+            ("Registro del acta", f"{timezone.localtime(ahora):%d/%m/%Y %H:%M:%S} h"),
+            ("Quórum legal", "Verificado (ROP 9.4)" if quorum_verificado else "No verificado"),
+            *([("Asistentes registrados", asistentes.strip())] if (asistentes or "").strip() else []),
+            *([("Sentido de la votación", votacion.strip())] if (votacion or "").strip() else []),
+            ("Personas beneficiarias", str(sum(r.resultado == ResultadoListado.BENEFICIARIA for r in resoluciones))),
+            ("Lista de espera", str(sum(r.resultado == ResultadoListado.LISTA_ESPERA for r in resoluciones))),
+            ("No factibles", str(sum(r.resultado == ResultadoListado.NO_FACTIBLE for r in resoluciones))),
+            ("Autorización de publicación",
+             "Sí: en las Delegaciones Regionales Forestales y en la página de PROBOSQUE (9.4.3 fr. III)"
+             if autoriza_publicacion else "No"),
+            ("Observaciones", observaciones or "—"),
+        ]
         acuse = emitir_acuse(
             None, "acta_comite", f"Acta de la sesión de aprobación {sesion.numero}", usuario,
-            [("Comité", (sesion.integrantes or {}).get("nombre", "")),
-             ("Fecha y hora de la sesión", f"{timezone.localtime(sesion.fecha_hora):%d/%m/%Y %H:%M} h"),
-             ("Registro del acta", f"{timezone.localtime(ahora):%d/%m/%Y %H:%M:%S} h"),
-             ("Personas beneficiarias", str(sum(r.resultado == ResultadoListado.BENEFICIARIA for r in resoluciones))),
-             ("Lista de espera", str(sum(r.resultado == ResultadoListado.LISTA_ESPERA for r in resoluciones))),
-             ("No factibles", str(sum(r.resultado == ResultadoListado.NO_FACTIBLE for r in resoluciones))),
-             ("Autorización de publicación",
-              "Sí: en las Delegaciones Regionales Forestales y en la página de PROBOSQUE (9.4.3 fr. III)"
-              if autoriza_publicacion else "No"),
-             ("Observaciones", observaciones or "—")],
+            renglones_acta,
             destinatario="Integrantes del Comité", referencia=f"Sesión {sesion.numero}", detalle=detalle,
             encabezado_detalle=["Listado", "Solicitud", "Orden"],
         )
+        integrantes_datos = dict(sesion.integrantes or {})
+        integrantes_datos["acta_detalle"] = {
+            "quorum_verificado": bool(quorum_verificado),
+            "asistentes": (asistentes or "").strip(),
+            "votacion": (votacion or "").strip(),
+        }
+        sesion.integrantes = integrantes_datos
         sesion.acta_fecha = ahora
         sesion.autoriza_publicacion = bool(autoriza_publicacion)
         sesion.observaciones_acta = observaciones
