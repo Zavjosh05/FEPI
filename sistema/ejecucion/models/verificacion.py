@@ -132,3 +132,51 @@ class Incidencia(models.Model):
     @property
     def nombre_archivo(self):
         return self.archivo.name.rsplit("/", 1)[-1] if self.archivo else ""
+
+
+class ResultadoSatelital(models.TextChoices):
+    PROBABLE_CUMPLIMIENTO = "probable_cumplimiento", "Probable cumplimiento, requiere confirmación en campo"
+    POSIBLE_INCUMPLIMIENTO = "posible_incumplimiento", "Posible incumplimiento, requiere confirmación en campo"
+    NO_CONCLUYENTE = "no_concluyente", "No concluyente, requiere verificación en campo"
+
+
+class ConfirmacionCampo(models.TextChoices):
+    PENDIENTE = "pendiente", "Pendiente de confirmación en campo"
+    COINCIDE = "coincide", "Confirmada por la verificación en campo"
+    DIFIERE = "difiere", "Contradicha por la verificación en campo"
+    INFORMATIVA = "informativa", "No concluyente (definida en campo)"
+
+
+class RevisionSatelital(models.Model):
+    """HU-4.2 (Cambio 2) · Revisión satelital preliminar de apoyo antes de la verificación en campo.
+
+    Lee los rásters locales de la Calculadora forestal dentro del polígono vigente (CC, PS, RHF y PSAHEM).
+    Es estrictamente informativa: nunca cambia el estado del expediente ni autoriza pagos."""
+
+    expediente = models.ForeignKey(Expediente, on_delete=models.PROTECT, related_name="revisiones_satelitales")
+    poligono = models.ForeignKey("recepcion.Poligono", on_delete=models.PROTECT, related_name="revisiones_satelitales")
+    corridas = models.JSONField(default=list, blank=True, help_text="Corridas y rásters de la Calculadora usados.")
+    cifras = models.JSONField(
+        default=dict, blank=True,
+        help_text="Cobertura arbórea anual (2023–2025), cambio (estable, incendio, otra pérdida, ganancia) y último año de pérdida.",
+    )
+    resultado = models.CharField(max_length=30, choices=ResultadoSatelital.choices)
+    motivo = models.TextField()
+    registrada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    unidad = models.ForeignKey(Unidad, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    registrada_en = models.DateTimeField(default=timezone.now)
+    verificacion = models.ForeignKey(
+        Verificacion, null=True, blank=True, on_delete=models.SET_NULL, related_name="revisiones_satelitales",
+        help_text="Verificación en campo que confirmó o contradijo este resultado preliminar.",
+    )
+    confirmacion = models.CharField(max_length=20, choices=ConfirmacionCampo.choices, default=ConfirmacionCampo.PENDIENTE)
+    nota_confirmacion = models.CharField(max_length=300, blank=True)
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ["-registrada_en", "-id"]
+        verbose_name = "revisión satelital preliminar"
+        verbose_name_plural = "revisiones satelitales preliminares"
+
+    def __str__(self):
+        return f"{self.expediente.folio} · {self.get_resultado_display()} ({timezone.localtime(self.registrada_en):%d/%m/%Y})"

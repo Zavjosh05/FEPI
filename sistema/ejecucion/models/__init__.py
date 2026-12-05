@@ -24,5 +24,7 @@ Ganchos que ya existen y que estas historias llenan (no hay que tocar el núcleo
   ``nucleo.montos`` ajuste la segunda ministración.
 """
 from .comprobaciones import Comprobacion, MedioEnvio, ResultadoRevision  # noqa: E402,F401
-from .verificacion import Incidencia, ResultadoVerificacion, Verificacion  # noqa: E402,F401
+from .verificacion import (  # noqa: E402,F401
+    ConfirmacionCampo, Incidencia, ResultadoSatelital, ResultadoVerificacion, RevisionSatelital, Verificacion,
+)
 from .reportes import EnvioEvaluacion, EvaluacionPeriodo, ResultadoEvaluacion  # noqa: E402,F401

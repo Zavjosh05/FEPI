@@ -141,13 +141,14 @@ def panel_evaluaciones_por_validar(request):
 
 def fuentes_trazabilidad(expediente):
     """Registros del módulo M4 en la pestaña «Trazabilidad» (HU-4.1 a HU-4.3)."""
-    from .models import Comprobacion, EnvioEvaluacion, EvaluacionPeriodo, Incidencia, Verificacion
+    from .models import Comprobacion, EnvioEvaluacion, EvaluacionPeriodo, Incidencia, RevisionSatelital, Verificacion
 
     envios = list(EvaluacionPeriodo.objects.filter(expediente=expediente, envio__isnull=False)
                   .values_list("envio_id", flat=True).distinct())
     verificaciones = list(Verificacion.objects.filter(expediente=expediente).values_list("pk", flat=True))
     return [
         ("Comprobación", Comprobacion.history.filter(expediente_id=expediente.pk)),
+        ("Revisión satelital preliminar", RevisionSatelital.history.filter(expediente_id=expediente.pk)),
         ("Verificación en campo", Verificacion.history.filter(expediente_id=expediente.pk)),
         ("Incidencia de la verificación", Incidencia.history.filter(verificacion_id__in=verificaciones)),
         ("Evaluación por periodo", EvaluacionPeriodo.history.filter(expediente_id=expediente.pk)),

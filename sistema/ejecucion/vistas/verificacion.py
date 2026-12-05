@@ -11,7 +11,7 @@ from django.views.decorators.http import require_POST
 from nucleo import plazos
 from nucleo.models import TipoUnidad
 
-from .. import verificacion
+from .. import satelital, verificacion
 from ..formularios.verificacion import DevolucionForm, VerificacionForm
 from ..models import Incidencia, Verificacion
 from .comun import expediente_visible, mensajes_error, responder_archivo
@@ -31,6 +31,20 @@ def _form(exp, *args):
     return VerificacionForm(*args, documentos=verificacion.documentos(exp), incidencias=verificacion.tipos_incidencia(exp),
                             superficie=bool(cfg.get("superficie")), sobrevivencia=bool(cfg.get("sobrevivencia")),
                             expediente=exp)
+
+
+@login_required
+@require_POST
+def revisar_satelital(request, folio):
+    """HU-4.2 (Cambio 2): ejecuta la revisión satelital preliminar de apoyo (sin cambiar estado)."""
+    exp = expediente_visible(request, folio)
+    try:
+        rev = satelital.registrar_revision_satelital(request.user, exp)
+    except (ValidationError, PermissionDenied) as e:
+        _errores(request, e)
+    else:
+        messages.info(request, f"Revisión satelital preliminar registrada: {rev.get_resultado_display()}.")
+    return redirect(_destino(folio))
 
 
 @login_required
@@ -106,6 +120,10 @@ def contexto_verificacion_exp(request, exp):
     puede, motivo = verificacion.puede_registrar(request.user, exp)
     es_area = request.user.tipo_unidad == TipoUnidad.DIRECCION
     lista = list(exp.verificaciones.select_related("acuse", "registrada_por", "unidad").prefetch_related("incidencias"))
+    sat_aplica = satelital.aplica(exp)
+    sat_disponible = satelital.disponible() if sat_aplica else False
+    sat_puede, sat_motivo = satelital.puede_revisar(request.user, exp) if sat_aplica else (False, "")
+    cfg_sat = satelital.config_satelital()
     return {
         "verificacion_aplica": True, "verificaciones": lista, "config_verificacion": cfg,
         "puede_verificar": puede, "motivo_sin_verificar": motivo, "form_verificacion": _form(exp) if puede else None,
@@ -114,4 +132,11 @@ def contexto_verificacion_exp(request, exp):
         "puede_concluir": es_area and exp.estado.clave in verificacion.ESTADOS_PARA_CONCLUIR and lista
                           and lista[0].resultado != "incumplimiento" and not verificacion.ministraciones_pendientes(exp),
         "plazo_entrega": plazos.vencimiento(exp, "entrega_comprobacion"),
+        "satelital_aplica": sat_aplica,
+        "satelital_disponible": sat_disponible,
+        "puede_revisar_satelital": sat_puede and sat_disponible,
+        "motivo_sin_satelital": sat_motivo,
+        "revisiones_satelitales": list(exp.revisiones_satelitales.select_related("registrada_por", "unidad", "verificacion")) if sat_aplica else [],
+        "limitaciones_satelitales": cfg_sat.get("limitaciones") or [],
+        "supuesto_satelital": cfg_sat.get("supuesto", ""),
     }

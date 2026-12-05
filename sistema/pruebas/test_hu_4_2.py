@@ -301,3 +301,117 @@ def test_hu_4_2_con_la_segunda_ministracion_pagada_despues_de_verificar_se_concl
     verificacion.dar_por_concluida(usuarios["dir_drff"], exp)
     exp.refresh_from_db()
     assert exp.estado.clave == "concluida"
+
+
+# ----------------------------------------------------------------------------- Cambio 2: revisión satelital preliminar
+def _crear_raster_sintetico(ruta, geom_wgs84, valor, *, datatype=1, ancho=40, alto=40, px=10.0):
+    """Crea un GeoTIFF pequeño en EPSG:32614 cubriendo el centroide de ``geom_wgs84`` con un valor constante."""
+    from django.contrib.gis.gdal import GDALRaster
+
+    geom_utm = geom_wgs84.transform(32614, clone=True)
+    cx, cy = geom_utm.centroid.x, geom_utm.centroid.y
+    ox = cx - (ancho * px) / 2.0
+    oy = cy + (alto * px) / 2.0
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    GDALRaster({
+        "name": str(ruta),
+        "driver": "GTiff",
+        "width": ancho,
+        "height": alto,
+        "srid": 32614,
+        "origin": (ox, oy),
+        "scale": (px, -px),
+        "datatype": datatype,
+        "bands": [{"data": [valor] * (ancho * alto)}],
+    })
+
+
+def test_hu_4_2_revision_satelital_probable_incumplimiento_no_concluyente_sin_datos_confirmacion_y_trazabilidad(
+        pagada, usuarios, client, contrasena, tmp_path):
+    """Cambio 2 (HU-4.2, decisión 5-dic-2026) con rásters sintéticos pequeños:
+    - Probable cumplimiento (CC con cobertura estable).
+    - Posible incumplimiento (pérdida por incendio + año de pérdida).
+    - No concluyente (PS planta joven sin pérdida).
+    - Sin datos (degrada limpio a «Revisión satelital no disponible»).
+    - Nunca cambia el estado del expediente ni autoriza el pago; MFS rechazado.
+    - Al verificar en campo liga la última revisión, anota confirmación/contradicción y deja trazabilidad."""
+    from django.test import override_settings
+    from ejecucion import satelital
+    from ejecucion.models import ConfirmacionCampo, ResultadoSatelital
+
+    exp_cc = _por_verificar(pagada, usuarios, "CC", "2026-11-12 10:00", date(2026, 11, 11))
+    deleg_cc = delegado_de(usuarios, exp_cc)
+    pol_cc = exp_cc.poligonos.filter(vigente=True).first()
+    assert pol_cc is not None
+
+    # 1. Sin datos / directorio vacío -> degrada limpio y muestra aviso en pantalla
+    vacio = tmp_path / "sin_rasters"
+    vacio.mkdir()
+    with override_settings(CALCULADORA_RESULTADOS_DIR=vacio):
+        assert satelital.disponible() is False
+        with pytest.raises(ValidationError, match="no disponible"):
+            satelital.registrar_revision_satelital(deleg_cc, exp_cc)
+        client.login(username=deleg_cc.username, password=contrasena)
+        html_vacio = client.get(f"/recepcion/expediente/{exp_cc.folio}/?pestana=ejecucion").content.decode()
+        assert "Revisión satelital no disponible" in html_vacio
+
+    # 2. Probable cumplimiento en CC (bits 0b111 = bosque 2023-2025, cambio = 1 estable)
+    dir_ok = tmp_path / "rasters_ok"
+    _crear_raster_sintetico(dir_ok / "edomex_serie_2023_2025/bosque_por_anio.tif", pol_cc.geom, 7)
+    _crear_raster_sintetico(dir_ok / "edomex_serie_2023_2025/cambio_2024_2025.tif", pol_cc.geom, 1)
+    _crear_raster_sintetico(dir_ok / "edomex_2025_2026_sepoct/cambio_2025_2026.tif", pol_cc.geom, 1)
+    _crear_raster_sintetico(dir_ok / "edomex_serie_2023_2025/anio_perdida.tif", pol_cc.geom, 0, datatype=2)
+
+    estado_antes = exp_cc.estado.clave
+    with override_settings(CALCULADORA_RESULTADOS_DIR=dir_ok):
+        rev_ok = satelital.registrar_revision_satelital(deleg_cc, exp_cc)
+    exp_cc.refresh_from_db()
+    assert exp_cc.estado.clave == estado_antes   # nunca cambia el estado
+    assert rev_ok.resultado == ResultadoSatelital.PROBABLE_CUMPLIMIENTO
+    assert rev_ok.cifras["cobertura_por_anio"]["2025"]["pct"] == 100.0
+    assert rev_ok.cifras["cambio_2025_2026"]["perdida_pct"] == 0.0
+    assert rev_ok.confirmacion == ConfirmacionCampo.PENDIENTE
+
+    # 3. Posible incumplimiento por incendio (valor 2 en cambio_2025_2026 y año 2025 en anio_perdida)
+    dir_inc = tmp_path / "rasters_incendio"
+    _crear_raster_sintetico(dir_inc / "edomex_serie_2023_2025/bosque_por_anio.tif", pol_cc.geom, 3)
+    _crear_raster_sintetico(dir_inc / "edomex_2025_2026_sepoct/cambio_2025_2026.tif", pol_cc.geom, 2)
+    _crear_raster_sintetico(dir_inc / "edomex_serie_2023_2025/anio_perdida.tif", pol_cc.geom, 2025, datatype=2)
+    with override_settings(CALCULADORA_RESULTADOS_DIR=dir_inc):
+        rev_inc = satelital.registrar_revision_satelital(usuarios["dir_drff"], exp_cc)
+    assert rev_inc.resultado == ResultadoSatelital.POSIBLE_INCUMPLIMIENTO
+    assert rev_inc.cifras["ultimo_anio_perdida"] == 2025
+    assert rev_inc.cifras["cambio_2025_2026"]["incendio_ha"] > 0
+
+    # 4. Verificación en campo contradice la última alerta satelital (campo = cumple -> DIFIERE) y deja trazabilidad
+    with reloj.en("2026-11-20 13:00"):
+        v = verificacion.registrar_verificacion(
+            deleg_cc, exp_cc, "informe_final_firmado", _archivo("informe_ok.pdf"),
+            fecha_visita=date(2026, 11, 18), superficie_verificada="6",
+        )
+    rev_inc.refresh_from_db()
+    assert rev_inc.verificacion == v
+    assert rev_inc.confirmacion == ConfirmacionCampo.DIFIERE
+    assert _filas_de(exp_cc, "Revisión satelital preliminar")
+
+    # 5. PS (plantación nueva) sin pérdidas -> No concluyente; al verificar -> confirmacion INFORMATIVA
+    exp_ps = _por_verificar(pagada, usuarios, "PS")
+    pol_ps = exp_ps.poligonos.filter(vigente=True).first()
+    dir_ps = tmp_path / "rasters_ps"
+    _crear_raster_sintetico(dir_ps / "edomex_2025_2026_sepoct/cambio_2025_2026.tif", pol_ps.geom, 0)
+    with override_settings(CALCULADORA_RESULTADOS_DIR=dir_ps):
+        rev_ps = satelital.registrar_revision_satelital(delegado_de(usuarios, exp_ps), exp_ps)
+    assert rev_ps.resultado == ResultadoSatelital.NO_CONCLUYENTE
+    with reloj.en("2026-10-05 10:00"):
+        verificacion.registrar_verificacion(
+            delegado_de(usuarios, exp_ps), exp_ps, "formato_verificacion", _archivo("f_ps.pdf"),
+            superficie_verificada="4",
+        )
+    rev_ps.refresh_from_db()
+    assert rev_ps.confirmacion == ConfirmacionCampo.INFORMATIVA
+
+    # 6. MFS no aplica a revisión satelital
+    exp_mfs = _por_verificar(pagada, usuarios, "MFS")
+    assert satelital.aplica(exp_mfs) is False
+    with pytest.raises(ValidationError, match="no aplica"):
+        satelital.registrar_revision_satelital(delegado_de(usuarios, exp_mfs), exp_mfs, base_dir=dir_ok)

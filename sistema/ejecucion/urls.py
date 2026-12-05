@@ -12,7 +12,8 @@ urlpatterns = [
     path("comprobacion/<int:pk>/revisada/", comprobaciones.revisada, name="revisada"),
     path("comprobacion/<int:pk>/archivo/", comprobaciones.archivo, name="archivo"),
     path("comprobacion/<str:folio>/prestador/", comprobaciones.acceso_prestador, name="acceso_prestador"),
-    # HU-4.2: verificación en campo
+    # HU-4.2: verificación en campo y revisión satelital preliminar (Cambio 2)
+    path("verificacion/<str:folio>/satelital/", verificacion.revisar_satelital, name="revisar_satelital"),
     path("verificacion/<str:folio>/registrar/", verificacion.registrar, name="verificar"),
     path("verificacion/<str:folio>/devolver/", verificacion.devolver, name="devolver"),
     path("verificacion/<str:folio>/concluir/", verificacion.concluir, name="concluir"),

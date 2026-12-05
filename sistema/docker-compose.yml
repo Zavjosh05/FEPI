@@ -49,10 +49,13 @@ services:
       PREPARAR_SITIO: "1"   # migraciones, estáticos, reglas y datos de demostración al arrancar
       # W-03: AC de prueba solo en desarrollo/demostración; en producción sustituir con las AC públicas del SAT.
       EFIRMA_AC_DIR: ${EFIRMA_AC_DIR:-/srv/ac_prueba}
+      # Cambio 2 (HU-4.2): rásters locales de la Calculadora forestal en solo lectura (sin duplicar archivos).
+      CALCULADORA_RESULTADOS_DIR: ${CALCULADORA_RESULTADOS_DIR:-/srv/calculadora_resultados}
     volumes:
       - archivos:/srv/archivos
       - estaticos:/srv/estaticos
       - ../datos_prueba_programas/firma_electronica/ac_prueba:/srv/ac_prueba:ro
+      - ../calculadora/resultados:/srv/calculadora_resultados:ro
     depends_on:
       bd:
         condition: service_healthy
@@ -113,10 +116,13 @@ services:
       CAPTURAS_DIR: ${CAPTURAS_DIR:-/documentacion/3_sprints/sprint_1/capturas}
       # W-03: AC de prueba únicamente en el entorno de pruebas.
       EFIRMA_AC_DIR: ${EFIRMA_AC_DIR:-/srv/ac_prueba}
+      # Cambio 2 (HU-4.2): rásters de la Calculadora en solo lectura (las pruebas unitarias usan rásters sintéticos).
+      CALCULADORA_RESULTADOS_DIR: ${CALCULADORA_RESULTADOS_DIR:-/srv/calculadora_resultados}
     volumes:
       - .:/app
       - ../documentacion:/documentacion
       - ../datos_prueba_programas/firma_electronica/ac_prueba:/srv/ac_prueba:ro
+      - ../calculadora/resultados:/srv/calculadora_resultados:ro
     depends_on:
       bd:
         condition: service_healthy

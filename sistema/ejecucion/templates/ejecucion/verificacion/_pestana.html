@@ -1,5 +1,63 @@
 {% load moneda %}
 {% if verificacion_aplica %}
+{% if satelital_aplica %}
+<div class="tarjeta mb-3" data-prueba="tarjeta-revision-satelital">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+    <div>
+      <div class="titulo-seccion mb-0">Revisión satelital preliminar (apoyo de gabinete)</div>
+      <div class="small text-secondary">Solo informativa · no cambia el estado del expediente ni autoriza pagos; prevalece siempre la verificación en campo.</div>
+    </div>
+    {% if puede_revisar_satelital %}
+    <form method="post" action="{% url 'ejecucion:revisar_satelital' exp.folio %}">
+      {% csrf_token %}
+      <button class="btn btn-sm btn-outline-primary" type="submit" data-prueba="boton-revision-satelital">Ejecutar revisión satelital</button>
+    </form>
+    {% elif not satelital_disponible %}
+    <span class="badge text-bg-secondary" data-prueba="satelital-no-disponible">Revisión satelital no disponible (sin rásters)</span>
+    {% endif %}
+  </div>
+  {% for rs in revisiones_satelitales %}
+  <div class="border rounded p-2 mb-2 bg-light small" data-prueba="resultado-satelital">
+    <div class="d-flex flex-wrap justify-content-between gap-2">
+      <div>
+        <span class="badge {% if rs.resultado == 'probable_cumplimiento' %}text-bg-success{% elif rs.resultado == 'posible_incumplimiento' %}text-bg-danger{% else %}text-bg-warning{% endif %}">{{ rs.get_resultado_display }}</span>
+        {% if rs.confirmacion != 'pendiente' %}
+        <span class="badge {% if rs.confirmacion == 'coincide' %}text-bg-primary{% elif rs.confirmacion == 'difiere' %}text-bg-dark{% else %}text-bg-secondary{% endif %}">{{ rs.get_confirmacion_display }}</span>
+        {% endif %}
+      </div>
+      <div class="text-secondary">{{ rs.registrada_en|date:"d/m/Y H:i" }} h · {{ rs.registrada_por }}</div>
+    </div>
+    <div class="mt-1">{{ rs.motivo }}</div>
+    {% if rs.cifras.cobertura_por_anio %}
+    <div class="mt-1 text-secondary">
+      Cobertura arbórea:
+      {% for anio, dato in rs.cifras.cobertura_por_anio.items %}<strong>{{ anio }}</strong>: {{ dato.ha }} ha ({{ dato.pct }} %){% if not forloop.last %} · {% endif %}{% endfor %}
+      {% if rs.cifras.ultimo_anio_perdida %} · Último año de pérdida: <strong>{{ rs.cifras.ultimo_anio_perdida }}</strong>{% endif %}
+    </div>
+    {% endif %}
+    {% if rs.cifras.cambio_2025_2026 %}
+    <div class="text-secondary">
+      Cambio 2025–2026: estable {{ rs.cifras.cambio_2025_2026.estable_ha }} ha · ganancia {{ rs.cifras.cambio_2025_2026.ganancia_ha }} ha · incendio {{ rs.cifras.cambio_2025_2026.incendio_ha }} ha · otra pérdida {{ rs.cifras.cambio_2025_2026.otra_perdida_ha }} ha ({{ rs.cifras.cambio_2025_2026.perdida_pct }} %).
+    </div>
+    {% elif rs.cifras.cambio_2024_2025 %}
+    <div class="text-secondary">
+      Cambio 2024–2025: estable {{ rs.cifras.cambio_2024_2025.estable_ha }} ha · ganancia {{ rs.cifras.cambio_2024_2025.ganancia_ha }} ha · incendio {{ rs.cifras.cambio_2024_2025.incendio_ha }} ha · otra pérdida {{ rs.cifras.cambio_2024_2025.otra_perdida_ha }} ha ({{ rs.cifras.cambio_2024_2025.perdida_pct }} %).
+    </div>
+    {% endif %}
+    {% if rs.nota_confirmacion %}<div class="mt-1 fst-italic">{{ rs.nota_confirmacion }}</div>{% endif %}
+  </div>
+  {% empty %}
+  <div class="small text-secondary mb-2">Sin revisiones satelitales preliminares registradas para este expediente.</div>
+  {% endfor %}
+  <details class="small text-secondary">
+    <summary>Limitaciones del análisis satelital (Calculadora forestal · supuesto configurable)</summary>
+    <ul class="mb-0 mt-1 ps-3">
+      {% for lim in limitaciones_satelitales %}<li>{{ lim }}</li>{% endfor %}
+    </ul>
+  </details>
+</div>
+{% endif %}
+
 <div class="titulo-seccion mt-3">Verificación en campo</div>
 <div class="small text-secondary mb-2">{{ config_verificacion.fundamento }}
   {% if plazo_entrega %}<br>Plazo de entrega del documento de verificación: <strong data-prueba="plazo-entrega-verificacion">{{ plazo_entrega.texto }}</strong> (mide la entrega, no la visita).{% endif %}</div>

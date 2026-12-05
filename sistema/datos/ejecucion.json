@@ -372,5 +372,53 @@
         "fundamento_incumplimiento": "ROP PEG 8.1.8 a) (línea 8827) y 8.1.9.1 a) (línea 8852): no entregar el reporte mensual en tiempo y forma es causa de suspensión temporal por ministración; 8.1.8 i) (línea 8838) y 8.1.9.2 f) (línea 8864): no presentar tres informes mensuales es causa de baja. Lo atiende el seguimiento de incumplimientos."
       }
     }
+  },
+  "revision_satelital": {
+    "supuesto": "Las ROP 2026 no contemplan revisión por satélite. Esta herramienta es un apoyo preliminar de gabinete con rásters locales de la Calculadora forestal (Sentinel-2 L2A a 10 m, EPSG:32614) para orientar la visita de verificación en campo (HU-4.2, Cambio 2). Nunca cambia el estado del expediente, nunca autoriza ni bloquea pagos y nunca sustituye la verificación en campo. Por confirmar con el cliente.",
+    "programas_aplicables": ["CC", "PS", "RHF", "PSA"],
+    "estados_permitidos": [
+      "contratada", "vale_entregado", "planta_entregada", "ministracion_solicitada",
+      "pagada", "remitida_fiduciaria", "cheque_emitido", "cheque_enviado", "cheque_entregado",
+      "en_ejecucion", "comprobacion_enviada"
+    ],
+    "superficie_minima_confiable_ha": 0.5,
+    "anios_bosque": [2023, 2024, 2025],
+    "corridas": {
+      "bosque_por_anio": "edomex_serie_2023_2025/bosque_por_anio.tif",
+      "cambio_2024_2025": "edomex_serie_2023_2025/cambio_2024_2025.tif",
+      "cambio_2025_2026": "edomex_2025_2026_sepoct/cambio_2025_2026.tif",
+      "anio_perdida": "edomex_serie_2023_2025/anio_perdida.tif"
+    },
+    "reglas_programa": {
+      "PSA": {
+        "perdida_max_pct": 5.0,
+        "cobertura_min_pct": 50.0,
+        "cobertura_min_baja_pct": 40.0,
+        "supuesto": "Conservar cobertura arbórea: probable cumplimiento si pérdida < 5 % y cobertura >= 50 % (40 % en caducifolio/semiárido)."
+      },
+      "CC": {
+        "perdida_max_pct": 5.0,
+        "cobertura_min_pct": 30.0,
+        "supuesto": "Reforestaciones/plantaciones de 4+ años: probable cumplimiento si hay cobertura >= 30 % y pérdida < 5 % sin incendio ni desmonte."
+      },
+      "PS": {
+        "perdida_max_pct": 5.0,
+        "modalidades_establecidas": ["mantenimiento_plantaciones", "mantenimiento_navidenas"],
+        "supuesto": "Planta nueva no se detecta a 10 m con NDVI 0.51 (resultado normal: no concluyente salvo alerta de pérdida/incendio); mantenimiento con estabilidad/ganancia puede dar probable cumplimiento."
+      },
+      "RHF": {
+        "perdida_max_pct": 5.0,
+        "modalidades_establecidas": ["preservacion_reforestaciones"],
+        "supuesto": "Reforestación nueva no se detecta a 10 m (resultado normal: no concluyente salvo alerta de pérdida/incendio); preservación de reforestaciones establecidas con estabilidad/ganancia puede dar probable cumplimiento."
+      }
+    },
+    "limitaciones": [
+      "La máscara de zona forestal proviene de la Serie VII del INEGI: las áreas fuera de esa máscara no se miden.",
+      "El umbral NDVI (0.51) es provisional y la Calculadora forestal es un prototipo de apoyo.",
+      "Los compuestos satelitales corresponden a noviembre-diciembre (2023–2025) y septiembre-octubre (2026).",
+      "Con resolución de 10 m por píxel, polígonos menores a 0.5 ha son poco confiables y se marcan «No concluyente».",
+      "Solo existen rásters para 2023–2026 y exclusivamente para el Estado de México.",
+      "El resultado satelital es preliminar y no sustituye la visita de verificación en campo ni autoriza pagos."
+    ]
   }
 }

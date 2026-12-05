@@ -143,6 +143,9 @@ EMAIL_BACKEND = _env(
 MAPA_TESELAS_URL = _env("MAPA_TESELAS_URL", "https://tile.openstreetmap.org/{z}/{x}/{y}.png")
 # Calculadora forestal (página estática de docs/calculadora): Nginx la sirve en /calculadora/ (docker/nginx.conf).
 CALCULADORA_URL = _env("CALCULADORA_URL", "/calculadora/")
+# Rásters locales de la Calculadora forestal montados de solo lectura para la revisión satelital preliminar (HU-4.2, Cambio 2).
+_calc_res_dir = _env("CALCULADORA_RESULTADOS_DIR", "").strip()
+CALCULADORA_RESULTADOS_DIR = Path(_calc_res_dir) if _calc_res_dir else None
 
 SESSION_COOKIE_HTTPONLY = True
 X_FRAME_OPTIONS = "DENY"

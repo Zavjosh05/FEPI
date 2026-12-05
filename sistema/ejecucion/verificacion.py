@@ -297,6 +297,9 @@ def registrar_verificacion(usuario, expediente, tipo_documento, archivo, fecha_v
             creadas.append(i)
         v.acuse = _acuse(v, expediente, cfg, creadas, usuario, motivos)
         v.save(update_fields=["acuse"])
+        from . import satelital
+
+        satelital.confirmar_con_verificacion(v)
         plazos.registrar_hito(expediente, "verificacion_campo", usuario, ahora, referencia=v.acuse.folio,
                               datos={"verificacion": v.pk, "resultado": resultado})
         Evento.registrar(expediente, usuario, "verificacion_campo",
