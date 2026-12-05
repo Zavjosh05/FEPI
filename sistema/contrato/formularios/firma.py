@@ -21,7 +21,14 @@ class FirmaForm(Bs, forms.Form):
     firmante_nombre = forms.CharField(label="Nombre de quien firma", max_length=250)
     archivo = forms.FileField(label="Contrato firmado, digitalizado (PDF, JPG o PNG)", required=False)
     certificado_efirma = forms.FileField(
-        label="Archivo de certificado de referencia (.cer / .pem, opcional con sello de integridad)", required=False,
+        label="Certificado X.509 (.cer / .pem)", required=False,
+    )
+    llave_efirma = forms.FileField(
+        label="Llave privada (.key / .pem)", required=False,
+    )
+    contrasena_efirma = forms.CharField(
+        label="Contraseña de la llave privada", required=False,
+        widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "off"}),
     )
     observaciones = forms.CharField(label="Observaciones", required=False, widget=forms.Textarea(attrs={"rows": 2}))
 

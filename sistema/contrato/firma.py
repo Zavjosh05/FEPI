@@ -139,8 +139,8 @@ def _nombre(archivo, base):
 @registra_usuario
 def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, archivo, verificacion,
                     elementos=None, observaciones="", momento=None, tipo_firma=TipoFirma.AUTOGRAFA,
-                    certificado_efirma=None):
-    """La Delegación registra el contrato firmado (firma autógrafa digitalizada o con sello de integridad del sistema).
+                    certificado_efirma=None, llave_efirma=None, contrasena_efirma=""):
+    """La Delegación registra el contrato firmado (firma autógrafa digitalizada o firma electrónica e.firma X.509).
 
     ``verificacion``: claves de los puntos verificados (deben ser todos). ``elementos``: ``{clave: {"archivo", "dato"}}``
     de la formalización propia del programa (MFS, PEG)."""
@@ -190,6 +190,9 @@ def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, 
             },
             firmante_nombre=firmante_nombre.strip(),
             archivo_cer=certificado_efirma,
+            archivo_key=llave_efirma,
+            contrasena_efirma=contrasena_efirma,
+            exigir_efirma=True,
         )
     # verificación de firmas y sello
     puntos = puntos_de_verificacion(expediente)
@@ -239,6 +242,7 @@ def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, 
             cadena_original=sello_efirma["cadena_original"] if sello_efirma else "",
             sello_digital=sello_efirma["sello_digital"] if sello_efirma else "",
             certificado_serie=sello_efirma["certificado_serie"] if sello_efirma else "",
+            certificado_pem=sello_efirma.get("certificado_pem", "") if sello_efirma else "",
             huella=hashlib.sha256(contenido).hexdigest(),
             verificacion=[{"clave": p["clave"], "texto": p["texto"], "cumple": True} for p in puntos],
             fecha_programada=programada.vencimiento if programada is not None else None,
@@ -258,9 +262,14 @@ def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, 
             ("Contrato", contrato.folio), ("Solicitud", expediente.folio),
             ("Persona beneficiaria", expediente.solicitante.nombre),
             ("Firma", f"{Firmante(firmante).label}: {firma.firmante_nombre} ({firma.get_tipo_firma_display()})"),
-            *([("Identificador de sello de integridad", firma.certificado_serie),
-               ("Sello de integridad del sistema (no es e.firma)", firma.sello_digital)]
-              if firma.sello_digital else []),
+            *([("Certificado e.firma (serie X.509)", firma.certificado_serie),
+               ("Titular e.firma (RFC / CURP)", sello_efirma.get("firmante_rfc_curp") or firma.firmante_nombre),
+               ("Firma electrónica (RSA-SHA256)", firma.sello_digital)]
+              if firma.certificado_pem else (
+                  [("Identificador de sello de integridad", firma.certificado_serie),
+                   ("Sello de integridad del sistema (no es e.firma)", firma.sello_digital)]
+                  if firma.sello_digital else []
+              )),
             ("Fecha y hora de la firma", f"{timezone.localtime(firmado_en):%d/%m/%Y %H:%M:%S} h"),
             ("Fecha programada de firma",
              f"{firma.fecha_programada:%d/%m/%Y}" if firma.fecha_programada else "Sin fecha en las reglas"),

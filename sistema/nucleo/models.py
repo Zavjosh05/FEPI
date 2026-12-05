@@ -696,14 +696,18 @@ class Acuse(models.Model):
     archivo = models.FileField(upload_to="acuses/%Y/", max_length=300, blank=True)
     huella = models.CharField(max_length=64, blank=True, help_text="SHA-256 del PDF.")
     firmado_electronicamente = models.BooleanField(default=False)
-    cadena_original = models.TextField(blank=True, help_text="Cadena original del sello de integridad del acuse.")
-    sello_digital = models.CharField(
-        max_length=128, blank=True,
-        help_text="Sello de integridad verificable (HMAC-SHA256 del sistema; no constituye e.firma del SAT).",
+    cadena_original = models.TextField(blank=True, help_text="Cadena original de la firma electrónica o sello de integridad.")
+    sello_digital = models.TextField(
+        blank=True,
+        help_text="Firma electrónica RSA-SHA256 en Base64 (e.firma X.509) o sello de integridad HMAC-SHA256 del sistema.",
     )
     certificado_serie = models.CharField(
         max_length=64, blank=True,
-        help_text="Identificador del sello de integridad del sistema o huella de certificado de referencia.",
+        help_text="Número de serie real del certificado X.509 (e.firma) o identificador del sello de integridad.",
+    )
+    certificado_pem = models.TextField(
+        blank=True,
+        help_text="Certificado público X.509 en formato PEM (e.firma) para verificar la firma sin SECRET_KEY.",
     )
     firmante_nombre = models.CharField(max_length=250, blank=True)
     firmante_rfc_curp = models.CharField(max_length=20, blank=True)

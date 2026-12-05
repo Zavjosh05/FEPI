@@ -220,9 +220,10 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                     f"ejercicios previos de {datos.ejercicio.programa.nombre}."
                 )
 
-    # Revisión documental integrada en ventanilla (A-01 / ROP 8.1.1.2 fr. XIV / R-12):
-    # cada requisito obligatorio se adjunta (entregado) o se marca explícitamente como «faltante» con plazo
-    # de 5 días hábiles para complementar; los archivos adjuntos se validan en extensión, vigencia, medidas y polígono.
+    # Revisión documental integrada en ventanilla (nota de revisión R-1):
+    # con ``exigir_documentos=True`` todos los requisitos obligatorios deben entregarse en el registro;
+    # si falta alguno, se bloquea el alta y NO se genera acuse. (El choque con ROP 8.1.1.2 fr. XIV / R-12
+    # queda documentado en la bitácora como duda para confirmar con el cliente.)
     reqs = list(requisitos_aplicables(datos.ejercicio, datos.tipo_persona, datos.modalidad))
     procesados_docs = {}
     poligono_en_registro = None
@@ -241,10 +242,16 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                 es_refrendo=datos.es_refrendo,
             )
             if estado_req == EstadoRevision.FALTANTE:
+                if datos.exigir_documentos and obligatorio:
+                    errores_docs.append(
+                        f"{req.clave}: documento obligatorio faltante ({req.titulo}); "
+                        "no se puede concluir el registro ni emitir acuse sin entregar todos los obligatorios."
+                    )
+                    continue
                 procesados_docs[req.clave] = {
                     "estado": EstadoRevision.FALTANTE, "archivo": None, "en_archivo_probosque": False,
                     "fecha_documento": None,
-                    "observaciones": obs_req or "Pendiente de complementar en plazo de ventanilla.",
+                    "observaciones": obs_req or "Pendiente de complementar.",
                 }
                 continue
             if not estado_req:
@@ -254,11 +261,14 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                     estado_req = EstadoRevision.NO_APLICA
                 elif not req.requiere_documento and not datos.exigir_documentos:
                     estado_req = EstadoRevision.ENTREGADO
-                else:
+                elif obligatorio:
                     errores_docs.append(
-                        f"{req.clave}: adjunte el archivo digitalizado o márquelo explícitamente como «Faltante» ({req.titulo})."
+                        f"{req.clave}: falta adjuntar el documento obligatorio ({req.titulo}); "
+                        "sin todos los documentos obligatorios no se termina el registro ni se emite acuse."
                     )
                     continue
+                else:
+                    estado_req = EstadoRevision.NO_APLICA
             if estado_req == EstadoRevision.NO_APLICA:
                 if obligatorio or not req.es_condicional:
                     errores_docs.append(f"{req.clave}: es obligatorio para este programa y no puede marcarse «No aplica».")

@@ -23,6 +23,7 @@ import pytest
 from django.contrib.gis.geos import MultiPolygon, Polygon
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
 from django.utils import timezone
 
 from contrato import firma as serv_firma, planta as serv_planta
@@ -83,20 +84,80 @@ def _f502_completo(nombres="Persona", ap1="Prueba", ap2="", fecha="1985-04-15", 
     }
 
 
-# ----------------------------------------------------------------------------- HU-1.1 y HU-1.2 (A-01..A-03, M-01..M-11)
-def test_hu_1_2_registro_permite_faltantes_con_acuse_y_plazo_pero_bloquea_envio(cc, usuarios, pdf):
-    """A-01 (ROP 8.1.1.2 fr. XIV / R-12 / HU-1.2 criterio 1): permite registrar marcando faltantes,
-    genera folio y acuse con los faltantes y plazo de 5 días hábiles, y bloquea el envío a la Dirección."""
+# ----------------------------------------------------------------------------- HU-1.1 y HU-1.2 (R-1, A-02..A-03, M-01..M-11)
+def test_hu_1_2_registro_bloquea_sin_documentos_obligatorios_y_no_genera_acuse(cc, usuarios, pdf, client, contrasena):
+    """R-1 (acuerdo de revisión): al registrar una solicitud con documentos obligatorios incompletos o
+    marcados como faltantes se bloquea el alta y NO se genera folio ni acuse; la interfaz de registro no
+    ofrece la opción «Faltante». Con todos los obligatorios entregados sí registra y emite acuse."""
+    from nucleo.models import Acuse
+
+    tp = cc.tipos_persona.get(clave="fisica")
+    mod = cc.modalidades.get(clave="reforestacion")
+    client.login(username="del_amecameca", password=contrasena)
+    html_reg = client.get(f"/recepcion/registrar/?programa={cc.pk}").content.decode()
+    assert 'value="faltante"' not in html_reg
+
+    docs_incompletos = {}
+    docs_completos = {}
+    omitido = None
+    for req in servicios.requisitos_aplicables(cc, tp, mod):
+        if req.es_condicional:
+            docs_incompletos[req.clave] = {"estado": EstadoRevision.NO_APLICA}
+            docs_completos[req.clave] = {"estado": EstadoRevision.NO_APLICA}
+        else:
+            completo = {
+                "estado": EstadoRevision.ENTREGADO,
+                "archivo": pdf(f"{req.clave}.pdf") if req.requiere_documento else None,
+                "fecha_documento": timezone.localdate() if req.clave == "CC-REQ-07" else None,
+            }
+            docs_completos[req.clave] = completo
+            if omitido is None and req.requiere_documento:
+                omitido = req.clave
+                docs_incompletos[req.clave] = {"estado": EstadoRevision.FALTANTE}
+            else:
+                docs_incompletos[req.clave] = {
+                    "estado": EstadoRevision.ENTREGADO,
+                    "archivo": pdf(f"{req.clave}_i.pdf") if req.requiere_documento else None,
+                    "fecha_documento": timezone.localdate() if req.clave == "CC-REQ-07" else None,
+                }
+
+    antes_exp = Expediente.objects.count()
+    antes_acuse = Acuse.objects.count()
+    with pytest.raises(ValidationError, match="documento obligatorio faltante"):
+        servicios.registrar_solicitud(usuarios["del_amecameca"], servicios.DatosSolicitud(
+            ejercicio=cc, municipio=Municipio.objects.get(nombre="Amecameca"), nombre_predio="Predio Incompleto",
+            tipo_persona=tp, modalidad=mod, solicitante_nombre="Persona Prueba", solicitante_tipo="fisica",
+            localidad="Amecameca", superficie_solicitada_ha=Decimal("5"),
+            curp=_curp_valida("PEPR850415HMCRRN0"), documentos_registro=docs_incompletos, exigir_documentos=True,
+        ))
+    assert Expediente.objects.count() == antes_exp
+    assert Acuse.objects.count() == antes_acuse
+
+    # Con todos los documentos obligatorios entregados sí registra y emite acuse
+    exp = servicios.registrar_solicitud(usuarios["del_amecameca"], servicios.DatosSolicitud(
+        ejercicio=cc, municipio=Municipio.objects.get(nombre="Amecameca"), nombre_predio="Predio Completo",
+        tipo_persona=tp, modalidad=mod, solicitante_nombre="Persona Prueba", solicitante_tipo="fisica",
+        localidad="Amecameca", superficie_solicitada_ha=Decimal("5"),
+        curp=_curp_valida("PEPR850415HMCRRN0"), documentos_registro=docs_completos, exigir_documentos=True,
+    ))
+    assert exp.folio.startswith("CC-2026-")
+    assert not exp.revisiones.filter(estado=EstadoRevision.FALTANTE).exists()
+    assert exp.acuses.filter(tipo="recepcion").exists()
+
+
+def test_hu_1_1_efirma_x509_acuse_valida_vigencia_llave_y_verifica_sin_secret_key(cc, usuarios, pdf, client, contrasena):
+    """R-6: firma electrónica real local con e.firma X.509 (.cer, .key y contraseña) en el acuse de recepción.
+    Valida vigencia, correspondencia de llave, firma RSA-SHA256, verifica sin SECRET_KEY y nunca guarda .key/clave."""
+    cer_bytes, key_bytes, serie = firma_electronica.generar_efirma_prueba(
+        "MARIA DEL CARMEN LOPEZ PEREZ", rfc="LOPM800512AB1",
+        curp=_curp_valida("LOPM800512MMCLRN0"), contrasena="ClaveSecretaPrueba2026!",
+    )
     tp = cc.tipos_persona.get(clave="fisica")
     mod = cc.modalidades.get(clave="reforestacion")
     docs = {}
-    primero = None
     for req in servicios.requisitos_aplicables(cc, tp, mod):
         if req.es_condicional:
             docs[req.clave] = {"estado": EstadoRevision.NO_APLICA}
-        elif primero is None and req.requiere_documento:
-            primero = req.clave
-            docs[req.clave] = {"estado": EstadoRevision.FALTANTE, "observaciones": "Lo entrega en 3 días"}
         else:
             docs[req.clave] = {
                 "estado": EstadoRevision.ENTREGADO,
@@ -104,20 +165,38 @@ def test_hu_1_2_registro_permite_faltantes_con_acuse_y_plazo_pero_bloquea_envio(
                 "fecha_documento": timezone.localdate() if req.clave == "CC-REQ-07" else None,
             }
     datos = servicios.DatosSolicitud(
-        ejercicio=cc, municipio=Municipio.objects.get(nombre="Amecameca"), nombre_predio="Predio Con Faltante",
-        tipo_persona=tp, modalidad=mod, solicitante_nombre="Persona Prueba", solicitante_tipo="fisica",
+        ejercicio=cc, municipio=Municipio.objects.get(nombre="Amecameca"), nombre_predio="Predio Con Efirma",
+        tipo_persona=tp, modalidad=mod, solicitante_nombre="Persona Efirma", solicitante_tipo="fisica",
         localidad="Amecameca", superficie_solicitada_ha=Decimal("5"),
         curp=_curp_valida("PEPR850415HMCRRN0"), documentos_registro=docs, exigir_documentos=True,
+        datos_firma={
+            "archivo_cer": SimpleUploadedFile("prueba.cer", cer_bytes),
+            "archivo_key": SimpleUploadedFile("prueba.key", key_bytes),
+            "contrasena_efirma": "ClaveSecretaPrueba2026!",
+        },
     )
     exp = servicios.registrar_solicitud(usuarios["del_amecameca"], datos)
-    assert exp.folio.startswith("CC-2026-")
-    assert exp.revisiones.filter(requisito__clave=primero, estado=EstadoRevision.FALTANTE).exists()
     acuse = exp.acuses.get(tipo="recepcion")
-    assert primero in str(acuse.contenido)
-    assert "5 días hábiles" in (acuse.contenido.get("nota") or "")
-    # No se puede enviar a la Dirección mientras haya faltantes
-    with pytest.raises(ValidationError, match="faltantes"):
-        servicios.enviar_a_direccion(usuarios["del_amecameca"], exp)
+    assert acuse.certificado_pem.startswith("-----BEGIN CERTIFICATE-----")
+    assert acuse.certificado_serie == serie
+    assert acuse.firmante_nombre == "MARIA DEL CARMEN LOPEZ PEREZ"
+    assert acuse.firmante_rfc_curp == "LOPM800512AB1"
+    # Jamás se almacena la llave privada ni la contraseña en el acuse
+    volcado = json.dumps(acuse.contenido, ensure_ascii=False) + acuse.certificado_pem + acuse.cadena_original + acuse.sello_digital
+    assert "ClaveSecretaPrueba2026!" not in volcado
+    assert "PRIVATE KEY" not in volcado
+    # La verificación X.509 RSA-SHA256 es independiente de SECRET_KEY
+    with override_settings(SECRET_KEY="clave-totalmente-diferente-para-prueba-x509"):
+        ver = firma_electronica.verificar_sello_acuse(acuse)
+        assert ver["valido"] is True and ver["es_efirma"] is True and ver["sello_coincide"] is True
+    # En la vista de verificación muestra la modalidad e.firma X.509
+    client.login(username="del_amecameca", password=contrasena)
+    html_ver = client.get(f"/acuses/verificar/{acuse.folio}/").content.decode()
+    assert "Firma Electrónica (e.firma X.509)" in html_ver
+    assert serie in html_ver
+    # Si se altera la cadena original, la verificación falla
+    acuse.cadena_original = acuse.cadena_original + "ALTERADO"
+    assert firma_electronica.verificar_sello_acuse(acuse)["valido"] is False
 
 
 def test_hu_1_1_declaratoria_literal_y_grupos_501b_y_limites_dinamicos(cc, mfs):
@@ -463,7 +542,7 @@ def test_hu_3_3_mfs_fsc_oculta_contrato_pstf_y_etf_valida_rfn_vigente(en_delegac
 
 
 def test_hu_3_4_contrato_sello_y_vale_tras_primera_ministracion_ps(en_delegacion, catalogo_planta, usuarios, pdf):
-    """HU-3.3 / HU-3.4 / A-06: sello de integridad en firma de contrato y emisión de Vale tras 1a ministración."""
+    """HU-3.3 / HU-3.4 / R-6: firma electrónica e.firma X.509 en contrato y emisión de Vale tras 1a ministración."""
     from pagos import pagos as serv_pagos, solicitudes as serv_sol
     from pagos.models import ResultadoRevision
 
@@ -471,13 +550,19 @@ def test_hu_3_4_contrato_sello_y_vale_tras_primera_ministracion_ps(en_delegacion
     _, (exp,) = en_delegacion("PS", cuantas=1)
     del_u = usuarios["del_amecameca"] if exp.delegacion.clave == "AMECAMECA" else usuarios["del_toluca"]
     puntos = [p["clave"] for p in serv_firma.puntos_de_verificacion(exp)]
-    cer = SimpleUploadedFile("prueba.cer", b"CERTIFICADO-REF-PRUEBA-2026")
+    cer_b, key_b, serie_c = firma_electronica.generar_efirma_prueba(exp.solicitante.nombre, contrasena="Probosque2026")
     f = serv_firma.registrar_firma(
         del_u, exp, None, "persona", exp.solicitante.nombre, pdf("contrato.pdf"), puntos,
-        tipo_firma=TipoFirma.ELECTRONICA, certificado_efirma=cer,
+        tipo_firma=TipoFirma.ELECTRONICA,
+        certificado_efirma=SimpleUploadedFile("prueba.cer", cer_b),
+        llave_efirma=SimpleUploadedFile("prueba.key", key_b),
+        contrasena_efirma="Probosque2026",
     )
-    assert f.tipo_firma == TipoFirma.ELECTRONICA and f.certificado_serie.startswith("CERTREF-")
-    assert firma_electronica.verificar_sello_contrato(f)["valido"]
+    assert f.tipo_firma == TipoFirma.ELECTRONICA and f.certificado_serie == serie_c
+    assert f.certificado_pem.startswith("-----BEGIN CERTIFICATE-----")
+    with override_settings(SECRET_KEY="otra-clave-no-afecta-x509"):
+        ver = firma_electronica.verificar_sello_contrato(f)
+        assert ver["valido"] is True and ver["es_efirma"] is True
     serv_sol.adjuntar_comprobante(del_u, exp, pdf("cuenta.pdf"), "CLABE 012180001234567897 BBVA")
     serv_sol.emitir_oficio(del_u, exp)
     sol = serv_sol.enviar_solicitud(usuarios["dir_drff"], exp, 1)
@@ -576,21 +661,64 @@ def test_hu_2_1_psahem_rechaza_puntajes_fuera_de_rango_o_invalidos(psa, usuarios
     assert dt.analisis["puntaje"]["total"] >= 8
 
 
-def test_hu_3_3_contrato_sello_etiqueta_honesta_sin_efirma(en_delegacion, usuarios, pdf):
-    """N-02 (de A-06): la opción del contrato y su acuse dicen «Sello de integridad del sistema (no es e.firma)»."""
-    assert "no es e.firma" in TipoFirma.ELECTRONICA.label.lower()
-    assert "e.firma / sello" not in TipoFirma.ELECTRONICA.label.lower()
+def test_hu_3_3_efirma_contrato_rechaza_clave_incorrecta_vencido_y_par_desigual(en_delegacion, usuarios, pdf):
+    """R-6 (HU-3.3): la firma electrónica del contrato valida .cer, .key y contraseña con X.509 RSA-SHA256;
+    rechaza contraseña errónea, certificado vencido y llave de otro par; nunca almacena .key ni contraseña."""
+    assert "e.firma" in TipoFirma.ELECTRONICA.label.lower()
     _, (exp,) = en_delegacion("CC", cuantas=1)
     del_u = delegado_de(usuarios, exp)
     puntos = [p["clave"] for p in serv_firma.puntos_de_verificacion(exp)]
-    cer = SimpleUploadedFile("ref.cer", b"CERT-REF-N02")
+    cer_ok, key_ok, _ = firma_electronica.generar_efirma_prueba(exp.solicitante.nombre, rfc="PEXX850415AB1",
+                                                                contrasena="ClaveCorrecta2026!")
+    _, key_otro, _ = firma_electronica.generar_efirma_prueba("OTRA PERSONA", contrasena="ClaveCorrecta2026!")
+    cer_v, key_v, _ = firma_electronica.generar_efirma_prueba("VENCIDO", dias_vigencia=30, vencido=True,
+                                                              contrasena="ClaveCorrecta2026!")
+
+    # Contraseña incorrecta -> rechazada
+    with pytest.raises(ValidationError, match="contraseña"):
+        serv_firma.registrar_firma(
+            del_u, exp, None, "persona", exp.solicitante.nombre, pdf("contrato.pdf"), puntos,
+            tipo_firma=TipoFirma.ELECTRONICA,
+            certificado_efirma=SimpleUploadedFile("ok.cer", cer_ok),
+            llave_efirma=SimpleUploadedFile("ok.key", key_ok),
+            contrasena_efirma="ClaveErronea!",
+        )
+    # Certificado vencido -> rechazado
+    with pytest.raises(ValidationError, match="no está vigente"):
+        serv_firma.registrar_firma(
+            del_u, exp, None, "persona", exp.solicitante.nombre, pdf("contrato.pdf"), puntos,
+            tipo_firma=TipoFirma.ELECTRONICA,
+            certificado_efirma=SimpleUploadedFile("v.cer", cer_v),
+            llave_efirma=SimpleUploadedFile("v.key", key_v),
+            contrasena_efirma="ClaveCorrecta2026!",
+        )
+    # Par desigual (.cer de uno, .key de otro) -> rechazado
+    with pytest.raises(ValidationError, match="corresponde"):
+        serv_firma.registrar_firma(
+            del_u, exp, None, "persona", exp.solicitante.nombre, pdf("contrato.pdf"), puntos,
+            tipo_firma=TipoFirma.ELECTRONICA,
+            certificado_efirma=SimpleUploadedFile("ok.cer", cer_ok),
+            llave_efirma=SimpleUploadedFile("otro.key", key_otro),
+            contrasena_efirma="ClaveCorrecta2026!",
+        )
+    # Par válido -> firma correctamente y el acuse refleja e.firma X.509 sin guardar llave ni contraseña
     f = serv_firma.registrar_firma(
         del_u, exp, None, "persona", exp.solicitante.nombre, pdf("contrato.pdf"), puntos,
-        tipo_firma=TipoFirma.ELECTRONICA, certificado_efirma=cer,
+        tipo_firma=TipoFirma.ELECTRONICA,
+        certificado_efirma=SimpleUploadedFile("ok.cer", cer_ok),
+        llave_efirma=SimpleUploadedFile("ok.key", key_ok),
+        contrasena_efirma="ClaveCorrecta2026!",
     )
     etiquetas_acuse = {k for k, _ in f.acuse.contenido["renglones"]}
-    assert "Certificado firma electrónica" not in etiquetas_acuse
-    assert "Sello de integridad del sistema (no es e.firma)" in etiquetas_acuse
+    assert "Certificado e.firma (serie X.509)" in etiquetas_acuse
+    assert "Firma electrónica (RSA-SHA256)" in etiquetas_acuse
+    volcado = json.dumps(f.acuse.contenido, ensure_ascii=False) + f.certificado_pem + f.cadena_original + f.sello_digital
+    assert "ClaveCorrecta2026!" not in volcado
+    assert "PRIVATE KEY" not in volcado
+    with override_settings(SECRET_KEY="clave-distinta-verifica-contrato"):
+        assert firma_electronica.verificar_sello_contrato(f)["valido"] is True
+    f.cadena_original += "X"
+    assert firma_electronica.verificar_sello_contrato(f)["valido"] is False
 
 
 def test_hu_2_3_acta_exige_quorum_sin_premarcar_asistentes_y_votacion(cc, dictaminada, usuarios, client, contrasena):

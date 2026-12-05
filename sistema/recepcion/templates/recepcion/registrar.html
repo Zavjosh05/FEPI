@@ -526,7 +526,7 @@
   <div class="tarjeta mb-3" data-prueba="bloque-documentos-registro">
     <div class="titulo-seccion">6. Documentación del programa (Apartado IV · Revisión y carga al registrar)</div>
     <div class="alert alert-info py-2 small mb-3">
-      <strong>Regla de ventanilla (ROP 8.1.1.2 fr. XIV):</strong> adjunte cada documento obligatorio con el formato permitido para el programa. Si alguno no se presenta en este momento, márquelo como <strong>Faltante</strong>: se generará el folio y el acuse con la lista de faltantes y el plazo de <strong>5 días hábiles</strong> para complementar antes de enviar el expediente a la Dirección.
+      <strong>Regla de ventanilla:</strong> para concluir el registro y generar el acuse es obligatorio adjuntar todos los documentos obligatorios del programa con un formato permitido. Si falta alguno, no se registra la solicitud ni se emite acuse.
     </div>
     <div class="table-responsive">
       <table class="table table-sm align-middle" id="tabla-documentos-registro">
@@ -553,13 +553,17 @@
             </div>
           </td>
           <td>
+            {% if item.obligatorio %}
+            <input type="hidden" name="doc_estado_{{ req.clave }}" value="entregado">
+            <span class="badge text-bg-success">{% if req.requiere_documento %}Obligatorio · Entregado{% else %}Obligatorio · Cumple{% endif %}</span>
+            {% else %}
             <select name="doc_estado_{{ req.clave }}" class="form-select form-select-sm" aria-label="Estatus {{ req.clave }}">
               <option value="entregado" {% if item.estado_previo == "entregado" %}selected{% endif %}>{% if req.requiere_documento %}Entregado{% else %}Cumple{% endif %}</option>
-              <option value="faltante" {% if item.estado_previo == "faltante" %}selected{% endif %}>{% if req.requiere_documento %}Faltante (5 días hábiles){% else %}No cumple{% endif %}</option>
-              {% if not item.obligatorio and req.es_condicional %}
-              <option value="no_aplica" {% if item.estado_previo == "no_aplica" %}selected{% endif %}>No aplica</option>
+              {% if req.es_condicional %}
+              <option value="no_aplica" {% if item.estado_previo != "entregado" %}selected{% endif %}>No aplica</option>
               {% endif %}
             </select>
+            {% endif %}
           </td>
           <td>
             {% if req.requiere_documento %}
@@ -592,9 +596,9 @@
     </div>
   </div>
 
-  <!-- SECCIÓN 7: DECLARATORIA OFICIAL Y SELLO DE INTEGRIDAD DEL ACUSE -->
+  <!-- SECCIÓN 7: DECLARATORIA OFICIAL Y FIRMA ELECTRÓNICA (e.firma) DEL ACUSE -->
   <div class="tarjeta mb-3" data-prueba="bloque-declaratoria-firma">
-    <div class="titulo-seccion">7. Declaratoria oficial y sello de integridad del acuse de recepción</div>
+    <div class="titulo-seccion">7. Declaratoria oficial y firma electrónica (e.firma) del acuse de recepción</div>
     <div class="form-check mb-3">
       <input class="form-check-input" type="checkbox" name="declaratoria_aceptada" id="id_declaratoria" {% if datos_din.declaratoria_aceptada %}checked{% endif %}>
       <label class="form-check-label small" for="id_declaratoria">
@@ -603,18 +607,32 @@
       </label>
     </div>
     <div class="border rounded p-3 bg-light">
-      <div class="fw-semibold small mb-2" style="color:#1f5130">Sello de integridad del sistema (acuse emitido por la Delegación)</div>
-      <div class="row g-2">
+      <div class="fw-semibold small mb-2" style="color:#1f5130">Firma electrónica (e.firma: .cer, .key y contraseña) del servidor público que recibe</div>
+      <div class="row g-2 mb-2">
         <div class="col-md-6">
           <label class="form-label small" for="id_firma_nombre">Nombre de la persona servidora pública que recibe</label>
           <input type="text" name="firma_firmante_nombre" id="id_firma_nombre" class="form-control form-control-sm" value="{{ request.user.get_full_name|default:request.user.username }}">
         </div>
         <div class="col-md-6">
-          <label class="form-label small" for="id_firma_rfc">RFC / CURP del servidor público (opcional)</label>
+          <label class="form-label small" for="id_firma_rfc">RFC / CURP (se extrae del certificado si adjunta e.firma)</label>
           <input type="text" name="firma_rfc_curp" id="id_firma_rfc" class="form-control form-control-sm text-uppercase" maxlength="18">
         </div>
       </div>
-      <div class="form-text">El acuse se genera con cadena original, sello de integridad verificable (HMAC-SHA256) y huella SHA-256, listo para mandar a imprimir. No constituye e.firma del SAT; la integración de firma electrónica avanzada (FIEL) queda sujeta a decisión institucional.</div>
+      <div class="row g-2">
+        <div class="col-md-4">
+          <label class="form-label small" for="id_firma_cer">Certificado público (.cer / .pem)</label>
+          <input type="file" name="firma_cer" id="id_firma_cer" accept=".cer,.pem,.crt" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small" for="id_firma_key">Llave privada (.key / .pem)</label>
+          <input type="file" name="firma_key" id="id_firma_key" accept=".key,.pem" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small" for="id_firma_contrasena">Contraseña de la llave privada</label>
+          <input type="password" name="firma_contrasena" id="id_firma_contrasena" autocomplete="off" class="form-control form-control-sm" placeholder="Solo se usa en memoria para firmar">
+        </div>
+      </div>
+      <div class="form-text">Con e.firma (.cer, .key y contraseña), el sistema valida la vigencia del certificado X.509 y la correspondencia de la llave, firma la cadena original con RSA-SHA256 y la verifica con la llave pública del certificado <strong>sin guardar jamás la llave privada ni la contraseña</strong> (la consulta en línea de revocación ante el SAT queda fuera por operación local). Si se dejan vacíos, el acuse se expide con sello de integridad del sistema (HMAC-SHA256).</div>
     </div>
   </div>
 

@@ -163,6 +163,9 @@ def registrar(request):
             datos_firma = {
                 "firmante_nombre": (request.POST.get("firma_firmante_nombre") or str(request.user)).strip(),
                 "firmante_rfc_curp": (request.POST.get("firma_rfc_curp") or "").strip(),
+                "archivo_cer": request.FILES.get("firma_cer"),
+                "archivo_key": request.FILES.get("firma_key"),
+                "contrasena_efirma": request.POST.get("firma_contrasena") or "",
             }
             datos = servicios.DatosSolicitud(
                 ejercicio=d["ejercicio"], municipio=d["municipio"], nombre_predio=d["nombre_predio"],
@@ -187,15 +190,11 @@ def registrar(request):
                     form.add_error("municipio" if "municipio que atiende" in m else None, m)
             else:
                 acuse = exp.acuses.get(tipo="recepcion")
-                n_falt = exp.revisiones.filter(estado=EstadoRevision.FALTANTE).count()
-                detalle_estado = (
-                    f"con {n_falt} requisito(s) faltante(s) por complementar en plazo de ventanilla"
-                    if n_falt else "con documentación completa"
-                )
+                tipo_sello = "firma electrónica e.firma" if acuse.certificado_pem else "sello de integridad"
                 messages.success(
                     request,
-                    f"Solicitud {exp.folio} registrada {detalle_estado}. Acuse {acuse.folio} "
-                    f"(sello de integridad {acuse.certificado_serie}) emitido el {servicios.fmt_fecha_hora(acuse.fecha_hora)}.",
+                    f"Solicitud {exp.folio} registrada con documentación completa. Acuse {acuse.folio} "
+                    f"({tipo_sello} {acuse.certificado_serie}) emitido el {servicios.fmt_fecha_hora(acuse.fecha_hora)}.",
                 )
                 return redirect("recepcion:expediente", exp.folio)
     else:

@@ -23,7 +23,7 @@
     <button type="button" class="btn btn-primary" onclick="window.print()" data-prueba="boton-imprimir-acuse">Mandar a imprimir</button>
     <a class="btn btn-outline-primary" href="{% url 'nucleo:acuse' acuse.folio %}" target="_blank">Abrir PDF</a>
     <a class="btn btn-outline-secondary" href="{% url 'nucleo:acuse' acuse.folio %}?descargar=1" download="{{ acuse.folio }}.pdf">Descargar PDF</a>
-    <a class="btn btn-outline-success" href="{% url 'nucleo:acuse_verificar' acuse.folio %}" data-prueba="verificar-firma-acuse">Verificar sello de integridad</a>
+    <a class="btn btn-outline-success" href="{% url 'nucleo:acuse_verificar' acuse.folio %}" data-prueba="verificar-firma-acuse">{% if acuse.certificado_pem %}Verificar firma electrónica{% else %}Verificar sello de integridad{% endif %}</a>
     {% if acuse.expediente %}
     <a class="btn btn-outline-dark" href="{% url 'recepcion:expediente' acuse.expediente.folio %}">Volver al expediente</a>
     {% endif %}
@@ -79,17 +79,35 @@
   {% if acuse.firmado_electronicamente %}
   <div class="sello-box mb-4" data-prueba="bloque-firma-electronica">
     <div class="d-flex justify-content-between align-items-center mb-1">
+      {% if acuse.certificado_pem %}
+      <strong style="color:#1f5130">Firma Electrónica (e.firma · X.509 RSA-SHA256)</strong>
+      {% if verificacion.valido %}
+      <span class="badge text-bg-success">Firma e.firma válida</span>
+      {% else %}
+      <span class="badge text-bg-danger">Firma no válida</span>
+      {% endif %}
+      {% else %}
       <strong style="color:#1f5130">Sello de Integridad del Sistema PROBOSQUE (Verificable)</strong>
       {% if verificacion.valido %}
       <span class="badge text-bg-success">Sello válido</span>
       {% else %}
       <span class="badge text-bg-danger">Sello no válido</span>
       {% endif %}
+      {% endif %}
     </div>
+    {% if acuse.certificado_pem %}
+    <div><strong>Firmante:</strong> {{ acuse.firmante_nombre }}{% if acuse.firmante_rfc_curp %} ({{ acuse.firmante_rfc_curp }}){% endif %} · <strong>Serie X.509:</strong> <code>{{ acuse.certificado_serie }}</code> · <strong>Código de verificación:</strong> <code>{{ codigo_verificacion }}</code></div>
+    <div><strong>Fecha de firma:</strong> {{ fecha_firma_local|date:"d/m/Y H:i:s" }} h · <strong>Huella PDF (SHA-256):</strong> <code>{{ acuse.huella }}</code></div>
+    <div class="mt-1"><strong>Cadena original:</strong> <code>{{ acuse.cadena_original }}</code></div>
+    <div class="mt-1"><strong>Firma electrónica (RSA-SHA256 Base64):</strong> <code>{{ acuse.sello_digital }}</code></div>
+    <div class="mt-1 text-secondary"><em>Verificada con la llave pública del certificado X.509 (independiente de la clave del servidor). Revocación OCSP/CRL del SAT fuera de alcance en operación local.</em></div>
+    {% else %}
     <div><strong>Emisor:</strong> {{ acuse.firmante_nombre }}{% if acuse.firmante_rfc_curp %} ({{ acuse.firmante_rfc_curp }}){% endif %} · <strong>Identificador:</strong> {{ acuse.certificado_serie }} · <strong>Código de verificación:</strong> <code>{{ codigo_verificacion }}</code></div>
     <div><strong>Fecha de sellado:</strong> {{ fecha_firma_local|date:"d/m/Y H:i:s" }} h · <strong>Huella PDF (SHA-256):</strong> <code>{{ acuse.huella }}</code></div>
     <div class="mt-1"><strong>Cadena original:</strong> <code>{{ acuse.cadena_original }}</code></div>
     <div class="mt-1"><strong>Sello de integridad:</strong> <code>{{ acuse.sello_digital }}</code></div>
+    <div class="mt-1 text-secondary"><em>Sello interno HMAC-SHA256; no constituye e.firma del SAT.</em></div>
+    {% endif %}
   </div>
   {% endif %}
 

@@ -17,7 +17,7 @@ class Firmante(models.TextChoices):
 
 class TipoFirma(models.TextChoices):
     AUTOGRAFA = "autografa", "Firma autógrafa digitalizada"
-    ELECTRONICA = "electronica", "Sello de integridad del sistema (no es e.firma)"
+    ELECTRONICA = "electronica", "Firma electrónica (e.firma: .cer, .key y contraseña)"
 
 
 def ruta_firma(instancia, nombre):
@@ -34,14 +34,18 @@ class FirmaContrato(models.Model):
     firmante = models.CharField(max_length=15, choices=Firmante.choices)
     firmante_nombre = models.CharField(max_length=250)
     tipo_firma = models.CharField(max_length=20, choices=TipoFirma.choices, default=TipoFirma.AUTOGRAFA)
-    cadena_original = models.TextField(blank=True, help_text="Cadena original del sello de integridad del sistema.")
-    sello_digital = models.CharField(
-        max_length=128, blank=True,
-        help_text="Sello de integridad verificable (HMAC-SHA256 del sistema; no constituye e.firma del SAT).",
+    cadena_original = models.TextField(blank=True, help_text="Cadena original de la firma electrónica (e.firma).")
+    sello_digital = models.TextField(
+        blank=True,
+        help_text="Firma electrónica RSA-SHA256 en Base64 generada con la llave privada (.key) y verificable con el certificado.",
     )
     certificado_serie = models.CharField(
         max_length=64, blank=True,
-        help_text="Identificador del sello de integridad o huella del certificado de referencia adjunto.",
+        help_text="Número de serie real del certificado X.509 (e.firma).",
+    )
+    certificado_pem = models.TextField(
+        blank=True,
+        help_text="Certificado público X.509 en formato PEM (e.firma) para verificar la firma sin SECRET_KEY.",
     )
     archivo = models.FileField(upload_to=ruta_firma, max_length=300, help_text="Contrato firmado, digitalizado.")
     huella = models.CharField(max_length=64, blank=True, help_text="SHA-256 del archivo.")
