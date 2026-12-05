@@ -28,7 +28,10 @@ def _acta(u, cc):
     sesiones.agregar_documento(u["comite"], s, documento_sesion(), "Listado preliminar")
     sesiones.enviar_convocatoria(u["comite"], s)
     aprobacion.proponer_listados(u["comite"], s, Decimal("20000"))
-    aprobacion.registrar_acta(u["comite"], s, True, "Unanimidad", momento=despues_de(s))
+    aprobacion.registrar_acta(
+        u["comite"], s, True, "Unanimidad", momento=despues_de(s),
+        quorum_verificado=True, asistentes="Presidencia, Secretaría Técnica y Vocales", votacion="Unanimidad",
+    )
     return b1, b2, e1, e2
 
 

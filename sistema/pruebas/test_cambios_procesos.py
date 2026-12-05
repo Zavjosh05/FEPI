@@ -552,3 +552,141 @@ def test_hu_5_1_interfaz_oculta_archivos_y_secciones_que_el_programa_no_usa(cont
     client.login(username=user_cc, password=contrasena)
     html_cc_ejec = client.get(f"/recepcion/expediente/{exp_cc.folio}/?pestana=ejecucion").content.decode()
     assert 'data-prueba="prestadores-portal"' not in html_cc_ejec
+
+
+# ----------------------------------------------------------------------------- Segunda auditoría (N-01 a N-06)
+def test_hu_2_1_psahem_rechaza_puntajes_fuera_de_rango_o_invalidos(psa, usuarios):
+    """N-01: el dictamen técnico de PSAHEM rechaza puntajes negativos, mayores al máximo, no enteros o fuera de opciones."""
+    exp = registrar_validada(
+        usuarios, psa, municipio="Amecameca", nombre="Predio Puntaje Invalido", solicitante="Titular Puntaje",
+        modalidad="cuenca_alta", ha=30,
+    )
+    # Criterio 1 tiene opciones con puntos 8, 5 y 3 (máximo 8): 999, -2, 7 y texto deben rechazarse
+    for malo in (999, -2, 7, "abc"):
+        with pytest.raises(ValidationError):
+            serv_tecnico.dictaminar(
+                usuarios["dir_drff"], exp, ResultadoTecnico.FACTIBLE, "Prueba",
+                verificacion={"priorizacion-1": {"puntos_obtenidos": malo}},
+            )
+    # Un puntaje válido de la tabla (8) sí se acepta
+    dt = serv_tecnico.dictaminar(
+        usuarios["dir_drff"], exp, ResultadoTecnico.FACTIBLE, "Cumple con cobertura templada.",
+        verificacion={"priorizacion-1": {"puntos_obtenidos": 8}},
+    )
+    assert dt.analisis["puntaje"]["total"] >= 8
+
+
+def test_hu_3_3_contrato_sello_etiqueta_honesta_sin_efirma(en_delegacion, usuarios, pdf):
+    """N-02 (de A-06): la opción del contrato y su acuse dicen «Sello de integridad del sistema (no es e.firma)»."""
+    assert "no es e.firma" in TipoFirma.ELECTRONICA.label.lower()
+    assert "e.firma / sello" not in TipoFirma.ELECTRONICA.label.lower()
+    _, (exp,) = en_delegacion("CC", cuantas=1)
+    del_u = delegado_de(usuarios, exp)
+    puntos = [p["clave"] for p in serv_firma.puntos_de_verificacion(exp)]
+    cer = SimpleUploadedFile("ref.cer", b"CERT-REF-N02")
+    f = serv_firma.registrar_firma(
+        del_u, exp, None, "persona", exp.solicitante.nombre, pdf("contrato.pdf"), puntos,
+        tipo_firma=TipoFirma.ELECTRONICA, certificado_efirma=cer,
+    )
+    etiquetas_acuse = {k for k, _ in f.acuse.contenido["renglones"]}
+    assert "Certificado firma electrónica" not in etiquetas_acuse
+    assert "Sello de integridad del sistema (no es e.firma)" in etiquetas_acuse
+
+
+def test_hu_2_3_acta_exige_quorum_sin_premarcar_asistentes_y_votacion(cc, dictaminada, usuarios, client, contrasena):
+    """N-03 (de M-14): la casilla de quórum inicia sin marcar; quórum, asistentes y votación son obligatorios."""
+    from dictamen.formularios.aprobacion import ActaForm
+
+    form_vacio = ActaForm()
+    assert form_vacio.fields["quorum_verificado"].initial is False
+    assert form_vacio.fields["asistentes"].required is True
+    assert form_vacio.fields["votacion"].required is True
+
+    dictaminada(nombre="Predio Quorum")
+    s = sesiones.crear_sesion(
+        usuarios["comite"], cc, TipoSesion.APROBACION, timezone.now() - timedelta(hours=2), "Sala", "Aprobación",
+    )
+    sesiones.agregar_documento(usuarios["comite"], s, documento_sesion("lista.pdf"), "Listado")
+    sesiones.enviar_convocatoria(usuarios["comite"], s, momento=s.fecha_hora - timedelta(days=15))
+    aprobacion.proponer_listados(usuarios["comite"], s, presupuesto=Decimal("50000"))
+
+    # Sin quórum, sin asistentes o sin votación el servicio rechaza
+    with pytest.raises(ValidationError, match="quórum"):
+        aprobacion.registrar_acta(usuarios["comite"], s, True, asistentes="Presidencia", votacion="Unanimidad")
+    with pytest.raises(ValidationError, match="asistentes"):
+        aprobacion.registrar_acta(usuarios["comite"], s, True, quorum_verificado=True, asistentes="", votacion="Unanimidad")
+    with pytest.raises(ValidationError, match="votación"):
+        aprobacion.registrar_acta(usuarios["comite"], s, True, quorum_verificado=True, asistentes="Presidencia", votacion="")
+
+    # Desde la vista, un POST sin quórum/asistentes/votación no registra el acta
+    client.login(username="comite", password=contrasena)
+    client.post(f"/dictamen/sesiones/{s.pk}/acta/", {"autoriza_publicacion": "on"})
+    s.refresh_from_db()
+    assert s.estado != "celebrada"
+
+
+def test_hu_1_1_codigo_verificacion_impreso_en_pdf_y_derivado_del_sello(nueva_solicitud, monkeypatch):
+    """N-04 (de M-16): el código de verificación se deriva del sello (antes del PDF) y se imprime en acuse_pdf.html."""
+    from nucleo import acuses as serv_acuses
+
+    html_capturado = {}
+    orig_pdf = serv_acuses._pdf
+
+    def _espia(html):
+        html_capturado["html"] = html
+        return orig_pdf(html)
+
+    monkeypatch.setattr(serv_acuses, "_pdf", _espia)
+    exp = nueva_solicitud()
+    acuse = exp.acuses.get(tipo="recepcion")
+    codigo = firma_electronica.codigo_verificacion(acuse)
+    assert len(codigo) == 16
+    assert codigo in html_capturado["html"]
+    assert f"/acuses/verificar/{acuse.folio}/?codigo={codigo}" in html_capturado["html"]
+
+
+def test_hu_2_2_cotejo_juridico_prioriza_curp_y_homonimo_por_nombre_es_aviso(cc, usuarios):
+    """N-05: si hay CURP en ambos lados manda la CURP (sin falso bloqueo); solo nombre queda como aviso."""
+    curp_incumplida = _curp_valida("PEPR850415HMCRRN0")
+    curp_homonimo = _curp_valida("PEPR900101HMCRRN0")
+    PersonaIncumplida.objects.create(
+        nombre="Pedro Pérez Ruiz", curp=curp_incumplida, motivo="Adeudo previo", registrado_por=usuarios["juridica"],
+    )
+    # Caso 1: mismo nombre pero CURP distinta -> NO coincide (manda la CURP)
+    exp_distinta = registrar_validada(
+        usuarios, cc, municipio="Amecameca", nombre="Predio Homonimo CURP",
+        solicitante="Pedro Pérez Ruiz", curp=curp_homonimo, modalidad="reforestacion", ha=5,
+    )
+    assert juridico.cotejar(exp_distinta) == []
+
+    # Caso 2: incumplida SIN CURP, mismo nombre -> aviso (bloqueante=False), permite dictamen procedente con motivo
+    PersonaIncumplida.objects.create(
+        nombre="María López Díaz", curp="", motivo="Registro histórico sin CURP", registrado_por=usuarios["juridica"],
+    )
+    exp_aviso = registrar_validada(
+        usuarios, cc, municipio="Ozumba", nombre="Predio Homonimo Aviso",
+        solicitante="Maria Lopez Diaz", curp=_curp_valida("LODM880310MMCLRN0"), modalidad="reforestacion", ha=5,
+    )
+    cotejo = juridico.cotejar(exp_aviso)
+    assert len(cotejo) == 1 and cotejo[0]["coincide_por"] == "nombre" and cotejo[0]["bloqueante"] is False
+    dj = juridico.dictaminar(
+        usuarios["juridica"], exp_aviso, ResultadoJuridico.PROCEDENTE,
+        "Se descartó homonimia tras cotejar identificación oficial y CURP.", propiedad=propiedad_en_regla(exp_aviso),
+    )
+    assert dj.resultado == ResultadoJuridico.PROCEDENTE and len(dj.cotejo) == 1
+
+
+def test_hu_1_3_ps_limites_poligonos_leidos_desde_reglas_json(ps):
+    """N-06: los límites de polígonos de PS salen de reglas/PS.json (sin números fijos en código)."""
+    regla = ps.datos["superficie"]["poligonos_maximos"]
+    assert isinstance(regla, dict) and regla["hasta_ha"] == 1 and regla["maximo_hasta"] == 2 and regla["maximo_mas_de"] == 5
+    muni = Municipio.objects.get(nombre="Amecameca")
+    partes_3 = [list(cuadro_en_municipio(muni, 0.3, (i * 150, 0)))[0] for i in range(3)]
+    geom_3 = MultiPolygon(*partes_3, srid=4326)
+    tp_fis = ps.tipos_persona.get(clave="fisica")
+    tp_nuc = ps.tipos_persona.get(clave="nucleo_agrario")
+    assert geometria.validar_reglas_geometricas(ps, tp_fis, geom_3, superficie_total_ha=Decimal("0.9"))
+    assert geometria.validar_reglas_geometricas(ps, tp_nuc, geom_3, superficie_total_ha=Decimal("0.9")) == []
+    # Al cambiar el límite en el JSON del ejercicio (ej. maximo_hasta=3), el código respeta el nuevo valor
+    ps.datos["superficie"]["poligonos_maximos"] = {**regla, "maximo_hasta": 3}
+    assert geometria.validar_reglas_geometricas(ps, tp_fis, geom_3, superficie_total_ha=Decimal("0.9")) == []

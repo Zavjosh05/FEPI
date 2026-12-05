@@ -316,12 +316,18 @@ def test_sprint_1_una_solicitud_recorre_todo_por_la_interfaz(datos_e2e, page, li
     expect(page.locator("[data-listado=beneficiaria]")).to_contain_text(folio)
     captura("recorrido_sprint_1_08_sesion_convocada_y_listados")
 
+    page.check("#id_quorum_verificado")
+    page.fill("#id_asistentes", "Presidencia, Secretaría Técnica y Vocales")
+    page.fill("#id_votacion", "Aprobado por unanimidad")
     page.check("#id_autoriza_publicacion")
     page.click("button:has-text('Registrar acta')")
     expect(page.locator(".alert-danger")).to_contain_text("antes de la sesión")      # el acta anticipada se rechaza
     # ÚNICO paso que no es de interfaz: la sesión «ya se celebró» (se mueve su hora al pasado).
     SesionComite.objects.update(fecha_hora=timezone.now() - timedelta(hours=3))
     page.reload()
+    page.check("#id_quorum_verificado")
+    page.fill("#id_asistentes", "Presidencia, Secretaría Técnica y Vocales")
+    page.fill("#id_votacion", "Aprobado por unanimidad")
     page.check("#id_autoriza_publicacion")
     page.click("button:has-text('Registrar acta')")
     expect(page.locator("[data-prueba=acta]")).to_contain_text("Acta registrada")

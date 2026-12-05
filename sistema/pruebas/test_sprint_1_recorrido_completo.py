@@ -155,7 +155,10 @@ def test_sprint_1_una_solicitud_recorre_recepcion_validacion_dictamenes_y_aproba
     assert resolucion.resultado == ResultadoListado.BENEFICIARIA
     calculado = montos.monto_aprobado(exp)
     assert resolucion.monto == calculado.total > 0 and calculado.ministraciones  # monto de su modalidad
-    acta = aprobacion.registrar_acta(comite, sesion, True, "Aprobado por unanimidad", momento=despues_de(sesion))
+    acta = aprobacion.registrar_acta(
+        comite, sesion, True, "Aprobado por unanimidad", momento=despues_de(sesion),
+        quorum_verificado=True, asistentes="Presidencia, Secretaría Técnica y Vocales", votacion="Unanimidad",
+    )
     exp.refresh_from_db()
     sesion.refresh_from_db()
     assert exp.estado.clave == "aprobada" and sesion.autoriza_publicacion and acta.archivo

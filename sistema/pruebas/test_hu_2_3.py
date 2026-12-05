@@ -72,7 +72,10 @@ def test_hu_2_3_existe_acta_con_listados_aprobados_y_autorizacion_de_publicacion
     assert (res[c.pk].resultado, res[c.pk].orden) == (ResultadoListado.BENEFICIARIA, 2)
     assert (res[b.pk].resultado, res[b.pk].orden) == (ResultadoListado.LISTA_ESPERA, 1)
     assert res[d.pk].resultado == ResultadoListado.NO_FACTIBLE
-    acta = aprobacion.registrar_acta(usuarios["comite"], s, True, "Unanimidad", momento=despues_de(s))
+    acta = aprobacion.registrar_acta(
+        usuarios["comite"], s, True, "Unanimidad", momento=despues_de(s),
+        quorum_verificado=True, asistentes="Presidencia, Secretaría Técnica y Vocales", votacion="Unanimidad",
+    )
     s.refresh_from_db()
     assert s.estado == "celebrada" and s.autoriza_publicacion and s.acuse_acta == acta
     assert "Sí" in dict(acta.contenido["renglones"])["Autorización de publicación"]
@@ -133,9 +136,10 @@ def test_hu_2_3_el_acta_no_se_registra_antes_de_la_sesion(sesion, dictaminada, u
     sesiones.enviar_convocatoria(usuarios["comite"], s)
     aprobacion.proponer_listados(usuarios["comite"], s)
     with pytest.raises(ValidationError, match="antes de la sesión"):
-        aprobacion.registrar_acta(usuarios["comite"], s, True)
+        aprobacion.registrar_acta(usuarios["comite"], s, True, quorum_verificado=True, asistentes="Comité", votacion="Unanimidad")
     with pytest.raises(ValidationError, match="antes de la sesión"):
-        aprobacion.registrar_acta(usuarios["comite"], s, True, momento=s.fecha_hora - timedelta(minutes=1))
+        aprobacion.registrar_acta(usuarios["comite"], s, True, momento=s.fecha_hora - timedelta(minutes=1),
+                                  quorum_verificado=True, asistentes="Comité", votacion="Unanimidad")
     s.refresh_from_db()
     assert s.estado == "convocada" and s.acuse_acta_id is None
     # Una sesión ya celebrada (convocada con su anticipación en una fecha pasada) sí admite el acta.
@@ -154,9 +158,9 @@ def test_hu_2_3_acta_requiere_convocatoria_y_la_hace_la_secretaria_tecnica(sesio
     s = sesion()
     aprobacion.proponer_listados(usuarios["comite"], s)
     with pytest.raises(ValidationError, match="convocatoria"):
-        aprobacion.registrar_acta(usuarios["comite"], s, True)
+        aprobacion.registrar_acta(usuarios["comite"], s, True, quorum_verificado=True, asistentes="Comité", votacion="Unanimidad")
     with pytest.raises(PermissionDenied):
-        aprobacion.registrar_acta(usuarios["dir_drff"], s, True)
+        aprobacion.registrar_acta(usuarios["dir_drff"], s, True, quorum_verificado=True, asistentes="Comité", votacion="Unanimidad")
 
 
 def test_hu_2_3_pantallas_de_la_sesion(sesion, dictaminada, client, contrasena):
@@ -176,10 +180,16 @@ def test_hu_2_3_pantallas_de_la_sesion(sesion, dictaminada, client, contrasena):
     r = client.get(url)
     assert "Lista de Personas Beneficiarias" in r.content.decode()
     # La sesión es dentro de 8 días hábiles: el acta no se registra todavía.
-    client.post(url + "acta/", {"autoriza_publicacion": "on"})
+    datos_acta = {
+        "quorum_verificado": "on",
+        "asistentes": "Presidencia, Secretaría Técnica y 4 Vocales",
+        "votacion": "Unanimidad",
+        "autoriza_publicacion": "on",
+    }
+    client.post(url + "acta/", datos_acta)
     assert "Acta registrada" not in client.get(url).content.decode()
     SesionComite.objects.update(fecha_hora=timezone.now() - timedelta(hours=3))   # la sesión ya se celebró
-    client.post(url + "acta/", {"autoriza_publicacion": "on"})
+    client.post(url + "acta/", datos_acta)
     assert "Acta registrada" in client.get(url).content.decode()
 
 
@@ -204,7 +214,10 @@ def _acta_con_listados(sesion, dictaminada, validada, usuarios):
     s = sesion()
     sesiones.enviar_convocatoria(usuarios["comite"], s)
     aprobacion.proponer_listados(usuarios["comite"], s, Decimal("20500"))
-    aprobacion.registrar_acta(usuarios["comite"], s, True, "Unanimidad", momento=despues_de(s))
+    aprobacion.registrar_acta(
+        usuarios["comite"], s, True, "Unanimidad", momento=despues_de(s),
+        quorum_verificado=True, asistentes="Presidencia, Secretaría Técnica y Vocales", votacion="Unanimidad",
+    )
     return a, b, c, en_dictamen, s
 
 
