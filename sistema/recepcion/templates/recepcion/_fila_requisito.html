@@ -52,6 +52,9 @@
           <label class="form-check-label" for="arch-{{ r.pk }}">Obra en PROBOSQUE, de fecha</label>
         </div>
         <input type="date" name="fecha_documento" class="form-control form-control-sm w-auto" value="{{ r.fecha_documento|date:'Y-m-d' }}" aria-label="Fecha de la documentación">
+        {% elif r.requisito.clave in claves_con_vigencia %}
+        <label class="small text-secondary ms-1 mb-0" for="fdoc-{{ r.pk }}">Expedición:</label>
+        <input type="date" name="fecha_documento" id="fdoc-{{ r.pk }}" class="form-control form-control-sm w-auto" value="{{ r.fecha_documento|date:'Y-m-d' }}" aria-label="Fecha de expedición del documento">
         {% endif %}
         <input type="text" name="observaciones" class="form-control form-control-sm" style="max-width: 14rem" placeholder="Observaciones" value="{{ r.observaciones }}">
         <button class="btn btn-sm btn-primary" type="submit">Guardar</button>

@@ -11,14 +11,14 @@
 {% block contenido %}
 <div class="mb-3">
   <h1 class="h4 mb-0">Registro de la solicitud y documentación en ventanilla</h1>
-  <div class="text-secondary small">{{ delegacion.nombre }} · {{ cfg_programa.nombre_formato|default:"Solicitud Única" }}. El registro y el acuse con firma electrónica se emiten únicamente cuando todos los datos y documentos obligatorios del programa están completos y validados.</div>
+  <div class="text-secondary small">{{ delegacion.nombre }} · {{ cfg_programa.nombre_formato|default:"Solicitud Única" }}. Puede adjuntar los documentos en este mismo acto o marcar los pendientes como «Faltante» para complementar dentro del plazo de las ROP (5 días hábiles). El envío a la Dirección solo se habilita cuando la documentación está completa.</div>
 </div>
 
 <form method="post" enctype="multipart/form-data" novalidate id="formulario-registro">
   {% csrf_token %}
   {% if form.non_field_errors %}
   <div class="alert alert-danger" data-prueba="error-registro">
-    <div class="fw-semibold mb-1">No se pudo completar el registro ni generar el acuse. Corrija lo siguiente:</div>
+    <div class="fw-semibold mb-1">No se pudo completar el registro. Corrija lo siguiente:</div>
     <ul class="mb-0 ps-3">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
   </div>
   {% endif %}
@@ -50,27 +50,29 @@
   <div class="tarjeta mb-3">
     <div class="titulo-seccion">2. Datos generales de la persona solicitante ({{ cfg_programa.formato|default:"FO-PB-501-A" }} · Apartado I)</div>
     <div class="row g-2">
+      {% if cfg_programa.clave_programa != "PEG" %}
       <div class="col-md-4 mb-2">
-        <label class="form-label small" for="id_calidad_juridica">I.1 Calidad jurídica de la persona solicitante</label>
+        <label class="form-label small" for="id_calidad_juridica">I.1 Calidad jurídica de la persona solicitante *</label>
         <select name="calidad_juridica" id="id_calidad_juridica" class="form-select">
           <option value="">— Seleccione —</option>
-          {% for c in catalogos_fmt.calidades_juridicas %}
-          <option value="{{ c.clave }}" {% if datos_din.calidad_juridica == c.clave %}selected{% endif %}>{{ c.etiqueta }}</option>
+          {% for c in calidades_juridicas %}
+          <option value="{{ c.clave }}" {% if datos_din.calidad_juridica == c.clave or calidades_juridicas|length == 1 %}selected{% endif %}>{{ c.etiqueta }}</option>
           {% endfor %}
         </select>
       </div>
       <div class="col-md-4 mb-2">
         <label class="form-label small" for="id_grupo_prioritario">I.4 ¿Forma parte de algún grupo prioritario?</label>
         <select name="grupo_prioritario" id="id_grupo_prioritario" class="form-select">
-          {% for g in catalogos_fmt.grupos_prioritarios %}
+          {% for g in grupos_prioritarios %}
           <option value="{{ g.clave }}" {% if datos_din.grupo_prioritario == g.clave %}selected{% endif %}>{{ g.etiqueta }}</option>
           {% endfor %}
         </select>
       </div>
       <div class="col-md-4 mb-2">
-        <label class="form-label small" for="id_calidad_otro">Otro (especificar, si aplica)</label>
+        <label class="form-label small" for="id_calidad_otro">Otro (especificar si eligió «Otro»)</label>
         <input type="text" name="calidad_juridica_otro" id="id_calidad_otro" class="form-control" value="{{ datos_din.calidad_juridica_otro }}">
       </div>
+      {% endif %}
     </div>
 
     <div class="row g-2">
@@ -80,51 +82,69 @@
       <div class="col-md-4">{% include "recepcion/_campo.html" with campo=form.telefono %}</div>
       <div class="col-md-4">{% include "recepcion/_campo.html" with campo=form.correo %}</div>
       <div class="col-md-4">{% include "recepcion/_campo.html" with campo=form.representante %}</div>
+      {% if con_rep_actual or es_juridica %}
+      <div class="col-md-4 mb-2">
+        <label class="form-label small" for="id_representante_curp">CURP del representante legal *</label>
+        <input type="text" name="representante_curp" id="id_representante_curp" class="form-control form-control-sm text-uppercase" maxlength="18" value="{{ datos_din.representante_curp }}">
+      </div>
+      {% endif %}
     </div>
 
     {% if es_nucleo_agrario %}
     <div class="border rounded p-3 bg-light mt-2" data-prueba="bloque-comisariado">
-      <div class="fw-semibold small mb-2 text-uppercase" style="color:#1f5130">I.3 Órgano de Representación del Núcleo Agrario (Comisariado — Obligatorio)</div>
+      <div class="fw-semibold small mb-2 text-uppercase" style="color:#1f5130">I.3 Órgano de Representación del Núcleo Agrario (Comisariado — Obligatorio con CURP)</div>
       <div class="row g-2 mb-2">
-        <div class="col-md-4">
+        <div class="col-md-3">
           <label class="form-label small">Presidente(a) — Nombre(s) *</label>
           <input type="text" name="com_presidente_nombre" class="form-control form-control-sm" value="{{ datos_din.comisariado.presidente_nombre }}" required>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
           <label class="form-label small">Presidente(a) — Primer apellido *</label>
           <input type="text" name="com_presidente_primer_apellido" class="form-control form-control-sm" value="{{ datos_din.comisariado.presidente_primer_apellido }}" required>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
           <label class="form-label small">Presidente(a) — Segundo apellido</label>
           <input type="text" name="com_presidente_segundo_apellido" class="form-control form-control-sm" value="{{ datos_din.comisariado.presidente_segundo_apellido }}">
         </div>
+        <div class="col-md-3">
+          <label class="form-label small">Presidente(a) — CURP *</label>
+          <input type="text" name="com_presidente_curp" class="form-control form-control-sm text-uppercase" maxlength="18" value="{{ datos_din.comisariado.presidente_curp }}" required>
+        </div>
       </div>
       <div class="row g-2 mb-2">
-        <div class="col-md-4">
+        <div class="col-md-3">
           <label class="form-label small">Secretario(a) — Nombre(s) *</label>
           <input type="text" name="com_secretario_nombre" class="form-control form-control-sm" value="{{ datos_din.comisariado.secretario_nombre }}" required>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
           <label class="form-label small">Secretario(a) — Primer apellido *</label>
           <input type="text" name="com_secretario_primer_apellido" class="form-control form-control-sm" value="{{ datos_din.comisariado.secretario_primer_apellido }}" required>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
           <label class="form-label small">Secretario(a) — Segundo apellido</label>
           <input type="text" name="com_secretario_segundo_apellido" class="form-control form-control-sm" value="{{ datos_din.comisariado.secretario_segundo_apellido }}">
         </div>
+        <div class="col-md-3">
+          <label class="form-label small">Secretario(a) — CURP *</label>
+          <input type="text" name="com_secretario_curp" class="form-control form-control-sm text-uppercase" maxlength="18" value="{{ datos_din.comisariado.secretario_curp }}" required>
+        </div>
       </div>
       <div class="row g-2">
-        <div class="col-md-4">
+        <div class="col-md-3">
           <label class="form-label small">Tesorero(a) — Nombre(s) *</label>
           <input type="text" name="com_tesorero_nombre" class="form-control form-control-sm" value="{{ datos_din.comisariado.tesorero_nombre }}" required>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
           <label class="form-label small">Tesorero(a) — Primer apellido *</label>
           <input type="text" name="com_tesorero_primer_apellido" class="form-control form-control-sm" value="{{ datos_din.comisariado.tesorero_primer_apellido }}" required>
         </div>
-        <div class="col-md-4">
+        <div class="col-md-3">
           <label class="form-label small">Tesorero(a) — Segundo apellido</label>
           <input type="text" name="com_tesorero_segundo_apellido" class="form-control form-control-sm" value="{{ datos_din.comisariado.tesorero_segundo_apellido }}">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small">Tesorero(a) — CURP *</label>
+          <input type="text" name="com_tesorero_curp" class="form-control form-control-sm text-uppercase" maxlength="18" value="{{ datos_din.comisariado.tesorero_curp }}" required>
         </div>
       </div>
     </div>
@@ -132,14 +152,33 @@
 
     {% if cfg_programa.requiere_segunda_beneficiaria %}
     <div class="border rounded p-3 bg-light mt-2" data-prueba="bloque-segunda-beneficiaria">
-      <div class="fw-semibold small mb-2">I.3 Segunda persona beneficiaria {% if not es_nucleo_agrario %}(Obligatorio){% else %}(Opcional / en núcleos agrarios la asamblea designa){% endif %}</div>
+      <div class="fw-semibold small mb-2">
+        I.3 Segunda persona beneficiaria (Obligatorio)
+        {% if es_nucleo_agrario %}— En núcleos agrarios debe recaer en un integrante del Comisariado{% if cfg_programa.permite_suplente_segunda_beneficiaria %} (o su suplente){% endif %}{% endif %}
+      </div>
+      {% if es_nucleo_agrario %}
+      <div class="row g-2 mb-2">
+        <div class="col-md-5">
+          <label class="form-label small" for="id_seg_ben_cargo">Designar cargo del Comisariado</label>
+          <select name="seg_ben_cargo" id="id_seg_ben_cargo" class="form-select form-select-sm">
+            <option value="">— Capturar nombre que coincida con el Comisariado —</option>
+            <option value="presidente" {% if datos_din.segunda_beneficiaria.cargo_comisariado == "presidente" %}selected{% endif %}>Presidente(a) del Comisariado</option>
+            <option value="secretario" {% if datos_din.segunda_beneficiaria.cargo_comisariado == "secretario" %}selected{% endif %}>Secretario(a) del Comisariado</option>
+            <option value="tesorero" {% if datos_din.segunda_beneficiaria.cargo_comisariado == "tesorero" %}selected{% endif %}>Tesorero(a) del Comisariado</option>
+            {% if cfg_programa.permite_suplente_segunda_beneficiaria %}
+            <option value="suplente" {% if datos_din.segunda_beneficiaria.cargo_comisariado == "suplente" %}selected{% endif %}>Suplente del Comisariado (MFS)</option>
+            {% endif %}
+          </select>
+        </div>
+      </div>
+      {% endif %}
       <div class="row g-2">
         <div class="col-md-3">
-          <label class="form-label small">Nombre(s)</label>
+          <label class="form-label small">Nombre(s) *</label>
           <input type="text" name="seg_ben_nombre" class="form-control form-control-sm" value="{{ datos_din.segunda_beneficiaria.nombre }}">
         </div>
         <div class="col-md-3">
-          <label class="form-label small">Primer apellido</label>
+          <label class="form-label small">Primer apellido *</label>
           <input type="text" name="seg_ben_primer_apellido" class="form-control form-control-sm" value="{{ datos_din.segunda_beneficiaria.primer_apellido }}">
         </div>
         <div class="col-md-3">
@@ -157,7 +196,7 @@
     {% if form.beneficiaria %}
     <div class="border rounded p-3 mt-2" style="background:#f4f8f5" data-prueba="persona-beneficiaria">
       <div class="fw-semibold small mb-1" style="color:#1f5130">Persona beneficiaria · {{ form.beneficiaria.etiqueta }} (Obligatorio)</div>
-      <div class="small text-secondary mb-2">Recibe el apoyo monetario; sus datos personales se validan en el apartado FO-PB-502 (incluyendo mayoría de edad y CURP).</div>
+      <div class="small text-secondary mb-2">Recibe el apoyo monetario; su CURP, fecha de nacimiento y sexo determinan automáticamente la mayoría de edad y los criterios g) y i) de puntaje.</div>
       <div class="row g-2">
         <div class="col-md-5">{% include "recepcion/_campo.html" with campo=form.beneficiaria_nombre %}</div>
         <div class="col-md-4">{% include "recepcion/_campo.html" with campo=form.beneficiaria_curp %}</div>
@@ -167,11 +206,11 @@
     {% endif %}
   </div>
 
-  <!-- SECCIÓN 3: REGISTRO DE INFORMACIÓN (FO-PB-502) -->
+  <!-- SECCIÓN 3: REGISTRO DE INFORMACIÓN (FO-PB-502, solo en programas donde aplica) -->
   {% if cfg_programa.requiere_fo_pb_502 %}
   <div class="tarjeta mb-3" data-prueba="bloque-fo-pb-502">
-    <div class="titulo-seccion">3. Registro de Información de la persona solicitante y/o beneficiaria (Anexo 2 · FO-PB-502)</div>
-    <div class="small text-secondary mb-2">Todos los campos marcados con * son obligatorios y se validan contra la CURP (fecha de nacimiento y sexo).</div>
+    <div class="titulo-seccion">3. Registro de Información de la persona solicitante y/o beneficiaria (Anexo 2 · FO-PB-502 v14)</div>
+    <div class="small text-secondary mb-2">Es obligatorio el llenado de todos los campos del formato FO-PB-502 (corroborados contra identificación oficial y comprobante de domicilio). En campos que puedan no existir, marque «No tiene».</div>
     <div class="row g-2">
       <div class="col-md-4">
         <label class="form-label small">Nombre(s) *</label>
@@ -182,8 +221,12 @@
         <input type="text" name="f502_primer_apellido" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.primer_apellido }}">
       </div>
       <div class="col-md-4">
-        <label class="form-label small">Segundo apellido</label>
+        <label class="form-label small">Segundo apellido *</label>
         <input type="text" name="f502_segundo_apellido" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.segundo_apellido }}">
+        <div class="form-check small mt-1">
+          <input class="form-check-input" type="checkbox" name="f502_sin_segundo_apellido" id="id_f502_sin_ap2" {% if datos_din.fo_pb_502.sin_segundo_apellido %}checked{% endif %}>
+          <label class="form-check-label" for="id_f502_sin_ap2">No tiene segundo apellido</label>
+        </div>
       </div>
       <div class="col-md-3">
         <label class="form-label small">Fecha de nacimiento *</label>
@@ -199,7 +242,7 @@
         </select>
       </div>
       <div class="col-md-3">
-        <label class="form-label small">Estado civil</label>
+        <label class="form-label small">Estado civil *</label>
         <select name="f502_estado_civil" class="form-select form-select-sm">
           <option value="">— Seleccione —</option>
           {% for ec in catalogos_fmt.estados_civiles %}
@@ -208,7 +251,7 @@
         </select>
       </div>
       <div class="col-md-4">
-        <label class="form-label small">Grado de estudios</label>
+        <label class="form-label small">Grado de estudios *</label>
         <select name="f502_grado_estudios" class="form-select form-select-sm">
           <option value="">— Seleccione —</option>
           {% for ge in catalogos_fmt.grados_estudio %}
@@ -230,78 +273,141 @@
         <input type="text" name="f502_folio_identificacion" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.folio_identificacion }}">
       </div>
       <div class="col-md-3">
-        <label class="form-label small">Nacionalidad</label>
+        <label class="form-label small">Nacionalidad *</label>
         <input type="text" name="f502_nacionalidad" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.nacionalidad|default:'Mexicana' }}">
       </div>
       <div class="col-md-3">
-        <label class="form-label small">Entidad de nacimiento</label>
-        <input type="text" name="f502_entidad_nacimiento" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.entidad_nacimiento|default:'Estado de México' }}">
+        <label class="form-label small">Entidad de nacimiento *</label>
+        <select name="f502_entidad_nacimiento" class="form-select form-select-sm">
+          <option value="">— Seleccione —</option>
+          {% for ent in catalogos_fmt.entidades_federativas %}
+          <option value="{{ ent.clave }}" {% if datos_din.fo_pb_502.entidad_nacimiento == ent.clave or datos_din.fo_pb_502.entidad_nacimiento == ent.etiqueta %}selected{% endif %}>{{ ent.etiqueta }} ({{ ent.clave }})</option>
+          {% endfor %}
+        </select>
       </div>
-      <div class="col-md-4">
-        <label class="form-label small">Teléfono fijo</label>
-        <input type="text" name="f502_telefono_fijo" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.telefono_fijo }}">
+      <div class="col-md-3">
+        <label class="form-label small">Teléfono fijo (10 dígitos) *</label>
+        <input type="text" name="f502_telefono_fijo" class="form-control form-control-sm" maxlength="14" value="{{ datos_din.fo_pb_502.telefono_fijo }}">
+        <div class="form-check small mt-1">
+          <input class="form-check-input" type="checkbox" name="f502_sin_telefono_fijo" id="id_f502_sin_telfijo" {% if datos_din.fo_pb_502.sin_telefono_fijo %}checked{% endif %}>
+          <label class="form-check-label" for="id_f502_sin_telfijo">No tiene teléfono fijo</label>
+        </div>
       </div>
-      <div class="col-md-4">
-        <label class="form-label small">Teléfono celular</label>
-        <input type="text" name="f502_telefono_celular" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.telefono_celular }}">
+      <div class="col-md-3">
+        <label class="form-label small">Teléfono celular (10 dígitos) *</label>
+        <input type="text" name="f502_telefono_celular" class="form-control form-control-sm" maxlength="14" value="{{ datos_din.fo_pb_502.telefono_celular }}">
       </div>
-      <div class="col-md-4">
-        <label class="form-label small">Cuenta de red social (opcional)</label>
+      <div class="col-md-3">
+        <label class="form-label small">Correo electrónico (notificaciones) *</label>
+        <input type="email" name="f502_correo" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.correo }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">Cuenta de red social *</label>
         <input type="text" name="f502_red_social" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.red_social }}">
+        <div class="form-check small mt-1">
+          <input class="form-check-input" type="checkbox" name="f502_sin_red_social" id="id_f502_sin_red" {% if datos_din.fo_pb_502.sin_red_social %}checked{% endif %}>
+          <label class="form-check-label" for="id_f502_sin_red">No tiene red social</label>
+        </div>
       </div>
     </div>
-    <div class="fw-semibold small mt-3 mb-1">Domicilio (FO-PB-502)</div>
+    <div class="fw-semibold small mt-3 mb-1">Domicilio (FO-PB-502 · Todos los campos obligatorios)</div>
     <div class="row g-2">
       <div class="col-md-4">
         <label class="form-label small">Calle *</label>
         <input type="text" name="f502_dom_calle" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_calle }}">
       </div>
       <div class="col-md-2">
-        <label class="form-label small">Núm. exterior</label>
+        <label class="form-label small">Núm. exterior *</label>
         <input type="text" name="f502_dom_num_ext" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_num_ext }}">
       </div>
       <div class="col-md-2">
-        <label class="form-label small">Núm. interior</label>
+        <label class="form-label small">Núm. interior *</label>
         <input type="text" name="f502_dom_num_int" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_num_int }}">
+        <div class="form-check small mt-1">
+          <input class="form-check-input" type="checkbox" name="f502_sin_num_int" id="id_f502_sin_numint" {% if datos_din.fo_pb_502.sin_num_int %}checked{% endif %}>
+          <label class="form-check-label" for="id_f502_sin_numint">No tiene</label>
+        </div>
       </div>
       <div class="col-md-4">
         <label class="form-label small">Colonia *</label>
         <input type="text" name="f502_dom_colonia" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_colonia }}">
       </div>
       <div class="col-md-3">
-        <label class="form-label small">Entre calle</label>
+        <label class="form-label small">Entre calle *</label>
         <input type="text" name="f502_dom_entre_calle" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_entre_calle }}">
       </div>
       <div class="col-md-3">
-        <label class="form-label small">Y calle</label>
+        <label class="form-label small">Y calle *</label>
         <input type="text" name="f502_dom_y_calle" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_y_calle }}">
       </div>
       <div class="col-md-6">
-        <label class="form-label small">Otra referencia</label>
+        <label class="form-label small">Otra referencia *</label>
         <input type="text" name="f502_dom_referencia" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_referencia }}">
       </div>
       <div class="col-md-3">
-        <label class="form-label small">Localidad</label>
+        <label class="form-label small">Localidad *</label>
         <input type="text" name="f502_dom_localidad" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_localidad }}">
       </div>
       <div class="col-md-3">
-        <label class="form-label small">Municipio</label>
+        <label class="form-label small">Municipio *</label>
         <input type="text" name="f502_dom_municipio" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_municipio }}">
       </div>
       <div class="col-md-3">
-        <label class="form-label small">Entidad</label>
+        <label class="form-label small">Entidad *</label>
         <input type="text" name="f502_dom_entidad" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_entidad|default:'Estado de México' }}">
       </div>
       <div class="col-md-3">
-        <label class="form-label small">Código postal (5 dígitos) *</label>
+        <label class="form-label small">Código postal (50000-57999) *</label>
         <input type="text" name="f502_dom_cp" class="form-control form-control-sm" maxlength="5" value="{{ datos_din.fo_pb_502.dom_cp }}">
       </div>
     </div>
     <div class="form-check mt-3">
       <input class="form-check-input" type="checkbox" name="f502_aviso_privacidad" id="id_f502_aviso" {% if datos_din.fo_pb_502.aviso_privacidad_aceptado %}checked{% endif %}>
       <label class="form-check-label small" for="id_f502_aviso">
-        <strong>Aviso de Privacidad (FO-PB-502):</strong> La persona solicitante/beneficiaria otorga su consentimiento para el tratamiento de sus datos personales por PROBOSQUE conforme a las Reglas de Operación 2026. *
+        <strong>Aviso de Privacidad (FO-PB-502 v14):</strong> La persona solicitante/beneficiaria otorga su consentimiento para el tratamiento de sus datos personales por PROBOSQUE y autoriza el correo electrónico capturado para oír y recibir todo tipo de notificaciones. *
       </label>
+    </div>
+  </div>
+  {% else %}
+  <!-- Datos básicos del Guardabosque en PEG (sin FO-PB-502 de otros programas, M-09) -->
+  <div class="tarjeta mb-3" data-prueba="bloque-datos-guardabosque">
+    <div class="titulo-seccion">3. Datos de verificación y domicilio de la persona Guardabosque (PEG)</div>
+    <div class="small text-secondary mb-2">Estos datos se cotejan contra la CURP del Guardabosque para validar mayoría de edad (PEG-REQ-13) y calcular automáticamente los criterios g) mujer y i) joven 18-29 años (8.1.2).</div>
+    <div class="row g-2">
+      <div class="col-md-3">
+        <label class="form-label small">Fecha de nacimiento *</label>
+        <input type="date" name="f502_fecha_nacimiento" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.fecha_nacimiento }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">Sexo *</label>
+        <select name="f502_sexo" class="form-select form-select-sm">
+          <option value="">—</option>
+          {% for s in catalogos_fmt.sexos %}
+          <option value="{{ s.clave }}" {% if datos_din.fo_pb_502.sexo == s.clave %}selected{% endif %}>{{ s.etiqueta }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">Entidad de nacimiento</label>
+        <select name="f502_entidad_nacimiento" class="form-select form-select-sm">
+          <option value="">— Seleccione —</option>
+          {% for ent in catalogos_fmt.entidades_federativas %}
+          <option value="{{ ent.clave }}" {% if datos_din.fo_pb_502.entidad_nacimiento == ent.clave %}selected{% endif %}>{{ ent.etiqueta }} ({{ ent.clave }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">Código postal (50000-57999) *</label>
+        <input type="text" name="f502_dom_cp" class="form-control form-control-sm" maxlength="5" value="{{ datos_din.fo_pb_502.dom_cp }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small">Domicilio (calle y número) *</label>
+        <input type="text" name="f502_dom_calle" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_calle }}">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small">Colonia o localidad de residencia</label>
+        <input type="text" name="f502_dom_colonia" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_colonia }}">
+      </div>
     </div>
   </div>
   {% endif %}
@@ -416,11 +522,11 @@
   </div>
   {% endfor %}
 
-  <!-- SECCIÓN 6: DOCUMENTACIÓN OBLIGATORIA DEL PROGRAMA (FUSIÓN HU-1.1 + HU-1.2) -->
+  <!-- SECCIÓN 6: DOCUMENTACIÓN DEL PROGRAMA (REVISIÓN Y CARGA EN VENTANILLA · HU-1.1 y HU-1.2) -->
   <div class="tarjeta mb-3" data-prueba="bloque-documentos-registro">
-    <div class="titulo-seccion">6. Documentación obligatoria del programa (Apartado IV · Revisión y carga al registrar)</div>
+    <div class="titulo-seccion">6. Documentación del programa (Apartado IV · Revisión y carga al registrar)</div>
     <div class="alert alert-info py-2 small mb-3">
-      <strong>Regla de ventanilla:</strong> debe adjuntar todos los documentos obligatorios correspondientes al programa, tipo de persona y modalidad elegidos. Si falta algún documento o su extensión no está permitida para este programa, <strong>no se dará de alta la solicitud ni se generará el acuse</strong>.
+      <strong>Regla de ventanilla (ROP 8.1.1.2 fr. XIV):</strong> adjunte cada documento obligatorio con el formato permitido para el programa. Si alguno no se presenta en este momento, márquelo como <strong>Faltante</strong>: se generará el folio y el acuse con la lista de faltantes y el plazo de <strong>5 días hábiles</strong> para complementar antes de enviar el expediente a la Dirección.
     </div>
     <div class="table-responsive">
       <table class="table table-sm align-middle" id="tabla-documentos-registro">
@@ -428,8 +534,8 @@
           <tr>
             <th>Clave</th>
             <th>Requisito y formatos admitidos</th>
-            <th style="min-width:10rem">Estatus</th>
-            <th style="min-width:16rem">Archivo digitalizado / Verificación</th>
+            <th style="min-width:11rem">Estatus</th>
+            <th style="min-width:16rem">Archivo digitalizado / Vigencia</th>
           </tr>
         </thead>
         <tbody>
@@ -441,13 +547,15 @@
             <div class="text-secondary mt-1">
               {% if item.obligatorio %}<span class="badge text-bg-success">Obligatorio</span>{% else %}<span class="badge text-bg-secondary">Condicional / Opcional</span>{% endif %}
               {% if req.es_documento_legal %}<span class="badge text-bg-light border">Documento legal</span>{% endif %}
+              {% if item.tiene_vigencia %}<span class="badge text-bg-warning">Vigencia regulada</span>{% endif %}
               {% if req.formato %} · Formato: <strong>{{ req.formato }}</strong>{% endif %}
               {% if req.requiere_documento %} · Admitidos: <code>{{ item.extensiones_texto }}</code>{% else %} · <span class="badge text-bg-light border">Condición sin archivo</span>{% endif %}
             </div>
           </td>
           <td>
             <select name="doc_estado_{{ req.clave }}" class="form-select form-select-sm" aria-label="Estatus {{ req.clave }}">
-              <option value="entregado" {% if item.estado_previo == "entregado" or item.obligatorio %}selected{% endif %}>{% if req.requiere_documento %}Entregado{% else %}Cumple{% endif %}</option>
+              <option value="entregado" {% if item.estado_previo == "entregado" %}selected{% endif %}>{% if req.requiere_documento %}Entregado{% else %}Cumple{% endif %}</option>
+              <option value="faltante" {% if item.estado_previo == "faltante" %}selected{% endif %}>{% if req.requiere_documento %}Faltante (5 días hábiles){% else %}No cumple{% endif %}</option>
               {% if not item.obligatorio and req.es_condicional %}
               <option value="no_aplica" {% if item.estado_previo == "no_aplica" %}selected{% endif %}>No aplica</option>
               {% endif %}
@@ -456,7 +564,12 @@
           <td>
             {% if req.requiere_documento %}
             <input type="file" name="doc_archivo_{{ req.clave }}" accept="{{ item.accept }}" class="form-control form-control-sm mb-1" aria-label="Archivo {{ req.clave }}">
-            {% if item.permite_archivo_probosque %}
+            {% if item.tiene_vigencia %}
+            <div class="d-flex flex-wrap align-items-center gap-1 small mt-1">
+              <label class="mb-0 text-secondary" for="fdoc_reg_{{ req.clave }}">Fecha de expedición *:</label>
+              <input type="date" name="doc_fecha_{{ req.clave }}" id="fdoc_reg_{{ req.clave }}" class="form-control form-control-sm w-auto" value="{{ item.fecha_doc_previo }}">
+            </div>
+            {% elif item.permite_archivo_probosque %}
             <div class="d-flex flex-wrap align-items-center gap-1 small mt-1">
               <div class="form-check mb-0">
                 <input class="form-check-input" type="checkbox" name="doc_archivo_pb_{{ req.clave }}" id="pb_{{ req.clave }}" {% if item.en_archivo_previo %}checked{% endif %}>
@@ -479,43 +592,35 @@
     </div>
   </div>
 
-  <!-- SECCIÓN 7: DECLARATORIA Y FIRMA ELECTRÓNICA -->
+  <!-- SECCIÓN 7: DECLARATORIA OFICIAL Y SELLO DE INTEGRIDAD DEL ACUSE -->
   <div class="tarjeta mb-3" data-prueba="bloque-declaratoria-firma">
-    <div class="titulo-seccion">7. Declaratoria y Firma Electrónica del acuse de recepción</div>
+    <div class="titulo-seccion">7. Declaratoria oficial y sello de integridad del acuse de recepción</div>
     <div class="form-check mb-3">
       <input class="form-check-input" type="checkbox" name="declaratoria_aceptada" id="id_declaratoria" {% if datos_din.declaratoria_aceptada %}checked{% endif %}>
       <label class="form-check-label small" for="id_declaratoria">
-        <strong>{{ cfg_programa.declaratoria_titulo|default:"Declaratoria de no litigio ni condicionante" }}:</strong>
+        <strong>{{ cfg_programa.declaratoria_titulo }}</strong> <span class="text-secondary">({{ cfg_programa.declaratoria_version }})</span>:<br>
         {{ cfg_programa.declaratoria_texto }} *
       </label>
     </div>
     <div class="border rounded p-3 bg-light">
-      <div class="fw-semibold small mb-2" style="color:#1f5130">Firma Electrónica del servidor público que recibe y emite el acuse</div>
+      <div class="fw-semibold small mb-2" style="color:#1f5130">Sello de integridad del sistema (acuse emitido por la Delegación)</div>
       <div class="row g-2">
-        <div class="col-md-4">
-          <label class="form-label small" for="id_firma_nombre">Nombre de quien firma el acuse</label>
+        <div class="col-md-6">
+          <label class="form-label small" for="id_firma_nombre">Nombre de la persona servidora pública que recibe</label>
           <input type="text" name="firma_firmante_nombre" id="id_firma_nombre" class="form-control form-control-sm" value="{{ request.user.get_full_name|default:request.user.username }}">
         </div>
-        <div class="col-md-3">
-          <label class="form-label small" for="id_firma_rfc">RFC / CURP del firmante (opcional)</label>
+        <div class="col-md-6">
+          <label class="form-label small" for="id_firma_rfc">RFC / CURP del servidor público (opcional)</label>
           <input type="text" name="firma_rfc_curp" id="id_firma_rfc" class="form-control form-control-sm text-uppercase" maxlength="18">
         </div>
-        <div class="col-md-3">
-          <label class="form-label small" for="id_firma_cer">Certificado e.firma (.cer / .pem, opcional)</label>
-          <input type="file" name="firma_certificado" id="id_firma_cer" accept=".cer,.pem,.crt" class="form-control form-control-sm">
-        </div>
-        <div class="col-md-2">
-          <label class="form-label small" for="id_firma_clave">Clave / PIN</label>
-          <input type="password" name="firma_clave" id="id_firma_clave" class="form-control form-control-sm" placeholder="Opcional">
-        </div>
       </div>
-      <div class="form-text">El acuse se sellará con cadena original, sello digital verificable (HMAC-SHA256) y huella SHA-256, y quedará listo para mandar a imprimir.</div>
+      <div class="form-text">El acuse se genera con cadena original, sello de integridad verificable (HMAC-SHA256) y huella SHA-256, listo para mandar a imprimir. No constituye e.firma del SAT; la integración de firma electrónica avanzada (FIEL) queda sujeta a decisión institucional.</div>
     </div>
   </div>
 
   <div class="d-flex gap-2 justify-content-end mt-3">
     <a class="btn btn-outline-secondary" href="{% url 'nucleo:bandeja' %}">Cancelar</a>
-    <button class="btn btn-primary" type="submit" data-prueba="boton-registrar-solicitud">Registrar solicitud completa y generar acuse firmado</button>
+    <button class="btn btn-primary" type="submit" data-prueba="boton-registrar-solicitud">Registrar solicitud y generar acuse</button>
   </div>
 
   <script id="prestadores-rfn-datos" type="application/json">{{ prestadores_rfn_json|safe }}</script>

@@ -46,9 +46,9 @@
   <div class="col-12 col-lg-6">
     <div class="titulo-seccion">Órgano de Representación del Núcleo Agrario (Comisariado)</div>
     <table class="table table-sm small">
-      <tr><th class="w-40 fw-normal text-secondary">Presidente(a)</th><td>{{ com.presidente_nombre }} {{ com.presidente_primer_apellido }} {{ com.presidente_segundo_apellido }}</td></tr>
-      <tr><th class="fw-normal text-secondary">Secretario(a)</th><td>{{ com.secretario_nombre }} {{ com.secretario_primer_apellido }} {{ com.secretario_segundo_apellido }}</td></tr>
-      <tr><th class="fw-normal text-secondary">Tesorero(a)</th><td>{{ com.tesorero_nombre }} {{ com.tesorero_primer_apellido }} {{ com.tesorero_segundo_apellido }}</td></tr>
+      <tr><th class="w-40 fw-normal text-secondary">Presidente(a)</th><td>{{ com.presidente_nombre }} {{ com.presidente_primer_apellido }} {{ com.presidente_segundo_apellido }}{% if com.presidente_curp %} · <code>{{ com.presidente_curp }}</code>{% endif %}</td></tr>
+      <tr><th class="fw-normal text-secondary">Secretario(a)</th><td>{{ com.secretario_nombre }} {{ com.secretario_primer_apellido }} {{ com.secretario_segundo_apellido }}{% if com.secretario_curp %} · <code>{{ com.secretario_curp }}</code>{% endif %}</td></tr>
+      <tr><th class="fw-normal text-secondary">Tesorero(a)</th><td>{{ com.tesorero_nombre }} {{ com.tesorero_primer_apellido }} {{ com.tesorero_segundo_apellido }}{% if com.tesorero_curp %} · <code>{{ com.tesorero_curp }}</code>{% endif %}</td></tr>
     </table>
   </div>
   {% endif %}
@@ -98,7 +98,7 @@
   {% for a in exp.acuses.all %}{% if a.tipo == "recepcion" %}
   <a class="btn btn-primary btn-sm" href="{% url 'nucleo:acuse_imprimir' a.folio %}" target="_blank" data-prueba="imprimir-acuse-recepcion">Mandar a imprimir acuse {{ a.folio }}</a>
   <a class="btn btn-outline-primary btn-sm" href="{% url 'nucleo:acuse' a.folio %}" target="_blank" data-prueba="acuse-recepcion">Acuse de recepción {{ a.folio }} (PDF)</a>
-  <a class="btn btn-outline-success btn-sm" href="{% url 'nucleo:acuse_verificar' a.folio %}" target="_blank" data-prueba="verificar-firma-recepcion">Verificar firma electrónica</a>
+  <a class="btn btn-outline-success btn-sm" href="{% url 'nucleo:acuse_verificar' a.folio %}" target="_blank" data-prueba="verificar-firma-recepcion">Verificar sello de integridad</a>
   {% endif %}{% endfor %}
   {% for t in transiciones_motivo %}
   <form method="post" action="{% url 'recepcion:cambiar_estado' exp.folio %}" class="d-flex gap-2 align-items-center" onsubmit="return confirm('¿Confirma: {{ t.accion }}?')">

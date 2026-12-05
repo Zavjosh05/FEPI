@@ -63,14 +63,20 @@ def _contexto_registro(request, form, fuente_datos=None):
     requisitos_items = []
     if ej and tp:
         campos_predio, secciones = formularios_dinamicos.campos_dinamicos_para(ej, modalidad=mod, es_refrendo=es_refrendo)
+        reqs_rep = set(cfg.get("requisitos_representante_legal", []))
         for req in servicios.requisitos_aplicables(ej, tp, mod):
+            # Si un requisito es exclusivo de representante legal y no se marcó representante legal, no se muestra en UI
+            if req.clave in reqs_rep and req.es_condicional and not con_rep:
+                continue
             exts, desc_ext, _ = formularios_dinamicos.extensiones_para_requisito(ej, req)
             oblig = formularios_dinamicos.es_requisito_obligatorio_en_registro(
                 ej, req, con_representante_legal=con_rep, es_refrendo=es_refrendo,
             )
+            tiene_vig = formularios_dinamicos.requisito_tiene_vigencia(ej, req)
             requisitos_items.append({
                 "req": req,
                 "obligatorio": oblig,
+                "tiene_vigencia": tiene_vig,
                 "accept": ",".join(exts),
                 "extensiones_texto": ", ".join(exts),
                 "descripcion_ext": desc_ext,
@@ -100,9 +106,12 @@ def _contexto_registro(request, form, fuente_datos=None):
         "delegacion": request.user.unidad,
         "cfg_programa": cfg,
         "catalogos_fmt": formularios_dinamicos.catalogos_generales(),
+        "grupos_prioritarios": formularios_dinamicos.grupos_prioritarios_para(ej) if ej else [],
+        "calidades_juridicas": formularios_dinamicos.calidades_para_tipo_persona(tp) if tp else formularios_dinamicos.catalogos_generales().get("calidades_juridicas", []),
         "tipo_persona_actual": tp,
         "modalidad_actual": mod,
         "es_nucleo_agrario": bool(tp and tp.clave == "nucleo_agrario"),
+        "es_juridica": bool(tp and tp.clave in ("juridica_colectiva", "institucion_educativa_o_osc", "dependencia_publica")),
         "es_refrendo_actual": es_refrendo,
         "con_rep_actual": con_rep,
         "campos_predio": campos_predio,
@@ -154,8 +163,6 @@ def registrar(request):
             datos_firma = {
                 "firmante_nombre": (request.POST.get("firma_firmante_nombre") or str(request.user)).strip(),
                 "firmante_rfc_curp": (request.POST.get("firma_rfc_curp") or "").strip(),
-                "archivo_cer": request.FILES.get("firma_certificado"),
-                "clave_firma": (request.POST.get("firma_clave") or "").strip(),
             }
             datos = servicios.DatosSolicitud(
                 ejercicio=d["ejercicio"], municipio=d["municipio"], nombre_predio=d["nombre_predio"],
@@ -180,10 +187,15 @@ def registrar(request):
                     form.add_error("municipio" if "municipio que atiende" in m else None, m)
             else:
                 acuse = exp.acuses.get(tipo="recepcion")
+                n_falt = exp.revisiones.filter(estado=EstadoRevision.FALTANTE).count()
+                detalle_estado = (
+                    f"con {n_falt} requisito(s) faltante(s) por complementar en plazo de ventanilla"
+                    if n_falt else "con documentación completa"
+                )
                 messages.success(
                     request,
-                    f"Solicitud {exp.folio} registrada con documentación completa. Acuse {acuse.folio} "
-                    f"(firma electrónica {acuse.certificado_serie}) emitido el {servicios.fmt_fecha_hora(acuse.fecha_hora)}.",
+                    f"Solicitud {exp.folio} registrada {detalle_estado}. Acuse {acuse.folio} "
+                    f"(sello de integridad {acuse.certificado_serie}) emitido el {servicios.fmt_fecha_hora(acuse.fecha_hora)}.",
                 )
                 return redirect("recepcion:expediente", exp.folio)
     else:
@@ -293,6 +305,7 @@ def contexto_expediente(request, exp):
         "sin_poligono": exp.programa.usa_poligono and not any(p.vigente for p in exp.poligonos.all()),
         "consistencia_datos": formularios_dinamicos.validar_consistencia_expediente(exp),
         "cfg_programa": formularios_dinamicos.config_programa(exp.ejercicio),
+        "claves_con_vigencia": set(formularios_dinamicos.config_programa(exp.ejercicio).get("requisitos_con_vigencia", [])),
     }
 
 

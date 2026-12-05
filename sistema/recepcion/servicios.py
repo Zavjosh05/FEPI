@@ -15,7 +15,7 @@ from nucleo.acuses import emitir_acuse
 from nucleo.catalogos import datos_sistema
 from nucleo.trazabilidad import registra_usuario
 from nucleo.models import (
-    Documento, Estado, Evento, Expediente, MedioNotificacion, Municipio, Persona, Predio, Tecnico, TipoDocumento,
+    Documento, Ejercicio, Estado, Evento, Expediente, MedioNotificacion, Municipio, Persona, Predio, Tecnico, TipoDocumento,
     TipoNotificacion, TipoTecnico, TipoUnidad, puede_ver_expediente,
 )
 
@@ -165,9 +165,26 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                               "(es un régimen de pago, el refrendo u otro caso que el sistema maneja aparte).")
     if not reglas.tipos_persona_seleccionables(datos.ejercicio).filter(pk=datos.tipo_persona.pk).exists():
         raise ValidationError(f"«{datos.tipo_persona.nombre}» no presenta la solicitud en este programa.")
+    cfg_prog = formularios_dinamicos.config_programa(datos.ejercicio)
+    if datos.es_refrendo and not cfg_prog.get("permite_refrendo", True):
+        raise ValidationError(f"El programa {datos.ejercicio.programa.nombre} no admite solicitudes de refrendo.")
+    if datos.con_representante_legal and not cfg_prog.get("permite_representante_legal", True):
+        raise ValidationError(
+            f"El programa {datos.ejercicio.programa.nombre} no admite registro mediante representante legal."
+        )
     conf_beneficiaria = reglas.persona_beneficiaria_distinta(datos.ejercicio)
     if conf_beneficiaria and conf_beneficiaria.get("obligatoria") and not datos.beneficiaria_nombre.strip():
         raise ValidationError(f"Falta la persona beneficiaria: {conf_beneficiaria['etiqueta']}.")
+
+    # Determinar si PSA-REQ-17 (certificado FSC) viene entregado en esta solicitud (A-04)
+    cert_fsc_entregado = True
+    if datos.ejercicio.programa.clave == "PSA" and (datos.exigir_documentos or datos.documentos_registro):
+        ent_17 = (datos.documentos_registro or {}).get("PSA-REQ-17") or {}
+        cert_fsc_entregado = bool(
+            ent_17.get("archivo") is not None
+            or ent_17.get("en_archivo_probosque")
+            or ent_17.get("estado") == EstadoRevision.ENTREGADO
+        )
 
     # Validación de campos dinámicos y consistencia de formatos (FO-PB-501-A, FO-PB-501-B, FO-PB-502, PEG)
     ahora = timezone.now()
@@ -179,12 +196,33 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
             es_refrendo=datos.es_refrendo,
             con_representante_legal=datos.con_representante_legal,
             curp=datos.curp, rfc=datos.rfc, beneficiaria_curp=datos.beneficiaria_curp,
+            solicitante_nombre=datos.solicitante_nombre, localidad=datos.localidad, telefono=datos.telefono,
             fecha_referencia=hoy, estricto=datos.validar_formato_estricto,
+            certificado_fsc_entregado=cert_fsc_entregado,
         )
         if errores_formato:
             raise ValidationError(errores_formato)
+    # En refrendo con ejercicios anteriores cargados en BD, verificar el folio/expediente previo (M-07)
+    if datos.es_refrendo and datos.validar_formato_estricto:
+        folio_prev = ((datos.datos_solicitud or {}).get("predio_extra") or {}).get("folios_refrendo_anteriores", "").strip()
+        hay_ej_previo = Ejercicio.objects.filter(
+            programa=datos.ejercicio.programa, anio__lt=datos.ejercicio.anio,
+        ).exists()
+        if hay_ej_previo:
+            qs_prev = Expediente.objects.filter(
+                ejercicio__programa=datos.ejercicio.programa, ejercicio__anio__lt=datos.ejercicio.anio,
+            )
+            existe_folio = bool(folio_prev) and qs_prev.filter(folio__iexact=folio_prev).exists()
+            existe_predio = datos.predio_existente is not None and qs_prev.filter(predio=datos.predio_existente).exists()
+            if not (existe_folio or existe_predio):
+                raise ValidationError(
+                    f"Refrendo: no se encontró el expediente anterior «{folio_prev or 'sin folio'}» del predio en "
+                    f"ejercicios previos de {datos.ejercicio.programa.nombre}."
+                )
 
-    # Validación fusionada de documentos obligatorios por programa antes de dar de alta ni generar acuse
+    # Revisión documental integrada en ventanilla (A-01 / ROP 8.1.1.2 fr. XIV / R-12):
+    # cada requisito obligatorio se adjunta (entregado) o se marca explícitamente como «faltante» con plazo
+    # de 5 días hábiles para complementar; los archivos adjuntos se validan en extensión, vigencia, medidas y polígono.
     reqs = list(requisitos_aplicables(datos.ejercicio, datos.tipo_persona, datos.modalidad))
     procesados_docs = {}
     poligono_en_registro = None
@@ -203,9 +241,11 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                 es_refrendo=datos.es_refrendo,
             )
             if estado_req == EstadoRevision.FALTANTE:
-                errores_docs.append(
-                    f"{req.clave}: no se puede completar el registro ni generar acuse mientras falte documentación."
-                )
+                procesados_docs[req.clave] = {
+                    "estado": EstadoRevision.FALTANTE, "archivo": None, "en_archivo_probosque": False,
+                    "fecha_documento": None,
+                    "observaciones": obs_req or "Pendiente de complementar en plazo de ventanilla.",
+                }
                 continue
             if not estado_req:
                 if archivo is not None or en_archivo:
@@ -215,7 +255,9 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                 elif not req.requiere_documento and not datos.exigir_documentos:
                     estado_req = EstadoRevision.ENTREGADO
                 else:
-                    errores_docs.append(f"{req.clave}: requisito obligatorio sin entregar ({req.titulo}).")
+                    errores_docs.append(
+                        f"{req.clave}: adjunte el archivo digitalizado o márquelo explícitamente como «Faltante» ({req.titulo})."
+                    )
                     continue
             if estado_req == EstadoRevision.NO_APLICA:
                 if obligatorio or not req.es_condicional:
@@ -241,9 +283,16 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                     errores_docs.append(f"{req.clave}: falta adjuntar el archivo digitalizado ({req.titulo}).")
                     continue
                 else:
+                    if datos.validar_formato_estricto and formularios_dinamicos.requisito_tiene_vigencia(datos.ejercicio, req):
+                        if not fecha_doc:
+                            errores_docs.append(
+                                f"{req.clave}: indique la fecha de expedición del documento para verificar su vigencia."
+                            )
+                            continue
                     try:
                         formularios_dinamicos.validar_archivo_requisito(
                             datos.ejercicio, req, archivo, municipio=datos.municipio,
+                            fecha_documento=fecha_doc, fecha_referencia=hoy,
                         )
                     except ValidationError as err:
                         errores_docs.extend(err.messages)
@@ -264,6 +313,34 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
             if predio.municipio_id != datos.municipio.pk:
                 raise ValidationError("El predio ya registrado está en otro municipio.")
             solicitante = predio.titular
+            # M-18: cotejar CURP del titular y actualizar datos de contacto con historial si coincide
+            curp_nueva = (datos.curp or "").strip().upper()
+            curp_titular = (solicitante.curp or "").strip().upper()
+            if curp_nueva and curp_titular and curp_nueva != curp_titular:
+                raise ValidationError(
+                    f"La CURP capturada ({curp_nueva}) no coincide con la del titular registrado del predio "
+                    f"{predio.folio} ({curp_titular}). Para cambiar la titularidad debe acreditarla legalmente."
+                )
+            cambios = []
+            if curp_nueva and not curp_titular:
+                solicitante.curp = curp_nueva
+                cambios.append("curp")
+            if datos.rfc.strip() and not solicitante.rfc:
+                solicitante.rfc = datos.rfc.strip().upper()
+                cambios.append("rfc")
+            if datos.telefono.strip() and datos.telefono.strip() != solicitante.telefono:
+                solicitante.telefono = datos.telefono.strip()
+                cambios.append("telefono")
+            if datos.correo.strip() and datos.correo.strip() != solicitante.correo:
+                solicitante.correo = datos.correo.strip()
+                cambios.append("correo")
+            dom_nuevo = _domicilio_desde_502(datos.datos_solicitud)
+            if dom_nuevo and dom_nuevo != solicitante.domicilio:
+                solicitante.domicilio = dom_nuevo
+                cambios.append("domicilio")
+            if cambios:
+                solicitante._change_reason = f"Actualización de datos al registrar nueva solicitud ({predio.folio})"
+                solicitante.save(update_fields=cambios)
         else:
             domicilio = _domicilio_desde_502(datos.datos_solicitud)
             representante = datos.representante or _representante_desde_comisariado(datos.datos_solicitud)
@@ -336,6 +413,7 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
         venc = plazos.vencimiento(expediente, "faltantes_ventanilla")
         limite = venc.vencimiento if venc else None
         docs_entregados = expediente.revisiones.filter(estado=EstadoRevision.ENTREGADO).count()
+        docs_faltantes = list(expediente.revisiones.filter(estado=EstadoRevision.FALTANTE).select_related("requisito"))
         renglones = [
             ("Delegación que recibe", delegacion.nombre),
             ("Fecha y hora de recepción", fmt_fecha_hora(expediente.fecha_recepcion)),
@@ -346,20 +424,29 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
             ("Modalidad", datos.modalidad.nombre if datos.modalidad else "—"),
             ("Refrendo", "Sí" if datos.es_refrendo else "No"),
             ("Superficie solicitada", f"{datos.superficie_solicitada_ha} ha" if datos.superficie_solicitada_ha else "—"),
-            ("Requisitos verificados al registrar", f"{docs_entregados} entregados / {expediente.revisiones.count()} aplicables"),
+            ("Requisitos verificados al registrar",
+             f"{docs_entregados} entregados, {len(docs_faltantes)} faltantes / {expediente.revisiones.count()} aplicables"),
         ]
+        if docs_faltantes:
+            renglones.append(("Requisitos faltantes", ", ".join(r.requisito.clave for r in docs_faltantes)))
+            if limite:
+                renglones.append(("Fecha límite para complementar", f"{limite:%d/%m/%Y}"))
         com_rep = _representante_desde_comisariado(datos.datos_solicitud)
         if com_rep:
             renglones.append(("Comisariado (Pres./Sec./Tes.)", com_rep))
         nota = ""
-        if limite and not procesados_docs:
-            nota = (f"Si falta documentación, la persona solicitante cuenta con {venc.texto_plazo} a partir de la "
-                    f"recepción para presentarla (hasta el {limite:%d/%m/%Y}), sin exceder la fecha límite de la "
-                    f"Convocatoria; de lo contrario la solicitud se tendrá por desechada ({venc.fundamento}).")
-            if venc.evento_despues_del_tope:
-                nota += (f" Aviso: la solicitud se recibió después de la fecha límite de recepción de la "
-                         f"Convocatoria ({venc.tope:%d/%m/%Y}).")
-        elif procesados_docs:
+        if docs_faltantes or not procesados_docs:
+            if limite:
+                nota = (f"Si falta documentación, la persona solicitante cuenta con {venc.texto_plazo} a partir de la "
+                        f"recepción para presentarla (hasta el {limite:%d/%m/%Y}), sin exceder la fecha límite de la "
+                        f"Convocatoria; de lo contrario la solicitud se tendrá por desechada ({venc.fundamento}).")
+                if venc.evento_despues_del_tope:
+                    nota += (f" Aviso: la solicitud se recibió después de la fecha límite de recepción de la "
+                             f"Convocatoria ({venc.tope:%d/%m/%Y}).")
+            else:
+                nota = ("Existen requisitos faltantes pendientes de entrega en ventanilla antes de enviar el expediente "
+                        "a la Dirección (las reglas del programa no fijan un plazo en días para completar faltantes).")
+        else:
             nota = ("Documentación completa verificada en ventanilla al momento del registro. La recepción de la "
                     "solicitud y su documentación anexa no implica compromiso para el otorgamiento del apoyo, "
                     "sujeta a validación y dictamen técnico y jurídico.")
@@ -438,6 +525,7 @@ def revisar_requisito(usuario, revision, estado, archivo=None, en_archivo_probos
             if archivo is not None:
                 formularios_dinamicos.validar_archivo_requisito(
                     exp.ejercicio, revision.requisito, archivo, municipio=exp.predio.municipio,
+                    fecha_documento=fecha_documento, fecha_referencia=timezone.localdate(),
                 )
                 doc = Documento.objects.create(
                     expediente=exp, tipo=TipoDocumento.REQUISITO, requisito=revision.requisito,
@@ -445,6 +533,8 @@ def revisar_requisito(usuario, revision, estado, archivo=None, en_archivo_probos
                     registrado_por=usuario, unidad=usuario.unidad,
                 )
                 revision.documento = doc
+                if fecha_documento is not None:
+                    revision.fecha_documento = fecha_documento
         revision.estado = estado
         revision.observaciones = observaciones
         revision.revisado_por = usuario
@@ -530,11 +620,14 @@ def vista_previa_poligono(usuario, expediente, geom):
     geometria.revisar_validez(geom)
     ubicacion, aviso = geometria.ubicacion_en_municipio(geom, expediente.predio.municipio)
     sup = geometria.superficie_ha(geom)
-    rango = reglas.rango_superficie(expediente.ejercicio, expediente.modalidad)
+    rango = reglas.rango_superficie(expediente.ejercicio, expediente.modalidad, condiciones=reglas.condiciones(expediente))
     en_rango = reglas.en_rango(rango, sup)
     aviso_rango = ""
     if en_rango is False:
         aviso_rango = f"La superficie ({sup} ha) está fuera del rango del programa ({rango['texto']})."
+    errores_geom = geometria.validar_reglas_geometricas(expediente.ejercicio, expediente.tipo_persona, geom, sup)
+    if errores_geom:
+        aviso_rango = (aviso_rango + " " if aviso_rango else "") + " ".join(errores_geom)
     traslapes = []
     otros = (Poligono.objects.filter(vigente=True, expediente__ejercicio=expediente.ejercicio, geom__intersects=geom)
              .exclude(expediente=expediente).select_related("expediente__predio"))
@@ -613,7 +706,12 @@ def registrar_poligono(usuario, expediente, geom, origen, levantado_por, respons
         raise ValidationError("Indique o seleccione el técnico responsable del levantamiento.")
     if fecha_levantamiento is None:
         fecha_levantamiento = timezone.localdate()
+    if fecha_levantamiento > timezone.localdate():
+        raise ValidationError("La fecha del levantamiento del polígono no puede ser futura.")
     geometria.revisar_validez(geom)
+    errores_geom = geometria.validar_reglas_geometricas(expediente.ejercicio, expediente.tipo_persona, geom)
+    if errores_geom:
+        raise ValidationError(errores_geom)
     ubicacion, aviso = geometria.ubicacion_en_municipio(geom, expediente.predio.municipio)
     if ubicacion == "fuera" and not permitir_fuera:
         raise ValidationError(aviso)

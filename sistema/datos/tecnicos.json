@@ -1,5 +1,5 @@
 {
-  "nota": "Catálogo inicial de personal técnico de las Delegaciones Regionales Forestales (PROBOSQUE) y de Prestadores de Servicios Técnicos Forestales / Asesores Técnicos externos con RFN. Los técnicos externos (RFN) SOLO se asignan a los programas que los prevén en las ROP 2026: MFS, RHF y PSAHEM (nunca Capturando Carbono, Plantaciones Sustentables ni PEG). Editable en el admin.",
+  "nota": "Catálogo inicial de personal técnico de las Delegaciones Regionales Forestales (PROBOSQUE) y de Prestadores de Servicios Técnicos Forestales / Asesores Técnicos externos con RFN. Los técnicos externos (RFN) SOLO se asignan a los programas que los prevén en las ROP 2026: MFS, RHF y PSAHEM (nunca Capturando Carbono, Plantaciones Sustentables ni PEG). Todos los datos son ficticios (regla 5 de AGENTS.md). Editable en el admin.",
   "tecnicos_delegacion": [
     {"clave": "TEC-AME-01", "nombre": "Ing. Carlos Alberto Morales Reyes", "delegacion": "AMECAMECA", "cargo": "Técnico Forestal Comisionado", "programas": ["CC", "MFS", "PS", "RHF", "PSA"]},
     {"clave": "TEC-AME-02", "nombre": "Ing. Patricia Hernández Gómez", "delegacion": "AMECAMECA", "cargo": "Técnica de Campo y Cartografía", "programas": ["CC", "PS", "RHF", "PSA"]},
@@ -28,7 +28,7 @@
       "registro_conafor": "AT-CONAFOR-MEX-089",
       "domicilio": "Av. Hidalgo 214, Col. Centro, Amecameca, Estado de México, C.P. 56900",
       "telefono": "5979781234",
-      "correo": "raul.ortega@serviciosforestales.mx",
+      "correo": "raul.ortega@example.com",
       "programas": ["MFS", "RHF", "PSA"],
       "vigente": true
     },
@@ -44,7 +44,7 @@
       "registro_conafor": "AT-CONAFOR-MEX-112",
       "domicilio": "Paseo Tollocan 508, Col. Universidad, Toluca, Estado de México, C.P. 50130",
       "telefono": "7222145678",
-      "correo": "contacto@forestalnevado.mx",
+      "correo": "contacto.nevado@example.com",
       "programas": ["MFS", "RHF", "PSA"],
       "vigente": true
     },
@@ -60,7 +60,7 @@
       "registro_conafor": "AT-CONAFOR-MEX-145",
       "domicilio": "Calle Benito Juárez 88, Valle de Bravo, Estado de México, C.P. 51200",
       "telefono": "7262623344",
-      "correo": "mariana.penaloza@silvicultura.mx",
+      "correo": "mariana.penaloza@example.com",
       "programas": ["MFS", "RHF"],
       "vigente": true
     },
@@ -76,7 +76,7 @@
       "registro_conafor": "AT-CONAFOR-MEX-044",
       "domicilio": "Av. Juárez Sur 310, Texcoco, Estado de México, C.P. 56100",
       "telefono": "5959548899",
-      "correo": "fernando.chavez@bosqueshidricos.mx",
+      "correo": "fernando.chavez@example.com",
       "programas": ["PSA", "RHF"],
       "vigente": true
     }
