@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Rancho Plantación Los Pinos (levantado en campo, con diferencias)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -98.764153,
+              19.207576
+            ],
+            [
+              -98.762506,
+              19.207576
+            ],
+            [
+              -98.762506,
+              19.20914
+            ],
+            [
+              -98.764153,
+              19.20914
+            ],
+            [
+              -98.764153,
+              19.207576
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

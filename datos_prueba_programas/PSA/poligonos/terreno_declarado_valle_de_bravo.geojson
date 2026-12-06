@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Bosque Hidrológico Monte Alto (terreno declarado)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -100.122053,
+              19.182528
+            ],
+            [
+              -100.115327,
+              19.182528
+            ],
+            [
+              -100.115327,
+              19.188915
+            ],
+            [
+              -100.122053,
+              19.188915
+            ],
+            [
+              -100.122053,
+              19.182528
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

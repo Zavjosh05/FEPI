@@ -184,7 +184,7 @@ su tarea. Si un cambio ajeno rompe tus pruebas, avisa con un mensaje con la prue
 
 | Agente | Tarea | Archivos o carpetas | Desde | Estado o punto en que quedó |
 | --- | --- | --- | --- | --- |
-| — | — | — | — | — |
+| Agente 2026-12-05 18:05 | Guía del flujo completo por programa en `datos_prueba_programas/<programa>/FLUJO_PRUEBA.md`, con terreno declarado y polígonos del técnico (G-10) | `herramientas/generar_datos_prueba_programas.py`, `datos_prueba_programas/`, `BITACORA.md`, `AVANCE.md` | 2026-12-05 18:05 | Terminado en el commit «G-10» de `integracion-procesos-3fn`: archivos nuevos comprobados con los servicios del sistema (3.95 % y 25.01 % de diferencia, negativos rechazados) y los 38 expedientes de la parte 2 en el estado de la guía después de `cargar_demo` |
 
 ### Mensajes
 

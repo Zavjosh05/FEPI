@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Microcuenca Barranca Honda (levantado en campo, coincide)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -98.744823,
+              19.120099
+            ],
+            [
+              -98.742188,
+              19.120099
+            ],
+            [
+              -98.742188,
+              19.122603
+            ],
+            [
+              -98.744823,
+              19.122603
+            ],
+            [
+              -98.744823,
+              19.120099
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

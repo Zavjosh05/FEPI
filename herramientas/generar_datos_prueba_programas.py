@@ -479,6 +479,404 @@ CASOS = {
 }
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# Flujo completo por programa (G-10): pasos con los expedientes de la demostración (``cargar_demo``) para seguir el
+# trámite después del Comité sin esperar plazos reales. Estados tal como quedan después de una carga nueva
+# (``docker compose down -v`` y ``docker compose up --build``). Cada renglón: (etapa, usuario, predio, folio, qué hacer,
+# estado esperado al terminar).
+# ---------------------------------------------------------------------------------------------------------------------
+FLUJO_DEMO = {
+    "CC": [
+        ("Comité (consulta)", "comite", "Sesiones SO-CC-2026-01 y SO-CC-2026-02", "—",
+         "Menú «Dictamen y Comité» → «Sesiones del Comité»: revisa convocatoria, listados, acta y acuerdos de una sesión ya celebrada.",
+         "Sin cambio"),
+        ("Publicación", "dir_drff", "Predio Agua Blanca y Las Trojes", "CC-2026-TOL-0005 · CC-2026-VAL-0011",
+         "Menú «Publicación y contrato» → «Publicación»: abre la sesión, indica dónde se publica y pulsa «Publicar los listados». Después busca el folio en `/contrato/resultados/` sin sesión.",
+         "Resultados publicados · por notificar"),
+        ("Notificación", "del_amecameca", "Potrero Viejo", "CC-2026-AME-0012",
+         "Menú «Publicación y contrato» → «Notificaciones» → «Registrar notificación» (medio, fecha y hora).",
+         "Persona beneficiaria notificada"),
+        ("Modelo de contrato", "juridica", "Plantilla base de CC", "—",
+         "Menú «Publicación y contrato» → «Modelos»: abre la plantilla base de CC y pulsa «Registrar la revisión» para validarla (antes, `dir_drff` quita la marca «BORRADOR» con «Guardar versión nueva»).",
+         "Modelo validado"),
+        ("Contrato", "dir_drff", "Potrero Viejo", "CC-2026-AME-0012",
+         "Pestaña «Contrato» → «Elaborar el contrato» con el modelo validado y después «Enviar a la Delegación».",
+         "Contrato en la Delegación · por firmar"),
+        ("Firma", "del_amecameca", "Potrero Viejo", "CC-2026-AME-0012",
+         "Menú «Publicación y contrato» → «Firmas» → «Registrar la firma»: firma autógrafa digitalizada con `documentos/contrato_firmado_CC.pdf` y todos los puntos de verificación marcados. Descarga el acuse «Acceso al portal».",
+         "Contrato firmado · en ejecución"),
+        ("Oficio y cuenta", "del_amecameca", "Predio Santa Cruz", "CC-2026-AME-0016",
+         "Pestaña «Pagos»: «Emitir el oficio de solicitud de pago» y sube `documentos/comprobante_cuenta_bancaria_CC.pdf` como comprobante de la cuenta.",
+         "Contrato firmado · en ejecución (con oficio y cuenta)"),
+        ("Solicitud de pago", "dir_drff", "Predio Santa Cruz", "CC-2026-AME-0016",
+         "Pestaña «Pagos»: revisa la lista de soportes y pulsa «Enviar la solicitud a Administración y Finanzas».",
+         "Ministración solicitada"),
+        ("Pago", "finanzas", "Predio Las Palomas", "CC-2026-TOL-0014",
+         "Menú «Pagos» → «Pagos»: «Aceptar la solicitud» y «Registrar el pago» (transferencia, referencia, fecha e importe igual al solicitado).",
+         "Ministración pagada"),
+        ("Comprobación en ventanilla", "del_toluca", "Predio Las Palomas", "CC-2026-TOL-0014",
+         "Pestaña «Ejecución» → «Registrar una entrega recibida en ventanilla»: Informe Final con `documentos/informe_final_FO_PB_509_A.pdf`. Si el primer envío solo registra el inicio de actividades, registra la entrega otra vez.",
+         "Comprobación enviada · por verificar"),
+        ("Revisión satelital", "del_toluca", "Predio Las Palomas", "CC-2026-TOL-0014",
+         "Pestaña «Ejecución» → «Ejecutar revisión satelital». Sin los rásters de la Calculadora la tarjeta dice «Revisión satelital no disponible»: es lo esperado.",
+         "Sin cambio (la revisión nunca cambia el estado)"),
+        ("Verificación en campo", "del_toluca", "Predio Las Palomas", "CC-2026-TOL-0014",
+         "Pestaña «Ejecución» → «Verificación en campo»: documento `documentos/minuta_verificacion_campo_CC.pdf`, fecha, técnico de la Delegación y superficie verificada; «Registrar el resultado con su acuse». La tarjeta liga la última revisión satelital.",
+         "Verificada"),
+        ("Conclusión", "dir_drff", "Predio Las Palomas", "CC-2026-TOL-0014",
+         "Si ya no queda ministración por pagar, «Dar por concluidas las actividades»; si queda la segunda, solicítala (pago proporcional a lo verificado).",
+         "Actividades concluidas (o Ministración solicitada)"),
+        ("Cierre del expediente", "dir_drff", "Predio La Ciénega", "CC-2026-AME-0013",
+         "Pestaña «Seguimiento» → «Cerrar el expediente».",
+         "Ejercicio cerrado"),
+        ("Alterno A · faltantes", "del_valle", "Rancho El Capulín", "CC-2026-VAL-0004",
+         "Pestaña «Validación»: «Registrar notificación a la persona solicitante»; marca lo faltante como entregado en «Requisitos» y «Reenviar a la Dirección con los faltantes».",
+         "En revisión de la Dirección"),
+        ("Alterno B · no factible", "juridica", "Cerro de la Cruz", "CC-2026-VAL-0010",
+         "Consulta: la persona está en el Listado de Incumplidas (menú «Incumplidas») y el expediente quedó no factible.",
+         "No factible (sin cambio)"),
+    ],
+    "MFS": [
+        ("Registro (demostración)", "del_toluca", "Predio Agua Fría", "MFS-2026-TOL-0004",
+         "Pestañas «Requisitos» y «Ubicación»: compara con tu solicitud nueva (visita de campo y envío a la Dirección).",
+         "Solicitud recibida"),
+        ("Oficio y cuenta", "del_valle", "Predio El Mirador", "MFS-2026-VAL-0003",
+         "Pestaña «Pagos»: «Emitir el oficio de solicitud de pago» y sube `documentos/comprobante_cuenta_mancomunada_MFS.pdf`.",
+         "Contrato firmado · en ejecución (con oficio y cuenta)"),
+        ("Solicitud y pago", "dir_drff → finanzas", "Predio El Mirador", "MFS-2026-VAL-0003",
+         "`dir_drff` envía la solicitud a Administración y Finanzas; `finanzas` la acepta y registra el pago por transferencia.",
+         "Ministración pagada"),
+        ("Acceso del prestador", "del_amecameca", "Bosque Los Volcanes (ETF)", "MFS-2026-AME-0001",
+         "Pestaña «Ejecución» → «Dar acceso con su acuse» al prestador forestal (nombre, CURP y RFN del catálogo, por ejemplo RFN-L3-PF-V2-0145-2021).",
+         "Sin cambio (acuse con código de primer acceso)"),
+        ("Entregable ETF", "del_amecameca", "Bosque Los Volcanes (ETF)", "MFS-2026-AME-0001",
+         "Pestaña «Ejecución» → registra en ventanilla la Copia de la Bitácora con `documentos/bitacora_autorizacion_PMF_MFS.pdf` (o la envía el prestador por el portal).",
+         "Comprobación enviada · por verificar"),
+        ("Revisión del entregable", "dir_drff", "Bosque Los Volcanes (ETF)", "MFS-2026-AME-0001",
+         "Pestaña «Ejecución»: en MFS no hay visita ni revisión satelital; el área revisa el entregable y registra el resultado con `documentos/revision_entregable_MFS.pdf`.",
+         "Verificada"),
+        ("Segunda ministración", "dir_drff → finanzas", "Bosque Los Volcanes (ETF)", "MFS-2026-AME-0001",
+         "Solicita la segunda ministración (soporte: Bitácora) y págala; después «Dar por concluidas las actividades».",
+         "Actividades concluidas"),
+        ("Prórroga por causa externa", "dir_drff", "Aserradero La Cumbre (FSC)", "MFS-2026-TOL-0002",
+         "Pestaña «Seguimiento» → «Resolver la prórroga»: autorizada con plazo nuevo y adendum firmado (sube cualquier PDF de `documentos/`), o negada con motivo.",
+         "Actividades en ejecución"),
+    ],
+    "PS": [
+        ("Notificación y cita a firma", "del_toluca", "Rancho La Huerta", "PS-2026-TOL-0002",
+         "Menú «Publicación y contrato» → «Notificaciones» → «Registrar notificación»; la pantalla muestra el plazo de la cita a firma.",
+         "Persona beneficiaria notificada"),
+        ("Firma", "del_amecameca", "Plantación Los Pinos", "PS-2026-AME-0001",
+         "Menú «Publicación y contrato» → «Firmas» → «Registrar la firma» con `documentos/contrato_firmado_PS.pdf`. Al cargar la demostración queda a un día hábil de vencer: si ya venció, el sistema no la recibe (es lo esperado).",
+         "Contrato firmado · en ejecución"),
+        ("Sin firma en plazo", "dir_drff", "Cañada Seca", "PS-2026-VAL-0005",
+         "Pestaña «Contrato» → «Liberar el recurso» con motivo.",
+         "Recurso liberado"),
+        ("Vale de Planta", "del_amecameca", "Plantación Los Pinos (ya firmada)", "PS-2026-AME-0001",
+         "Menú «Publicación y contrato» → «Vales» → «Entregar el vale» (planta propuesta, vivero, fecha). Vigencia: 30 días naturales.",
+         "Vale de Planta entregado · por surtir"),
+        ("Salida de planta", "vivero", "Mirador de los Pinos", "PS-2026-AME-0003",
+         "Menú «Publicación y contrato» → «Planta»: «Validar el vale» con su folio y «Entregar planta» por lo que falta (sin pasar lo autorizado).",
+         "Planta entregada"),
+        ("Vale vencido (negativa)", "vivero", "Ladera Verde", "PS-2026-TOL-0004",
+         "Intenta «Validar el vale»: un vale vencido no es válido. En PS las reglas no prevén reposición.",
+         "Sin cambio"),
+        ("Pago", "finanzas", "Plantación El Cedro", "PS-2026-AME-0006",
+         "Menú «Pagos» → «Pagos»: acepta la solicitud y registra el pago (70 %).",
+         "Ministración pagada"),
+        ("Revisión satelital y verificación", "del_toluca", "Plantación La Mesa", "PS-2026-TOL-0007",
+         "Pestaña «Ejecución»: revisa la verificación con ajuste ya registrada (superficie y sobrevivencia) y ejecuta una revisión satelital para comparar.",
+         "Verificada (sin cambio)"),
+        ("Segunda ministración proporcional", "dir_drff", "Plantación La Mesa", "PS-2026-TOL-0007",
+         "Pestaña «Pagos»: solicita la segunda ministración; el importe es la superficie verificada por el monto por hectárea menos lo ya ministrado.",
+         "Ministración solicitada"),
+    ],
+    "RHF": [
+        ("Lista de espera y reasignación", "dir_drff → comite", "Cerro La Mina", "RHF-2026-VAL-0011",
+         "Menú «Seguimiento y cierre» → «Seguimiento»: con recurso liberado, «Proponer al Comité la reasignación»; `comite` registra el acuerdo en una sesión de seguimiento y el área lo cumple.",
+         "Aprobada (al cumplir el acuerdo)"),
+        ("Contrato", "dir_drff", "Paraje El Rocío", "RHF-2026-TOL-0010",
+         "Pestaña «Contrato» → «Elaborar el contrato» con el modelo de RHF ya validado y «Enviar a la Delegación».",
+         "Contrato en la Delegación · por firmar"),
+        ("Envío del contrato", "dir_drff", "Barranca Honda", "RHF-2026-AME-0001",
+         "Pestaña «Contrato» → «Enviar a la Delegación».",
+         "Contrato en la Delegación · por firmar"),
+        ("Firma", "del_amecameca", "Barranca Honda", "RHF-2026-AME-0001",
+         "Menú «Publicación y contrato» → «Firmas» → «Registrar la firma» con `documentos/contrato_firmado_RHF.pdf`; en núcleo agrario marca Presidencia, Secretaría, Tesorería y sello.",
+         "Contrato firmado · en ejecución"),
+        ("Vale de Planta", "del_amecameca", "Cañada Verde", "RHF-2026-AME-0006",
+         "Menú «Publicación y contrato» → «Vales» → «Entregar el vale». Vigencia: 15 días hábiles.",
+         "Vale de Planta entregado · por surtir"),
+        ("Salida de planta", "vivero", "Arroyo Claro", "RHF-2026-AME-0003",
+         "Menú «Publicación y contrato» → «Planta»: valida el vale y registra la salida.",
+         "Planta entregada"),
+        ("Reposición del vale", "del_valle", "Cerro Gordo", "RHF-2026-VAL-0004",
+         "«Reponer el vale»: cubre solo lo no entregado y pide confirmar que el vivero tiene planta.",
+         "Vale de Planta entregado · por surtir"),
+        ("Verificación con caso fortuito", "del_valle → dir_drff", "Manantial Alto", "RHF-2026-VAL-0007",
+         "Pestaña «Ejecución»: revisa la verificación con incidencia; en «Seguimiento», la Dirección propone al Comité el caso fortuito.",
+         "Verificada (sin cambio hasta el acuerdo)"),
+        ("Incumplimiento y reintegro (consulta)", "juridica · finanzas", "Loma del Aire", "RHF-2026-AME-0009",
+         "Pestaña «Seguimiento»: revisa aviso de omisiones, cancelación, requerimiento con valor de la planta y depósito ya registrados.",
+         "Ejercicio cerrado (sin cambio)"),
+        ("Cierre del ejercicio", "dir_drff → comite", "RHF 2026", "—",
+         "Menú «Seguimiento y cierre» → «Cierre del ejercicio» → «Ver resultados finales»; «Publicar el padrón» y «Enviar el informe anual al Comité»; `comite` registra la recepción.",
+         "Padrón publicado e informe recibido"),
+    ],
+    "PSA": [
+        ("Publicación", "dir_drff", "Monte La Loma y Bosque El Zarco", "PSA-2026-VAL-0002 · PSA-2026-TOL-0001",
+         "Menú «Publicación y contrato» → «Publicación» → «Publicar los listados».",
+         "Resultados publicados · por notificar"),
+        ("Revisión de la solicitud de pago", "finanzas", "Rancho El Pedregal", "PSA-2026-TOL-0003",
+         "Menú «Pagos» → «Pagos» → «Aceptar la solicitud» (PSAHEM paga con cheque; no hay comprobante de cuenta).",
+         "Ministración solicitada (aceptada)"),
+        ("Remisión a la Fiduciaria", "comite", "Rancho El Pedregal", "PSA-2026-TOL-0003",
+         "Pestaña «Pagos» → «Solicitar el pago a la Fiduciaria» (requiere el acuerdo «Instrucción de pago a la Fiduciaria»); plazo de 5 días hábiles.",
+         "Remitida a la Fiduciaria"),
+        ("Emisión del cheque", "fiduciaria", "Bosque Los Cedros", "PSA-2026-TOL-0005",
+         "Menú «Pagos» → «Cheques» → «Emitir el cheque» (número único, importe igual al solicitado, fecha).",
+         "Cheque emitido"),
+        ("Envío del cheque", "fiduciaria", "Paraje Las Ánimas", "PSA-2026-VAL-0006",
+         "«Enviar el cheque a la Delegación».",
+         "Cheque en la Delegación · por entregar"),
+        ("Entrega del cheque", "del_toluca", "Monte Alto", "PSA-2026-TOL-0007",
+         "Menú «Pagos» → «Cheques» → «Registrar la entrega» (quién recibe, fecha y hora).",
+         "Cheque entregado"),
+        ("Cobro del cheque", "del_toluca", "Loma Verde", "PSA-2026-TOL-0009",
+         "«Registrar que fue cobrado» con la fecha del cobro (plazo de 3 meses desde la entrega).",
+         "Cheque entregado (cobrado)"),
+        ("Informe final, revisión satelital y verificación", "del_valle", "Cerro del Venado", "PSA-2026-VAL-0008",
+         "Pestaña «Ejecución»: registra en ventanilla el Informe Final con `documentos/informe_final_actividades_PSAHEM.pdf`, ejecuta la revisión satelital y registra la verificación con `documentos/minuta_verificacion_campo_PSAHEM.pdf`.",
+         "Verificada"),
+    ],
+    "PEG": [
+        ("Registro (demostración)", "del_valle", "Ejido San Lorenzo", "PEG-2026-VAL-0004",
+         "Pestaña «Requisitos»: compara con tu solicitud nueva (PEG no tiene pestaña «Ubicación»).",
+         "Solicitud recibida"),
+        ("Solicitud de pago", "dir_dpf", "Ejido Santa Ana", "PEG-2026-TOL-0003",
+         "Pestaña «Pagos»: en PEG no hay oficio de la Delegación; la Dirección de Protección Forestal envía la solicitud a Administración y Finanzas.",
+         "Ministración solicitada"),
+        ("Pago por depósito", "finanzas", "Ejido Santa Ana", "PEG-2026-TOL-0003",
+         "Acepta la solicitud y registra el pago por depósito.",
+         "Ministración pagada"),
+        ("Reporte mensual por el portal", "Guardabosque", "Ejido San Juan", "PEG-2026-AME-0001",
+         "`/portal/entrar/` con la cuenta del Guardabosque de la demostración (ver «Datos de demostración» del manual): «Mis envíos a la Delegación» → reporte mensual con `documentos/reporte_mensual_junio_PEG.pdf`.",
+         "Reporte mensual entregado · por evaluar"),
+        ("Revisión del reporte", "del_amecameca", "Ejido San Juan", "PEG-2026-AME-0001",
+         "Menú «Ejecución y verificación» → «Evaluación de reportes» → «Registrar la revisión».",
+         "Sin cambio (revisado)"),
+        ("Evaluación y envío al CASPEG", "dir_dpf", "Ejidos San Juan, San Bartolo y Santa Ana", "—",
+         "Tabla por periodo: «Guardar la evaluación» (cumple o no cumple con motivo) y «Enviar la evaluación de <periodo> al CASPEG».",
+         "Reportes evaluados · por validar en el CASPEG"),
+        ("Validación del CASPEG", "comite", "Periodo evaluado", "—",
+         "Sesión de seguimiento → «Registrar acuerdo» de tipo «Validación de la evaluación de reportes mensuales (por periodo)».",
+         "Actividades en ejecución (la siguiente ministración ya se puede solicitar)"),
+        ("Cierre del ejercicio", "dir_dpf → comite", "PEG 2026", "—",
+         "Menú «Seguimiento y cierre» → «Cierre del ejercicio»: resultados finales, padrón (muestra el núcleo agrario, no el nombre del Guardabosque) e informe anual.",
+         "Padrón publicado e informe recibido"),
+    ],
+}
+
+PARTICULARIDADES = {
+    "CC": [
+        "Formatos FO-PB-501-A (v15) y FO-PB-502 (v14); persona física en este caso.",
+        "Usa polígono, visita técnica de campo y revisión satelital. No admite prestadores externos con RFN.",
+        "Pago por transferencia: 100 % en una ministración hasta 5 ha; 70 y 30 % arriba de 5 ha.",
+        "Sin Vale de Planta. Comprobación: aviso de término e Informe Final (FO-PB-509-A); verificación con minuta.",
+    ],
+    "MFS": [
+        "Formatos FO-PB-501-B (v6, con 8 grupos prioritarios) y FO-PB-502; núcleo agrario con Comisariado completo.",
+        "El polígono del estudio es el Shapefile `.zip` de `MFS-REQ-17`; la visita puede hacerla personal de la Delegación o un prestador con RFN vigente.",
+        "En la firma (solo ETF) se piden el contrato de servicios técnicos y la carta compromiso del prestador.",
+        "No hay verificación en campo ni revisión satelital en la ejecución: el área revisa la Bitácora (ETF) o la solicitud o plan de auditoría (FSC).",
+        "Único programa con prórroga por causa externa (adendum).",
+    ],
+    "PS": [
+        "Formatos FO-PB-501-A y FO-PB-502; no hay requisito de croquis: el terreno declarado se sube en la tarjeta de «Ubicación».",
+        "Persona física: hasta 2 polígonos si es de hasta 1 ha; 5 en los demás casos. No admite prestadores externos con RFN.",
+        "Vale de Planta con vigencia de 30 días naturales; sin reposición. La notificación incluye la cita a firma.",
+        "Verificación con sobrevivencia; segunda ministración proporcional a lo verificado.",
+    ],
+    "RHF": [
+        "Formatos FO-PB-501-A y FO-PB-502; núcleo agrario con Comisariado completo.",
+        "Cada polígono debe tener al menos 0.25 ha; la visita puede hacerla personal de la Delegación o un prestador con RFN vigente.",
+        "Vale de Planta con vigencia de 15 días hábiles y reposición; en Modalidad uno no hay planta.",
+        "Verificación con sobrevivencia; segunda ministración proporcional a lo verificado.",
+    ],
+    "PSA": [
+        "Formatos FO-PB-501-A y FO-PB-502; Delegación Valle de Bravo (`del_valle`).",
+        "Puntos de priorización en el dictamen técnico; el Comité ordena por puntaje.",
+        "Pago con cheque de la Fiduciaria, cada ministración con la instrucción de pago del Comité; sin comprobante de cuenta.",
+        "Verificación con minuta; la visita puede hacerla personal de la Delegación o un prestador con RFN vigente.",
+    ],
+    "PEG": [
+        "Formato propio SOLICITUD-PEG (sin FO-PB-502); el correo de contacto es obligatorio para el aviso de faltantes.",
+        "Lo lleva la Dirección de Protección Forestal (`dir_dpf`) y lo aprueba el CASPEG.",
+        "Sin polígono, sin visita técnica, sin revisión satelital y sin verificación en campo.",
+        "Fotografía del Guardabosque en `.jpg` de 160 × 200 px; cuatro ministraciones del 25 % (supuesto) por depósito.",
+        "La ejecución son reportes mensuales: revisión de la Delegación, evaluación de `dir_dpf` y validación del CASPEG.",
+    ],
+}
+
+
+def _usuario_por_folio(folio):
+    if "-AME-" in folio:
+        return "del_amecameca"
+    if "-TOL-" in folio:
+        return "del_toluca"
+    if "-VAL-" in folio:
+        return "del_valle"
+    return ""
+
+
+def guia_flujo(clave, info, mun_slug):
+    """Arma ``FLUJO_PRUEBA.md``: solicitud nueva con los archivos de la carpeta (recepción y dictamen) y, del Comité al
+    cierre, los expedientes de la demostración (G-10)."""
+    deleg = info["usuario_ventanilla"]
+    direc = info["usuario_direccion"]
+    peg = clave == "PEG"
+    poligono = info["usa_poligono"]
+    comite_txt = "CASPEG" if peg else ("Comité Técnico (FIPASAHEM)" if clave == "PSA" else "Comité del programa")
+    anticipacion = "5 días hábiles (1 día si es extraordinaria)" if peg else "3 días hábiles (24 horas si es extraordinaria)"
+    g = [
+        f"# Flujo de prueba completo — {clave} ({info['nombre']})",
+        "",
+        "Guía para recorrer el trámite de punta a punta en la interfaz, paso a paso, con el usuario de cada paso y el estado",
+        "que debe quedar. Complementa a [`GUIA_PRUEBA.md`](GUIA_PRUEBA.md), que trae los datos de captura, los documentos",
+        "del registro y las pruebas negativas del formulario.",
+        "",
+        "## Antes de empezar",
+        "",
+        "1. Levanta el sistema desde `sistema/` (en Windows, con `wsl` delante): `docker compose down -v` y luego",
+        "   `docker compose up --build`. Así la demostración se carga con la fecha de hoy y los expedientes de la parte 2",
+        "   quedan en el estado que dice esta guía.",
+        "2. Entra en **http://localhost:8080/entrar/**. Todos los usuarios usan la contraseña de demostración",
+        "   **`Probosque2026`** (solo para pruebas locales). Cambia de usuario con **Salir**.",
+        "3. Después de cada paso revisa el estado en la cabecera del expediente y compáralo con la columna «Estado esperado».",
+        "   Si no coincide, anota el paso, el usuario, el folio y el mensaje de la pantalla (sección «Qué anotar si algo falla»).",
+        "",
+        "| Usuario | Para qué se usa en este programa |",
+        "| --- | --- |",
+        f"| `{deleg}` | Ventanilla de la Delegación: registro, requisitos{', ubicación y visita de campo' if poligono else ''}, notificaciones, firma{', vale' if clave in ('PS', 'RHF') else ''} y entregas |",
+        f"| `{direc}` | Instancia Ejecutora: validación, dictamen técnico, publicación, contrato, solicitudes de pago{' y verificación' if not peg else ' y evaluación de reportes'} |",
+        "| `juridica` | Dictamen jurídico, modelos de contrato, cancelaciones y requerimientos |",
+        f"| `comite` | Secretaría Técnica: sesiones del {comite_txt} y acuerdos |",
+        "| `finanzas` | Revisión y pago de ministraciones |",
+    ]
+    if clave in ("PS", "RHF"):
+        g.append("| `vivero` | Validación del Vale de Planta y salidas de planta |")
+    if clave == "PSA":
+        g.append("| `fiduciaria` | Emisión y envío de cheques |")
+    g += [
+        "",
+        "## Archivos de esta carpeta que se usan en el flujo",
+        "",
+        "| Paso | Archivo |",
+        "| --- | --- |",
+        "| Registro | `documentos/<clave del requisito>_" + clave + ".pdf` (lista completa en `GUIA_PRUEBA.md`) |",
+    ]
+    if poligono:
+        g += [
+            f"| Terreno declarado | `poligonos/terreno_declarado_{mun_slug}.geojson` |",
+            f"| Resultado de la visita: coincide | `poligonos/poligono_tecnico_coincide_{mun_slug}.geojson` (4 % menos de superficie, dentro del umbral de 10 %) |",
+            f"| Resultado de la visita: con diferencias | `poligonos/poligono_tecnico_con_diferencias_{mun_slug}.geojson` (25 % menos, supera el umbral) |",
+            f"| Minuta de la visita técnica | `documentos/minuta_visita_tecnica_{clave}.pdf` |",
+            "| Pruebas negativas del polígono | `poligonos/poligono_fuera_municipio_toluca.geojson`, `poligonos/poligono_invalido_autocruce.geojson` |",
+        ]
+    for fname, desc in info["docs_etapas_posteriores"]:
+        g.append(f"| {desc} | `documentos/{fname}` |")
+    g += [
+        "| e.firma de prueba | `../firma_electronica/` (ver `GUIA_PRUEBA.md`, sección 4) |",
+        "",
+        "## Parte 1 · Solicitud nueva con los archivos de esta carpeta (recepción y dictamen)",
+        "",
+        "| # | Quién | Dónde | Qué hacer | Estado esperado |",
+        "| --- | --- | --- | --- | --- |",
+        f"| 1 | `{deleg}` | Bandeja → **Registrar solicitud** | Captura los datos de `GUIA_PRUEBA.md` (sección 1) y adjunta todos los documentos obligatorios. Pulsa **Registrar solicitud y generar acuse** y anota el folio | Solicitud recibida, con acuse de recepción |",
+        f"| 1-A | `{deleg}` | Registro (variante R-1) | Repite el registro con otro predio marcando un documento obligatorio como **Faltante** con motivo | Solicitud recibida **sin acuse**; Aviso de documentación faltante en PDF enviado al correo (5 días hábiles) |",
+        f"| 1-B | `{deleg}` | Pestaña **Requisitos** de la solicitud 1-A | **Revisar** → **Entregado** con su archivo | El sistema emite el acuse de recepción |",
+    ]
+    n = 2
+    if poligono:
+        tecnico = info["tecnico_sugerido"]
+        g += [
+            f"| {n} | `{deleg}` | Pestaña **Ubicación** → tarjeta «Archivo del terreno declarado» | Sube `poligonos/terreno_declarado_{mun_slug}.geojson` (si el croquis del registro es PDF, este archivo hace que el mapa dibuje la capa «Terreno declarado») | Solicitud recibida (terreno declarado cargado) |",
+            f"| {n + 1} | `{deleg}` | Pestaña **Ubicación** → «Asignar técnico» | Elige del catálogo: {tecnico}. Fecha programada y lugar de reunión. La visita aparece en el panel «Visitas técnicas de campo por realizar» de la bandeja | Solicitud recibida (visita asignada) |",
+            f"| {n + 2} | `{deleg}` | Pestaña **Ubicación** → resultado de la visita | Fecha real, minuta `documentos/minuta_visita_tecnica_{clave}.pdf`, resultado **Verificado: coincide** y polígono `poligonos/poligono_tecnico_coincide_{mun_slug}.geojson` | Solicitud recibida; la tarjeta muestra traslape y diferencia de superficie (unos 4 %, umbral 10 %) |",
+        ]
+        n += 3
+    g += [
+        f"| {n} | `{deleg}` | Pestaña **Requisitos** | **Enviar expediente digital a la Dirección** | En revisión de la Dirección |",
+        f"| {n + 1} | `{direc}` | Pestaña **Validación** → **Abrir pantalla de validación** | Variante con faltantes: marca un requisito como **Faltante** con su observación y **Emitir aviso de faltantes** | Aviso de faltantes |",
+        f"| {n + 2} | `{deleg}` | Pestaña **Validación** | **Registrar notificación a la persona solicitante**; en **Requisitos** marca lo faltante como entregado y **Reenviar a la Dirección con los faltantes** | En revisión de la Dirección |",
+        f"| {n + 3} | `{direc}` | Pantalla de validación | Sin faltantes: **Validar expediente** | Validado · en dictamen |",
+        f"| {n + 4} | `{direc}` | Pestaña **Dictámenes** → **Elaborar dictamen técnico** | Lista de verificación{' y puntos de priorización' if clave == 'PSA' else (' y puntaje 8.1.2' if peg else '')}; resultado **Factible** con su superficie{' (no mayor que la del polígono levantado)' if poligono else ''}. Abre el PDF `DT-…` | Validado · en dictamen (falta el jurídico) |",
+        f"| {n + 5} | `juridica` | Pestaña **Dictámenes** → **Elaborar dictamen jurídico** | Documentación legal válida, propiedad o legal posesión y cotejo con el Listado de Incumplidas; resultado **Procedente**. Abre el PDF `DJ-…` | Dictaminada |",
+        f"| {n + 6} | `comite` | Menú **Dictamen y Comité** → **Sesiones del Comité** | **Nueva sesión de aprobación** (con {anticipacion} de anticipación como mínimo), **Agregar documento**, **Enviar convocatoria** y **Generar propuesta** de listados | Dictaminada (en la propuesta de listados) |",
+        f"| {n + 7} | `comite` | La misma sesión, **después de su fecha y hora** | **Registrar acta con los listados aprobados** (quórum, asistentes y votación). Desde aquí sigue la parte 2 con tu folio o con los de la demostración | Aprobada (persona beneficiaria) |",
+        "",
+        f"> **Por qué la parte 2 usa la demostración.** El acta solo se registra después de la sesión, y la convocatoria exige"
+        f" {anticipacion} de anticipación; los plazos de firma y de pago también corren con la fecha real. Para no esperar,"
+        " la parte 2 sigue el trámite con expedientes que la demostración deja en cada etapa. Si esperas a la fecha de la"
+        " sesión, puedes seguir con tu propio folio en el mismo orden.",
+        "",
+        "### Pruebas negativas del flujo",
+        "",
+    ]
+    neg = []
+    if poligono:
+        neg += [
+            f"Intenta el dictamen técnico antes de registrar la visita verificada → el sistema lo impide («No se puede emitir el dictamen técnico sin una visita de campo verificada»).",
+            f"Registra la visita como **Verificado con diferencias** con `poligonos/poligono_tecnico_con_diferencias_{mun_slug}.geojson` → la diferencia de superficie (unos 25 %) supera el umbral de 10 % y el dictamen técnico lo señala en el análisis cartográfico.",
+            "Registra una visita como **No verificado** sin motivo → el sistema pide el motivo; con motivo, el dictamen técnico no puede ser factible.",
+            "Como resultado de la visita sube `poligonos/poligono_fuera_municipio_toluca.geojson` o `poligonos/poligono_invalido_autocruce.geojson` → se rechaza.",
+        ]
+        if info["usa_rfn"]:
+            neg.append("En «Asignar técnico» revisa que también aparezcan los prestadores con RFN vigente del programa (en CC, PS y PEG no aparecen).")
+        else:
+            neg.append("En «Asignar técnico» revisa que solo aparezca personal de la propia Delegación (este programa no admite prestadores con RFN).")
+    neg += [
+        "Envía a la Dirección con un requisito sin revisar o faltante → el botón no se habilita.",
+        "En la validación, marca un faltante sin observación → el sistema pide la observación.",
+        "Dictamen jurídico procedente con un documento legal «No válido» → el sistema lo impide.",
+        "Registrar el acta sin marcar el quórum → el sistema lo impide.",
+    ]
+    if peg:
+        neg.append("Registra sin correo de contacto con un faltante → en PEG el correo es obligatorio para el aviso.")
+    g += [f"{i}. {t}" for i, t in enumerate(neg, 1)]
+    g += [
+        "",
+        "## Parte 2 · Del Comité al cierre con expedientes de la demostración",
+        "",
+        "Busca cada expediente por su predio en la bandeja del usuario indicado (los folios son los de una carga nueva).",
+        "Los pasos siguen el orden del trámite; cada uno usa el expediente que la demostración deja en esa etapa.",
+        "",
+        "| # | Etapa | Quién | Expediente | Qué hacer | Estado esperado |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    for i, (etapa, usuario, predio, folio, que, estado) in enumerate(FLUJO_DEMO[clave], 1):
+        g.append(f"| {i} | {etapa} | `{usuario}` | {predio} (`{folio}`) | {que} | {estado} |".replace("(`—`)", ""))
+    g += [
+        "",
+        "## Parte 3 · Lo particular de este programa",
+        "",
+    ]
+    g += [f"- {t}" for t in PARTICULARIDADES[clave]]
+    g += [
+        "",
+        "## Qué anotar si algo falla",
+        "",
+        "- Programa, número de paso de esta guía, usuario y folio.",
+        "- El estado antes y después, y el mensaje exacto de la pantalla.",
+        "- Una captura de pantalla y, si aplica, el archivo de esta carpeta que usaste.",
+        "- Si el problema es de un plazo (vencido o por vencer), la fecha de carga de la demostración.",
+        "",
+        "Con esos datos se puede repetir el paso y saber si el problema es del sistema, de los datos o de la guía.",
+        "",
+    ]
+    return "\n".join(g)
+
+
 def _emitir_cert_x509(nombre, rfc, curp, serie_ascii, ac_cert=None, ac_key=None, autofirmado=False):
     """Genera un par X.509 RSA-2048 (.cer DER + .key PKCS#8 DER cifrada con Probosque2026) con KeyUsage firma."""
     import datetime as dt
@@ -611,8 +1009,7 @@ def generar():
         "# Datos de prueba completos por programa (PROBOSQUE 2026)",
         "",
         "Esta carpeta contiene todos los archivos, polígonos, certificados de firma electrónica de prueba y guías",
-        "de captura necesarios para probar de principio a fin cada uno de los **seis programas** del sistema",
-        "en la rama `cambios-en-procesos`.",
+        "de captura necesarios para probar de principio a fin cada uno de los **seis programas** del sistema.",
         "",
         "## Cómo levantar el sistema en WSL / Docker",
         "",
@@ -638,8 +1035,12 @@ def generar():
         "",
         "## Carpetas por programa",
         "",
-        "| Programa | Carpeta | Formato | ¿Usa RFN? | ¿Usa polígono? |",
-        "| --- | --- | --- | --- | --- |",
+        "Cada carpeta trae dos guías: `GUIA_PRUEBA.md` (datos de captura, documentos del registro y pruebas negativas",
+        "del formulario) y `FLUJO_PRUEBA.md` (el trámite completo, de la solicitud al cierre, con el usuario de cada paso",
+        "y el estado esperado).",
+        "",
+        "| Programa | Carpeta | Guías | Formato | ¿Usa RFN? | ¿Usa polígono? |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
 
     for clave, info in CASOS.items():
@@ -720,6 +1121,25 @@ def generar():
             escribir_geojson(pol_dir / f"poligono_cambio_lugar_{mun_slug}.geojson", anillo_cambio, f"{info['predio']} (cambio)")
             escribir_geojson(pol_dir / "poligono_fuera_municipio_toluca.geojson", anillo_fuera, "Poligono fuera de municipio")
             escribir_geojson(pol_dir / "poligono_invalido_autocruce.geojson", anillo_invalido, "Poligono invalido")
+            # G-10: terreno declarado y polígonos levantados por el técnico en la visita de campo (HU-1.3)
+            escribir_geojson(pol_dir / f"terreno_declarado_{mun_slug}.geojson", anillo_ok,
+                             f"{info['predio']} (terreno declarado)")
+            escribir_geojson(pol_dir / f"poligono_tecnico_coincide_{mun_slug}.geojson",
+                             cuadro_lonlat(cx, cy, info["superficie_ha"] * 0.96, dx_m=2, dy_m=1),
+                             f"{info['predio']} (levantado en campo, coincide)")
+            escribir_geojson(pol_dir / f"poligono_tecnico_con_diferencias_{mun_slug}.geojson",
+                             cuadro_lonlat(cx, cy, info["superficie_ha"] * 0.75, dx_m=40, dy_m=-30),
+                             f"{info['predio']} (levantado en campo, con diferencias)")
+            (docs_dir / f"minuta_visita_tecnica_{clave}.pdf").write_bytes(pdf_simple(
+                f"Minuta de la visita tecnica de campo — {clave}",
+                [
+                    f"Programa: {clave} — {info['nombre']}",
+                    f"Predio / Nucleo: {info['predio']} ({info['municipio']})",
+                    f"Tecnico: {info['tecnico_sugerido'][:90]}",
+                    "Resultado: poligono levantado en campo con GPS; ver archivo GeoJSON adjunto.",
+                    "Archivo de prueba para la visita tecnica de campo (HU-1.3).",
+                ],
+            ))
 
         # JSON de captura
         (pdir / "datos_captura.json").write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")
@@ -792,9 +1212,12 @@ def generar():
             "",
         ]
         (pdir / "GUIA_PRUEBA.md").write_text("\n".join(guia), encoding="utf-8")
+        (pdir / "FLUJO_PRUEBA.md").write_text(
+            guia_flujo(clave, info, info["municipio"].lower().replace(" ", "_")), encoding="utf-8")
 
         resumen_readme.append(
-            f"| **{clave}** ({info['nombre']}) | [`{clave}/`]({clave}/GUIA_PRUEBA.md) | {info['formato']} | "
+            f"| **{clave}** ({info['nombre']}) | [`{clave}/`]({clave}/) | [Registro]({clave}/GUIA_PRUEBA.md) · "
+            f"[Flujo completo]({clave}/FLUJO_PRUEBA.md) | {info['formato']} | "
             f"{'Sí' if info['usa_rfn'] else 'No'} | {'Sí' if info['usa_poligono'] else 'No'} |"
         )
 

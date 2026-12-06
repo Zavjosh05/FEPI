@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Bosque Hidrológico Monte Alto (levantado en campo, con diferencias)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -100.121222,
+              19.182685
+            ],
+            [
+              -100.115397,
+              19.182685
+            ],
+            [
+              -100.115397,
+              19.188216
+            ],
+            [
+              -100.121222,
+              19.188216
+            ],
+            [
+              -100.121222,
+              19.182685
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

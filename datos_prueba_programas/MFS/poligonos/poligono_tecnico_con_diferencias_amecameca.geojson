@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Ejido Bosque Los Volcanes (levantado en campo, con diferencias)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -98.747654,
+              19.116786
+            ],
+            [
+              -98.738634,
+              19.116786
+            ],
+            [
+              -98.738634,
+              19.125356
+            ],
+            [
+              -98.747654,
+              19.125356
+            ],
+            [
+              -98.747654,
+              19.116786
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

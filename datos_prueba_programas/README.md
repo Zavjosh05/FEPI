@@ -1,8 +1,7 @@
 # Datos de prueba completos por programa (PROBOSQUE 2026)
 
 Esta carpeta contiene todos los archivos, polígonos, certificados de firma electrónica de prueba y guías
-de captura necesarios para probar de principio a fin cada uno de los **seis programas** del sistema
-en la rama `cambios-en-procesos`.
+de captura necesarios para probar de principio a fin cada uno de los **seis programas** del sistema.
 
 ## Cómo levantar el sistema en WSL / Docker
 
@@ -28,14 +27,18 @@ Abrir **http://localhost:8080/entrar/**. Contraseña de todos los usuarios de pr
 
 ## Carpetas por programa
 
-| Programa | Carpeta | Formato | ¿Usa RFN? | ¿Usa polígono? |
-| --- | --- | --- | --- | --- |
-| **CC** (Capturando Carbono) | [`CC/`](CC/GUIA_PRUEBA.md) | FO-PB-501-A + FO-PB-502 | No | Sí |
-| **MFS** (Manejo Forestal Sustentable) | [`MFS/`](MFS/GUIA_PRUEBA.md) | FO-PB-501-B + FO-PB-502 | Sí | Sí |
-| **PS** (Plantaciones Sustentables) | [`PS/`](PS/GUIA_PRUEBA.md) | FO-PB-501-A + FO-PB-502 | No | Sí |
-| **RHF** (Restauración Hidrológico-Forestal) | [`RHF/`](RHF/GUIA_PRUEBA.md) | FO-PB-501-A + FO-PB-502 | Sí | Sí |
-| **PSA** (Pago por Servicios Ambientales Hidrológicos (PSAHEM)) | [`PSA/`](PSA/GUIA_PRUEBA.md) | FO-PB-501-A + FO-PB-502 | Sí | Sí |
-| **PEG** (Programa Estatal de Guardabosques (PEG)) | [`PEG/`](PEG/GUIA_PRUEBA.md) | SOLICITUD-PEG (sin FO-PB-502) | No | No |
+Cada carpeta trae dos guías: `GUIA_PRUEBA.md` (datos de captura, documentos del registro y pruebas negativas
+del formulario) y `FLUJO_PRUEBA.md` (el trámite completo, de la solicitud al cierre, con el usuario de cada paso
+y el estado esperado).
+
+| Programa | Carpeta | Guías | Formato | ¿Usa RFN? | ¿Usa polígono? |
+| --- | --- | --- | --- | --- | --- |
+| **CC** (Capturando Carbono) | [`CC/`](CC/) | [Registro](CC/GUIA_PRUEBA.md) · [Flujo completo](CC/FLUJO_PRUEBA.md) | FO-PB-501-A + FO-PB-502 | No | Sí |
+| **MFS** (Manejo Forestal Sustentable) | [`MFS/`](MFS/) | [Registro](MFS/GUIA_PRUEBA.md) · [Flujo completo](MFS/FLUJO_PRUEBA.md) | FO-PB-501-B + FO-PB-502 | Sí | Sí |
+| **PS** (Plantaciones Sustentables) | [`PS/`](PS/) | [Registro](PS/GUIA_PRUEBA.md) · [Flujo completo](PS/FLUJO_PRUEBA.md) | FO-PB-501-A + FO-PB-502 | No | Sí |
+| **RHF** (Restauración Hidrológico-Forestal) | [`RHF/`](RHF/) | [Registro](RHF/GUIA_PRUEBA.md) · [Flujo completo](RHF/FLUJO_PRUEBA.md) | FO-PB-501-A + FO-PB-502 | Sí | Sí |
+| **PSA** (Pago por Servicios Ambientales Hidrológicos (PSAHEM)) | [`PSA/`](PSA/) | [Registro](PSA/GUIA_PRUEBA.md) · [Flujo completo](PSA/FLUJO_PRUEBA.md) | FO-PB-501-A + FO-PB-502 | Sí | Sí |
+| **PEG** (Programa Estatal de Guardabosques (PEG)) | [`PEG/`](PEG/) | [Registro](PEG/GUIA_PRUEBA.md) · [Flujo completo](PEG/FLUJO_PRUEBA.md) | SOLICITUD-PEG (sin FO-PB-502) | No | No |
 
 ## Autoridad Certificadora (AC) y pares e.firma X.509 de prueba (RSA-2048 local)
 
