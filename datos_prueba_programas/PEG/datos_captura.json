@@ -1,81 +1,594 @@
 {
-  "nombre": "Programa Estatal de Guardabosques (PEG)",
-  "formato": "SOLICITUD-PEG (sin FO-PB-502)",
-  "usa_rfn": false,
-  "usa_poligono": false,
-  "usuario_ventanilla": "del_amecameca",
-  "usuario_direccion": "dir_dpf",
-  "municipio": "Amecameca",
-  "tipo_persona": "nucleo_agrario",
-  "modalidad": "apoyo_monetario_guardabosque",
-  "superficie_ha": null,
-  "predio": "Ejido San Juan Grande",
-  "localidad": "San Juan Grande",
-  "solicitante": {
-    "nombre": "Ejido San Juan Grande",
-    "calidad_juridica": "ejido",
-    "comisariado": {
-      "presidente": "Francisco Javier Nava Ortiz",
-      "presidente_curp": "NAOF730614HMCNVR03",
-      "secretario": "Teresa Mendoza Ríos",
-      "secretario_curp": "MERT790821MMCNDR03",
-      "tesorero": "Guillermo Paredes Salas",
-      "tesorero_curp": "PASG760110HMCRDS00"
+ "programa": "PEG",
+ "nombre": "Programa Estatal de Guardabosques (PEG)",
+ "usuario_ventanilla": "del_amecameca",
+ "registro": [
+  {
+   "seccion": "1. Programa, tipo de persona y modalidad",
+   "campos": [
+    {
+     "name": "ejercicio",
+     "etiqueta": "Programa y ejercicio",
+     "mostrar": "Programa Estatal de Guardabosques 2026",
+     "enviar": "Programa Estatal de Guardabosques 2026"
     },
-    "vigencia_organo": {
-      "inicio": "2024-06-01",
-      "fin": "2027-05-31"
+    {
+     "name": "tipo_persona",
+     "etiqueta": "Tipo de persona",
+     "mostrar": "Núcleo agrario (ejido o comunidad), por conducto de las personas que integran su Comisariado u órgano de representación: es quien SOLICITA",
+     "enviar": "Núcleo agrario"
     },
-    "guardabosque": {
-      "nombre_completo": "Margarito Sánchez Ruiz",
-      "nombres": "Margarito",
-      "primer_apellido": "Sánchez",
-      "segundo_apellido": "Ruiz",
-      "curp": "SARM850415HMCNZR09",
-      "fecha_nacimiento": "1985-04-15",
-      "sexo": "H",
-      "estado_civil": "casado",
-      "grado_estudios": "secundaria",
-      "tipo_identificacion": "INE",
-      "folio_identificacion": "IDMEX85041509",
-      "telefono": "5979789012",
-      "correo": "guardabosque.sanjuangrande@example.com",
-      "domicilio": {
-        "calle": "Calle Bosque",
-        "num_ext": "10",
-        "colonia": "San Juan Grande",
-        "cp": "56900"
-      }
+    {
+     "name": "modalidad",
+     "etiqueta": "Modalidad (tipo de superficie)",
+     "mostrar": "Apoyo monetario individual para cada Guardabosque registrado",
+     "enviar": "Apoyo monetario"
+    },
+    {
+     "name": "es_refrendo",
+     "etiqueta": "Es refrendo (persona beneficiaria del ejercicio anterior)",
+     "mostrar": "Sin marcar",
+     "enviar": null
     }
+   ]
   },
-  "campos_programa": {
-    "criterios_seleccion": [
-      "8.1.2 a) Pueblo originario",
-      "8.1.2 b) Sin otro apoyo PROBOSQUE",
-      "8.1.2 f) Bosque de Agua"
-    ]
+  {
+   "seccion": "2. Datos generales de la persona solicitante (SOLICITUD-PEG · Apartado I)",
+   "campos": [
+    {
+     "name": "solicitante_nombre",
+     "etiqueta": "Nombre de la persona solicitante o razón social",
+     "mostrar": "Ejido San Juan Grande",
+     "enviar": "Ejido San Juan Grande"
+    },
+    {
+     "name": "curp",
+     "etiqueta": "CURP",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "rfc",
+     "etiqueta": "RFC",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "telefono",
+     "etiqueta": "Teléfono",
+     "mostrar": "5979789012",
+     "enviar": "5979789012"
+    },
+    {
+     "name": "correo",
+     "etiqueta": "Correo electrónico",
+     "mostrar": "guardabosque.sanjuangrande@example.com",
+     "enviar": "guardabosque.sanjuangrande@example.com"
+    },
+    {
+     "name": "representante",
+     "etiqueta": "Representante legal o comisariado",
+     "mostrar": "Francisco Javier Nava Ortiz",
+     "enviar": "Francisco Javier Nava Ortiz"
+    },
+    {
+     "name": "com_presidente_nombre",
+     "etiqueta": "Presidente(a) — Nombre(s)",
+     "mostrar": "Francisco Javier",
+     "enviar": "Francisco Javier"
+    },
+    {
+     "name": "com_presidente_primer_apellido",
+     "etiqueta": "Presidente(a) — Primer apellido",
+     "mostrar": "Nava",
+     "enviar": "Nava"
+    },
+    {
+     "name": "com_presidente_segundo_apellido",
+     "etiqueta": "Presidente(a) — Segundo apellido",
+     "mostrar": "Ortiz",
+     "enviar": "Ortiz"
+    },
+    {
+     "name": "com_presidente_curp",
+     "etiqueta": "Presidente(a) — CURP",
+     "mostrar": "NAOF730614HMCNVR03",
+     "enviar": "NAOF730614HMCNVR03"
+    },
+    {
+     "name": "com_secretario_nombre",
+     "etiqueta": "Secretario(a) — Nombre(s)",
+     "mostrar": "Teresa",
+     "enviar": "Teresa"
+    },
+    {
+     "name": "com_secretario_primer_apellido",
+     "etiqueta": "Secretario(a) — Primer apellido",
+     "mostrar": "Mendoza",
+     "enviar": "Mendoza"
+    },
+    {
+     "name": "com_secretario_segundo_apellido",
+     "etiqueta": "Secretario(a) — Segundo apellido",
+     "mostrar": "Ríos",
+     "enviar": "Ríos"
+    },
+    {
+     "name": "com_secretario_curp",
+     "etiqueta": "Secretario(a) — CURP",
+     "mostrar": "MERT790821MMCNDR03",
+     "enviar": "MERT790821MMCNDR03"
+    },
+    {
+     "name": "com_tesorero_nombre",
+     "etiqueta": "Tesorero(a) — Nombre(s)",
+     "mostrar": "Guillermo",
+     "enviar": "Guillermo"
+    },
+    {
+     "name": "com_tesorero_primer_apellido",
+     "etiqueta": "Tesorero(a) — Primer apellido",
+     "mostrar": "Paredes",
+     "enviar": "Paredes"
+    },
+    {
+     "name": "com_tesorero_segundo_apellido",
+     "etiqueta": "Tesorero(a) — Segundo apellido",
+     "mostrar": "Salas",
+     "enviar": "Salas"
+    },
+    {
+     "name": "com_tesorero_curp",
+     "etiqueta": "Tesorero(a) — CURP",
+     "mostrar": "PASG760110HMCRDS00",
+     "enviar": "PASG760110HMCRDS00"
+    },
+    {
+     "name": "beneficiaria_nombre",
+     "etiqueta": "Nombre: Guardabosque designado por la Asamblea",
+     "mostrar": "Margarito Sánchez Ruiz",
+     "enviar": "Margarito Sánchez Ruiz"
+    },
+    {
+     "name": "beneficiaria_curp",
+     "etiqueta": "Guardabosque designado — CURP",
+     "mostrar": "SARM850415HMCNZR09",
+     "enviar": "SARM850415HMCNZR09"
+    },
+    {
+     "name": "beneficiaria_telefono",
+     "etiqueta": "Guardabosque designado — Teléfono",
+     "mostrar": "5979789012",
+     "enviar": "5979789012"
+    }
+   ]
   },
-  "tecnico_sugerido": "PEG NO usa polígono ni RFN ni verificación de campo (opera con reportes mensuales evaluados por DPF y CASPEG)",
-  "docs_etapas_posteriores": [
-    [
-      "contrato_firmado_PEG.pdf",
-      "Contrato de Adhesión firmado — Guardabosque y Comisariado"
-    ],
-    [
-      "credencial_guardabosque_PEG.pdf",
-      "Credencial gratuita de Guardabosque entregada"
-    ],
-    [
-      "comprobante_cuenta_guardabosque_PEG.pdf",
-      "Estado de cuenta bancaria a nombre del Guardabosque"
-    ],
-    [
-      "reporte_mensual_junio_PEG.pdf",
-      "Reporte mensual de actividades — Junio 2026"
-    ],
-    [
-      "acuse_deposito_ministracion_1_PEG.pdf",
-      "Acuse de recibo del depósito firmado por el Guardabosque"
-    ]
-  ]
+  {
+   "seccion": "3. Datos de verificación y domicilio de la persona Guardabosque (PEG)",
+   "campos": [
+    {
+     "name": "f502_fecha_nacimiento",
+     "etiqueta": "Fecha de nacimiento",
+     "mostrar": "15/04/1985",
+     "enviar": "1985-04-15"
+    },
+    {
+     "name": "f502_sexo",
+     "etiqueta": "Sexo",
+     "mostrar": "Hombre (H)",
+     "enviar": "H"
+    },
+    {
+     "name": "f502_entidad_nacimiento",
+     "etiqueta": "Entidad de nacimiento",
+     "mostrar": "Estado de México (MC)",
+     "enviar": "MC"
+    },
+    {
+     "name": "f502_dom_cp",
+     "etiqueta": "Código postal (50000-57999)",
+     "mostrar": "56900",
+     "enviar": "56900"
+    },
+    {
+     "name": "f502_dom_calle",
+     "etiqueta": "Domicilio (calle y número)",
+     "mostrar": "Calle Bosque 10",
+     "enviar": "Calle Bosque 10"
+    },
+    {
+     "name": "f502_dom_colonia",
+     "etiqueta": "Colonia o localidad de residencia",
+     "mostrar": "San Juan Grande",
+     "enviar": "San Juan Grande"
+    }
+   ]
+  },
+  {
+   "seccion": "4. Datos generales del predio y ubicación municipal (SOLICITUD-PEG · Apartado II)",
+   "campos": [
+    {
+     "name": "folio_predio",
+     "etiqueta": "Folio de predio ya registrado (opcional)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "municipio",
+     "etiqueta": "Municipio del predio",
+     "mostrar": "Amecameca",
+     "enviar": "Amecameca"
+    },
+    {
+     "name": "nombre_predio",
+     "etiqueta": "Nombre del predio",
+     "mostrar": "Ejido San Juan Grande",
+     "enviar": "Ejido San Juan Grande"
+    },
+    {
+     "name": "localidad",
+     "etiqueta": "Localidad o paraje",
+     "mostrar": "San Juan Grande",
+     "enviar": "San Juan Grande"
+    },
+    {
+     "name": "din_vigencia_representacion_inicio",
+     "etiqueta": "Inicio de vigencia del Órgano de Representación (Comisariado)",
+     "mostrar": "01/06/2024",
+     "enviar": "2024-06-01"
+    },
+    {
+     "name": "din_vigencia_representacion_fin",
+     "etiqueta": "Término de vigencia del Órgano de Representación (debe cubrir la fecha de recepción)",
+     "mostrar": "31/05/2027",
+     "enviar": "2027-05-31"
+    },
+    {
+     "name": "din_consejo_vigilancia_presidente",
+     "etiqueta": "Presidente(a) del Consejo de Vigilancia (opcional)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "observaciones",
+     "etiqueta": "Observaciones de la ventanilla",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    }
+   ]
+  },
+  {
+   "seccion": "5. Criterios de selección del PEG (ROP 8.1.2 a–i) y Persona Cobeneficiaria",
+   "campos": [
+    {
+     "name": "din_peg_criterio_indigena",
+     "etiqueta": "8.1.2 a) Pertenece a comunidad o pueblo originario (5 pts)",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    },
+    {
+     "name": "din_peg_criterio_sin_otro_apoyo",
+     "etiqueta": "8.1.2 b) Núcleo agrario sin otro apoyo de PROBOSQUE (5 pts)",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    },
+    {
+     "name": "din_peg_criterio_zona_critica",
+     "etiqueta": "8.1.2 c) Superficie en zona crítica de tala ilegal, incendios o plagas (5 pts)",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "din_peg_criterio_cosecha_agua",
+     "etiqueta": "8.1.2 d) Infraestructura activa de recarga y cosecha de agua pluvial (5 pts)",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "din_peg_criterio_anp",
+     "etiqueta": "8.1.2 e) Superficie forestal dentro de ANP estatal (4 pts)",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "din_peg_criterio_bosque_agua",
+     "etiqueta": "8.1.2 f) Poligonal Bosque de Agua o cuencas Lerma/Balsas/Pánuco (5 pts)",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    },
+    {
+     "name": "din_peg_criterio_victima_genero",
+     "etiqueta": "8.1.2 h) Víctima u ofendida en delito con perspectiva de género (5 pts)",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "din_peg_cobeneficiaria_nombre",
+     "etiqueta": "Persona cobeneficiaria (opcional, 8.1.6 h: gestiona apoyo en caso de enfermedad grave)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "din_peg_cobeneficiaria_curp",
+     "etiqueta": "CURP de la persona cobeneficiaria (opcional; se valida si se captura)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    }
+   ]
+  },
+  {
+   "seccion": "6. Documentación del programa (Apartado IV · Revisión y carga al registrar)",
+   "campos": [
+    {
+     "name": "doc_estado_PEG-REQ-01",
+     "etiqueta": "Estatus PEG-REQ-01",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PEG-REQ-01",
+     "etiqueta": "Archivo PEG-REQ-01",
+     "mostrar": "01_registro/01_PEG-REQ-01.pdf",
+     "enviar": "01_registro/01_PEG-REQ-01.pdf"
+    },
+    {
+     "name": "doc_estado_PEG-REQ-02",
+     "etiqueta": "Estatus PEG-REQ-02",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_PEG-REQ-02",
+     "etiqueta": "Archivo PEG-REQ-02",
+     "mostrar": "No se sube (queda en 01_registro/02_PEG-REQ-02_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_PEG-REQ-03",
+     "etiqueta": "Estatus PEG-REQ-03",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PEG-REQ-03",
+     "etiqueta": "Archivo PEG-REQ-03",
+     "mostrar": "01_registro/03_PEG-REQ-03.pdf",
+     "enviar": "01_registro/03_PEG-REQ-03.pdf"
+    },
+    {
+     "name": "doc_estado_PEG-REQ-04",
+     "etiqueta": "Estatus PEG-REQ-04",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PEG-REQ-04",
+     "etiqueta": "Archivo PEG-REQ-04",
+     "mostrar": "01_registro/04_PEG-REQ-04.pdf",
+     "enviar": "01_registro/04_PEG-REQ-04.pdf"
+    },
+    {
+     "name": "doc_estado_PEG-REQ-05",
+     "etiqueta": "Estatus PEG-REQ-05",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PEG-REQ-05",
+     "etiqueta": "Archivo PEG-REQ-05",
+     "mostrar": "01_registro/05_PEG-REQ-05.pdf",
+     "enviar": "01_registro/05_PEG-REQ-05.pdf"
+    },
+    {
+     "name": "doc_estado_PEG-REQ-06",
+     "etiqueta": "Estatus PEG-REQ-06",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PEG-REQ-06",
+     "etiqueta": "Archivo PEG-REQ-06",
+     "mostrar": "01_registro/06_PEG-REQ-06.pdf",
+     "enviar": "01_registro/06_PEG-REQ-06.pdf"
+    },
+    {
+     "name": "doc_estado_PEG-REQ-07",
+     "etiqueta": "Estatus PEG-REQ-07",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PEG-REQ-07",
+     "etiqueta": "Archivo PEG-REQ-07",
+     "mostrar": "01_registro/07_PEG-REQ-07.pdf",
+     "enviar": "01_registro/07_PEG-REQ-07.pdf"
+    },
+    {
+     "name": "doc_estado_PEG-REQ-08",
+     "etiqueta": "Estatus PEG-REQ-08",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PEG-REQ-08",
+     "etiqueta": "Archivo PEG-REQ-08",
+     "mostrar": "01_registro/08_PEG-REQ-08.pdf",
+     "enviar": "01_registro/08_PEG-REQ-08.pdf"
+    },
+    {
+     "name": "doc_fecha_PEG-REQ-08",
+     "etiqueta": "Fecha de expedición",
+     "mostrar": "Fecha de hoy (el documento no puede tener más de 3 meses)",
+     "enviar": "{hoy}"
+    },
+    {
+     "name": "doc_estado_PEG-REQ-09",
+     "etiqueta": "Estatus PEG-REQ-09",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_PEG-REQ-09",
+     "etiqueta": "Archivo PEG-REQ-09",
+     "mostrar": "No se sube (queda en 01_registro/09_PEG-REQ-09_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_PEG-REQ-10",
+     "etiqueta": "Estatus PEG-REQ-10",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PEG-REQ-10",
+     "etiqueta": "Archivo PEG-REQ-10",
+     "mostrar": "01_registro/10_PEG-REQ-10.pdf",
+     "enviar": "01_registro/10_PEG-REQ-10.pdf"
+    },
+    {
+     "name": "doc_fecha_PEG-REQ-10",
+     "etiqueta": "Fecha de expedición",
+     "mostrar": "Fecha de hoy (el documento no puede tener más de 3 meses)",
+     "enviar": "{hoy}"
+    },
+    {
+     "name": "doc_estado_PEG-REQ-11",
+     "etiqueta": "Estatus PEG-REQ-11",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PEG-REQ-11",
+     "etiqueta": "Archivo PEG-REQ-11",
+     "mostrar": "01_registro/11_PEG-REQ-11.pdf",
+     "enviar": "01_registro/11_PEG-REQ-11.pdf"
+    },
+    {
+     "name": "doc_estado_PEG-REQ-12",
+     "etiqueta": "Estatus PEG-REQ-12",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PEG-REQ-12",
+     "etiqueta": "Archivo PEG-REQ-12",
+     "mostrar": "01_registro/12_PEG-REQ-12.pdf",
+     "enviar": "01_registro/12_PEG-REQ-12.pdf"
+    },
+    {
+     "name": "doc_fecha_PEG-REQ-12",
+     "etiqueta": "Fecha de expedición",
+     "mostrar": "Fecha de hoy (el documento no puede tener más de 3 meses)",
+     "enviar": "{hoy}"
+    },
+    {
+     "name": "doc_estado_PEG-REQ-13",
+     "etiqueta": "Estatus PEG-REQ-13",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_estado_PEG-REQ-14",
+     "etiqueta": "Estatus PEG-REQ-14",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_PEG-REQ-14",
+     "etiqueta": "Archivo PEG-REQ-14",
+     "mostrar": "No se sube (queda en 01_registro/13_PEG-REQ-14_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_PEG-REQ-15",
+     "etiqueta": "Estatus PEG-REQ-15",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PEG-REQ-15",
+     "etiqueta": "Archivo PEG-REQ-15",
+     "mostrar": "01_registro/14_PEG-REQ-15.pdf",
+     "enviar": "01_registro/14_PEG-REQ-15.pdf"
+    },
+    {
+     "name": "doc_estado_PEG-REQ-16",
+     "etiqueta": "Estatus PEG-REQ-16",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PEG-REQ-16",
+     "etiqueta": "Archivo PEG-REQ-16",
+     "mostrar": "01_registro/15_PEG-REQ-16.pdf",
+     "enviar": "01_registro/15_PEG-REQ-16.pdf"
+    },
+    {
+     "name": "doc_estado_PEG-REQ-17",
+     "etiqueta": "Estatus PEG-REQ-17",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_PEG-REQ-17",
+     "etiqueta": "Archivo PEG-REQ-17",
+     "mostrar": "No se sube (queda en 01_registro/16_PEG-REQ-17_opcional.jpg por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_PEG-REQ-18",
+     "etiqueta": "Estatus PEG-REQ-18",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_PEG-REQ-18",
+     "etiqueta": "Archivo PEG-REQ-18",
+     "mostrar": "No se sube (queda en 01_registro/17_PEG-REQ-18_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    }
+   ]
+  },
+  {
+   "seccion": "7. Declaratoria oficial y firma electrónica (e.firma) del acuse de recepción",
+   "campos": [
+    {
+     "name": "declaratoria_aceptada",
+     "etiqueta": "DECLARATORIA BAJO PROTESTA DE DECIR VERDAD — PEG (PEG ROP 2026 (supuesto sin anexo en Gaceta)): (texto completo en la pantalla)",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    },
+    {
+     "name": "firma_firmante_nombre",
+     "etiqueta": "Nombre de la persona servidora pública que recibe",
+     "mostrar": "Opcional. Déjalo como aparece (la persona servidora pública que recibe)",
+     "enviar": null
+    },
+    {
+     "name": "firma_rfc_curp",
+     "etiqueta": "RFC / CURP (se extrae del certificado y se coteja con el servidor público)",
+     "mostrar": "Opcional. Se llena solo al leer el certificado",
+     "enviar": null
+    },
+    {
+     "name": "firma_cer",
+     "etiqueta": "Certificado público (.cer / .pem)",
+     "mostrar": "Opcional: ../firma_electronica/certificado_prueba_probosque.cer",
+     "enviar": null
+    },
+    {
+     "name": "firma_key",
+     "etiqueta": "Llave privada (.key / .pem)",
+     "mostrar": "Opcional: ../firma_electronica/llave_privada_prueba_probosque.key",
+     "enviar": null
+    },
+    {
+     "name": "firma_contrasena",
+     "etiqueta": "Contraseña de la llave privada",
+     "mostrar": "Opcional: Probosque2026 (sin e.firma el acuse lleva el sello de integridad)",
+     "enviar": null
+    }
+   ]
+  }
+ ]
 }

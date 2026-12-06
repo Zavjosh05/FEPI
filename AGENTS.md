@@ -49,7 +49,7 @@ línea de las Reglas de Operación.
 | `calculadora/` | `src/` (motor y generadores de la página), `pruebas/`, `datos/`, `resultados/` (solo las corridas versionadas, cada una con su `LEEME.md`), `CHANGELOG.md` |
 | `docs/` | Página publicada de la Calculadora (`calculadora/` y `mapa_edomex.html`). Se genera; no se edita a mano salvo para corregir lo generado y su plantilla a la vez |
 | `documentacion/` | `1_proyecto/` (propuesta, necesidades, historias), `2_diseno/` (arquitectura, persistencia, historias e interfaces), `3_sprints/sprint_N/` (planeación, resumen, capturas, datos de prueba, video), `4_usuarios/` (guía de inicio y manual), `5_seguimiento/` (avance, bitácora) |
-| `datos_prueba_programas/` | Datos de prueba por programa (CC, MFS, PS, RHF, PSA y PEG): documentos PDF/JPG, polígonos GeoJSON/KML/SHP válidos e inválidos, par e.firma X.509 de prueba y guías paso a paso (generado por `herramientas/generar_datos_prueba_programas.py`) |
+| `datos_prueba_programas/` | Datos de prueba por programa (CC, MFS, PS, RHF, PSA y PEG): documentos PDF/JPG, polígonos GeoJSON/KML/SHP válidos e inválidos, par e.firma X.509 de prueba y una guía de llenado en PDF por programa, con los archivos en carpetas numeradas en el orden de llenado (generado por `herramientas/generar_datos_prueba_programas.py`) |
 | `herramientas/` | Generadores de PDF y utilidades: resúmenes, `md_a_pdf.py`, historias e interfaces, persistencia, propuesta y `generar_datos_prueba_programas.py` |
 
 ## 4. Entorno y comandos
@@ -184,7 +184,7 @@ su tarea. Si un cambio ajeno rompe tus pruebas, avisa con un mensaje con la prue
 
 | Agente | Tarea | Archivos o carpetas | Desde | Estado o punto en que quedó |
 | --- | --- | --- | --- | --- |
-| Agente 2026-12-06 00:03 | P-45: que el recuadro del resultado del dictamen técnico y jurídico no se parta entre páginas del PDF | `sistema/dictamen/templates/dictamen/pdf/`, `sistema/pruebas/test_hu_2_1.py`, `sistema/pruebas/test_hu_2_2.py`, `sistema/pruebas/paginas_pdf.py`, `documentacion/3_sprints/sprint_1/capturas/hu_2_*_documento_*_pagina_*.png`, `documentacion/3_sprints/sprint_1/Resumen_sprint_1.pdf`, `documentacion/5_seguimiento/AVANCE.md`, `documentacion/5_seguimiento/BITACORA.md`, `AGENTS.md` | 2026-12-06 00:50 | Terminado (P-45 en la bitácora): plantilla corregida, 2 pruebas nuevas, 80 rápidas y 2 de navegador en verde; la imagen `probosque-sistema` se reconstruyó con la plantilla |
+| Agente 2026-12-06 00:03 | Guías de llenado por programa en PDF y archivos de `datos_prueba_programas/` acomodados en el orden de llenado (orden tomado del formulario de registro que pinta el sistema; comprobación de la guía contra el registro real) | `herramientas/generar_datos_prueba_programas.py`, `herramientas/revisar_formulario_registro.py`, `herramientas/formulario_registro.json`, `datos_prueba_programas/` (salvo `firma_electronica/`), `documentacion/4_usuarios/GUIA_DE_INICIO.md`, `documentacion/5_seguimiento/AVANCE.md`, `documentacion/5_seguimiento/BITACORA.md`, `AGENTS.md` | 2026-12-06 01:30 | Terminado (G-11, sin subir): las seis guías de llenado en PDF; los seis programas se registran con acuse con los valores y archivos de su guía |
 
 ### Mensajes
 

@@ -130,7 +130,9 @@ contraseña.
 **Por dónde empezar.** La sección «Recorrer el sistema completo» de [`sistema/README.md`](../../sistema/README.md) da el
 orden de un trámite de Capturando Carbono, de la firma al padrón público, con el usuario de cada paso. Para probar de
 principio a fin cada uno de los seis programas con archivos PDF/JPG, polígonos válidos e inválidos y un par de prueba
-e.firma X.509 (`.cer`, `.key` y contraseña `Probosque2026`), consulta [`datos_prueba_programas/`](../../datos_prueba_programas/README.md). En
+e.firma X.509 (`.cer`, `.key` y contraseña `Probosque2026`), consulta [`datos_prueba_programas/`](../../datos_prueba_programas/README.md):
+cada programa trae su guía de llenado en PDF (`GUIA_DE_LLENADO_<programa>.pdf`) con los campos en el orden de la pantalla y
+sus archivos en carpetas numeradas por paso. En
 `documentacion/3_sprints/sprint_N/Resumen_sprint_N.pdf` están las pantallas de cada parte. Para saber qué hace cada unidad y cada botón, el
 [Manual de usuario](MANUAL_DE_USUARIO.md).
 
@@ -260,7 +262,7 @@ python src/prototipo_masa_forestal.py demo
 | Qué | Dónde |
 | --- | --- |
 | Manual de usuario (qué hace cada unidad, paso a paso) | [`MANUAL_DE_USUARIO.md`](MANUAL_DE_USUARIO.md) |
-| Datos de prueba por programa (PDF/JPG, polígonos, e.firma de prueba y guías) | [`datos_prueba_programas/README.md`](../../datos_prueba_programas/README.md) |
+| Datos de prueba por programa (guía de llenado en PDF, documentos, polígonos y e.firma de prueba) | [`datos_prueba_programas/README.md`](../../datos_prueba_programas/README.md) |
 | Código del sistema | `sistema/` |
 | Reglas de cada programa, con numeral y línea de las Reglas de Operación | `sistema/reglas/` |
 | Modelo de datos (diagramas entidad-relación) | `sistema/docs/modelo_datos.md` |

@@ -1,88 +1,750 @@
 {
-  "nombre": "Manejo Forestal Sustentable",
-  "formato": "FO-PB-501-B + FO-PB-502",
-  "usa_rfn": true,
-  "usa_poligono": true,
-  "usuario_ventanilla": "del_amecameca",
-  "usuario_direccion": "dir_drff",
-  "municipio": "Amecameca",
-  "tipo_persona": "nucleo_agrario",
-  "modalidad": "etf_pmf_maderable_95_250",
-  "superficie_ha": 120.0,
-  "predio": "Ejido Bosque Los Volcanes",
-  "localidad": "San Antonio Zoyatzingo",
-  "solicitante": {
-    "nombre": "Ejido San Antonio Zoyatzingo",
-    "nombres": "Roberto",
-    "primer_apellido": "Martínez",
-    "segundo_apellido": "Cruz",
-    "curp": "MACR780315HMCRTN01",
-    "rfc": "ESZ900101AB2",
-    "fecha_nacimiento": "1978-03-15",
-    "sexo": "H",
-    "estado_civil": "casado",
-    "grado_estudios": "secundaria",
-    "tipo_identificacion": "INE",
-    "folio_identificacion": "IDMEX78031502",
-    "telefono": "5979782040",
-    "correo": "ejido.zoyatzingo@example.com",
-    "calidad_juridica": "ejido",
-    "domicilio": {
-      "calle": "Plaza Ejidal",
-      "num_ext": "S/N",
-      "colonia": "Centro",
-      "cp": "56910"
+ "programa": "MFS",
+ "nombre": "Manejo Forestal Sustentable",
+ "usuario_ventanilla": "del_amecameca",
+ "registro": [
+  {
+   "seccion": "1. Programa, tipo de persona y modalidad",
+   "campos": [
+    {
+     "name": "ejercicio",
+     "etiqueta": "Programa y ejercicio",
+     "mostrar": "Manejo Forestal Sustentable 2026",
+     "enviar": "Manejo Forestal Sustentable 2026"
     },
-    "fo_pb_502": {
-      "f502_telefono_fijo": "5979782040",
-      "f502_celular": "5523456789",
-      "f502_correo": "ejido.zoyatzingo@example.com",
-      "f502_notificacion_persona": "Lucía Gómez Nava"
+    {
+     "name": "tipo_persona",
+     "etiqueta": "Tipo de persona",
+     "mostrar": "Núcleo agrario (ejido o comunidad)",
+     "enviar": "Núcleo agrario"
     },
-    "comisariado": {
-      "presidente": "Roberto Martínez Cruz",
-      "presidente_curp": "MACR780315HMCRTN01",
-      "secretario": "Lucía Gómez Nava",
-      "secretario_curp": "GONL810722MMCMNV04",
-      "tesorero": "Pedro Sánchez Díaz",
-      "tesorero_curp": "SADP751109HMCNDZ06"
+    {
+     "name": "modalidad",
+     "etiqueta": "Modalidad (tipo de superficie)",
+     "mostrar": "ETF 3. Programa de Manejo Forestal Maderable (mayores a 95 ha y hasta 250 ha)",
+     "enviar": "ETF 3."
     },
-    "segunda_beneficiaria": {
-      "cargo": "secretario",
-      "nombre": "Lucía",
-      "primer_apellido": "Gómez",
-      "segundo_apellido": "Nava"
+    {
+     "name": "con_representante_legal",
+     "etiqueta": "Se solicita por medio de representante legal",
+     "mostrar": "Sin marcar",
+     "enviar": null
     }
+   ]
   },
-  "campos_programa": {
-    "recursos_aprovechar": "maderables",
-    "prestador_rfn": "Ing. Raúl Antonio Ortega Villalobos — RFN-L3-PF-V2-0145-2021 (Libro 3, Persona Física, Vol. II, Núm. 0145, Año 2021)"
+  {
+   "seccion": "2. Datos generales de la persona solicitante (FO-PB-501-B · Apartado I)",
+   "campos": [
+    {
+     "name": "calidad_juridica",
+     "etiqueta": "I.1 Calidad jurídica de la persona solicitante",
+     "mostrar": "Núcleo Agrario (Ejido o Comunidad)",
+     "enviar": "nucleo_agrario"
+    },
+    {
+     "name": "grupo_prioritario",
+     "etiqueta": "I.4 ¿Forma parte de algún grupo prioritario?",
+     "mostrar": "Ninguno",
+     "enviar": "ninguno"
+    },
+    {
+     "name": "calidad_juridica_otro",
+     "etiqueta": "Otro (especificar si eligió «Otro»)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "solicitante_nombre",
+     "etiqueta": "Nombre de la persona solicitante o razón social",
+     "mostrar": "Ejido San Antonio Zoyatzingo",
+     "enviar": "Ejido San Antonio Zoyatzingo"
+    },
+    {
+     "name": "curp",
+     "etiqueta": "CURP",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "rfc",
+     "etiqueta": "RFC",
+     "mostrar": "ESZ900101AB2",
+     "enviar": "ESZ900101AB2"
+    },
+    {
+     "name": "telefono",
+     "etiqueta": "Teléfono",
+     "mostrar": "5979782040",
+     "enviar": "5979782040"
+    },
+    {
+     "name": "correo",
+     "etiqueta": "Correo electrónico",
+     "mostrar": "ejido.zoyatzingo@example.com",
+     "enviar": "ejido.zoyatzingo@example.com"
+    },
+    {
+     "name": "representante",
+     "etiqueta": "Representante legal o comisariado",
+     "mostrar": "Roberto Martínez Cruz",
+     "enviar": "Roberto Martínez Cruz"
+    },
+    {
+     "name": "com_presidente_nombre",
+     "etiqueta": "Presidente(a) — Nombre(s)",
+     "mostrar": "Roberto",
+     "enviar": "Roberto"
+    },
+    {
+     "name": "com_presidente_primer_apellido",
+     "etiqueta": "Presidente(a) — Primer apellido",
+     "mostrar": "Martínez",
+     "enviar": "Martínez"
+    },
+    {
+     "name": "com_presidente_segundo_apellido",
+     "etiqueta": "Presidente(a) — Segundo apellido",
+     "mostrar": "Cruz",
+     "enviar": "Cruz"
+    },
+    {
+     "name": "com_presidente_curp",
+     "etiqueta": "Presidente(a) — CURP",
+     "mostrar": "MACR780315HMCRTN01",
+     "enviar": "MACR780315HMCRTN01"
+    },
+    {
+     "name": "com_secretario_nombre",
+     "etiqueta": "Secretario(a) — Nombre(s)",
+     "mostrar": "Lucía",
+     "enviar": "Lucía"
+    },
+    {
+     "name": "com_secretario_primer_apellido",
+     "etiqueta": "Secretario(a) — Primer apellido",
+     "mostrar": "Gómez",
+     "enviar": "Gómez"
+    },
+    {
+     "name": "com_secretario_segundo_apellido",
+     "etiqueta": "Secretario(a) — Segundo apellido",
+     "mostrar": "Nava",
+     "enviar": "Nava"
+    },
+    {
+     "name": "com_secretario_curp",
+     "etiqueta": "Secretario(a) — CURP",
+     "mostrar": "GONL810722MMCMNV04",
+     "enviar": "GONL810722MMCMNV04"
+    },
+    {
+     "name": "com_tesorero_nombre",
+     "etiqueta": "Tesorero(a) — Nombre(s)",
+     "mostrar": "Pedro",
+     "enviar": "Pedro"
+    },
+    {
+     "name": "com_tesorero_primer_apellido",
+     "etiqueta": "Tesorero(a) — Primer apellido",
+     "mostrar": "Sánchez",
+     "enviar": "Sánchez"
+    },
+    {
+     "name": "com_tesorero_segundo_apellido",
+     "etiqueta": "Tesorero(a) — Segundo apellido",
+     "mostrar": "Díaz",
+     "enviar": "Díaz"
+    },
+    {
+     "name": "com_tesorero_curp",
+     "etiqueta": "Tesorero(a) — CURP",
+     "mostrar": "SADP751109HMCNDZ06",
+     "enviar": "SADP751109HMCNDZ06"
+    },
+    {
+     "name": "seg_ben_cargo",
+     "etiqueta": "Segunda persona beneficiaria — Designar cargo del Comisariado",
+     "mostrar": "Secretario(a) del Comisariado",
+     "enviar": "secretario"
+    },
+    {
+     "name": "seg_ben_nombre",
+     "etiqueta": "Segunda persona beneficiaria — Nombre(s)",
+     "mostrar": "Lucía",
+     "enviar": "Lucía"
+    },
+    {
+     "name": "seg_ben_primer_apellido",
+     "etiqueta": "Segunda persona beneficiaria — Primer apellido",
+     "mostrar": "Gómez",
+     "enviar": "Gómez"
+    },
+    {
+     "name": "seg_ben_segundo_apellido",
+     "etiqueta": "Segunda persona beneficiaria — Segundo apellido",
+     "mostrar": "Nava",
+     "enviar": "Nava"
+    },
+    {
+     "name": "seg_ben_curp",
+     "etiqueta": "Segunda persona beneficiaria — CURP (opcional)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    }
+   ]
   },
-  "tecnico_sugerido": "Ing. Raúl Antonio Ortega Villalobos (RFN-L3-PF-V2-0145-2021) o técnico de Delegación",
-  "docs_etapas_posteriores": [
-    [
-      "contrato_adhesion_firmado_MFS.pdf",
-      "Contrato de Adhesión firmado — MFS"
-    ],
-    [
-      "contrato_servicios_tecnicos_PSF_MFS.pdf",
-      "Contrato de Prestación de Servicios Técnicos (RFN vigente)"
-    ],
-    [
-      "carta_compromiso_prestador_MFS.pdf",
-      "Carta compromiso bajo protesta de decir verdad (RFN vigente)"
-    ],
-    [
-      "comprobante_cuenta_mancomunada_MFS.pdf",
-      "Cuenta bancaria mancomunada del Núcleo Agrario"
-    ],
-    [
-      "bitacora_autorizacion_PMF_MFS.pdf",
-      "Copia de Bitácora para autorización del PMF (2ª ministración)"
-    ],
-    [
-      "revision_entregable_MFS.pdf",
-      "Constancia de revisión de entregable MFS"
-    ]
-  ]
+  {
+   "seccion": "3. Registro de Información de la persona solicitante y/o beneficiaria (Anexo 2 · FO-PB-502 v14)",
+   "campos": [
+    {
+     "name": "f502_nombres",
+     "etiqueta": "Nombre(s)",
+     "mostrar": "Roberto",
+     "enviar": "Roberto"
+    },
+    {
+     "name": "f502_primer_apellido",
+     "etiqueta": "Primer apellido",
+     "mostrar": "Martínez",
+     "enviar": "Martínez"
+    },
+    {
+     "name": "f502_segundo_apellido",
+     "etiqueta": "Segundo apellido",
+     "mostrar": "Cruz",
+     "enviar": "Cruz"
+    },
+    {
+     "name": "f502_sin_segundo_apellido",
+     "etiqueta": "No tiene segundo apellido",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "f502_fecha_nacimiento",
+     "etiqueta": "Fecha de nacimiento",
+     "mostrar": "15/03/1978",
+     "enviar": "1978-03-15"
+    },
+    {
+     "name": "f502_sexo",
+     "etiqueta": "Sexo",
+     "mostrar": "Hombre (H)",
+     "enviar": "H"
+    },
+    {
+     "name": "f502_estado_civil",
+     "etiqueta": "Estado civil",
+     "mostrar": "Casado(a)",
+     "enviar": "casado"
+    },
+    {
+     "name": "f502_grado_estudios",
+     "etiqueta": "Grado de estudios",
+     "mostrar": "Secundaria",
+     "enviar": "secundaria"
+    },
+    {
+     "name": "f502_tipo_identificacion",
+     "etiqueta": "Tipo de identificación oficial",
+     "mostrar": "Credencial para votar (INE)",
+     "enviar": "INE"
+    },
+    {
+     "name": "f502_folio_identificacion",
+     "etiqueta": "Clave o folio de identificación",
+     "mostrar": "IDMEX78031502",
+     "enviar": "IDMEX78031502"
+    },
+    {
+     "name": "f502_nacionalidad",
+     "etiqueta": "Nacionalidad",
+     "mostrar": "Mexicana",
+     "enviar": "Mexicana"
+    },
+    {
+     "name": "f502_entidad_nacimiento",
+     "etiqueta": "Entidad de nacimiento",
+     "mostrar": "Estado de México (MC)",
+     "enviar": "MC"
+    },
+    {
+     "name": "f502_telefono_fijo",
+     "etiqueta": "Teléfono fijo (10 dígitos)",
+     "mostrar": "5979782040",
+     "enviar": "5979782040"
+    },
+    {
+     "name": "f502_sin_telefono_fijo",
+     "etiqueta": "No tiene teléfono fijo",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "f502_telefono_celular",
+     "etiqueta": "Teléfono celular (10 dígitos)",
+     "mostrar": "5523456789",
+     "enviar": "5523456789"
+    },
+    {
+     "name": "f502_correo",
+     "etiqueta": "Correo electrónico (notificaciones)",
+     "mostrar": "ejido.zoyatzingo@example.com",
+     "enviar": "ejido.zoyatzingo@example.com"
+    },
+    {
+     "name": "f502_red_social",
+     "etiqueta": "Cuenta de red social",
+     "mostrar": "Dejar vacío (se marca la casilla «Sin …»)",
+     "enviar": null
+    },
+    {
+     "name": "f502_sin_red_social",
+     "etiqueta": "No tiene red social",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    },
+    {
+     "name": "f502_dom_calle",
+     "etiqueta": "Calle",
+     "mostrar": "Plaza Ejidal",
+     "enviar": "Plaza Ejidal"
+    },
+    {
+     "name": "f502_dom_num_ext",
+     "etiqueta": "Núm. exterior",
+     "mostrar": "S/N",
+     "enviar": "S/N"
+    },
+    {
+     "name": "f502_dom_num_int",
+     "etiqueta": "Núm. interior",
+     "mostrar": "Dejar vacío (se marca la casilla «Sin …»)",
+     "enviar": null
+    },
+    {
+     "name": "f502_sin_num_int",
+     "etiqueta": "No tiene",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    },
+    {
+     "name": "f502_dom_colonia",
+     "etiqueta": "Colonia",
+     "mostrar": "Centro",
+     "enviar": "Centro"
+    },
+    {
+     "name": "f502_dom_entre_calle",
+     "etiqueta": "Entre calle",
+     "mostrar": "Benito Juárez",
+     "enviar": "Benito Juárez"
+    },
+    {
+     "name": "f502_dom_y_calle",
+     "etiqueta": "Y calle",
+     "mostrar": "Morelos",
+     "enviar": "Morelos"
+    },
+    {
+     "name": "f502_dom_referencia",
+     "etiqueta": "Otra referencia",
+     "mostrar": "Frente a la plaza principal",
+     "enviar": "Frente a la plaza principal"
+    },
+    {
+     "name": "f502_dom_localidad",
+     "etiqueta": "Localidad",
+     "mostrar": "San Antonio Zoyatzingo",
+     "enviar": "San Antonio Zoyatzingo"
+    },
+    {
+     "name": "f502_dom_municipio",
+     "etiqueta": "Municipio",
+     "mostrar": "Amecameca",
+     "enviar": "Amecameca"
+    },
+    {
+     "name": "f502_dom_entidad",
+     "etiqueta": "Entidad",
+     "mostrar": "Estado de México",
+     "enviar": "Estado de México"
+    },
+    {
+     "name": "f502_dom_cp",
+     "etiqueta": "Código postal (50000-57999)",
+     "mostrar": "56910",
+     "enviar": "56910"
+    },
+    {
+     "name": "f502_aviso_privacidad",
+     "etiqueta": "Aviso de Privacidad (FO-PB-502 v14): (texto completo en la pantalla)",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    }
+   ]
+  },
+  {
+   "seccion": "4. Datos generales del predio y ubicación municipal (FO-PB-501-B · Apartado II)",
+   "campos": [
+    {
+     "name": "folio_predio",
+     "etiqueta": "Folio de predio ya registrado (opcional)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "municipio",
+     "etiqueta": "Municipio del predio",
+     "mostrar": "Amecameca",
+     "enviar": "Amecameca"
+    },
+    {
+     "name": "nombre_predio",
+     "etiqueta": "Nombre del predio",
+     "mostrar": "Ejido Bosque Los Volcanes",
+     "enviar": "Ejido Bosque Los Volcanes"
+    },
+    {
+     "name": "superficie_solicitada_ha",
+     "etiqueta": "Superficie solicitada (ha)",
+     "mostrar": "120.0",
+     "enviar": "120.0"
+    },
+    {
+     "name": "localidad",
+     "etiqueta": "Localidad o paraje",
+     "mostrar": "San Antonio Zoyatzingo",
+     "enviar": "San Antonio Zoyatzingo"
+    },
+    {
+     "name": "din_predios_adicionales",
+     "etiqueta": "Nombres de predios adicionales (si aplica conjunto predial)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "observaciones",
+     "etiqueta": "Observaciones de la ventanilla",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    }
+   ]
+  },
+  {
+   "seccion": "5. III. Concepto y modalidad a solicitar — MFS (FO-PB-501-B)",
+   "campos": [
+    {
+     "name": "din_prestador_selector",
+     "etiqueta": "Seleccionar Prestador de Servicios Forestales (catálogo RFN)",
+     "mostrar": "[RFN RFN-L3-PF-V2-0145-2021] Ing. Raúl Antonio Ortega Villalobos",
+     "enviar": "[RFN RFN-L3-PF-V2-0145-2021]"
+    },
+    {
+     "name": "din_psf_nombre",
+     "etiqueta": "Nombre del Prestador de Servicios Forestales propuesto",
+     "mostrar": "Ing. Raúl Antonio Ortega Villalobos",
+     "enviar": "Ing. Raúl Antonio Ortega Villalobos"
+    },
+    {
+     "name": "din_psf_rfn_libro",
+     "etiqueta": "RFN — Libro",
+     "mostrar": "3",
+     "enviar": "3"
+    },
+    {
+     "name": "din_psf_rfn_tipo",
+     "etiqueta": "RFN — Tipo",
+     "mostrar": "Persona Física",
+     "enviar": "Persona Física"
+    },
+    {
+     "name": "din_psf_rfn_volumen",
+     "etiqueta": "RFN — Volumen",
+     "mostrar": "II",
+     "enviar": "II"
+    },
+    {
+     "name": "din_psf_rfn_numero",
+     "etiqueta": "RFN — Número",
+     "mostrar": "0145",
+     "enviar": "0145"
+    },
+    {
+     "name": "din_psf_rfn_anio",
+     "etiqueta": "RFN — Año",
+     "mostrar": "2021",
+     "enviar": "2021"
+    },
+    {
+     "name": "din_psf_domicilio",
+     "etiqueta": "Domicilio del Prestador",
+     "mostrar": "Av. Hidalgo 214, Col. Centro, Amecameca, Estado de México, C.P. 56900",
+     "enviar": "Av. Hidalgo 214, Col. Centro, Amecameca, Estado de México, C.P. 56900"
+    },
+    {
+     "name": "din_psf_telefono",
+     "etiqueta": "Teléfono del Prestador (10 dígitos)",
+     "mostrar": "5979781234",
+     "enviar": "5979781234"
+    },
+    {
+     "name": "din_psf_correo",
+     "etiqueta": "Correo electrónico del Prestador",
+     "mostrar": "raul.ortega@example.com",
+     "enviar": "raul.ortega@example.com"
+    }
+   ]
+  },
+  {
+   "seccion": "6. Documentación del programa (Apartado IV · Revisión y carga al registrar)",
+   "campos": [
+    {
+     "name": "doc_estado_MFS-REQ-01",
+     "etiqueta": "Estatus MFS-REQ-01",
+     "mostrar": "Cumple",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_estado_MFS-REQ-02",
+     "etiqueta": "Estatus MFS-REQ-02",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_MFS-REQ-02",
+     "etiqueta": "Archivo MFS-REQ-02",
+     "mostrar": "01_registro/01_MFS-REQ-02.pdf",
+     "enviar": "01_registro/01_MFS-REQ-02.pdf"
+    },
+    {
+     "name": "doc_estado_MFS-REQ-03",
+     "etiqueta": "Estatus MFS-REQ-03",
+     "mostrar": "Cumple",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_estado_MFS-REQ-04",
+     "etiqueta": "Estatus MFS-REQ-04",
+     "mostrar": "Cumple",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_estado_MFS-REQ-05",
+     "etiqueta": "Estatus MFS-REQ-05",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_MFS-REQ-05",
+     "etiqueta": "Archivo MFS-REQ-05",
+     "mostrar": "01_registro/02_MFS-REQ-05.pdf",
+     "enviar": "01_registro/02_MFS-REQ-05.pdf"
+    },
+    {
+     "name": "doc_estado_MFS-REQ-06",
+     "etiqueta": "Estatus MFS-REQ-06",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_MFS-REQ-06",
+     "etiqueta": "Archivo MFS-REQ-06",
+     "mostrar": "01_registro/03_MFS-REQ-06.pdf",
+     "enviar": "01_registro/03_MFS-REQ-06.pdf"
+    },
+    {
+     "name": "doc_estado_MFS-REQ-07",
+     "etiqueta": "Estatus MFS-REQ-07",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_MFS-REQ-07",
+     "etiqueta": "Archivo MFS-REQ-07",
+     "mostrar": "No se sube (queda en 01_registro/04_MFS-REQ-07_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_fecha_MFS-REQ-07",
+     "etiqueta": "Fecha de expedición",
+     "mostrar": "",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_MFS-REQ-08",
+     "etiqueta": "Estatus MFS-REQ-08",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_MFS-REQ-08",
+     "etiqueta": "Archivo MFS-REQ-08",
+     "mostrar": "01_registro/05_MFS-REQ-08.pdf",
+     "enviar": "01_registro/05_MFS-REQ-08.pdf"
+    },
+    {
+     "name": "doc_estado_MFS-REQ-10",
+     "etiqueta": "Estatus MFS-REQ-10",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_MFS-REQ-10",
+     "etiqueta": "Archivo MFS-REQ-10",
+     "mostrar": "No se sube (queda en 01_registro/06_MFS-REQ-10_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_MFS-REQ-11",
+     "etiqueta": "Estatus MFS-REQ-11",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_MFS-REQ-11",
+     "etiqueta": "Archivo MFS-REQ-11",
+     "mostrar": "No se sube (queda en 01_registro/07_MFS-REQ-11_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_MFS-REQ-12",
+     "etiqueta": "Estatus MFS-REQ-12",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_MFS-REQ-12",
+     "etiqueta": "Archivo MFS-REQ-12",
+     "mostrar": "No se sube (queda en 01_registro/08_MFS-REQ-12_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_MFS-REQ-13",
+     "etiqueta": "Estatus MFS-REQ-13",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_MFS-REQ-13",
+     "etiqueta": "Archivo MFS-REQ-13",
+     "mostrar": "No se sube (queda en 01_registro/09_MFS-REQ-13_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_MFS-REQ-14",
+     "etiqueta": "Estatus MFS-REQ-14",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_MFS-REQ-14",
+     "etiqueta": "Archivo MFS-REQ-14",
+     "mostrar": "01_registro/10_MFS-REQ-14.pdf",
+     "enviar": "01_registro/10_MFS-REQ-14.pdf"
+    },
+    {
+     "name": "doc_estado_MFS-REQ-15",
+     "etiqueta": "Estatus MFS-REQ-15",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_MFS-REQ-15",
+     "etiqueta": "Archivo MFS-REQ-15",
+     "mostrar": "01_registro/11_MFS-REQ-15.pdf",
+     "enviar": "01_registro/11_MFS-REQ-15.pdf"
+    },
+    {
+     "name": "doc_estado_MFS-REQ-16",
+     "etiqueta": "Estatus MFS-REQ-16",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_MFS-REQ-16",
+     "etiqueta": "Archivo MFS-REQ-16",
+     "mostrar": "01_registro/12_MFS-REQ-16.pdf",
+     "enviar": "01_registro/12_MFS-REQ-16.pdf"
+    },
+    {
+     "name": "doc_estado_MFS-REQ-17",
+     "etiqueta": "Estatus MFS-REQ-17",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_MFS-REQ-17",
+     "etiqueta": "Archivo MFS-REQ-17",
+     "mostrar": "01_registro/13_MFS-REQ-17.zip",
+     "enviar": "01_registro/13_MFS-REQ-17.zip"
+    },
+    {
+     "name": "doc_estado_MFS-REQ-29",
+     "etiqueta": "Estatus MFS-REQ-29",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_MFS-REQ-29",
+     "etiqueta": "Archivo MFS-REQ-29",
+     "mostrar": "No se sube (queda en 01_registro/14_MFS-REQ-29_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_MFS-REQ-30",
+     "etiqueta": "Estatus MFS-REQ-30",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_MFS-REQ-30",
+     "etiqueta": "Archivo MFS-REQ-30",
+     "mostrar": "No se sube (queda en 01_registro/15_MFS-REQ-30_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    }
+   ]
+  },
+  {
+   "seccion": "7. Declaratoria oficial y firma electrónica (e.firma) del acuse de recepción",
+   "campos": [
+    {
+     "name": "declaratoria_aceptada",
+     "etiqueta": "DECLARATORIA DE NO LITIGIO NI CONDICIONANTE (FO-PB-501-B) (FO-PB-501-B (Versión 6, revisión 29-ene-2026)): (texto completo en la pantalla)",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    },
+    {
+     "name": "firma_firmante_nombre",
+     "etiqueta": "Nombre de la persona servidora pública que recibe",
+     "mostrar": "Opcional. Déjalo como aparece (la persona servidora pública que recibe)",
+     "enviar": null
+    },
+    {
+     "name": "firma_rfc_curp",
+     "etiqueta": "RFC / CURP (se extrae del certificado y se coteja con el servidor público)",
+     "mostrar": "Opcional. Se llena solo al leer el certificado",
+     "enviar": null
+    },
+    {
+     "name": "firma_cer",
+     "etiqueta": "Certificado público (.cer / .pem)",
+     "mostrar": "Opcional: ../firma_electronica/certificado_prueba_probosque.cer",
+     "enviar": null
+    },
+    {
+     "name": "firma_key",
+     "etiqueta": "Llave privada (.key / .pem)",
+     "mostrar": "Opcional: ../firma_electronica/llave_privada_prueba_probosque.key",
+     "enviar": null
+    },
+    {
+     "name": "firma_contrasena",
+     "etiqueta": "Contraseña de la llave privada",
+     "mostrar": "Opcional: Probosque2026 (sin e.firma el acuse lleva el sello de integridad)",
+     "enviar": null
+    }
+   ]
+  }
+ ]
 }

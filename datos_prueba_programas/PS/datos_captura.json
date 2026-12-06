@@ -1,73 +1,678 @@
 {
-  "nombre": "Plantaciones Sustentables",
-  "formato": "FO-PB-501-A + FO-PB-502",
-  "usa_rfn": false,
-  "usa_poligono": true,
-  "usuario_ventanilla": "del_amecameca",
-  "usuario_direccion": "dir_drff",
-  "municipio": "Tlalmanalco",
-  "tipo_persona": "fisica",
-  "modalidad": "plantacion_forestal_comercial",
-  "superficie_ha": 4.0,
-  "predio": "Rancho Plantación Los Pinos",
-  "localidad": "San Rafael",
-  "solicitante": {
-    "nombre": "María Guadalupe Ramírez Flores",
-    "nombres": "María Guadalupe",
-    "primer_apellido": "Ramírez",
-    "segundo_apellido": "Flores",
-    "curp": "RAFM881105MMCLRN04",
-    "rfc": "RAFM8811059K3",
-    "fecha_nacimiento": "1988-11-05",
-    "sexo": "M",
-    "estado_civil": "soltero",
-    "grado_estudios": "licenciatura",
-    "tipo_identificacion": "INE",
-    "folio_identificacion": "IDMEX88110503",
-    "telefono": "5979773050",
-    "correo": "guadalupe.ramirez@example.com",
-    "calidad_juridica": "propietario",
-    "domicilio": {
-      "calle": "Calle Pino",
-      "num_ext": "18",
-      "colonia": "San Rafael",
-      "cp": "56740"
+ "programa": "PS",
+ "nombre": "Plantaciones Sustentables",
+ "usuario_ventanilla": "del_amecameca",
+ "registro": [
+  {
+   "seccion": "1. Programa, tipo de persona y modalidad",
+   "campos": [
+    {
+     "name": "ejercicio",
+     "etiqueta": "Programa y ejercicio",
+     "mostrar": "Plantaciones Sustentables 2026",
+     "enviar": "Plantaciones Sustentables 2026"
     },
-    "fo_pb_502": {
-      "f502_telefono_fijo": "5979773050",
-      "f502_celular": "5534567890",
-      "f502_correo": "guadalupe.ramirez@example.com",
-      "f502_notificacion_persona": "Jorge Ramírez Flores"
+    {
+     "name": "tipo_persona",
+     "etiqueta": "Tipo de persona",
+     "mostrar": "Persona física (propietaria, poseedora, usufructuaria o su representante legal)",
+     "enviar": "Persona física"
     },
-    "segunda_beneficiaria": {
-      "nombre": "Jorge",
-      "primer_apellido": "Ramírez",
-      "segundo_apellido": "Flores"
+    {
+     "name": "modalidad",
+     "etiqueta": "Modalidad (tipo de superficie)",
+     "mostrar": "Concepto I. Plantación Forestal Comercial maderable y no maderable",
+     "enviar": "Concepto I."
+    },
+    {
+     "name": "es_refrendo",
+     "etiqueta": "Es refrendo (persona beneficiaria del ejercicio anterior)",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "con_representante_legal",
+     "etiqueta": "Se solicita por medio de representante legal",
+     "mostrar": "Sin marcar",
+     "enviar": null
     }
+   ]
   },
-  "campos_programa": {
-    "pmf_vigente": "no",
-    "predio_certificado": "no",
-    "otro_programa_apoyo": "no",
-    "ps_maderable_ha": 4.0
+  {
+   "seccion": "2. Datos generales de la persona solicitante (FO-PB-501-A · Apartado I)",
+   "campos": [
+    {
+     "name": "calidad_juridica",
+     "etiqueta": "I.1 Calidad jurídica de la persona solicitante",
+     "mostrar": "Propietario(a)",
+     "enviar": "propietario"
+    },
+    {
+     "name": "grupo_prioritario",
+     "etiqueta": "I.4 ¿Forma parte de algún grupo prioritario?",
+     "mostrar": "Ninguno",
+     "enviar": "ninguno"
+    },
+    {
+     "name": "calidad_juridica_otro",
+     "etiqueta": "Otro (especificar si eligió «Otro»)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "solicitante_nombre",
+     "etiqueta": "Nombre de la persona solicitante o razón social",
+     "mostrar": "María Guadalupe Ramírez Flores",
+     "enviar": "María Guadalupe Ramírez Flores"
+    },
+    {
+     "name": "curp",
+     "etiqueta": "CURP",
+     "mostrar": "RAFM881105MMCLRN04",
+     "enviar": "RAFM881105MMCLRN04"
+    },
+    {
+     "name": "rfc",
+     "etiqueta": "RFC",
+     "mostrar": "RAFM8811059K3",
+     "enviar": "RAFM8811059K3"
+    },
+    {
+     "name": "telefono",
+     "etiqueta": "Teléfono",
+     "mostrar": "5979773050",
+     "enviar": "5979773050"
+    },
+    {
+     "name": "correo",
+     "etiqueta": "Correo electrónico",
+     "mostrar": "guadalupe.ramirez@example.com",
+     "enviar": "guadalupe.ramirez@example.com"
+    },
+    {
+     "name": "representante",
+     "etiqueta": "Representante legal o comisariado",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "seg_ben_nombre",
+     "etiqueta": "Segunda persona beneficiaria — Nombre(s)",
+     "mostrar": "Jorge",
+     "enviar": "Jorge"
+    },
+    {
+     "name": "seg_ben_primer_apellido",
+     "etiqueta": "Segunda persona beneficiaria — Primer apellido",
+     "mostrar": "Ramírez",
+     "enviar": "Ramírez"
+    },
+    {
+     "name": "seg_ben_segundo_apellido",
+     "etiqueta": "Segunda persona beneficiaria — Segundo apellido",
+     "mostrar": "Flores",
+     "enviar": "Flores"
+    },
+    {
+     "name": "seg_ben_curp",
+     "etiqueta": "Segunda persona beneficiaria — CURP (opcional)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    }
+   ]
   },
-  "tecnico_sugerido": "Ing. Patricia Hernández Gómez (Delegación Amecameca — PS NO usa RFN)",
-  "docs_etapas_posteriores": [
-    [
-      "contrato_firmado_PS.pdf",
-      "Contrato de Adhesión firmado — Plantaciones Sustentables"
-    ],
-    [
-      "comprobante_cuenta_bancaria_PS.pdf",
-      "Estado de cuenta bancario — PS"
-    ],
-    [
-      "carta_compromiso_vale_planta_PS.pdf",
-      "Carta compromiso para Vale de Planta anticipado (opcional)"
-    ],
-    [
-      "formato_verificacion_campo_PS.pdf",
-      "Formato de verificación en campo — PS (sobrevivencia y superficie)"
-    ]
-  ]
+  {
+   "seccion": "3. Registro de Información de la persona solicitante y/o beneficiaria (Anexo 2 · FO-PB-502 v14)",
+   "campos": [
+    {
+     "name": "f502_nombres",
+     "etiqueta": "Nombre(s)",
+     "mostrar": "María Guadalupe",
+     "enviar": "María Guadalupe"
+    },
+    {
+     "name": "f502_primer_apellido",
+     "etiqueta": "Primer apellido",
+     "mostrar": "Ramírez",
+     "enviar": "Ramírez"
+    },
+    {
+     "name": "f502_segundo_apellido",
+     "etiqueta": "Segundo apellido",
+     "mostrar": "Flores",
+     "enviar": "Flores"
+    },
+    {
+     "name": "f502_sin_segundo_apellido",
+     "etiqueta": "No tiene segundo apellido",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "f502_fecha_nacimiento",
+     "etiqueta": "Fecha de nacimiento",
+     "mostrar": "05/11/1988",
+     "enviar": "1988-11-05"
+    },
+    {
+     "name": "f502_sexo",
+     "etiqueta": "Sexo",
+     "mostrar": "Mujer (M)",
+     "enviar": "M"
+    },
+    {
+     "name": "f502_estado_civil",
+     "etiqueta": "Estado civil",
+     "mostrar": "Soltero(a)",
+     "enviar": "soltero"
+    },
+    {
+     "name": "f502_grado_estudios",
+     "etiqueta": "Grado de estudios",
+     "mostrar": "Licenciatura",
+     "enviar": "licenciatura"
+    },
+    {
+     "name": "f502_tipo_identificacion",
+     "etiqueta": "Tipo de identificación oficial",
+     "mostrar": "Credencial para votar (INE)",
+     "enviar": "INE"
+    },
+    {
+     "name": "f502_folio_identificacion",
+     "etiqueta": "Clave o folio de identificación",
+     "mostrar": "IDMEX88110503",
+     "enviar": "IDMEX88110503"
+    },
+    {
+     "name": "f502_nacionalidad",
+     "etiqueta": "Nacionalidad",
+     "mostrar": "Mexicana",
+     "enviar": "Mexicana"
+    },
+    {
+     "name": "f502_entidad_nacimiento",
+     "etiqueta": "Entidad de nacimiento",
+     "mostrar": "Estado de México (MC)",
+     "enviar": "MC"
+    },
+    {
+     "name": "f502_telefono_fijo",
+     "etiqueta": "Teléfono fijo (10 dígitos)",
+     "mostrar": "5979773050",
+     "enviar": "5979773050"
+    },
+    {
+     "name": "f502_sin_telefono_fijo",
+     "etiqueta": "No tiene teléfono fijo",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "f502_telefono_celular",
+     "etiqueta": "Teléfono celular (10 dígitos)",
+     "mostrar": "5534567890",
+     "enviar": "5534567890"
+    },
+    {
+     "name": "f502_correo",
+     "etiqueta": "Correo electrónico (notificaciones)",
+     "mostrar": "guadalupe.ramirez@example.com",
+     "enviar": "guadalupe.ramirez@example.com"
+    },
+    {
+     "name": "f502_red_social",
+     "etiqueta": "Cuenta de red social",
+     "mostrar": "Dejar vacío (se marca la casilla «Sin …»)",
+     "enviar": null
+    },
+    {
+     "name": "f502_sin_red_social",
+     "etiqueta": "No tiene red social",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    },
+    {
+     "name": "f502_dom_calle",
+     "etiqueta": "Calle",
+     "mostrar": "Calle Pino",
+     "enviar": "Calle Pino"
+    },
+    {
+     "name": "f502_dom_num_ext",
+     "etiqueta": "Núm. exterior",
+     "mostrar": "18",
+     "enviar": "18"
+    },
+    {
+     "name": "f502_dom_num_int",
+     "etiqueta": "Núm. interior",
+     "mostrar": "Dejar vacío (se marca la casilla «Sin …»)",
+     "enviar": null
+    },
+    {
+     "name": "f502_sin_num_int",
+     "etiqueta": "No tiene",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    },
+    {
+     "name": "f502_dom_colonia",
+     "etiqueta": "Colonia",
+     "mostrar": "San Rafael",
+     "enviar": "San Rafael"
+    },
+    {
+     "name": "f502_dom_entre_calle",
+     "etiqueta": "Entre calle",
+     "mostrar": "Benito Juárez",
+     "enviar": "Benito Juárez"
+    },
+    {
+     "name": "f502_dom_y_calle",
+     "etiqueta": "Y calle",
+     "mostrar": "Morelos",
+     "enviar": "Morelos"
+    },
+    {
+     "name": "f502_dom_referencia",
+     "etiqueta": "Otra referencia",
+     "mostrar": "Frente a la plaza principal",
+     "enviar": "Frente a la plaza principal"
+    },
+    {
+     "name": "f502_dom_localidad",
+     "etiqueta": "Localidad",
+     "mostrar": "San Rafael",
+     "enviar": "San Rafael"
+    },
+    {
+     "name": "f502_dom_municipio",
+     "etiqueta": "Municipio",
+     "mostrar": "Tlalmanalco",
+     "enviar": "Tlalmanalco"
+    },
+    {
+     "name": "f502_dom_entidad",
+     "etiqueta": "Entidad",
+     "mostrar": "Estado de México",
+     "enviar": "Estado de México"
+    },
+    {
+     "name": "f502_dom_cp",
+     "etiqueta": "Código postal (50000-57999)",
+     "mostrar": "56740",
+     "enviar": "56740"
+    },
+    {
+     "name": "f502_aviso_privacidad",
+     "etiqueta": "Aviso de Privacidad (FO-PB-502 v14): (texto completo en la pantalla)",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    }
+   ]
+  },
+  {
+   "seccion": "4. Datos generales del predio y ubicación municipal (FO-PB-501-A · Apartado II)",
+   "campos": [
+    {
+     "name": "folio_predio",
+     "etiqueta": "Folio de predio ya registrado (opcional)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "municipio",
+     "etiqueta": "Municipio del predio",
+     "mostrar": "Tlalmanalco",
+     "enviar": "Tlalmanalco"
+    },
+    {
+     "name": "nombre_predio",
+     "etiqueta": "Nombre del predio",
+     "mostrar": "Rancho Plantación Los Pinos",
+     "enviar": "Rancho Plantación Los Pinos"
+    },
+    {
+     "name": "superficie_solicitada_ha",
+     "etiqueta": "Superficie solicitada (ha)",
+     "mostrar": "4.0",
+     "enviar": "4.0"
+    },
+    {
+     "name": "localidad",
+     "etiqueta": "Localidad o paraje",
+     "mostrar": "San Rafael",
+     "enviar": "San Rafael"
+    },
+    {
+     "name": "din_pmf_vigente",
+     "etiqueta": "¿El predio cuenta con PMF vigente?",
+     "mostrar": "No",
+     "enviar": "no"
+    },
+    {
+     "name": "din_predio_certificado",
+     "etiqueta": "¿El predio cuenta con certificación?",
+     "mostrar": "No",
+     "enviar": "no"
+    },
+    {
+     "name": "din_tipo_certificado",
+     "etiqueta": "Tipo de certificado (si aplica)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "din_otro_programa_apoyo",
+     "etiqueta": "¿El predio se encuentra beneficiado por otro programa federal, estatal o municipal con el mismo propósito?",
+     "mostrar": "No",
+     "enviar": "no"
+    },
+    {
+     "name": "din_otro_programa_donde",
+     "etiqueta": "¿Dónde / qué programa? (si respondió Sí)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "observaciones",
+     "etiqueta": "Observaciones de la ventanilla",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    }
+   ]
+  },
+  {
+   "seccion": "5. III.c) Plantaciones Sustentables — Concepto y desglose (FO-PB-501-A)",
+   "campos": [
+    {
+     "name": "din_ps_maderable_ha",
+     "etiqueta": "Maderable (ha)",
+     "mostrar": "4.0",
+     "enviar": "4.0"
+    },
+    {
+     "name": "din_ps_navideno_ha",
+     "etiqueta": "Navideño (ha)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "din_ps_agave_ha",
+     "etiqueta": "Agave (ha)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "din_ps_celulosico_ha",
+     "etiqueta": "Celulósico (ha)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "din_ps_dendroenergeticos_ha",
+     "etiqueta": "Dendroenergéticos (ha)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "din_ps_follaje_ha",
+     "etiqueta": "Follaje (ha)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "din_ps_biocombustible_ha",
+     "etiqueta": "Biocombustible (ha)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "din_ps_agroforestal_ha",
+     "etiqueta": "Agroforestal (ha)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "din_ps_otros_ha",
+     "etiqueta": "Otros (ha)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    }
+   ]
+  },
+  {
+   "seccion": "6. Documentación del programa (Apartado IV · Revisión y carga al registrar)",
+   "campos": [
+    {
+     "name": "doc_estado_PS-REQ-01",
+     "etiqueta": "Estatus PS-REQ-01",
+     "mostrar": "Cumple",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_estado_PS-REQ-02",
+     "etiqueta": "Estatus PS-REQ-02",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PS-REQ-02",
+     "etiqueta": "Archivo PS-REQ-02",
+     "mostrar": "01_registro/01_PS-REQ-02.pdf",
+     "enviar": "01_registro/01_PS-REQ-02.pdf"
+    },
+    {
+     "name": "doc_estado_PS-REQ-03",
+     "etiqueta": "Estatus PS-REQ-03",
+     "mostrar": "Cumple",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_estado_PS-REQ-04",
+     "etiqueta": "Estatus PS-REQ-04",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_PS-REQ-04",
+     "etiqueta": "Archivo PS-REQ-04",
+     "mostrar": "No se sube (queda en 01_registro/02_PS-REQ-04_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_PS-REQ-05",
+     "etiqueta": "Estatus PS-REQ-05",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PS-REQ-05",
+     "etiqueta": "Archivo PS-REQ-05",
+     "mostrar": "01_registro/03_PS-REQ-05.pdf",
+     "enviar": "01_registro/03_PS-REQ-05.pdf"
+    },
+    {
+     "name": "doc_estado_PS-REQ-06",
+     "etiqueta": "Estatus PS-REQ-06",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PS-REQ-06",
+     "etiqueta": "Archivo PS-REQ-06",
+     "mostrar": "01_registro/04_PS-REQ-06.pdf",
+     "enviar": "01_registro/04_PS-REQ-06.pdf"
+    },
+    {
+     "name": "doc_estado_PS-REQ-07",
+     "etiqueta": "Estatus PS-REQ-07",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_PS-REQ-07",
+     "etiqueta": "Archivo PS-REQ-07",
+     "mostrar": "No se sube (queda en 01_registro/05_PS-REQ-07_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_fecha_PS-REQ-07",
+     "etiqueta": "Fecha de expedición",
+     "mostrar": "",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_PS-REQ-08",
+     "etiqueta": "Estatus PS-REQ-08",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PS-REQ-08",
+     "etiqueta": "Archivo PS-REQ-08",
+     "mostrar": "01_registro/06_PS-REQ-08.pdf",
+     "enviar": "01_registro/06_PS-REQ-08.pdf"
+    },
+    {
+     "name": "doc_estado_PS-REQ-10",
+     "etiqueta": "Estatus PS-REQ-10",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PS-REQ-10",
+     "etiqueta": "Archivo PS-REQ-10",
+     "mostrar": "01_registro/07_PS-REQ-10.pdf",
+     "enviar": "01_registro/07_PS-REQ-10.pdf"
+    },
+    {
+     "name": "doc_estado_PS-REQ-11",
+     "etiqueta": "Estatus PS-REQ-11",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_PS-REQ-11",
+     "etiqueta": "Archivo PS-REQ-11",
+     "mostrar": "No se sube (queda en 01_registro/08_PS-REQ-11_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_PS-REQ-12",
+     "etiqueta": "Estatus PS-REQ-12",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_PS-REQ-12",
+     "etiqueta": "Archivo PS-REQ-12",
+     "mostrar": "No se sube (queda en 01_registro/09_PS-REQ-12_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_PS-REQ-13",
+     "etiqueta": "Estatus PS-REQ-13",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_PS-REQ-13",
+     "etiqueta": "Archivo PS-REQ-13",
+     "mostrar": "No se sube (queda en 01_registro/10_PS-REQ-13_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_PS-REQ-19",
+     "etiqueta": "Estatus PS-REQ-19",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PS-REQ-19",
+     "etiqueta": "Archivo PS-REQ-19",
+     "mostrar": "01_registro/11_PS-REQ-19.pdf",
+     "enviar": "01_registro/11_PS-REQ-19.pdf"
+    },
+    {
+     "name": "doc_estado_PS-REQ-20",
+     "etiqueta": "Estatus PS-REQ-20",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_PS-REQ-20",
+     "etiqueta": "Archivo PS-REQ-20",
+     "mostrar": "No se sube (queda en 01_registro/12_PS-REQ-20_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_PS-REQ-21",
+     "etiqueta": "Estatus PS-REQ-21",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_PS-REQ-21",
+     "etiqueta": "Archivo PS-REQ-21",
+     "mostrar": "No se sube (queda en 01_registro/13_PS-REQ-21_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_PS-REQ-22",
+     "etiqueta": "Estatus PS-REQ-22",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_PS-REQ-22",
+     "etiqueta": "Archivo PS-REQ-22",
+     "mostrar": "No se sube (queda en 01_registro/14_PS-REQ-22_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    }
+   ]
+  },
+  {
+   "seccion": "7. Declaratoria oficial y firma electrónica (e.firma) del acuse de recepción",
+   "campos": [
+    {
+     "name": "declaratoria_aceptada",
+     "etiqueta": "DECLARATORIA DE NO LITIGIO NI CONDICIONANTE (FO-PB-501-A) (FO-PB-501-A (Versión 15, revisión 29-ene-2026)): (texto completo en la pantalla)",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    },
+    {
+     "name": "firma_firmante_nombre",
+     "etiqueta": "Nombre de la persona servidora pública que recibe",
+     "mostrar": "Opcional. Déjalo como aparece (la persona servidora pública que recibe)",
+     "enviar": null
+    },
+    {
+     "name": "firma_rfc_curp",
+     "etiqueta": "RFC / CURP (se extrae del certificado y se coteja con el servidor público)",
+     "mostrar": "Opcional. Se llena solo al leer el certificado",
+     "enviar": null
+    },
+    {
+     "name": "firma_cer",
+     "etiqueta": "Certificado público (.cer / .pem)",
+     "mostrar": "Opcional: ../firma_electronica/certificado_prueba_probosque.cer",
+     "enviar": null
+    },
+    {
+     "name": "firma_key",
+     "etiqueta": "Llave privada (.key / .pem)",
+     "mostrar": "Opcional: ../firma_electronica/llave_privada_prueba_probosque.key",
+     "enviar": null
+    },
+    {
+     "name": "firma_contrasena",
+     "etiqueta": "Contraseña de la llave privada",
+     "mostrar": "Opcional: Probosque2026 (sin e.firma el acuse lleva el sello de integridad)",
+     "enviar": null
+    }
+   ]
+  }
+ ]
 }

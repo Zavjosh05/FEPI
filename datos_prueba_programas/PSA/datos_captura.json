@@ -1,78 +1,684 @@
 {
-  "nombre": "Pago por Servicios Ambientales Hidrológicos (PSAHEM)",
-  "formato": "FO-PB-501-A + FO-PB-502",
-  "usa_rfn": true,
-  "usa_poligono": true,
-  "usuario_ventanilla": "del_valle",
-  "usuario_direccion": "dir_drff",
-  "municipio": "Valle de Bravo",
-  "tipo_persona": "nucleo_agrario",
-  "modalidad": "cuenca_alta",
-  "superficie_ha": 50.0,
-  "predio": "Bosque Hidrológico Monte Alto",
-  "localidad": "Avándaro",
-  "solicitante": {
-    "nombre": "Ejido Monte Alto Valle de Bravo",
-    "nombres": "Ernesto",
-    "primer_apellido": "Domínguez",
-    "segundo_apellido": "Peralta",
-    "curp": "DOPE760812HMCMRN00",
-    "rfc": "EMA800520EF5",
-    "fecha_nacimiento": "1976-08-12",
-    "sexo": "H",
-    "estado_civil": "casado",
-    "grado_estudios": "preparatoria",
-    "tipo_identificacion": "INE",
-    "folio_identificacion": "IDMEX76081205",
-    "telefono": "7262625070",
-    "correo": "ejido.montealto@example.com",
-    "calidad_juridica": "ejido",
-    "domicilio": {
-      "calle": "Camino Real",
-      "num_ext": "22",
-      "colonia": "Avándaro",
-      "cp": "51200"
+ "programa": "PSA",
+ "nombre": "Pago por Servicios Ambientales Hidrológicos (PSAHEM)",
+ "usuario_ventanilla": "del_valle",
+ "registro": [
+  {
+   "seccion": "1. Programa, tipo de persona y modalidad",
+   "campos": [
+    {
+     "name": "ejercicio",
+     "etiqueta": "Programa y ejercicio",
+     "mostrar": "Pago por Servicios Ambientales Hidrológicos del Estado de México (PSAHEM) 2026",
+     "enviar": "Pago por Servicios Ambientales Hidrológicos"
     },
-    "fo_pb_502": {
-      "f502_telefono_fijo": "7262625070",
-      "f502_celular": "7225678901",
-      "f502_correo": "ejido.montealto@example.com",
-      "f502_notificacion_persona": "Silvia Reyes Carbajal"
+    {
+     "name": "tipo_persona",
+     "etiqueta": "Tipo de persona",
+     "mostrar": "Núcleo agrario (ejido o comunidad); se representa con el Órgano del Comisariado: Presidencia, Secretaría y Tesorería",
+     "enviar": "Núcleo agrario"
     },
-    "comisariado": {
-      "presidente": "Ernesto Domínguez Peralta",
-      "presidente_curp": "DOPE760812HMCMRN00",
-      "secretario": "Silvia Reyes Carbajal",
-      "secretario_curp": "RECS800403MMCYCR09",
-      "tesorero": "Héctor Luna Esquivel",
-      "tesorero_curp": "LUEH771019HMCNLQ02"
+    {
+     "name": "modalidad",
+     "etiqueta": "Modalidad (tipo de superficie)",
+     "mostrar": "Cuenca Alta o área de captación hídrica (Prioridad 1)",
+     "enviar": "Cuenca Alta"
     },
-    "segunda_beneficiaria": {
-      "cargo": "secretario",
-      "nombre": "Silvia",
-      "primer_apellido": "Reyes",
-      "segundo_apellido": "Carbajal"
+    {
+     "name": "es_refrendo",
+     "etiqueta": "Es refrendo (persona beneficiaria del ejercicio anterior)",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "con_representante_legal",
+     "etiqueta": "Se solicita por medio de representante legal",
+     "mostrar": "Sin marcar",
+     "enviar": null
     }
+   ]
   },
-  "campos_programa": {
-    "pmf_vigente": "si",
-    "predio_certificado": "no",
-    "psa_fondos_concurrentes": "no",
-    "prestador_rfn": "Ing. Fernando Esteban Chávez Pineda — RFN-L2-PF-V1-0098-2020 (opcional)"
+  {
+   "seccion": "2. Datos generales de la persona solicitante (FO-PB-501-A · Apartado I)",
+   "campos": [
+    {
+     "name": "calidad_juridica",
+     "etiqueta": "I.1 Calidad jurídica de la persona solicitante",
+     "mostrar": "Núcleo Agrario (Ejido o Comunidad)",
+     "enviar": "nucleo_agrario"
+    },
+    {
+     "name": "grupo_prioritario",
+     "etiqueta": "I.4 ¿Forma parte de algún grupo prioritario?",
+     "mostrar": "Ninguno",
+     "enviar": "ninguno"
+    },
+    {
+     "name": "calidad_juridica_otro",
+     "etiqueta": "Otro (especificar si eligió «Otro»)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "solicitante_nombre",
+     "etiqueta": "Nombre de la persona solicitante o razón social",
+     "mostrar": "Ejido Monte Alto Valle de Bravo",
+     "enviar": "Ejido Monte Alto Valle de Bravo"
+    },
+    {
+     "name": "curp",
+     "etiqueta": "CURP",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "rfc",
+     "etiqueta": "RFC",
+     "mostrar": "EMA800520EF5",
+     "enviar": "EMA800520EF5"
+    },
+    {
+     "name": "telefono",
+     "etiqueta": "Teléfono",
+     "mostrar": "7262625070",
+     "enviar": "7262625070"
+    },
+    {
+     "name": "correo",
+     "etiqueta": "Correo electrónico",
+     "mostrar": "ejido.montealto@example.com",
+     "enviar": "ejido.montealto@example.com"
+    },
+    {
+     "name": "representante",
+     "etiqueta": "Representante legal o comisariado",
+     "mostrar": "Ernesto Domínguez Peralta",
+     "enviar": "Ernesto Domínguez Peralta"
+    },
+    {
+     "name": "com_presidente_nombre",
+     "etiqueta": "Presidente(a) — Nombre(s)",
+     "mostrar": "Ernesto",
+     "enviar": "Ernesto"
+    },
+    {
+     "name": "com_presidente_primer_apellido",
+     "etiqueta": "Presidente(a) — Primer apellido",
+     "mostrar": "Domínguez",
+     "enviar": "Domínguez"
+    },
+    {
+     "name": "com_presidente_segundo_apellido",
+     "etiqueta": "Presidente(a) — Segundo apellido",
+     "mostrar": "Peralta",
+     "enviar": "Peralta"
+    },
+    {
+     "name": "com_presidente_curp",
+     "etiqueta": "Presidente(a) — CURP",
+     "mostrar": "DOPE760812HMCMRN00",
+     "enviar": "DOPE760812HMCMRN00"
+    },
+    {
+     "name": "com_secretario_nombre",
+     "etiqueta": "Secretario(a) — Nombre(s)",
+     "mostrar": "Silvia",
+     "enviar": "Silvia"
+    },
+    {
+     "name": "com_secretario_primer_apellido",
+     "etiqueta": "Secretario(a) — Primer apellido",
+     "mostrar": "Reyes",
+     "enviar": "Reyes"
+    },
+    {
+     "name": "com_secretario_segundo_apellido",
+     "etiqueta": "Secretario(a) — Segundo apellido",
+     "mostrar": "Carbajal",
+     "enviar": "Carbajal"
+    },
+    {
+     "name": "com_secretario_curp",
+     "etiqueta": "Secretario(a) — CURP",
+     "mostrar": "RECS800403MMCYCR09",
+     "enviar": "RECS800403MMCYCR09"
+    },
+    {
+     "name": "com_tesorero_nombre",
+     "etiqueta": "Tesorero(a) — Nombre(s)",
+     "mostrar": "Héctor",
+     "enviar": "Héctor"
+    },
+    {
+     "name": "com_tesorero_primer_apellido",
+     "etiqueta": "Tesorero(a) — Primer apellido",
+     "mostrar": "Luna",
+     "enviar": "Luna"
+    },
+    {
+     "name": "com_tesorero_segundo_apellido",
+     "etiqueta": "Tesorero(a) — Segundo apellido",
+     "mostrar": "Esquivel",
+     "enviar": "Esquivel"
+    },
+    {
+     "name": "com_tesorero_curp",
+     "etiqueta": "Tesorero(a) — CURP",
+     "mostrar": "LUEH771019HMCNLQ02",
+     "enviar": "LUEH771019HMCNLQ02"
+    },
+    {
+     "name": "seg_ben_cargo",
+     "etiqueta": "Segunda persona beneficiaria — Designar cargo del Comisariado",
+     "mostrar": "Secretario(a) del Comisariado",
+     "enviar": "secretario"
+    },
+    {
+     "name": "seg_ben_nombre",
+     "etiqueta": "Segunda persona beneficiaria — Nombre(s)",
+     "mostrar": "Silvia",
+     "enviar": "Silvia"
+    },
+    {
+     "name": "seg_ben_primer_apellido",
+     "etiqueta": "Segunda persona beneficiaria — Primer apellido",
+     "mostrar": "Reyes",
+     "enviar": "Reyes"
+    },
+    {
+     "name": "seg_ben_segundo_apellido",
+     "etiqueta": "Segunda persona beneficiaria — Segundo apellido",
+     "mostrar": "Carbajal",
+     "enviar": "Carbajal"
+    },
+    {
+     "name": "seg_ben_curp",
+     "etiqueta": "Segunda persona beneficiaria — CURP (opcional)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    }
+   ]
   },
-  "tecnico_sugerido": "Ing. Verónica Estrada Salazar (Delegación Valle de Bravo) o Asesor Técnico RFN",
-  "docs_etapas_posteriores": [
-    [
-      "contrato_firmado_PSAHEM.pdf",
-      "Contrato de Adhesión y FO-PB-520-A firmados — PSAHEM"
-    ],
-    [
-      "informe_final_actividades_PSAHEM.pdf",
-      "Informe final de actividades y comprobación de gastos — PSAHEM"
-    ],
-    [
-      "minuta_verificacion_campo_PSAHEM.pdf",
-      "Minuta de verificación en campo firmada — PSAHEM"
-    ]
-  ]
+  {
+   "seccion": "3. Registro de Información de la persona solicitante y/o beneficiaria (Anexo 2 · FO-PB-502 v14)",
+   "campos": [
+    {
+     "name": "f502_nombres",
+     "etiqueta": "Nombre(s)",
+     "mostrar": "Ernesto",
+     "enviar": "Ernesto"
+    },
+    {
+     "name": "f502_primer_apellido",
+     "etiqueta": "Primer apellido",
+     "mostrar": "Domínguez",
+     "enviar": "Domínguez"
+    },
+    {
+     "name": "f502_segundo_apellido",
+     "etiqueta": "Segundo apellido",
+     "mostrar": "Peralta",
+     "enviar": "Peralta"
+    },
+    {
+     "name": "f502_sin_segundo_apellido",
+     "etiqueta": "No tiene segundo apellido",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "f502_fecha_nacimiento",
+     "etiqueta": "Fecha de nacimiento",
+     "mostrar": "12/08/1976",
+     "enviar": "1976-08-12"
+    },
+    {
+     "name": "f502_sexo",
+     "etiqueta": "Sexo",
+     "mostrar": "Hombre (H)",
+     "enviar": "H"
+    },
+    {
+     "name": "f502_estado_civil",
+     "etiqueta": "Estado civil",
+     "mostrar": "Casado(a)",
+     "enviar": "casado"
+    },
+    {
+     "name": "f502_grado_estudios",
+     "etiqueta": "Grado de estudios",
+     "mostrar": "Preparatoria o bachillerato",
+     "enviar": "bachillerato"
+    },
+    {
+     "name": "f502_tipo_identificacion",
+     "etiqueta": "Tipo de identificación oficial",
+     "mostrar": "Credencial para votar (INE)",
+     "enviar": "INE"
+    },
+    {
+     "name": "f502_folio_identificacion",
+     "etiqueta": "Clave o folio de identificación",
+     "mostrar": "IDMEX76081205",
+     "enviar": "IDMEX76081205"
+    },
+    {
+     "name": "f502_nacionalidad",
+     "etiqueta": "Nacionalidad",
+     "mostrar": "Mexicana",
+     "enviar": "Mexicana"
+    },
+    {
+     "name": "f502_entidad_nacimiento",
+     "etiqueta": "Entidad de nacimiento",
+     "mostrar": "Estado de México (MC)",
+     "enviar": "MC"
+    },
+    {
+     "name": "f502_telefono_fijo",
+     "etiqueta": "Teléfono fijo (10 dígitos)",
+     "mostrar": "7262625070",
+     "enviar": "7262625070"
+    },
+    {
+     "name": "f502_sin_telefono_fijo",
+     "etiqueta": "No tiene teléfono fijo",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "f502_telefono_celular",
+     "etiqueta": "Teléfono celular (10 dígitos)",
+     "mostrar": "7225678901",
+     "enviar": "7225678901"
+    },
+    {
+     "name": "f502_correo",
+     "etiqueta": "Correo electrónico (notificaciones)",
+     "mostrar": "ejido.montealto@example.com",
+     "enviar": "ejido.montealto@example.com"
+    },
+    {
+     "name": "f502_red_social",
+     "etiqueta": "Cuenta de red social",
+     "mostrar": "Dejar vacío (se marca la casilla «Sin …»)",
+     "enviar": null
+    },
+    {
+     "name": "f502_sin_red_social",
+     "etiqueta": "No tiene red social",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    },
+    {
+     "name": "f502_dom_calle",
+     "etiqueta": "Calle",
+     "mostrar": "Camino Real",
+     "enviar": "Camino Real"
+    },
+    {
+     "name": "f502_dom_num_ext",
+     "etiqueta": "Núm. exterior",
+     "mostrar": "22",
+     "enviar": "22"
+    },
+    {
+     "name": "f502_dom_num_int",
+     "etiqueta": "Núm. interior",
+     "mostrar": "Dejar vacío (se marca la casilla «Sin …»)",
+     "enviar": null
+    },
+    {
+     "name": "f502_sin_num_int",
+     "etiqueta": "No tiene",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    },
+    {
+     "name": "f502_dom_colonia",
+     "etiqueta": "Colonia",
+     "mostrar": "Avándaro",
+     "enviar": "Avándaro"
+    },
+    {
+     "name": "f502_dom_entre_calle",
+     "etiqueta": "Entre calle",
+     "mostrar": "Benito Juárez",
+     "enviar": "Benito Juárez"
+    },
+    {
+     "name": "f502_dom_y_calle",
+     "etiqueta": "Y calle",
+     "mostrar": "Morelos",
+     "enviar": "Morelos"
+    },
+    {
+     "name": "f502_dom_referencia",
+     "etiqueta": "Otra referencia",
+     "mostrar": "Frente a la plaza principal",
+     "enviar": "Frente a la plaza principal"
+    },
+    {
+     "name": "f502_dom_localidad",
+     "etiqueta": "Localidad",
+     "mostrar": "Avándaro",
+     "enviar": "Avándaro"
+    },
+    {
+     "name": "f502_dom_municipio",
+     "etiqueta": "Municipio",
+     "mostrar": "Valle de Bravo",
+     "enviar": "Valle de Bravo"
+    },
+    {
+     "name": "f502_dom_entidad",
+     "etiqueta": "Entidad",
+     "mostrar": "Estado de México",
+     "enviar": "Estado de México"
+    },
+    {
+     "name": "f502_dom_cp",
+     "etiqueta": "Código postal (50000-57999)",
+     "mostrar": "51200",
+     "enviar": "51200"
+    },
+    {
+     "name": "f502_aviso_privacidad",
+     "etiqueta": "Aviso de Privacidad (FO-PB-502 v14): (texto completo en la pantalla)",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    }
+   ]
+  },
+  {
+   "seccion": "4. Datos generales del predio y ubicación municipal (FO-PB-501-A · Apartado II)",
+   "campos": [
+    {
+     "name": "folio_predio",
+     "etiqueta": "Folio de predio ya registrado (opcional)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "municipio",
+     "etiqueta": "Municipio del predio",
+     "mostrar": "Valle de Bravo",
+     "enviar": "Valle de Bravo"
+    },
+    {
+     "name": "nombre_predio",
+     "etiqueta": "Nombre del predio",
+     "mostrar": "Bosque Hidrológico Monte Alto",
+     "enviar": "Bosque Hidrológico Monte Alto"
+    },
+    {
+     "name": "superficie_solicitada_ha",
+     "etiqueta": "Superficie solicitada (ha)",
+     "mostrar": "50.0",
+     "enviar": "50.0"
+    },
+    {
+     "name": "localidad",
+     "etiqueta": "Localidad o paraje",
+     "mostrar": "Avándaro",
+     "enviar": "Avándaro"
+    },
+    {
+     "name": "din_pmf_vigente",
+     "etiqueta": "¿El predio cuenta con PMF vigente?",
+     "mostrar": "Sí",
+     "enviar": "si"
+    },
+    {
+     "name": "din_predio_certificado",
+     "etiqueta": "¿El predio cuenta con certificación FSC u otra?",
+     "mostrar": "No",
+     "enviar": "no"
+    },
+    {
+     "name": "din_tipo_certificado",
+     "etiqueta": "Tipo de certificado (indique FSC si aplica para monto/superficie FSC)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "observaciones",
+     "etiqueta": "Observaciones de la ventanilla",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    }
+   ]
+  },
+  {
+   "seccion": "5. III.a) PSAHEM — Convocatoria estatal y Fondos Concurrentes (FO-PB-501-A)",
+   "campos": [
+    {
+     "name": "din_psa_fondos_concurrentes",
+     "etiqueta": "¿Es beneficiario de fondos concurrentes de PSA-CONAFOR?",
+     "mostrar": "No",
+     "enviar": "no"
+    },
+    {
+     "name": "din_psa_anio_convenio",
+     "etiqueta": "Año de convenio PSA-CONAFOR (si aplica)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "din_psa_superficie_conafor_ha",
+     "etiqueta": "Superficie en convenio PSA-CONAFOR (ha)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "din_prestador_selector",
+     "etiqueta": "Asesor Técnico externo con RFN / CONAFOR (dato adicional del sistema, opcional)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "din_psf_nombre",
+     "etiqueta": "Nombre del Asesor Técnico (dato adicional del sistema, opcional)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "din_psf_rfn",
+     "etiqueta": "Clave RFN o Registro CONAFOR (dato adicional del sistema, opcional)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "din_psa_observaciones",
+     "etiqueta": "Observaciones específicas PSAHEM",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    }
+   ]
+  },
+  {
+   "seccion": "6. Documentación del programa (Apartado IV · Revisión y carga al registrar)",
+   "campos": [
+    {
+     "name": "doc_estado_PSA-REQ-01",
+     "etiqueta": "Estatus PSA-REQ-01",
+     "mostrar": "Cumple",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_estado_PSA-REQ-02",
+     "etiqueta": "Estatus PSA-REQ-02",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PSA-REQ-02",
+     "etiqueta": "Archivo PSA-REQ-02",
+     "mostrar": "01_registro/01_PSA-REQ-02.pdf",
+     "enviar": "01_registro/01_PSA-REQ-02.pdf"
+    },
+    {
+     "name": "doc_estado_PSA-REQ-03",
+     "etiqueta": "Estatus PSA-REQ-03",
+     "mostrar": "Cumple",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_estado_PSA-REQ-05",
+     "etiqueta": "Estatus PSA-REQ-05",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PSA-REQ-05",
+     "etiqueta": "Archivo PSA-REQ-05",
+     "mostrar": "01_registro/02_PSA-REQ-05.pdf",
+     "enviar": "01_registro/02_PSA-REQ-05.pdf"
+    },
+    {
+     "name": "doc_estado_PSA-REQ-06",
+     "etiqueta": "Estatus PSA-REQ-06",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PSA-REQ-06",
+     "etiqueta": "Archivo PSA-REQ-06",
+     "mostrar": "01_registro/03_PSA-REQ-06.pdf",
+     "enviar": "01_registro/03_PSA-REQ-06.pdf"
+    },
+    {
+     "name": "doc_estado_PSA-REQ-07",
+     "etiqueta": "Estatus PSA-REQ-07",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_PSA-REQ-07",
+     "etiqueta": "Archivo PSA-REQ-07",
+     "mostrar": "No se sube (queda en 01_registro/04_PSA-REQ-07_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_fecha_PSA-REQ-07",
+     "etiqueta": "Fecha de expedición",
+     "mostrar": "",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_PSA-REQ-08",
+     "etiqueta": "Estatus PSA-REQ-08",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PSA-REQ-08",
+     "etiqueta": "Archivo PSA-REQ-08",
+     "mostrar": "01_registro/05_PSA-REQ-08.pdf",
+     "enviar": "01_registro/05_PSA-REQ-08.pdf"
+    },
+    {
+     "name": "doc_estado_PSA-REQ-09",
+     "etiqueta": "Estatus PSA-REQ-09",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PSA-REQ-09",
+     "etiqueta": "Archivo PSA-REQ-09",
+     "mostrar": "01_registro/06_PSA-REQ-09.pdf",
+     "enviar": "01_registro/06_PSA-REQ-09.pdf"
+    },
+    {
+     "name": "doc_estado_PSA-REQ-12",
+     "etiqueta": "Estatus PSA-REQ-12",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PSA-REQ-12",
+     "etiqueta": "Archivo PSA-REQ-12",
+     "mostrar": "01_registro/07_PSA-REQ-12.pdf",
+     "enviar": "01_registro/07_PSA-REQ-12.pdf"
+    },
+    {
+     "name": "doc_estado_PSA-REQ-13",
+     "etiqueta": "Estatus PSA-REQ-13",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PSA-REQ-13",
+     "etiqueta": "Archivo PSA-REQ-13",
+     "mostrar": "01_registro/08_PSA-REQ-13.pdf",
+     "enviar": "01_registro/08_PSA-REQ-13.pdf"
+    },
+    {
+     "name": "doc_estado_PSA-REQ-14",
+     "etiqueta": "Estatus PSA-REQ-14",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PSA-REQ-14",
+     "etiqueta": "Archivo PSA-REQ-14",
+     "mostrar": "01_registro/09_PSA-REQ-14.pdf",
+     "enviar": "01_registro/09_PSA-REQ-14.pdf"
+    },
+    {
+     "name": "doc_estado_PSA-REQ-17",
+     "etiqueta": "Estatus PSA-REQ-17",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_PSA-REQ-17",
+     "etiqueta": "Archivo PSA-REQ-17",
+     "mostrar": "No se sube (queda en 01_registro/10_PSA-REQ-17_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    }
+   ]
+  },
+  {
+   "seccion": "7. Declaratoria oficial y firma electrónica (e.firma) del acuse de recepción",
+   "campos": [
+    {
+     "name": "declaratoria_aceptada",
+     "etiqueta": "DECLARATORIA DE NO LITIGIO NI CONDICIONANTE (FO-PB-501-A) (FO-PB-501-A (Versión 15, revisión 29-ene-2026)): (texto completo en la pantalla)",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    },
+    {
+     "name": "firma_firmante_nombre",
+     "etiqueta": "Nombre de la persona servidora pública que recibe",
+     "mostrar": "Opcional. Déjalo como aparece (la persona servidora pública que recibe)",
+     "enviar": null
+    },
+    {
+     "name": "firma_rfc_curp",
+     "etiqueta": "RFC / CURP (se extrae del certificado y se coteja con el servidor público)",
+     "mostrar": "Opcional. Se llena solo al leer el certificado",
+     "enviar": null
+    },
+    {
+     "name": "firma_cer",
+     "etiqueta": "Certificado público (.cer / .pem)",
+     "mostrar": "Opcional: ../firma_electronica/certificado_prueba_probosque.cer",
+     "enviar": null
+    },
+    {
+     "name": "firma_key",
+     "etiqueta": "Llave privada (.key / .pem)",
+     "mostrar": "Opcional: ../firma_electronica/llave_privada_prueba_probosque.key",
+     "enviar": null
+    },
+    {
+     "name": "firma_contrasena",
+     "etiqueta": "Contraseña de la llave privada",
+     "mostrar": "Opcional: Probosque2026 (sin e.firma el acuse lleva el sello de integridad)",
+     "enviar": null
+    }
+   ]
+  }
+ ]
 }

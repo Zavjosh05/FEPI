@@ -1,9 +1,15 @@
-"""Genera la carpeta completa ``datos_prueba_programas/`` en la raíz del repositorio con todos los datos,
-documentos PDF/JPG, polígonos GeoJSON/KML/Shapefile (.zip), certificados e.firma de prueba, archivos inválidos
-y guías paso a paso para verificar los seis programas de PROBOSQUE (CC, MFS, PS, RHF, PSA y PEG).
+"""Genera la carpeta ``datos_prueba_programas/`` en la raíz del repositorio: por cada uno de los seis programas
+(CC, MFS, PS, RHF, PSA y PEG) una guía de llenado en PDF (``GUIA_DE_LLENADO_<CLAVE>.pdf``) y sus archivos (documentos
+PDF/JPG, polígonos GeoJSON/KML/Shapefile y archivos inválidos) acomodados en carpetas numeradas en el orden en que se
+usan; además, la firma electrónica X.509 de prueba común a todos.
 
-Uso:
-    python herramientas/generar_datos_prueba_programas.py
+El orden del registro sale del formulario que pinta el sistema (``herramientas/formulario_registro.json``, de
+``revisar_formulario_registro.py``), y ese mismo script comprueba la guía registrando una solicitud con sus valores.
+
+Uso (con la imagen de pruebas, que trae WeasyPrint y cryptography)::
+
+    docker run --rm -v "$(pwd):/repo" -w /repo --entrypoint python probosque-sistema-pruebas:0.1 \
+        herramientas/generar_datos_prueba_programas.py [--renovar-efirma]
 """
 import io
 import json
@@ -393,7 +399,7 @@ CASOS = {
             "nombres": "Ernesto", "primer_apellido": "Domínguez", "segundo_apellido": "Peralta",
             "curp": curp_con_dv("DOPE760812HMCMRN0"), "rfc": "EMA800520EF5",
             "fecha_nacimiento": "1976-08-12", "sexo": "H", "estado_civil": "casado",
-            "grado_estudios": "preparatoria", "tipo_identificacion": "INE",
+            "grado_estudios": "bachillerato", "tipo_identificacion": "INE",
             "folio_identificacion": "IDMEX76081205", "telefono": "7262625070",
             "correo": "ejido.montealto@example.com",
             "calidad_juridica": "ejido",
@@ -719,162 +725,514 @@ PARTICULARIDADES = {
 }
 
 
-def _usuario_por_folio(folio):
-    if "-AME-" in folio:
-        return "del_amecameca"
-    if "-TOL-" in folio:
-        return "del_toluca"
-    if "-VAL-" in folio:
-        return "del_valle"
-    return ""
+# ---------------------------------------------------------------------------------------------------------------------
+# Guía de llenado por programa (G-11). El orden del registro sale del formulario que pinta el sistema
+# (``herramientas/formulario_registro.json``, de ``revisar_formulario_registro.py``); los archivos de cada programa se
+# acomodan en carpetas numeradas por paso y la guía se entrega en PDF (``GUIA_DE_LLENADO_<CLAVE>.pdf``).
+# ---------------------------------------------------------------------------------------------------------------------
+FORMULARIO_JSON = RAIZ / "herramientas" / "formulario_registro.json"
+
+# Texto con que empieza la opción del programa, el tipo de persona y la modalidad de cada caso en el formulario.
+EJERCICIO_TXT = {
+    "CC": "Capturando Carbono 2026", "MFS": "Manejo Forestal Sustentable 2026", "PS": "Plantaciones Sustentables 2026",
+    "RHF": "Restauración Hidrológico-Forestal 2026", "PSA": "Pago por Servicios Ambientales Hidrológicos",
+    "PEG": "Programa Estatal de Guardabosques 2026",
+}
+MODALIDAD_TXT = {
+    "CC": "Reforestación", "MFS": "ETF 3.", "PS": "Concepto I.", "RHF": "Restauración Forestal Integral, Modalidad dos",
+    "PSA": "Cuenca Alta", "PEG": "Apoyo monetario",
+}
+PRESTADOR_RFN = {  # din_prestador_selector: catálogo RFN (sistema/datos/tecnicos.json)
+    "MFS": {"rfn": "RFN-L3-PF-V2-0145-2021", "nombre": "Ing. Raúl Antonio Ortega Villalobos", "libro": "3",
+            "tipo": "Persona Física", "volumen": "II", "numero": "0145", "anio": "2021",
+            "domicilio": "Av. Hidalgo 214, Col. Centro, Amecameca, Estado de México, C.P. 56900",
+            "telefono": "5979781234", "correo": "raul.ortega@example.com"},
+}
+SELECTS_DE_LA_BASE = {"ejercicio", "tipo_persona", "modalidad", "municipio", "din_prestador_selector"}
+SIN_DATO = {"f502_red_social": "f502_sin_red_social", "f502_dom_num_int": "f502_sin_num_int",
+            "f502_segundo_apellido": "f502_sin_segundo_apellido", "f502_telefono_fijo": "f502_sin_telefono_fijo"}
 
 
-def guia_flujo(clave, info, mun_slug):
-    """Arma ``FLUJO_PRUEBA.md``: solicitud nueva con los archivos de la carpeta (recepción y dictamen) y, del Comité al
-    cierre, los expedientes de la demostración (G-10)."""
-    deleg = info["usuario_ventanilla"]
-    direc = info["usuario_direccion"]
-    peg = clave == "PEG"
-    poligono = info["usa_poligono"]
+def _partir_nombre(completo):
+    """«Nombre(s) Apellido1 Apellido2» → (nombres, apellido 1, apellido 2)."""
+    p = completo.split()
+    return " ".join(p[:-2]), p[-2], p[-1]
+
+
+def valores_registro(clave, info):
+    """Valor de cada campo del registro del caso de prueba (por nombre del campo del formulario)."""
+    s = info["solicitante"]
+    nucleo = info["tipo_persona"] == "nucleo_agrario"
+    v = {
+        "ejercicio": EJERCICIO_TXT[clave], "tipo_persona": "Núcleo agrario" if nucleo else "Persona física",
+        "modalidad": MODALIDAD_TXT[clave], "es_refrendo": False, "con_representante_legal": False,
+        "calidad_juridica": "nucleo_agrario" if nucleo else s.get("calidad_juridica"), "grupo_prioritario": "ninguno",
+        "solicitante_nombre": s["nombre"], "rfc": s.get("rfc"),
+        # PEG: el contacto del núcleo es el del Guardabosque designado (el correo es obligatorio para el aviso)
+        "telefono": s.get("telefono") or s.get("guardabosque", {}).get("telefono"),
+        "correo": s.get("correo") or s.get("guardabosque", {}).get("correo"),
+        "curp": None if nucleo else s.get("curp"),
+        "municipio": info["municipio"], "nombre_predio": info["predio"], "localidad": info["localidad"],
+        "superficie_solicitada_ha": info["superficie_ha"], "declaratoria_aceptada": True,
+    }
+    com = s.get("comisariado")
+    if com:
+        v["representante"] = com["presidente"]
+        for cargo in ("presidente", "secretario", "tesorero"):
+            nom, ap1, ap2 = _partir_nombre(com[cargo])
+            v.update({f"com_{cargo}_nombre": nom, f"com_{cargo}_primer_apellido": ap1,
+                      f"com_{cargo}_segundo_apellido": ap2, f"com_{cargo}_curp": com[f"{cargo}_curp"]})
+    seg = s.get("segunda_beneficiaria")
+    if seg:
+        v.update({"seg_ben_cargo": seg.get("cargo"), "seg_ben_nombre": seg["nombre"],
+                  "seg_ben_primer_apellido": seg["primer_apellido"], "seg_ben_segundo_apellido": seg["segundo_apellido"]})
+    persona = s.get("guardabosque") or s  # FO-PB-502: la persona solicitante (o quien preside el núcleo); en PEG, el Guardabosque
+    if persona.get("fecha_nacimiento"):
+        f502 = s.get("fo_pb_502", {})
+        dom = persona.get("domicilio", {})
+        v.update({
+            "f502_nombres": persona.get("nombres"), "f502_primer_apellido": persona.get("primer_apellido"),
+            "f502_segundo_apellido": persona.get("segundo_apellido"), "f502_fecha_nacimiento": persona["fecha_nacimiento"],
+            "f502_sexo": persona["sexo"], "f502_estado_civil": persona.get("estado_civil"),
+            "f502_grado_estudios": persona.get("grado_estudios"), "f502_tipo_identificacion": persona.get("tipo_identificacion"),
+            "f502_folio_identificacion": persona.get("folio_identificacion"), "f502_nacionalidad": "Mexicana",
+            "f502_entidad_nacimiento": "MC",
+            "f502_telefono_fijo": f502.get("f502_telefono_fijo"), "f502_telefono_celular": f502.get("f502_celular"),
+            "f502_correo": f502.get("f502_correo"), "f502_sin_red_social": True,
+            "f502_dom_calle": dom.get("calle"), "f502_dom_num_ext": dom.get("num_ext"), "f502_sin_num_int": True,
+            "f502_dom_colonia": dom.get("colonia"), "f502_dom_entre_calle": "Benito Juárez", "f502_dom_y_calle": "Morelos",
+            "f502_dom_referencia": "Frente a la plaza principal", "f502_dom_localidad": info["localidad"],
+            "f502_dom_municipio": info["municipio"], "f502_dom_entidad": "Estado de México", "f502_dom_cp": dom.get("cp"),
+            "f502_aviso_privacidad": True,
+        })
+    gb = s.get("guardabosque")
+    if gb:  # PEG: Guardabosque designado, domicilio en un solo renglón, vigencia del órgano y criterios 8.1.2
+        v.update({"beneficiaria_nombre": gb["nombre_completo"], "beneficiaria_curp": gb["curp"],
+                  "beneficiaria_telefono": gb["telefono"],
+                  "f502_dom_calle": f"{gb['domicilio']['calle']} {gb['domicilio']['num_ext']}",
+                  "din_vigencia_representacion_inicio": s["vigencia_organo"]["inicio"],
+                  "din_vigencia_representacion_fin": s["vigencia_organo"]["fin"],
+                  "din_peg_criterio_indigena": True, "din_peg_criterio_sin_otro_apoyo": True,
+                  "din_peg_criterio_bosque_agua": True})
+    for k, valor in info["campos_programa"].items():
+        if not isinstance(valor, list) and k != "prestador_rfn":
+            v[f"din_{k}"] = valor
+    psf = PRESTADOR_RFN.get(clave)
+    if psf:
+        v.update({"din_prestador_selector": f"[RFN {psf['rfn']}]", "din_psf_nombre": psf["nombre"],
+                  "din_psf_rfn_libro": psf["libro"], "din_psf_rfn_tipo": psf["tipo"], "din_psf_rfn_volumen": psf["volumen"],
+                  "din_psf_rfn_numero": psf["numero"], "din_psf_rfn_anio": psf["anio"], "din_psf_domicilio": psf["domicilio"],
+                  "din_psf_telefono": psf["telefono"], "din_psf_correo": psf["correo"]})
+    return {k: x for k, x in v.items() if x not in (None, "")}
+
+
+def _texto_opcion(campo, valor):
+    """Cómo se ve la opción elegida en la pantalla."""
+    for o in campo.get("opciones", []):
+        if o.get("v") == str(valor) or (campo["name"] in SELECTS_DE_LA_BASE and o["t"].startswith(str(valor))):
+            return o["t"]
+    if campo["name"] in SELECTS_DE_LA_BASE:
+        return str(valor)
+    raise ValueError(f"El valor «{valor}» no es una opción de {campo['name']} ({[o.get('v') for o in campo['opciones']]})")
+
+
+def _ext_requisito(rc):
+    return {"PEG-REQ-17": ".jpg", "MFS-REQ-17": ".zip"}.get(rc, ".pdf")
+
+
+def archivos_registro(secciones):
+    """[(clave del requisito, nombre del archivo, obligatorio)] en el orden en que el formulario pide los archivos."""
+    obligatorio = {r["clave"]: r["obligatorio"] for s in secciones for r in s["requisitos"]}
+    salida = []
+    for s in secciones:
+        for c in s["campos"]:
+            if c["name"].startswith("doc_archivo_") and not c["name"].startswith("doc_archivo_pb_"):
+                rc = c["requisito"]
+                n = len(salida) + 1
+                salida.append((rc, f"{n:02d}_{rc}{'' if obligatorio[rc] else '_opcional'}{_ext_requisito(rc)}", obligatorio[rc]))
+    return salida
+
+
+def llenado_registro(clave, info, secciones):
+    """Pasos del registro en el orden de la pantalla: [{seccion, name, etiqueta, mostrar, enviar, archivo, ...}].
+
+    ``mostrar`` es lo que la guía dice que se capture; ``enviar`` es el valor que manda el formulario (lo usa
+    ``revisar_formulario_registro.py`` para comprobar la guía contra el registro real)."""
+    valores = valores_registro(clave, info)
+    obligatorio = {r["clave"]: r["obligatorio"] for s in secciones for r in s["requisitos"]}
+    archivo_de = {rc: f"01_registro/{nombre}" for rc, nombre, _ in archivos_registro(secciones)}
+    estado_de = {}
+    pasos = []
+    for s in secciones:
+        for c in s["campos"]:
+            nombre, tipo = c["name"], c["tipo"]
+            etiqueta = c["etiqueta"]
+            if nombre.startswith("seg_ben_") and "beneficiaria" not in etiqueta:
+                etiqueta = f"Segunda persona beneficiaria — {etiqueta}"
+            elif nombre.startswith("beneficiaria_") and "Guardabosque" not in etiqueta:
+                etiqueta = f"Guardabosque designado — {etiqueta}"
+            if len(etiqueta) > 140:  # la declaratoria: basta su título
+                etiqueta = etiqueta.split(":")[0].strip() + ": (texto completo en la pantalla)"
+            paso = {"seccion": s["titulo"], "name": nombre, "etiqueta": etiqueta, "obligatorio": c["obligatorio"]}
+            if nombre.startswith("doc_estado_"):
+                rc = nombre.removeprefix("doc_estado_")
+                opciones = [o["v"] for o in c["opciones"]]
+                estado = "entregado" if obligatorio[rc] or "no_aplica" not in opciones else "no_aplica"
+                estado_de[rc] = estado
+                paso.update(requisito=rc, enviar=estado, mostrar=_texto_opcion(c, estado))
+            elif nombre.startswith("doc_archivo_pb_") or nombre.startswith("doc_obs_"):
+                continue
+            elif nombre.startswith("doc_archivo_"):
+                rc = nombre.removeprefix("doc_archivo_")
+                paso["requisito"] = rc
+                if estado_de.get(rc) == "entregado":
+                    paso.update(enviar=archivo_de[rc], archivo=archivo_de[rc], mostrar=archivo_de[rc])
+                else:
+                    paso.update(enviar=None, mostrar=f"No se sube (queda en {archivo_de[rc]} por si quieres probarlo)")
+            elif nombre.startswith("doc_fecha_"):
+                rc = nombre.removeprefix("doc_fecha_")
+                paso["requisito"] = rc
+                if estado_de.get(rc) == "entregado":
+                    paso.update(enviar="{hoy}", mostrar="Fecha de hoy (el documento no puede tener más de 3 meses)")
+                else:
+                    paso.update(enviar=None, mostrar="")
+            elif nombre.startswith("firma_"):
+                paso.update(enviar=None, opcional=True, mostrar={
+                    "firma_firmante_nombre": "Opcional. Déjalo como aparece (la persona servidora pública que recibe)",
+                    "firma_rfc_curp": "Opcional. Se llena solo al leer el certificado",
+                    "firma_cer": "Opcional: ../firma_electronica/certificado_prueba_probosque.cer",
+                    "firma_key": "Opcional: ../firma_electronica/llave_privada_prueba_probosque.key",
+                    "firma_contrasena": "Opcional: Probosque2026 (sin e.firma el acuse lleva el sello de integridad)",
+                }.get(nombre, "Opcional"))
+            else:
+                valor = valores.get(nombre)
+                if valor is None or valor is False:
+                    if tipo == "checkbox":
+                        paso.update(enviar=None, mostrar="Sin marcar")
+                    else:
+                        paso.update(enviar=None, mostrar="Dejar vacío")
+                elif tipo == "checkbox":
+                    paso.update(enviar="on", mostrar="Marcar")
+                elif tipo == "select":
+                    paso.update(enviar=str(valor), mostrar=_texto_opcion(c, valor))
+                elif tipo == "date":  # el navegador la muestra como dd/mm/aaaa
+                    a, m, d = str(valor).split("-")
+                    paso.update(enviar=str(valor), mostrar=f"{d}/{m}/{a}")
+                else:
+                    paso.update(enviar=str(valor), mostrar=str(valor))
+            pasos.append(paso)
+    marcados = {p["name"] for p in pasos if p.get("enviar") == "on"}
+    for p in pasos:  # campos con su casilla «Sin …» (red social, número interior, segundo apellido, teléfono fijo)
+        casilla = SIN_DATO.get(p["name"])
+        if casilla in marcados and p.get("enviar") is None:
+            p.update(obligatorio=False, mostrar="Dejar vacío (se marca la casilla «Sin …»)")
+    faltan = [p["name"] for p in pasos if p["obligatorio"] and p.get("enviar") is None and not p.get("opcional")
+              and not p["name"].startswith("doc_") and p["mostrar"] in ("Dejar vacío", "Sin marcar")]
+    if faltan:
+        raise ValueError(f"{clave}: la guía deja vacíos campos obligatorios: {faltan}")
+    return pasos
+
+
+def _slug(texto):
+    import unicodedata
+
+    t = unicodedata.normalize("NFKD", texto.lower())
+    t = "".join(ch for ch in t if not unicodedata.combining(ch))
+    return "_".join("".join(ch if ch.isalnum() else " " for ch in t).split())[:40]
+
+
+def _en_linea(texto):
+    """Texto de las tablas de flujo (con `código` y **negritas**) a HTML."""
+    import html as _html
+    import re
+
+    t = _html.escape(texto, quote=False)
+    t = re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
+    return re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", t)
+
+
+ESTILO_GUIA = """
+@page { size: Letter; margin: 1.6cm 1.5cm 1.7cm 1.5cm;
+  @bottom-center { content: "Guía de llenado · página " counter(page) " de " counter(pages); font-size: 7.5pt; color: #666; } }
+html { font-family: "DejaVu Sans", sans-serif; font-size: 8.8pt; line-height: 1.38; color: #1c1c1c; }
+h1 { font-size: 17pt; color: #173429; margin: 0 0 .2em; }
+.sub { color: #555; margin-bottom: .8em; }
+h2 { font-size: 12.5pt; color: #173429; border-bottom: 1.5px solid #2A6F4B; padding-bottom: 2px; margin-top: 1.3em; break-after: avoid; }
+h3 { font-size: 10pt; color: #2A6F4B; margin: 1em 0 .3em; break-after: avoid; }
+table { border-collapse: collapse; width: 100%; margin: .3em 0 .8em; font-size: 8pt; }
+th { background: #173429; color: #fff; text-align: left; padding: 3px 5px; }
+td { border-bottom: 1px solid #ddd; padding: 3px 5px; vertical-align: top; }
+tr { break-inside: avoid; }
+td.n { width: 1.6em; color: #666; text-align: right; }
+td.v { font-weight: bold; }
+td.vacio { color: #888; font-weight: normal; }
+code { font-family: "DejaVu Sans Mono", monospace; font-size: 7.6pt; background: #eef3ef; padding: 0 2px; }
+code.folio { white-space: nowrap; font-size: 7pt; }
+.caja { border: 1px solid #c8d5cb; background: #f5faf6; padding: 6px 9px; margin: .5em 0; break-inside: avoid; }
+.aviso { border-left: 3px solid #c99a2e; background: #fdf7e8; padding: 5px 9px; margin: .5em 0; break-inside: avoid; }
+ol, ul { margin: .3em 0 .6em 1.3em; padding: 0; } li { margin: .15em 0; }
+"""
+
+
+def _tabla(encabezados, renglones, clases=None, anchos=None):
+    import html as _html
+
+    cab = "".join(f"<th{f' style=width:{anchos[i]}' if anchos else ''}>{_html.escape(h)}</th>" for i, h in enumerate(encabezados))
+    cuerpo = []
+    for r in renglones:
+        celdas = []
+        for i, celda in enumerate(r):
+            clase = (clases or {}).get(i, "")
+            if isinstance(celda, tuple):  # (html, clase)
+                celda, clase = celda
+            celdas.append(f"<td class='{clase}'>{celda}</td>")
+        cuerpo.append("<tr>" + "".join(celdas) + "</tr>")
+    return f"<table><thead><tr>{cab}</tr></thead><tbody>{''.join(cuerpo)}</tbody></table>"
+
+
+def plan_de_carpetas(clave, info, secciones):
+    """Carpetas del programa en el orden en que se usan: [(carpeta, para qué, [(archivo, descripción)])] y el mapa
+    nombre de archivo → ruta nueva (para reescribir las referencias de ``FLUJO_DEMO``)."""
+    import re
+
+    mun = info["municipio"].lower().replace(" ", "_")
+    carpetas = [("01_registro", "Paso 1 · Registro de la solicitud: documentos de la sección 6, en el orden de la pantalla",
+                 [(nombre, f"{rc}{'' if oblig else ' (condicional u opcional)'}") for rc, nombre, oblig in archivos_registro(secciones)])]
+    if info["usa_poligono"]:
+        carpetas += [
+            ("02_ubicacion", "Paso 2 · Pestaña «Ubicación»: archivo del terreno declarado (y el polígono del predio en los tres formatos que lee el sistema)",
+             [(f"terreno_declarado_{mun}.geojson", "Terreno declarado (se sube en «Archivo del terreno declarado»)"),
+              (f"poligono_valido_{mun}.geojson", "Polígono del predio en GeoJSON"),
+              (f"poligono_valido_{mun}.kml", "El mismo polígono en KML"),
+              (f"poligono_valido_{mun}.zip", "El mismo polígono en Shapefile (.zip)")]),
+            ("03_visita_tecnica", "Paso 4 · Resultado de la visita técnica de campo",
+             [(f"minuta_visita_tecnica_{clave}.pdf", "Minuta de la visita técnica"),
+              (f"poligono_tecnico_coincide_{mun}.geojson", "Polígono levantado en campo (coincide: unos 4 % menos de superficie)")]),
+        ]
+    descripcion = dict(info["docs_etapas_posteriores"])
+    usados = {}
+    for i, (etapa, *_resto) in enumerate(FLUJO_DEMO[clave], 1):
+        que = _resto[3]
+        for archivo in re.findall(r"documentos/([\w.\-]+\.\w+)", que):
+            usados.setdefault(archivo, (i, etapa))
+    por_paso = {}
+    for archivo, (i, etapa) in usados.items():
+        por_paso.setdefault((i, etapa), []).append(archivo)
+    for (i, etapa), archivos in sorted(por_paso.items()):
+        carpetas.append((f"{len(carpetas) + 1:02d}_{_slug(etapa)}", f"Parte 2, paso {i} · {etapa}",
+                         [(a, descripcion.get(a, a)) for a in archivos]))
+    sobrantes = [(a, d) for a, d in info["docs_etapas_posteriores"] if a not in usados]
+    if sobrantes:
+        carpetas.append(("complementarios", "Documentos de etapas posteriores que esta guía no pide en un paso fijo "
+                         "(sirven si sigues el trámite con tu propio folio)", sobrantes))
+    negativos = [("archivo_extension_no_permitida.txt", "Extensión que el sistema no admite")]
+    if info["usa_poligono"]:
+        negativos += [("poligono_fuera_municipio_toluca.geojson", "Polígono fuera del municipio del predio"),
+                      ("poligono_invalido_autocruce.geojson", "Polígono con autocruce (geometría inválida)"),
+                      (f"poligono_tecnico_con_diferencias_{mun}.geojson", "Visita con diferencias (unos 25 % menos, supera el umbral de 10 %)"),
+                      (f"poligono_cambio_lugar_{mun}.geojson", "Polígono desplazado unos 700 m (cambio de lugar)")]
+    carpetas.append(("pruebas_negativas", "Archivos para comprobar que el sistema rechaza o señala lo indebido", negativos))
+    ruta = {a: f"{carpeta}/{a}" for carpeta, _, archivos in carpetas for a, _ in archivos}
+    return carpetas, ruta
+
+
+def _reescribir_rutas(texto, ruta):
+    import re
+
+    texto = re.sub(r"documentos/([\w.\-]+\.\w+)", lambda m: ruta.get(m.group(1), m.group(0)), texto)
+    return texto.replace("`documentos/`", "`complementarios/`")
+
+
+def html_guia(clave, info, secciones, carpetas, ruta):
+    """HTML de ``GUIA_DE_LLENADO_<CLAVE>.pdf``: carpetas, registro en el orden de la pantalla y el resto del trámite."""
+    import html as _html
+
+    e = _html.escape
+    deleg, direc = info["usuario_ventanilla"], info["usuario_direccion"]
+    peg, poligono = clave == "PEG", info["usa_poligono"]
+    mun = info["municipio"].lower().replace(" ", "_")
     comite_txt = "CASPEG" if peg else ("Comité Técnico (FIPASAHEM)" if clave == "PSA" else "Comité del programa")
     anticipacion = "5 días hábiles (1 día si es extraordinaria)" if peg else "3 días hábiles (24 horas si es extraordinaria)"
-    g = [
-        f"# Flujo de prueba completo — {clave} ({info['nombre']})",
-        "",
-        "Guía para recorrer el trámite de punta a punta en la interfaz, paso a paso, con el usuario de cada paso y el estado",
-        "que debe quedar. Complementa a [`GUIA_PRUEBA.md`](GUIA_PRUEBA.md), que trae los datos de captura, los documentos",
-        "del registro y las pruebas negativas del formulario.",
-        "",
-        "## Antes de empezar",
-        "",
-        "1. Levanta el sistema desde `sistema/` (en Windows, con `wsl` delante): `docker compose down -v` y luego",
-        "   `docker compose up --build`. Así la demostración se carga con la fecha de hoy y los expedientes de la parte 2",
-        "   quedan en el estado que dice esta guía.",
-        "2. Entra en **http://localhost:8080/entrar/**. Todos los usuarios usan la contraseña de demostración",
-        "   **`Probosque2026`** (solo para pruebas locales). Cambia de usuario con **Salir**.",
-        "3. Después de cada paso revisa el estado en la cabecera del expediente y compáralo con la columna «Estado esperado».",
-        "   Si no coincide, anota el paso, el usuario, el folio y el mensaje de la pantalla (sección «Qué anotar si algo falla»).",
-        "",
-        "| Usuario | Para qué se usa en este programa |",
-        "| --- | --- |",
-        f"| `{deleg}` | Ventanilla de la Delegación: registro, requisitos{', ubicación y visita de campo' if poligono else ''}, notificaciones, firma{', vale' if clave in ('PS', 'RHF') else ''} y entregas |",
-        f"| `{direc}` | Instancia Ejecutora: validación, dictamen técnico, publicación, contrato, solicitudes de pago{' y verificación' if not peg else ' y evaluación de reportes'} |",
-        "| `juridica` | Dictamen jurídico, modelos de contrato, cancelaciones y requerimientos |",
-        f"| `comite` | Secretaría Técnica: sesiones del {comite_txt} y acuerdos |",
-        "| `finanzas` | Revisión y pago de ministraciones |",
-    ]
-    if clave in ("PS", "RHF"):
-        g.append("| `vivero` | Validación del Vale de Planta y salidas de planta |")
-    if clave == "PSA":
-        g.append("| `fiduciaria` | Emisión y envío de cheques |")
-    g += [
-        "",
-        "## Archivos de esta carpeta que se usan en el flujo",
-        "",
-        "| Paso | Archivo |",
-        "| --- | --- |",
-        "| Registro | `documentos/<clave del requisito>_" + clave + ".pdf` (lista completa en `GUIA_PRUEBA.md`) |",
-    ]
-    if poligono:
-        g += [
-            f"| Terreno declarado | `poligonos/terreno_declarado_{mun_slug}.geojson` |",
-            f"| Resultado de la visita: coincide | `poligonos/poligono_tecnico_coincide_{mun_slug}.geojson` (4 % menos de superficie, dentro del umbral de 10 %) |",
-            f"| Resultado de la visita: con diferencias | `poligonos/poligono_tecnico_con_diferencias_{mun_slug}.geojson` (25 % menos, supera el umbral) |",
-            f"| Minuta de la visita técnica | `documentos/minuta_visita_tecnica_{clave}.pdf` |",
-            "| Pruebas negativas del polígono | `poligonos/poligono_fuera_municipio_toluca.geojson`, `poligonos/poligono_invalido_autocruce.geojson` |",
-        ]
-    for fname, desc in info["docs_etapas_posteriores"]:
-        g.append(f"| {desc} | `documentos/{fname}` |")
-    g += [
-        "| e.firma de prueba | `../firma_electronica/` (ver `GUIA_PRUEBA.md`, sección 4) |",
-        "",
-        "## Parte 1 · Solicitud nueva con los archivos de esta carpeta (recepción y dictamen)",
-        "",
-        "| # | Quién | Dónde | Qué hacer | Estado esperado |",
-        "| --- | --- | --- | --- | --- |",
-        f"| 1 | `{deleg}` | Bandeja → **Registrar solicitud** | Captura los datos de `GUIA_PRUEBA.md` (sección 1) y adjunta todos los documentos obligatorios. Pulsa **Registrar solicitud y generar acuse** y anota el folio | Solicitud recibida, con acuse de recepción |",
-        f"| 1-A | `{deleg}` | Registro (variante R-1) | Repite el registro con otro predio marcando un documento obligatorio como **Faltante** con motivo | Solicitud recibida **sin acuse**; Aviso de documentación faltante en PDF enviado al correo (5 días hábiles) |",
-        f"| 1-B | `{deleg}` | Pestaña **Requisitos** de la solicitud 1-A | **Revisar** → **Entregado** con su archivo | El sistema emite el acuse de recepción |",
-    ]
-    n = 2
-    if poligono:
-        tecnico = info["tecnico_sugerido"]
-        g += [
-            f"| {n} | `{deleg}` | Pestaña **Ubicación** → tarjeta «Archivo del terreno declarado» | Sube `poligonos/terreno_declarado_{mun_slug}.geojson` (si el croquis del registro es PDF, este archivo hace que el mapa dibuje la capa «Terreno declarado») | Solicitud recibida (terreno declarado cargado) |",
-            f"| {n + 1} | `{deleg}` | Pestaña **Ubicación** → «Asignar técnico» | Elige del catálogo: {tecnico}. Fecha programada y lugar de reunión. La visita aparece en el panel «Visitas técnicas de campo por realizar» de la bandeja | Solicitud recibida (visita asignada) |",
-            f"| {n + 2} | `{deleg}` | Pestaña **Ubicación** → resultado de la visita | Fecha real, minuta `documentos/minuta_visita_tecnica_{clave}.pdf`, resultado **Verificado: coincide** y polígono `poligonos/poligono_tecnico_coincide_{mun_slug}.geojson` | Solicitud recibida; la tarjeta muestra traslape y diferencia de superficie (unos 4 %, umbral 10 %) |",
-        ]
-        n += 3
-    g += [
-        f"| {n} | `{deleg}` | Pestaña **Requisitos** | **Enviar expediente digital a la Dirección** | En revisión de la Dirección |",
-        f"| {n + 1} | `{direc}` | Pestaña **Validación** → **Abrir pantalla de validación** | Variante con faltantes: marca un requisito como **Faltante** con su observación y **Emitir aviso de faltantes** | Aviso de faltantes |",
-        f"| {n + 2} | `{deleg}` | Pestaña **Validación** | **Registrar notificación a la persona solicitante**; en **Requisitos** marca lo faltante como entregado y **Reenviar a la Dirección con los faltantes** | En revisión de la Dirección |",
-        f"| {n + 3} | `{direc}` | Pantalla de validación | Sin faltantes: **Validar expediente** | Validado · en dictamen |",
-        f"| {n + 4} | `{direc}` | Pestaña **Dictámenes** → **Elaborar dictamen técnico** | Lista de verificación{' y puntos de priorización' if clave == 'PSA' else (' y puntaje 8.1.2' if peg else '')}; resultado **Factible** con su superficie{' (no mayor que la del polígono levantado)' if poligono else ''}. Abre el PDF `DT-…` | Validado · en dictamen (falta el jurídico) |",
-        f"| {n + 5} | `juridica` | Pestaña **Dictámenes** → **Elaborar dictamen jurídico** | Documentación legal válida, propiedad o legal posesión y cotejo con el Listado de Incumplidas; resultado **Procedente**. Abre el PDF `DJ-…` | Dictaminada |",
-        f"| {n + 6} | `comite` | Menú **Dictamen y Comité** → **Sesiones del Comité** | **Nueva sesión de aprobación** (con {anticipacion} de anticipación como mínimo), **Agregar documento**, **Enviar convocatoria** y **Generar propuesta** de listados | Dictaminada (en la propuesta de listados) |",
-        f"| {n + 7} | `comite` | La misma sesión, **después de su fecha y hora** | **Registrar acta con los listados aprobados** (quórum, asistentes y votación). Desde aquí sigue la parte 2 con tu folio o con los de la demostración | Aprobada (persona beneficiaria) |",
-        "",
-        f"> **Por qué la parte 2 usa la demostración.** El acta solo se registra después de la sesión, y la convocatoria exige"
-        f" {anticipacion} de anticipación; los plazos de firma y de pago también corren con la fecha real. Para no esperar,"
-        " la parte 2 sigue el trámite con expedientes que la demostración deja en cada etapa. Si esperas a la fecha de la"
-        " sesión, puedes seguir con tu propio folio en el mismo orden.",
-        "",
-        "### Pruebas negativas del flujo",
-        "",
-    ]
-    neg = []
-    if poligono:
-        neg += [
-            f"Intenta el dictamen técnico antes de registrar la visita verificada → el sistema lo impide («No se puede emitir el dictamen técnico sin una visita de campo verificada»).",
-            f"Registra la visita como **Verificado con diferencias** con `poligonos/poligono_tecnico_con_diferencias_{mun_slug}.geojson` → la diferencia de superficie (unos 25 %) supera el umbral de 10 % y el dictamen técnico lo señala en el análisis cartográfico.",
-            "Registra una visita como **No verificado** sin motivo → el sistema pide el motivo; con motivo, el dictamen técnico no puede ser factible.",
-            "Como resultado de la visita sube `poligonos/poligono_fuera_municipio_toluca.geojson` o `poligonos/poligono_invalido_autocruce.geojson` → se rechaza.",
-        ]
-        if info["usa_rfn"]:
-            neg.append("En «Asignar técnico» revisa que también aparezcan los prestadores con RFN vigente del programa (en CC, PS y PEG no aparecen).")
+    h = [f"<h1>Guía de llenado · {e(clave)} ({e(info['nombre'])})</h1>",
+         f"<div class='sub'>Formato {e(info['formato'])} · ventanilla <code>{deleg}</code> · Instancia Ejecutora <code>{direc}</code> · "
+         f"municipio del predio {e(info['municipio'])}</div>",
+         "<div class='caja'><strong>Cómo usar esta guía.</strong> Sigue los pasos en orden. Cada carpeta de este programa lleva el "
+         "número del paso en que se usa, y los archivos del registro van numerados en el orden en que los pide la pantalla. "
+         "Las tablas del registro siguen la pantalla de arriba abajo: captura cada campo con el valor de la columna «Qué capturar».</div>",
+         "<h2>Antes de empezar</h2><ol>",
+         "<li>Levanta el sistema desde <code>sistema/</code> (en Windows, con <code>wsl</code> delante): <code>docker compose down -v</code> y luego "
+         "<code>docker compose up --build</code>. Así la demostración se carga con la fecha de hoy y los expedientes de la parte 2 quedan "
+         "en el estado que dice esta guía.</li>",
+         "<li>Entra en <strong>http://localhost:8080/entrar/</strong>. Todos los usuarios usan la contraseña de demostración "
+         "<strong>Probosque2026</strong> (solo para pruebas locales). Cambia de usuario con <strong>Salir</strong>.</li>",
+         "<li>Después de cada paso compara el estado de la cabecera del expediente con la columna «Estado esperado».</li></ol>",
+         "<h2>Carpetas de este programa</h2>",
+         _tabla(["Carpeta", "Para qué se usa", "Archivos"],
+                [(f"<code>{c}/</code>", e(para), "<br>".join(f"<code>{e(a)}</code>" for a, _ in archivos)) for c, para, archivos in carpetas]),
+         "<p>La firma electrónica de prueba (<code>.cer</code>, <code>.key</code>, contraseña <strong>Probosque2026</strong>) está en "
+         "<code>../firma_electronica/</code>, común a los seis programas.</p>"]
+
+    # Paso 1: registro en el orden de la pantalla
+    h.append(f"<h2>Paso 1 · Registro de la solicitud (<code>{deleg}</code> → Bandeja → «Registrar solicitud»)</h2>")
+    reqs_texto = {}
+    reglas = json.loads((SISTEMA / "reglas" / f"{clave}.json").read_text(encoding="utf-8"))
+    for r in reglas.get("requisitos", []):
+        reqs_texto[r["clave"]] = r["texto"]
+    pasos = llenado_registro(clave, info, secciones)
+    seccion_actual, renglones, n = None, [], 0
+
+    def cerrar():
+        if seccion_actual is None:
+            return
+        if seccion_actual.startswith("6."):
+            h.append(_tabla(["#", "Requisito", "Estatus", "Archivo y fecha"], renglones, {0: "n"}, ["4%", "52%", "11%", "33%"]))
         else:
-            neg.append("En «Asignar técnico» revisa que solo aparezca personal de la propia Delegación (este programa no admite prestadores con RFN).")
-    neg += [
+            h.append(_tabla(["#", "Campo (como aparece en la pantalla)", "Qué capturar"], renglones, {0: "n"}, ["4%", "50%", "46%"]))
+
+    docs = {}
+    for p in pasos:
+        if p["seccion"] != seccion_actual:
+            cerrar()
+            seccion_actual, renglones, n = p["seccion"], [], 0
+            h.append(f"<h3>{e(seccion_actual)}</h3>")
+            if seccion_actual.startswith("6."):
+                h.append("<p>Cada renglón: elige el estatus y, si dice «Entregado», sube el archivo indicado de "
+                         "<code>01_registro/</code>. Los requisitos sin archivo («Cumple») se comprueban con lo capturado.</p>")
+        if p["seccion"].startswith("6."):
+            rc = p["requisito"]
+            d = docs.setdefault(rc, {"estatus": "", "archivo": []})
+            if p["name"].startswith("doc_estado_"):
+                n += 1
+                d["estatus"] = p["mostrar"]
+                texto = reqs_texto.get(rc, "")
+                renglones.append([str(n), f"<strong>{e(rc)}</strong> {e(texto[:150])}{'…' if len(texto) > 150 else ''}",
+                                  (e(d["estatus"]), "v"), ""])
+                d["renglon"] = renglones[-1]
+            elif p["mostrar"]:
+                d["archivo"].append(f"<code>{e(p['mostrar'])}</code>" if p.get("archivo") else e(p["mostrar"]))
+                d["renglon"][3] = "<br>".join(d["archivo"])
+            continue
+        n += 1
+        vacio = p["mostrar"] in ("Dejar vacío", "Sin marcar", "—") or p.get("opcional")
+        clave_id = (p["name"] in ("curp", "rfc") or p["name"].endswith("_curp")) and p.get("enviar")
+        valor = f"<code>{e(p['mostrar'])}</code>" if clave_id else e(p["mostrar"])
+        renglones.append([str(n), e(p["etiqueta"]) + (" <span style='color:#a33'>*</span>" if p["obligatorio"] else ""),
+                          (valor, "vacio" if vacio else "v")])
+    cerrar()
+    h.append("<div class='caja'>Al terminar pulsa <strong>«Registrar solicitud y generar acuse»</strong> y anota el folio. "
+             "<strong>Estado esperado:</strong> Solicitud recibida, con acuse de recepción. En la pantalla del expediente prueba "
+             "«Mandar a imprimir acuse» y «Verificar firma electrónica».</div>")
+    h.append("<h3>Variante: registro con un documento faltante (decisión R-1)</h3><ol>"
+             "<li>Repite el registro con otro nombre de predio y marca un requisito obligatorio como <strong>Faltante</strong> "
+             "con su motivo → Solicitud recibida <strong>sin acuse</strong>; se genera el Aviso de documentación faltante "
+             "(5 días hábiles) y se envía al correo.</li>"
+             "<li>En la pestaña «Requisitos» de esa solicitud: «Revisar» → «Entregado» con su archivo de <code>01_registro/</code> "
+             "→ el sistema emite el acuse de recepción.</li></ol>")
+
+    # Paso 2 en adelante (parte 1)
+    renglones = []
+    k = 2
+    if poligono:
+        renglones += [
+            [str(k), f"<code>{deleg}</code>", "Pestaña «Ubicación» → tarjeta «Archivo del terreno declarado»",
+             f"Sube <code>{ruta[f'terreno_declarado_{mun}.geojson']}</code>", "Solicitud recibida (terreno declarado cargado)"],
+            [str(k + 1), f"<code>{deleg}</code>", "Pestaña «Ubicación» → «Asignar técnico»",
+             f"Elige del catálogo: {e(info['tecnico_sugerido'])}. Fecha programada y lugar de reunión. La visita aparece en el "
+             "panel «Visitas técnicas de campo por realizar» de la bandeja", "Solicitud recibida (visita asignada)"],
+            [str(k + 2), f"<code>{deleg}</code>", "Pestaña «Ubicación» → resultado de la visita",
+             f"Fecha real, minuta <code>{ruta[f'minuta_visita_tecnica_{clave}.pdf']}</code>, resultado <strong>Verificado: coincide</strong> "
+             f"y polígono <code>{ruta[f'poligono_tecnico_coincide_{mun}.geojson']}</code>",
+             "Solicitud recibida; la tarjeta muestra traslape y diferencia de superficie (unos 4 %, umbral 10 %)"],
+        ]
+        k += 3
+    renglones += [
+        [str(k), f"<code>{deleg}</code>", "Pestaña «Requisitos»", "«Enviar expediente digital a la Dirección»", "En revisión de la Dirección"],
+        [str(k + 1), f"<code>{direc}</code>", "Pestaña «Validación» → «Abrir pantalla de validación»",
+         "Variante con faltantes: marca un requisito como «Faltante» con su observación y «Emitir aviso de faltantes»", "Aviso de faltantes"],
+        [str(k + 2), f"<code>{deleg}</code>", "Pestaña «Validación»",
+         "«Registrar notificación a la persona solicitante»; en «Requisitos» marca lo faltante como entregado y «Reenviar a la Dirección con los faltantes»",
+         "En revisión de la Dirección"],
+        [str(k + 3), f"<code>{direc}</code>", "Pantalla de validación", "Sin faltantes: «Validar expediente»", "Validado · en dictamen"],
+        [str(k + 4), f"<code>{direc}</code>", "Pestaña «Dictámenes» → «Elaborar dictamen técnico»",
+         f"Lista de verificación{' y puntos de priorización' if clave == 'PSA' else (' y puntaje 8.1.2' if peg else '')}; resultado "
+         f"«Factible» con su superficie{' (no mayor que la del polígono levantado)' if poligono else ''}. Abre el PDF <code>DT-…</code>",
+         "Validado · en dictamen (falta el jurídico)"],
+        [str(k + 5), "<code>juridica</code>", "Pestaña «Dictámenes» → «Elaborar dictamen jurídico»",
+         "Documentación legal válida, propiedad o legal posesión y cotejo con el Listado de Incumplidas; resultado «Procedente». Abre el PDF <code>DJ-…</code>",
+         "Dictaminada"],
+        [str(k + 6), "<code>comite</code>", "Menú «Dictamen y Comité» → «Sesiones del Comité»",
+         f"«Nueva sesión de aprobación» del {comite_txt} (con {anticipacion} de anticipación como mínimo), «Agregar documento», "
+         "«Enviar convocatoria» y «Generar propuesta» de listados", "Dictaminada (en la propuesta de listados)"],
+        [str(k + 7), "<code>comite</code>", "La misma sesión, después de su fecha y hora",
+         "«Registrar acta con los listados aprobados» (quórum, asistentes y votación)", "Aprobada (persona beneficiaria)"],
+    ]
+    h.append("<h2>Pasos 2 en adelante · Recepción, dictamen y Comité con tu folio</h2>")
+    h.append(_tabla(["#", "Quién", "Dónde", "Qué hacer", "Estado esperado"], renglones, {0: "n"}))
+    h.append(f"<div class='aviso'><strong>Por qué la parte 2 usa la demostración.</strong> El acta solo se registra después de "
+             f"la sesión, y la convocatoria exige {anticipacion} de anticipación; los plazos de firma y de pago también corren con "
+             "la fecha real. Para no esperar, la parte 2 sigue el trámite con expedientes que la demostración deja en cada etapa. "
+             "Si esperas a la fecha de la sesión, puedes seguir con tu propio folio en el mismo orden.</div>")
+
+    # Parte 2
+    h.append("<h2>Parte 2 · Del Comité al cierre con expedientes de la demostración</h2>"
+             "<p>Busca cada expediente por su predio en la bandeja del usuario indicado (los folios son los de una carga nueva).</p>")
+    renglones = []
+    for i, (etapa, usuario, predio, folio, que, estado) in enumerate(FLUJO_DEMO[clave], 1):
+        exp = e(predio) + ("" if folio == "—" else "<br>" + " ".join(f"<code class='folio'>{e(f.strip())}</code>" for f in folio.split("·")))
+        renglones.append([str(i), e(etapa), f"<code>{e(usuario)}</code>", exp, _en_linea(_reescribir_rutas(que, ruta)), e(estado)])
+    h.append(_tabla(["#", "Etapa", "Quién", "Expediente", "Qué hacer", "Estado esperado"], renglones, {0: "n"}))
+
+    # Pruebas negativas
+    neg = [
+        "En el registro, sube <code>pruebas_negativas/archivo_extension_no_permitida.txt</code> en cualquier requisito → rechaza la extensión.",
+        "Cambia la fecha de nacimiento, el sexo o el último dígito de la CURP → el sistema marca la inconsistencia.",
         "Envía a la Dirección con un requisito sin revisar o faltante → el botón no se habilita.",
         "En la validación, marca un faltante sin observación → el sistema pide la observación.",
         "Dictamen jurídico procedente con un documento legal «No válido» → el sistema lo impide.",
         "Registrar el acta sin marcar el quórum → el sistema lo impide.",
     ]
+    if poligono:
+        neg += [
+            "Intenta el dictamen técnico antes de registrar la visita verificada → el sistema lo impide.",
+            f"Registra la visita como «Verificado con diferencias» con <code>pruebas_negativas/poligono_tecnico_con_diferencias_{mun}.geojson</code> "
+            "→ la diferencia (unos 25 %) supera el umbral de 10 % y el dictamen técnico lo señala.",
+            "Registra una visita como «No verificado» sin motivo → el sistema pide el motivo; con motivo, el dictamen técnico no puede ser factible.",
+            "Como polígono sube <code>pruebas_negativas/poligono_fuera_municipio_toluca.geojson</code> o "
+            "<code>pruebas_negativas/poligono_invalido_autocruce.geojson</code> → se rechaza.",
+            f"Sube <code>pruebas_negativas/poligono_cambio_lugar_{mun}.geojson</code> como polígono nuevo → el sistema lo trata como cambio de lugar.",
+            ("En «Asignar técnico» revisa que también aparezcan los prestadores con RFN vigente del programa." if info["usa_rfn"]
+             else "En «Asignar técnico» revisa que solo aparezca personal de la propia Delegación (este programa no admite prestadores con RFN)."),
+        ]
     if peg:
-        neg.append("Registra sin correo de contacto con un faltante → en PEG el correo es obligatorio para el aviso.")
-    g += [f"{i}. {t}" for i, t in enumerate(neg, 1)]
-    g += [
-        "",
-        "## Parte 2 · Del Comité al cierre con expedientes de la demostración",
-        "",
-        "Busca cada expediente por su predio en la bandeja del usuario indicado (los folios son los de una carga nueva).",
-        "Los pasos siguen el orden del trámite; cada uno usa el expediente que la demostración deja en esa etapa.",
-        "",
-        "| # | Etapa | Quién | Expediente | Qué hacer | Estado esperado |",
-        "| --- | --- | --- | --- | --- | --- |",
-    ]
-    for i, (etapa, usuario, predio, folio, que, estado) in enumerate(FLUJO_DEMO[clave], 1):
-        g.append(f"| {i} | {etapa} | `{usuario}` | {predio} (`{folio}`) | {que} | {estado} |".replace("(`—`)", ""))
-    g += [
-        "",
-        "## Parte 3 · Lo particular de este programa",
-        "",
-    ]
-    g += [f"- {t}" for t in PARTICULARIDADES[clave]]
-    g += [
-        "",
-        "## Qué anotar si algo falla",
-        "",
-        "- Programa, número de paso de esta guía, usuario y folio.",
-        "- El estado antes y después, y el mensaje exacto de la pantalla.",
-        "- Una captura de pantalla y, si aplica, el archivo de esta carpeta que usaste.",
-        "- Si el problema es de un plazo (vencido o por vencer), la fecha de carga de la demostración.",
-        "",
-        "Con esos datos se puede repetir el paso y saber si el problema es del sistema, de los datos o de la guía.",
-        "",
-    ]
-    return "\n".join(g)
+        neg += ["Omite el Tesorero(a) del Comisariado o su CURP → el sistema bloquea el registro.",
+                "En <code>PEG-REQ-17</code> sube un PDF o una foto que no sea de 160 × 200 px → solo admite el <code>.jpg</code> de 160 × 200 px.",
+                "Registra sin correo de contacto con un faltante → en PEG el correo es obligatorio para el aviso."]
+    h.append("<h2>Pruebas negativas</h2><ol>" + "".join(f"<li>{t}</li>" for t in neg) + "</ol>")
+    h.append("<h3>Firma electrónica (e.firma) de prueba</h3><ul>"
+             "<li>Contraseña errónea → el sistema rechaza la firma.</li>"
+             "<li><code>../firma_electronica/certificado_autofirmado_invalido.cer</code> + <code>llave_privada_autofirmado_invalido.key</code> "
+             "→ rechaza el certificado (no lo emitió una AC de confianza).</li>"
+             "<li>El par del beneficiario (<code>certificado_beneficiario_CC.cer</code>) al registrar como servidor público → rechaza por no "
+             "coincidir el RFC/CURP.</li>"
+             "<li>En la firma del contrato (HU-3.3) la persona titular escribe su propia contraseña; para CC sirve "
+             "<code>certificado_beneficiario_CC.cer</code> + <code>llave_privada_beneficiario_CC.key</code>.</li></ul>")
+    h.append("<h2>Lo particular de este programa</h2><ul>" + "".join(f"<li>{_en_linea(t)}</li>" for t in PARTICULARIDADES[clave]) + "</ul>")
+    h.append("<div style='break-inside: avoid'><h2>Qué anotar si algo falla</h2><ul><li>Programa, número de paso de esta guía, usuario y folio.</li>"
+             "<li>El estado antes y después, y el mensaje exacto de la pantalla.</li>"
+             "<li>Una captura de pantalla y, si aplica, el archivo de esta carpeta que usaste.</li>"
+             "<li>Si el problema es de un plazo (vencido o por vencer), la fecha de carga de la demostración.</li></ul></div>")
+    return (f"<!doctype html><html lang='es'><head><meta charset='utf-8'><title>Guía de llenado {clave}</title>"
+            f"<style>{ESTILO_GUIA}</style></head><body>{''.join(h)}</body></html>")
+
+
+def datos_captura(clave, info, secciones):
+    """``datos_captura.json``: el registro en el orden de la pantalla (para capturar a mano o automatizar)."""
+    salida = {"programa": clave, "nombre": info["nombre"], "usuario_ventanilla": info["usuario_ventanilla"], "registro": []}
+    for p in llenado_registro(clave, info, secciones):
+        if not salida["registro"] or salida["registro"][-1]["seccion"] != p["seccion"]:
+            salida["registro"].append({"seccion": p["seccion"], "campos": []})
+        salida["registro"][-1]["campos"].append({k: p[k] for k in ("name", "etiqueta", "mostrar", "enviar") if k in p})
+    return salida
 
 
 def _emitir_cert_x509(nombre, rfc, curp, serie_ascii, ac_cert=None, ac_key=None, autofirmado=False):
@@ -997,246 +1355,174 @@ def generar_efirma_x509_prueba(efirma_dir: Path):
     del ac_key
 
 
-def generar():
+def _contenido_archivos(clave, info, reglas):
+    """Bytes de cada archivo del programa, por nombre (las carpetas las decide ``plan_de_carpetas``)."""
+    texto_req = {r["clave"]: r for r in reglas.get("requisitos", [])}
+    archivos = {}
+
+    def pdf_requisito(rc):
+        r = texto_req.get(rc, {})
+        return pdf_simple(f"{clave} - {rc}", [
+            f"Programa: {info['nombre']}",
+            f"Predio / Nucleo: {info['predio']} ({info['municipio']})",
+            f"Requisito: {r.get('texto', '')[:95]}",
+            f"Fundamento: {r.get('numeral', 'ROP 2026')}",
+            "Documento digitalizado de prueba para validacion en ventanilla.",
+        ])
+
+    for fname, desc in info["docs_etapas_posteriores"]:
+        archivos[fname] = pdf_simple(desc, [f"Programa: {clave} - {info['nombre']}",
+                                            f"Predio / Nucleo: {info['predio']} ({info['municipio']})",
+                                            "Archivo de prueba para recorrido completo del tramite."])
+    archivos["archivo_extension_no_permitida.txt"] = (
+        f"Este archivo .txt debe ser rechazado por el sistema al intentar subirlo en {clave}.\n").encode("utf-8")
+    if info["usa_poligono"]:
+        mun = info["municipio"].lower().replace(" ", "_")
+        cx, cy = centro_municipio(info["municipio"])
+        tol = centro_municipio("Toluca")
+        ok = cuadro_lonlat(cx, cy, info["superficie_ha"])
+        geo = {
+            f"poligono_valido_{mun}.geojson": (ok, info["predio"]),
+            f"terreno_declarado_{mun}.geojson": (ok, f"{info['predio']} (terreno declarado)"),
+            f"poligono_tecnico_coincide_{mun}.geojson": (
+                cuadro_lonlat(cx, cy, info["superficie_ha"] * 0.96, dx_m=2, dy_m=1), f"{info['predio']} (levantado en campo, coincide)"),
+            f"poligono_tecnico_con_diferencias_{mun}.geojson": (
+                cuadro_lonlat(cx, cy, info["superficie_ha"] * 0.75, dx_m=40, dy_m=-30), f"{info['predio']} (levantado en campo, con diferencias)"),
+            f"poligono_cambio_lugar_{mun}.geojson": (
+                cuadro_lonlat(cx, cy, info["superficie_ha"], dx_m=700, dy_m=300), f"{info['predio']} (cambio)"),
+            "poligono_fuera_municipio_toluca.geojson": (cuadro_lonlat(tol[0], tol[1], info["superficie_ha"]), "Poligono fuera de municipio"),
+            "poligono_invalido_autocruce.geojson": ([ok[0], ok[2], ok[1], ok[3], ok[0]], "Poligono invalido"),
+        }
+        for fname, (anillo, nombre) in geo.items():
+            archivos[fname] = ("geojson", anillo, nombre)
+        archivos[f"poligono_valido_{mun}.kml"] = ("kml", ok, info["predio"])
+        archivos[f"poligono_valido_{mun}.zip"] = ("shp", ok, None)
+        archivos[f"minuta_visita_tecnica_{clave}.pdf"] = pdf_simple(f"Minuta de la visita tecnica de campo - {clave}", [
+            f"Programa: {clave} - {info['nombre']}",
+            f"Predio / Nucleo: {info['predio']} ({info['municipio']})",
+            f"Tecnico: {info['tecnico_sugerido'][:90]}",
+            "Resultado: poligono levantado en campo con GPS; ver archivo GeoJSON adjunto.",
+            "Archivo de prueba para la visita tecnica de campo (HU-1.3).",
+        ])
+    return archivos, pdf_requisito
+
+
+def _escribir(ruta, contenido):
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    if isinstance(contenido, tuple):
+        tipo, anillo, nombre = contenido
+        {"geojson": lambda: escribir_geojson(ruta, anillo, nombre), "kml": lambda: escribir_kml(ruta, anillo, nombre),
+         "shp": lambda: escribir_shapefile_zip(ruta, anillo)}[tipo]()
+    else:
+        ruta.write_bytes(contenido)
+
+
+def generar(renovar_efirma=False):
+    import shutil
+
+    from weasyprint import HTML
+
     SALIDA.mkdir(parents=True, exist_ok=True)
-    # 1. Par e.firma X.509 real de prueba (.cer + .key cifrada con Probosque2026)
     efirma_dir = SALIDA / "firma_electronica"
     efirma_dir.mkdir(exist_ok=True)
-    generar_efirma_x509_prueba(efirma_dir)
+    if renovar_efirma or not (efirma_dir / "ac_prueba" / "ac_prueba_probosque.cer").exists():
+        generar_efirma_x509_prueba(efirma_dir)  # la AC de prueba la monta docker-compose: no se cambia en cada corrida
+    formulario = json.loads(FORMULARIO_JSON.read_text(encoding="utf-8"))
 
-    centro_toluca = centro_municipio("Toluca")
-    resumen_readme = [
-        "# Datos de prueba completos por programa (PROBOSQUE 2026)",
+    readme = [
+        "# Datos de prueba por programa (PROBOSQUE 2026)",
         "",
-        "Esta carpeta contiene todos los archivos, polígonos, certificados de firma electrónica de prueba y guías",
-        "de captura necesarios para probar de principio a fin cada uno de los **seis programas** del sistema.",
+        "Archivos para probar de principio a fin cada uno de los **seis programas** del sistema. Cada programa tiene su",
+        "carpeta con una **guía de llenado en PDF** (`GUIA_DE_LLENADO_<CLAVE>.pdf`) y sus archivos acomodados en el orden en",
+        "que se usan: las carpetas llevan el número del paso y, dentro de `01_registro/`, los documentos van numerados en el",
+        "orden en que los pide la sección 6 del registro.",
         "",
-        "## Cómo levantar el sistema en WSL / Docker",
+        "## Cómo empezar",
         "",
-        "```bash",
-        "cd sistema",
-        "docker compose up --build",
-        "```",
+        "1. Desde `sistema/` (en Windows, con `wsl` delante): `docker compose down -v` y luego `docker compose up --build`.",
+        "2. Abre **http://localhost:8080/entrar/**. Contraseña de demostración de todos los usuarios: **`Probosque2026`**",
+        "   (solo para pruebas locales).",
+        "3. Abre la guía del programa y síguela de arriba abajo.",
         "",
-        "Abrir **http://localhost:8080/entrar/**. Contraseña de todos los usuarios de prueba: **`Probosque2026`**.",
+        "## Guías y carpetas",
         "",
-        "## Usuarios por etapa del flujo (Miro 2026)",
-        "",
-        "| Usuario | Unidad | Rol en el flujo |",
-        "| --- | --- | --- |",
-        "| `del_amecameca` / `del_toluca` / `del_valle` | Delegaciones Regionales Forestales | Ventanilla única (registro fusionado con documentos, acuse firmado e impreso, polígono, notificaciones, firma de contrato, vale de planta, cheques, verificación) |",
-        "| `dir_drff` | Dirección de Restauración y Fomento Forestal | Instancia Ejecutora de CC, MFS, PS, RHF y PSAHEM |",
-        "| `dir_dpf` | Dirección de Protección Forestal | Instancia Ejecutora de PEG (Guardabosques) |",
-        "| `juridica` | Unidad Jurídica | Dictamen jurídico, validación de modelos de contrato, incumplimientos |",
-        "| `comite` | Secretaría Técnica del Comité | Sesiones de aprobación y seguimiento (CAS, Comité MFS, FIPASAHEM, CASPEG) |",
-        "| `finanzas` | Administración y Finanzas | Revisión y pago de ministraciones y reintegros |",
-        "| `vivero` | Vivero PROBOSQUE | Validación del Vale de Planta y salidas de planta (PS y RHF) |",
-        "| `fiduciaria` | Fiduciaria FIPASAHEM | Emisión y envío de cheques a Delegaciones (PSAHEM) |",
-        "",
-        "## Carpetas por programa",
-        "",
-        "Cada carpeta trae dos guías: `GUIA_PRUEBA.md` (datos de captura, documentos del registro y pruebas negativas",
-        "del formulario) y `FLUJO_PRUEBA.md` (el trámite completo, de la solicitud al cierre, con el usuario de cada paso",
-        "y el estado esperado).",
-        "",
-        "| Programa | Carpeta | Guías | Formato | ¿Usa RFN? | ¿Usa polígono? |",
+        "| Programa | Guía de llenado | Formato | Ventanilla | ¿Usa polígono? | ¿Admite RFN? |",
         "| --- | --- | --- | --- | --- | --- |",
     ]
-
     for clave, info in CASOS.items():
         pdir = SALIDA / clave
-        docs_dir = pdir / "documentos"
-        inv_dir = pdir / "archivos_invalidos"
-        docs_dir.mkdir(parents=True, exist_ok=True)
-        inv_dir.mkdir(parents=True, exist_ok=True)
-
-        # Leer reglas del programa para generar TODOS sus documentos obligatorios
+        if pdir.exists():
+            shutil.rmtree(pdir)  # carpeta generada: se rehace completa con el orden nuevo
+        secciones = formulario[clave]
         reglas = json.loads((SISTEMA / "reglas" / f"{clave}.json").read_text(encoding="utf-8"))
-        tp_clave = info["tipo_persona"]
-        mod_clave = info["modalidad"]
-
-        reqs_generados = []
-        for r in reglas.get("requisitos", []):
-            tps = r.get("tipos_persona") or []
-            mods = r.get("modalidades") or []
-            aplica_tp = (not tps) or (tp_clave in tps) or (clave == "PEG" and "guardabosque" in tps)
-            aplica_mod = (not mods) or (mod_clave in mods)
-            if not (aplica_tp and aplica_mod):
-                continue
-            if r.get("requiere_documento") is False:
-                continue
-            rc = r["clave"]
+        contenidos, pdf_requisito = _contenido_archivos(clave, info, reglas)
+        for rc, nombre, _ in archivos_registro(secciones):
             if rc == "PEG-REQ-17":
-                fname = "PEG-REQ-17_foto_guardabosque_160x200.jpg"
-                (docs_dir / fname).write_bytes(jpg_160x200())
+                contenidos[nombre] = jpg_160x200()
             elif rc == "MFS-REQ-17":
-                fname = "MFS-REQ-17_poligono_estudio_shapefile.zip"
                 cx, cy = centro_municipio(info["municipio"])
-                escribir_shapefile_zip(docs_dir / fname, cuadro_lonlat(cx, cy, info["superficie_ha"]))
+                contenidos[nombre] = ("shp", cuadro_lonlat(cx, cy, info["superficie_ha"]), None)
             else:
-                fname = f"{rc}_{clave}.pdf"
-                (docs_dir / fname).write_bytes(pdf_simple(
-                    f"{clave} — {rc}",
-                    [
-                        f"Programa: {info['nombre']}",
-                        f"Predio / Nucleo: {info['predio']} ({info['municipio']})",
-                        f"Requisito: {r['texto'][:95]}",
-                        f"Fundamento: {r.get('numeral', 'ROP 2026')}",
-                        "Documento digitalizado de prueba para validacion en ventanilla.",
-                    ],
-                ))
-            reqs_generados.append((rc, fname, not (r.get("opcional") or r.get("condicion"))))
+                contenidos[nombre] = pdf_requisito(rc)
+        carpetas, ruta = plan_de_carpetas(clave, info, secciones)
+        for archivo, destino in ruta.items():
+            _escribir(pdir / destino, contenidos[archivo])
+        sin_carpeta = set(contenidos) - set(ruta)
+        if sin_carpeta:
+            raise ValueError(f"{clave}: archivos sin carpeta: {sorted(sin_carpeta)}")
+        (pdir / "datos_captura.json").write_text(
+            json.dumps(datos_captura(clave, info, secciones), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        HTML(string=html_guia(clave, info, secciones, carpetas, ruta)).write_pdf(pdir / f"GUIA_DE_LLENADO_{clave}.pdf")
+        readme.append(
+            f"| **{clave}** ({info['nombre']}) | [`{clave}/GUIA_DE_LLENADO_{clave}.pdf`]({clave}/GUIA_DE_LLENADO_{clave}.pdf) | "
+            f"{info['formato']} | `{info['usuario_ventanilla']}` | {'Sí' if info['usa_poligono'] else 'No'} | "
+            f"{'Sí' if info['usa_rfn'] else 'No'} |")
+        print(f"{clave}: {len(ruta)} archivos en {len(carpetas)} carpetas y GUIA_DE_LLENADO_{clave}.pdf")
 
-        # Documentos de etapas posteriores (M3, M4, M5)
-        for fname, desc in info["docs_etapas_posteriores"]:
-            (docs_dir / fname).write_bytes(pdf_simple(
-                desc,
-                [
-                    f"Programa: {clave} — {info['nombre']}",
-                    f"Predio / Nucleo: {info['predio']} ({info['municipio']})",
-                    "Archivo de prueba para recorrido completo del tramite.",
-                ],
-            ))
-
-        # Archivo inválido para probar restricción de extensiones
-        (inv_dir / "archivo_extension_no_permitida.txt").write_text(
-            f"Este archivo .txt debe ser rechazado por el sistema al intentar subirlo en {clave}.\n",
-            encoding="utf-8",
-        )
-
-        # Polígonos reales (si usa_poligono)
-        if info["usa_poligono"]:
-            pol_dir = pdir / "poligonos"
-            pol_dir.mkdir(exist_ok=True)
-            cx, cy = centro_municipio(info["municipio"])
-            anillo_ok = cuadro_lonlat(cx, cy, info["superficie_ha"])
-            anillo_cambio = cuadro_lonlat(cx, cy, info["superficie_ha"], dx_m=700, dy_m=300)
-            anillo_fuera = cuadro_lonlat(centro_toluca[0], centro_toluca[1], info["superficie_ha"])
-            # Autocruce (moño) para probar rechazo de geometría inválida
-            anillo_invalido = [anillo_ok[0], anillo_ok[2], anillo_ok[1], anillo_ok[3], anillo_ok[0]]
-            mun_slug = info["municipio"].lower().replace(" ", "_")
-            escribir_geojson(pol_dir / f"poligono_valido_{mun_slug}.geojson", anillo_ok, info["predio"])
-            escribir_kml(pol_dir / f"poligono_valido_{mun_slug}.kml", anillo_ok, info["predio"])
-            escribir_shapefile_zip(pol_dir / f"poligono_valido_{mun_slug}.zip", anillo_ok)
-            escribir_geojson(pol_dir / f"poligono_cambio_lugar_{mun_slug}.geojson", anillo_cambio, f"{info['predio']} (cambio)")
-            escribir_geojson(pol_dir / "poligono_fuera_municipio_toluca.geojson", anillo_fuera, "Poligono fuera de municipio")
-            escribir_geojson(pol_dir / "poligono_invalido_autocruce.geojson", anillo_invalido, "Poligono invalido")
-            # G-10: terreno declarado y polígonos levantados por el técnico en la visita de campo (HU-1.3)
-            escribir_geojson(pol_dir / f"terreno_declarado_{mun_slug}.geojson", anillo_ok,
-                             f"{info['predio']} (terreno declarado)")
-            escribir_geojson(pol_dir / f"poligono_tecnico_coincide_{mun_slug}.geojson",
-                             cuadro_lonlat(cx, cy, info["superficie_ha"] * 0.96, dx_m=2, dy_m=1),
-                             f"{info['predio']} (levantado en campo, coincide)")
-            escribir_geojson(pol_dir / f"poligono_tecnico_con_diferencias_{mun_slug}.geojson",
-                             cuadro_lonlat(cx, cy, info["superficie_ha"] * 0.75, dx_m=40, dy_m=-30),
-                             f"{info['predio']} (levantado en campo, con diferencias)")
-            (docs_dir / f"minuta_visita_tecnica_{clave}.pdf").write_bytes(pdf_simple(
-                f"Minuta de la visita tecnica de campo — {clave}",
-                [
-                    f"Programa: {clave} — {info['nombre']}",
-                    f"Predio / Nucleo: {info['predio']} ({info['municipio']})",
-                    f"Tecnico: {info['tecnico_sugerido'][:90]}",
-                    "Resultado: poligono levantado en campo con GPS; ver archivo GeoJSON adjunto.",
-                    "Archivo de prueba para la visita tecnica de campo (HU-1.3).",
-                ],
-            ))
-
-        # JSON de captura
-        (pdir / "datos_captura.json").write_text(json.dumps(info, indent=2, ensure_ascii=False), encoding="utf-8")
-
-        # Guía de prueba por programa
-        guia = [
-            f"# Guía de prueba completa — {clave} ({info['nombre']})",
-            "",
-            f"- **Formato oficial:** {info['formato']}",
-            f"- **Ventanilla (Delegación):** usuario `{info['usuario_ventanilla']}` / contraseña `Probosque2026`",
-            f"- **Instancia Ejecutora (Dirección):** usuario `{info['usuario_direccion']}`",
-            f"- **Municipio del predio:** {info['municipio']}",
-            f"- **¿Aplica RFN / Prestador externo?:** {'Sí' if info['usa_rfn'] else 'No'}",
-            f"- **¿Usa polígono?:** {'Sí' if info['usa_poligono'] else 'No'}",
-            f"- **Técnico sugerido:** {info['tecnico_sugerido']}",
-            "",
-            "## 1. Datos de captura (Ventanilla: `/recepcion/registrar/`)",
-            "",
-            "```json",
-            json.dumps({
-                "tipo_persona": info["tipo_persona"],
-                "modalidad": info["modalidad"],
-                "municipio": info["municipio"],
-                "predio": info["predio"],
-                "localidad": info["localidad"],
-                "superficie_solicitada_ha": info["superficie_ha"],
-                "solicitante": info["solicitante"],
-                "campos_programa": info["campos_programa"],
-            }, indent=2, ensure_ascii=False),
-            "```",
-            "",
-            "## 2. Documentos de registro (`documentos/`)",
-            "",
-            "| Clave | Archivo generado | En registro |",
-            "| --- | --- | --- |",
-        ]
-        for rc, fname, oblig in reqs_generados:
-            guia.append(f"| `{rc}` | `documentos/{fname}` | {'**Obligatorio**' if oblig else 'Condicional / Opcional'} |")
-        guia += [
-            "",
-            "## 3. Pruebas negativas recomendadas",
-            "",
-            "1. Marcar algún documento obligatorio como **«Faltante»** al registrar → el sistema registra la solicitud con folio y estado «Solicitud recibida» **sin emitir acuse de recepción**, genera el **Aviso de documentación faltante** (plazo de 5 días hábiles, topado al cierre de Convocatoria) y lo envía por correo electrónico; al completar el requisito dentro del plazo en la pestaña «Requisitos», emite automáticamente el acuse de recepción (decisión R-1 del 5-dic-2026).",
-            "2. Intentar subir `archivos_invalidos/archivo_extension_no_permitida.txt` → debe rechazar la extensión.",
-            "3. Cambiar la fecha de nacimiento, sexo o último dígito verificador de la CURP → debe marcar inconsistencia.",
-        ]
-        if info["usa_poligono"]:
-            guia += [
-                "4. En **Ubicación**, cargar `poligonos/poligono_fuera_municipio_toluca.geojson` → el mapa marca el municipio y rechaza el polígono por estar fuera.",
-                "5. Cargar `poligonos/poligono_invalido_autocruce.geojson` → rechaza geometría inválida.",
-                f"6. Cargar `poligonos/poligono_valido_{info['municipio'].lower().replace(' ', '_')}.geojson` (o `.kml` / `.zip`) y elegir técnico del selector → registra correctamente.",
-            ]
-        if clave == "PEG":
-            guia += [
-                "4. Intentar omitir el **Tesorero(a)** del Comisariado o su CURP → el sistema debe bloquear el registro.",
-                "5. Intentar subir un PDF o un JPG distinto a **160×200 px** en `PEG-REQ-17` (fotografía) → solo admite `.jpg` válido de 160×200 px.",
-            ]
-        guia += [
-            "",
-            "## 4. Firma electrónica (e.firma X.509) e impresión de acuse",
-            "",
-            "- En la sección **7. Firma electrónica (e.firma)** del registro (como `del_amecameca`) puede adjuntar `../firma_electronica/certificado_prueba_probosque.cer`, `../firma_electronica/llave_privada_prueba_probosque.key` y contraseña **`Probosque2026`** (emitido por la AC de prueba montada en desarrollo desde `datos_prueba_programas/firma_electronica/ac_prueba/`, con el RFC/CURP de `del_amecameca`). La llave privada y la contraseña solo se usan en memoria y nunca se almacenan.",
-            "- Pruebas negativas de e.firma (`V-01` y `V-02`):",
-            "  1. Introducir una contraseña errónea → el sistema rechaza la firma.",
-            "  2. Adjuntar `../firma_electronica/certificado_autofirmado_invalido.cer` + `llave_privada_autofirmado_invalido.key` → el sistema rechaza el certificado por ser autofirmado (no emitido por una AC de confianza).",
-            "  3. Adjuntar el par del beneficiario (`certificado_beneficiario_CC.cer`) al registrar el acuse como servidor público → el sistema rechaza por no coincidir el RFC/CURP con el servidor público emisor.",
-            "- Si no adjunta e.firma al registrar, el acuse se respalda con el **Sello de integridad del sistema PROBOSQUE (HMAC-SHA256)** (indicando explícitamente que no constituye e.firma).",
-            "- Al terminar el registro, pulse **«Mandar a imprimir acuse»** y **«Verificar firma electrónica»** (muestra la AC emisora y el uso de llave).",
-            "- En **Firma del contrato** (HU-3.3), la persona titular escribe su propia contraseña en ventanilla (`V-03`); para el caso CC puede usar `../firma_electronica/certificado_beneficiario_CC.cer` + `llave_privada_beneficiario_CC.key` (contraseña **`Probosque2026`**).",
-            "",
-        ]
-        (pdir / "GUIA_PRUEBA.md").write_text("\n".join(guia), encoding="utf-8")
-        (pdir / "FLUJO_PRUEBA.md").write_text(
-            guia_flujo(clave, info, info["municipio"].lower().replace(" ", "_")), encoding="utf-8")
-
-        resumen_readme.append(
-            f"| **{clave}** ({info['nombre']}) | [`{clave}/`]({clave}/) | [Registro]({clave}/GUIA_PRUEBA.md) · "
-            f"[Flujo completo]({clave}/FLUJO_PRUEBA.md) | {info['formato']} | "
-            f"{'Sí' if info['usa_rfn'] else 'No'} | {'Sí' if info['usa_poligono'] else 'No'} |"
-        )
-
-    resumen_readme += [
+    readme += [
         "",
-        "## Autoridad Certificadora (AC) y pares e.firma X.509 de prueba (RSA-2048 local)",
+        "En cada carpeta de programa:",
         "",
-        "- **AC de confianza de prueba (solo certificado público, montada únicamente en desarrollo/pruebas en `ac_prueba/`, W-03):** [`firma_electronica/ac_prueba/ac_prueba_probosque.cer`](firma_electronica/ac_prueba/ac_prueba_probosque.cer) (`AC DE PRUEBA PROBOSQUE EDOMEX`)",
-        "- **Par servidor público (`del_amecameca`, para acuses de recepción):** [`firma_electronica/certificado_prueba_probosque.cer`](firma_electronica/certificado_prueba_probosque.cer) + [`firma_electronica/llave_privada_prueba_probosque.key`](firma_electronica/llave_privada_prueba_probosque.key) (serie `00001000000700002026`, `LAURA MENDOZA RUIZ`, RFC `MERL820418AB1`)",
-        "- **Par beneficiario (caso CC, para firma de contrato HU-3.3):** [`firma_electronica/certificado_beneficiario_CC.cer`](firma_electronica/certificado_beneficiario_CC.cer) + [`firma_electronica/llave_privada_beneficiario_CC.key`](firma_electronica/llave_privada_beneficiario_CC.key) (serie `00001000000700002027`, `CARLOS ALBERTO MENDOZA SOTO`, RFC `MESC8406204A1`)",
-        "- **Prueba negativa (autofirmado, rechazado por `V-01`):** `firma_electronica/certificado_autofirmado_invalido.cer` + `llave_privada_autofirmado_invalido.key`",
-        "- **Contraseña de prueba de todos los `.key`:** **`Probosque2026`** *(uso exclusivamente local de pruebas; nunca usar en producción)*",
+        "| Carpeta o archivo | Qué hay |",
+        "| --- | --- |",
+        "| `GUIA_DE_LLENADO_<CLAVE>.pdf` | Los pasos en orden: registro campo por campo como aparece en la pantalla, ubicación y visita, dictamen, Comité y el resto del trámite con los expedientes de la demostración |",
+        "| `01_registro/` | Documentos de la sección 6 del registro, numerados en el orden de la pantalla (`_opcional` si el requisito es condicional) |",
+        "| `02_ubicacion/`, `03_visita_tecnica/` | Terreno declarado, polígono del predio (GeoJSON, KML y Shapefile) y resultado de la visita técnica (no en PEG) |",
+        "| `NN_<etapa>/` | Archivos de la parte 2 de la guía, con el número de carpeta en el orden del trámite |",
+        "| `complementarios/` | Documentos de etapas posteriores que la guía no pide en un paso fijo |",
+        "| `pruebas_negativas/` | Archivos que el sistema debe rechazar o señalar |",
+        "| `datos_captura.json` | Los mismos valores del registro, en el orden de la pantalla, para capturar a mano o automatizar |",
         "",
-        "Para regenerar toda esta carpeta y la AC de prueba en cualquier momento (dentro de un entorno con `cryptography`, por ejemplo el contenedor Docker): `python herramientas/generar_datos_prueba_programas.py`.",
+        "El orden de los campos sale del formulario que pinta el sistema (`herramientas/formulario_registro.json`) y cada guía",
+        "se comprueba registrando una solicitud con sus valores y archivos (`herramientas/revisar_formulario_registro.py`).",
+        "",
+        "## Firma electrónica de prueba (`firma_electronica/`, común a los seis programas)",
+        "",
+        "- **AC de confianza de prueba** (solo certificado público, montada únicamente en desarrollo y pruebas): [`firma_electronica/ac_prueba/ac_prueba_probosque.cer`](firma_electronica/ac_prueba/ac_prueba_probosque.cer) (`AC DE PRUEBA PROBOSQUE EDOMEX`).",
+        "- **Servidor público** (`del_amecameca`, acuses de recepción): [`certificado_prueba_probosque.cer`](firma_electronica/certificado_prueba_probosque.cer) + [`llave_privada_prueba_probosque.key`](firma_electronica/llave_privada_prueba_probosque.key) (`LAURA MENDOZA RUIZ`, RFC `MERL820418AB1`).",
+        "- **Persona beneficiaria de CC** (firma de contrato, HU-3.3): [`certificado_beneficiario_CC.cer`](firma_electronica/certificado_beneficiario_CC.cer) + [`llave_privada_beneficiario_CC.key`](firma_electronica/llave_privada_beneficiario_CC.key) (`CARLOS ALBERTO MENDOZA SOTO`).",
+        "- **Prueba negativa** (autofirmado, se rechaza): `certificado_autofirmado_invalido.cer` + `llave_privada_autofirmado_invalido.key`.",
+        "- Contraseña de todos los `.key`: **`Probosque2026`** (solo pruebas locales).",
+        "",
+        "## Regenerar",
+        "",
+        "Con la imagen de pruebas (trae WeasyPrint y `cryptography`), desde la raíz del repositorio:",
+        "",
+        "```bash",
+        "docker run --rm -v \"$(pwd):/repo\" -w /repo --entrypoint python probosque-sistema-pruebas:0.1 \\",
+        "    herramientas/generar_datos_prueba_programas.py",
+        "```",
+        "",
+        "La firma electrónica de prueba se conserva; para emitir una AC y certificados nuevos agrega `--renovar-efirma`.",
+        "Si cambia el formulario de registro, primero se vuelve a extraer su orden (`MODO=extraer` en",
+        "`herramientas/revisar_formulario_registro.py`) y después se comprueba la guía con `MODO=validar`.",
         "",
     ]
-    (SALIDA / "README.md").write_text("\n".join(resumen_readme), encoding="utf-8")
-    print(f"Carpeta generada correctamente en: {SALIDA}")
+    (SALIDA / "README.md").write_text("\n".join(readme), encoding="utf-8")
+    print(f"Carpeta generada en: {SALIDA}")
 
 
 if __name__ == "__main__":
-    generar()
+    import sys
+
+    generar(renovar_efirma="--renovar-efirma" in sys.argv)

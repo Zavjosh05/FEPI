@@ -1,77 +1,648 @@
 {
-  "nombre": "Capturando Carbono",
-  "formato": "FO-PB-501-A + FO-PB-502",
-  "usa_rfn": false,
-  "usa_poligono": true,
-  "usuario_ventanilla": "del_amecameca",
-  "usuario_direccion": "dir_drff",
-  "municipio": "Amecameca",
-  "tipo_persona": "fisica",
-  "modalidad": "reforestacion",
-  "superficie_ha": 10.0,
-  "predio": "Paraje Los Pinos de Nexapa",
-  "localidad": "San Pedro Nexapa",
-  "solicitante": {
-    "nombre": "Carlos Alberto Mendoza Soto",
-    "nombres": "Carlos Alberto",
-    "primer_apellido": "Mendoza",
-    "segundo_apellido": "Soto",
-    "curp": "MESC840620HMCNDR09",
-    "rfc": "MESC8406204A1",
-    "fecha_nacimiento": "1984-06-20",
-    "sexo": "H",
-    "estado_civil": "casado",
-    "grado_estudios": "bachillerato",
-    "tipo_identificacion": "INE",
-    "folio_identificacion": "IDMEX84062001",
-    "telefono": "5979781020",
-    "correo": "carlos.mendoza@example.com",
-    "calidad_juridica": "propietario",
-    "domicilio": {
-      "calle": "Av. Hidalgo",
-      "num_ext": "45",
-      "colonia": "Centro",
-      "cp": "56900"
+ "programa": "CC",
+ "nombre": "Capturando Carbono",
+ "usuario_ventanilla": "del_amecameca",
+ "registro": [
+  {
+   "seccion": "1. Programa, tipo de persona y modalidad",
+   "campos": [
+    {
+     "name": "ejercicio",
+     "etiqueta": "Programa y ejercicio",
+     "mostrar": "Capturando Carbono 2026",
+     "enviar": "Capturando Carbono 2026"
     },
-    "fo_pb_502": {
-      "f502_telefono_fijo": "5979781020",
-      "f502_celular": "5512345678",
-      "f502_correo": "carlos.mendoza@example.com",
-      "f502_notificacion_persona": "Laura Mendoza Soto"
+    {
+     "name": "tipo_persona",
+     "etiqueta": "Tipo de persona",
+     "mostrar": "Persona física (propietaria, poseedora, usufructuaria o su representante legal)",
+     "enviar": "Persona física"
     },
-    "segunda_beneficiaria": {
-      "nombre": "Laura",
-      "primer_apellido": "Mendoza",
-      "segundo_apellido": "Soto"
+    {
+     "name": "modalidad",
+     "etiqueta": "Modalidad (tipo de superficie)",
+     "mostrar": "Reforestación (de cuatro o más años)",
+     "enviar": "Reforestación"
+    },
+    {
+     "name": "es_refrendo",
+     "etiqueta": "Es refrendo (persona beneficiaria del ejercicio anterior)",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "con_representante_legal",
+     "etiqueta": "Se solicita por medio de representante legal",
+     "mostrar": "Sin marcar",
+     "enviar": null
     }
+   ]
   },
-  "campos_programa": {
-    "pmf_vigente": "no",
-    "predio_certificado": "no",
-    "sup_reforestacion_ha": 10.0,
-    "anio_establecimiento": 2019
+  {
+   "seccion": "2. Datos generales de la persona solicitante (FO-PB-501-A · Apartado I)",
+   "campos": [
+    {
+     "name": "calidad_juridica",
+     "etiqueta": "I.1 Calidad jurídica de la persona solicitante",
+     "mostrar": "Propietario(a)",
+     "enviar": "propietario"
+    },
+    {
+     "name": "grupo_prioritario",
+     "etiqueta": "I.4 ¿Forma parte de algún grupo prioritario?",
+     "mostrar": "Ninguno",
+     "enviar": "ninguno"
+    },
+    {
+     "name": "calidad_juridica_otro",
+     "etiqueta": "Otro (especificar si eligió «Otro»)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "solicitante_nombre",
+     "etiqueta": "Nombre de la persona solicitante o razón social",
+     "mostrar": "Carlos Alberto Mendoza Soto",
+     "enviar": "Carlos Alberto Mendoza Soto"
+    },
+    {
+     "name": "curp",
+     "etiqueta": "CURP",
+     "mostrar": "MESC840620HMCNDR09",
+     "enviar": "MESC840620HMCNDR09"
+    },
+    {
+     "name": "rfc",
+     "etiqueta": "RFC",
+     "mostrar": "MESC8406204A1",
+     "enviar": "MESC8406204A1"
+    },
+    {
+     "name": "telefono",
+     "etiqueta": "Teléfono",
+     "mostrar": "5979781020",
+     "enviar": "5979781020"
+    },
+    {
+     "name": "correo",
+     "etiqueta": "Correo electrónico",
+     "mostrar": "carlos.mendoza@example.com",
+     "enviar": "carlos.mendoza@example.com"
+    },
+    {
+     "name": "representante",
+     "etiqueta": "Representante legal o comisariado",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "seg_ben_nombre",
+     "etiqueta": "Segunda persona beneficiaria — Nombre(s)",
+     "mostrar": "Laura",
+     "enviar": "Laura"
+    },
+    {
+     "name": "seg_ben_primer_apellido",
+     "etiqueta": "Segunda persona beneficiaria — Primer apellido",
+     "mostrar": "Mendoza",
+     "enviar": "Mendoza"
+    },
+    {
+     "name": "seg_ben_segundo_apellido",
+     "etiqueta": "Segunda persona beneficiaria — Segundo apellido",
+     "mostrar": "Soto",
+     "enviar": "Soto"
+    },
+    {
+     "name": "seg_ben_curp",
+     "etiqueta": "Segunda persona beneficiaria — CURP (opcional)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    }
+   ]
   },
-  "tecnico_sugerido": "Ing. Carlos Alberto Morales Reyes (Delegación Amecameca — CC NO usa RFN)",
-  "docs_etapas_posteriores": [
-    [
-      "contrato_firmado_CC.pdf",
-      "Contrato de Adhesión firmado — Capturando Carbono"
-    ],
-    [
-      "comprobante_cuenta_bancaria_CC.pdf",
-      "Estado de cuenta con CLABE interbancaria — CC"
-    ],
-    [
-      "propuesta_actividades_FO_PB_520_B.pdf",
-      "FO-PB-520-B Propuesta de actividades CC"
-    ],
-    [
-      "informe_final_FO_PB_509_A.pdf",
-      "FO-PB-509-A Informe Final de Actividades CC"
-    ],
-    [
-      "minuta_verificacion_campo_CC.pdf",
-      "Minuta de verificación en campo — CC"
-    ]
-  ]
+  {
+   "seccion": "3. Registro de Información de la persona solicitante y/o beneficiaria (Anexo 2 · FO-PB-502 v14)",
+   "campos": [
+    {
+     "name": "f502_nombres",
+     "etiqueta": "Nombre(s)",
+     "mostrar": "Carlos Alberto",
+     "enviar": "Carlos Alberto"
+    },
+    {
+     "name": "f502_primer_apellido",
+     "etiqueta": "Primer apellido",
+     "mostrar": "Mendoza",
+     "enviar": "Mendoza"
+    },
+    {
+     "name": "f502_segundo_apellido",
+     "etiqueta": "Segundo apellido",
+     "mostrar": "Soto",
+     "enviar": "Soto"
+    },
+    {
+     "name": "f502_sin_segundo_apellido",
+     "etiqueta": "No tiene segundo apellido",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "f502_fecha_nacimiento",
+     "etiqueta": "Fecha de nacimiento",
+     "mostrar": "20/06/1984",
+     "enviar": "1984-06-20"
+    },
+    {
+     "name": "f502_sexo",
+     "etiqueta": "Sexo",
+     "mostrar": "Hombre (H)",
+     "enviar": "H"
+    },
+    {
+     "name": "f502_estado_civil",
+     "etiqueta": "Estado civil",
+     "mostrar": "Casado(a)",
+     "enviar": "casado"
+    },
+    {
+     "name": "f502_grado_estudios",
+     "etiqueta": "Grado de estudios",
+     "mostrar": "Preparatoria o bachillerato",
+     "enviar": "bachillerato"
+    },
+    {
+     "name": "f502_tipo_identificacion",
+     "etiqueta": "Tipo de identificación oficial",
+     "mostrar": "Credencial para votar (INE)",
+     "enviar": "INE"
+    },
+    {
+     "name": "f502_folio_identificacion",
+     "etiqueta": "Clave o folio de identificación",
+     "mostrar": "IDMEX84062001",
+     "enviar": "IDMEX84062001"
+    },
+    {
+     "name": "f502_nacionalidad",
+     "etiqueta": "Nacionalidad",
+     "mostrar": "Mexicana",
+     "enviar": "Mexicana"
+    },
+    {
+     "name": "f502_entidad_nacimiento",
+     "etiqueta": "Entidad de nacimiento",
+     "mostrar": "Estado de México (MC)",
+     "enviar": "MC"
+    },
+    {
+     "name": "f502_telefono_fijo",
+     "etiqueta": "Teléfono fijo (10 dígitos)",
+     "mostrar": "5979781020",
+     "enviar": "5979781020"
+    },
+    {
+     "name": "f502_sin_telefono_fijo",
+     "etiqueta": "No tiene teléfono fijo",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "f502_telefono_celular",
+     "etiqueta": "Teléfono celular (10 dígitos)",
+     "mostrar": "5512345678",
+     "enviar": "5512345678"
+    },
+    {
+     "name": "f502_correo",
+     "etiqueta": "Correo electrónico (notificaciones)",
+     "mostrar": "carlos.mendoza@example.com",
+     "enviar": "carlos.mendoza@example.com"
+    },
+    {
+     "name": "f502_red_social",
+     "etiqueta": "Cuenta de red social",
+     "mostrar": "Dejar vacío (se marca la casilla «Sin …»)",
+     "enviar": null
+    },
+    {
+     "name": "f502_sin_red_social",
+     "etiqueta": "No tiene red social",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    },
+    {
+     "name": "f502_dom_calle",
+     "etiqueta": "Calle",
+     "mostrar": "Av. Hidalgo",
+     "enviar": "Av. Hidalgo"
+    },
+    {
+     "name": "f502_dom_num_ext",
+     "etiqueta": "Núm. exterior",
+     "mostrar": "45",
+     "enviar": "45"
+    },
+    {
+     "name": "f502_dom_num_int",
+     "etiqueta": "Núm. interior",
+     "mostrar": "Dejar vacío (se marca la casilla «Sin …»)",
+     "enviar": null
+    },
+    {
+     "name": "f502_sin_num_int",
+     "etiqueta": "No tiene",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    },
+    {
+     "name": "f502_dom_colonia",
+     "etiqueta": "Colonia",
+     "mostrar": "Centro",
+     "enviar": "Centro"
+    },
+    {
+     "name": "f502_dom_entre_calle",
+     "etiqueta": "Entre calle",
+     "mostrar": "Benito Juárez",
+     "enviar": "Benito Juárez"
+    },
+    {
+     "name": "f502_dom_y_calle",
+     "etiqueta": "Y calle",
+     "mostrar": "Morelos",
+     "enviar": "Morelos"
+    },
+    {
+     "name": "f502_dom_referencia",
+     "etiqueta": "Otra referencia",
+     "mostrar": "Frente a la plaza principal",
+     "enviar": "Frente a la plaza principal"
+    },
+    {
+     "name": "f502_dom_localidad",
+     "etiqueta": "Localidad",
+     "mostrar": "San Pedro Nexapa",
+     "enviar": "San Pedro Nexapa"
+    },
+    {
+     "name": "f502_dom_municipio",
+     "etiqueta": "Municipio",
+     "mostrar": "Amecameca",
+     "enviar": "Amecameca"
+    },
+    {
+     "name": "f502_dom_entidad",
+     "etiqueta": "Entidad",
+     "mostrar": "Estado de México",
+     "enviar": "Estado de México"
+    },
+    {
+     "name": "f502_dom_cp",
+     "etiqueta": "Código postal (50000-57999)",
+     "mostrar": "56900",
+     "enviar": "56900"
+    },
+    {
+     "name": "f502_aviso_privacidad",
+     "etiqueta": "Aviso de Privacidad (FO-PB-502 v14): (texto completo en la pantalla)",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    }
+   ]
+  },
+  {
+   "seccion": "4. Datos generales del predio y ubicación municipal (FO-PB-501-A · Apartado II)",
+   "campos": [
+    {
+     "name": "folio_predio",
+     "etiqueta": "Folio de predio ya registrado (opcional)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "municipio",
+     "etiqueta": "Municipio del predio",
+     "mostrar": "Amecameca",
+     "enviar": "Amecameca"
+    },
+    {
+     "name": "nombre_predio",
+     "etiqueta": "Nombre del predio",
+     "mostrar": "Paraje Los Pinos de Nexapa",
+     "enviar": "Paraje Los Pinos de Nexapa"
+    },
+    {
+     "name": "superficie_solicitada_ha",
+     "etiqueta": "Superficie solicitada (ha)",
+     "mostrar": "10.0",
+     "enviar": "10.0"
+    },
+    {
+     "name": "localidad",
+     "etiqueta": "Localidad o paraje",
+     "mostrar": "San Pedro Nexapa",
+     "enviar": "San Pedro Nexapa"
+    },
+    {
+     "name": "din_pmf_vigente",
+     "etiqueta": "¿El predio cuenta con PMF vigente?",
+     "mostrar": "No",
+     "enviar": "no"
+    },
+    {
+     "name": "din_predio_certificado",
+     "etiqueta": "¿El predio cuenta con certificación?",
+     "mostrar": "No",
+     "enviar": "no"
+    },
+    {
+     "name": "din_tipo_certificado",
+     "etiqueta": "Tipo de certificado (si aplica)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "observaciones",
+     "etiqueta": "Observaciones de la ventanilla",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    }
+   ]
+  },
+  {
+   "seccion": "5. III.d) Capturando Carbono — Desglose de superficie (FO-PB-501-A)",
+   "campos": [
+    {
+     "name": "din_sup_reforestacion_ha",
+     "etiqueta": "Reforestación (ha)",
+     "mostrar": "10.0",
+     "enviar": "10.0"
+    },
+    {
+     "name": "din_anio_establecimiento",
+     "etiqueta": "Año de establecimiento de la plantación o reforestación",
+     "mostrar": "2019",
+     "enviar": "2019"
+    }
+   ]
+  },
+  {
+   "seccion": "6. Documentación del programa (Apartado IV · Revisión y carga al registrar)",
+   "campos": [
+    {
+     "name": "doc_estado_CC-REQ-01",
+     "etiqueta": "Estatus CC-REQ-01",
+     "mostrar": "Cumple",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_estado_CC-REQ-02",
+     "etiqueta": "Estatus CC-REQ-02",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-02",
+     "etiqueta": "Archivo CC-REQ-02",
+     "mostrar": "01_registro/01_CC-REQ-02.pdf",
+     "enviar": "01_registro/01_CC-REQ-02.pdf"
+    },
+    {
+     "name": "doc_estado_CC-REQ-03",
+     "etiqueta": "Estatus CC-REQ-03",
+     "mostrar": "Cumple",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_estado_CC-REQ-04",
+     "etiqueta": "Estatus CC-REQ-04",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-04",
+     "etiqueta": "Archivo CC-REQ-04",
+     "mostrar": "No se sube (queda en 01_registro/02_CC-REQ-04_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_CC-REQ-05",
+     "etiqueta": "Estatus CC-REQ-05",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-05",
+     "etiqueta": "Archivo CC-REQ-05",
+     "mostrar": "01_registro/03_CC-REQ-05.pdf",
+     "enviar": "01_registro/03_CC-REQ-05.pdf"
+    },
+    {
+     "name": "doc_estado_CC-REQ-06",
+     "etiqueta": "Estatus CC-REQ-06",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-06",
+     "etiqueta": "Archivo CC-REQ-06",
+     "mostrar": "01_registro/04_CC-REQ-06.pdf",
+     "enviar": "01_registro/04_CC-REQ-06.pdf"
+    },
+    {
+     "name": "doc_estado_CC-REQ-07",
+     "etiqueta": "Estatus CC-REQ-07",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-07",
+     "etiqueta": "Archivo CC-REQ-07",
+     "mostrar": "No se sube (queda en 01_registro/05_CC-REQ-07_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_fecha_CC-REQ-07",
+     "etiqueta": "Fecha de expedición",
+     "mostrar": "",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_CC-REQ-08",
+     "etiqueta": "Estatus CC-REQ-08",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-08",
+     "etiqueta": "Archivo CC-REQ-08",
+     "mostrar": "01_registro/06_CC-REQ-08.pdf",
+     "enviar": "01_registro/06_CC-REQ-08.pdf"
+    },
+    {
+     "name": "doc_estado_CC-REQ-10",
+     "etiqueta": "Estatus CC-REQ-10",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-10",
+     "etiqueta": "Archivo CC-REQ-10",
+     "mostrar": "01_registro/07_CC-REQ-10.pdf",
+     "enviar": "01_registro/07_CC-REQ-10.pdf"
+    },
+    {
+     "name": "doc_estado_CC-REQ-11",
+     "etiqueta": "Estatus CC-REQ-11",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-11",
+     "etiqueta": "Archivo CC-REQ-11",
+     "mostrar": "No se sube (queda en 01_registro/08_CC-REQ-11_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_CC-REQ-12",
+     "etiqueta": "Estatus CC-REQ-12",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-12",
+     "etiqueta": "Archivo CC-REQ-12",
+     "mostrar": "No se sube (queda en 01_registro/09_CC-REQ-12_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_CC-REQ-13",
+     "etiqueta": "Estatus CC-REQ-13",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-13",
+     "etiqueta": "Archivo CC-REQ-13",
+     "mostrar": "01_registro/10_CC-REQ-13.pdf",
+     "enviar": "01_registro/10_CC-REQ-13.pdf"
+    },
+    {
+     "name": "doc_estado_CC-REQ-14",
+     "etiqueta": "Estatus CC-REQ-14",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-14",
+     "etiqueta": "Archivo CC-REQ-14",
+     "mostrar": "No se sube (queda en 01_registro/11_CC-REQ-14_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_CC-REQ-20",
+     "etiqueta": "Estatus CC-REQ-20",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-20",
+     "etiqueta": "Archivo CC-REQ-20",
+     "mostrar": "01_registro/12_CC-REQ-20.pdf",
+     "enviar": "01_registro/12_CC-REQ-20.pdf"
+    },
+    {
+     "name": "doc_estado_CC-REQ-21",
+     "etiqueta": "Estatus CC-REQ-21",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-21",
+     "etiqueta": "Archivo CC-REQ-21",
+     "mostrar": "01_registro/13_CC-REQ-21.pdf",
+     "enviar": "01_registro/13_CC-REQ-21.pdf"
+    },
+    {
+     "name": "doc_estado_CC-REQ-23",
+     "etiqueta": "Estatus CC-REQ-23",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-23",
+     "etiqueta": "Archivo CC-REQ-23",
+     "mostrar": "No se sube (queda en 01_registro/14_CC-REQ-23_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_CC-REQ-24",
+     "etiqueta": "Estatus CC-REQ-24",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-24",
+     "etiqueta": "Archivo CC-REQ-24",
+     "mostrar": "No se sube (queda en 01_registro/15_CC-REQ-24_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_CC-REQ-25",
+     "etiqueta": "Estatus CC-REQ-25",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-25",
+     "etiqueta": "Archivo CC-REQ-25",
+     "mostrar": "No se sube (queda en 01_registro/16_CC-REQ-25_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    }
+   ]
+  },
+  {
+   "seccion": "7. Declaratoria oficial y firma electrónica (e.firma) del acuse de recepción",
+   "campos": [
+    {
+     "name": "declaratoria_aceptada",
+     "etiqueta": "DECLARATORIA DE NO LITIGIO NI CONDICIONANTE (FO-PB-501-A) (FO-PB-501-A (Versión 15, revisión 29-ene-2026)): (texto completo en la pantalla)",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    },
+    {
+     "name": "firma_firmante_nombre",
+     "etiqueta": "Nombre de la persona servidora pública que recibe",
+     "mostrar": "Opcional. Déjalo como aparece (la persona servidora pública que recibe)",
+     "enviar": null
+    },
+    {
+     "name": "firma_rfc_curp",
+     "etiqueta": "RFC / CURP (se extrae del certificado y se coteja con el servidor público)",
+     "mostrar": "Opcional. Se llena solo al leer el certificado",
+     "enviar": null
+    },
+    {
+     "name": "firma_cer",
+     "etiqueta": "Certificado público (.cer / .pem)",
+     "mostrar": "Opcional: ../firma_electronica/certificado_prueba_probosque.cer",
+     "enviar": null
+    },
+    {
+     "name": "firma_key",
+     "etiqueta": "Llave privada (.key / .pem)",
+     "mostrar": "Opcional: ../firma_electronica/llave_privada_prueba_probosque.key",
+     "enviar": null
+    },
+    {
+     "name": "firma_contrasena",
+     "etiqueta": "Contraseña de la llave privada",
+     "mostrar": "Opcional: Probosque2026 (sin e.firma el acuse lleva el sello de integridad)",
+     "enviar": null
+    }
+   ]
+  }
+ ]
 }
