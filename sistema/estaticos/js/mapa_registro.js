@@ -102,5 +102,9 @@
   }
 
   document.addEventListener("DOMContentLoaded", boot);
-  document.body.addEventListener("htmx:afterSwap", boot);
+  document.body.addEventListener("htmx:afterSettle", function (e) {
+    const t = e && e.detail && e.detail.target;
+    if (t && t.id !== "mapa-municipio-registro" && !t.querySelector("#mapa-municipio-registro")) return;
+    boot();
+  });
 })();

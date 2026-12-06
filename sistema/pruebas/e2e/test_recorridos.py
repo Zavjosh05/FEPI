@@ -139,6 +139,36 @@ def test_hu_1_1_recorrido_registro_de_la_solicitud(datos_e2e, page, live_server,
     captura("hu_1_1_06_bandeja_movil")
 
 
+def test_hu_1_1_el_mapa_del_registro_se_conserva_al_cambiar_de_programa(datos_e2e, page, live_server, entrar):
+    """P-43 / Z-02: tras el reemplazo HTMX del formulario al cambiar de programa, el mapa Leaflet conserva
+    la clase leaflet-container, vuelve a dibujar el contorno del municipio y conserva el texto informativo."""
+    entrar("del_amecameca")
+    page.goto(f"{live_server.url}/recepcion/registrar/")
+
+    _elegir(page, "#id_municipio", "^Amecameca")
+    mapa = page.locator("#mapa-municipio-registro")
+    info = page.locator("#mapa-municipio-info")
+    expect(mapa).to_have_class(re.compile(r"\bleaflet-container\b"))
+    expect(info).to_contain_text("Municipio marcado: Amecameca")
+    expect(mapa.locator(".leaflet-overlay-pane svg path")).to_have_count(1)
+
+    for clave_programa in ("MFS", "PEG"):
+        ejercicio = Ejercicio.objects.get(programa__clave=clave_programa, anio=2026)
+        page.wait_for_function(
+            "() => { const s = document.querySelector('#id_ejercicio');"
+            " return !!(s && s['htmx-internal-data'] && s['htmx-internal-data'].initHash); }"
+        )
+        with page.expect_response(lambda r: "/registrar/campos/" in r.url and r.status == 200):
+            page.select_option("#id_ejercicio", str(ejercicio.pk))
+        expect(mapa).to_have_class(re.compile(r"\bleaflet-container\b"))
+        expect(info).to_contain_text("Municipio marcado: Amecameca")
+        expect(mapa.locator(".leaflet-overlay-pane svg path")).to_have_count(1)
+        assert page.evaluate(
+            "() => { const d = document.getElementById('mapa-municipio-registro');"
+            " return !!(d && d._mapaRegistro && d._mapaRegistro.getZoom() > 8); }"
+        )
+
+
 def test_hu_1_2_recorrido_revision_y_envio(datos_e2e, page, live_server, entrar, captura, tmp_path):
     exp = _solicitud()
     entrar("del_amecameca")
