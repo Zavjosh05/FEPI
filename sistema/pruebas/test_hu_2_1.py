@@ -205,3 +205,18 @@ def test_hu_2_1_pantalla_de_dictamen_tecnico(validada, client, contrasena):
     assert r.status_code == 302 and DictamenTecnico.objects.filter(expediente=exp).exists()
     r = client.get(f"/recepcion/expediente/{exp.folio}/?pestana=dictamenes")
     assert "Dictamen técnico" in r.content.decode()
+
+
+def test_hu_2_1_el_resultado_del_dictamen_tecnico_no_se_parte_entre_hojas(validada, usuarios):
+    """Criterio 1 (P-45): en el PDF del dictamen técnico, el título «V. Dictamen» y el recuadro con el resultado y su
+    motivo quedan en la misma hoja, y el sello de integridad no se parte, sin importar dónde caigan en la hoja."""
+    from dictamen import documentos
+
+    from .paginas_pdf import hojas_del_resultado
+
+    exp = validada()
+    d = tecnico.dictaminar(usuarios["dir_drff"], exp, "factible", "Reforestación de 6 años con densidad de 72 %.")
+    for alto, titulo, resultado, sello in hojas_del_resultado(documentos.html_tecnico(d, d.folio)):
+        assert len(resultado) == 1, f"con {alto}px antes, el recuadro del resultado quedó en las hojas {sorted(resultado)}"
+        assert titulo == resultado, f"con {alto}px antes, el título quedó en {sorted(titulo)} y el recuadro en {sorted(resultado)}"
+        assert len(sello) == 1, f"con {alto}px antes, el sello de integridad quedó en las hojas {sorted(sello)}"

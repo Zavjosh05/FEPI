@@ -14,13 +14,16 @@
   .encabezado h1 { font-size: 17pt; margin: 6px 0 0 0; letter-spacing: .5px; }
   .folio { float: right; text-align: right; font-size: 8.6pt; }
   .folio strong { font-size: 12pt; display: block; color: #1f5130; }
-  h2 { font-size: 10.6pt; color: #1f5130; border-bottom: 1px solid #c8d5cb; padding-bottom: 2px; margin: 16px 0 6px; }
+  h2 { font-size: 10.6pt; color: #1f5130; border-bottom: 1px solid #c8d5cb; padding-bottom: 2px; margin: 16px 0 6px;
+    page-break-after: avoid; break-after: avoid; }
   table { width: 100%; border-collapse: collapse; }
   .datos th, .datos td { text-align: left; vertical-align: top; padding: 3px 6px; border-bottom: 1px solid #e2e2e2; }
   .datos th { width: 32%; color: #444; font-weight: normal; }
   .tabla th, .tabla td { font-size: 8.4pt; text-align: left; vertical-align: top; padding: 3px 5px; border: 1px solid #d3d9d4; }
   .tabla thead th { background: #eef3ef; font-weight: bold; }
-  .resultado { margin: 10px 0; padding: 10px 12px; border: 2px solid #1f5130; background: #f3f8f4; }
+  /* P-45: el resultado y el sello no se parten entre hojas; el título de cada apartado va con lo que sigue. */
+  .resultado { margin: 10px 0; padding: 10px 12px; border: 2px solid #1f5130; background: #f3f8f4;
+    page-break-inside: avoid; break-inside: avoid; }
   .resultado.negativo { border-color: #8b1e1e; background: #fbf1f1; }
   .resultado .r { font-size: 14pt; font-weight: bold; letter-spacing: .6px; }
   .ok { color: #1f6b35; font-weight: bold; } .no { color: #8b1e1e; font-weight: bold; } .gris { color: #666; }
@@ -29,6 +32,8 @@
   .firmas td { border: none; width: 50%; text-align: center; padding-top: 40px; vertical-align: top; font-size: 8.4pt; }
   .firmas span { border-top: 1px solid #333; display: inline-block; width: 82%; padding-top: 3px; }
   .huella { margin-top: 16px; font-size: 6.8pt; color: #777; border-top: 1px solid #ddd; padding-top: 4px; }
+  .sello { margin-top: 12px; padding: 7px; border: 1px solid #bfd4c5; background: #f5faf6; font-size: 7.2pt;
+    word-break: break-all; page-break-inside: avoid; break-inside: avoid; }
   .croquis { float: right; width: 5.2cm; margin: 0 0 6px 10px; border: 1px solid #c8d5cb; }
 </style>
 </head>
@@ -53,7 +58,7 @@
     <td><span>Vo. Bo.<br><strong>{{ conf.firma_titular }}</strong></span></td>
   </tr></table>
   {% if sello %}
-  <div style="margin-top:12px;padding:7px;border:1px solid #bfd4c5;background:#f5faf6;font-size:7.2pt;word-break:break-all;">
+  <div class="sello">
     <div><strong style="color:#1f5130">SELLO DE INTEGRIDAD DEL SISTEMA PROBOSQUE (VERIFICABLE)</strong></div>
     <div><strong>Emisor:</strong> {{ sello.firmante_nombre }} · <strong>Identificador:</strong> {{ sello.certificado_serie }} · <strong>Sellado:</strong> {{ fecha_local|date:"d/m/Y H:i:s" }} h</div>
     <div><strong>Cadena original:</strong> {{ sello.cadena_original }}</div>

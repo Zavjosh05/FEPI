@@ -184,7 +184,7 @@ su tarea. Si un cambio ajeno rompe tus pruebas, avisa con un mensaje con la prue
 
 | Agente | Tarea | Archivos o carpetas | Desde | Estado o punto en que quedó |
 | --- | --- | --- | --- | --- |
-| Agente 2026-12-06 00:03 | Poner al día la documentación de `main` con el programa integrado: reconstruir Docker (migraciones), capturas de los tres sprints, capturas de los PDF de dictamen, resúmenes de sprint, avance y bitácora | `documentacion/3_sprints/sprint_*/capturas/`, `documentacion/3_sprints/sprint_*/Resumen_sprint_*.pdf` y `resumen_*`, `documentacion/5_seguimiento/AVANCE.md`, `documentacion/5_seguimiento/BITACORA.md`, `AGENTS.md` | 2026-12-06 00:03 | Terminado en `integracion-procesos-3fn` (W-43): 223 capturas, 6 páginas de PDF de dictamen y 3 resúmenes regenerados; batería 709/721 + 41/42 en paralelo, fallidas repetidas solas en verde salvo las intermitentes de P-44 |
+| Agente 2026-12-06 00:03 | P-45: que el recuadro del resultado del dictamen técnico y jurídico no se parta entre páginas del PDF | `sistema/dictamen/templates/dictamen/pdf/`, `sistema/pruebas/test_hu_2_1.py`, `sistema/pruebas/test_hu_2_2.py`, `sistema/pruebas/paginas_pdf.py`, `documentacion/3_sprints/sprint_1/capturas/hu_2_*_documento_*_pagina_*.png`, `documentacion/3_sprints/sprint_1/Resumen_sprint_1.pdf`, `documentacion/5_seguimiento/AVANCE.md`, `documentacion/5_seguimiento/BITACORA.md`, `AGENTS.md` | 2026-12-06 00:50 | Terminado (P-45 en la bitácora): plantilla corregida, 2 pruebas nuevas, 80 rápidas y 2 de navegador en verde; la imagen `probosque-sistema` se reconstruyó con la plantilla |
 
 ### Mensajes
 

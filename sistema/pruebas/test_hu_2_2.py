@@ -215,3 +215,16 @@ def test_hu_2_2_pantallas_de_dictamen_y_catalogo(validada, client, contrasena):
     assert d.propiedad.acreditada and d.documento is not None
     html = client.get(f"/recepcion/expediente/{exp.folio}/?pestana=dictamenes").content.decode()
     assert f"Documento del dictamen jurídico {d.folio}" in html and "acreditada" in html
+
+
+def test_hu_2_2_el_resultado_del_dictamen_juridico_no_se_parte_entre_hojas(validada, usuarios):
+    """Criterio 1 (P-45): en el PDF del dictamen jurídico, el título «V. Dictamen» y el recuadro con el resultado y su
+    motivo quedan en la misma hoja, y el sello de integridad no se parte, sin importar dónde caigan en la hoja."""
+    from .paginas_pdf import hojas_del_resultado
+
+    exp = validada()
+    d = _dictaminar(usuarios, exp, "procedente", "Escritura pública vigente y CURP actualizada.")
+    for alto, titulo, resultado, sello in hojas_del_resultado(documentos.html_juridico(d, d.folio)):
+        assert len(resultado) == 1, f"con {alto}px antes, el recuadro del resultado quedó en las hojas {sorted(resultado)}"
+        assert titulo == resultado, f"con {alto}px antes, el título quedó en {sorted(titulo)} y el recuadro en {sorted(resultado)}"
+        assert len(sello) == 1, f"con {alto}px antes, el sello de integridad quedó en las hojas {sorted(sello)}"
