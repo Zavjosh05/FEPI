@@ -12,7 +12,10 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 > del 5-dic-2026 (`R-1` con aviso por correo y acuse al completar, `M-06`, `B-07`), implementa el **Cambio 1** (visita de
 > campo `VisitaCampo` en HU-1.3) y el **Cambio 2** (revisión satelital preliminar `RevisionSatelital` en HU-4.2) y
 > regenera `modelo_datos.md`/`.mmd`, `Diseno_capa_de_persistencia.pdf`, la propuesta, el manual y `datos_prueba_programas/`.
-> Sigue la revisión y autorización de Joshua para unir `integracion-procesos-3fn` a `main` y subir a GitHub.
+> Ya está unida: `main` e `integracion-procesos-3fn` apuntan al mismo commit en GitHub (`b2b9318`). El 6-dic-2026 se
+> rehicieron las capturas de los tres sprints, las páginas de los PDF de dictamen y los resúmenes con el programa
+> integrado (W-43). Pendiente: regrabar los videos de los sprints, alinear `prototipos` con `main` (autoriza
+> Joshua), revisar las pruebas intermitentes de P-44 y el corte del recuadro del dictamen técnico (P-45).
 
 ## Cómo retomar un trabajo interrumpido
 
@@ -226,3 +229,4 @@ Cambios integrales de procesos, formularios dinámicos por programa, validación
 | CP-18 | Guía del flujo completo por programa (`FLUJO_PRUEBA.md` en cada carpeta de `datos_prueba_programas/`), terreno declarado, polígonos del técnico y minuta de la visita (`G-10`) | Hecho | `32e18ed` |
 | CP-19 | Cierre de últimas correcciones de auditoría (`D-64`, `P-43`, `R-21`): `C-1`/`Z-02` mapa del registro con `htmx:afterSettle` + prueba Playwright `test_hu_1_1_el_mapa_del_registro_se_conserva_al_cambiar_de_programa`, `C-2`/`Z-01` `EFIRMA_PERMITIR_AC_PRUEBA=` vacía en `.env.ejemplo` verificada con `docker compose config`, y `C-3` supuesto `R-21` (cargos I.3 solo para núcleos agrarios) registrado como `Por decidir (cliente)` | Hecho (721/721 rápidas + 42/42 E2E) | `d87ae6a` |
 | CP-20 | Informe de auditoría (revisiones 1 a 10 y revisión por módulo) y preguntas pendientes para PROBOSQUE versionados en la rama, no en `main` (`W-42`) | Hecho | este commit |
+| CP-21 | Documentación visual con el programa integrado: imágenes de Docker reconstruidas y base local migrada, 223 capturas de los tres sprints, 6 páginas de los PDF de dictamen y los tres resúmenes regenerados; se retira la captura que ya no genera ninguna prueba (`W-43`, `P-44`, `P-45`) | Hecho (709/721 rápidas y 41/42 de navegador en paralelo; las fallidas pasan solas salvo las intermitentes de P-44) | este commit |
