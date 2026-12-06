@@ -184,7 +184,7 @@ su tarea. Si un cambio ajeno rompe tus pruebas, avisa con un mensaje con la prue
 
 | Agente | Tarea | Archivos o carpetas | Desde | Estado o punto en que quedó |
 | --- | --- | --- | --- | --- |
-| Agente 2026-12-06 00:03 | Guías de llenado por programa en PDF y archivos de `datos_prueba_programas/` acomodados en el orden de llenado (orden tomado del formulario de registro que pinta el sistema; comprobación de la guía contra el registro real) | `herramientas/generar_datos_prueba_programas.py`, `herramientas/revisar_formulario_registro.py`, `herramientas/formulario_registro.json`, `datos_prueba_programas/` (salvo `firma_electronica/`), `documentacion/4_usuarios/GUIA_DE_INICIO.md`, `documentacion/5_seguimiento/AVANCE.md`, `documentacion/5_seguimiento/BITACORA.md`, `AGENTS.md` | 2026-12-06 01:30 | Terminado (G-11, sin subir): las seis guías de llenado en PDF; los seis programas se registran con acuse con los valores y archivos de su guía |
+| Agente 2026-12-06 00:03 | Los PDF se versionan como binarios (`.gitattributes` con `*.pdf binary`) para que Git no cambie sus saltos de línea al sacarlos en Windows | `.gitattributes`, `documentacion/5_seguimiento/BITACORA.md`, `AGENTS.md` | 2026-12-06 | Terminado (W-44, sin subir): 178/178 PDF con su tabla `xref` en su lugar |
 
 ### Mensajes
 
