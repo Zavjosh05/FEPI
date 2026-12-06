@@ -23,3 +23,12 @@ def test_nginx_sirve_la_pagina_de_la_calculadora_desde_docs():
     docs = SISTEMA.parent / "docs"
     if docs.exists():                                  # en el contenedor de pruebas solo está montado sistema/
         assert (docs / "calculadora" / "index.html").exists()
+
+
+def test_nginx_busca_la_direccion_de_web_en_cada_peticion():
+    """P-46: tras `docker compose up --build` el contenedor web cambia de dirección; Nginx no debe fijarla al arrancar."""
+    conf = (SISTEMA / "docker" / "nginx.conf").read_text(encoding="utf-8")
+    assert "resolver 127.0.0.11" in conf                       # DNS interno de Docker
+    assert "set $django http://web:8000;" in conf and "proxy_pass $django;" in conf
+    sin_comentarios = "\n".join(linea.split("#")[0] for linea in conf.splitlines())
+    assert "upstream" not in sin_comentarios and "proxy_pass http://" not in sin_comentarios

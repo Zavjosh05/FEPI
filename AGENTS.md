@@ -184,7 +184,7 @@ su tarea. Si un cambio ajeno rompe tus pruebas, avisa con un mensaje con la prue
 
 | Agente | Tarea | Archivos o carpetas | Desde | Estado o punto en que quedó |
 | --- | --- | --- | --- | --- |
-| Agente 2026-12-06 00:03 | Los PDF se versionan como binarios (`.gitattributes` con `*.pdf binary`) para que Git no cambie sus saltos de línea al sacarlos en Windows | `.gitattributes`, `documentacion/5_seguimiento/BITACORA.md`, `AGENTS.md` | 2026-12-06 | Terminado (W-44, sin subir): 178/178 PDF con su tabla `xref` en su lugar |
+| Agente 2026-12-06 00:03 | Nginx busca la dirección de `web` en cada petición para no dar 502 después de `docker compose up --build` (P-46) | `sistema/docker/nginx.conf`, `sistema/pruebas/test_nucleo_calculadora.py`, `documentacion/5_seguimiento/BITACORA.md`, `documentacion/5_seguimiento/AVANCE.md`, `AGENTS.md` | 2026-12-06 | Terminado (P-46, sin subir): `web` creado de nuevo en otra dirección y la entrada responde 200 sin reiniciar Nginx; `test_nucleo_calculadora.py` 3/3 |
 
 ### Mensajes
 
