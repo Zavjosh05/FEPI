@@ -66,9 +66,9 @@
 </nav>
 <main class="contenedor py-3 px-3">
   {% if messages %}
-  <div id="mensajes">
+  <div id="mensajes" aria-live="polite" data-prueba="mensajes-flotantes">
     {% for m in messages %}
-    <div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %} alert-dismissible fade show" role="alert">
+    <div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %} alert-dismissible fade show" role="{% if m.tags == 'error' or m.tags == 'warning' %}alert{% else %}status{% endif %}">
       {{ m }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
     </div>
     {% endfor %}
@@ -85,6 +85,7 @@
 <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
 <script src="{% static 'vendor/htmx/htmx.min.js' %}"></script>
 <script src="{% static 'js/archivos.js' %}"></script>
+<script src="{% static 'js/mensajes.js' %}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

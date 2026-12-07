@@ -323,8 +323,13 @@ def municipio_geojson(request, pk):
 # ----------------------------------------------------------------------------- expediente
 @login_required
 def expediente(request, folio):
-    exp = _expediente(request, folio)
-    pestana = request.GET.get("pestana", "solicitud")
+    return _pagina_expediente(request, _expediente(request, folio), request.GET.get("pestana", "solicitud"))
+
+
+def _pagina_expediente(request, exp, pestana, form_poligono=None, errores_poligono=None):
+    """Página del expediente en la pestaña pedida. ``form_poligono`` y ``errores_poligono`` vienen de un registro de
+    polígono rechazado: la pestaña Ubicación se vuelve a pintar con lo capturado (incluido el dibujo) y el aviso junto
+    al formulario, en lugar de redirigir y perderlo (P-48)."""
     if pestana == "ubicacion" and not exp.programa.usa_poligono:
         pestana = "solicitud"
     contexto = contexto_expediente(request, exp)
@@ -353,7 +358,11 @@ def expediente(request, folio):
         ],
     })
     if pestana == "ubicacion":
-        contexto["form_poligono"] = PoligonoForm(expediente=exp)
+        contexto["form_poligono"] = form_poligono or PoligonoForm(expediente=exp)
+        contexto["errores_poligono"] = errores_poligono or []
+        filas = [{"tipo": "poligono", "p": p, "fecha": p.registrado_en} for p in contexto["poligonos"]]
+        filas += [dict(f, tipo="terreno") for f in servicios.historial_terreno_declarado(exp)]
+        contexto["historial_poligonos"] = sorted(filas, key=lambda f: f["fecha"], reverse=True)
         contexto["permite_prestador_rfn"] = formularios_dinamicos.permite_prestador_externo(exp.ejercicio)
         doc_terreno = servicios.documento_terreno_de(exp)
         visita_act = servicios.visita_actual(exp)
@@ -487,11 +496,17 @@ def registrar_poligono(request, folio):
     exp = _expediente(request, folio)
     form = PoligonoForm(request.POST, request.FILES, expediente=exp)
     destino = reverse("recepcion:expediente", args=[folio]) + "?pestana=ubicacion"
+
+    def rechazar(mensajes):
+        # P-48: se vuelve a pintar la pestaña con lo capturado y el aviso junto al formulario (antes se redirigía,
+        # el aviso quedaba arriba de la página y se perdía el polígono dibujado).
+        if request.FILES.get("archivo"):
+            mensajes = list(mensajes) + ["Vuelva a elegir el archivo del polígono: el navegador no lo conserva al recargar."]
+        messages.error(request, "El polígono no se registró: revise lo que falta en el formulario «Registrar polígono».")
+        return _pagina_expediente(request, exp, "ubicacion", form_poligono=form, errores_poligono=mensajes)
+
     if not form.is_valid():
-        for errores in form.errors.values():
-            for m in errores:
-                messages.error(request, m)
-        return redirect(destino)
+        return rechazar(list(form.non_field_errors()))
     d = form.cleaned_data
     try:
         if d.get("archivo"):
@@ -508,9 +523,7 @@ def registrar_poligono(request, folio):
             tecnico=d.get("tecnico"),
         )
     except (ValidationError, PermissionDenied) as e:
-        for m in _mensajes_error(e):
-            messages.error(request, m)
-        return redirect(destino)
+        return rechazar(_mensajes_error(e))
     messages.success(request, f"Polígono registrado: {pol.superficie_ha} ha ({pol.get_tipo_cambio_display().lower()}).")
     if pol.aviso:
         messages.warning(request, pol.aviso)

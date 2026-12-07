@@ -422,6 +422,46 @@ def test_hu_1_3_recorrido_ubicacion_del_predio(datos_e2e, page, live_server, ent
     assert exp.poligonos.count() == 2 and exp.poligonos.filter(vigente=True).count() == 1
 
 
+def test_hu_1_3_registro_rechazado_avisa_con_notificacion_flotante_y_conserva_el_dibujo(
+        datos_e2e, page, live_server, entrar):
+    """P-48: si falta quien levantó el polígono, el aviso sale como notificación flotante visible donde esté la
+    persona y junto al formulario; el dibujo sigue en el mapa y basta completar el dato para registrarlo."""
+    exp = _solicitud()
+    entrar("del_amecameca")
+    page.goto(f"{live_server.url}/recepcion/expediente/{exp.folio}/?pestana=ubicacion")
+    page.wait_for_selector("#mapa[data-listo='1']")
+    page.click(".leaflet-pm-icon-polygon")
+    caja = page.locator("#mapa").bounding_box()
+    x0, y0 = caja["x"] + caja["width"] * 0.4, caja["y"] + caja["height"] * 0.4
+    puntos = [(x0, y0), (x0 + 60, y0), (x0 + 60, y0 + 50), (x0, y0 + 50)]
+    for x, y in puntos:
+        page.mouse.click(x, y)
+    page.mouse.click(*puntos[0])
+    page.wait_for_function("document.querySelector('#form-poligono input[name=dibujo]').value.length > 0")
+    page.click("button:has-text('Registrar polígono')")
+    page.wait_for_selector("#mapa[data-listo='1']")
+
+    flotante = page.locator("#mensajes .alert-danger")
+    expect(flotante).to_contain_text("El polígono no se registró")
+    expect(flotante).to_be_in_viewport()
+    assert page.evaluate("getComputedStyle(document.getElementById('mensajes')).position") == "fixed"
+    expect(page.locator("[data-prueba=errores-poligono]")).to_contain_text("Seleccione un técnico del catálogo")
+    expect(page.locator("[data-prueba=errores-poligono]")).to_be_in_viewport()
+    assert page.evaluate("document.querySelector('#form-poligono input[name=dibujo]').value.length") > 0
+    assert not exp.poligonos.exists()
+    # el aviso flotante se cierra con su botón
+    flotante.locator(".btn-close").click()
+    expect(page.locator("#mensajes .alert-danger")).to_have_count(0)
+
+    page.fill("#id_responsable", "Ing. Carlos Ortega")
+    page.click("button:has-text('Registrar polígono')")
+    page.wait_for_selector("#mapa[data-listo='1']")
+    expect(page.locator("#mensajes .alert-success")).to_contain_text("Polígono registrado")
+    expect(page.locator("#mensajes .alert-success")).to_be_in_viewport()
+    expect(page.locator("[data-prueba=poligono-vigente]")).to_contain_text("ha")
+    assert exp.poligonos.filter(vigente=True, origen="dibujo").count() == 1
+
+
 def test_hu_1_4_recorrido_validacion_y_aviso_de_faltantes(datos_e2e, page, live_server, entrar, captura):
     from django.utils import timezone
 

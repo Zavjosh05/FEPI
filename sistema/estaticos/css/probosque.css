@@ -1427,3 +1427,27 @@ details.aviso-bandeja > summary:focus-visible {
     height: 34px;
   }
 }
+
+/* Avisos del sistema como notificaciones flotantes (P-48): fijos arriba a la derecha para que se vean aunque la
+   persona esté abajo en la página; cada uno se cierra con su botón (js/mensajes.js). */
+#mensajes {
+  position: fixed;
+  top: 4.75rem;
+  right: 1rem;
+  z-index: 1085;
+  width: min(30rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 6rem);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+#mensajes .alert {
+  margin: 0;
+  box-shadow: 0 .5rem 1.25rem rgba(0, 0, 0, .18);
+  border-left-width: .3rem;
+  animation: mensaje-entra .2s ease-out;
+}
+#mensajes .alert.mensaje-saliendo { opacity: 0; transform: translateX(1rem); transition: opacity .2s, transform .2s; }
+@keyframes mensaje-entra { from { opacity: 0; transform: translateX(1rem); } to { opacity: 1; transform: none; } }
+@media print { #mensajes { display: none; } }

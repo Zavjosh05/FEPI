@@ -36,7 +36,7 @@
   </div>
 </nav>
 <main class="contenedor py-3 px-3">
-  {% for m in messages %}<div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %}">{{ m }}</div>{% endfor %}
+  {% if messages %}<div id="mensajes" aria-live="polite" data-prueba="mensajes-flotantes">{% for m in messages %}<div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %}" role="{% if m.tags == 'error' or m.tags == 'warning' %}alert{% else %}status{% endif %}">{{ m }}</div>{% endfor %}</div>{% endif %}
   {% block contenido %}{% endblock %}
 </main>
 <footer class="contenedor px-3 pb-4 small">
@@ -46,5 +46,6 @@
   </div>
 </footer>
 <script src="{% static 'js/archivos.js' %}"></script>
+<script src="{% static 'js/mensajes.js' %}"></script>
 </body>
 </html>

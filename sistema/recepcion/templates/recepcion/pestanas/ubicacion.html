@@ -124,6 +124,16 @@
     <form class="tarjeta" method="post" action="{% url 'recepcion:poligono' exp.folio %}" enctype="multipart/form-data" id="form-poligono">
       {% csrf_token %}
       <div class="titulo-seccion mb-2">{% if vigente %}Registrar cambio del polígono{% else %}Registrar polígono levantado en campo{% endif %}</div>
+      {% if errores_poligono or form_poligono.errors %}
+      <div class="alert alert-danger small py-2" role="alert" data-prueba="errores-poligono" id="errores-poligono">
+        <div class="fw-semibold">El polígono no se registró. Corrija lo siguiente:</div>
+        <ul class="mb-0 ps-3">
+          {% for m in errores_poligono %}<li>{{ m }}</li>{% endfor %}
+          {% for campo in form_poligono %}{% for e in campo.errors %}<li>{{ campo.label }}: {{ e }}</li>{% endfor %}{% endfor %}
+        </ul>
+        {% if form_poligono.dibujo.value %}<div class="mt-1">El polígono que dibujó se conserva en el mapa.</div>{% endif %}
+      </div>
+      {% endif %}
       {% include "recepcion/_campo.html" with campo=form_poligono.archivo %}
       <div id="vista-previa-poligono" class="small mb-2" data-prueba="vista-previa-poligono" aria-live="polite"></div>
       <div class="small text-secondary mb-3">O dibújelo en el mapa con la herramienta de polígono (respaldo); debe ubicarse dentro del municipio de {{ exp.predio.municipio.nombre }}.</div>
@@ -151,7 +161,18 @@
 <table class="table table-sm" id="historial-poligonos">
   <thead class="table-light"><tr><th>Registro</th><th>Superficie</th><th>Situación</th><th>Cambio</th><th>Levantó</th><th>Origen</th><th>Ubicación</th></tr></thead>
   <tbody>
-  {% for p in poligonos %}
+  {% for fila in historial_poligonos %}
+  {% if fila.tipo == "terreno" %}{% with d=fila.documento %}
+  <tr data-prueba="historial-terreno-declarado">
+    <td>{{ fila.fecha|date:"d/m/Y H:i" }}<div class="small text-secondary">{{ d.registrado_por }}</div></td>
+    <td>{% if fila.superficie_ha is not None %}{{ fila.superficie_ha }} ha{% else %}—{% endif %}</td>
+    <td>{% if fila.vigente %}<span class="badge text-bg-primary">Terreno declarado vigente</span>{% else %}<span class="badge text-bg-secondary">Terreno declarado anterior</span>{% endif %}</td>
+    <td>Terreno declarado{% if d.datos.descripcion %}<div class="small">{{ d.datos.descripcion }}</div>{% endif %}</td>
+    <td>Declarado por la persona solicitante</td>
+    <td>{{ fila.origen }} · <a href="{% url 'nucleo:documento' d.pk %}" target="_blank">archivo</a></td>
+    <td>{{ fila.ubicacion|default:"—" }}</td>
+  </tr>
+  {% endwith %}{% else %}{% with p=fila.p %}
   <tr>
     <td>{{ p.registrado_en|date:"d/m/Y H:i" }}<div class="small text-secondary">{{ p.registrado_por }}</div></td>
     <td>{{ p.superficie_ha }} ha</td>
@@ -161,7 +182,8 @@
     <td>{{ p.get_origen_display }}{% if p.archivo %} · <a href="{% url 'recepcion:archivo_poligono' exp.folio p.pk %}">archivo</a>{% endif %}</td>
     <td>{{ p.get_ubicacion_municipio_display }}</td>
   </tr>
-  {% empty %}<tr><td colspan="7" class="text-secondary">Sin polígonos registrados.</td></tr>{% endfor %}
+  {% endwith %}{% endif %}
+  {% empty %}<tr><td colspan="7" class="text-secondary">Sin polígonos ni terreno declarado registrados.</td></tr>{% endfor %}
   </tbody>
 </table>
 </div>

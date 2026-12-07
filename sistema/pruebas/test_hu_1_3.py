@@ -1,8 +1,10 @@
 """HU-1.3 · Ubicación del predio."""
 import io
 import json
+import re
 import zipfile
 from datetime import date
+from html import unescape
 
 import pytest
 from django.contrib.gis.geos import MultiPolygon, Polygon
@@ -133,7 +135,8 @@ def test_hu_1_3_pantalla_carga_archivo_y_dibujo(client, nueva_solicitud, contras
     r_bad = client.post(f"/recepcion/expediente/{exp.folio}/poligono/", {
         "archivo": SimpleUploadedFile("p.geojson", geom.geojson.encode()), "levantado_por": "prestador",
         "responsable": "Prestador SC", "prestador_rfn": "RFN-MEX-123", "fecha_levantamiento": "2026-03-10"})
-    assert r_bad.status_code == 302 and servicios.poligono_vigente(exp) is None
+    assert r_bad.status_code == 200 and servicios.poligono_vigente(exp) is None  # P-48: vuelve con el aviso
+    assert 'data-prueba="errores-poligono"' in r_bad.content.decode()
     # Con técnico de la Delegación (selector) sí registra
     tec = Tecnico.objects.filter(tipo=TipoTecnico.DELEGACION, delegacion=exp.delegacion, programas=exp.programa).first()
     r = client.post(f"/recepcion/expediente/{exp.folio}/poligono/", {
@@ -343,3 +346,84 @@ def test_hu_1_3_visita_campo_terreno_asignacion_reasignacion_diferencias_y_dicta
     from nucleo.trazabilidad import historial_expediente
     registros = {f["registro"] for f in historial_expediente(exp)}
     assert "Visita de campo" in registros
+
+
+def test_hu_1_3_registro_rechazado_conserva_el_dibujo_y_avisa_junto_al_formulario(client, nueva_solicitud, contrasena):
+    """P-48: si falta quien levantó el polígono, la pestaña vuelve con el aviso junto al formulario y el dibujo en el
+    campo oculto (el mapa lo pinta de nuevo); antes se redirigía, el aviso quedaba arriba y el dibujo se perdía."""
+    exp = nueva_solicitud()
+    client.login(username="del_amecameca", password=contrasena)
+    dibujo = cuadro_en_municipio(exp.predio.municipio, 3).geojson
+    r = client.post(f"/recepcion/expediente/{exp.folio}/poligono/", {
+        "dibujo": dibujo, "levantado_por": "delegacion", "fecha_levantamiento": "2026-03-10"})
+    html = r.content.decode()
+    assert r.status_code == 200 and exp.poligonos.count() == 0
+    bloque = html.split('data-prueba="errores-poligono"', 1)[1][:1500]
+    assert "El polígono no se registró" in bloque and "Seleccione un técnico del catálogo" in bloque
+    assert "El polígono que dibujó se conserva en el mapa." in bloque
+    campo = re.search(r'<input type="hidden" name="dibujo" value="([^"]*)"', html)
+    assert campo and json.loads(unescape(campo.group(1)))["type"] == json.loads(dibujo)["type"]
+    # un error del servicio (fuera del municipio) también vuelve con el aviso en el formulario
+    toluca = Municipio.objects.get(nombre="Toluca")
+    r = client.post(f"/recepcion/expediente/{exp.folio}/poligono/", {
+        "dibujo": cuadro_en_municipio(toluca, 3).geojson, "levantado_por": "delegacion", "responsable": "Brigada",
+        "fecha_levantamiento": "2026-03-10"})
+    assert r.status_code == 200 and "fuera del municipio" in r.content.decode().split('data-prueba="errores-poligono"', 1)[1]
+    assert exp.poligonos.count() == 0
+
+
+def _requisito_terreno(exp, usuarios, nombre="croquis_requisito.geojson", hace_dias=3):
+    """Documento del requisito de terreno (CC-REQ-13) entregado en ventanilla días antes."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from nucleo.models import Documento, Requisito, TipoDocumento
+
+    req = Requisito.objects.get(ejercicio=exp.ejercicio, clave="CC-REQ-13")
+    geom = cuadro_en_municipio(exp.predio.municipio, 2)
+    return Documento.objects.create(
+        expediente=exp, tipo=TipoDocumento.REQUISITO, requisito=req, nombre=f"CC-REQ-13 · {nombre}",
+        archivo=SimpleUploadedFile(nombre, geom.geojson.encode()), registrado_por=usuarios["del_amecameca"],
+        unidad=usuarios["del_amecameca"].unidad, fecha_entrega=timezone.now() - timedelta(days=hace_dias),
+    )
+
+
+def test_hu_1_3_la_carga_nueva_del_terreno_declarado_reemplaza_a_la_del_requisito(nueva_solicitud, usuarios):
+    """P-48: el terreno declarado vigente es la carga más reciente; antes el archivo del requisito ganaba siempre y
+    «Actualizar terreno declarado» parecía no hacer nada."""
+    exp = nueva_solicitud()
+    del_req = _requisito_terreno(exp, usuarios)
+    assert servicios.documento_terreno_de(exp) == del_req
+    nuevo = cuadro_en_municipio(exp.predio.municipio, 4, (1500, 0))
+    doc = servicios.subir_terreno_declarado(
+        usuarios["del_amecameca"], exp, SimpleUploadedFile("terreno_nuevo.geojson", nuevo.geojson.encode()))
+    assert servicios.documento_terreno_de(exp) == doc
+    geom, origen = servicios.geometria_terreno_declarado(exp)
+    assert origen == doc and abs(geometria.superficie_ha(geom) - geometria.superficie_ha(nuevo)) < 0.01
+    otra = servicios.subir_terreno_declarado(
+        usuarios["del_amecameca"], exp, SimpleUploadedFile("terreno_tercero.geojson", nuevo.geojson.encode()))
+    assert servicios.documento_terreno_de(exp) == otra
+    assert [d.pk for d in servicios.documentos_terreno(exp)] == [otra.pk, doc.pk, del_req.pk]
+
+
+def test_hu_1_3_el_historial_de_poligonos_incluye_el_terreno_declarado(client, nueva_solicitud, usuarios, contrasena):
+    """P-48: el historial muestra cada carga del terreno declarado (requisito y Ubicación) con su fecha, quién la
+    cargó, su origen, su superficie y cuál es la vigente, junto con los polígonos levantados en campo."""
+    exp = nueva_solicitud()
+    _requisito_terreno(exp, usuarios)
+    servicios.subir_terreno_declarado(
+        usuarios["del_amecameca"], exp,
+        SimpleUploadedFile("terreno_nuevo.geojson", cuadro_en_municipio(exp.predio.municipio, 4).geojson.encode()))
+    _registrar(usuarios, exp, cuadro_en_municipio(exp.predio.municipio, 3))
+    client.login(username="del_amecameca", password=contrasena)
+    html = client.get(f"/recepcion/expediente/{exp.folio}/?pestana=ubicacion").content.decode()
+    tabla = html.split('id="historial-poligonos"', 1)[1].split("</table>", 1)[0]
+    filas = re.findall(r"<tr[^>]*>.*?</tr>", tabla, flags=re.S)[1:]
+    terreno = [f for f in filas if 'data-prueba="historial-terreno-declarado"' in f]
+    assert len(filas) == 3 and len(terreno) == 2
+    assert "Terreno declarado vigente" in terreno[0] and "Cargado en Ubicación" in terreno[0]
+    assert "Terreno declarado anterior" in terreno[1] and "Archivo del requisito CC-REQ-13" in terreno[1]
+    assert all(" ha" in f and "Dentro del municipio" in f for f in terreno)
+    assert "Vigente" in filas[0] and "Primer polígono" in filas[0]  # el levantado en campo es el más reciente
+    assert "Sin polígonos" not in tabla

@@ -969,52 +969,71 @@ EXTENSIONES_TERRENO_DOC = (".pdf", ".jpg", ".jpeg", ".png", ".geojson", ".json",
 EXTENSIONES_MINUTA = (".pdf", ".jpg", ".jpeg", ".png")
 
 
-def documento_terreno_de(expediente):
-    """Devuelve el archivo del terreno declarado (croquis, plano o polígono) cargado para el expediente, o None."""
+def documentos_terreno(expediente):
+    """Todas las cargas del terreno declarado, de la más reciente a la más antigua: los archivos del requisito de
+    croquis, plano o polígono (``requisitos_terreno`` del programa) y los subidos en la pestaña Ubicación."""
     cfg = formularios_dinamicos.config_visita_campo(expediente.ejercicio)
     claves = cfg.get("requisitos_terreno") or []
+    filtro = Q(tipo=TipoDocumento.POLIGONO, clave="terreno_declarado")
     if claves:
-        rev = (
-            expediente.revisiones.filter(requisito__clave__in=claves, documento__isnull=False)
-            .select_related("documento", "requisito")
-            .order_by("-revisado_en", "-id")
-            .first()
-        )
-        if rev and rev.documento_id:
-            return rev.documento
-    # Croquis / punto / archivo de terreno declarado subido directamente (p. ej. PS y RHF o complemento)
-    doc = (
-        expediente.documentos.filter(tipo=TipoDocumento.POLIGONO, clave="terreno_declarado")
-        .order_by("-fecha_entrega", "-id")
-        .first()
+        filtro |= Q(tipo=TipoDocumento.REQUISITO, requisito__clave__in=claves)
+    return list(
+        expediente.documentos.filter(filtro).select_related("requisito", "registrado_por").order_by("-fecha_entrega", "-id")
     )
-    return doc
+
+
+def documento_terreno_de(expediente):
+    """Archivo vigente del terreno declarado (croquis, plano o polígono): la carga más reciente, sea la del requisito
+    o la subida después en la pestaña Ubicación. Antes se prefería siempre la del requisito y una carga nueva en
+    Ubicación no reemplazaba nada (P-48). ``None`` si no hay."""
+    docs = documentos_terreno(expediente)
+    return docs[0] if docs else None
 
 
 def geometria_terreno_declarado(expediente):
-    """Si existe un archivo geográfico (.geojson/.kml/.zip) del terreno declarado (en el requisito de terreno o
-    en ``terreno_declarado``), devuelve ``(geom, doc)``; si solo hay PDF/imagen, ``(None, doc)``; si no hay,
+    """Si el terreno declarado vigente es un archivo geográfico (.geojson/.kml/.zip), devuelve ``(geom, doc)``; si es
+    PDF o imagen, busca la carga geográfica más reciente y, si no hay, devuelve ``(None, doc)``; sin terreno,
     ``(None, None)``."""
-    candidatos = []
-    doc_terreno = (
-        expediente.documentos.filter(tipo=TipoDocumento.POLIGONO, clave="terreno_declarado")
-        .order_by("-fecha_entrega", "-id")
-        .first()
-    )
-    doc_req = documento_terreno_de(expediente)
-    for d in (doc_terreno, doc_req):
-        if d is not None and d.archivo and d not in candidatos:
-            candidatos.append(d)
-    for d in candidatos:
-        nombre = (d.archivo.name or "").lower()
-        if nombre.endswith(EXTENSIONES_TERRENO_GEO):
+    docs = documentos_terreno(expediente)
+    for d in docs:
+        if not d.archivo or not (d.archivo.name or "").lower().endswith(EXTENSIONES_TERRENO_GEO):
+            continue
+        try:
+            with d.archivo.open("rb") as f:
+                geom, _ = geometria.leer_archivo(f)
+            return geom, d
+        except Exception:
+            continue
+    return None, (docs[0] if docs else None)
+
+
+def historial_terreno_declarado(expediente):
+    """Renglones del terreno declarado para el historial de polígonos: fecha, quién lo cargó, de dónde viene, si es el
+    vigente y, en los archivos geográficos, su superficie y su ubicación respecto al municipio del predio."""
+    from .models import UbicacionMunicipio
+
+    docs = documentos_terreno(expediente)
+    filas = []
+    for i, d in enumerate(docs):
+        superficie = ubicacion = None
+        if d.archivo and (d.archivo.name or "").lower().endswith(EXTENSIONES_TERRENO_GEO):
             try:
                 with d.archivo.open("rb") as f:
                     geom, _ = geometria.leer_archivo(f)
-                return geom, d
+                superficie = geometria.superficie_ha(geom)
+                clave_ubic, _ = geometria.ubicacion_en_municipio(geom, expediente.predio.municipio)
+                ubicacion = UbicacionMunicipio(clave_ubic).label if clave_ubic in UbicacionMunicipio.values else None
             except Exception:
-                continue
-    return None, (doc_req or doc_terreno)
+                pass
+        filas.append({
+            "documento": d,
+            "fecha": d.fecha_entrega,
+            "vigente": i == 0,
+            "origen": f"Archivo del requisito {d.requisito.clave}" if d.requisito_id else "Cargado en Ubicación",
+            "superficie_ha": superficie,
+            "ubicacion": ubicacion,
+        })
+    return filas
 
 
 @registra_usuario

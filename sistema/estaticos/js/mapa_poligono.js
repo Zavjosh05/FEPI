@@ -14,6 +14,7 @@
   mapa.setView([19.35, -99.6], 9);
 
   let capaMunicipio = null;
+  let recuperado = null; // dibujo devuelto por un registro rechazado (P-48)
 
   fetch(div.dataset.url, { credentials: "same-origin" })
     .then((r) => r.json())
@@ -45,6 +46,7 @@
       if (declarado && declarado.getLayers().length) limites.extend(declarado.getBounds());
       if (anteriores.getLayers().length) limites.extend(anteriores.getBounds());
       mapa.fitBounds(vigente.getLayers().length ? vigente.getBounds().pad(0.4) : limites, { padding: [20, 20] });
+      if (recuperado && recuperado.getLayers().length) mapa.fitBounds(recuperado.getBounds().pad(0.4));
       div.dataset.listo = "1";
     });
 
@@ -90,6 +92,22 @@
     actualizar();
   });
   mapa.on("pm:remove", actualizar);
+
+  // P-48: si el registro se rechazó, la página vuelve con el dibujo en el campo oculto: se pinta de nuevo (editable)
+  // para no tener que trazarlo otra vez, y la página baja al aviso del formulario.
+  if (campo && campo.value) {
+    try {
+      recuperado = L.geoJSON(JSON.parse(campo.value), {
+        style: { color: "#3388ff", weight: 3, fillOpacity: 0.2 },
+      }).addTo(mapa);
+      recuperado.eachLayer((capa) => capa.on("pm:edit", actualizar));
+      if (div.dataset.listo === "1" && recuperado.getLayers().length) mapa.fitBounds(recuperado.getBounds().pad(0.4));
+    } catch (e) {
+      campo.value = "";
+    }
+  }
+  const errores = document.getElementById("errores-poligono");
+  if (errores) errores.scrollIntoView({ block: "center" });
 
   // Vista previa del archivo elegido: el sistema lo valida contra el municipio, rango y traslapes.
   const entrada = document.querySelector("#form-poligono input[name=archivo]");
