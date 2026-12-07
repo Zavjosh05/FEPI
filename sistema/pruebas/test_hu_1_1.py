@@ -487,3 +487,30 @@ def test_hu_1_1_registro_ajax_devuelve_errores_json_y_registra_al_corregir(cc, u
     exp = Expediente.objects.get(folio=j_ok["folio"])
     assert exp.acuses.filter(tipo="recepcion").exists()
 
+
+
+def test_hu_1_1_la_pantalla_de_registro_dice_quien_debe_firmar_con_efirma(client, cc, contrasena):
+    """En el bloque de e.firma se muestra el nombre y el RFC/CURP de quien debe firmar el acuse (la persona servidora
+    pública que registra), y la contraseña de la llave no la rellena el navegador con la del inicio de sesión."""
+    client.login(username="del_amecameca", password=contrasena)
+    html = client.get("/recepcion/registrar/").content.decode()
+    assert 'data-prueba="firmante-esperado"' in html
+    bloque = html.split('data-prueba="firmante-esperado"', 1)[1].split("</div>", 1)[0]
+    assert "Debe firmar:" in bloque and "Laura Mendoza Ruiz" in bloque and "RFC MERL820418AB1" in bloque
+    assert 'id="id_firma_contrasena" autocomplete="new-password"' in html
+
+
+def test_hu_1_1_el_error_de_efirma_ajena_dice_quien_debe_firmar():
+    """Si el certificado es de otra persona, el aviso nombra al titular del certificado y a quien debe firmar."""
+    from django.core.exceptions import ValidationError
+
+    from nucleo import firma_electronica
+
+    datos_cert = {"titular": "CARLOS ALBERTO MENDOZA SOTO", "rfc": "MESC8406204A1", "curp": ""}
+    esperado = [{"nombre": "Laura Mendoza Ruiz", "rfc": "MERL820418AB1", "curp": "MERL820418MMCNDR03"}]
+    with pytest.raises(ValidationError) as err:
+        firma_electronica.validar_identidad_firmante(datos_cert, esperado, "el servidor público que emite el acuse")
+    texto = " ".join(err.value.messages)
+    assert "CARLOS ALBERTO MENDOZA SOTO" in texto
+    assert "no coincide con el servidor público" in texto
+    assert "Debe firmar: Laura Mendoza Ruiz (RFC MERL820418AB1 · CURP MERL820418MMCNDR03)" in texto

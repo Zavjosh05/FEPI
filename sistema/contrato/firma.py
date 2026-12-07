@@ -166,7 +166,12 @@ def _identidades_firmantes_contrato(expediente):
         curp_c = (com.get(f"{cargo}_curp") or "").strip()
         rfc_c = (com.get(f"{cargo}_rfc") or "").strip()
         if curp_c or rfc_c:
-            lista.append({"nombre": f"{cargo} del comisariado", "rfc": rfc_c, "curp": curp_c})
+            nombre_c = " ".join(
+                x for x in (com.get(f"{cargo}_nombre"), com.get(f"{cargo}_primer_apellido"),
+                            com.get(f"{cargo}_segundo_apellido")) if x
+            )
+            etiqueta = f"{nombre_c}, {cargo} del comisariado" if nombre_c else f"{cargo} del comisariado"
+            lista.append({"nombre": etiqueta, "rfc": rfc_c, "curp": curp_c})
     # W-01: leer representante_curp / representante_rfc guardados por formularios_dinamicos.extraer_datos_post
     rep_curp = (datos.get("representante_curp") or "").strip()
     rep_rfc = (datos.get("representante_rfc") or "").strip()
@@ -177,6 +182,11 @@ def _identidades_firmantes_contrato(expediente):
     if rep_curp or rep_rfc:
         lista.append({"nombre": "representante legal", "rfc": rep_rfc, "curp": rep_curp})
     return lista
+
+
+def firmantes_autorizados(expediente):
+    """Nombre y RFC/CURP de quienes pueden firmar el contrato con e.firma, para mostrarlo en la pantalla de firma."""
+    return firma_electronica.describir_firmantes(_identidades_firmantes_contrato(expediente))
 
 
 @registra_usuario

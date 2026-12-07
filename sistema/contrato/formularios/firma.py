@@ -28,7 +28,7 @@ class FirmaForm(Bs, forms.Form):
     )
     contrasena_efirma = forms.CharField(
         label="Contraseña de la llave privada", required=False,
-        widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "off"}),
+        widget=forms.PasswordInput(render_value=False, attrs={"autocomplete": "new-password"}),
     )
     observaciones = forms.CharField(label="Observaciones", required=False, widget=forms.Textarea(attrs={"rows": 2}))
 

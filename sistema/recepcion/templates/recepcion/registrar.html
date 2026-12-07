@@ -606,6 +606,11 @@
     </div>
     <div class="border rounded p-3 bg-light">
       <div class="fw-semibold small mb-2" style="color:#1f5130">Firma electrónica (e.firma: .cer, .key y contraseña) del servidor público que recibe</div>
+      <div class="alert alert-info small py-2 mb-2" data-prueba="firmante-esperado">
+        <strong>Debe firmar:</strong> {{ request.user.get_full_name|default:request.user.username }}{% if request.user.rfc or request.user.curp %} ({% if request.user.rfc %}RFC {{ request.user.rfc }}{% endif %}{% if request.user.rfc and request.user.curp %} · {% endif %}{% if request.user.curp %}CURP {{ request.user.curp }}{% endif %}){% else %} <span class="text-danger">(sin RFC ni CURP registrado: no podrá firmar con e.firma)</span>{% endif %}.
+        Use el certificado (.cer) y la llave (.key) de esta persona.
+        La e.firma es opcional, pero van los tres datos juntos: si adjunta uno, debe adjuntar los otros dos; si los deja vacíos, el acuse sale con sello de integridad del sistema.
+      </div>
       <div class="row g-2 mb-2">
         <div class="col-md-6">
           <label class="form-label small" for="id_firma_nombre">Nombre de la persona servidora pública que recibe</label>
@@ -627,7 +632,7 @@
         </div>
         <div class="col-md-4">
           <label class="form-label small" for="id_firma_contrasena">Contraseña de la llave privada</label>
-          <input type="password" name="firma_contrasena" id="id_firma_contrasena" autocomplete="off" class="form-control form-control-sm" placeholder="Solo se usa en memoria para firmar">
+          <input type="password" name="firma_contrasena" id="id_firma_contrasena" autocomplete="new-password" class="form-control form-control-sm" placeholder="Solo se usa en memoria para firmar">
         </div>
       </div>
       <div class="form-text">Con e.firma (.cer, .key y contraseña), el sistema valida localmente la vigencia del certificado X.509, su uso de llave (firma digital/no repudio), que haya sido emitido por una Autoridad Certificadora (AC) de confianza y que su RFC o CURP coincida con la persona servidora pública que registra el acuse, firmando la cadena original con RSA-SHA256 <strong>sin guardar jamás la llave privada ni la contraseña</strong> (la consulta en línea de revocación ante el SAT queda fuera por operación local). Si se dejan vacíos, el acuse se expide con sello de integridad del sistema (HMAC-SHA256).</div>

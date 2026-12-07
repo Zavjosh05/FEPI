@@ -296,6 +296,52 @@ def test_hu_1_1_conserva_archivos_y_datos_tras_error_de_registro_y_recarga_htmx(
     assert exp.revisiones.filter(estado="entregado", documento__isnull=False).count() == total_oblig
 
 
+def test_hu_1_1_avisa_si_el_archivo_del_requisito_no_es_el_solicitado(datos_e2e, page, live_server, entrar):
+    """Al elegir el archivo del polígono del terreno (MFS-REQ-17: Shapefile .zip, GeoJSON o KML) se revisa en el
+    navegador que sea del tipo pedido: un PDF, un PDF renombrado a .kml o un .zip sin .shp se quitan con un aviso;
+    un GeoJSON correcto se conserva sin aviso."""
+    entrar("del_amecameca")
+    page.goto(f"{live_server.url}/recepcion/registrar/")
+    ejercicio = Ejercicio.objects.get(programa__clave="MFS", anio=2026)
+    page.wait_for_function("() => { const s = document.querySelector('#id_ejercicio');"
+                           " return !!(s && s['htmx-internal-data'] && s['htmx-internal-data'].initHash); }")
+    with page.expect_response(lambda r: "/registrar/campos/" in r.url and r.status == 200):
+        page.select_option("#id_ejercicio", str(ejercicio.pk))
+    _elegir(page, "#id_tipo_persona", "^Persona física")
+    _elegir(page, "#id_modalidad", r"^ETF 1\.")
+    fila = page.locator('tr[data-req-clave="MFS-REQ-17"]')
+    campo = fila.locator('input[name="doc_archivo_MFS-REQ-17"]')
+    aviso = fila.locator("[data-prueba=aviso-archivo]")
+    archivos_en_campo = 'el => el.files.length'
+
+    pdf_falso = b"%PDF-1.4\n%%EOF\n"
+    zip_sin_shp = b"PK\x03\x04" + b"croquis.pdf" + bytes(40)
+    casos = [
+        ({"name": "terreno.pdf", "mimeType": "application/pdf", "buffer": pdf_falso}, "extensión «.pdf»"),
+        ({"name": "terreno.kml", "mimeType": "application/vnd.google-earth.kml+xml", "buffer": pdf_falso},
+         "su contenido no es un KML"),
+        ({"name": "terreno.zip", "mimeType": "application/zip", "buffer": zip_sin_shp},
+         "no contiene un Shapefile (.shp)"),
+    ]
+    for archivo, motivo in casos:
+        campo.set_input_files(archivo)
+        expect(aviso).to_be_visible()
+        expect(aviso).to_contain_text(f"«{archivo['name']}» no corresponde a lo solicitado")
+        expect(aviso).to_contain_text(motivo)
+        expect(aviso).to_contain_text("GeoJSON (.geojson)")
+        assert campo.evaluate(archivos_en_campo) == 0
+        expect(fila.locator(".input-group span.form-control")).to_have_text("Ningún archivo seleccionado")
+
+    geojson = json.dumps({"type": "FeatureCollection", "features": [{"type": "Feature", "properties": {}, "geometry": {
+        "type": "Polygon", "coordinates": [[[-98.75, 19.12], [-98.74, 19.12], [-98.74, 19.13], [-98.75, 19.12]]]}}]})
+    campo.set_input_files({"name": "terreno.geojson", "mimeType": "application/geo+json", "buffer": geojson.encode()})
+    expect(fila.locator(".input-group span.form-control")).to_have_text("terreno.geojson")
+    expect(aviso).to_have_count(0)
+    page.wait_for_timeout(300)  # la lectura del contenido es asíncrona: el archivo correcto debe seguir elegido
+    assert campo.evaluate(archivos_en_campo) == 1
+    expect(aviso).to_have_count(0)
+
+
 def test_hu_1_2_recorrido_revision_y_envio(datos_e2e, page, live_server, entrar, captura, tmp_path):
     exp = _solicitud()
     entrar("del_amecameca")

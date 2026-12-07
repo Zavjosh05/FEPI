@@ -442,3 +442,20 @@ def test_hu_3_3_trazabilidad_de_la_firma_y_de_la_liberacion(en_delegacion, usuar
     filas = _filas_de(vencido, "Contrato")
     assert any(x["usuario"] == usuarios["dir_drff"] and any(c["despues"] == "La persona no acudió a firmar."
                                                            for c in x["cambios"]) for x in filas)
+
+
+def test_hu_3_3_la_pantalla_de_firma_dice_quien_debe_firmar_con_efirma(en_delegacion, usuarios, client, contrasena):
+    """La pantalla de firma del contrato nombra a quien puede firmar con e.firma (persona beneficiaria con su RFC o
+    CURP) y la contraseña de la llave no la rellena el navegador."""
+    _, (exp,) = en_delegacion("PS")
+    client.login(username=delegado_de(usuarios, exp).username, password=contrasena)
+    html = client.get(f"/contrato/contratos/{exp.folio}/firmar/").content.decode()
+    assert 'data-prueba="firmante-esperado"' in html
+    bloque = html.split('data-prueba="firmante-esperado"', 1)[1].split("</div>", 1)[0]
+    assert "Debe firmar:" in bloque and exp.solicitante.nombre in bloque
+    assert "sin RFC ni CURP registrado" in bloque  # la persona de la prueba no tiene RFC ni CURP capturados
+    assert 'autocomplete="new-password"' in html
+    # con su RFC capturado, se muestra junto al nombre
+    exp.solicitante.rfc = "COVA850415AB1"
+    exp.solicitante.save(update_fields=["rfc"])
+    assert f"{exp.solicitante.nombre} (RFC COVA850415AB1" in firma.firmantes_autorizados(exp)

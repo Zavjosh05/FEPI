@@ -234,10 +234,30 @@ def validar_identidad_firmante(datos_cert, identidades_permitidas, rol_esperado=
         )
     if (cert_rfc and cert_rfc in rfcs) or (cert_curp and cert_curp in curps):
         return True
+    titular = (datos_cert.get("titular") or "").strip()
+    de_quien = f" de {titular}" if titular else ""
     raise ValidationError(
-        f"El certificado e.firma (RFC: {cert_rfc or '—'}, CURP: {cert_curp or '—'}) no coincide con "
-        f"{rol_esperado}. Solo puede firmar la persona autorizada."
+        f"El certificado e.firma{de_quien} (RFC: {cert_rfc or '—'}, CURP: {cert_curp or '—'}) no coincide con "
+        f"{rol_esperado}. Debe firmar: {describir_firmantes(identidades_permitidas)}."
     )
+
+
+def describir_firmantes(identidades):
+    """Texto con el nombre y el RFC/CURP de cada persona autorizada para firmar, para mostrarlo en pantalla."""
+    partes = []
+    for item in identidades or ():
+        if not item:
+            continue
+        r = (item.get("rfc") or "").strip().upper()
+        c = (item.get("curp") or "").strip().upper()
+        nombre = (item.get("nombre") or "").strip()
+        if not r and not c:
+            if nombre:
+                partes.append(f"{nombre} (sin RFC ni CURP registrado: no puede firmar con e.firma)")
+            continue
+        ids = " · ".join(x for x in (f"RFC {r}" if r else "", f"CURP {c}" if c else "") if x)
+        partes.append(f"{nombre} ({ids})" if nombre else ids)
+    return "; ".join(partes) or "la persona autorizada"
 
 
 def cargar_llave_privada(contenido_key, contrasena):

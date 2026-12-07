@@ -43,6 +43,9 @@
         {% include "recepcion/_campo.html" with campo=form.archivo %}
         <div id="bloque-cert-ref" class="border rounded p-3 mb-3 bg-light" data-prueba="bloque-efirma-contrato">
           <div class="fw-semibold small mb-2">Firma electrónica local (e.firma · X.509 RSA-SHA256)</div>
+          <div class="alert alert-info py-2 small mb-2" data-prueba="firmante-esperado">
+            <strong>Debe firmar:</strong> {{ firmantes_autorizados }}. Use el certificado (.cer) y la llave (.key) de esa persona.
+          </div>
           <div class="alert alert-warning py-2 small mb-2" data-prueba="procedimiento-efirma-v03">
             <strong>Procedimiento en ventanilla:</strong> la e.firma es <strong>personal e intransferible</strong>. La persona titular (beneficiaria, representante legal o integrante del comisariado) debe escribir directamente su propia contraseña al momento de firmar; ni el archivo <code>.key</code> ni la contraseña se almacenan en el sistema. En una etapa posterior se habilitará la firma directa desde el portal de personas beneficiarias.
           </div>
