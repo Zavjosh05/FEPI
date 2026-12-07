@@ -28,7 +28,7 @@ from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
 
-from nucleo import montos, plazos
+from nucleo import archivos, montos, plazos
 from nucleo.acuses import emitir_acuse
 from nucleo.catalogos import leer_json
 from nucleo.models import Evento, TipoUnidad, Transicion, expedientes_visibles
@@ -138,6 +138,7 @@ def _leer_archivo(archivo):
     contenido = archivo.read()
     if not contenido:
         raise ValidationError("El archivo está vacío.")
+    archivos.exigir_formato(archivo, tuple(datos_ejecucion()["extensiones_archivo"]), "El documento")   # D-68
     return contenido, nombre
 
 

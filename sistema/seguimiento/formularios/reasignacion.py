@@ -1,6 +1,8 @@
 """HU-6.1 · Formularios: solicitud de sustitución, desistimiento o aviso de fallecimiento; propuesta al Comité; acuerdo de la
 Secretaría Técnica; prórroga por causa externa (MFS)."""
 from django import forms
+
+from nucleo.archivos import campo_archivo
 from django.utils import timezone
 
 from recepcion.forms import Bs
@@ -10,7 +12,7 @@ FECHA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
 class SolicitudForm(Bs, forms.Form):
     tipo = forms.ChoiceField(label="Solicitud", choices=())
-    archivo = forms.FileField(label="Escrito o documento (PDF, JPG o PNG)", required=False)
+    archivo = campo_archivo("Escrito o documento (PDF, JPG o PNG)")
     persona_presenta = forms.CharField(label="Quién la presenta", required=False, max_length=250)
     fecha_hecho = forms.DateField(label="Fecha del fallecimiento", required=False, widget=FECHA)
     motivo = forms.CharField(label="Motivos o causa justificada", required=False, widget=forms.Textarea(attrs={"rows": 2}))
@@ -71,11 +73,11 @@ class ProrrogaForm(Bs, forms.Form):
     causa = forms.CharField(label="Causa externa por la que no se cumplió la meta", widget=forms.Textarea(attrs={"rows": 2}))
     plazo_original = forms.DateField(label="Término del contrato", required=False, widget=FECHA)
     plazo_solicitado = forms.DateField(label="Plazo que se solicita", required=False, widget=FECHA)
-    archivo = forms.FileField(label="Escrito de la persona (PDF, JPG o PNG)", required=False)
+    archivo = campo_archivo("Escrito de la persona (PDF, JPG o PNG)")
 
 
 class ResolucionProrrogaForm(Bs, forms.Form):
     autorizada = forms.ChoiceField(label="Resolución", choices=[("si", "Autorizada con adendum"), ("no", "Negada")])
     plazo_nuevo = forms.DateField(label="Plazo nuevo (adendum)", required=False, widget=FECHA)
-    archivo = forms.FileField(label="Adendum firmado (PDF, JPG o PNG)", required=False)
+    archivo = campo_archivo("Adendum firmado (PDF, JPG o PNG)")
     motivo = forms.CharField(label="Motivo", widget=forms.Textarea(attrs={"rows": 2}))

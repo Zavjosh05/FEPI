@@ -73,6 +73,9 @@ def agregar_documento(usuario, sesion, archivo, nombre=""):
     exigir_unidad(usuario, TipoUnidad.SECRETARIA_COMITE)
     if sesion.estado == EstadoSesion.CELEBRADA:
         raise ValidationError("La sesión ya tiene acta; no se agregan documentos.")
+    from nucleo import archivos
+
+    archivos.exigir_formato(archivo, archivos.DOCUMENTOS, "El documento de la sesión")   # D-68: antes no se revisaba
     return Documento.objects.create(
         sesion=sesion, tipo=TipoDocumento.SESION, nombre=nombre or archivo.name, archivo=archivo,
         registrado_por=usuario, unidad=getattr(usuario, "unidad", None),

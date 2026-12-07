@@ -27,7 +27,7 @@ from django.utils import timezone
 
 from dictamen.comun import exigir_acceso, exigir_programa, exigir_unidad
 from dictamen.seguimiento import exigir_vigente
-from nucleo import montos, plazos
+from nucleo import archivos, montos, plazos
 from nucleo.acuses import _pdf, emitir_acuse
 from nucleo.catalogos import leer_json
 from nucleo.models import Consecutivo, Documento, Evento, TipoDocumento, TipoUnidad, Unidad, expedientes_visibles
@@ -372,6 +372,7 @@ def adjuntar_comprobante(usuario, expediente, archivo, descripcion="", momento=N
     contenido = archivo.read()
     if not contenido:
         raise ValidationError("El archivo del comprobante está vacío.")
+    archivos.exigir_formato(archivo, EXTENSIONES, "El comprobante")   # D-68
     nombre = archivo.name.rsplit("/", 1)[-1]
     desc = (descripcion or "").strip()
     with transaction.atomic():

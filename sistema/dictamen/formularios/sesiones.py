@@ -1,6 +1,8 @@
 """Formularios comunes de las sesiones del Comité (convocatoria y documentos)."""
 from django import forms
 
+from nucleo.archivos import campo_archivo
+
 from nucleo.models import Ejercicio
 
 from ..models import CaracterSesion, TipoSesion
@@ -25,4 +27,4 @@ class SesionForm(Bs, forms.Form):
 
 class DocumentoSesionForm(Bs, forms.Form):
     nombre = forms.CharField(label="Nombre del documento", max_length=250, required=False)
-    archivo = forms.FileField(label="Archivo")
+    archivo = campo_archivo("Archivo (PDF, JPG o PNG)", required=True)

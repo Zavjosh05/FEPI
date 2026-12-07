@@ -21,7 +21,7 @@ from django.utils import timezone
 
 from dictamen.comun import exigir_acceso, exigir_programa, exigir_unidad
 from dictamen.seguimiento import exigir_vigente
-from nucleo import dias_habiles, extensiones, firma_electronica, plazos
+from nucleo import archivos, dias_habiles, extensiones, firma_electronica, plazos
 from nucleo.acuses import emitir_acuse
 from nucleo.catalogos import leer_json
 from nucleo.models import Documento, Expediente, TipoDocumento, TipoUnidad, expedientes_visibles
@@ -128,6 +128,7 @@ def _validar_archivo(archivo, nombre):
         raise ValidationError(f"«{nombre}» debe ser PDF, JPG o PNG.")
     if getattr(archivo, "size", 1) == 0:
         raise ValidationError(f"«{nombre}» está vacío.")
+    archivos.exigir_formato(archivo, EXTENSIONES, f"«{nombre}»")   # D-68: el contenido corresponde a la extensión
 
 
 def _contenido(archivo):

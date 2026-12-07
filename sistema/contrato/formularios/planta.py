@@ -1,6 +1,8 @@
 """HU-3.4 · Formularios del Vale de Planta y de la salida de planta del vivero."""
 from django import forms
 
+from nucleo.archivos import campo_archivo
+
 from nucleo.models import TipoUnidad, Unidad
 
 from ..models import Especie
@@ -16,7 +18,7 @@ class ValeForm(Bs, forms.Form):
     fecha_hora = forms.DateTimeField(
         label="Fecha y hora de entrega del vale", required=False, widget=FECHA_HORA,
         help_text="Si se deja vacía se usa el momento actual; no puede ser futura.")
-    carta_compromiso = forms.FileField(label="Carta compromiso (archivo)", required=False)
+    carta_compromiso = campo_archivo("Carta compromiso (PDF, JPG o PNG)")
     planta_disponible = forms.BooleanField(
         label="El vivero confirma que hay planta disponible", required=False,
         help_text="Solo en reposición: el vale nuevo se expide siempre que haya disponibilidad de planta.")

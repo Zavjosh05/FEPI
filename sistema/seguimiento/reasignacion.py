@@ -42,7 +42,7 @@ from django.utils import timezone
 from dictamen import seguimiento as dictamen_seguimiento
 from dictamen.comun import exigir_acceso, exigir_programa, exigir_unidad
 from dictamen.models import EstadoSesion, MovimientoListado, ResolucionSesion, ResultadoListado, TipoMovimiento, TipoSesion
-from nucleo import montos, notificaciones, plazos
+from nucleo import archivos, montos, notificaciones, plazos
 from nucleo.acuses import emitir_acuse
 from nucleo.catalogos import leer_json
 from nucleo.models import Evento, Expediente, Persona, TipoUnidad, Unidad
@@ -93,6 +93,7 @@ def _leer_archivo(archivo):
     contenido = archivo.read()
     if not contenido:
         raise ValidationError("El archivo está vacío.")
+    archivos.exigir_formato(archivo, tuple(datos_seguimiento()["extensiones_archivo"]), "El documento")   # D-68
     return contenido, nombre
 
 

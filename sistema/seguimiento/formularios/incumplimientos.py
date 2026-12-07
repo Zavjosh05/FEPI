@@ -2,6 +2,8 @@
 reintegros."""
 from django import forms
 
+from nucleo.archivos import campo_archivo
+
 from recepcion.forms import Bs
 
 FECHA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
@@ -34,7 +36,7 @@ class DepositoForm(Bs, forms.Form):
     fecha = forms.DateField(label="Fecha del depósito", widget=FECHA)
     importe = forms.DecimalField(label="Importe depositado ($)", max_digits=14, decimal_places=2, min_value=0)
     referencia = forms.CharField(label="Referencia o folio del depósito", max_length=120)
-    archivo = forms.FileField(label="Comprobante (PDF, JPG o PNG)")
+    archivo = campo_archivo("Comprobante (PDF, JPG o PNG)", required=True)
 
 
 class CuentaForm(Bs, forms.Form):

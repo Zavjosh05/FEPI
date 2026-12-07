@@ -1,4 +1,6 @@
 from django import forms
+
+from nucleo.archivos import DOCUMENTOS, GEOGRAFICOS, campo_archivo
 from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.utils import timezone
@@ -135,7 +137,8 @@ class RevisionForm(forms.Form):
 
 
 class PoligonoForm(Bs, forms.Form):
-    archivo = forms.FileField(label="Archivo del polígono (GeoJSON, KML o Shapefile en .zip)", required=False)
+    archivo = forms.FileField(label="Archivo del polígono (GeoJSON, KML o Shapefile en .zip)", required=False,
+                              widget=forms.ClearableFileInput(attrs={"accept": ".geojson,.json,.kml,.zip"}))
     dibujo = forms.CharField(required=False, widget=forms.HiddenInput)
     levantado_por = forms.ChoiceField(label="Levantado en campo por", choices=LevantadoPor.choices)
     tecnico = forms.ModelChoiceField(
@@ -223,7 +226,8 @@ def _tecnicos_visita_queryset(expediente):
 class TerrenoDeclaradoForm(Bs, forms.Form):
     """Carga del archivo de terreno declarado (croquis, plano o polígono) en pestaña Ubicación (HU-1.3)."""
 
-    archivo = forms.FileField(label="Archivo del terreno declarado (PDF, imagen, GeoJSON, KML o .zip)")
+    archivo = campo_archivo("Archivo del terreno declarado (PDF, imagen, GeoJSON, KML o .zip)", DOCUMENTOS + GEOGRAFICOS,
+                            required=True)
     descripcion = forms.CharField(label="Referencia o nota (opcional)", max_length=250, required=False)
 
 
@@ -281,9 +285,10 @@ class ResultadoVisitaForm(Bs, forms.Form):
     resultado = forms.ChoiceField(label="Resultado de la verificación en campo", choices=ResultadoVisita.choices)
     archivo_poligono = forms.FileField(
         label="Polígono levantado en campo (GeoJSON, KML o Shapefile en .zip)", required=False,
+        widget=forms.ClearableFileInput(attrs={"accept": ".geojson,.json,.kml,.zip"}),
     )
     dibujo = forms.CharField(required=False, widget=forms.HiddenInput)
-    minuta = forms.FileField(label="Minuta o formato de campo firmado (PDF, JPG o PNG)", required=False)
+    minuta = campo_archivo("Minuta o formato de campo firmado (PDF, JPG o PNG)")
     motivo_cambio = forms.CharField(label="Motivo del cambio (si ya existía un polígono)", max_length=500, required=False)
     observaciones = forms.CharField(
         label="Observaciones / motivo si no se verificó", required=False,

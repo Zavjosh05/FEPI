@@ -244,6 +244,9 @@ def validar_archivo_requisito(ejercicio, requisito, archivo, municipio=None, fec
         )
     if getattr(archivo, "size", 1) == 0:
         raise ValidationError(f"{requisito.clave}: el archivo «{archivo.name}» está vacío.")
+    from nucleo import archivos   # D-68: el contenido corresponde a la extensión (un PDF renombrado no pasa)
+
+    archivos.exigir_formato(archivo, exts, requisito.clave)
     if extra.get("validar_imagen_jpg"):
         archivo.seek(0)
         contenido = archivo.read()

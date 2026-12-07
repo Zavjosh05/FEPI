@@ -8,7 +8,7 @@
 (function () {
   const NOMBRES = {
     ".pdf": "PDF (.pdf)", ".jpg": "imagen JPG (.jpg)", ".jpeg": "imagen JPG (.jpeg)", ".png": "imagen PNG (.png)",
-    ".geojson": "GeoJSON (.geojson)", ".kml": "KML (.kml)", ".zip": "Shapefile o paquete comprimido (.zip)",
+    ".geojson": "GeoJSON (.geojson)", ".json": "GeoJSON (.json)", ".kml": "KML (.kml)", ".zip": "Shapefile o paquete comprimido (.zip)",
     ".cer": "certificado (.cer)", ".crt": "certificado (.crt)", ".pem": "certificado o llave (.pem)",
     ".key": "llave privada (.key)",
   };
@@ -69,7 +69,8 @@
         return empiezaCon(bytes, [0x50, 0x4B]) ? "" : "su contenido no es un archivo .zip";
       case ".kml":
         return contiene(bytes.subarray(0, 4096), "<kml") ? "" : "su contenido no es un KML";
-      case ".geojson": {
+      case ".geojson":
+      case ".json": {
         let datos;
         try { datos = JSON.parse(texto()); } catch (e) { return "su contenido no es un GeoJSON válido"; }
         return datos && TIPOS_GEOJSON.indexOf(datos.type) !== -1 ? "" : "no contiene un polígono GeoJSON";
@@ -83,7 +84,7 @@
   function revisarShapefile(campo, ext, bytes) {
     if (ext !== ".zip") return "";
     const exts = extensionesAceptadas(campo);
-    const soloGeograficos = exts.every(function (e) { return [".zip", ".geojson", ".kml"].indexOf(e) !== -1; });
+    const soloGeograficos = exts.every(function (e) { return [".zip", ".geojson", ".json", ".kml"].indexOf(e) !== -1; });
     if (!soloGeograficos || exts.indexOf(".geojson") === -1) return "";
     return contiene(bytes, ".shp") ? "" : "el .zip no contiene un Shapefile (.shp)";
   }

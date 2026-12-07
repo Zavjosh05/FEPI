@@ -1,6 +1,8 @@
 """HU-4.1 · Formulario del envío de una comprobación (portal) o de su entrega en ventanilla (Delegación)."""
 from django import forms
 
+from nucleo.archivos import campo_archivo
+
 from recepcion.forms import Bs
 
 
@@ -11,7 +13,7 @@ class EnvioForm(Bs, forms.Form):
                                   help_text="Término de las actividades, fecha del siniestro o del depósito, según lo que envíe.")
     periodo = forms.ChoiceField(label="Periodo que reporta", required=False, choices=())
     descripcion = forms.CharField(label="Descripción", required=False, widget=forms.Textarea(attrs={"rows": 2}))
-    archivo = forms.FileField(label="Documento (PDF, JPG o PNG)", required=False)
+    archivo = campo_archivo("Documento (PDF, JPG o PNG)")
     persona_entrega = forms.CharField(label="Quién lo entrega", required=False, max_length=250,
                                       help_text="Si se deja vacío, la persona beneficiaria.")
 

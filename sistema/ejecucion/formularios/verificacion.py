@@ -1,6 +1,8 @@
 """HU-4.2 · Formularios: resultado de la verificación en campo (con hasta dos incidencias) y devolución de la comprobación."""
 from django import forms
 
+from nucleo.archivos import campo_archivo
+
 from nucleo.models import Tecnico, TipoTecnico
 from recepcion.forms import Bs
 
@@ -9,7 +11,7 @@ FECHA = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
 
 class VerificacionForm(Bs, forms.Form):
     tipo_documento = forms.ChoiceField(label="Documento del resultado", choices=())
-    archivo = forms.FileField(label="Documento firmado (PDF, JPG o PNG)", required=False)
+    archivo = campo_archivo("Documento firmado (PDF, JPG o PNG)")
     fecha_visita = forms.DateField(label="Fecha de la visita", required=False, widget=FECHA)
     tecnico = forms.ModelChoiceField(
         label="Técnico comisionado (Delegación)", queryset=Tecnico.objects.none(), required=False,
@@ -22,10 +24,10 @@ class VerificacionForm(Bs, forms.Form):
     observaciones = forms.CharField(label="Observaciones", required=False, widget=forms.Textarea(attrs={"rows": 2}))
     incidencia_1_tipo = forms.ChoiceField(label="Incidencia", required=False, choices=())
     incidencia_1_descripcion = forms.CharField(label="Descripción de la incidencia", required=False)
-    incidencia_1_archivo = forms.FileField(label="Documento que la avala", required=False)
+    incidencia_1_archivo = campo_archivo("Documento que la avala (PDF, JPG o PNG)")
     incidencia_2_tipo = forms.ChoiceField(label="Otra incidencia", required=False, choices=())
     incidencia_2_descripcion = forms.CharField(label="Descripción", required=False)
-    incidencia_2_archivo = forms.FileField(label="Documento que la avala", required=False)
+    incidencia_2_archivo = campo_archivo("Documento que la avala (PDF, JPG o PNG)")
 
     def __init__(self, *args, documentos=(), incidencias=(), superficie=True, sobrevivencia=False, expediente=None, **kwargs):
         super().__init__(*args, **kwargs)

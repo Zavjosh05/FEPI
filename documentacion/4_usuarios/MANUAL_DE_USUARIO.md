@@ -196,6 +196,19 @@ El menú superior se agrupa por módulo y cambia según la unidad (solo ves lo q
 Un grupo con un solo enlace para tu unidad se muestra como enlace simple. En un teléfono el menú queda colapsado. Si
 abres una pantalla que no le toca a tu unidad, aparece **Acceso no permitido** con el botón para volver a la bandeja.
 
+### Avisos, archivos y envíos que fallan
+
+- **Avisos flotantes.** Lo que responde el sistema al guardar (éxito, advertencia o error) sale arriba a la derecha,
+  sobre la página, aunque estés abajo en un formulario. Los de éxito se ocultan solos; los errores y advertencias se
+  quedan hasta que los cierras.
+- **Formato de los archivos.** Cada campo de archivo dice qué formatos admite (PDF, JPG o PNG en los documentos;
+  GeoJSON, KML o Shapefile en `.zip` en los polígonos). Al elegir el archivo, el sistema revisa su extensión **y su
+  contenido**: un PDF renombrado a `.jpg`, un `.kml` que no es KML o un `.zip` sin `.shp` se quitan del campo con un
+  aviso de lo que se esperaba. El servidor vuelve a revisarlo al guardar (D-68).
+- **Si un envío falla, no se pierde lo capturado.** La página vuelve con el error y el formulario conserva los datos y
+  los archivos que ya habías elegido; un aviso azul lo indica. Solo corriges lo señalado y vuelves a enviar. Por
+  seguridad, la contraseña y la llave privada (`.key`) de la e.firma siempre se eligen de nuevo.
+
 ### El expediente
 
 El título es el nombre del predio, con el folio del expediente a su lado. Arriba van el programa y el ejercicio;

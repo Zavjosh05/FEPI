@@ -12,7 +12,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from nucleo import dias_habiles, notificaciones, plazos, reglas
+from nucleo import archivos, dias_habiles, notificaciones, plazos, reglas
 from nucleo.acuses import emitir_acuse
 from nucleo.catalogos import datos_sistema
 from nucleo.trazabilidad import registra_usuario
@@ -1049,6 +1049,7 @@ def subir_terreno_declarado(usuario, expediente, archivo, descripcion=""):
         raise ValidationError("Adjunte el archivo del terreno declarado (croquis, plano, GeoJSON, KML o Shapefile .zip).")
     if not archivo.name.lower().endswith(EXTENSIONES_TERRENO_DOC):
         raise ValidationError("El archivo del terreno debe ser PDF, JPG, PNG, GeoJSON, KML o Shapefile en .zip.")
+    archivos.exigir_formato(archivo, EXTENSIONES_TERRENO_DOC, "El archivo del terreno")   # D-68
     if archivo.name.lower().endswith(EXTENSIONES_TERRENO_GEO):
         archivo.seek(0)
         geom, _ = geometria.leer_archivo(archivo)
@@ -1222,6 +1223,7 @@ def registrar_resultado_visita(usuario, visita, fecha_realizada, resultado, *, g
     if minuta is not None and getattr(minuta, "name", ""):
         if not minuta.name.lower().endswith(EXTENSIONES_MINUTA):
             raise ValidationError("La minuta o formato de campo debe ser PDF, JPG o PNG.")
+        archivos.exigir_formato(minuta, EXTENSIONES_MINUTA, "La minuta o formato de campo")   # D-68
 
     ahora = timezone.now()
     if resultado == ResultadoVisita.NO_VERIFICADO:

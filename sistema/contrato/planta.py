@@ -26,7 +26,7 @@ from django.utils import timezone
 
 from dictamen.comun import exigir_acceso, exigir_unidad
 from dictamen.seguimiento import exigir_vigente
-from nucleo import montos, plazos
+from nucleo import archivos, montos, plazos
 from nucleo.acuses import _pdf, emitir_acuse
 from nucleo.models import Consecutivo, Evento, Municipio, TipoUnidad, Unidad
 
@@ -161,6 +161,7 @@ def _validar_carta(carta):
                               "beneficiaria (archivo): lo pide la regla voluntaria y bajo su responsabilidad.")
     if not carta.name.lower().endswith(EXTENSIONES_CARTA):
         raise ValidationError("La carta compromiso debe ser PDF, JPG o PNG.")
+    archivos.exigir_formato(carta, EXTENSIONES_CARTA, "La carta compromiso")   # D-68
 
 
 @registra_usuario

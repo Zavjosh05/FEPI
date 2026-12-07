@@ -1,6 +1,8 @@
 """HU-3.3 · Formularios del registro de la firma y de la liberación del recurso."""
 from django import forms
 
+from nucleo.archivos import campo_archivo
+
 from ..models import Firmante, TipoFirma
 from .base import Bs
 
@@ -19,12 +21,14 @@ class FirmaForm(Bs, forms.Form):
     tipo_firma = forms.ChoiceField(label="Modalidad de registro", choices=TipoFirma.choices, initial=TipoFirma.AUTOGRAFA,
                                    required=False, widget=forms.RadioSelect)
     firmante_nombre = forms.CharField(label="Nombre de quien firma", max_length=250)
-    archivo = forms.FileField(label="Contrato firmado, digitalizado (PDF, JPG o PNG)", required=False)
+    archivo = campo_archivo("Contrato firmado, digitalizado (PDF, JPG o PNG)")
     certificado_efirma = forms.FileField(
         label="Certificado X.509 (.cer / .pem)", required=False,
+        widget=forms.ClearableFileInput(attrs={"accept": ".cer,.pem,.crt"}),
     )
     llave_efirma = forms.FileField(
         label="Llave privada (.key / .pem)", required=False,
+        widget=forms.ClearableFileInput(attrs={"accept": ".key,.pem"}),
     )
     contrasena_efirma = forms.CharField(
         label="Contraseña de la llave privada", required=False,
@@ -39,7 +43,7 @@ class FirmaForm(Bs, forms.Form):
             self.fields[f"v_{p['clave']}"] = forms.BooleanField(label=p["texto"], required=False)
             self.fields[f"v_{p['clave']}"].widget.attrs["class"] = "form-check-input"
         for e in self.elementos:
-            self.fields[f"e_{e['clave']}_archivo"] = forms.FileField(label=e["nombre"], required=False)
+            self.fields[f"e_{e['clave']}_archivo"] = campo_archivo(e["nombre"])
             self.fields[f"e_{e['clave']}_archivo"].widget.attrs["class"] = "form-control"
             if e.get("dato"):
                 self.fields[f"e_{e['clave']}_dato"] = forms.CharField(label=e["dato"]["etiqueta"], required=False,
