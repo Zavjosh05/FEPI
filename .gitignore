@@ -43,3 +43,5 @@ sistema/.pytest_cache/
 
 # Videos de los sprints: el MP4 se guarda fuera de git (pesa); en la carpeta video/ quedan su índice y el guion
 documentacion/3_sprints/*/video/*.mp4
+# Videos por programa (W-45): igual, el MP4 fuera de git; se versionan su índice y su guion
+documentacion/videos_programas/*/*.mp4
