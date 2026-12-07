@@ -3,7 +3,7 @@
 > El MP4 (`Video_programa_PSA.mp4`) no se versiona por su tamaño: va en esta carpeta (git lo ignora).
 > `grabacion/` trae los scripts para volver a grabarlo.
 
-Archivo: `Video_programa_PSA.mp4` · 21 min 22 s · 1280×720 · 48 MB · sin audio: la
+Archivo: `Video_programa_PSA.mp4` · 22 min 5 s · 1280×720 · 49 MB · sin audio: la
 explicación va en subtítulos dentro del video. Grabado el 7-dic-2026 sobre la rama `integracion-procesos-3fn`. Las
 historias y sus criterios se toman de `sistema/especificacion/modelo.json`; los responsables de desarrollo, de los
 índices de los videos de los sprints.
@@ -22,27 +22,27 @@ responsable de desarrollo**; sigue la demostración en la plataforma, con el cam
 | --- | --- | --- | --- |
 | 00:00 | Presentación | — | — |
 | 00:12 | Historias del recorrido | — | — |
-| 00:24 | HU-1.1 · Registro de la solicitud (registro del Ejido Monte Alto en la ventanilla con los datos y los 8 documentos de `01_registro/`, e.firma de la ventanilla y acuse de recepción) | Delegación Regional Forestal Valle de Bravo (ventanilla) | Omar |
-| 03:00 | HU-1.2 · Revisión del expediente (requisitos revisados al registrar y envío del expediente digital a la Dirección) | Delegación Regional Forestal Valle de Bravo | Omar |
-| 03:30 | HU-1.3 · Ubicación del predio (terreno declarado, técnico del catálogo, resultado de la visita «Verificado: coincide» con polígono y minuta de `02_ubicacion/` y `03_visita_tecnica/`) | Delegación Regional Forestal Valle de Bravo (técnico de campo) | Omar |
-| 05:00 | HU-1.4 · Validación del expediente (validación sin faltantes) | Dirección de Restauración y Fomento Forestal (área responsable del programa) | Omar |
-| 05:36 | HU-2.1 · Dictamen técnico (análisis del polígono, lista de verificación, puntos de priorización y dictamen factible en PDF) | Dirección de Restauración y Fomento Forestal | Cin |
-| 06:51 | HU-2.2 · Dictamen jurídico (cotejo con el Listado de Incumplidas, documentos legales, propiedad acreditada y dictamen procedente en PDF) | Unidad Jurídica, de Igualdad de Género y Erradicación de la Violencia | Cin |
-| 07:42 | HU-2.3 · Sesión de aprobación (sesión de aprobación del Comité Técnico del FIPASAHEM: convocatoria, propuesta ordenada por puntaje y acta) | Comité Técnico del FIPASAHEM (Secretaría Técnica) | Joshua |
-| 08:54 | HU-3.1 · Publicación y notificaciones (publicación de los listados, página pública y notificación de la Delegación) | Dirección de Restauración y Fomento Forestal y Delegación Valle de Bravo | Joshua |
-| 09:50 | HU-3.2 · Elaboración del contrato (modelo de Contrato de Adhesión validado por la Unidad Jurídica, contrato elaborado y enviado) | Dirección de Restauración y Fomento Forestal (modelo validado por la Unidad Jurídica) | Cin |
-| 11:04 | HU-3.3 · Firma del contrato (firma en plazo con la e.firma del presidente del comisariado y verificación de firmas y sello) | Delegación Regional Forestal Valle de Bravo | Omar |
-| 12:07 | Oficio de solicitud de pago de la Delegación | Delegación Regional Forestal Valle de Bravo | Omar |
-| 12:21 | Instrucción de pago del Comité (sesión de seguimiento) | Comité Técnico del FIPASAHEM (Secretaría Técnica) | Angel |
-| 12:36 | HU-5.1 · Solicitud de pago (solicitud de la ministración 1 con todos sus soportes) | Dirección de Restauración y Fomento Forestal (con el oficio de la Delegación) | Omar |
-| 13:15 | HU-5.2 · Pago de la ministración (aceptación de Finanzas y remisión a la Fiduciaria en plazo) | Dirección de Administración, Finanzas y de Gestión Documental y Secretaría Técnica del Comité | Cin |
-| 13:59 | HU-5.3 · Entrega de cheques (cheque emitido y enviado por la Fiduciaria, entregado por la Delegación y cobrado) | Fiduciaria del FIPASAHEM y Delegación Valle de Bravo | Cin |
-| 15:06 | HU-4.1 · Envío de comprobaciones (Informe Final entregado en ventanilla con su acuse) | Persona beneficiaria, en la ventanilla de la Delegación | Omar |
-| 15:55 | HU-4.2 · Verificación en campo (revisión satelital preliminar y verificación en campo con la minuta: 47.9985 ha, ajuste del 100 %) | Delegación Regional Forestal Valle de Bravo | Omar |
-| 17:04 | Segunda ministración (30 %) | Comité, Dirección, Finanzas, Fiduciaria y Delegación | Omar · Cin |
-| 19:17 | HU-6.3 · Cierre del ejercicio (resultados finales, cierre del expediente, padrón publicado, informe anual y su recepción, padrón público) | Dirección de Restauración y Fomento Forestal y Comité Técnico del FIPASAHEM | Joshua |
-| 20:48 | Bitácora y trazabilidad | Todas las unidades | Joshua |
-| 21:12 | Resumen | — | — |
+| 00:25 | HU-1.1 · Registro de la solicitud (registro del Ejido Monte Alto en la ventanilla con los datos y los 8 documentos de `01_registro/`, e.firma de la ventanilla y acuse de recepción) | Delegación Regional Forestal Valle de Bravo (ventanilla) | Omar |
+| 03:01 | HU-1.2 · Revisión del expediente (requisitos revisados al registrar y envío del expediente digital a la Dirección) | Delegación Regional Forestal Valle de Bravo | Omar |
+| 03:32 | HU-1.3 · Ubicación del predio (terreno declarado, técnico del catálogo, resultado de la visita «Verificado: coincide» con polígono y minuta de `02_ubicacion/` y `03_visita_tecnica/`) | Delegación Regional Forestal Valle de Bravo (técnico de campo) | Omar |
+| 05:01 | HU-1.4 · Validación del expediente (validación sin faltantes) | Dirección de Restauración y Fomento Forestal (área responsable del programa) | Omar |
+| 05:38 | HU-2.1 · Dictamen técnico (análisis del polígono, lista de verificación, puntos de priorización y dictamen factible en PDF) | Dirección de Restauración y Fomento Forestal | Cin |
+| 07:01 | HU-2.2 · Dictamen jurídico (cotejo con el Listado de Incumplidas, documentos legales, propiedad acreditada y dictamen procedente en PDF) | Unidad Jurídica, de Igualdad de Género y Erradicación de la Violencia | Cin |
+| 07:54 | HU-2.3 · Sesión de aprobación (sesión de aprobación del Comité Técnico del FIPASAHEM: convocatoria, propuesta ordenada por puntaje y acta) | Comité Técnico del FIPASAHEM (Secretaría Técnica) | Joshua |
+| 09:11 | HU-3.1 · Publicación y notificaciones (publicación de los listados, página pública y notificación de la Delegación) | Dirección de Restauración y Fomento Forestal y Delegación Valle de Bravo | Joshua |
+| 10:10 | HU-3.2 · Elaboración del contrato (modelo de Contrato de Adhesión validado por la Unidad Jurídica, contrato elaborado y enviado) | Dirección de Restauración y Fomento Forestal (modelo validado por la Unidad Jurídica) | Cin |
+| 11:23 | HU-3.3 · Firma del contrato (firma en plazo con la e.firma del presidente del comisariado y verificación de firmas y sello) | Delegación Regional Forestal Valle de Bravo | Omar |
+| 12:29 | Oficio de solicitud de pago de la Delegación | Delegación Regional Forestal Valle de Bravo | Omar |
+| 12:42 | Instrucción de pago del Comité (sesión de seguimiento) | Comité Técnico del FIPASAHEM (Secretaría Técnica) | Angel |
+| 13:03 | HU-5.1 · Solicitud de pago (solicitud de la ministración 1 con todos sus soportes) | Dirección de Restauración y Fomento Forestal (con el oficio de la Delegación) | Omar |
+| 13:43 | HU-5.2 · Pago de la ministración (aceptación de Finanzas y remisión a la Fiduciaria en plazo) | Dirección de Administración, Finanzas y de Gestión Documental y Secretaría Técnica del Comité | Cin |
+| 14:30 | HU-5.3 · Entrega de cheques (cheque emitido y enviado por la Fiduciaria, entregado por la Delegación y cobrado) | Fiduciaria del FIPASAHEM y Delegación Valle de Bravo | Cin |
+| 15:36 | HU-4.1 · Envío de comprobaciones (Informe Final entregado en ventanilla con su acuse) | Persona beneficiaria, en la ventanilla de la Delegación | Omar |
+| 16:28 | HU-4.2 · Verificación en campo (revisión satelital preliminar y verificación en campo con la minuta: 47.9985 ha, ajuste del 100 %) | Delegación Regional Forestal Valle de Bravo | Omar |
+| 17:36 | Segunda ministración (30 %) | Comité, Dirección, Finanzas, Fiduciaria y Delegación | Omar · Cin |
+| 19:58 | HU-6.3 · Cierre del ejercicio (resultados finales, cierre del expediente, padrón publicado, informe anual y su recepción, padrón público) | Dirección de Restauración y Fomento Forestal y Comité Técnico del FIPASAHEM | Joshua |
+| 21:28 | Bitácora y trazabilidad | Todas las unidades | Joshua |
+| 21:50 | Resumen | — | — |
 
 Los capítulos del MP4 empiezan en los mismos minutos, con el título de cada parte (sin el detalle entre paréntesis).
 
