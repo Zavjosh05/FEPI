@@ -1,0 +1,249 @@
+// Envío del formulario de registro sin recargar la página cuando hay errores de validación (P-47),
+// de modo que todos los datos capturados y los archivos adjuntos (requisitos y e.firma) se conserven
+// intactos para corregir únicamente lo señalado. También conserva los archivos seleccionados cuando
+// HTMX actualiza secciones del formulario al cambiar modalidad, refrendo o representante legal.
+(function () {
+  let archivosGuardados = null;
+
+  function escaparSelector(valor) {
+    if (window.CSS && typeof window.CSS.escape === "function") {
+      return window.CSS.escape(valor);
+    }
+    return String(valor).replace(/["\\]/g, "\\$&");
+  }
+
+  function limpiarErrores(form) {
+    const contenedor = form.querySelector("#errores-registro-contenedor");
+    if (contenedor) contenedor.textContent = "";
+    form.querySelectorAll("[data-error-ajax='1'], .invalid-feedback").forEach(function (el) {
+      el.remove();
+    });
+    form.querySelectorAll(".is-invalid").forEach(function (el) {
+      el.classList.remove("is-invalid");
+    });
+    form.querySelectorAll("#tabla-documentos-registro tr.table-danger").forEach(function (tr) {
+      tr.classList.remove("table-danger");
+    });
+  }
+
+  function mostrarAlertaSuperior(form, mensajes, nota) {
+    let contenedor = form.querySelector("#errores-registro-contenedor");
+    if (!contenedor) {
+      contenedor = document.createElement("div");
+      contenedor.id = "errores-registro-contenedor";
+      contenedor.setAttribute("aria-live", "polite");
+      form.prepend(contenedor);
+    }
+    contenedor.textContent = "";
+    if (!mensajes.length) return;
+
+    const alerta = document.createElement("div");
+    alerta.className = "alert alert-danger";
+    alerta.dataset.prueba = "error-registro";
+    alerta.setAttribute("role", "alert");
+    alerta.tabIndex = -1;
+
+    const titulo = document.createElement("div");
+    titulo.className = "fw-semibold mb-1";
+    titulo.textContent = "No se pudo completar el registro. Corrija lo siguiente:";
+    alerta.appendChild(titulo);
+
+    const lista = document.createElement("ul");
+    lista.className = "mb-0 ps-3";
+    mensajes.forEach(function (texto) {
+      const li = document.createElement("li");
+      li.textContent = texto;
+      lista.appendChild(li);
+    });
+    alerta.appendChild(lista);
+
+    if (nota) {
+      const pie = document.createElement("div");
+      pie.className = "small mt-2 mb-0";
+      pie.textContent = nota;
+      alerta.appendChild(pie);
+    }
+
+    contenedor.appendChild(alerta);
+    alerta.scrollIntoView({ behavior: "smooth", block: "center" });
+    alerta.focus({ preventScroll: true });
+  }
+
+  function marcarFilasRequisitos(form, mensajes) {
+    const tabla = form.querySelector("#tabla-documentos-registro");
+    if (!tabla) return;
+    const filas = Array.from(tabla.querySelectorAll("tr[data-req-clave]"));
+    filas.forEach(function (tr) {
+      const clave = tr.dataset.reqClave;
+      if (!clave) return;
+      const prefijo = clave + ":";
+      if (mensajes.some(function (m) { return String(m).indexOf(prefijo) !== -1; })) {
+        tr.classList.add("table-danger");
+      }
+    });
+  }
+
+  function pintarErrores(form, data) {
+    limpiarErrores(form);
+    const nonField = Array.isArray(data.non_field_errors) ? data.non_field_errors : [];
+    const fieldErrors = data.field_errors && typeof data.field_errors === "object" ? data.field_errors : {};
+    const fieldLabels = data.field_labels && typeof data.field_labels === "object" ? data.field_labels : {};
+
+    const resumen = nonField.slice();
+
+    Object.keys(fieldErrors).forEach(function (nombre) {
+      const msgs = Array.isArray(fieldErrors[nombre]) ? fieldErrors[nombre] : [String(fieldErrors[nombre])];
+      const etiqueta = fieldLabels[nombre] || nombre;
+      const campo = form.querySelector('[name="' + escaparSelector(nombre) + '"]');
+      if (campo) {
+        campo.classList.add("is-invalid");
+        let punto = campo;
+        msgs.forEach(function (m) {
+          const fb = document.createElement("div");
+          fb.className = "invalid-feedback d-block";
+          fb.dataset.errorAjax = "1";
+          fb.dataset.prueba = "error-" + nombre;
+          fb.textContent = m;
+          punto.insertAdjacentElement("afterend", fb);
+          punto = fb;
+        });
+      }
+      msgs.forEach(function (m) {
+        const texto = campo ? etiqueta + ": " + m : m;
+        if (resumen.indexOf(texto) === -1 && resumen.indexOf(m) === -1) {
+          resumen.push(texto);
+        }
+      });
+    });
+
+    marcarFilasRequisitos(form, resumen);
+    mostrarAlertaSuperior(
+      form,
+      resumen.length ? resumen : ["Revise los datos capturados e intente de nuevo."],
+      "Sus datos y archivos seleccionados se conservan; corrija únicamente lo indicado y vuelva a enviar."
+    );
+  }
+
+  document.addEventListener("submit", function (evt) {
+    const form = evt.target;
+    if (!form || form.id !== "formulario-registro") return;
+    if (!window.fetch || !window.FormData) return;
+
+    evt.preventDefault();
+    if (form.dataset.enviando === "1") return;
+    form.dataset.enviando = "1";
+
+    const boton = form.querySelector("[data-prueba='boton-registrar-solicitud']");
+    const textoOriginal = boton ? boton.textContent : "";
+    if (boton) {
+      boton.disabled = true;
+      boton.textContent = "Validando y registrando...";
+    }
+
+    const restaurarBoton = function () {
+      form.dataset.enviando = "0";
+      if (boton) {
+        boton.disabled = false;
+        boton.textContent = textoOriginal;
+      }
+    };
+
+    const url = form.getAttribute("action") || window.location.href;
+    fetch(url, {
+      method: "POST",
+      body: new FormData(form),
+      headers: {
+        "X-Registro-Ajax": "1",
+        "X-Requested-With": "XMLHttpRequest",
+      },
+      credentials: "same-origin",
+    })
+      .then(function (resp) {
+        const tipo = resp.headers.get("content-type") || "";
+        if (tipo.indexOf("application/json") !== -1) {
+          return resp.json().then(function (data) {
+            return { okJson: true, status: resp.status, data: data };
+          });
+        }
+        if (resp.redirected && resp.url) {
+          window.location.assign(resp.url);
+          return null;
+        }
+        return { okJson: false, status: resp.status };
+      })
+      .then(function (res) {
+        if (!res) return;
+        if (res.okJson && res.data) {
+          if (res.data.ok && res.data.redirect_url) {
+            window.location.assign(res.data.redirect_url);
+            return;
+          }
+          pintarErrores(form, res.data);
+          restaurarBoton();
+          return;
+        }
+        mostrarAlertaSuperior(
+          form,
+          ["El servidor devolvió una respuesta inesperada (HTTP " + res.status + "). Intente enviar de nuevo."],
+          "Sus datos y archivos seleccionados se conservan."
+        );
+        restaurarBoton();
+      })
+      .catch(function () {
+        mostrarAlertaSuperior(
+          form,
+          ["No fue posible comunicarse con el servidor para validar el registro. Verifique su conexión e intente de nuevo."],
+          "Sus datos y archivos seleccionados se conservan."
+        );
+        restaurarBoton();
+      });
+  });
+
+  // Limpia la marca visual de error al modificar el campo o la fila del requisito.
+  document.addEventListener("change", function (evt) {
+    const el = evt.target;
+    if (!el || !el.closest || !el.closest("#formulario-registro")) return;
+    if (el.classList && el.classList.contains("is-invalid")) {
+      el.classList.remove("is-invalid");
+    }
+    const fila = el.closest("tr[data-req-clave]");
+    if (fila) fila.classList.remove("table-danger");
+  });
+
+  // Conserva los archivos seleccionados cuando HTMX recarga el formulario al cambiar
+  // programa, tipo de persona, modalidad, refrendo o representante legal.
+  document.body.addEventListener("htmx:beforeSwap", function (evt) {
+    const target = evt && evt.detail && evt.detail.target;
+    if (!target || target.id !== "formulario-registro") return;
+    const mapa = {};
+    let hay = false;
+    target.querySelectorAll('input[type="file"]').forEach(function (inp) {
+      if (inp.name && inp.files && inp.files.length) {
+        mapa[inp.name] = Array.from(inp.files);
+        hay = true;
+      }
+    });
+    archivosGuardados = hay ? mapa : null;
+  });
+
+  function restaurarArchivosGuardados() {
+    if (!archivosGuardados) return;
+    const form = document.getElementById("formulario-registro");
+    if (!form || typeof DataTransfer === "undefined") return;
+    const copia = archivosGuardados;
+    archivosGuardados = null;
+    Object.keys(copia).forEach(function (nombre) {
+      const inp = form.querySelector('input[type="file"][name="' + escaparSelector(nombre) + '"]');
+      if (!inp) return;
+      const dt = new DataTransfer();
+      copia[nombre].forEach(function (archivo) {
+        dt.items.add(archivo);
+      });
+      inp.files = dt.files;
+      inp.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }
+
+  document.body.addEventListener("htmx:afterSwap", restaurarArchivosGuardados);
+  document.body.addEventListener("htmx:afterSettle", restaurarArchivosGuardados);
+})();

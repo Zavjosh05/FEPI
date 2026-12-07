@@ -169,6 +169,133 @@ def test_hu_1_1_el_mapa_del_registro_se_conserva_al_cambiar_de_programa(datos_e2
         )
 
 
+def test_hu_1_1_conserva_archivos_y_datos_tras_error_de_registro_y_recarga_htmx(
+        datos_e2e, page, live_server, entrar, tmp_path):
+    """P-47: al fallar el registro (certificado e.firma autofirmado) o al recargar el formulario con HTMX,
+    los archivos adjuntos de requisitos y los datos capturados se conservan sin volver a subirlos."""
+    from django.utils import timezone
+    from nucleo import firma_electronica
+    from nucleo.demo import _pdf_demo
+
+    entrar("del_amecameca")
+    page.goto(f"{live_server.url}/recepcion/registrar/")
+
+    _elegir(page, "#id_tipo_persona", "Persona física")
+    _elegir(page, "#id_modalidad", "Reforestación")
+    page.select_option("#id_calidad_juridica", "propietario")
+    page.fill("#id_nombre_predio", "Predio Conserva Archivos")
+    page.fill("#id_localidad", "Amecameca Centro")
+    page.fill("#id_superficie_solicitada_ha", "5.0")
+    page.fill("#id_solicitante_nombre", "Teresa Aguilar Montiel")
+    page.fill("#id_curp", "AUMT750210MMCGNR08")
+    page.fill("#id_telefono", "5979781122")
+    page.fill("#id_correo", "teresa.conserva@example.com")
+    page.fill("input[name=seg_ben_nombre]", "Carlos")
+    page.fill("input[name=seg_ben_primer_apellido]", "Aguilar")
+    page.fill("input[name=f502_nombres]", "Teresa")
+    page.fill("input[name=f502_primer_apellido]", "Aguilar")
+    page.fill("input[name=f502_segundo_apellido]", "Montiel")
+    page.fill("input[name=f502_fecha_nacimiento]", "1975-02-10")
+    page.select_option("select[name=f502_sexo]", "M")
+    page.select_option("select[name=f502_estado_civil]", "casado")
+    page.select_option("select[name=f502_grado_estudios]", "bachillerato")
+    page.select_option("select[name=f502_entidad_nacimiento]", "MC")
+    page.select_option("select[name=f502_tipo_identificacion]", "INE")
+    page.fill("input[name=f502_folio_identificacion]", "INE-750210")
+    page.check("#id_f502_sin_telfijo")
+    page.fill("input[name=f502_telefono_celular]", "5979781122")
+    page.fill("input[name=f502_correo]", "teresa.conserva@example.com")
+    page.check("#id_f502_sin_red")
+    page.fill("input[name=f502_dom_calle]", "Hidalgo")
+    page.fill("input[name=f502_dom_num_ext]", "14")
+    page.check("#id_f502_sin_numint")
+    page.fill("input[name=f502_dom_entre_calle]", "Juárez")
+    page.fill("input[name=f502_dom_y_calle]", "Morelos")
+    page.fill("input[name=f502_dom_referencia]", "Junto al parque")
+    page.fill("input[name=f502_dom_colonia]", "Centro")
+    page.fill("input[name=f502_dom_localidad]", "Amecameca")
+    page.fill("input[name=f502_dom_municipio]", "Amecameca")
+    page.fill("input[name=f502_dom_cp]", "56900")
+    page.check("#id_f502_aviso")
+    page.fill("input[name=din_sup_reforestacion_ha]", "5.0")
+    page.fill("input[name=din_anio_establecimiento]", "2020")
+    page.check("#id_declaratoria")
+
+    hoy_iso = timezone.localdate().isoformat()
+    if page.locator("#fdoc_reg_CC-REQ-07").count():
+        page.fill("#fdoc_reg_CC-REQ-07", hoy_iso)
+
+    doc_pdf = tmp_path / "requisito_conservado.pdf"
+    doc_pdf.write_bytes(_pdf_demo("Documento obligatorio conservado"))
+    inputs_oblig = page.locator("#tabla-documentos-registro tr.req-obligatorio input[type=file]")
+    total_oblig = inputs_oblig.count()
+    assert total_oblig > 0
+    for inp in inputs_oblig.all():
+        inp.set_input_files(str(doc_pdf))
+
+    # 1. Al cambiar representante legal (recarga HTMX) los archivos ya elegidos se conservan.
+    page.wait_for_function(
+        "() => { const c = document.querySelector('#id_con_representante_legal');"
+        " return !!(c && c['htmx-internal-data'] && c['htmx-internal-data'].initHash); }"
+    )
+    with page.expect_response(lambda r: "/registrar/campos/" in r.url and r.status == 200):
+        page.check("#id_con_representante_legal")
+    expect(page.locator("#id_representante_curp")).to_be_visible()
+    page.wait_for_function(
+        "() => { const c = document.querySelector('#id_con_representante_legal');"
+        " return !!(c && c['htmx-internal-data'] && c['htmx-internal-data'].initHash); }"
+    )
+    with page.expect_response(lambda r: "/registrar/campos/" in r.url and r.status == 200):
+        page.uncheck("#id_con_representante_legal")
+    expect(page.locator("#id_representante_curp")).to_have_count(0)
+    conservados_htmx = page.evaluate(
+        "() => Array.from(document.querySelectorAll('#tabla-documentos-registro tr.req-obligatorio input[type=file]'))"
+        ".every(i => i.files && i.files.length === 1 && i.files[0].name === 'requisito_conservado.pdf')"
+    )
+    assert conservados_htmx is True
+
+    # 2. Se elige municipio correcto y un certificado e.firma autofirmado (inválido).
+    _elegir(page, "#id_municipio", "^Amecameca")
+    expect(page.locator("#delegacion-municipio")).to_contain_text("lo atiende esta Delegación")
+    cer_auto, key_auto, _ = firma_electronica.generar_efirma_prueba(
+        nombre="LAURA MENDOZA RUIZ", rfc="MERL820418AB1", contrasena="ClaveAuto123", autofirmado=True,
+    )
+    cer_path = tmp_path / "autofirmado.cer"
+    key_path = tmp_path / "autofirmado.key"
+    cer_path.write_bytes(cer_auto)
+    key_path.write_bytes(key_auto)
+    page.locator("#id_firma_cer").set_input_files(str(cer_path))
+    page.locator("#id_firma_key").set_input_files(str(key_path))
+    page.fill("#id_firma_contrasena", "ClaveAuto123")
+
+    with page.expect_response(lambda r: r.url.endswith("/recepcion/registrar/") and r.status == 422):
+        page.click("[data-prueba=boton-registrar-solicitud]")
+
+    alerta = page.locator("[data-prueba=error-registro]")
+    expect(alerta).to_contain_text("autofirmado")
+    expect(alerta).to_contain_text("Sus datos y archivos seleccionados se conservan")
+
+    # Todos los archivos de requisitos y los datos del formulario siguen ahí sin volver a cargarlos.
+    conservados_error = page.evaluate(
+        "() => Array.from(document.querySelectorAll('#tabla-documentos-registro tr.req-obligatorio input[type=file]'))"
+        ".every(i => i.files && i.files.length === 1 && i.files[0].name === 'requisito_conservado.pdf')"
+    )
+    assert conservados_error is True
+    expect(page.locator("#id_nombre_predio")).to_have_value("Predio Conserva Archivos")
+
+    # 3. Se quitan únicamente los archivos de e.firma con el botón «×» y se reenvía SIN volver a subir requisitos.
+    page.locator("#id_firma_cer").locator("xpath=..").locator("button[aria-label='Quitar archivo']").click()
+    page.locator("#id_firma_key").locator("xpath=..").locator("button[aria-label='Quitar archivo']").click()
+    page.fill("#id_firma_contrasena", "")
+
+    page.click("[data-prueba=boton-registrar-solicitud]")
+    page.wait_for_url("**/recepcion/expediente/**")
+    expect(page.locator(".alert-success")).to_contain_text("Acuse")
+    exp = Expediente.objects.get(predio__nombre="Predio Conserva Archivos")
+    assert exp.acuses.filter(tipo="recepcion").exists()
+    assert exp.revisiones.filter(estado="entregado", documento__isnull=False).count() == total_oblig
+
+
 def test_hu_1_2_recorrido_revision_y_envio(datos_e2e, page, live_server, entrar, captura, tmp_path):
     exp = _solicitud()
     entrar("del_amecameca")

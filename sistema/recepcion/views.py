@@ -124,7 +124,36 @@ def _contexto_registro(request, form, fuente_datos=None):
         "prestadores_rfn": prestadores,
         "prestadores_rfn_json": json.dumps(prestadores, ensure_ascii=False),
         "datos_din": datos_din,
+        "firma_firmante_nombre_previo": (
+            fuente.get("firma_firmante_nombre")
+            if "firma_firmante_nombre" in fuente
+            else (request.user.get_full_name() or request.user.username)
+        ),
+        "firma_rfc_curp_previo": (
+            fuente.get("firma_rfc_curp")
+            if "firma_rfc_curp" in fuente
+            else (request.user.rfc or request.user.curp)
+        ),
     }
+
+
+def _respuesta_errores_registro_ajax(form):
+    """Devuelve los errores de validación del registro en JSON para mostrarlos sin recargar la página
+    ni perder los archivos seleccionados en el navegador (P-47)."""
+    field_errors = {}
+    field_labels = {}
+    for nombre, errores in form.errors.items():
+        if nombre == "__all__":
+            continue
+        field_errors[nombre] = list(errores)
+        campo = form.fields.get(nombre)
+        field_labels[nombre] = str(campo.label) if campo and campo.label else nombre
+    return JsonResponse({
+        "ok": False,
+        "non_field_errors": list(form.non_field_errors()),
+        "field_errors": field_errors,
+        "field_labels": field_labels,
+    }, status=422)
 
 
 def _extraer_documentos_registro(request, ejercicio, tipo_persona, modalidad):
@@ -156,6 +185,7 @@ def _extraer_documentos_registro(request, ejercicio, tipo_persona, modalidad):
 def registrar(request):
     if request.user.tipo_unidad != TipoUnidad.DELEGACION:
         raise PermissionDenied("Solo la Delegación registra solicitudes en ventanilla.")
+    es_ajax = request.headers.get("X-Registro-Ajax") == "1"
     if request.method == "POST":
         form = RegistroSolicitudForm(request.POST, request.FILES)
         if form.is_valid():
@@ -219,7 +249,15 @@ def registrar(request):
                             f"Se generó el Aviso de documentación faltante {aviso.folio} (plazo de 5 días hábiles), "
                             f"pero no fue posible enviarlo por correo: imprímalo y entréguelo en ventanilla.",
                         )
+                if es_ajax:
+                    return JsonResponse({
+                        "ok": True,
+                        "folio": exp.folio,
+                        "redirect_url": reverse("recepcion:expediente", args=[exp.folio]),
+                    })
                 return redirect("recepcion:expediente", exp.folio)
+        if es_ajax:
+            return _respuesta_errores_registro_ajax(form)
     else:
         form = RegistroSolicitudForm(initial={"ejercicio": request.GET.get("ejercicio")})
     return render(request, "recepcion/registrar.html", _contexto_registro(request, form))

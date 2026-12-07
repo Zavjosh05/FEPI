@@ -13,16 +13,28 @@
       boton.textContent = "Elegir archivo";
       const nombre = document.createElement("span");
       nombre.className = "form-control text-truncate text-secondary";
-      nombre.textContent = "Ningún archivo seleccionado";
-      campo.parentNode.insertBefore(grupo, campo);
-      grupo.append(boton, nombre, campo);
-      campo.classList.add("d-none");
-      boton.addEventListener("click", function () { campo.click(); });
-      campo.addEventListener("change", function () {
+      const quitar = document.createElement("button");
+      quitar.type = "button";
+      quitar.className = "btn btn-outline-secondary d-none";
+      quitar.textContent = "×";
+      quitar.title = "Quitar archivo";
+      quitar.setAttribute("aria-label", "Quitar archivo");
+      function actualizar() {
         const archivos = Array.from(campo.files || []);
         nombre.textContent = archivos.length ? archivos.map(function (a) { return a.name; }).join(", ") : "Ningún archivo seleccionado";
         nombre.classList.toggle("text-secondary", !archivos.length);
+        quitar.classList.toggle("d-none", !archivos.length);
+      }
+      campo.parentNode.insertBefore(grupo, campo);
+      grupo.append(boton, nombre, quitar, campo);
+      campo.classList.add("d-none");
+      boton.addEventListener("click", function () { campo.click(); });
+      quitar.addEventListener("click", function () {
+        campo.value = "";
+        campo.dispatchEvent(new Event("change", { bubbles: true }));
       });
+      campo.addEventListener("change", actualizar);
+      actualizar();
     });
   }
   if (window.htmx) {

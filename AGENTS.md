@@ -185,6 +185,7 @@ su tarea. Si un cambio ajeno rompe tus pruebas, avisa con un mensaje con la prue
 | Agente | Tarea | Archivos o carpetas | Desde | Estado o punto en que quedó |
 | --- | --- | --- | --- | --- |
 | Agente 2026-12-06 00:03 | Nginx busca la dirección de `web` en cada petición para no dar 502 después de `docker compose up --build` (P-46) | `sistema/docker/nginx.conf`, `sistema/pruebas/test_nucleo_calculadora.py`, `documentacion/5_seguimiento/BITACORA.md`, `documentacion/5_seguimiento/AVANCE.md`, `AGENTS.md` | 2026-12-06 | Terminado (P-46, sin subir): `web` creado de nuevo en otra dirección y la entrada responde 200 sin reiniciar Nginx; `test_nucleo_calculadora.py` 3/3 |
+| Agente 2026-12-06 22:42 | Conservar archivos y datos en el registro de solicitud cuando hay errores de validación o recargas parciales (P-47) | `sistema/recepcion/views.py`, `sistema/recepcion/templates/recepcion/registrar.html`, `sistema/estaticos/js/archivos.js`, `sistema/estaticos/js/registro_formulario.js`, `sistema/pruebas/test_hu_1_1.py`, `sistema/pruebas/e2e/test_recorridos.py`, `documentacion/5_seguimiento/BITACORA.md`, `documentacion/5_seguimiento/AVANCE.md`, `AGENTS.md` | 2026-12-06 22:42 | Terminado (P-47, sin subir): `test_hu_1_1.py` + `e2e/test_recorridos.py` (`test_hu_1_1`) 21/21 en verde |
 
 ### Mensajes
 

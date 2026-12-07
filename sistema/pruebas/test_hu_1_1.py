@@ -360,3 +360,130 @@ def test_hu_1_1_aviso_faltantes_on_commit_robusto_si_falla_notificacion(
     assert Expediente.objects.filter(pk=exp.pk).exists()
     assert exp.acuses.filter(tipo="aviso_faltantes_ventanilla").exists()
     assert len(mailoutbox) == 1 and exp._correo_aviso_enviado is True
+
+
+def test_hu_1_1_registro_ajax_devuelve_errores_json_y_registra_al_corregir(cc, usuarios, client, pdf):
+    """P-47: cuando el formulario de registro se envía con cabecera X-Registro-Ajax=1, un error de
+    validación (municipio ajeno o certificado e.firma autofirmado) responde HTTP 422 JSON sin recargar
+    la página (conservando los archivos en el navegador), y al corregir responde JSON con redirección."""
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from django.urls import reverse
+    from django.utils import timezone
+    from nucleo import firma_electronica
+    from recepcion import formularios_dinamicos
+
+    client.force_login(usuarios["del_amecameca"])
+    tp = cc.tipos_persona.get(clave="fisica")
+    mod = cc.modalidades.get(clave="reforestacion")
+    mun_toluca = Municipio.objects.get(nombre="Toluca")
+    mun_ameca = Municipio.objects.get(nombre="Amecameca")
+    hoy_iso = timezone.localdate().isoformat()
+
+    def _payload(municipio, *, firma_cer=None, firma_key=None, firma_pass=""):
+        datos = {
+            "ejercicio": str(cc.pk),
+            "tipo_persona": str(tp.pk),
+            "modalidad": str(mod.pk),
+            "calidad_juridica": "propietario",
+            "grupo_prioritario": "ninguno",
+            "solicitante_nombre": "Teresa Aguilar Montiel",
+            "curp": "AUMT750210MMCGNR08",
+            "telefono": "5979781122",
+            "correo": "teresa.ajax@example.com",
+            "seg_ben_nombre": "Carlos",
+            "seg_ben_primer_apellido": "Aguilar",
+            "f502_nombres": "Teresa",
+            "f502_primer_apellido": "Aguilar",
+            "f502_segundo_apellido": "Montiel",
+            "f502_fecha_nacimiento": "1975-02-10",
+            "f502_sexo": "M",
+            "f502_estado_civil": "casado",
+            "f502_grado_estudios": "bachillerato",
+            "f502_entidad_nacimiento": "MC",
+            "f502_tipo_identificacion": "INE",
+            "f502_folio_identificacion": "INE-750210",
+            "f502_nacionalidad": "Mexicana",
+            "f502_sin_telefono_fijo": "on",
+            "f502_telefono_celular": "5979781122",
+            "f502_correo": "teresa.ajax@example.com",
+            "f502_sin_red_social": "on",
+            "f502_dom_calle": "Hidalgo",
+            "f502_dom_num_ext": "14",
+            "f502_sin_num_int": "on",
+            "f502_dom_entre_calle": "Juárez",
+            "f502_dom_y_calle": "Morelos",
+            "f502_dom_referencia": "Junto al parque",
+            "f502_dom_colonia": "Centro",
+            "f502_dom_localidad": "Amecameca",
+            "f502_dom_municipio": "Amecameca",
+            "f502_dom_entidad": "Estado de México",
+            "f502_dom_cp": "56900",
+            "f502_aviso_privacidad": "on",
+            "municipio": str(municipio.pk),
+            "nombre_predio": "Predio Registro AJAX",
+            "localidad": "Amecameca Centro",
+            "superficie_solicitada_ha": "4.5",
+            "din_pmf_vigente": "no",
+            "din_predio_certificado": "no",
+            "din_sup_reforestacion_ha": "4.5",
+            "din_anio_establecimiento": "2020",
+            "declaratoria_aceptada": "on",
+        }
+        for req in servicios.requisitos_aplicables(cc, tp, mod):
+            oblig = formularios_dinamicos.es_requisito_obligatorio_en_registro(cc, req)
+            if oblig:
+                datos[f"doc_estado_{req.clave}"] = "entregado"
+                if req.requiere_documento:
+                    datos[f"doc_archivo_{req.clave}"] = pdf(f"{req.clave}.pdf")
+                if formularios_dinamicos.requisito_tiene_vigencia(cc, req):
+                    datos[f"doc_fecha_{req.clave}"] = hoy_iso
+            elif req.es_condicional:
+                datos[f"doc_estado_{req.clave}"] = "no_aplica"
+        if firma_cer is not None:
+            datos["firma_cer"] = firma_cer
+        if firma_key is not None:
+            datos["firma_key"] = firma_key
+        if firma_pass:
+            datos["firma_contrasena"] = firma_pass
+        return datos
+
+    url = reverse("recepcion:registrar")
+    antes = Expediente.objects.count()
+
+    # 1. Error en campo (municipio de otra Delegación) -> 422 JSON con field_errors["municipio"]
+    r_mun = client.post(url, _payload(mun_toluca), HTTP_X_REGISTRO_AJAX="1")
+    assert r_mun.status_code == 422
+    j_mun = r_mun.json()
+    assert j_mun["ok"] is False
+    assert any("Delegación Regional Forestal Toluca" in m for m in j_mun["field_errors"].get("municipio", []))
+    assert Expediente.objects.count() == antes
+
+    # 2. Error general (certificado X.509 autofirmado) -> 422 JSON con non_field_errors
+    cer_auto, key_auto, _ = firma_electronica.generar_efirma_prueba(
+        nombre="LAURA MENDOZA RUIZ", rfc="MERL820418AB1", contrasena="ClaveAuto123", autofirmado=True,
+    )
+    r_auto = client.post(
+        url,
+        _payload(
+            mun_ameca,
+            firma_cer=SimpleUploadedFile("autofirmado.cer", cer_auto),
+            firma_key=SimpleUploadedFile("autofirmado.key", key_auto),
+            firma_pass="ClaveAuto123",
+        ),
+        HTTP_X_REGISTRO_AJAX="1",
+    )
+    assert r_auto.status_code == 422
+    j_auto = r_auto.json()
+    assert j_auto["ok"] is False
+    assert any("autofirmado" in m for m in j_auto["non_field_errors"]), j_auto
+    assert Expediente.objects.count() == antes
+
+    # 3. Corregido sin e.firma autofirmada -> 200 JSON con redirect_url y expediente creado
+    r_ok = client.post(url, _payload(mun_ameca), HTTP_X_REGISTRO_AJAX="1")
+    assert r_ok.status_code == 200, r_ok.json()
+    j_ok = r_ok.json()
+    assert j_ok["ok"] is True
+    assert j_ok["redirect_url"].endswith(f"/recepcion/expediente/{j_ok['folio']}/")
+    exp = Expediente.objects.get(folio=j_ok["folio"])
+    assert exp.acuses.filter(tipo="recepcion").exists()
+
