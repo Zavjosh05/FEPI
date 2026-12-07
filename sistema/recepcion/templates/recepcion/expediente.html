@@ -45,10 +45,15 @@
 </div>
 
 <ul class="nav nav-tabs pestanas-exp" role="tablist" data-prueba="pestanas-expediente">
-  {% for clave, nombre in pestanas %}
-  <li class="nav-item"><a class="nav-link text-nowrap {% if pestana == clave %}active{% endif %}" href="?pestana={{ clave }}" data-pestana="{{ clave }}">{{ nombre }}</a></li>
+  {% for p in pestanas_vista %}
+  {% if p.abre_en %}
+  <li class="nav-item"><span class="nav-link text-nowrap disabled" aria-disabled="true" data-pestana="{{ p.clave }}" data-prueba="pestana-bloqueada" title="Se abre cuando la solicitud llegue a «{{ p.abre_en }}»"><span aria-hidden="true">&#128274;&#xFE0E;</span> {{ p.nombre }}<span class="visually-hidden"> (se abre cuando la solicitud llegue a «{{ p.abre_en }}»)</span></span></li>
+  {% else %}
+  <li class="nav-item"><a class="nav-link text-nowrap {% if pestana == p.clave %}active{% endif %}" href="?pestana={{ p.clave }}" data-pestana="{{ p.clave }}">{{ p.nombre }}</a></li>
+  {% endif %}
   {% endfor %}
 </ul>
+{% if aviso_pestana_bloqueada %}<div class="alert alert-warning small my-2" role="alert" data-prueba="aviso-pestana-bloqueada">{{ aviso_pestana_bloqueada }}</div>{% endif %}
 <div class="panel-pestana">
   {% if pestana == "solicitud" %}{% include "recepcion/pestanas/solicitud.html" %}
   {% elif pestana == "requisitos" %}{% include "recepcion/pestanas/requisitos.html" %}

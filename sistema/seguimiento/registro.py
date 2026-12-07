@@ -214,7 +214,8 @@ def registrar():
     if contexto_pestana in [p["contexto"] for p in extensiones.PESTANAS_EXPEDIENTE]:
         return
     extensiones.PESTANAS_EXPEDIENTE.append({"clave": "seguimiento", "nombre": "Seguimiento",
-                                            "plantilla": "seguimiento/pestana_seguimiento.html", "contexto": contexto_pestana})
+                                            "plantilla": "seguimiento/pestana_seguimiento.html", "contexto": contexto_pestana,
+                                            "desde": "aprobada"})
     from dictamen import seguimiento as dictamen_seguimiento
 
     from . import reasignacion

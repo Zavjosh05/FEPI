@@ -239,7 +239,8 @@ def registrar():
     if contexto_pestana in [p["contexto"] for p in extensiones.PESTANAS_EXPEDIENTE]:
         return
     extensiones.PESTANAS_EXPEDIENTE.append({"clave": "pagos", "nombre": "Pagos",
-                                            "plantilla": "pagos/pestana_pagos.html", "contexto": contexto_pestana})
+                                            "plantilla": "pagos/pestana_pagos.html", "contexto": contexto_pestana,
+                                            "desde": "contratada"})
     extensiones.SIGUIENTES_PASOS.append(siguiente_paso)
     extensiones.TRAZABILIDAD.append(fuentes_trazabilidad)
     from . import cheques, pagos

@@ -23,15 +23,20 @@ def test_nucleo_apps_instaladas_con_modelos_por_historia():
 def test_nucleo_pestanas_contrato_y_pagos_dicen_que_historia_las_llena(client, nueva_solicitud, contrasena):
     exp = nueva_solicitud(superficie_solicitada_ha=6)
     client.login(username="dir_drff", password=contrasena)
+    # D-67: recién recibida, Contrato y Pagos están bloqueadas hasta su etapa
     html = client.get(f"/recepcion/expediente/{exp.folio}/?pestana=contrato").content.decode()
-    assert "Entrega de planta" in html and 'data-prueba="por-construir"' not in html and "El monto se calcula cuando el Comité" in html
+    assert "La pestaña «Contrato» se abre cuando la solicitud llegue a" in html and "Entrega de planta" not in html
     Expediente.objects.filter(pk=exp.pk).update(estado=Estado.objects.get(clave="aprobada"))
+    html = client.get(f"/recepcion/expediente/{exp.folio}/?pestana=contrato").content.decode()
+    assert "Entrega de planta" in html and 'data-prueba="por-construir"' not in html
+    assert "Fecha programada de firma del contrato" in html and "sin fecha todavía" in html
+    assert "Ver lo que sigue: publicación y contrato" in html  # siguiente paso de lo aprobado
+    assert "La pestaña «Pagos» se abre cuando la solicitud llegue a" in client.get(
+        f"/recepcion/expediente/{exp.folio}/?pestana=pagos").content.decode()
+    Expediente.objects.filter(pk=exp.pk).update(estado=Estado.objects.get(clave="contratada"))
     html = client.get(f"/recepcion/expediente/{exp.folio}/?pestana=pagos").content.decode()
     assert 'data-prueba="por-construir"' not in html and "Solicitud de pago" in html  # M5 completo
     assert 'data-prueba="monto-aprobado"' in html and "$12,000.00" in html
-    html = client.get(f"/recepcion/expediente/{exp.folio}/?pestana=contrato").content.decode()
-    assert "Fecha programada de firma del contrato" in html and "sin fecha todavía" in html
-    assert "Ver lo que sigue: publicación y contrato" in html  # siguiente paso de lo aprobado
 
 
 def test_nucleo_demo_deja_aprobadas_de_ps_rhf_y_psahem(catalogos):

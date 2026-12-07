@@ -123,7 +123,8 @@ def registrar():
 
     extensiones.AL_LIBERAR_RECURSO.append(al_liberar_recurso)
     extensiones.PESTANAS_EXPEDIENTE.append({"clave": "dictamenes", "nombre": "Dictámenes",
-                                            "plantilla": "dictamen/pestana_dictamenes.html", "contexto": contexto_pestana})
+                                            "plantilla": "dictamen/pestana_dictamenes.html", "contexto": contexto_pestana,
+                                            "desde": "validada"})
     T = TipoUnidad
     extensiones.MENU.extend([
         {"nombre": "Listado preliminar", "url": "dictamen:listado", "tipos": [T.DIRECCION, T.JURIDICA, T.SECRETARIA_COMITE],

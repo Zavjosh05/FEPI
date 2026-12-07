@@ -194,7 +194,8 @@ def registrar():
     from . import firma, planta, publicacion
 
     extensiones.PESTANAS_EXPEDIENTE.append({"clave": "contrato", "nombre": "Contrato",
-                                            "plantilla": "contrato/pestana_contrato.html", "contexto": contexto_pestana})
+                                            "plantilla": "contrato/pestana_contrato.html", "contexto": contexto_pestana,
+                                            "desde": "aprobada"})
     extensiones.SIGUIENTES_PASOS.append(siguiente_paso)
     extensiones.TRAZABILIDAD.append(fuentes_trazabilidad)
     extensiones.PANELES_BANDEJA.extend([panel_por_publicar, panel_por_notificar, panel_modelos_por_validar,

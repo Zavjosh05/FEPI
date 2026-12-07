@@ -233,6 +233,8 @@ Abajo, las pestañas:
 | **Bitácora** | El registro de todo lo ocurrido | 12 |
 | **Trazabilidad** | El historial de la base de datos: quién cambió qué registro, cuándo y qué valores | 12 |
 
+Las pestañas **Dictámenes**, **Contrato**, **Pagos**, **Ejecución** y **Seguimiento** aparecen en gris, con un candado, mientras la solicitud no llega a su etapa: Dictámenes se abre en «Validada»; Contrato y Seguimiento, en «Aprobada»; Pagos y Ejecución, en «Contratada». Al pasar el cursor se ve en qué estado se abren. Cuenta la etapa más avanzada a la que ya llegó la solicitud: si después pasa a un estado alterno (lista de espera, faltantes, caso fortuito…), lo ya abierto sigue abierto (D-67).
+
 Los botones de cada pestaña aparecen solo cuando a tu unidad le toca ese paso.
 
 ---

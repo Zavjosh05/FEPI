@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 
 from nucleo.etapas import riel_etapas
 from nucleo.models import (
-    Expediente, Municipio, Persona, Tecnico, TipoPersonaGeneral, TipoTecnico, TipoUnidad, expedientes_visibles,
+    Estado, Expediente, Municipio, Persona, Tecnico, TipoPersonaGeneral, TipoTecnico, TipoUnidad, expedientes_visibles,
 )
 from nucleo.pasos import siguiente_paso
 from nucleo.views import _entregar_archivo
@@ -29,6 +29,29 @@ PESTANAS = [
     ("validacion", "Validación"), ("documentos", "Documentos y acuses"), ("bitacora", "Bitácora"),
     ("trazabilidad", "Trazabilidad"),
 ]
+
+
+def etapa_alcanzada(exp):
+    """``orden`` del estado más avanzado del flujo principal por el que ha pasado el expediente (su historial y su
+    estado actual). Los estados de flujos alternos y los finales no cuentan: una solicitud en lista de espera o
+    cerrada con el ejercicio no abre por eso las etapas a las que no llegó."""
+    ids = set(exp.history.values_list("estado_id", flat=True)) | {exp.estado_id}
+    ordenes = Estado.objects.filter(pk__in=ids, flujo_alterno="", final=False).values_list("orden", flat=True)
+    return max(ordenes, default=0)
+
+
+def pestanas_bloqueadas(exp, pestanas_extra):
+    """``{clave: estado}`` de las pestañas de módulos que aún no se abren: su ``desde`` es un estado del flujo al que el
+    expediente no ha llegado (no tiene sentido ver pagos de una solicitud que ni siquiera se ha dictaminado)."""
+    desde = {p["clave"]: p["desde"] for p in pestanas_extra if p.get("desde")}
+    if not desde:
+        return {}
+    estados = {e.clave: e for e in Estado.objects.filter(clave__in=set(desde.values()))}
+    alcanzada = etapa_alcanzada(exp)
+    return {
+        clave: estados[est] for clave, est in desde.items()
+        if est in estados and estados[est].orden > alcanzada
+    }
 
 
 def _mensajes_error(error):
@@ -311,12 +334,24 @@ def expediente(request, folio):
     extra = {p["clave"]: p for p in PESTANAS_EXPEDIENTE}
     # Las pestañas de otros módulos van antes de «Documentos y acuses».
     pestanas[-3:-3] = [(p["clave"], p["nombre"]) for p in PESTANAS_EXPEDIENTE]
+    bloqueadas = pestanas_bloqueadas(exp, PESTANAS_EXPEDIENTE)
     if pestana not in {c for c, _ in pestanas}:
+        pestana = "solicitud"
+    if pestana in bloqueadas:
+        nombre = dict(pestanas)[pestana]
+        contexto["aviso_pestana_bloqueada"] = (
+            f"La pestaña «{nombre}» se abre cuando la solicitud llegue a «{bloqueadas[pestana].nombre}»."
+        )
         pestana = "solicitud"
     if pestana in extra:
         contexto["plantilla_pestana"] = extra[pestana]["plantilla"]
         contexto.update(extra[pestana]["contexto"](request, exp))
-    contexto.update({"pestana": pestana, "pestanas": pestanas})
+    contexto.update({
+        "pestana": pestana, "pestanas": pestanas, "pestanas_bloqueadas": bloqueadas,
+        "pestanas_vista": [
+            {"clave": c, "nombre": n, "abre_en": bloqueadas[c].nombre if c in bloqueadas else ""} for c, n in pestanas
+        ],
+    })
     if pestana == "ubicacion":
         contexto["form_poligono"] = PoligonoForm(expediente=exp)
         contexto["permite_prestador_rfn"] = formularios_dinamicos.permite_prestador_externo(exp.ejercicio)

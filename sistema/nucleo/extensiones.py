@@ -5,8 +5,9 @@ aquí en su ``AppConfig.ready()`` para sumar lo suyo sin que el núcleo dependa 
   (por ejemplo, quitar de la bandeja de la Dirección lo que ya dictaminó).
 - PANELES_BANDEJA: funciones ``(request) -> dict | None`` con ``plantilla`` y ``contexto`` de un
   panel extra en la bandeja (por ejemplo, acuerdos del Comité pendientes de cumplir).
-- PESTANAS_EXPEDIENTE: dicts ``{"clave", "nombre", "plantilla", "contexto": fn(request, exp)}``
-  que se agregan a la página del expediente.
+- PESTANAS_EXPEDIENTE: dicts ``{"clave", "nombre", "plantilla", "contexto": fn(request, exp), "desde"}``
+  que se agregan a la página del expediente. ``desde`` (opcional) es la clave del estado del flujo principal a partir
+  del cual se abre la pestaña; antes se muestra bloqueada (``recepcion.views.pestanas_bloqueadas``).
 - MENU: dicts ``{"nombre", "url", "grupo", "tipos": [tipos de unidad] | None}`` para la barra superior. ``grupo`` es el
   módulo (uno de ``GRUPOS_MENU``) bajo el que se despliega el enlace; sin grupo, el enlace va suelto. ``estricto`` impide que el superusuario sin unidad lo vea. Cada unidad ve solo
   los grupos y enlaces que le tocan; un grupo con un solo enlace para esa unidad se muestra como enlace simple.

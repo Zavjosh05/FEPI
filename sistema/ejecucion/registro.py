@@ -160,7 +160,8 @@ def registrar():
     if contexto_pestana in [p["contexto"] for p in extensiones.PESTANAS_EXPEDIENTE]:
         return
     extensiones.PESTANAS_EXPEDIENTE.append({"clave": "ejecucion", "nombre": "Ejecución",
-                                            "plantilla": "ejecucion/pestana_ejecucion.html", "contexto": contexto_pestana})
+                                            "plantilla": "ejecucion/pestana_ejecucion.html", "contexto": contexto_pestana,
+                                            "desde": "contratada"})
     extensiones.SIGUIENTES_PASOS.append(siguiente_paso)
     extensiones.PANELES_BANDEJA.append(panel_por_revisar)
     extensiones.PANELES_BANDEJA.append(panel_reportes_por_revisar)
