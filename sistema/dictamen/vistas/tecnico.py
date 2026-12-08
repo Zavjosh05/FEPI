@@ -27,10 +27,11 @@ def dictaminar(request, folio):
         return redirect(destino)
     analisis = tecnico.analisis_cartografico(exp)
     items = tecnico.lista_verificacion(exp.ejercicio, exp.modalidad, expediente=exp, analisis=analisis)
+    items_captura, items_consulta = tecnico.separar_lista_verificacion(items)
     form = DictamenTecnicoForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         verificacion = {}
-        for i in items:
+        for i in items_captura:
             entrada = {"respuesta": request.POST.get(f"v-{i['clave']}", ""),
                        "nota": request.POST.get(f"n-{i['clave']}", "")}
             if f"p-{i['clave']}" in request.POST:
@@ -48,7 +49,7 @@ def dictaminar(request, folio):
                                       f"{d.folio} y quedó adjunto al expediente.")
             return redirect(destino)
     return render(request, "dictamen/tecnico/dictaminar.html", {
-        "exp": exp, "form": form, "items": items, "analisis": analisis,
+        "exp": exp, "form": form, "items": items_captura, "items_consulta": items_consulta, "analisis": analisis,
         "plazo": tecnico.situacion_plazo(exp), "texto_situacion": tecnico.TEXTO_SITUACION,
         "respuestas": tecnico.RESPUESTAS,
     })

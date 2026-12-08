@@ -221,6 +221,8 @@ def test_hu_2_1_el_resultado_del_dictamen_tecnico_no_se_parte_entre_hojas(valida
     d = tecnico.dictaminar(usuarios["dir_drff"], exp, "factible", "Reforestación de 6 años con densidad de 72 %.")
     for alto, titulo, resultado, sello in hojas_del_resultado(documentos.html_tecnico(d, d.folio)):
         assert len(resultado) == 1, f"con {alto}px antes, el recuadro del resultado quedó en las hojas {sorted(resultado)}"
+        assert titulo == resultado, f"con {alto}px antes, el título quedó en {sorted(titulo)} y el recuadro en {sorted(resultado)}"
+        assert len(sello) == 1, f"con {alto}px antes, el sello de integridad quedó en las hojas {sorted(sello)}"
 
 
 # ----------------------------------------------------------------------------- Paso 24 (Punto 21): dictamen técnico dinámico
@@ -327,5 +329,59 @@ def test_hu_2_1_no_aplica_requiere_razon(validada, usuarios):
     assert auto_inc["auto_resuelto"] and auto_inc["auto_respuesta"] == "no"
     with pytest.raises(ValidationError, match="no cumple"):
         tecnico.dictaminar(usuarios["dir_drff"], exp2, "factible", "Intentando aprobar")
-        assert titulo == resultado, f"con {alto}px antes, el título quedó en {sorted(titulo)} y el recuadro en {sorted(resultado)}"
-        assert len(sello) == 1, f"con {alto}px antes, el sello de integridad quedó en las hojas {sorted(sello)}"
+
+
+# ----------------------------------------------------------------------------- Paso 25 (Puntos 22 y 26 · DEC-5)
+def test_hu_2_1_criterio_con_puntaje_tiene_marcador(psa, catalogos, nueva_solicitud, usuarios, client, contrasena):
+    """Los criterios clasificados como puntaje traen marcador del valor esperado (placeholder) y validan opciones;
+    MFS también usa sus cuadros de puntaje (8.1.1.3 inciso a)."""
+    items_psa = tecnico.lista_verificacion(psa, psa.modalidades.get(clave="cuenca_alta"))
+    c1 = next(i for i in items_psa if i["clave"] == "priorizacion-1")
+    assert c1["clasificacion"] == "puntaje"
+    assert "puntos" in c1["marcador_puntaje"] and "8" in c1["marcador_puntaje"]
+
+    # En MFS los criterios de selección con dict {si, no} tienen marcador y validación estricta
+    mfs = _ejercicio_programa("MFS", catalogos)
+    mod_etf = mfs.modalidades.get(clave="etf_pmf_maderable_7_95")
+    items_mfs = tecnico.lista_verificacion(mfs, mod_etf)
+    mfs_c1 = next(i for i in items_mfs if i["clave"] == "priorizacion-6")
+    assert mfs_c1["clasificacion"] == "puntaje" and mfs_c1["marcador_puntaje"] == "5 o 10 puntos"
+    assert tecnico.validar_puntos_criterio(mfs_c1, 10) == 10
+    with pytest.raises(ValidationError, match="no es válido"):
+        tecnico.validar_puntos_criterio(mfs_c1, 7)
+
+    # En pantalla de PSA el campo numérico incluye el placeholder esperado
+    from decimal import Decimal
+    from nucleo.demo import completar_requisitos
+    from nucleo.models import Municipio
+    from recepcion import servicios as srv_rec
+
+    exp_psa = srv_rec.registrar_solicitud(usuarios["del_amecameca"], srv_rec.DatosSolicitud(
+        ejercicio=psa,
+        municipio=Municipio.objects.get(nombre="Amecameca"),
+        nombre_predio="Predio PSA Puntaje",
+        tipo_persona=psa.tipos_persona.get(clave="fisica"),
+        modalidad=psa.modalidades.get(clave="cuenca_alta"),
+        solicitante_nombre="Persona PSA Puntaje",
+        solicitante_tipo="fisica",
+        localidad="Amecameca",
+        superficie_solicitada_ha=Decimal("25"),
+    ))
+    completar_requisitos(usuarios["del_amecameca"], exp_psa)
+    srv_rec.enviar_a_direccion(usuarios["del_amecameca"], exp_psa)
+    srv_rec.validar_expediente(usuarios["dir_drff"], exp_psa)
+    client.login(username="dir_drff", password=contrasena)
+    html = client.get(f"/dictamen/tecnico/{exp_psa.folio}/").content.decode()
+    assert f'placeholder="{c1["marcador_puntaje"]}"' in html
+
+
+def test_hu_2_1_informativo_no_se_captura(validada, client, contrasena):
+    """Los criterios puramente informativos salen fuera de la tabla de captura y se muestran en el desplegable Consulta."""
+    exp = validada()
+    client.login(username="dir_drff", password=contrasena)
+    html = client.get(f"/dictamen/tecnico/{exp.folio}/").content.decode()
+    tabla = html.split("tabla-verificacion")[1].split("</table>")[0]
+    assert 'data-criterio="priorizacion-12"' not in tabla
+    assert 'name="v-priorizacion-12"' not in tabla
+    assert 'data-prueba="consulta-criterios-informativos"' in html
+    assert "Regla de asignación sin cobertura presupuestal" in html.split("consulta-criterios-informativos")[1]

@@ -83,21 +83,24 @@
             {% else %}
             <span class="badge text-bg-danger">No cumple (automático)</span>
             {% endif %}
-          {% elif i.informativo %}
+          {% elif i.clasificacion == "puntaje" %}
+            <input type="number" min="0" {% if i.puntaje_maximo != None %}max="{{ i.puntaje_maximo }}"{% endif %} step="1"
+                   name="p-{{ i.clave }}" class="form-control form-control-sm"
+                   placeholder="{{ i.marcador_puntaje }}" aria-label="Puntaje {{ i.clave }}"
+                   data-prueba="puntaje-{{ i.clave }}">
             {% if i.opciones %}
-            <select name="p-{{ i.clave }}" class="form-select form-select-sm" aria-label="Puntaje {{ i.clave }}">
-              <option value="">— Puntos (máx. {{ i.puntaje }}) —</option>
-              {% for op in i.opciones %}
-              <option value="{{ op.puntos }}">{{ op.puntos }} pts · {{ op.opcion|truncatechars:60 }}</option>
-              {% endfor %}
-            </select>
-            {% elif i.puntaje and exp.programa.clave == "PSA" %}
-            <input type="number" min="0" max="{{ i.puntaje }}" step="1" name="p-{{ i.clave }}" class="form-control form-control-sm" placeholder="0 a {{ i.puntaje }} pts" aria-label="Puntaje {{ i.clave }}">
-            {% elif i.puntaje %}
-            <span class="text-secondary">Puntaje ({{ i.puntaje }} pts · orden del Comité)</span>
-            {% else %}
-            <span class="text-secondary">Informativo (orden del Comité)</span>
+            <div class="text-secondary mt-1" style="font-size:.75rem">
+              {% for op in i.opciones %}{{ op.puntos }} pts: {{ op.opcion|truncatechars:45 }}{% if not forloop.last %} · {% endif %}{% endfor %}
+            </div>
             {% endif %}
+          {% elif i.clasificacion == "preferencia" %}
+            <div class="btn-group btn-group-sm" role="group">
+              {% for valor, texto in respuestas.items %}
+              <input type="radio" class="btn-check" name="v-{{ i.clave }}" id="v-{{ i.clave }}-{{ valor }}" value="{{ valor }}">
+              <label class="btn btn-outline-secondary" for="v-{{ i.clave }}-{{ valor }}">{{ texto }}</label>
+              {% endfor %}
+            </div>
+            <div class="text-secondary mt-1" style="font-size:.75rem">Preferencia para el orden del Comité</div>
           {% else %}
           <div class="btn-group btn-group-sm" role="group">
             {% for valor, texto in respuestas.items %}
@@ -120,6 +123,16 @@
     </tbody>
   </table>
   </div>
+  {% if items_consulta %}
+  <details class="border rounded p-2 mb-3 bg-light small" data-prueba="consulta-criterios-informativos">
+    <summary class="fw-semibold text-secondary">Consulta: criterios informativos de las ROP ({{ items_consulta|length }}) — no requieren captura</summary>
+    <ul class="mt-2 mb-0 ps-3">
+      {% for ic in items_consulta %}
+      <li class="mb-1"><strong>{{ ic.numeral|default:ic.clave }}</strong>: {{ ic.texto }}</li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
   <div class="row g-3">
     <div class="col-12 col-md-4">
       <label class="form-label">{{ form.resultado.label }}</label>

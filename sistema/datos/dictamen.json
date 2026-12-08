@@ -10,9 +10,9 @@
     "nota": "dictamen: se usa el primer plazo que exista en las reglas del programa. En PEG es «dictaminacion_tecnica_juridica» (45 días hábiles desde la recepción, Convocatoria PEG base quinta, fr. II, línea 9516); en CC, «evaluacion_y_dictaminacion» (fecha límite 30-jun-2026)."
   },
   "priorizacion": {
-    "nota": "Orden propuesto para la sesión de aprobación. PSAHEM y PEG se ordenan por mayor puntaje acumulado según criterios_seleccion de reglas/<CLAVE>.json (A-05), desempatando por fecha y hora de registro. CC prioriza reforestaciones y refrendos (8.1.2). PS, RHF y MFS no tienen tabla numérica de puntos en las ROP: se ordenan por fecha y hora de registro salvo ajuste fundado del Comité.",
-    "puntaje_programas": ["PSA", "PEG"],
-    "orden_solo_fecha": ["MFS", "PS", "RHF"],
+    "nota": "Orden propuesto para la sesión de aprobación. PSAHEM, PEG y MFS (cuadros A y B de 8.1.1.3 inciso a, hasta 100 puntos por concepto) se ordenan por mayor puntaje acumulado según criterios_seleccion de reglas/<CLAVE>.json (A-05, DEC-5), desempatando por fecha y hora de registro. CC prioriza reforestaciones y refrendos (8.1.2). PS y RHF no tienen tabla numérica de puntos en las ROP: usan preferencias (Paso 25) y fecha/hora de registro.",
+    "puntaje_programas": ["PSA", "PEG", "MFS"],
+    "orden_solo_fecha": ["PS", "RHF"],
     "CC": [
       {
         "criterio": "Reforestaciones primero (8.1.2 fr. I: «priorizando las reforestaciones»)",

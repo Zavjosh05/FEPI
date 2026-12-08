@@ -227,17 +227,77 @@ def lista_verificacion(ejercicio, modalidad=None, expediente=None, analisis=None
         regla = aplic_prog.get(clave) or {}
         if not _aplica_a_perfil(regla, c.get("concepto"), expediente, modalidad, conds_perfil):
             continue
-        items.append({
+        clas = _clasificacion_seleccion(regla, puntaje, opciones)
+        max_num = None
+        if isinstance(puntaje, dict):
+            vals_d = [int(v) for v in puntaje.values() if v is not None]
+            max_num = max(vals_d) if vals_d else None
+        elif puntaje is not None:
+            max_num = int(puntaje)
+        item_sel = {
             "clave": clave,
             "grupo": "Criterios de priorización (para el orden del Comité)",
             "texto": c["texto"],
             "numeral": c.get("numeral", ""),
             "informativo": True,
             "puntaje": puntaje,
+            "puntaje_maximo": max_num,
             "opciones": opciones,
-            "clasificacion": regla.get("clasificacion", ""),
-        })
+            "clasificacion": clas,
+        }
+        if clas == "puntaje":
+            item_sel["marcador_puntaje"] = marcador_puntaje_criterio(item_sel)
+        items.append(item_sel)
     return items
+
+
+def _formatear_lista_es(valores):
+    vals = [str(v) for v in valores]
+    if not vals:
+        return ""
+    if len(vals) == 1:
+        return vals[0]
+    return ", ".join(vals[:-1]) + " o " + vals[-1]
+
+
+def marcador_puntaje_criterio(item):
+    """Genera el texto placeholder con los valores de puntaje esperados por las ROP (Paso 25 · DEC-5)."""
+    opciones = item.get("opciones") or []
+    puntaje = item.get("puntaje")
+    puntos_opc = sorted({int(o["puntos"]) for o in opciones if o.get("puntos") is not None})
+    if puntos_opc:
+        lista = sorted(set(puntos_opc) | {0})
+        return f"{_formatear_lista_es(lista)} puntos"
+    if isinstance(puntaje, dict):
+        vals = sorted({int(v) for v in puntaje.values() if v is not None})
+        if vals:
+            return f"{_formatear_lista_es(vals)} puntos"
+    if puntaje is not None:
+        max_int = int(puntaje)
+        return f"0 o {max_int} puntos"
+    return "Puntos"
+
+
+def _clasificacion_seleccion(regla, puntaje, opciones):
+    clas = (regla or {}).get("clasificacion")
+    if clas in ("puntaje", "preferencia", "informativo"):
+        return clas
+    if puntaje is not None or opciones:
+        return "puntaje"
+    return "informativo"
+
+
+def separar_lista_verificacion(items):
+    """Separa los criterios capturables (elegibilidad, inelegibilidad, puntaje y preferencia) de los criterios
+    puramente informativos que pasan al desplegable «Consulta» (Paso 25 · DEC-5)."""
+    captura = []
+    consulta = []
+    for it in items:
+        if it.get("clasificacion") == "informativo":
+            consulta.append(it)
+        else:
+            captura.append(it)
+    return captura, consulta
 
 
 def validar_puntos_criterio(item, valor):
@@ -262,6 +322,14 @@ def validar_puntos_criterio(item, valor):
     if puntos_opciones:
         permitidos = set(puntos_opciones) | {0}
         if puntos not in permitidos:
+            lista = ", ".join(str(x) for x in sorted(permitidos))
+            raise ValidationError(
+                f"El puntaje capturado en «{item.get('texto', item.get('clave'))[:80]}» ({puntos}) no es válido; "
+                f"solo se permiten los valores de la tabla de las ROP: {lista}."
+            )
+    elif isinstance(maximo, dict):
+        permitidos = {int(v) for v in maximo.values() if v is not None}
+        if permitidos and puntos not in permitidos:
             lista = ", ".join(str(x) for x in sorted(permitidos))
             raise ValidationError(
                 f"El puntaje capturado en «{item.get('texto', item.get('clave'))[:80]}» ({puntos}) no es válido; "
@@ -357,7 +425,51 @@ def calcular_puntaje(expediente, verificacion_items=None):
                 "origen": origen,
             })
         return {"total": total, "detalle": detalle}
+
+    if clave == "MFS":
+        verif_lista = list(verificacion_items or [])
+        if not verif_lista:
+            verif_lista = lista_verificacion(expediente.ejercicio, expediente.modalidad, expediente=expediente)
+        for item in verif_lista:
+            if not item.get("clave", "").startswith("priorizacion-"):
+                continue
+            puntaje = item.get("puntaje")
+            if not isinstance(puntaje, dict):
+                continue
+            max_pts = max(int(v) for v in puntaje.values() if v is not None)
+            pts_elegido = item.get("puntos_obtenidos")
+            if pts_elegido is not None and str(pts_elegido).strip() != "":
+                ganados = validar_puntos_criterio(item, pts_elegido)
+                origen = "dictamen técnico"
+            elif item.get("respuesta") == "si":
+                ganados = int(puntaje.get("si", max_pts))
+                origen = "dictamen técnico"
+            elif item.get("respuesta") == "no":
+                ganados = int(puntaje.get("no", 0))
+                origen = "dictamen técnico"
+            else:
+                ganados = 0
+                origen = "sin calificar"
+            total += ganados
+            detalle.append({
+                "criterio": item.get("texto", item["clave"])[:80],
+                "puntos": ganados,
+                "maximo": max_pts,
+                "origen": origen,
+            })
+        return {"total": total, "detalle": detalle}
     return None
+
+
+def preferencias_cumplidas(expediente):
+    """Cuenta cuántos criterios de priorización clasificados como «preferencia» cumple el expediente (Paso 25)."""
+    dt = getattr(expediente, "dictamen_tecnico", None)
+    if dt is None or not dt.verificacion:
+        return 0
+    return sum(
+        1 for item in dt.verificacion
+        if item.get("clasificacion") == "preferencia" and item.get("respuesta") == "si"
+    )
 
 
 def puntaje_expediente(expediente):
