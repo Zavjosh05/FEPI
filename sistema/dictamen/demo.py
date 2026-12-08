@@ -40,7 +40,7 @@ def _validada(u_del, u_dir, ejercicio, municipio, predio, persona, modalidad, ha
     quien = "Brigada de la Delegación" if levantado_por == "delegacion" else "Prestador de servicios forestales (RFN)"
     if registro is None:
         exp = _solicitud(u_del, ejercicio, municipio, predio, persona, tipo, modalidad, superficie, **extra)
-        completar_requisitos(u_del, exp)
+        completar_requisitos(u_del, exp, con_visita=False)
         if usa_poligono:
             visita_y_poligono(u_del, exp, cuadro_en_municipio(exp.predio.municipio, ha, desplazamiento),
                               timezone.localdate() - timedelta(days=5), levantado_por=levantado_por, quien=quien)
@@ -51,7 +51,7 @@ def _validada(u_del, u_dir, ejercicio, municipio, predio, persona, modalidad, ha
     registro = habil(registro)
     with paso(registro, 9):
         exp = _solicitud(u_del, ejercicio, municipio, predio, persona, tipo, modalidad, superficie, **extra)
-        completar_requisitos(u_del, exp)
+        completar_requisitos(u_del, exp, con_visita=False)
     if usa_poligono:
         with paso(habil(registro, 1), 12):
             visita_y_poligono(u_del, exp, cuadro_en_municipio(exp.predio.municipio, ha, desplazamiento),

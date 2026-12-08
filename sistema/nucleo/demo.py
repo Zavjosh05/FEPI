@@ -291,7 +291,7 @@ def visita_y_poligono(usuario, exp, geom, fecha=None, levantado_por="delegacion"
     visita = servicios.asignar_tecnico(usuario, exp, tec, fecha, f"Cabecera municipal de {exp.predio.municipio.nombre}")
     visita = servicios.registrar_resultado_visita(
         usuario, visita, fecha, ResultadoVisita.COINCIDE, geom=geom, origen=origen,
-        motivo_cambio=motivo_cambio,
+        motivo_cambio=motivo_cambio or ("Actualización en visita técnica de campo" if servicios.poligono_vigente(exp) else ""),
         observaciones="Verificación en campo conforme al terreno declarado.",
     )
     return visita.poligono

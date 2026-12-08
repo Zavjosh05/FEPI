@@ -415,3 +415,34 @@ def test_hu_4_2_revision_satelital_probable_incumplimiento_no_concluyente_sin_da
     assert satelital.aplica(exp_mfs) is False
     with pytest.raises(ValidationError, match="no aplica"):
         satelital.registrar_revision_satelital(delegado_de(usuarios, exp_mfs), exp_mfs, base_dir=dir_ok)
+
+
+def test_hu_4_2_interfaz_verificador_alimenta_verificacion_y_acta_pdf(client, pagada, usuarios):
+    """HU-8.7 integrado con HU-4.2: el POST en `/verificacion/<folio>/` genera el Acta de verificación PDF
+    y registra la Verificacion con su ajuste en HU-4.2."""
+    from nucleo import asignacion as srv_asig
+    from nucleo.models import EtapaAsignacion
+
+    exp = _por_verificar(pagada, usuarios, "CC", "2026-11-12 10:00", date(2026, 11, 11))
+    tit = usuarios["tit_amecameca"]
+    ver_u = usuarios["ver_amecameca"]
+    srv_asig.asignar_manual(tit, exp, EtapaAsignacion.VERIFICACION, ver_u, unidad=exp.delegacion)
+
+    client.force_login(ver_u)
+    with reloj.en("2026-11-20 13:00"):
+        resp = client.post(
+            reverse("nucleo:verificacion_detalle", args=[exp.folio]),
+            {
+                "fecha_visita": "2026-11-18",
+                "superficie_verificada": "5.4",
+                "comp_estado_superficie_comprometida": "parcial",
+                "comp_cant_superficie_comprometida": "5.4 ha",
+                "comp_estado_fo_pb_520_b": "cumplido",
+                "comp_estado_vigilancia": "cumplido",
+                "observaciones": "Verificación registrada desde /verificacion/.",
+            },
+        )
+    assert resp.status_code == 302
+    v = verificacion.vigente(exp)
+    assert v is not None and v.ajuste_pct == Decimal("90.00")
+    assert exp.acuses.filter(tipo="acta_verificacion").exists()

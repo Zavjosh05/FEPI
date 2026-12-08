@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titulo %}Verificación · {{ exp.folio }}{% endblock %}
+{% block estilos %}
+<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
+<style>
+  #mapa-campo { height: 300px; border: 1px solid #d7e2da; border-radius: .35rem; }
+</style>
+{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <a class="small text-decoration-none" href="{% url 'nucleo:verificacion_inicio' %}">← Mis verificaciones</a>
+    <h1 class="h5 mb-0 mt-1">{{ exp.predio.nombre }} <span class="dato-mono text-secondary">{{ exp.folio }}</span></h1>
+    <div class="small text-secondary">{{ exp.ejercicio.programa.nombre }} · {{ exp.predio.municipio.nombre }}</div>
+  </div>
+  <span class="badge text-bg-{{ exp.estado.color }}">{{ exp.estado.nombre }}</span>
+</div>
+
+<div class="card card-body mb-3 small" data-prueba="compromisos-resumen">
+  <div class="row g-2">
+    <div class="col-12 col-md-4"><strong>Persona beneficiaria:</strong> {{ exp.solicitante.nombre }}</div>
+    <div class="col-6 col-md-4"><strong>Superficie aprobada:</strong> {% if compromisos.superficie_aprobada_ha %}{{ compromisos.superficie_aprobada_ha }} ha{% else %}—{% endif %}</div>
+    <div class="col-6 col-md-4"><strong>Sobrevivencia mínima:</strong> {% if compromisos.sobrevivencia_minima %}{{ compromisos.sobrevivencia_minima }} %{% else %}No aplica{% endif %}</div>
+  </div>
+</div>
+
+{% if verificacion_vigente %}
+<div class="alert alert-success small" data-prueba="verificacion-registrada">
+  <strong>Verificación registrada ({{ verificacion_vigente.get_resultado_display }})</strong>
+  {% if verificacion_vigente.superficie_verificada_ha is not None %} · Superficie verificada: <strong>{{ verificacion_vigente.superficie_verificada_ha }} ha</strong> ({{ verificacion_vigente.ajuste_pct }} %){% endif %}.
+  {% if verificacion_vigente.datos.acta_acuse_folio %}
+  · <a href="{% url 'nucleo:acuse' verificacion_vigente.datos.acta_acuse_folio %}" target="_blank">Ver Acta de verificación ({{ verificacion_vigente.datos.acta_acuse_folio }})</a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if puede_registrar %}
+<form method="post" enctype="multipart/form-data" data-prueba="form-verificacion-campo">
+  {% csrf_token %}
+  <input type="hidden" name="vertices_json" id="id_vertices_json" value="[]">
+
+  <div class="card card-body mb-3">
+    <div class="fw-semibold small mb-2">1. Lista de comprobación de lo comprometido</div>
+    {% for it in compromisos.items %}
+    <div class="border rounded p-2 mb-2 bg-light">
+      <div class="small fw-semibold mb-1">{{ it.titulo }}</div>
+      <div class="row g-2">
+        <div class="col-6 col-md-4">
+          <select name="comp_estado_{{ it.clave }}" class="form-select form-select-sm" aria-label="Estado {{ it.clave }}">
+            {% for val, et in estados_comprobacion %}
+            <option value="{{ val }}">{{ et }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-3">
+          <input type="text" name="comp_cant_{{ it.clave }}" class="form-control form-control-sm" maxlength="60" placeholder="Cantidad o %">
+        </div>
+        <div class="col-12 col-md-5">
+          <input type="text" name="comp_nota_{{ it.clave }}" class="form-control form-control-sm" maxlength="300" placeholder="Observación (opcional)">
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if compromisos.config_verificacion.superficie %}
+  <div class="card card-body mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <div class="fw-semibold small">2. Superficie verificada en campo (directa o en mapa)</div>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-success btn-sm" id="btn-agregar-gps">Agregar mi ubicación</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-limpiar-vertices">Limpiar puntos</button>
+      </div>
+    </div>
+    <div id="estado-gps" class="small text-secondary mb-1"></div>
+    <div id="mapa-campo"
+         data-geo-url="{% url 'recepcion:poligonos_geojson' exp.folio %}"
+         data-teselas="{{ MAPA_TESELAS_URL }}"
+         data-sup-declarada="{{ compromisos.superficie_aprobada_ha|default:0 }}"
+         data-umbral-pct="10"></div>
+    <div id="resumen-superficie-campo" class="alert alert-light border small py-2 mt-2 mb-2"></div>
+    <div class="row g-2">
+      <div class="col-12 col-md-4">
+        <label class="form-label small" for="id_superficie_verificada">Superficie verificada (ha) *</label>
+        <input type="number" step="0.0001" min="0" name="superficie_verificada" id="id_superficie_verificada" class="form-control form-control-sm" value="{{ compromisos.superficie_aprobada_ha|default:'' }}">
+      </div>
+      {% if compromisos.config_verificacion.sobrevivencia %}
+      <div class="col-12 col-md-4">
+        <label class="form-label small" for="id_sobrevivencia">Sobrevivencia (%) {% if compromisos.sobrevivencia_minima %}*{% endif %}</label>
+        <input type="number" step="0.1" min="0" max="100" name="sobrevivencia" id="id_sobrevivencia" class="form-control form-control-sm">
+      </div>
+      {% endif %}
+      <div class="col-12 col-md-4">
+        <label class="form-label small" for="id_fecha_visita">Fecha de verificación *</label>
+        <input type="date" name="fecha_visita" id="id_fecha_visita" class="form-control form-control-sm" value="{{ hoy_iso }}" required>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="card card-body mb-3">
+    <div class="col-12 col-md-4">
+      <label class="form-label small" for="id_fecha_visita">Fecha de verificación *</label>
+      <input type="date" name="fecha_visita" id="id_fecha_visita" class="form-control form-control-sm" value="{{ hoy_iso }}" required>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="card card-body mb-3">
+    <div class="fw-semibold small mb-2">3. Fotos de evidencia y observaciones</div>
+    <input type="file" name="fotos" accept=".jpg,.jpeg,.png" multiple class="form-control form-control-sm mb-2">
+    <textarea name="observaciones" rows="3" maxlength="2000" class="form-control form-control-sm" placeholder="Observaciones generales de la verificación en campo"></textarea>
+  </div>
+
+  <div class="d-grid d-md-flex justify-content-md-end gap-2 mb-4">
+    <a class="btn btn-outline-secondary" href="{% url 'nucleo:verificacion_inicio' %}">Volver</a>
+    <button type="submit" class="btn btn-success" data-prueba="btn-emitir-acta-verificacion">Emitir Acta de verificación en campo</button>
+  </div>
+</form>
+{% elif not verificacion_vigente %}
+<div class="alert alert-warning small">{{ motivo_no }}</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if compromisos.config_verificacion.superficie %}
+<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+<script src="{% static 'js/campo_mapa.js' %}"></script>
+{% endif %}
+{% endblock %}

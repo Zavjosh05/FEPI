@@ -13,6 +13,7 @@ urlpatterns = [
     path("campo/", views.vista_campo_tecnico, name="campo_inicio"),
     path("campo/visita/<int:pk>/", views.vista_campo_visita, name="campo_visita"),
     path("verificacion/", views.vista_verificador, name="verificacion_inicio"),
+    path("verificacion/<str:folio>/", views.vista_verificador_detalle, name="verificacion_detalle"),
     path("bandeja/", views.ver_bandeja, name="bandeja"),
     path("bandeja/asignar/<str:folio>/", views.asignar_expediente, name="asignar_expediente"),
     path("bandeja/tomar/<str:folio>/", views.tomar_expediente, name="tomar_expediente"),

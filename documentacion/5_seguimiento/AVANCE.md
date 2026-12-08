@@ -272,8 +272,8 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-16 | Paso 16 (Punto 8): Revisión de todas las validaciones: nada truena | Hecho | `9781ef9` |
 | MO-17 | Paso 17 (Punto 16): Flujo: registro → acuse → visita → constancia de visita | Hecho | `5f06915` |
 | MO-18 | Paso 18 (HU-8.5): Asignación de expedientes y filtros | Hecho | `079d3e4` |
-| MO-19 | Paso 19 (HU-8.6): Interfaz del técnico de campo (mapa, puntos, coordenadas, fotos) | Hecho | este commit |
-| MO-20 | Paso 20 (HU-8.7): Interfaz del verificador de cumplimiento | Pendiente | — |
+| MO-19 | Paso 19 (HU-8.6): Interfaz del técnico de campo (mapa, puntos, coordenadas, fotos) | Hecho | `8b65ac7` |
+| MO-20 | Paso 20 (HU-8.7): Interfaz del verificador de cumplimiento | Hecho | este commit |
 | MO-21 | Paso 21 (HU-8.8): Expediente digital, documentos generados y formatos con encabezado | Pendiente | — |
 | MO-22 | Paso 22 (Punto 23): Comentar solo lo que no se aprueba | Pendiente | — |
 | MO-23 | Paso 23 (HU-8.9): No modificar un paso anterior sin autorización del superior | Pendiente | — |
