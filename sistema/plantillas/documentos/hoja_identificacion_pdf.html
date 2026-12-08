@@ -1,0 +1,21 @@
+{% extends "documentos/_base_pdf.html" %}
+{% block cuerpo %}
+<table>
+  <tr><th>Folio de solicitud</th><td>{{ exp.folio }}</td></tr>
+  <tr><th>Programa y ejercicio</th><td>{{ exp.ejercicio.programa.nombre }} {{ exp.ejercicio.anio }}</td></tr>
+  <tr><th>Predio y municipio</th><td>{{ exp.predio.nombre }}, {{ exp.predio.municipio.nombre }}</td></tr>
+  <tr><th>Persona solicitante</th><td>{{ exp.solicitante.nombre }}</td></tr>
+  <tr><th>Nombre del documento</th><td>{{ doc.nombre }}</td></tr>
+  <tr><th>Tipo de documento</th><td>{{ doc.get_tipo_display }}</td></tr>
+  {% if doc.requisito %}
+  <tr><th>Requisito que cumple</th><td><strong>{{ doc.requisito.clave }}</strong> — {{ doc.requisito.titulo }}</td></tr>
+  {% endif %}
+  {% if casilla_formato %}
+  <tr><th>Casilla del formato oficial</th><td>{{ nombre_formato }} · Casilla <strong>{{ casilla_formato }}</strong></td></tr>
+  {% endif %}
+  <tr><th>Fecha y hora de integración</th><td>{{ fecha_entrega_local|date:"d/m/Y H:i:s" }} h</td></tr>
+  <tr><th>Integrado por</th><td>{{ doc.registrado_por }}{% if doc.unidad %} · {{ doc.unidad.nombre }}{% endif %}</td></tr>
+  <tr><th>Archivo digital</th><td>{{ nombre_archivo }}</td></tr>
+</table>
+<div class="nota">Esta hoja identifica el archivo digital integrado por la persona solicitante o el personal operativo dentro del expediente electrónico {{ exp.folio }}.</div>
+{% endblock %}

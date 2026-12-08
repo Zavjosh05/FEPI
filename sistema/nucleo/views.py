@@ -446,6 +446,76 @@ def _pide_descarga(request):
 
 
 @login_required
+def expediente_digital_vista(request, folio):
+    """Árbol por etapa del expediente digital completo con visor y descarga ZIP (HU-8.8 · Paso 21)."""
+    from . import expediente_digital as ed
+    from .models import Expediente
+
+    exp = get_object_or_404(Expediente.objects.select_related("ejercicio__programa", "predio__municipio", "solicitante", "delegacion", "estado"), folio=folio)
+    if not puede_ver_expediente(request.user, exp):
+        raise PermissionDenied("No tiene permiso para consultar este expediente digital.")
+    arbol = ed.arbol_expediente(exp, para_portal=False)
+    total = sum(len(g["elementos"]) for g in arbol)
+    return render(request, "nucleo/expediente_digital.html", {
+        "exp": exp,
+        "arbol": arbol,
+        "total_elementos": total,
+        "para_portal": False,
+        "plantilla_base": "base.html",
+        "url_zip": reverse("nucleo:expediente_digital_zip", args=[exp.folio]),
+        "formatos_estandar": ed.FORMATOS_ESTANDAR,
+    })
+
+
+@login_required
+def expediente_digital_zip(request, folio):
+    """Descarga el expediente digital completo en ZIP con índice PDF y hojas de identificación (HU-8.8)."""
+    from . import expediente_digital as ed
+    from .models import Expediente
+
+    exp = get_object_or_404(Expediente, folio=folio)
+    if not puede_ver_expediente(request.user, exp):
+        raise PermissionDenied("No tiene permiso para descargar este expediente.")
+    contenido = ed.exportar_expediente_zip(exp, para_portal=False)
+    resp = HttpResponse(contenido, content_type="application/zip")
+    resp["Content-Disposition"] = f'attachment; filename="Expediente_{exp.folio}.zip"'
+    return resp
+
+
+@login_required
+@xframe_options_sameorigin
+def documento_identificacion_pdf(request, folio, pk):
+    """Hoja de identificación en PDF para un archivo subido al expediente (HU-8.8)."""
+    from . import expediente_digital as ed
+
+    doc = get_object_or_404(Documento.objects.select_related("expediente", "requisito", "unidad", "registrado_por"), pk=pk, expediente__folio=folio)
+    if not puede_ver_expediente(request.user, doc.expediente):
+        raise PermissionDenied("No tiene permiso para consultar este documento.")
+    pdf_bytes = ed.generar_hoja_identificacion_pdf(doc)
+    resp = HttpResponse(pdf_bytes, content_type="application/pdf")
+    resp["Content-Disposition"] = f'inline; filename="Hoja_ID_{doc.pk}.pdf"'
+    return resp
+
+
+@login_required
+@xframe_options_sameorigin
+def formato_estandar_pdf(request, folio, clave):
+    """Genera un formato estándar en PDF con encabezado institucional y leyenda «versión del sistema» (HU-8.8)."""
+    from . import expediente_digital as ed
+    from .models import Expediente
+
+    exp = get_object_or_404(Expediente.objects.select_related("ejercicio__programa", "predio__municipio", "solicitante", "delegacion"), folio=folio)
+    if not puede_ver_expediente(request.user, exp):
+        raise PermissionDenied("No tiene permiso para consultar este expediente.")
+    if clave not in ed.FORMATOS_ESTANDAR:
+        raise Http404("Formato estándar no reconocido.")
+    pdf_bytes = ed.generar_formato_estandar_pdf(exp, clave, usuario=request.user)
+    resp = HttpResponse(pdf_bytes, content_type="application/pdf")
+    resp["Content-Disposition"] = f'inline; filename="{clave}_{exp.folio}.pdf"'
+    return resp
+
+
+@login_required
 @xframe_options_sameorigin
 def descargar_documento(request, pk):
     doc = get_object_or_404(Documento, pk=pk)

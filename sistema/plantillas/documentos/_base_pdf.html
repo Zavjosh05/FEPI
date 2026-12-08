@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{% block titulo_html %}{{ titulo_doc|default:"Documento PROBOSQUE" }}{% endblock %}</title>
+<style>
+  @page {
+    size: letter;
+    margin: 2cm 2cm 2.2cm 2cm;
+    @bottom-center {
+      content: "{{ pie_pagina|default:'PROBOSQUE · Sistema de programas 2026' }} · página " counter(page) " de " counter(pages);
+      font-family: "DejaVu Sans", sans-serif;
+      font-size: 8pt;
+      color: #555;
+    }
+  }
+  body { font-family: "DejaVu Sans", sans-serif; font-size: 10pt; color: #1d1d1d; }
+  .encabezado { border-bottom: 2px solid #1f5130; padding-bottom: 8px; margin-bottom: 14px; overflow: hidden; }
+  .encabezado .org { font-size: 9pt; color: #1f5130; font-weight: bold; letter-spacing: .5px; }
+  .encabezado .unidad { font-size: 8.5pt; color: #444; margin-top: 2px; }
+  .encabezado h1 { font-size: 14.5pt; margin: 5px 0 0 0; }
+  .encabezado .clave-formato { font-size: 8pt; color: #555; margin-top: 2px; }
+  .folio { float: right; text-align: right; font-size: 8.5pt; line-height: 1.35; }
+  .folio strong { font-size: 11pt; display: block; color: #1f5130; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td { text-align: left; vertical-align: top; padding: 4px 6px; border-bottom: 1px solid #ddd; }
+  th { width: 34%; color: #444; font-weight: normal; }
+  .detalle th, .detalle td { font-size: 8.5pt; }
+  .detalle thead th { background: #eef3ef; font-weight: bold; width: auto; }
+  .nota { margin-top: 14px; font-size: 9pt; background: #f6f6f6; padding: 8px; border-left: 3px solid #1f5130; }
+  .firmas { margin-top: 42px; width: 100%; page-break-inside: avoid; }
+  .firmas td { border: none; width: 50%; text-align: center; padding-top: 34px; }
+  .firmas span { border-top: 1px solid #333; display: inline-block; width: 80%; padding-top: 3px; font-size: 8.5pt; }
+  .sello { margin-top: 14px; padding: 8px; border: 1px solid #bfd4c5; background: #f5faf6; font-size: 7.5pt; word-break: break-all; page-break-inside: avoid; }
+  .sello strong { color: #1f5130; }
+  .huella { margin-top: 14px; font-size: 7pt; color: #777; }
+  h2 { font-size: 11pt; color: #1f5130; margin: 14px 0 4px 0; border-bottom: 1px solid #d7e2da; padding-bottom: 2px; }
+  {% block estilos_extra %}{% endblock %}
+</style>
+</head>
+<body>
+  <div class="encabezado">
+    <div class="folio">
+      {% block bloque_folio %}
+      {% if folio_solicitud %}Folio de solicitud<strong>{{ folio_solicitud }}</strong>{% endif %}
+      {% if folio_documento %}<div>Folio del documento: {{ folio_documento }}</div>{% endif %}
+      {% if fecha_local %}<div>{{ fecha_local|date:"d/m/Y H:i:s" }} h</div>{% endif %}
+      {% endblock %}
+    </div>
+    <div class="org">PROTECTORA DE BOSQUES DEL ESTADO DE MÉXICO · PROBOSQUE</div>
+    {% if unidad_emisora %}<div class="unidad">{{ unidad_emisora }}</div>{% endif %}
+    <h1>{% block titulo_documento %}{{ titulo_doc }}{% endblock %}</h1>
+    {% if clave_formato %}<div class="clave-formato">Formato: <strong>{{ clave_formato }}</strong>{% if version_sistema %} · <em>versión del sistema</em>{% endif %}</div>{% endif %}
+  </div>
+  {% block cuerpo %}{% endblock %}
+  <div class="huella">{% block pie_documento %}Documento generado por el Sistema de programas de PROBOSQUE (hora del centro de México).{% endblock %}</div>
+</body>
+</html>

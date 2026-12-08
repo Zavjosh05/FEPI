@@ -18,7 +18,10 @@
         <span>{{ exp.delegacion.nombre }}</span>
       </div>
     </div>
-    <div class="text-md-end">
+    <div class="text-md-end d-flex flex-wrap align-items-center justify-content-md-end gap-2">
+      <a class="btn btn-outline-success btn-sm" href="{% url 'portal:expediente_digital' exp.folio %}" data-prueba="icono-expediente-digital-portal" title="Ver y descargar todos los documentos de su expediente">
+        <span aria-hidden="true">&#128193;</span> Expediente
+      </a>
       <span class="badge pildora-estado text-bg-{{ exp.estado.color }}" data-prueba="estado-portal">{{ exp.estado.nombre }}</span>
     </div>
   </div>

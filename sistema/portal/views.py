@@ -102,6 +102,51 @@ def acuse(request, folio, acuse_folio):
     return FileResponse(a.archivo.open("rb"), content_type="application/pdf", filename=f"{a.folio}.pdf")
 
 
+def expediente_digital(request, folio):
+    """Expediente digital del portal: solo documentos y acuses del propio expediente (HU-8.8)."""
+    from django.urls import reverse
+    from nucleo import expediente_digital as ed
+
+    exp = _expediente_permitido(request, folio)
+    arbol = ed.arbol_expediente(exp, para_portal=True)
+    total = sum(len(g["elementos"]) for g in arbol)
+    return render(request, "nucleo/expediente_digital.html", {
+        "exp": exp,
+        "arbol": arbol,
+        "total_elementos": total,
+        "para_portal": True,
+        "plantilla_base": "portal/base.html",
+        "url_zip": reverse("portal:expediente_digital_zip", args=[exp.folio]),
+        "formatos_estandar": {},
+    })
+
+
+def expediente_digital_zip(request, folio):
+    """Descarga ZIP del expediente propio desde el portal (HU-8.8)."""
+    from django.http import HttpResponse
+    from nucleo import expediente_digital as ed
+
+    exp = _expediente_permitido(request, folio)
+    contenido = ed.exportar_expediente_zip(exp, para_portal=True)
+    resp = HttpResponse(contenido, content_type="application/zip")
+    resp["Content-Disposition"] = f'attachment; filename="Expediente_{exp.folio}.zip"'
+    return resp
+
+
+@xframe_options_sameorigin
+def documento(request, folio, pk):
+    """Descarga/visualización de un documento perteneciente al expediente del portal (HU-8.8)."""
+    from pathlib import Path
+    from nucleo.models import Documento
+
+    exp = _expediente_permitido(request, folio)
+    doc = Documento.objects.filter(pk=pk, expediente=exp).first()
+    if doc is None or not doc.archivo:
+        raise Http404("No existe el documento.")
+    adjunto = request.GET.get("descargar") in ("1", "si", "sí")
+    return FileResponse(doc.archivo.open("rb"), filename=Path(doc.archivo.name).name, as_attachment=adjunto)
+
+
 @require_POST
 def salir(request):
     request.session.pop(SESION_CONSULTA, None)

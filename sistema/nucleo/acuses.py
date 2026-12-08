@@ -84,6 +84,10 @@ def emitir_acuse(expediente, tipo, titulo, usuario, renglones, destinatario="", 
         "nota": nota, "fecha_local": timezone.localtime(ahora), "codigo_verificacion": codigo_verif,
         "emisor_certificado": sello.get("certificado_emisor", ""),
         "encabezado_detalle": encabezado_detalle or ["Clave", "Requisito o concepto", "Estado"],
+        "titulo_doc": acuse.titulo,
+        "folio_solicitud": expediente.folio if expediente else acuse.referencia,
+        "unidad_emisora": acuse.unidad.nombre if acuse.unidad_id else "",
+        "pie_pagina": f"Acuse {acuse.folio}",
     })
     contenido = _pdf(html)
     acuse.huella = hashlib.sha256(contenido).hexdigest()

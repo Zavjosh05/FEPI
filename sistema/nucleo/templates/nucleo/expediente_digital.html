@@ -1,0 +1,77 @@
+{% extends plantilla_base|default:"base.html" %}
+{% block titulo %}Expediente digital · {{ exp.folio }}{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    {% if para_portal %}
+    <a class="small text-decoration-none" href="{% url 'portal:expediente' exp.folio %}">← Volver al expediente</a>
+    {% else %}
+    <a class="small text-decoration-none" href="{% url 'recepcion:expediente' exp.folio %}">← Volver al expediente</a>
+    {% endif %}
+    <h1 class="h4 mb-0 mt-1" data-prueba="titulo-expediente-digital">Expediente digital <span class="dato-mono">{{ exp.folio }}</span></h1>
+    <div class="small text-secondary">{{ exp.ejercicio.programa.nombre }} {{ exp.ejercicio.anio }} · {{ exp.predio.nombre }} ({{ exp.predio.municipio.nombre }}) · {{ total_elementos }} archivo{{ total_elementos|pluralize }}</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-primary btn-sm" href="{{ url_zip }}" data-prueba="descargar-expediente-zip">Descargar expediente completo (.zip con índice PDF)</a>
+  </div>
+</div>
+
+{% if not para_portal %}
+<div class="card card-body mb-3 small" data-prueba="formatos-estandar">
+  <div class="fw-semibold mb-2">Formatos estándar generados por el sistema (con encabezado institucional y leyenda «versión del sistema»)</div>
+  <div class="d-flex flex-wrap gap-2">
+    {% for clave, cfg in formatos_estandar.items %}
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'nucleo:formato_estandar_pdf' exp.folio clave %}" target="_blank">{{ cfg.clave_formato }} · {{ cfg.titulo }}</a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="accordion" id="arbol-expediente" data-prueba="arbol-expediente">
+  {% for etapa in arbol %}
+  <div class="accordion-item">
+    <h2 class="accordion-header">
+      <button class="accordion-button {% if not etapa.elementos %}collapsed{% endif %} py-2" type="button" data-bs-toggle="collapse" data-bs-target="#etapa-{{ etapa.carpeta }}">
+        <span class="fw-semibold">{{ etapa.nombre }}</span>
+        <span class="badge text-bg-{% if etapa.elementos %}success{% else %}light border text-secondary{% endif %} ms-2 dato-mono">{{ etapa.elementos|length }}</span>
+      </button>
+    </h2>
+    <div id="etapa-{{ etapa.carpeta }}" class="accordion-collapse collapse {% if etapa.elementos %}show{% endif %}">
+      <div class="accordion-body p-0">
+        {% if etapa.elementos %}
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle mb-0 small">
+            <thead class="table-light">
+              <tr><th>Documento / Acuse</th><th>Tipo</th><th>Fecha y hora</th><th>Emitió / Subió</th><th class="text-end">Acciones</th></tr>
+            </thead>
+            <tbody>
+              {% for el in etapa.elementos %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ el.titulo }}</div>
+                  {% if el.casilla %}<span class="badge text-bg-light border">Casilla {{ el.casilla }}</span>{% endif %}
+                </td>
+                <td>{{ el.tipo_etiqueta }}</td>
+                <td class="dato-mono text-nowrap">{{ el.fecha_local|date:"d/m/Y H:i" }}</td>
+                <td>{{ el.autor }}{% if el.unidad %}<div class="text-secondary">{{ el.unidad }}</div>{% endif %}</td>
+                <td class="text-end text-nowrap">
+                  <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" data-visor-url="{{ el.url_ver }}" data-visor-nombre="{{ el.nombre_archivo }}" {% if el.tipo_visor %}data-visor-tipo="{{ el.tipo_visor }}"{% endif %}>Ver</button>
+                  <a class="btn btn-outline-secondary btn-sm py-0 px-2" href="{{ el.url_descarga }}" download>Descargar</a>
+                  {% if el.url_identificacion %}
+                  <a class="btn btn-outline-dark btn-sm py-0 px-2" href="{{ el.url_identificacion }}" target="_blank" title="Hoja de identificación del archivo subido">Hoja ID</a>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="p-3 small text-secondary">Sin documentos integrados en esta etapa.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

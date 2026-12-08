@@ -1,0 +1,29 @@
+{% extends "documentos/_base_pdf.html" %}
+{% block cuerpo %}
+<table>
+  <tr><th>Programa y ejercicio</th><td>{{ exp.ejercicio.programa.nombre }} {{ exp.ejercicio.anio }}</td></tr>
+  <tr><th>Predio y municipio</th><td>{{ exp.predio.nombre }}, {{ exp.predio.municipio.nombre }}</td></tr>
+  <tr><th>Persona solicitante / beneficiaria</th><td>{{ exp.solicitante.nombre }}</td></tr>
+  <tr><th>Delegación</th><td>{{ exp.delegacion.nombre }}</td></tr>
+  <tr><th>Estado actual</th><td>{{ exp.estado.nombre }}</td></tr>
+  <tr><th>Total de documentos y acuses</th><td>{{ total_elementos }}</td></tr>
+</table>
+{% for etapa in arbol %}
+<h2>{{ etapa.carpeta }} · {{ etapa.nombre }} ({{ etapa.elementos|length }})</h2>
+<table class="detalle">
+  <thead><tr><th>Tipo</th><th>Título / Archivo</th><th>Fecha y hora</th><th>Emitió / Subió</th></tr></thead>
+  <tbody>
+  {% for el in etapa.elementos %}
+  <tr>
+    <td>{{ el.tipo_etiqueta }}</td>
+    <td>{{ el.titulo }}{% if el.casilla %} <em>(Casilla {{ el.casilla }})</em>{% endif %}</td>
+    <td>{{ el.fecha_local|date:"d/m/Y H:i" }}</td>
+    <td>{{ el.autor }}</td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="4">Sin documentos en esta etapa.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endfor %}
+{% endblock %}

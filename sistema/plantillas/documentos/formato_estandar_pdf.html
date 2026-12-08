@@ -1,0 +1,30 @@
+{% extends "documentos/_base_pdf.html" %}
+{% block cuerpo %}
+<table>
+  <tr><th>Programa y ejercicio</th><td>{{ exp.ejercicio.programa.nombre }} {{ exp.ejercicio.anio }}</td></tr>
+  <tr><th>Folio de solicitud</th><td>{{ exp.folio }}</td></tr>
+  <tr><th>Predio y municipio</th><td>{{ exp.predio.nombre }}, {{ exp.predio.municipio.nombre }}</td></tr>
+  <tr><th>Persona solicitante / beneficiaria</th><td>{{ exp.solicitante.nombre }}</td></tr>
+  <tr><th>Delegación</th><td>{{ exp.delegacion.nombre }}</td></tr>
+  <tr><th>Fecha de emisión</th><td>{{ fecha_local|date:"d/m/Y H:i:s" }} h (hora del centro de México)</td></tr>
+  {% for k, v in renglones %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}
+</table>
+{% for sec in secciones %}
+<h2>{{ sec.titulo }}</h2>
+{% if sec.filas %}
+<table class="detalle">
+  <thead><tr>{% for col in sec.columnas %}<th>{{ col }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for fila in sec.filas %}<tr>{% for cel in fila %}<td>{{ cel }}</td>{% endfor %}</tr>{% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="nota">{{ sec.texto }}</div>
+{% endif %}
+{% endfor %}
+{% if nota %}<div class="nota">{{ nota }}</div>{% endif %}
+<table class="firmas"><tr>
+  <td><span>Nombre y firma de la persona beneficiaria / asistente</span></td>
+  <td><span>Nombre y firma del personal responsable de PROBOSQUE</span></td>
+</tr></table>
+{% endblock %}

@@ -781,6 +781,13 @@ class TipoDocumento(models.TextChoices):
     FORMALIZACION = "formalizacion", "Formalización propia del contrato"
     OFICIO_PAGO = "oficio_pago", "Oficio de solicitud de pago"
     COMPROBANTE_CUENTA = "comprobante_cuenta", "Comprobante de cuenta bancaria"
+    CONSTANCIA_VISITA = "constancia_visita", "Constancia de visita técnica"
+    MINUTA = "minuta", "Minuta de reunión o visita"
+    REPORTE = "reporte", "Reporte periódico o informe"
+    ACTA_VERIFICACION = "acta_verificacion", "Acta de verificación en campo"
+    CONSTANCIA_VALIDACION = "constancia_validacion", "Constancia de validación"
+    CONSTANCIA_CONCLUSION = "constancia_conclusion", "Constancia de conclusión / finiquito"
+    EVIDENCIA_FOTO = "evidencia_foto", "Evidencia fotográfica"
     OTRO = "otro", "Otro"
 
 
