@@ -62,13 +62,17 @@
           {% endfor %}
         </select>
       </div>
-      <div class="col-md-4 mb-2">
-        <label class="form-label small" for="id_grupo_prioritario">I.4 ¿Forma parte de algún grupo prioritario?</label>
-        <select name="grupo_prioritario" id="id_grupo_prioritario" class="form-select">
+      <div class="col-md-8 mb-2">
+        <span class="form-label small d-block">I.4 ¿Forma parte de algún grupo prioritario? (puede elegir varios; «Ninguno» es excluyente)</span>
+        <input type="hidden" name="_grupos_enviados" value="1">
+        <div class="d-flex flex-wrap gap-2" data-prueba="chips-grupos-prioritarios">
           {% for g in grupos_prioritarios %}
-          <option value="{{ g.clave }}" {% if datos_din.grupo_prioritario == g.clave %}selected{% endif %}>{{ g.etiqueta }}</option>
+          <div>
+            <input type="checkbox" class="btn-check" name="grupos_prioritarios" id="id_gp_{{ g.clave }}" value="{{ g.clave }}" data-grupo-chip="1" autocomplete="off" {% if g.clave in datos_din.grupos_prioritarios or not datos_din.grupos_prioritarios and datos_din.grupo_prioritario == g.clave %}checked{% endif %}>
+            <label class="btn btn-outline-success btn-sm rounded-pill" for="id_gp_{{ g.clave }}">{{ g.etiqueta }}</label>
+          </div>
           {% endfor %}
-        </select>
+        </div>
       </div>
       <div class="col-md-4 mb-2">
         <label class="form-label small" for="id_calidad_otro">Otro (especificar si eligió «Otro»)</label>

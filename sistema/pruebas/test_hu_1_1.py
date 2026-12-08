@@ -678,4 +678,76 @@ def test_hu_1_1_fo_pb_502_imprime_sn(client, nueva_solicitud, usuarios):
     assert b"S/N" in resp.content
 
 
+@pytest.mark.django_db
+def test_hu_1_1_varios_grupos(client, cc, usuarios):
+    """Paso 09 (Punto 3): se pueden elegir varios grupos prioritarios a la vez (catálogo de 7 en FO-PB-501-A)."""
+    from datetime import date
+    from decimal import Decimal
+    from recepcion import formularios_dinamicos
+
+    grupos_a = formularios_dinamicos.grupos_prioritarios_para(cc)
+    assert len(grupos_a) == 7
+    dos = [g["clave"] for g in grupos_a if g["clave"] != "ninguno"][:2]
+
+    tp = cc.tipos_persona.get(clave="fisica")
+    mod = cc.modalidades.get(clave="reforestacion")
+    errores = formularios_dinamicos.validar_datos_solicitud(
+        cc, tp, mod, Decimal("5"), {"grupos_prioritarios": dos}, estricto=False, fecha_referencia=date(2026, 3, 1),
+    )
+    assert not any("grupo prioritario" in e.lower() for e in errores)
+
+    client.force_login(usuarios["del_amecameca"])
+    html = client.get("/recepcion/registrar/").content.decode()
+    assert 'data-prueba="chips-grupos-prioritarios"' in html
+    assert 'name="grupos_prioritarios"' in html
+
+
+@pytest.mark.django_db
+def test_hu_1_1_ninguno_es_excluyente(cc):
+    """Paso 09 (Punto 3): «Ninguno» no puede combinarse con otro grupo prioritario y exige al menos uno."""
+    from datetime import date
+    from decimal import Decimal
+    from recepcion import formularios_dinamicos
+
+    grupos_a = formularios_dinamicos.grupos_prioritarios_para(cc)
+    otro = next(g["clave"] for g in grupos_a if g["clave"] != "ninguno")
+    tp = cc.tipos_persona.get(clave="fisica")
+    mod = cc.modalidades.get(clave="reforestacion")
+
+    errs = formularios_dinamicos.validar_datos_solicitud(
+        cc, tp, mod, Decimal("5"), {"grupos_prioritarios": ["ninguno", otro]}, estricto=False, fecha_referencia=date(2026, 3, 1),
+    )
+    assert any("excluyente" in e.lower() for e in errs)
+
+    errs_vacio = formularios_dinamicos.validar_datos_solicitud(
+        cc, tp, mod, Decimal("5"), {"grupos_prioritarios": []}, estricto=True, fecha_referencia=date(2026, 3, 1),
+    )
+    assert any("al menos una opción en grupos prioritarios" in e.lower() for e in errs_vacio)
+
+
+@pytest.mark.django_db
+def test_hu_1_1_grupos_del_formato_b(catalogos):
+    """Paso 09 (Punto 3): FO-PB-501-B (MFS) tiene 8 opciones con cuidadoras y privadas de libertad separadas."""
+    from datetime import date
+    from decimal import Decimal
+    from nucleo.models import Ejercicio
+    from recepcion import formularios_dinamicos
+
+    mfs = Ejercicio.objects.get(programa__clave="MFS", anio=2026)
+    grupos_b = formularios_dinamicos.grupos_prioritarios_para(mfs)
+    assert len(grupos_b) == 8
+    claves_b = [g["clave"] for g in grupos_b]
+    etiquetas_b = " | ".join(g["etiqueta"].lower() for g in grupos_b)
+    assert "cuidadoras" in etiquetas_b and "privadas de su libertad" in etiquetas_b
+
+    tp = mfs.tipos_persona.get(clave="nucleo_agrario")
+    mod = mfs.modalidades.filter(seleccionable=True).first()
+    dos_b = [c for c in claves_b if c != "ninguno"][-2:]
+    errs = formularios_dinamicos.validar_datos_solicitud(
+        mfs, tp, mod, Decimal("120"), {"grupos_prioritarios": dos_b}, estricto=False, fecha_referencia=date(2026, 3, 1),
+    )
+    assert not any("grupo prioritario" in e.lower() for e in errs)
+
+
+
 

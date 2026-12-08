@@ -266,6 +266,23 @@
     });
   }
 
+  // Grupos prioritarios en chips: «Ninguno» es excluyente (Paso 09)
+  document.addEventListener("change", function (evt) {
+    const el = evt.target;
+    if (!el || !el.matches || !el.matches('input[data-grupo-chip="1"]')) return;
+    const contenedor = el.closest('[data-prueba="chips-grupos-prioritarios"]') || document;
+    const todos = Array.from(contenedor.querySelectorAll('input[data-grupo-chip="1"]'));
+    if (el.value === "ninguno" && el.checked) {
+      todos.forEach(function (c) {
+        if (c !== el) c.checked = false;
+      });
+    } else if (el.value !== "ninguno" && el.checked) {
+      todos.forEach(function (c) {
+        if (c.value === "ninguno") c.checked = false;
+      });
+    }
+  });
+
   document.addEventListener("DOMContentLoaded", actualizarBloqueoDelegacion);
   document.body.addEventListener("htmx:afterSwap", function () {
     restaurarArchivosGuardados();

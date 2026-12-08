@@ -560,11 +560,22 @@ def extraer_datos_post(post_data, ejercicio, modalidad=None, es_refrendo=False):
             k = f"din_{c['clave']}"
             programa_extra[c["clave"]] = b(k) if c["tipo"] == "boolean" else g(k)
 
+    raw_grupos = post_data.getlist("grupos_prioritarios") if hasattr(post_data, "getlist") else post_data.get("grupos_prioritarios")
+    if isinstance(raw_grupos, str):
+        raw_grupos = [raw_grupos]
+    grupos_lista = [str(x).strip() for x in (raw_grupos or []) if str(x).strip()]
+    if not grupos_lista and g("grupo_prioritario"):
+        grupos_lista = [g("grupo_prioritario")]
+    if not grupos_lista and not b("_grupos_enviados"):
+        grupos_lista = ["ninguno"]
+    grupos_lista = list(dict.fromkeys(grupos_lista))
+
     datos_res = {
         "formato": cfg.get("formato", "FO-PB-501-A"),
         "calidad_juridica": g("calidad_juridica"),
         "calidad_juridica_otro": g("calidad_juridica_otro"),
-        "grupo_prioritario": g("grupo_prioritario") or "ninguno",
+        "grupos_prioritarios": grupos_lista,
+        "grupo_prioritario": grupos_lista[0] if grupos_lista else "",
         "representante_curp": g("representante_curp").upper(),
         "declaratoria_aceptada": b("declaratoria_aceptada"),
         "declaratoria_version": cfg.get("declaratoria_version", ""),
@@ -626,11 +637,23 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
     if estricto and not (localidad or "").strip() and not es_peg:
         errores.append("Capture la localidad o paraje del predio (apartado II, Datos del predio).")
 
-    # 0.c Grupo prioritario perteneciente al catálogo exacto del formato (M-04)
-    grupo = (datos_solicitud.get("grupo_prioritario") or "ninguno").strip()
+    # 0.c Grupos prioritarios (lista múltiple; catálogo del formato A=7, B=8; «ninguno» excluyente; Paso 09)
     grupos_validos = {g["clave"] for g in grupos_prioritarios_para(ejercicio)}
-    if grupo and grupos_validos and grupo not in grupos_validos:
-        errores.append(f"El grupo prioritario «{grupo}» no pertenece al catálogo del formato {cfg.get('formato')}.")
+    raw_gp = datos_solicitud.get("grupos_prioritarios")
+    if raw_gp is None:
+        gp_unico = (datos_solicitud.get("grupo_prioritario") or "").strip()
+        grupos_sel = [gp_unico] if gp_unico else (["ninguno"] if not estricto else [])
+    elif isinstance(raw_gp, str):
+        grupos_sel = [raw_gp.strip()] if raw_gp.strip() else []
+    else:
+        grupos_sel = [str(x).strip() for x in raw_gp if str(x).strip()]
+    if estricto and not es_peg and not grupos_sel:
+        errores.append("Seleccione al menos una opción en grupos prioritarios (apartado I.4).")
+    if "ninguno" in grupos_sel and len(grupos_sel) > 1:
+        errores.append("La opción «Ninguno» en grupos prioritarios es excluyente: no puede combinarse con otros grupos.")
+    for g_clave in grupos_sel:
+        if grupos_validos and g_clave not in grupos_validos:
+            errores.append(f"El grupo prioritario «{g_clave}» no pertenece al catálogo del formato {cfg.get('formato')}.")
 
     # 1. Comisariado (Presidente, Secretario, Tesorero) + CURPs en Núcleos Agrarios (M-05)
     com = datos_solicitud.get("comisariado") or {}
