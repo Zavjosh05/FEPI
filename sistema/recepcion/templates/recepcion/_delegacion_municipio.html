@@ -1,12 +1,25 @@
 {% if municipio %}
   {% if municipio.delegacion == delegacion %}
-  <span class="text-success">{{ municipio.nombre }} lo atiende esta Delegación.</span>
+  <div class="alert alert-success py-2 px-3 small mb-0 mt-2" data-corresponde="1" data-prueba="leyenda-delegacion">
+    <div class="fw-semibold">{{ municipio.nombre }} corresponde a {{ municipio.delegacion.nombre }}.</div>
+    {% if municipio.delegacion.domicilio %}<div><strong>Dirección:</strong> {{ municipio.delegacion.domicilio }}</div>{% endif %}
+    <div><strong>Teléfono:</strong> {{ municipio.delegacion.telefono|default:"S/N" }} · <strong>Horario:</strong> lunes a viernes de 9:00 a 17:00 h.</div>
+    {% if not municipio.delegacion.asignacion_confirmada %}
+    <span class="badge text-bg-warning etiqueta-provisional mt-1">Según la Convocatoria 2026, por confirmar con el cliente</span>
+    {% endif %}
+  </div>
   {% elif municipio.delegacion %}
-  <span class="text-danger fw-semibold">{{ municipio.nombre }} lo atiende {{ municipio.delegacion.nombre }}: la solicitud debe presentarse allá.</span>
+  <div class="alert alert-danger py-2 px-3 small mb-0 mt-2" role="alert" data-corresponde="0" data-prueba="leyenda-delegacion">
+    <div class="fw-semibold">{{ municipio.nombre }} lo atiende {{ municipio.delegacion.nombre }}: la solicitud debe presentarse allá y no puede registrarse en {{ delegacion.nombre }}.</div>
+    {% if municipio.delegacion.domicilio %}<div><strong>Dirección:</strong> {{ municipio.delegacion.domicilio }}</div>{% endif %}
+    <div><strong>Teléfono:</strong> {{ municipio.delegacion.telefono|default:"S/N" }} · <strong>Horario:</strong> lunes a viernes de 9:00 a 17:00 h.</div>
+    {% if not municipio.delegacion.asignacion_confirmada %}
+    <span class="badge text-bg-warning etiqueta-provisional mt-1">Según la Convocatoria 2026, por confirmar con el cliente</span>
+    {% endif %}
+  </div>
   {% else %}
-  <span class="text-danger">{{ municipio.nombre }} no tiene Delegación asignada.</span>
-  {% endif %}
-  {% if municipio.delegacion and not municipio.delegacion.asignacion_confirmada %}
-  <span class="badge text-bg-warning etiqueta-provisional ms-1">Según la Convocatoria 2026, por confirmar con el cliente</span>
+  <div class="alert alert-danger py-2 px-3 small mb-0 mt-2" role="alert" data-corresponde="0" data-prueba="leyenda-delegacion">
+    {{ municipio.nombre }} no tiene Delegación asignada.
+  </div>
   {% endif %}
 {% endif %}

@@ -558,3 +558,61 @@ def test_hu_1_1_un_solo_folio_visible(client, nueva_solicitud, usuarios):
     assert exp.folio in html_portal
     assert "PRED-" not in html_portal
 
+
+@pytest.mark.django_db
+def test_hu_1_1_municipio_de_otra_delegacion_no_se_registra(client, usuarios, nueva_solicitud):
+    """Paso 04 (Punto 6): municipio de otra Delegación muestra nombre, dirección, teléfono y bloquea el registro."""
+    from django.core.exceptions import ValidationError
+    from django.urls import reverse
+
+    amecameca = Municipio.objects.select_related("delegacion").get(nombre="Amecameca")
+    # 1. Servicio rechaza con nombre, domicilio y teléfono de la Delegación que corresponde
+    with pytest.raises(ValidationError) as err:
+        nueva_solicitud(usuario="del_toluca", municipio="Amecameca", nombre="Predio Ajeno")
+    msg = " ".join(err.value.messages)
+    assert "Delegación Regional Forestal Amecameca" in msg
+    assert "722 878 9914" in msg
+    assert "Plaza de la Constitución" in msg
+
+    # 2. Fragmento HTMX al elegir municipio devuelve dirección, teléfono y marca data-corresponde="0"
+    client.force_login(usuarios["del_toluca"])
+    html = client.get(reverse("recepcion:delegacion_municipio"), {"municipio": amecameca.pk}).content.decode()
+    assert 'data-corresponde="0"' in html
+    assert "Delegación Regional Forestal Amecameca" in html
+    assert "722 878 9914" in html
+    assert "Plaza de la Constitución" in html
+
+    # 3. Los 125 municipios del Estado de México tienen Delegación asignada y las 9 Delegaciones tienen domicilio
+    assert Municipio.objects.count() == 125
+    assert Municipio.objects.filter(delegacion__isnull=True).count() == 0
+    from nucleo.models import TipoUnidad, Unidad
+    dels = Unidad.objects.filter(tipo=TipoUnidad.DELEGACION)
+    assert dels.count() == 9
+    assert all(bool(d.domicilio) for d in dels)
+
+
+@pytest.mark.django_db
+def test_hu_1_1_poligono_fuera_de_la_delegacion(nueva_solicitud, usuarios):
+    """Paso 04 (Punto 6): un polígono ubicado en un municipio de otra Delegación se rechaza indicando cuál corresponde."""
+    from django.core.exceptions import ValidationError
+    from django.utils import timezone
+    from nucleo.demo import cuadro_en_municipio
+    from recepcion import geometria, servicios
+
+    exp = nueva_solicitud(usuario="del_amecameca", municipio="Amecameca", nombre="Predio Jurisdiccion")
+    toluca = Municipio.objects.get(nombre="Toluca")
+    pol_toluca = cuadro_en_municipio(toluca, 5)
+
+    with pytest.raises(ValidationError) as err:
+        geometria.validar_ubicacion_delegacion(pol_toluca, exp.predio.municipio)
+    msg = " ".join(err.value.messages)
+    assert "Toluca" in msg
+    assert "Delegación Regional Forestal Toluca" in msg
+
+    with pytest.raises(ValidationError) as err2:
+        servicios.registrar_poligono(
+            usuarios["del_amecameca"], exp, pol_toluca, "dibujo", "delegacion", "Brigada", timezone.localdate(),
+        )
+    assert "Delegación Regional Forestal Toluca" in " ".join(err2.value.messages)
+
+

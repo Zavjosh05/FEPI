@@ -264,8 +264,13 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
     corresponde = delegacion_que_corresponde(datos.municipio)
     if corresponde != delegacion:
         destino = corresponde.nombre if corresponde else "ninguna Delegación (municipio sin asignar)"
+        detalle_oficina = ""
+        if corresponde:
+            tel = corresponde.telefono or "S/N"
+            dom = corresponde.domicilio or corresponde.sede or ""
+            detalle_oficina = f" Dirección: {dom} Teléfono: {tel}." if dom else f" Teléfono: {tel}."
         raise ValidationError(
-            f"El predio está en {datos.municipio.nombre}, municipio que atiende {destino}. "
+            f"El predio está en {datos.municipio.nombre}, municipio que atiende {destino}.{detalle_oficina} "
             f"La solicitud debe presentarse en esa Delegación, no en {delegacion.nombre} "
             "(ROP, numeral 8.1.3 Modalidades de registro)."
         )
@@ -929,9 +934,10 @@ def registrar_poligono(usuario, expediente, geom, origen, levantado_por, respons
     errores_geom = geometria.validar_reglas_geometricas(expediente.ejercicio, expediente.tipo_persona, geom)
     if errores_geom:
         raise ValidationError(errores_geom)
-    ubicacion, aviso = geometria.ubicacion_en_municipio(geom, expediente.predio.municipio)
-    if ubicacion == "fuera" and not permitir_fuera:
-        raise ValidationError(aviso)
+    if not permitir_fuera:
+        ubicacion, aviso = geometria.validar_ubicacion_delegacion(geom, expediente.predio.municipio)
+    else:
+        ubicacion, aviso = geometria.ubicacion_en_municipio(geom, expediente.predio.municipio)
     anterior = poligono_vigente(expediente)
     tipo_cambio, traslape = TipoCambio.INICIAL, None
     if anterior:

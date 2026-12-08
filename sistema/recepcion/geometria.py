@@ -155,6 +155,43 @@ def ubicacion_en_municipio(geom, municipio):
     return "parcial", f"El {pct:.1f} % del polígono queda fuera del municipio de {municipio.nombre}{extra}."
 
 
+def validar_ubicacion_delegacion(geom, municipio):
+    """Valida que el polígono esté en el municipio declarado y no invada municipios de otra Delegación (Paso 04).
+
+    Devuelve ``(ubicacion, aviso)`` si es aceptable o lanza ``ValidationError`` indicando la Delegación correspondiente.
+    """
+    from nucleo.models import Municipio as MunModel
+
+    ubicacion, aviso = ubicacion_en_municipio(geom, municipio)
+    if ubicacion == "fuera":
+        detectados = list(
+            MunModel.objects.filter(geom__intersects=geom).select_related("delegacion").order_by("nombre")
+        )
+        dels = sorted({m.delegacion.nombre for m in detectados if m.delegacion_id})
+        extra_del = (
+            f" Corresponde a {', '.join(dels)}."
+            if dels else ""
+        )
+        raise ValidationError(f"{aviso}{extra_del}")
+    if ubicacion == "parcial" and municipio.delegacion_id:
+        otros = list(
+            MunModel.objects.filter(geom__intersects=geom)
+            .exclude(pk=municipio.pk)
+            .select_related("delegacion")
+            .order_by("nombre")
+        )
+        otra_del = [m for m in otros if m.delegacion_id and m.delegacion_id != municipio.delegacion_id]
+        if otra_del:
+            nombres_mun = ", ".join(m.nombre for m in otra_del)
+            nombres_del = ", ".join(sorted({m.delegacion.nombre for m in otra_del}))
+            raise ValidationError(
+                f"El polígono se extiende fuera de la jurisdicción de {municipio.delegacion.nombre} "
+                f"(invade {nombres_mun}, que corresponde a {nombres_del}). "
+                "Corrija el polígono o presente la solicitud en la Delegación que corresponda."
+            )
+    return ubicacion, aviso
+
+
 def traslape_pct(nuevo, anterior):
     """Porcentaje del polígono anterior que cubre el nuevo (en UTM)."""
     a = anterior.transform(SRID_TRABAJO, clone=True)

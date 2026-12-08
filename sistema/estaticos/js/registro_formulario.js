@@ -244,6 +244,35 @@
     });
   }
 
-  document.body.addEventListener("htmx:afterSwap", restaurarArchivosGuardados);
-  document.body.addEventListener("htmx:afterSettle", restaurarArchivosGuardados);
+  function actualizarBloqueoDelegacion() {
+    const cont = document.getElementById("formulario-registro");
+    if (!cont) return;
+    const form = cont.tagName === "FORM" ? cont : cont.querySelector("form");
+    if (!form) return;
+    const leyenda = form.querySelector("#delegacion-municipio [data-corresponde]");
+    const bloqueado = !!(leyenda && leyenda.dataset.corresponde === "0");
+    const permitidos = new Set(["csrfmiddlewaretoken", "ejercicio", "municipio"]);
+    form.querySelectorAll("input, select, textarea, button").forEach(function (el) {
+      if (permitidos.has(el.name) || el.id === "id_municipio" || el.id === "id_ejercicio") return;
+      if (bloqueado) {
+        if (!el.disabled) {
+          el.dataset.bloqueadoPorDelegacion = "1";
+          el.disabled = true;
+        }
+      } else if (el.dataset.bloqueadoPorDelegacion === "1") {
+        el.disabled = false;
+        delete el.dataset.bloqueadoPorDelegacion;
+      }
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", actualizarBloqueoDelegacion);
+  document.body.addEventListener("htmx:afterSwap", function () {
+    restaurarArchivosGuardados();
+    actualizarBloqueoDelegacion();
+  });
+  document.body.addEventListener("htmx:afterSettle", function () {
+    restaurarArchivosGuardados();
+    actualizarBloqueoDelegacion();
+  });
 })();

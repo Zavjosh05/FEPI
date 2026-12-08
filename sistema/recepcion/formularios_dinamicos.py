@@ -273,9 +273,10 @@ def validar_archivo_requisito(ejercicio, requisito, archivo, municipio=None, fec
         geom, _ = geometria.leer_archivo(archivo)
         geometria.revisar_validez(geom)
         if municipio is not None:
-            ubicacion, aviso = geometria.ubicacion_en_municipio(geom, municipio)
-            if ubicacion == "fuera":
-                raise ValidationError(f"{requisito.clave}: {aviso}")
+            try:
+                geometria.validar_ubicacion_delegacion(geom, municipio)
+            except ValidationError as err:
+                raise ValidationError([f"{requisito.clave}: {m}" for m in err.messages])
         archivo.seek(0)
     if fecha_documento is not None:
         validar_vigencia_documento(ejercicio, requisito, fecha_documento, fecha_referencia=fecha_referencia)
