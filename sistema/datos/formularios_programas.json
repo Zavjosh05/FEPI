@@ -1,5 +1,56 @@
 {
   "nota": "Configuración dinámica de captura de solicitud, formatos oficiales (FO-PB-501-A v15, FO-PB-501-B v6, FO-PB-502 v14 y PEG), requisitos por programa, extensiones de archivo permitidas, vigencias y reglas de RFN/técnicos. Para agregar un nuevo programa basta agregar su bloque aquí y su archivo reglas/<CLAVE>.json sin modificar el código.",
+  "reglas_seguimiento": {
+    "CC": {
+      "permite": true,
+      "etiqueta": "Refrendo",
+      "requiere_anio_inmediato": true,
+      "requiere_concluida": true,
+      "vigencia_doc_legal_anios": 3,
+      "requiere_nuevo_dictamen_juridico": true,
+      "numeral": "3 glosario; 8.1.1.1 X; 8.1.1.2 X; 10.1 IV"
+    },
+    "PSA": {
+      "permite": true,
+      "etiqueta": "Refrendo / Fondos concurrentes CONAFOR",
+      "requiere_anio_inmediato": true,
+      "requiere_mismo_poligono": true,
+      "umbral_traslape_poligono_pct": 80,
+      "vigencia_doc_legal_anios": 3,
+      "admite_fondos_concurrentes": true,
+      "numeral": "8.1.1.1; FO-PB-501-A III a.2"
+    },
+    "RHF": {
+      "permite": true,
+      "etiqueta": "Refrendo simplificado (Preservación / RFI Mod. 2)",
+      "max_anios_previos": 3,
+      "requiere_misma_superficie_y_ptrfi": true,
+      "vigencia_doc_legal_anios": 3,
+      "numeral": "8.1.1.1 d)"
+    },
+    "PS": {
+      "permite": true,
+      "etiqueta": "Mantenimiento (Conceptos II y III)",
+      "max_anios_previos": 3,
+      "vigencia_doc_legal_anios": 3,
+      "numeral": "7.2; FO-PB-501-A"
+    },
+    "MFS": {
+      "permite": false,
+      "etiqueta": "Sin refrendo (solo mantenimiento de certificación FSC)",
+      "bloquea_mismo_concepto": true,
+      "permite_mantenimiento_fsc": true,
+      "vigencia_doc_legal_anios": 3,
+      "numeral": "8.1.1.3 c)"
+    },
+    "PEG": {
+      "permite": true,
+      "etiqueta": "Ratificación de Guardabosque",
+      "requiere_organo_vigente": true,
+      "invalida_si_cambia_organo": true,
+      "numeral": "8.1.2 k); 9.4.3 b); 8.2"
+    }
+  },
   "declaratorias_oficiales": {
     "FO-PB-501-A": {
       "version": "FO-PB-501-A (Versión 15, revisión 29-ene-2026)",

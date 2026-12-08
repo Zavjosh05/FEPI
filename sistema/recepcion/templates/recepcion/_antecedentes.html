@@ -1,0 +1,43 @@
+{% if antecedentes %}
+<div class="card border-info mb-3" data-prueba="bloque-antecedentes">
+  <div class="card-header bg-info-subtle py-2 small fw-semibold">
+    Antecedentes del predio o titular en {{ ejercicio.programa.nombre }} ({{ antecedentes|length }})
+  </div>
+  <div class="card-body py-2 small">
+    <div class="table-responsive mb-2">
+      <table class="table table-sm mb-0">
+        <thead>
+          <tr><th>Folio</th><th>Año</th><th>Concepto</th><th>Superficie</th><th>Resultado</th><th>Doc. legal</th></tr>
+        </thead>
+        <tbody>
+          {% for a in antecedentes %}
+          <tr>
+            <td class="dato-mono">{{ a.folio }}</td>
+            <td>{{ a.anio }}</td>
+            <td>{{ a.concepto|default:"—" }}</td>
+            <td>{% if a.superficie_ha %}{{ a.superficie_ha }} ha{% else %}—{% endif %}</td>
+            <td>{{ a.estado_nombre }} ({% if a.concluyo %}Concluyó{% else %}No concluyó{% endif %})</td>
+            <td>{% if a.fecha_doc_legal %}{{ a.fecha_doc_legal|date:"d/m/Y" }}{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if evaluacion %}
+    <div class="alert {% if evaluacion.procede %}alert-success{% elif evaluacion.bloquea_solicitud %}alert-danger{% else %}alert-warning{% endif %} py-2 px-3 mb-2">
+      <strong>{{ evaluacion.etiqueta }}:</strong> {{ evaluacion.motivo }}
+    </div>
+    {% if evaluacion.docs_en_probosque %}
+    <div class="text-success">
+      <strong>Obra en PROBOSQUE (vigente hasta 3 años):</strong>
+      {% for clave, info in evaluacion.docs_en_probosque.items %}
+      <span class="badge text-bg-light border me-1">
+        {{ clave }} (<a href="{% url 'nucleo:documento' info.documento_id %}" target="_blank">{{ info.expediente_folio }}</a>)
+      </span>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endif %}

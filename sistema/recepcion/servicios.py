@@ -336,6 +336,25 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                     f"Refrendo: no se encontró el expediente anterior «{folio_prev or 'sin folio'}» del predio en "
                     f"ejercicios previos de {datos.ejercicio.programa.nombre}."
                 )
+    # Bloqueo de mismo concepto ya apoyado en MFS (ROP 8.1.1.3 c, Paso 07)
+    if datos.ejercicio.programa.clave == "MFS" and datos.modalidad is not None:
+        from . import antecedentes as srv_ant
+
+        ants_mfs = srv_ant.buscar_antecedentes(
+            datos.ejercicio.programa,
+            predio=datos.predio_existente,
+            curp=datos.curp,
+            nombre_predio=datos.nombre_predio,
+            municipio=datos.municipio,
+            anio_actual=datos.ejercicio.anio,
+        )
+        if ants_mfs:
+            ev_mfs = srv_ant.evaluar_seguimiento(
+                datos.ejercicio, ants_mfs, modalidad=datos.modalidad,
+                curp=datos.curp, nombre_solicitante=datos.solicitante_nombre,
+            )
+            if ev_mfs.get("bloquea_solicitud"):
+                raise ValidationError(ev_mfs["motivo"])
 
     # Revisión documental integrada en ventanilla (R-1, decisión del 5-dic-2026):
     # - Si todos los requisitos obligatorios están completos: se registra con folio y se emite el acuse de recepción.

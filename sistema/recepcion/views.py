@@ -304,6 +304,28 @@ def delegacion_de_municipio(request):
 
 
 @login_required
+def antecedentes_registro(request):
+    """Fragmento HTMX: antecedentes de años anteriores del predio o CURP y si procede seguimiento (Paso 07)."""
+    from nucleo.models import Ejercicio
+    from . import antecedentes as srv_ant
+
+    ej = Ejercicio.objects.select_related("programa").filter(pk=request.GET.get("ejercicio") or 0).first()
+    if ej is None:
+        return render(request, "recepcion/_antecedentes.html", {"antecedentes": []})
+    mun = Municipio.objects.filter(pk=request.GET.get("municipio") or 0).first()
+    mod = ej.modalidades.filter(pk=request.GET.get("modalidad") or 0).first()
+    curp = (request.GET.get("curp") or "").strip().upper()
+    nombre_predio = (request.GET.get("nombre_predio") or "").strip()
+    ants = srv_ant.buscar_antecedentes(
+        ej.programa, curp=curp, nombre_predio=nombre_predio, municipio=mun, anio_actual=ej.anio,
+    )
+    ev = srv_ant.evaluar_seguimiento(ej, ants, modalidad=mod, curp=curp) if ants else None
+    return render(request, "recepcion/_antecedentes.html", {
+        "ejercicio": ej, "antecedentes": ants, "evaluacion": ev,
+    })
+
+
+@login_required
 def municipio_geojson(request, pk):
     """GeoJSON del municipio seleccionado para marcarlo en el mapa al registrar la solicitud."""
     m = get_object_or_404(Municipio.objects.select_related("delegacion"), pk=pk)

@@ -20,6 +20,10 @@ class RecepcionConfig(AppConfig):
         if panel_visitas_bandeja not in extensiones.PANELES_BANDEJA:
             extensiones.PANELES_BANDEJA.append(panel_visitas_bandeja)
 
+        from . import demo_antecedentes
+        if demo_antecedentes.cargar_antecedentes_demo not in extensiones.DEMOS:
+            extensiones.DEMOS.append(demo_antecedentes.cargar_antecedentes_demo)
+
 
 def panel_visitas_bandeja(request):
     """Panel «Visitas por realizar» en la bandeja de la Delegación (HU-1.3, Cambio 1)."""
