@@ -173,7 +173,7 @@ def registrar():
     extensiones.MENU.append({"nombre": "Evaluación de reportes", "url": "ejecucion:reportes", "grupo": "Ejecución y verificación",
                              "tipos": [T.DELEGACION, T.DIRECCION, T.SECRETARIA_COMITE]})
     extensiones.MENU.append({"nombre": "Monitoreo de reportes", "url": "ejecucion:monitoreo", "grupo": "Ejecución y verificación",
-                             "tipos": [T.DELEGACION, T.DIRECCION, T.SECRETARIA_COMITE]})
+                             "tipos": [T.DELEGACION, T.DIRECCION]})
     from pagos import solicitudes
 
     from . import comprobaciones

@@ -60,10 +60,15 @@
             <li><hr class="dropdown-divider"></li>
             <li><a class="dropdown-item" href="{% url 'admin_convocatorias:programas' %}">Programas</a></li>
             <li><a class="dropdown-item" href="{% url 'admin_convocatorias:convocatorias' %}">Convocatorias</a></li>
+            {% if user.is_staff %}
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="{% url 'admin:index' %}">Catálogos</a></li>
+            {% endif %}
           </ul>
         </li>
+        {% elif user.is_staff %}
+        <li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}">Catálogos</a></li>
         {% endif %}
-        {% if user.is_staff %}<li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}">Catálogos</a></li>{% endif %}
       </ul>
       <div class="d-flex align-items-center gap-3 text-white small usuario-barra">
         <div class="text-end lh-sm">
@@ -100,7 +105,7 @@
     <a class="enlace-pie dato-mono" href="{{ CALCULADORA_URL }}" target="_blank" rel="noopener" data-prueba="menu-calculadora">Calculadora forestal ↗</a>
   </div>
 </footer>
-{% include "_visor_modal.html" %}
+{% if user.is_authenticated %}{% include "_visor_modal.html" %}{% endif %}
 <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
 <script src="{% static 'vendor/htmx/htmx.min.js' %}"></script>
 <script src="{% static 'js/visor_archivos.js' %}"></script>
