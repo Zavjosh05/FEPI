@@ -266,6 +266,50 @@
     });
   }
 
+  // Validación inmediata de superficie mínima y máxima según programa y concepto (Paso 11)
+  function validarSuperficieInmediata(inp) {
+    if (!inp) return true;
+    const ayuda = document.getElementById("ayuda-superficie-minima");
+    const errEl = document.getElementById("error-superficie-inmediato");
+    if (!ayuda || !errEl) return true;
+    const valStr = String(inp.value || "").trim().replace(",", ".");
+    if (!valStr) {
+      inp.classList.remove("is-invalid");
+      errEl.textContent = "";
+      errEl.style.display = "";
+      return true;
+    }
+    const val = parseFloat(valStr);
+    const minVal = ayuda.dataset.min !== "" ? parseFloat(ayuda.dataset.min) : null;
+    const maxVal = ayuda.dataset.max !== "" ? parseFloat(ayuda.dataset.max) : null;
+    const excl = ayuda.dataset.exclusiva === "1";
+    const num = ayuda.dataset.numeral ? " (ROP " + ayuda.dataset.numeral + ")" : "";
+    let msg = "";
+    if (Number.isNaN(val) || val <= 0) {
+      msg = "La superficie debe ser un número mayor a cero.";
+    } else if (minVal !== null && (excl ? val <= minVal : val < minVal)) {
+      msg = "La superficie es menor al mínimo permitido: " + (excl ? "mayor a " : "al menos ") + minVal + " ha" + num + ".";
+    } else if (maxVal !== null && val > maxVal) {
+      msg = "La superficie supera el máximo permitido de " + maxVal + " ha" + num + ".";
+    }
+    if (msg) {
+      inp.classList.add("is-invalid");
+      errEl.textContent = msg;
+      errEl.style.display = "block";
+      return false;
+    }
+    inp.classList.remove("is-invalid");
+    errEl.textContent = "";
+    errEl.style.display = "";
+    return true;
+  }
+
+  document.addEventListener("input", function (evt) {
+    if (evt.target && evt.target.name === "superficie_solicitada_ha") {
+      validarSuperficieInmediata(evt.target);
+    }
+  });
+
   // Grupos prioritarios en chips: «Ninguno» es excluyente (Paso 09)
   document.addEventListener("change", function (evt) {
     const el = evt.target;

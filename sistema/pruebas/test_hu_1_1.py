@@ -749,5 +749,107 @@ def test_hu_1_1_grupos_del_formato_b(catalogos):
     assert not any("grupo prioritario" in e.lower() for e in errs)
 
 
+@pytest.mark.django_db
+def test_hu_1_1_superficie_menor_al_minimo_cc(client, cc, usuarios):
+    """Paso 11 (Punto 7): CC exige mínimo 1 ha (0.8 ha se rechaza con numeral) y la pantalla muestra min dinámico."""
+    from datetime import date
+    from decimal import Decimal
+    from recepcion import formularios_dinamicos
+
+    tp = cc.tipos_persona.get(clave="fisica")
+    mod = cc.modalidades.get(clave="reforestacion")
+    errs = formularios_dinamicos.validar_datos_solicitud(
+        cc, tp, mod, Decimal("0.8"), {"grupos_prioritarios": ["ninguno"]}, estricto=False, fecha_referencia=date(2026, 3, 1),
+    )
+    assert any("fuera del rango" in e.lower() and "8.1.1.1" in e for e in errs)
+
+    client.force_login(usuarios["del_amecameca"])
+    html = client.get("/recepcion/registrar/").content.decode()
+    assert 'data-prueba="texto-minimo-superficie"' in html
+    assert "Mínimo 1 ha" in html
+
+
+@pytest.mark.django_db
+def test_hu_1_1_superficie_menor_al_minimo_ps(catalogos):
+    """Paso 11 (Punto 7): PS Concepto I exige mínimo 1 ha (0.7 ha da error) y mantenimiento admite 0.5 ha."""
+    from datetime import date
+    from decimal import Decimal
+    from nucleo.models import Ejercicio
+    from recepcion import formularios_dinamicos
+
+    ps = Ejercicio.objects.get(programa__clave="PS", anio=2026)
+    tp = ps.tipos_persona.get(clave="fisica")
+    mod_i = next(m for m in ps.modalidades.filter(seleccionable=True) if "maderable" in m.nombre.lower() or "concepto_i" in m.clave.lower() or "establecimiento" in m.clave.lower())
+    errs = formularios_dinamicos.validar_datos_solicitud(
+        ps, tp, mod_i, Decimal("0.7"), {"grupos_prioritarios": ["ninguno"]}, estricto=False, fecha_referencia=date(2026, 3, 1),
+    )
+    assert any("fuera del rango" in e.lower() for e in errs)
+
+
+@pytest.mark.django_db
+def test_hu_1_1_superficie_menor_al_minimo_rhf(catalogos):
+    """Paso 11 (Punto 7): RHF exige mínimo 0.5 ha (0.4 ha da error)."""
+    from datetime import date
+    from decimal import Decimal
+    from nucleo.models import Ejercicio
+    from recepcion import formularios_dinamicos
+
+    rhf = Ejercicio.objects.get(programa__clave="RHF", anio=2026)
+    tp = rhf.tipos_persona.get(clave="nucleo_agrario")
+    mod = rhf.modalidades.filter(seleccionable=True).first()
+    errs = formularios_dinamicos.validar_datos_solicitud(
+        rhf, tp, mod, Decimal("0.4"), {"grupos_prioritarios": ["ninguno"]}, estricto=False, fecha_referencia=date(2026, 3, 1),
+    )
+    assert any("fuera del rango" in e.lower() for e in errs)
+
+
+@pytest.mark.django_db
+def test_hu_1_1_superficie_menor_al_minimo_psa(catalogos):
+    """Paso 11 (Punto 7): PSAHEM exige mínimo 20 ha (15 ha da error); 420 ha sin FSC da error y con FSC pasa."""
+    from datetime import date
+    from decimal import Decimal
+    from nucleo.models import Ejercicio
+    from recepcion import formularios_dinamicos
+
+    psa = Ejercicio.objects.get(programa__clave="PSA", anio=2026)
+    tp = psa.tipos_persona.get(clave="nucleo_agrario")
+    mod_alta = next(m for m in psa.modalidades.filter(seleccionable=True) if "alta" in m.nombre.lower() or "alta" in m.clave.lower())
+    errs_min = formularios_dinamicos.validar_datos_solicitud(
+        psa, tp, mod_alta, Decimal("15"), {"grupos_prioritarios": ["ninguno"]}, estricto=False, fecha_referencia=date(2026, 3, 1),
+    )
+    assert any("fuera del rango" in e.lower() for e in errs_min)
+
+    errs_sin_fsc = formularios_dinamicos.validar_datos_solicitud(
+        psa, tp, mod_alta, Decimal("420"), {"grupos_prioritarios": ["ninguno"]}, estricto=False,
+        certificado_fsc_entregado=False, fecha_referencia=date(2026, 3, 1),
+    )
+    assert any("fuera del rango" in e.lower() for e in errs_sin_fsc)
+
+    errs_con_fsc = formularios_dinamicos.validar_datos_solicitud(
+        psa, tp, mod_alta, Decimal("420"),
+        {"grupos_prioritarios": ["ninguno"], "predio_extra": {"predio_certificado": "si", "tipo_certificado": "FSC"}},
+        estricto=False, certificado_fsc_entregado=True, fecha_referencia=date(2026, 3, 1),
+    )
+    assert not any("fuera del rango" in e.lower() for e in errs_con_fsc)
+
+
+@pytest.mark.django_db
+def test_hu_1_1_superficie_menor_al_minimo_mfs(catalogos):
+    """Paso 11 (Punto 7): MFS ETF 3 (más de 95 a 250 ha) rechaza 90 ha aunque supere el mínimo general."""
+    from datetime import date
+    from decimal import Decimal
+    from nucleo.models import Ejercicio
+    from recepcion import formularios_dinamicos
+
+    mfs = Ejercicio.objects.get(programa__clave="MFS", anio=2026)
+    tp = mfs.tipos_persona.get(clave="nucleo_agrario")
+    mod_etf3 = next(m for m in mfs.modalidades.filter(seleccionable=True) if "95" in m.nombre and "250" in m.nombre)
+    errs = formularios_dinamicos.validar_datos_solicitud(
+        mfs, tp, mod_etf3, Decimal("90"), {"grupos_prioritarios": ["ninguno"]}, estricto=False, fecha_referencia=date(2026, 3, 1),
+    )
+    assert any("fuera del rango" in e.lower() for e in errs)
+
+
+
 
 

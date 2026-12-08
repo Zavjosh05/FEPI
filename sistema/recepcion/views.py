@@ -123,6 +123,17 @@ def _contexto_registro(request, form, fuente_datos=None):
                 "telefono": t.telefono, "correo": t.correo, "registro_conafor": t.registro_conafor,
             })
     datos_din = formularios_dinamicos.extraer_datos_post(fuente, ej, modalidad=mod, es_refrendo=es_refrendo) if ej else {}
+    rango_sup = {}
+    if ej and cfg.get("usa_superficie"):
+        from nucleo import reglas as nucleo_reglas
+        conds = nucleo_reglas.condiciones_desde_datos(ej, datos_din)
+        rango_sup = nucleo_reglas.rango_superficie(ej, mod, condiciones=conds)
+        attrs_sup = form.fields["superficie_solicitada_ha"].widget.attrs
+        attrs_sup["step"] = "0.0001"
+        if rango_sup.get("minima_ha") is not None:
+            attrs_sup["min"] = str(rango_sup["minima_ha"])
+        if rango_sup.get("maxima_ha") is not None:
+            attrs_sup["max"] = str(rango_sup["maxima_ha"])
     for c in campos_predio:
         c["valor"] = (datos_din.get("predio_extra") or {}).get(c["clave"], "")
     for sec in secciones:
@@ -132,6 +143,7 @@ def _contexto_registro(request, form, fuente_datos=None):
         "form": form,
         "delegacion": request.user.unidad,
         "cfg_programa": cfg,
+        "rango_superficie": rango_sup,
         "catalogos_fmt": formularios_dinamicos.catalogos_generales(),
         "grupos_prioritarios": formularios_dinamicos.grupos_prioritarios_para(ej) if ej else [],
         "calidades_juridicas": formularios_dinamicos.calidades_para_tipo_persona(tp) if tp else formularios_dinamicos.catalogos_generales().get("calidades_juridicas", []),

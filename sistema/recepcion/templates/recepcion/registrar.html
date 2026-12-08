@@ -435,7 +435,19 @@
         <div class="row g-2">
           <div class="col-sm-7">{% include "recepcion/_campo.html" with campo=form.nombre_predio %}</div>
           {% if cfg_programa.usa_superficie %}
-          <div class="col-sm-5">{% include "recepcion/_campo.html" with campo=form.superficie_solicitada_ha %}</div>
+          <div class="col-sm-5">
+            {% include "recepcion/_campo.html" with campo=form.superficie_solicitada_ha %}
+            {% if rango_superficie %}
+            <div class="form-text small" id="ayuda-superficie-minima" data-prueba="texto-minimo-superficie"
+                 data-min="{{ rango_superficie.minima_ha|default:'' }}"
+                 data-max="{{ rango_superficie.maxima_ha|default:'' }}"
+                 data-exclusiva="{% if rango_superficie.minima_exclusiva %}1{% else %}0{% endif %}"
+                 data-numeral="{{ rango_superficie.numeral|default:'' }}">
+              {% if rango_superficie.minima_ha is not None %}Mínimo {{ rango_superficie.minima_ha }} ha (ROP {{ rango_superficie.numeral }}) · {% endif %}{{ rango_superficie.texto }}
+            </div>
+            <div class="invalid-feedback" id="error-superficie-inmediato" data-prueba="error-superficie-minima"></div>
+            {% endif %}
+          </div>
           {% endif %}
         </div>
         {% include "recepcion/_campo.html" with campo=form.localidad %}
