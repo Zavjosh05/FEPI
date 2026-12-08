@@ -94,9 +94,46 @@
     return box;
   }
 
+  // Campos de nombre que corresponden a cada CURP del formulario (para comparar iniciales).
+  // «curp» es la persona solicitante: su nombre desglosado está en el FO-PB-502 (f502_nombres y apellidos).
+  function camposNombre(nombreCurp) {
+    if (nombreCurp === "curp" || nombreCurp === "f502_curp") {
+      return ["f502_nombres", "f502_primer_apellido", "f502_segundo_apellido"];
+    }
+    const m = /^(com_(?:presidente|secretario|tesorero)|seg_ben)_curp$/.exec(nombreCurp);
+    if (m) return [m[1] + "_nombre", m[1] + "_primer_apellido", m[1] + "_segundo_apellido"];
+    return null;
+  }
+
+  function valorCampo(form, nombre) {
+    const el = form.querySelector('[name="' + nombre + '"]');
+    return el ? String(el.value || "") : "";
+  }
+
+  // Asigna la sugerencia sin sobrescribir; en listas desplegables elige la opción por clave o por texto.
+  function asignarSiVacio(el, valores) {
+    if (!el || String(el.value || "").trim()) return;
+    if (el.tagName === "SELECT") {
+      const opcion = Array.from(el.options).find(function (o) {
+        return o.value && valores.some(function (v) { return v && (o.value === v || o.text.trim() === v); });
+      });
+      if (!opcion) return;
+      el.value = opcion.value;
+    } else {
+      const v = valores.find(Boolean);
+      if (!v) return;
+      el.value = v;
+    }
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
   function manejarBlurCurp(evt) {
     const inp = evt.target;
     if (!inp || !inp.name || inp.name.indexOf("curp") === -1) return;
+    analizarCampoCurp(inp);
+  }
+
+  function analizarCampoCurp(inp) {
     const info = analizarCurp(inp.value);
     const panel = panelPara(inp);
     panel.textContent = "";
@@ -107,13 +144,11 @@
     }
     const form = inp.closest("form");
     let avisoIniciales = "";
-    if (form && (inp.name === "curp" || inp.name === "f502_curp")) {
-      const nom = (form.querySelector('[name="f502_nombre"]') || {}).value || "";
-      const ap1 = (form.querySelector('[name="f502_primer_apellido"]') || {}).value || "";
-      const ap2 = (form.querySelector('[name="f502_segundo_apellido"]') || {}).value || "";
-      const esp = iniciales(nom, ap1, ap2);
+    const nombres = form ? camposNombre(inp.name) : null;
+    if (nombres) {
+      const esp = iniciales(valorCampo(form, nombres[0]), valorCampo(form, nombres[1]), valorCampo(form, nombres[2]));
       if (esp && info.curp.slice(0, 4) !== esp) {
-        avisoIniciales = '<div class="text-warning-emphasis">Aviso: las iniciales (' + info.curp.slice(0, 4) + ") no coinciden con el nombre capturado (" + esp + ").</div>";
+        avisoIniciales = '<div class="text-warning-emphasis" data-prueba="aviso-iniciales-curp">Aviso: las iniciales (' + info.curp.slice(0, 4) + ") no coinciden con el nombre capturado (" + esp + ").</div>";
       }
     }
     const resumen = "Sugerencia CURP: nac. " + info.fecha_nacimiento + " · sexo " + info.sexo + " · " + info.entidad_nombre + (info.nacionalidad ? " · " + info.nacionalidad : "");
@@ -121,23 +156,27 @@
     const btn = panel.querySelector('[data-usar-sugerencia-curp="1"]');
     if (btn && form) {
       btn.addEventListener("click", function () {
-        const pares = [
-          ['[name="f502_fecha_nacimiento"]', info.fecha_nacimiento],
-          ['[name="f502_sexo"]', info.sexo],
-          ['[name="f502_entidad_nacimiento"]', info.entidad_nombre],
-          ['[name="f502_nacionalidad"]', info.nacionalidad]
-        ];
-        pares.forEach(function (par) {
-          const el = form.querySelector(par[0]);
-          if (el && !String(el.value || "").trim() && par[1]) {
-            el.value = par[1];
-            el.dispatchEvent(new Event("change", { bubbles: true }));
-          }
-        });
+        asignarSiVacio(form.querySelector('[name="f502_fecha_nacimiento"]'), [info.fecha_nacimiento]);
+        asignarSiVacio(form.querySelector('[name="f502_sexo"]'), [info.sexo]);
+        // La lista de entidades usa la clave de la CURP («MC»); se acepta también el nombre por si cambia el catálogo.
+        asignarSiVacio(form.querySelector('[name="f502_entidad_nacimiento"]'), [info.entidad_clave, info.entidad_nombre]);
+        asignarSiVacio(form.querySelector('[name="f502_nacionalidad"]'), [info.nacionalidad]);
       });
     }
   }
 
   document.addEventListener("blur", manejarBlurCurp, true);
+
+  // Si se corrige el nombre después de la CURP, se vuelve a comparar con la CURP ya capturada.
+  document.addEventListener("blur", function (evt) {
+    const el = evt.target;
+    if (!el || !el.name || !el.form) return;
+    el.form.querySelectorAll('input[name*="curp"]').forEach(function (inpCurp) {
+      const nombres = camposNombre(inpCurp.name);
+      if (nombres && nombres.indexOf(el.name) !== -1 && String(inpCurp.value || "").trim()) {
+        analizarCampoCurp(inpCurp);
+      }
+    });
+  }, true);
   window.PROBOSQUE_CURP = { analizarCurp: analizarCurp, iniciales: iniciales };
 })();
