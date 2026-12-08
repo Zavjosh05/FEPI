@@ -192,9 +192,9 @@
     "requisitos_terreno": [],
     "admite_croquis_referencia": false,
     "visita_campo": {
-      "exigir_visita_verificada": "antes_de_dictamen",
+      "exigir_visita_verificada": "antes_de_enviar",
       "umbral_diferencia_superficie_pct": 10,
-      "nota_puesta_en_marcha": "En demostración las visitas se cargan con cargar_demo. Al actualizar una base real con expedientes ya validados sin visita, usar temporalmente \"no\" hasta registrar las visitas pendientes y después encender \"antes_de_dictamen\" (BD.4, X-04)."
+      "nota_puesta_en_marcha": "Flujo Paso 17: registro -> acuse con cita -> visita -> constancia de visita -> envío a Dirección. Configurable: antes_de_enviar, antes_de_dictamen o no."
     },
     "campos_predio": [],
     "secciones": []
@@ -474,6 +474,7 @@
       "requiere_fo_pb_502": false,
       "usa_superficie": false,
       "usa_poligono": false,
+      "visita_campo": {"exigir_visita_verificada": "no"},
       "usa_rfn": false,
       "permite_prestador_externo": false,
       "nota_rfn": "El Programa Estatal de Guardabosques no utiliza polígono, FO-PB-502 ni prestador con RFN; solicita el Núcleo Agrario (con Presidente, Secretario y Tesorero del Comisariado vigentes) y la persona beneficiaria es el Guardabosque mayor de edad designado en Asamblea.",

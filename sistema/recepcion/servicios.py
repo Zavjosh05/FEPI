@@ -29,8 +29,8 @@ from .models import (
     ResultadoValidacion, ResultadoVisita, RevisionRequisito, TipoCambio, Validacion, VisitaCampo,
 )
 
-ESTADOS_EDITABLES_DELEGACION = {"recibida", "faltantes"}
-ESTADOS_POLIGONO = {"recibida", "enviada_direccion", "faltantes", "validada"}
+ESTADOS_EDITABLES_DELEGACION = {"recibida", "visita_programada", "visita_realizada", "faltantes"}
+ESTADOS_POLIGONO = {"recibida", "visita_programada", "visita_realizada", "enviada_direccion", "faltantes", "validada"}
 UMBRAL_CAMBIO_LUGAR_PCT = Decimal("50")  # traslape (intersección / unión) menor = cambio de lugar
 
 
@@ -103,6 +103,9 @@ class DatosSolicitud:
     validar_formato_estricto: bool = False
     datos_firma: dict = field(default_factory=dict)
     poligono_predio_archivo: object = None
+    visita_tecnico: object = None
+    visita_fecha: object = None
+    visita_lugar: str = ""
     extra: dict = field(default_factory=dict)
 
 
@@ -197,11 +200,13 @@ def _enviar_aviso_faltantes_correo(expediente, aviso, docs_faltantes, limite, co
         return False, str(exc) or "Error al enviar correo"
 
 
-def _emitir_acuse_recepcion(expediente, usuario, *, datos_firma=None, con_detalle=True, por_complemento=False):
-    """Emite el Acuse de recepción de la solicitud (al registrar completa o al completar faltantes en plazo)."""
+def _emitir_acuse_recepcion(expediente, usuario, *, datos_firma=None, con_detalle=True, por_complemento=False, visita_cita=None):
+    """Emite el Acuse de recepción de la solicitud (al registrar completa o al completar faltantes en plazo).
+    En programas con visita técnica (Paso 17) incluye la cita de visita o «Fecha por confirmar»."""
     conf_beneficiaria = reglas.persona_beneficiaria_distinta(expediente.ejercicio)
     beneficiaria = expediente.persona_beneficiaria
     docs_entregados = expediente.revisiones.filter(estado=EstadoRevision.ENTREGADO).count()
+    visita_para_cita = visita_cita or visita_actual(expediente)
     renglones = [
         ("Delegación que recibe", expediente.delegacion.nombre),
         ("Fecha y hora de recepción", fmt_fecha_hora(expediente.fecha_recepcion)),
@@ -216,6 +221,18 @@ def _emitir_acuse_recepcion(expediente, usuario, *, datos_firma=None, con_detall
         ("Requisitos verificados",
          f"{docs_entregados} entregados / {expediente.revisiones.count()} aplicables"),
     ]
+    if expediente.programa.usa_poligono:
+        if visita_para_cita is not None:
+            renglones.append((
+                "Cita de visita técnica",
+                f"{visita_para_cita.fecha_programada:%d/%m/%Y} · Lugar: {visita_para_cita.lugar_reunion} · "
+                f"Técnico: {visita_para_cita.tecnico.nombre}",
+            ))
+        else:
+            renglones.append((
+                "Cita de visita técnica",
+                "Fecha por confirmar (en cola de asignación de la Delegación)",
+            ))
     com_rep = _representante_desde_comisariado(expediente.datos_solicitud)
     if com_rep:
         renglones.append(("Comisariado (Pres./Sec./Tes.)", com_rep))
@@ -740,9 +757,20 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                 },
             )
         else:
+            visita_programada = None
+            if (
+                expediente.programa.usa_poligono
+                and datos.visita_tecnico is not None
+                and datos.visita_fecha is not None
+                and (datos.visita_lugar or "").strip()
+            ):
+                visita_programada = asignar_tecnico(
+                    usuario, expediente, datos.visita_tecnico, datos.visita_fecha, datos.visita_lugar,
+                    permitir_sin_terreno=True,
+                )
             acuse = _emitir_acuse_recepcion(
                 expediente, usuario, datos_firma=datos.datos_firma or None,
-                con_detalle=bool(procesados_docs),
+                con_detalle=bool(procesados_docs), visita_cita=visita_programada,
             )
             Evento.registrar(
                 expediente, usuario, "registro",
@@ -897,6 +925,15 @@ def problemas_para_enviar(expediente, *, ignorar_acuse_recepcion=False):
             "El plazo para complementar la documentación faltante en ventanilla venció sin emitir acuse de "
             "recepción; procede tener por desechada la solicitud."
         )
+    # Paso 17: cuando exigir_visita_verificada == "antes_de_enviar", el programa con polígono requiere
+    # visita técnica verificada y constancia de visita antes de enviar a la Dirección (PEG omite visita).
+    if not ignorar_acuse_recepcion and expediente.programa.usa_poligono:
+        cfg_visita = formularios_dinamicos.config_visita_campo(expediente.ejercicio)
+        if cfg_visita.get("exigir_visita_verificada") == "antes_de_enviar" and visita_verificada_vigente(expediente) is None:
+            problemas.append(
+                "Falta realizar la visita técnica de campo y emitir la Constancia de visita técnica verificada "
+                "antes de enviar el expediente a la Dirección."
+            )
     return problemas
 
 
@@ -1240,8 +1277,9 @@ def visitas_por_realizar(usuario):
 
 
 @registra_usuario
-def asignar_tecnico(usuario, expediente, tecnico, fecha_programada, lugar_reunion, *, documento_terreno=None):
-    """Asigna un técnico del catálogo para la visita de campo del expediente (HU-1.3, Cambio 1)."""
+def asignar_tecnico(usuario, expediente, tecnico, fecha_programada, lugar_reunion, *, documento_terreno=None,
+                    permitir_sin_terreno=False):
+    """Asigna un técnico del catálogo para la visita de campo del expediente (HU-1.3, Cambio 1, Paso 17)."""
     _exigir_unidad(usuario, TipoUnidad.DELEGACION)
     _exigir_acceso(usuario, expediente)
     if not expediente.programa.usa_poligono:
@@ -1249,7 +1287,7 @@ def asignar_tecnico(usuario, expediente, tecnico, fecha_programada, lugar_reunio
     if expediente.estado.clave not in ESTADOS_POLIGONO:
         raise ValidationError(f"El expediente está «{expediente.estado}»; no se puede asignar visita de campo.")
     doc_terreno = documento_terreno or documento_terreno_de(expediente)
-    if doc_terreno is None:
+    if doc_terreno is None and not permitir_sin_terreno:
         raise ValidationError(
             "Antes de asignar un técnico para la visita de campo debe estar cargado el archivo del terreno "
             "declarado (croquis, plano o polígono)."
@@ -1269,10 +1307,14 @@ def asignar_tecnico(usuario, expediente, tecnico, fecha_programada, lugar_reunio
             lugar_reunion=lugar_reunion.strip(),
             estado=EstadoVisita.ASIGNADA,
         )
+        if expediente.estado.clave == "recibida" and Estado.objects.filter(clave="visita_programada").exists():
+            expediente.estado = Estado.objects.get(clave="visita_programada")
+            expediente.save(update_fields=["estado"])
         Evento.registrar(
             expediente, usuario, "visita_asignada",
             f"Visita de campo asignada a {tecnico.nombre} para el {fecha_programada:%d/%m/%Y} "
             f"(lugar de reunión: {lugar_reunion.strip()}).",
+            estado_destino=expediente.estado,
             datos={"visita": visita.pk, "tecnico": tecnico.clave, "fecha_programada": fecha_programada.isoformat()},
         )
     return visita
@@ -1405,16 +1447,50 @@ def registrar_resultado_visita(usuario, visita, fecha_realizada, resultado, *, g
             detalle_comp.append(f"traslape con terreno declarado {traslape_decl} %")
         if diff_pct is not None:
             detalle_comp.append(f"diferencia de superficie {diff_pct} %")
+        # Paso 17: emitir Constancia de visita técnica (PDF) y avanzar estado a visita_realizada
+        renglones_const = [
+            ("Folio de solicitud", exp.folio),
+            ("Programa", str(exp.ejercicio)),
+            ("Predio", f"{exp.predio.nombre} ({exp.predio.municipio.nombre})"),
+            ("Técnico que realizó la visita", visita.tecnico.nombre),
+            ("Fecha de la visita", f"{fecha_realizada:%d/%m/%Y}"),
+            ("Lugar de reunión", visita.lugar_reunion),
+            ("Resultado", visita.get_resultado_display()),
+            ("Superficie levantada en campo", f"{pol.superficie_ha} ha (UTM 14N)"),
+            ("Ubicación respecto al municipio", pol.get_ubicacion_municipio_display()),
+        ]
+        if traslape_decl is not None:
+            renglones_const.append(("Traslape con terreno declarado", f"{traslape_decl} %"))
+        if diff_pct is not None:
+            renglones_const.append(("Diferencia de superficie", f"{diff_pct} %"))
+        if visita.observaciones:
+            renglones_const.append(("Observaciones", visita.observaciones))
+        constancia = emitir_acuse(
+            exp, "constancia_visita", "Constancia de visita técnica de campo", usuario, renglones_const,
+            destinatario=exp.solicitante.nombre,
+            nota=(
+                "Constancia emitida por el sistema tras la verificación en campo y registro del polígono vigente. "
+                "Integra el expediente para su envío a la Dirección ejecutora."
+            ),
+        )
+        if exp.estado.clave in ("recibida", "visita_programada") and Estado.objects.filter(clave="visita_realizada").exists():
+            exp.estado = Estado.objects.get(clave="visita_realizada")
+            exp.save(update_fields=["estado"])
         Evento.registrar(
             exp, usuario, "visita_verificada",
             f"Visita de campo verificada por {visita.tecnico.nombre}: {visita.get_resultado_display()} "
-            f"({pol.superficie_ha} ha" + (f"; {', '.join(detalle_comp)}" if detalle_comp else "") + ").",
+            f"({pol.superficie_ha} ha" + (f"; {', '.join(detalle_comp)}" if detalle_comp else "") + "). "
+            f"Constancia {constancia.folio} emitida.",
+            estado_destino=exp.estado,
+            acuse=constancia,
             datos={
                 "visita": visita.pk, "poligono": pol.pk, "resultado": resultado,
+                "constancia": constancia.folio,
                 "traslape_declarado_pct": float(traslape_decl) if traslape_decl is not None else None,
                 "diferencia_superficie_pct": float(diff_pct) if diff_pct is not None else None,
             },
         )
+    visita._constancia = constancia
     return visita
 
 

@@ -338,7 +338,7 @@ def dictaminar(usuario, expediente, resultado, motivo, verificacion=None, superf
     # Cambio 1 (decisión 5-dic-2026): exigir visita técnica de campo verificada antes del dictamen (configurable)
     if expediente.programa.usa_poligono:
         cfg_visita = formularios_dinamicos.config_visita_campo(expediente.ejercicio)
-        if cfg_visita.get("exigir_visita_verificada") == "antes_de_dictamen":
+        if cfg_visita.get("exigir_visita_verificada") in ("antes_de_dictamen", "antes_de_enviar"):
             if not analisis.get("visita_verificada"):
                 raise ValidationError(
                     "No se puede emitir el dictamen técnico sin una visita de campo verificada "

@@ -262,6 +262,16 @@ def _contexto_registro(request, form, fuente_datos=None):
         "documentos_generados_sistema": documentos_generados_sistema,
         "tiene_casilla_poligono_en_formato": any(c["activa"] and c.get("es_poligono") for c in casillas_formato),
         "usa_poligono_programa": bool(ej and ej.programa.usa_poligono),
+        "tecnicos_visita_delegacion": (
+            list(Tecnico.objects.filter(
+                activo=True, tipo=TipoTecnico.DELEGACION, delegacion=request.user.unidad, programas=ej.programa,
+            ).order_by("nombre"))
+            if (ej and ej.programa.usa_poligono and request.user.unidad_id)
+            else []
+        ),
+        "visita_tecnico_previo": fuente.get("visita_tecnico", ""),
+        "visita_fecha_previo": fuente.get("visita_fecha", ""),
+        "visita_lugar_previo": fuente.get("visita_lugar", ""),
         "prestadores_rfn": prestadores,
         "prestadores_rfn_json": json.dumps(prestadores, ensure_ascii=False),
         "datos_din": datos_din,
@@ -354,6 +364,15 @@ def registrar(request):
                 "archivo_key": request.FILES.get("firma_key"),
                 "contrasena_efirma": request.POST.get("firma_contrasena") or "",
             }
+            visita_tec_pk = _pk_entero(request.POST.get("visita_tecnico"))
+            visita_tec = Tecnico.objects.filter(pk=visita_tec_pk, activo=True).first() if visita_tec_pk else None
+            visita_fecha_raw = (request.POST.get("visita_fecha") or "").strip()
+            visita_fecha = None
+            if visita_fecha_raw:
+                try:
+                    visita_fecha = date.fromisoformat(visita_fecha_raw)
+                except ValueError:
+                    visita_fecha = None
             datos = servicios.DatosSolicitud(
                 ejercicio=d["ejercicio"], municipio=d["municipio"], nombre_predio=d["nombre_predio"],
                 tipo_persona=d["tipo_persona"], modalidad=d.get("modalidad"),
@@ -370,6 +389,9 @@ def registrar(request):
                 validar_formato_estricto=True,
                 datos_firma=datos_firma,
                 poligono_predio_archivo=request.FILES.get("poligono_predio_archivo"),
+                visita_tecnico=visita_tec,
+                visita_fecha=visita_fecha,
+                visita_lugar=(request.POST.get("visita_lugar") or "").strip(),
             )
             try:
                 exp = servicios.registrar_solicitud(request.user, datos)

@@ -231,7 +231,7 @@ def test_hu_1_3_trazabilidad(nueva_solicitud, usuarios):
 
 
 def test_hu_1_3_visita_campo_terreno_asignacion_reasignacion_diferencias_y_dictamen(
-        nueva_solicitud, usuarios, client, contrasena):
+        nueva_solicitud, usuarios, client, contrasena, monkeypatch):
     """Cambio 1 (HU-1.3, decisión 5-dic-2026):
     - No se asigna técnico sin archivo del terreno declarado.
     - Solo técnicos activos de la Delegación y del programa (rechaza otra Delegación o prestador RFN en CC).
@@ -301,8 +301,11 @@ def test_hu_1_3_visita_campo_terreno_asignacion_reasignacion_diferencias_y_dicta
     assert visita.tecnico == tec_ame_2
     assert visita.history.count() >= 2
 
-    # 5. Enviar y validar expediente SIN visita verificada -> dictamen técnico bloqueado (también en refrendo)
-    completar_requisitos(del_u, exp, fecha_archivo=timezone.localdate() - timedelta(days=200))
+    # 5. Enviar y validar expediente SIN visita verificada (en modo configurable «antes_de_dictamen») -> dictamen bloqueado
+    from recepcion import formularios_dinamicos as _fd
+    _orig_cfg_visita = _fd.config_visita_campo
+    monkeypatch.setattr(_fd, "config_visita_campo", lambda ej: {**_orig_cfg_visita(ej), "exigir_visita_verificada": "antes_de_dictamen"})
+    completar_requisitos(del_u, exp, fecha_archivo=timezone.localdate() - timedelta(days=200), con_visita=False)
     servicios.enviar_a_direccion(del_u, exp)
     servicios.validar_expediente(dir_u, exp)
     exp.refresh_from_db()

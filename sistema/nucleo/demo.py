@@ -223,8 +223,9 @@ def crear_usuarios():
             Tecnico.objects.filter(clave=clave_tec, usuario__isnull=True).update(usuario=u)
 
 
-def completar_requisitos(usuario, exp, faltar=(), fecha_archivo=None):
-    """Marca los requisitos: condicionales «no aplica», los demás entregados (o en archivo PROBOSQUE)."""
+def completar_requisitos(usuario, exp, faltar=(), fecha_archivo=None, con_visita=True):
+    """Marca los requisitos: condicionales «no aplica», los demás entregados (o en archivo PROBOSQUE).
+    Si el programa usa polígono y no hay faltantes, realiza también la visita técnica verificada (Paso 17)."""
     from recepcion import servicios
     from recepcion.models import EstadoRevision
 
@@ -253,6 +254,9 @@ def completar_requisitos(usuario, exp, faltar=(), fecha_archivo=None):
         else:
             servicios.revisar_requisito(usuario, r, EstadoRevision.ENTREGADO,
                                         archivo=archivo_requisito(r))
+    if not faltar and con_visita and exp.programa.usa_poligono and servicios.visita_verificada_vigente(exp) is None:
+        ha = float(exp.superficie_solicitada_ha or Decimal("5"))
+        visita_y_poligono(usuario, exp, cuadro_en_municipio(exp.predio.municipio, max(ha, 1.0)))
 
 
 def visita_y_poligono(usuario, exp, geom, fecha=None, levantado_por="delegacion", quien="", origen="dibujo",

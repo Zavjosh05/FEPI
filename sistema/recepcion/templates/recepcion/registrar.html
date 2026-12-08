@@ -720,9 +720,34 @@
     {% endif %}
   </div>
 
-  <!-- SECCIÓN 7: DECLARATORIA OFICIAL Y FIRMA ELECTRÓNICA (e.firma) DEL ACUSE -->
+  <!-- SECCIÓN 7: DECLARATORIA OFICIAL, CITA DE VISITA Y FIRMA ELECTRÓNICA -->
   <div class="tarjeta mb-3" data-prueba="bloque-declaratoria-firma">
-    <div class="titulo-seccion">7. Declaratoria oficial y firma electrónica (e.firma) del acuse de recepción</div>
+    <div class="titulo-seccion">7. Declaratoria oficial, cita de visita técnica y firma electrónica (e.firma)</div>
+    {% if usa_poligono_programa %}
+    <div class="border rounded p-3 bg-light mb-3" data-prueba="bloque-cita-visita">
+      <div class="fw-semibold small mb-1" style="color:#1f5130">Cita de visita técnica de campo (para el acuse de recepción)</div>
+      <div class="small text-secondary mb-2">Si hay técnico disponible, programe aquí la cita para incluirla en el acuse de recepción; si deja estos campos vacíos, el acuse saldrá con «Fecha por confirmar» y el expediente pasará a la cola de asignación.</div>
+      <div class="row g-2">
+        <div class="col-md-4">
+          <label class="form-label small" for="id_visita_tecnico">Técnico de campo</label>
+          <select name="visita_tecnico" id="id_visita_tecnico" class="form-select form-select-sm">
+            <option value="">— Fecha por confirmar (cola de asignación) —</option>
+            {% for t in tecnicos_visita_delegacion %}
+            <option value="{{ t.pk }}" {% if visita_tecnico_previo == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.nombre }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small" for="id_visita_fecha">Fecha de visita</label>
+          <input type="date" name="visita_fecha" id="id_visita_fecha" class="form-control form-control-sm" value="{{ visita_fecha_previo }}">
+        </div>
+        <div class="col-md-5">
+          <label class="form-label small" for="id_visita_lugar">Lugar de reunión</label>
+          <input type="text" name="visita_lugar" id="id_visita_lugar" maxlength="250" class="form-control form-control-sm" placeholder="Ej. Cabecera municipal / Oficina de la Delegación" value="{{ visita_lugar_previo }}">
+        </div>
+      </div>
+    </div>
+    {% endif %}
     <div class="form-check mb-3">
       <input class="form-check-input" type="checkbox" name="declaratoria_aceptada" id="id_declaratoria" {% if datos_din.declaratoria_aceptada %}checked{% endif %}>
       <label class="form-check-label small" for="id_declaratoria">
