@@ -41,10 +41,17 @@
 <div class="tarjeta p-0 overflow-hidden tarjeta-bandeja mb-3">
   <form class="barra-filtros" hx-get="{% url 'nucleo:bandeja' %}" hx-target="#tabla-bandeja" hx-push-url="true"
         hx-trigger="change, input changed delay:350ms from:#filtro-q" hx-indicator="#cargando">
-    <div class="segmentado" role="group" aria-label="Alcance de la bandeja" data-prueba="alcance"
-         title="«Por atender»: expedientes en la etapa de su unidad · «Todos los míos»: todos los que puede consultar">
+    <div class="segmentado" role="group" aria-label="Alcance de la bandeja" data-prueba="alcance">
       <input type="radio" class="btn-check" name="alcance" id="alcance-bandeja" value="bandeja" {% if filtros.alcance == "bandeja" %}checked{% endif %}>
       <label class="btn btn-outline-primary" for="alcance-bandeja">Por atender<span class="badge text-bg-light dato-mono" id="cuenta-bandeja">{{ total_por_atender }}</span></label>
+      <input type="radio" class="btn-check" name="alcance" id="alcance-mios" value="mios" {% if filtros.alcance == "mios" %}checked{% endif %}>
+      <label class="btn btn-outline-primary" for="alcance-mios" data-prueba="tab-mis-pendientes">Mis pendientes<span class="badge text-bg-light dato-mono" id="cuenta-mios">{{ total_mios }}</span></label>
+      {% if es_jefe %}
+      <input type="radio" class="btn-check" name="alcance" id="alcance-sin-asignar" value="sin_asignar" {% if filtros.alcance == "sin_asignar" %}checked{% endif %}>
+      <label class="btn btn-outline-primary" for="alcance-sin-asignar" data-prueba="tab-sin-asignar">Sin asignar<span class="badge text-bg-light dato-mono" id="cuenta-sin-asignar">{{ total_sin_asignar }}</span></label>
+      <input type="radio" class="btn-check" name="alcance" id="alcance-unidad" value="unidad" {% if filtros.alcance == "unidad" %}checked{% endif %}>
+      <label class="btn btn-outline-primary" for="alcance-unidad" data-prueba="tab-de-mi-unidad">De mi unidad</label>
+      {% endif %}
       <input type="radio" class="btn-check" name="alcance" id="alcance-todos" value="todos" {% if filtros.alcance == "todos" %}checked{% endif %}>
       <label class="btn btn-outline-primary" for="alcance-todos">Todos los míos<span class="badge text-bg-light dato-mono" id="cuenta-todos">{{ total_todos }}</span></label>
     </div>
@@ -55,15 +62,61 @@
       <option value="">Programa: Todos</option>
       {% for p in programas %}<option value="{{ p.clave }}" {% if filtros.programa == p.clave %}selected{% endif %}>Programa: {{ p.clave }}</option>{% endfor %}
     </select>
-    <label class="visually-hidden" for="filtro-estado">Estado</label>
+    <label class="visually-hidden" for="filtro-estado">Etapa</label>
     <select class="form-select" name="estado" id="filtro-estado">
-      <option value="">Estado: Todos</option>
+      <option value="">Etapa: Todas</option>
       {% for e in estados %}<option value="{{ e.clave }}" {% if filtros.estado == e.clave %}selected{% endif %}>{{ e.nombre }}</option>{% endfor %}
+    </select>
+    <label class="visually-hidden" for="filtro-municipio">Municipio</label>
+    <select class="form-select" name="municipio" id="filtro-municipio">
+      <option value="">Municipio: Todos</option>
+      {% for m in municipios_filtro %}<option value="{{ m.pk }}" {% if filtros.municipio == m.pk|stringformat:"s" %}selected{% endif %}>{{ m.nombre }}</option>{% endfor %}
+    </select>
+    <label class="visually-hidden" for="filtro-plazo">Plazo</label>
+    <select class="form-select" name="plazo" id="filtro-plazo">
+      <option value="">Plazo: Todos</option>
+      <option value="por_vencer" {% if filtros.plazo == "por_vencer" %}selected{% endif %}>Por vencer o vencido</option>
+      <option value="vencido" {% if filtros.plazo == "vencido" %}selected{% endif %}>Solo vencidos</option>
+    </select>
+    <label class="visually-hidden" for="filtro-prioridad">Prioridad</label>
+    <select class="form-select" name="prioridad" id="filtro-prioridad">
+      <option value="">Prioridad: Todas</option>
+      <option value="refrendo" {% if filtros.prioridad == "refrendo" %}selected{% endif %}>Refrendo (prioritario)</option>
+      <option value="normal" {% if filtros.prioridad == "normal" %}selected{% endif %}>Solicitud nueva</option>
+    </select>
+    {% if es_jefe %}
+    <label class="visually-hidden" for="filtro-asignado">Asignado a</label>
+    <select class="form-select" name="asignado_a" id="filtro-asignado">
+      <option value="">Asignado a: Todos</option>
+      {% for u in personal_unidad %}<option value="{{ u.pk }}" {% if filtros.asignado_a == u.pk|stringformat:"s" %}selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}
+    </select>
+    {% endif %}
+    <label class="visually-hidden" for="filtro-orden">Orden</label>
+    <select class="form-select" name="orden" id="filtro-orden">
+      <option value="plazo" {% if filtros.orden == "plazo" %}selected{% endif %}>Orden: Plazo más próximo</option>
+      <option value="recientes" {% if filtros.orden == "recientes" %}selected{% endif %}>Más recientes</option>
+      <option value="antiguos" {% if filtros.orden == "antiguos" %}selected{% endif %}>Más antiguos</option>
+      <option value="prioridad" {% if filtros.orden == "prioridad" %}selected{% endif %}>Prioridad</option>
+      <option value="etapa" {% if filtros.orden == "etapa" %}selected{% endif %}>Etapa</option>
     </select>
     <span id="cargando" class="htmx-indicator small text-secondary">Actualizando…</span>
   </form>
   <div id="tabla-bandeja">{% include "nucleo/_tabla_bandeja.html" %}</div>
 </div>
+
+{% if es_jefe and carga_unidad %}
+<div class="tarjeta mb-3" data-prueba="carga-unidad">
+  <div class="titulo-seccion mb-2">Carga actual de la unidad ({{ unidad_actual.nombre_corto }})</div>
+  <div class="d-flex flex-wrap gap-2">
+    {% for p in carga_unidad %}
+    <div class="border rounded px-2 py-1 small bg-light">
+      <strong>{{ p.get_full_name|default:p.username }}</strong>:
+      <span class="badge text-bg-primary dato-mono">{{ p.abiertos }}</span> abierto{{ p.abiertos|pluralize }}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
 
 {% if paneles %}
 <section class="avisos-bandeja" id="avisos-bandeja" aria-label="Avisos y tareas de su unidad">

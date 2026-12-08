@@ -1,0 +1,247 @@
+"""Servicio de asignación de expedientes (HU-8.5 · Paso 18).
+
+Soporta asignación manual por el titular, asignación automática equitativa (por menor carga abierta
+y desempate por quien lleva más tiempo sin recibir uno, respetando Delegación y ``Tecnico.programas``)
+y toma de cola por personal elegible. Todo cambio queda en ``HistoricalRecords`` y en ``Evento``.
+"""
+from datetime import datetime, timezone as dt_tz
+from functools import lru_cache
+import json
+
+from django.conf import settings
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+from django.db.models import Count, Max, Q
+from django.utils import timezone
+
+from .models import (
+    Asignacion,
+    ClaveRol,
+    EtapaAsignacion,
+    Evento,
+    Tecnico,
+    TipoTecnico,
+    Unidad,
+    Usuario,
+    puede_ver_expediente,
+)
+from .trazabilidad import registra_usuario
+
+EPOCH = datetime(1970, 1, 1, tzinfo=dt_tz.utc)
+
+ESTADOS_POR_ETAPA = {
+    "recibida": EtapaAsignacion.RECEPCION,
+    "faltantes": EtapaAsignacion.RECEPCION,
+    "visita_programada": EtapaAsignacion.VISITA,
+    "visita_realizada": EtapaAsignacion.RECEPCION,
+    "enviada_direccion": EtapaAsignacion.VALIDACION,
+    "validada": EtapaAsignacion.DICTAMEN_TECNICO,
+    "en_ejecucion": EtapaAsignacion.VERIFICACION,
+    "comprobacion_enviada": EtapaAsignacion.VERIFICACION,
+    "reporte_entregado": EtapaAsignacion.REVISION_REPORTES,
+}
+
+
+@lru_cache(maxsize=1)
+def config_asignacion():
+    ruta = settings.DATOS_DIR / "asignacion.json"
+    with open(ruta, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def modo_asignacion(unidad, etapa):
+    cfg = config_asignacion()
+    tipo = unidad.tipo if unidad else ""
+    return (cfg.get("por_tipo_unidad") or {}).get(tipo, {}).get(etapa) or cfg.get("modo_por_omision", "automatica_equitativa")
+
+
+def etapa_de_expediente(expediente, usuario=None):
+    clave = expediente.estado.clave if expediente.estado_id else ""
+    if clave == "validada" and usuario is not None and usuario.tipo_unidad == "juridica":
+        return EtapaAsignacion.DICTAMEN_JURIDICO
+    return ESTADOS_POR_ETAPA.get(clave, EtapaAsignacion.RECEPCION)
+
+
+def asignacion_vigente(expediente, etapa=None):
+    et = etapa or etapa_de_expediente(expediente)
+    return expediente.asignaciones.select_related("responsable", "unidad", "asignada_por").filter(
+        etapa=et, vigente=True,
+    ).first()
+
+
+def _validar_responsable_elegible(expediente, unidad, etapa, responsable):
+    if not responsable.is_active:
+        raise ValidationError(f"La persona «{responsable}» está inactiva y no puede recibir expedientes.")
+    if hasattr(responsable, "cuenta_externa"):
+        raise ValidationError("Una cuenta externa del portal no puede recibir asignaciones internas.")
+    if unidad is not None and responsable.unidad_id and responsable.unidad_id != unidad.pk:
+        raise ValidationError(f"«{responsable}» pertenece a otra unidad ({responsable.unidad}), no a {unidad}.")
+    if etapa == EtapaAsignacion.VISITA:
+        tec = Tecnico.objects.filter(
+            usuario=responsable, activo=True, tipo=TipoTecnico.DELEGACION,
+        ).first()
+        if tec is not None:
+            if tec.delegacion_id and tec.delegacion_id != expediente.delegacion_id:
+                raise ValidationError(f"El técnico {tec.nombre} pertenece a otra Delegación.")
+            if tec.programas.exists() and not tec.programas.filter(pk=expediente.programa.pk).exists():
+                raise ValidationError(
+                    f"El técnico {tec.nombre} no está habilitado para el programa {expediente.programa.clave}."
+                )
+
+
+def candidatos_para_etapa(unidad, etapa, *, programa=None):
+    """Devuelve usuarios activos elegibles de ``unidad`` para atender ``etapa`` (y ``programa`` en visitas)."""
+    if unidad is None:
+        return []
+    base = Usuario.objects.filter(is_active=True, unidad=unidad, cuenta_externa__isnull=True).order_by("id")
+    if etapa == EtapaAsignacion.VISITA:
+        tecs = Tecnico.objects.filter(
+            activo=True, tipo=TipoTecnico.DELEGACION, delegacion=unidad, usuario__isnull=False, usuario__is_active=True,
+        )
+        if programa is not None:
+            tecs = tecs.filter(programas=programa)
+        ids_tec = list(tecs.values_list("usuario_id", flat=True).distinct())
+        if ids_tec:
+            return list(Usuario.objects.filter(pk__in=ids_tec).order_by("id"))
+        roles_vis = list(base.filter(roles__rol=ClaveRol.TECNICO_CAMPO).distinct())
+        if roles_vis:
+            return roles_vis
+    if etapa == EtapaAsignacion.VERIFICACION:
+        verifs = list(base.filter(roles__rol=ClaveRol.VERIFICADOR).distinct())
+        if verifs:
+            return verifs
+    return list(base)
+
+
+def _clave_equidad(usuario, etapa):
+    """(expedientes_abiertos_en_etapa, ultima_fecha_asignacion_en_etapa, usuario.pk)."""
+    abiertos = Asignacion.objects.filter(
+        responsable=usuario, etapa=etapa, vigente=True, expediente__estado__final=False,
+    ).count()
+    ultima = Asignacion.objects.filter(responsable=usuario, etapa=etapa).aggregate(
+        m=Max("fecha_asignacion"),
+    )["m"]
+    return (abiertos, ultima or EPOCH, usuario.pk)
+
+
+@registra_usuario
+def asignar_manual(actor, expediente, etapa, responsable, *, unidad=None, motivo="", permitir_sin_titular=False):
+    """Asigna o reasigna manualmente un expediente en una etapa. Exige motivo al reasignar."""
+    if not permitir_sin_titular and not (actor.es_administrador or actor.es_titular):
+        raise PermissionDenied("Solo la persona titular de la unidad o el administrador puede asignar expedientes.")
+    if not actor.es_administrador and not puede_ver_expediente(actor, expediente):
+        raise PermissionDenied("El expediente no pertenece a su unidad.")
+    if etapa not in set(EtapaAsignacion.values):
+        raise ValidationError(f"Etapa de asignación no válida: {etapa}.")
+    unidad_eff = unidad or responsable.unidad or actor.unidad or expediente.delegacion
+    _validar_responsable_elegible(expediente, unidad_eff, etapa, responsable)
+
+    prev = asignacion_vigente(expediente, etapa)
+    motivo_limpio = (motivo or "").strip()
+    if prev is not None and prev.responsable_id != responsable.pk and not motivo_limpio:
+        raise ValidationError("Indique el motivo para reasignar el expediente a otra persona.")
+
+    with transaction.atomic():
+        if prev is not None:
+            if prev.responsable_id == responsable.pk:
+                return prev
+            prev.vigente = False
+            prev.motivo_reasignacion = motivo_limpio[:500]
+            prev._change_reason = f"Reasignado a {responsable.username}: {motivo_limpio[:60]}"
+            prev.save()
+        nueva = Asignacion(
+            expediente=expediente,
+            etapa=etapa,
+            unidad=unidad_eff,
+            responsable=responsable,
+            asignada_por=actor,
+            vigente=True,
+            motivo_reasignacion=motivo_limpio[:500],
+        )
+        nueva._change_reason = (
+            f"Reasignación ({motivo_limpio[:60]})" if prev else f"Asignación manual a {responsable.username}"
+        )
+        nueva.save()
+        if prev is not None:
+            desc = (
+                f"Expediente reasignado en etapa «{nueva.get_etapa_display()}» de {prev.responsable} "
+                f"a {responsable}. Motivo: {motivo_limpio}."
+            )
+            tipo_ev = "reasignacion_expediente"
+        else:
+            desc = f"Expediente asignado en etapa «{nueva.get_etapa_display()}» a {responsable}."
+            tipo_ev = "asignacion_expediente"
+        Evento.registrar(
+            expediente, actor, tipo_ev, desc,
+            datos={
+                "etapa": etapa,
+                "responsable": responsable.username,
+                "responsable_anterior": prev.responsable.username if prev else "",
+                "motivo": motivo_limpio,
+            },
+        )
+    return nueva
+
+
+@registra_usuario
+def asignar_automatica_equitativa(actor, expediente, etapa, *, unidad=None, candidatos=None):
+    """Asigna a quien tenga menos expedientes abiertos en esa etapa; desempata por quien lleva más tiempo sin recibir uno."""
+    if etapa not in set(EtapaAsignacion.values):
+        raise ValidationError(f"Etapa de asignación no válida: {etapa}.")
+    unidad_eff = unidad or (actor.unidad if actor and actor.unidad_id else None) or expediente.delegacion
+    lista = list(candidatos) if candidatos is not None else candidatos_para_etapa(
+        unidad_eff, etapa, programa=expediente.programa,
+    )
+    # Filtrar solo elegibles para el programa/delegación
+    elegibles = []
+    for u in lista:
+        try:
+            _validar_responsable_elegible(expediente, unidad_eff, etapa, u)
+            elegibles.append(u)
+        except ValidationError:
+            continue
+    if not elegibles:
+        raise ValidationError(
+            f"No hay personal elegible en {unidad_eff} para la etapa «{EtapaAsignacion(etapa).label}»."
+        )
+    elegido = min(elegibles, key=lambda u: _clave_equidad(u, etapa))
+    return asignar_manual(
+        actor, expediente, etapa, elegido, unidad=unidad_eff,
+        motivo="Asignación automática equitativa" if asignacion_vigente(expediente, etapa) else "",
+        permitir_sin_titular=True,
+    )
+
+
+@registra_usuario
+def tomar_de_cola(usuario, expediente, etapa=None):
+    """La persona toma un expediente sin asignar de su unidad."""
+    if not puede_ver_expediente(usuario, expediente):
+        raise PermissionDenied("El expediente no pertenece a su unidad.")
+    et = etapa or etapa_de_expediente(expediente, usuario)
+    prev = asignacion_vigente(expediente, et)
+    if prev is not None:
+        if prev.responsable_id == usuario.pk:
+            return prev
+        raise ValidationError(f"Este expediente ya está asignado a {prev.responsable}.")
+    return asignar_manual(
+        usuario, expediente, et, usuario, unidad=usuario.unidad or expediente.delegacion,
+        permitir_sin_titular=True,
+    )
+
+
+def carga_por_persona(unidad, etapa=None):
+    """Carga de expedientes abiertos por persona activa en ``unidad`` para el panel del titular."""
+    if unidad is None:
+        return []
+    filtro_asig = Q(asignaciones_responsable__vigente=True, asignaciones_responsable__expediente__estado__final=False)
+    if etapa:
+        filtro_asig &= Q(asignaciones_responsable__etapa=etapa)
+    qs = (
+        Usuario.objects.filter(is_active=True, unidad=unidad, cuenta_externa__isnull=True)
+        .annotate(
+            abiertos=Count("asignaciones_responsable", filter=filtro_asig),
+            ultima=Max("asignaciones_responsable__fecha_asignacion"),
+        )
+        .order_by("-abiertos", "username")
+    )
+    return list(qs)

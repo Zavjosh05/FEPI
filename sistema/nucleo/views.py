@@ -137,37 +137,142 @@ def vista_verificador(request):
 
 @login_required
 def ver_bandeja(request):
-    """Bandeja de la unidad: expedientes cuyo estado le toca atender (con filtros por HTMX)."""
+    """Bandeja operativa con pestañas («Mis pendientes», «Sin asignar», «De mi unidad»), filtros combinables
+    en la URL, paginación y control de carga por persona (HU-8.5 · Paso 18)."""
+    from django.core.paginator import Paginator
+    from django.views.decorators.http import require_POST as _req_post  # noqa: F401
+    from . import asignacion as srv_asig, avisos as srv_avisos
+    from .models import Asignacion, Municipio, Usuario
+
+    es_jefe = getattr(request.user, "es_titular", False) or getattr(request.user, "es_administrador", False)
     alcance = request.GET.get("alcance", "bandeja")
-    programa = request.GET.get("programa", "")
-    estado = request.GET.get("estado", "")
+    if alcance in ("sin_asignar", "unidad") and not es_jefe:
+        alcance = "mios"
+    programa = request.GET.get("programa", "").strip()
+    estado = request.GET.get("estado", "").strip()
+    municipio = request.GET.get("municipio", "").strip()
+    plazo = request.GET.get("plazo", "").strip()
+    prioridad = request.GET.get("prioridad", "").strip()
+    asignado_a = request.GET.get("asignado_a", "").strip()
+    orden = request.GET.get("orden", "plazo").strip()
     q = request.GET.get("q", "").strip()
+
+    avisos_plazo = srv_avisos.por_vencer(request.user)
+    mapa_venc = {}
+    ids_por_vencer = set()
+    ids_vencidos = set()
+    for fila in avisos_plazo:
+        epk = fila["expediente"].pk
+        v = fila["vencimiento"].vencimiento
+        if epk not in mapa_venc or v < mapa_venc[epk]:
+            mapa_venc[epk] = v
+        if fila["situacion"] == "vencido":
+            ids_vencidos.add(epk)
+        else:
+            ids_por_vencer.add(epk)
 
     def filtrar(qs):
         if programa:
             qs = qs.filter(ejercicio__programa__clave=programa)
         if estado:
             qs = qs.filter(estado__clave=estado)
+        if municipio.isdigit():
+            qs = qs.filter(predio__municipio_id=int(municipio))
+        if prioridad == "refrendo":
+            qs = qs.filter(es_refrendo=True)
+        elif prioridad == "normal":
+            qs = qs.filter(es_refrendo=False)
+        if asignado_a.isdigit():
+            qs = qs.filter(asignaciones__vigente=True, asignaciones__responsable_id=int(asignado_a)).distinct()
+        if plazo == "vencido":
+            qs = qs.filter(pk__in=ids_vencidos)
+        elif plazo == "por_vencer":
+            qs = qs.filter(pk__in=(ids_por_vencer | ids_vencidos))
         if q:
             qs = qs.filter(Q(folio__icontains=q) | Q(predio__nombre__icontains=q) | Q(solicitante__nombre__icontains=q)
                            | Q(predio__municipio__nombre__icontains=q))
         return qs
 
-    por_atender, todos = filtrar(bandeja(request.user)), filtrar(expedientes_visibles(request.user))
-    qs = por_atender if alcance == "bandeja" else todos
+    por_atender = filtrar(bandeja(request.user))
+    todos = filtrar(expedientes_visibles(request.user))
+    mis_pendientes = todos.filter(
+        asignaciones__vigente=True, asignaciones__responsable=request.user, estado__final=False,
+    ).distinct()
+    sin_asignar = por_atender.exclude(asignaciones__vigente=True).distinct() if es_jefe else por_atender.none()
+    de_mi_unidad = por_atender if es_jefe else por_atender.none()
+
+    mapa_alcances = {
+        "bandeja": por_atender,
+        "mios": mis_pendientes,
+        "sin_asignar": sin_asignar,
+        "unidad": de_mi_unidad,
+        "todos": todos,
+    }
+    qs = mapa_alcances.get(alcance, por_atender)
+
+    if orden == "recientes":
+        lista_ordenada = list(qs.order_by("-fecha_recepcion", "-id"))
+    elif orden == "antiguos":
+        lista_ordenada = list(qs.order_by("fecha_recepcion", "id"))
+    elif orden == "prioridad":
+        lista_ordenada = list(qs.order_by("-es_refrendo", "estado__orden", "fecha_recepcion"))
+    elif orden == "etapa":
+        lista_ordenada = list(qs.order_by("estado__orden", "fecha_recepcion"))
+    else:
+        # Orden por defecto (HU-8.5): plazo más próximo primero, luego etapa y recepción
+        from datetime import date as _date
+        lejos = _date(9999, 12, 31)
+        lista_ordenada = sorted(
+            qs.order_by("estado__orden", "fecha_recepcion"),
+            key=lambda e: (mapa_venc.get(e.pk, lejos), e.estado.orden, e.fecha_recepcion),
+        )
+
+    tam_pag = int(srv_asig.config_asignacion().get("paginacion_bandeja", 25))
+    pagina_obj = Paginator(lista_ordenada, tam_pag).get_page(request.GET.get("pagina"))
+    exp_pagina = list(pagina_obj.object_list)
+
+    # Anotar la asignación vigente actual en cada expediente de la página
+    asigs_pag = {
+        a.expediente_id: a
+        for a in Asignacion.objects.filter(
+            expediente_id__in=[e.pk for e in exp_pagina], vigente=True,
+        ).select_related("responsable")
+    }
+    for e in exp_pagina:
+        e.asignacion_actual = asigs_pag.get(e.pk)
+        e.proximo_vencimiento = mapa_venc.get(e.pk)
+
+    visibles_base = expedientes_visibles(request.user)
+    municipios_filtro = Municipio.objects.filter(predios__expedientes__in=visibles_base).distinct().order_by("nombre")
+    personal_unidad = (
+        Usuario.objects.filter(is_active=True, unidad=request.user.unidad, cuenta_externa__isnull=True).order_by("first_name", "username")
+        if request.user.unidad_id
+        else Usuario.objects.none()
+    )
+
     contexto = {
-        "expedientes": qs.order_by("estado__orden", "fecha_recepcion")[:300],
-        "total": qs.count(),
+        "expedientes": exp_pagina,
+        "pagina": pagina_obj,
+        "total": len(lista_ordenada),
         "total_por_atender": por_atender.count(),
+        "total_mios": mis_pendientes.count(),
+        "total_sin_asignar": sin_asignar.count() if es_jefe else 0,
         "total_todos": todos.count(),
-        "programas": Programa.objects.filter(ejercicios__expedientes__in=expedientes_visibles(request.user)).distinct(),
+        "es_jefe": es_jefe,
+        "carga_unidad": srv_asig.carga_por_persona(request.user.unidad) if (es_jefe and request.user.unidad_id) else [],
+        "personal_unidad": personal_unidad,
+        "programas": Programa.objects.filter(ejercicios__expedientes__in=visibles_base).distinct(),
         "estados": Estado.objects.all(),
-        "filtros": {"programa": programa, "estado": estado, "q": q, "alcance": alcance},
+        "municipios_filtro": municipios_filtro,
+        "filtros": {
+            "programa": programa, "estado": estado, "municipio": municipio,
+            "plazo": plazo, "prioridad": prioridad, "asignado_a": asignado_a,
+            "orden": orden, "q": q, "alcance": alcance,
+        },
     }
     from .extensiones import PANELES_BANDEJA
 
     contexto["paneles"] = [p for p in (f(request) for f in PANELES_BANDEJA) if p]
-    # Resumen de la propuesta 4: los plazos por vencer y el número de avisos van en las tarjetas de arriba.
     contexto["por_vencer"] = next((p["contexto"] for p in contexto["paneles"]
                                    if p["plantilla"] == "nucleo/_panel_por_vencer.html"), None)
     if request.headers.get("HX-Request") and request.headers.get("HX-Target") == "tabla-bandeja":
@@ -175,6 +280,57 @@ def ver_bandeja(request):
     if request.user.unidad is None and not request.user.is_superuser:
         messages.warning(request, "Su usuario no tiene unidad asignada; pida al administrador que la registre.")
     return render(request, "nucleo/bandeja.html", contexto)
+
+
+@login_required
+def asignar_expediente(request, folio):
+    """POST: el titular o administrador asigna/reasigna manualmente o de forma automática equitativa (HU-8.5)."""
+    from django.http import HttpResponseNotAllowed
+    from . import asignacion as srv_asig
+    from .models import Expediente, Usuario
+
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+    exp = get_object_or_404(Expediente, folio=folio)
+    modo = (request.POST.get("modo") or "manual").strip()
+    etapa = (request.POST.get("etapa") or srv_asig.etapa_de_expediente(exp, request.user)).strip()
+    motivo = (request.POST.get("motivo") or "").strip()
+    try:
+        if modo == "automatica":
+            asig = srv_asig.asignar_automatica_equitativa(request.user, exp, etapa, unidad=request.user.unidad)
+            messages.success(request, f"Expediente {exp.folio} asignado automáticamente a {asig.responsable}.")
+        else:
+            resp_raw = (request.POST.get("responsable") or "").strip()
+            resp = Usuario.objects.filter(pk=int(resp_raw)).first() if resp_raw.isdigit() else None
+            if resp is None:
+                raise ValidationError("Seleccione la persona responsable para asignar el expediente.")
+            asig = srv_asig.asignar_manual(request.user, exp, etapa, resp, unidad=request.user.unidad, motivo=motivo)
+            messages.success(request, f"Expediente {exp.folio} asignado a {asig.responsable}.")
+    except (ValidationError, PermissionDenied) as exc:
+        msgs = exc.messages if hasattr(exc, "messages") else [str(exc)]
+        for m in msgs:
+            messages.error(request, m)
+    return redirect(request.POST.get("next") or "nucleo:bandeja")
+
+
+@login_required
+def tomar_expediente(request, folio):
+    """POST: toma un expediente sin asignar de la cola de la unidad (HU-8.5)."""
+    from django.http import HttpResponseNotAllowed
+    from . import asignacion as srv_asig
+    from .models import Expediente
+
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+    exp = get_object_or_404(Expediente, folio=folio)
+    try:
+        asig = srv_asig.tomar_de_cola(request.user, exp)
+        messages.success(request, f"Tomaste el expediente {exp.folio} en etapa «{asig.get_etapa_display()}».")
+    except (ValidationError, PermissionDenied) as exc:
+        msgs = exc.messages if hasattr(exc, "messages") else [str(exc)]
+        for m in msgs:
+            messages.error(request, m)
+    return redirect(request.POST.get("next") or "nucleo:bandeja")
 
 
 def _entregar_archivo(archivo, nombre_descarga, adjunto=False):

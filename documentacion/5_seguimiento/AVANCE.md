@@ -270,8 +270,8 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-14 | Paso 14 (Punto 10): Visor de archivos | Hecho | `7c08491` |
 | MO-15 | Paso 15 (Punto 9): Avisos flotantes que llevan al primer campo con error | Hecho | `d52f117` |
 | MO-16 | Paso 16 (Punto 8): Revisión de todas las validaciones: nada truena | Hecho | `9781ef9` |
-| MO-17 | Paso 17 (Punto 16): Flujo: registro → acuse → visita → constancia de visita | Hecho | este commit |
-| MO-18 | Paso 18 (HU-8.5): Asignación de expedientes y filtros | Pendiente | — |
+| MO-17 | Paso 17 (Punto 16): Flujo: registro → acuse → visita → constancia de visita | Hecho | `5f06915` |
+| MO-18 | Paso 18 (HU-8.5): Asignación de expedientes y filtros | Hecho | este commit |
 | MO-19 | Paso 19 (HU-8.6): Interfaz del técnico de campo (mapa, puntos, coordenadas, fotos) | Pendiente | — |
 | MO-20 | Paso 20 (HU-8.7): Interfaz del verificador de cumplimiento | Pendiente | — |
 | MO-21 | Paso 21 (HU-8.8): Expediente digital, documentos generados y formatos con encabezado | Pendiente | — |

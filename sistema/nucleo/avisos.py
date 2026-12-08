@@ -62,18 +62,27 @@ def _revisar(hoy):
 
 
 def por_vencer(usuario, hoy=None):
-    """Plazos por vencer o vencidos de los expedientes que ve el usuario, para los avisos que tocan a su unidad."""
+    """Plazos por vencer o vencidos de los expedientes que ve el usuario, dirigidos a la persona asignada (HU-8.5)."""
     tipo = usuario.tipo_unidad
     if tipo is None:
         return []
     hoy = hoy or timezone.localdate()
     visibles = expedientes_visibles(usuario)
+    es_jefe = getattr(usuario, "es_titular", False) or getattr(usuario, "es_administrador", False)
+    from .asignacion import asignacion_vigente, etapa_de_expediente
+
     filas = []
     with dias_habiles.inhabiles_en_memoria():
         for aviso in configuracion():
             if tipo not in aviso.get("unidades", []):
                 continue
             for exp in _candidatos(aviso, visibles):
+                # HU-8.5: si el expediente tiene persona asignada en su etapa actual, el aviso va dirigido a ella
+                # (titulares y administradores conservan vista general de su unidad).
+                if not es_jefe:
+                    asig = asignacion_vigente(exp, etapa_de_expediente(exp, usuario))
+                    if asig is not None and asig.responsable_id != usuario.pk:
+                        continue
                 situacion, v = _situacion(exp, aviso["uso"], hoy)
                 if situacion:
                     filas.append({"expediente": exp, "vencimiento": v, "situacion": situacion})

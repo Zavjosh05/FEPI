@@ -145,6 +145,10 @@ class Usuario(AbstractUser):
         return self.is_superuser or self.tiene_rol(ClaveRol.ADMINISTRADOR)
 
     @property
+    def es_titular(self):
+        return self.tiene_rol(ClaveRol.TITULAR)
+
+    @property
     def es_solo_tecnico(self):
         roles = self.roles_efectivos()
         return ClaveRol.TECNICO_CAMPO in roles and not (roles - {ClaveRol.TECNICO_CAMPO})
@@ -1031,6 +1035,52 @@ class Hito(models.Model):
 
     def __str__(self):
         return f"{self.expediente.folio} · {self.clave} {timezone.localtime(self.fecha_hora):%Y-%m-%d}"
+
+
+# ----------------------------------------------------------------------------- asignaciones operativas (HU-8.5)
+class EtapaAsignacion(models.TextChoices):
+    RECEPCION = "recepcion", "Recepción en ventanilla"
+    VISITA = "visita", "Visita técnica de campo"
+    VALIDACION = "validacion", "Validación en Dirección"
+    DICTAMEN_TECNICO = "dictamen_tecnico", "Dictamen técnico"
+    DICTAMEN_JURIDICO = "dictamen_juridico", "Dictamen jurídico"
+    VERIFICACION = "verificacion", "Verificación en campo"
+    REVISION_REPORTES = "revision_reportes", "Revisión de reportes periódicos"
+
+
+class Asignacion(models.Model):
+    """HU-8.5 · Persona responsable de atender un expediente en una etapa concreta.
+    Un expediente tiene a lo sumo una asignación vigente por etapa; el historial queda en HistoricalRecords."""
+
+    expediente = models.ForeignKey(Expediente, on_delete=models.CASCADE, related_name="asignaciones")
+    etapa = models.CharField(max_length=30, choices=EtapaAsignacion.choices)
+    unidad = models.ForeignKey(Unidad, on_delete=models.PROTECT, related_name="asignaciones")
+    responsable = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="asignaciones_responsable",
+    )
+    asignada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+",
+    )
+    fecha_asignacion = models.DateTimeField(default=timezone.now)
+    vigente = models.BooleanField(default=True)
+    motivo_reasignacion = models.CharField(max_length=500, blank=True)
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ["-fecha_asignacion", "-id"]
+        verbose_name = "asignación de expediente"
+        verbose_name_plural = "asignaciones de expedientes"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["expediente", "etapa"],
+                condition=models.Q(vigente=True),
+                name="una_asignacion_vigente_por_etapa",
+            ),
+        ]
+
+    def __str__(self):
+        estado_txt = "vigente" if self.vigente else "histórica"
+        return f"{self.expediente.folio} · {self.get_etapa_display()} → {self.responsable} ({estado_txt})"
 
 
 # ----------------------------------------------------------------------------- permisos por unidad

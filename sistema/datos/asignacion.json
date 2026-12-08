@@ -1,0 +1,23 @@
+{
+  "nota": "Configuración del modo de asignación de expedientes por tipo de unidad y etapa (HU-8.5, Paso 18). Modos: manual, automatica_equitativa, cola.",
+  "modo_por_omision": "automatica_equitativa",
+  "por_tipo_unidad": {
+    "delegacion": {
+      "recepcion": "cola",
+      "visita": "automatica_equitativa",
+      "verificacion": "automatica_equitativa"
+    },
+    "direccion": {
+      "validacion": "automatica_equitativa",
+      "dictamen_tecnico": "automatica_equitativa",
+      "revision_reportes": "automatica_equitativa"
+    },
+    "juridica": {
+      "dictamen_juridico": "automatica_equitativa"
+    },
+    "admin_finanzas": {
+      "pagos": "manual"
+    }
+  },
+  "paginacion_bandeja": 25
+}

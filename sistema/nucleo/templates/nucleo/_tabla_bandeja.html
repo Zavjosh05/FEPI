@@ -4,6 +4,7 @@
       <tr>
         <th class="ps-3">Folio</th><th>Predio / Municipio</th>
         <th class="d-none d-lg-table-cell">Solicitante</th><th class="d-none d-sm-table-cell">Prog.</th><th>Situación</th>
+        <th class="d-none d-xl-table-cell">Asignación</th>
         <th class="d-none d-md-table-cell text-end pe-3">Recepción</th>
       </tr>
     </thead>
@@ -17,21 +18,70 @@
         <td><div class="nombre-predio">{{ e.predio.nombre }}</div><div class="municipio-predio">{{ e.predio.municipio.nombre }}</div></td>
         <td class="d-none d-lg-table-cell">{{ e.solicitante.nombre }}</td>
         <td class="d-none d-sm-table-cell"><span class="chip-programa chip-programa-{{ e.ejercicio.programa.clave }}" title="{{ e.ejercicio.programa.nombre }} {{ e.ejercicio.anio }}">{{ e.ejercicio.programa.clave }}</span></td>
-        <td><span class="badge text-bg-{{ e.estado.color }}">{{ e.estado.nombre }}</span></td>
+        <td>
+          <span class="badge text-bg-{{ e.estado.color }}">{{ e.estado.nombre }}</span>
+          {% if e.proximo_vencimiento %}<div class="small text-warning-emphasis dato-mono">Vence {{ e.proximo_vencimiento|date:"d/m/Y" }}</div>{% endif %}
+        </td>
+        <td class="d-none d-xl-table-cell small">
+          {% if e.asignacion_actual %}
+            <span class="fw-semibold">{{ e.asignacion_actual.responsable.get_full_name|default:e.asignacion_actual.responsable.username }}</span>
+            {% if es_jefe %}
+            <details class="mt-1">
+              <summary class="text-primary" style="cursor:pointer">Reasignar</summary>
+              <form method="post" action="{% url 'nucleo:asignar_expediente' e.folio %}" class="mt-1 d-grid gap-1">
+                {% csrf_token %}
+                <select name="responsable" class="form-select form-select-sm" required>
+                  {% for u in personal_unidad %}<option value="{{ u.pk }}" {% if u.pk == e.asignacion_actual.responsable_id %}selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>{% endfor %}
+                </select>
+                <input type="text" name="motivo" class="form-control form-control-sm" placeholder="Motivo de reasignación *" required>
+                <button type="submit" class="btn btn-outline-primary btn-sm">Guardar</button>
+              </form>
+            </details>
+            {% endif %}
+          {% else %}
+            <span class="text-secondary">Sin asignar</span>
+            <div class="d-flex flex-wrap gap-1 mt-1">
+              <form method="post" action="{% url 'nucleo:tomar_expediente' e.folio %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-secondary btn-sm py-0 px-1">Tomar</button>
+              </form>
+              {% if es_jefe %}
+              <form method="post" action="{% url 'nucleo:asignar_expediente' e.folio %}">
+                {% csrf_token %}
+                <input type="hidden" name="modo" value="automatica">
+                <button type="submit" class="btn btn-outline-primary btn-sm py-0 px-1">Auto</button>
+              </form>
+              {% endif %}
+            </div>
+          {% endif %}
+        </td>
         <td class="d-none d-md-table-cell text-end pe-3 dato-mono text-secondary text-nowrap">{{ e.fecha_recepcion|date:"d/m/Y H:i" }}</td>
       </tr>
     {% empty %}
-      <tr><td colspan="6" class="text-center text-secondary py-4" data-prueba="bandeja-vacia">No hay expedientes con estos filtros.
+      <tr><td colspan="7" class="text-center text-secondary py-4" data-prueba="bandeja-vacia">No hay expedientes con estos filtros.
         {% if filtros.alcance == "bandeja" and total_todos %}<div class="mt-1">Su unidad puede consultar {{ total_todos }} expediente{{ total_todos|pluralize }} más en
         <label class="btn btn-link btn-sm p-0 align-baseline" for="alcance-todos">«Todos los míos»</label>.</div>{% endif %}</td></tr>
     {% endfor %}
     </tbody>
   </table>
 </div>
-<div class="px-3 py-2 pie-tabla" data-prueba="total">
-  <span>{{ total }} expediente{{ total|pluralize }} en vista{% if unidad_actual %} · {{ unidad_actual.nombre_corto }}{% endif %}</span>
-  <span>{% if filtros.alcance == "todos" %}Todos los míos{% else %}Por atender{% endif %} · ordenados por etapa y recepción</span>
+<div class="px-3 py-2 pie-tabla d-flex flex-wrap justify-content-between align-items-center gap-2" data-prueba="total">
+  <span>{{ total }} expediente{{ total|pluralize }} en vista{% if unidad_actual %} · {{ unidad_actual.nombre_corto }}{% endif %}{% if pagina.paginator.num_pages > 1 %} · página {{ pagina.number }} de {{ pagina.paginator.num_pages }}{% endif %}</span>
+  {% if pagina.paginator.num_pages > 1 %}
+  <nav aria-label="Paginación de la bandeja" data-prueba="paginacion-bandeja">
+    <ul class="pagination pagination-sm mb-0">
+      {% if pagina.has_previous %}
+      <li class="page-item"><a class="page-link" href="?alcance={{ filtros.alcance }}&programa={{ filtros.programa }}&estado={{ filtros.estado }}&municipio={{ filtros.municipio }}&plazo={{ filtros.plazo }}&prioridad={{ filtros.prioridad }}&asignado_a={{ filtros.asignado_a }}&orden={{ filtros.orden }}&q={{ filtros.q|urlencode }}&pagina={{ pagina.previous_page_number }}">Anterior</a></li>
+      {% endif %}
+      {% if pagina.has_next %}
+      <li class="page-item"><a class="page-link" href="?alcance={{ filtros.alcance }}&programa={{ filtros.programa }}&estado={{ filtros.estado }}&municipio={{ filtros.municipio }}&plazo={{ filtros.plazo }}&prioridad={{ filtros.prioridad }}&asignado_a={{ filtros.asignado_a }}&orden={{ filtros.orden }}&q={{ filtros.q|urlencode }}&pagina={{ pagina.next_page_number }}">Siguiente</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% endif %}
 </div>
 {% if oob %}<span class="badge text-bg-light dato-mono" id="cuenta-bandeja" hx-swap-oob="true">{{ total_por_atender }}</span>
+<span class="badge text-bg-light dato-mono" id="cuenta-mios" hx-swap-oob="true">{{ total_mios }}</span>
+{% if es_jefe %}<span class="badge text-bg-light dato-mono" id="cuenta-sin-asignar" hx-swap-oob="true">{{ total_sin_asignar }}</span>{% endif %}
 <span class="badge text-bg-light dato-mono" id="cuenta-todos" hx-swap-oob="true">{{ total_todos }}</span>
 <div class="kpi-valor" id="kpi-por-atender" hx-swap-oob="true">{{ total_por_atender }}</div>{% endif %}
