@@ -539,7 +539,6 @@ def extraer_datos_post(post_data, ejercicio, modalidad=None, es_refrendo=False):
         "dom_calle": g("f502_dom_calle"),
         "dom_num_ext": g("f502_dom_num_ext"),
         "dom_num_int": g("f502_dom_num_int"),
-        "sin_num_int": b("f502_sin_num_int"),
         "dom_entre_calle": g("f502_dom_entre_calle"),
         "dom_y_calle": g("f502_dom_y_calle"),
         "dom_referencia": g("f502_dom_referencia"),
@@ -724,14 +723,20 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
             if not (f502.get(clave_f) or "").strip():
                 errores.append(f"Falta completar: {etiqueta_f}.")
         # Campos que pueden no existir: requieren valor O casilla explícita «No tiene»
+        # (Número interior es opcional desde DEC-2/Paso 08; en FO-PB-502 imprime «S/N» si va vacío.)
         for campo_opt, check_opt, etiq_opt in [
             ("segundo_apellido", "sin_segundo_apellido", "Segundo apellido en FO-PB-502 (o marque «No tiene»)"),
             ("telefono_fijo", "sin_telefono_fijo", "Teléfono fijo en FO-PB-502 (o marque «No tiene»)"),
             ("red_social", "sin_red_social", "Red social en FO-PB-502 (o marque «No tiene»)"),
-            ("dom_num_int", "sin_num_int", "Número interior en FO-PB-502 (o marque «No tiene»)"),
         ]:
             if not (f502.get(campo_opt) or "").strip() and not f502.get(check_opt):
                 errores.append(f"Falta completar: {etiq_opt}.")
+        num_int = (f502.get("dom_num_int") or "").strip()
+        if num_int:
+            if len(num_int) > 30:
+                errores.append("El número interior del domicilio no debe exceder 30 caracteres.")
+            elif not re.match(r"^[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ\s\-\.#/]+$", num_int):
+                errores.append("El número interior contiene caracteres no válidos.")
         if not f502.get("aviso_privacidad_aceptado"):
             errores.append("Debe confirmar la aceptación del Aviso de Privacidad del formato FO-PB-502.")
     elif estricto and es_peg:

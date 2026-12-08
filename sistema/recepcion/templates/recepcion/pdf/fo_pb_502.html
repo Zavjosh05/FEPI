@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>FO-PB-502 · {{ exp.folio }}</title>
+<style>
+  @page { size: letter; margin: 1.8cm; }
+  body { font-family: "DejaVu Sans", sans-serif; font-size: 9.5pt; color: #1d1d1d; }
+  .encabezado { border-bottom: 2px solid #1f5130; padding-bottom: 6px; margin-bottom: 12px; }
+  .org { font-size: 8.5pt; color: #1f5130; font-weight: bold; }
+  h1 { font-size: 13pt; margin: 4px 0 0 0; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #ddd; }
+  th { width: 32%; color: #444; font-weight: normal; }
+</style>
+</head>
+<body>
+  <div class="encabezado">
+    <div class="org">PROTECTORA DE BOSQUES DEL ESTADO DE MÉXICO · PROBOSQUE · FO-PB-502</div>
+    <h1>Registro de Información de la Persona Solicitante y/o Beneficiaria (FO-PB-502)</h1>
+    <div>Folio de solicitud: <strong>{{ exp.folio }}</strong> · {{ fecha_local|date:"d/m/Y H:i" }} h</div>
+  </div>
+  <table>
+    <tr><th>Programa y ejercicio</th><td>{{ exp.ejercicio.programa.nombre }} {{ exp.ejercicio.anio }}</td></tr>
+    {% if exp.folios_anteriores %}<tr><th>Folios anteriores</th><td>{{ exp.folios_anteriores|join:", " }}</td></tr>{% endif %}
+    <tr><th>Nombre / Razón social</th><td>{{ exp.solicitante.nombre }}</td></tr>
+    <tr><th>CURP / RFC</th><td>{{ exp.solicitante.curp|default:"S/N" }} / {{ exp.solicitante.rfc|default:"S/N" }}</td></tr>
+    <tr><th>Calle</th><td>{{ f502.dom_calle|default:"S/N" }}</td></tr>
+    <tr><th>Número exterior</th><td>{{ f502.dom_num_ext|default:"S/N" }}</td></tr>
+    <tr><th>Número interior</th><td>{{ numero_interior }}</td></tr>
+    <tr><th>Colonia</th><td>{{ f502.dom_colonia|default:"S/N" }}</td></tr>
+    <tr><th>Localidad y municipio</th><td>{{ f502.dom_localidad|default:exp.predio.localidad|default:"S/N" }}, {{ f502.dom_municipio|default:exp.predio.municipio.nombre }}</td></tr>
+    <tr><th>Entidad y código postal</th><td>{{ f502.dom_entidad|default:"Estado de México" }} · C.P. {{ f502.dom_cp|default:"S/N" }}</td></tr>
+    <tr><th>Teléfono y correo</th><td>{{ f502.telefono_celular|default:exp.solicitante.telefono|default:"S/N" }} · {{ f502.correo|default:exp.solicitante.correo|default:"S/N" }}</td></tr>
+  </table>
+</body>
+</html>

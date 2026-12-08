@@ -348,6 +348,29 @@ def expediente(request, folio):
     return _pagina_expediente(request, _expediente(request, folio), request.GET.get("pestana", "solicitud"))
 
 
+@login_required
+def fo_pb_502_pdf(request, folio):
+    """Genera el formato FO-PB-502 del expediente; si el número interior va vacío, imprime «S/N» (DEC-2, Paso 08)."""
+    from django.http import HttpResponse
+    from django.template.loader import render_to_string
+    from django.utils import timezone
+    from nucleo import acuses
+
+    exp = _expediente(request, folio)
+    f502 = (exp.datos_solicitud or {}).get("fo_pb_502") or {}
+    num_int = (f502.get("dom_num_int") or "").strip() or "S/N"
+    html = render_to_string("recepcion/pdf/fo_pb_502.html", {
+        "exp": exp,
+        "f502": f502,
+        "numero_interior": num_int,
+        "fecha_local": timezone.localtime(exp.fecha_recepcion),
+    })
+    pdf_bytes = acuses._pdf(html)
+    resp = HttpResponse(pdf_bytes, content_type="application/pdf")
+    resp["Content-Disposition"] = f'inline; filename="FO-PB-502_{exp.folio}.pdf"'
+    return resp
+
+
 def _pagina_expediente(request, exp, pestana, form_poligono=None, errores_poligono=None):
     """Página del expediente en la pestaña pedida. ``form_poligono`` y ``errores_poligono`` vienen de un registro de
     polígono rechazado: la pestaña Ubicación se vuelve a pintar con lo capturado (incluido el dibujo) y el aviso junto

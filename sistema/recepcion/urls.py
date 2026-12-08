@@ -11,6 +11,7 @@ urlpatterns = [
     path("registrar/delegacion/", views.delegacion_de_municipio, name="delegacion_municipio"),
     path("registrar/municipio/<int:pk>/geojson/", views.municipio_geojson, name="municipio_geojson"),
     path("expediente/<str:folio>/", views.expediente, name="expediente"),
+    path("expediente/<str:folio>/fo-pb-502/", views.fo_pb_502_pdf, name="fo_pb_502_pdf"),
     path("expediente/<str:folio>/requisito/<int:pk>/", views.revisar_requisito, name="revisar_requisito"),
     path("expediente/<str:folio>/envio/", views.panel_envio, name="panel_envio"),
     path("expediente/<str:folio>/enviar/", views.enviar, name="enviar"),

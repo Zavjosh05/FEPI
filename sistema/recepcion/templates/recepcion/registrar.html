@@ -323,12 +323,8 @@
         <input type="text" name="f502_dom_num_ext" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_num_ext }}">
       </div>
       <div class="col-md-2">
-        <label class="form-label small">Núm. interior *</label>
-        <input type="text" name="f502_dom_num_int" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_num_int }}">
-        <div class="form-check small mt-1">
-          <input class="form-check-input" type="checkbox" name="f502_sin_num_int" id="id_f502_sin_numint" {% if datos_din.fo_pb_502.sin_num_int %}checked{% endif %}>
-          <label class="form-check-label" for="id_f502_sin_numint">No tiene</label>
-        </div>
+        <label class="form-label small" for="id_f502_dom_num_int">Núm. interior</label>
+        <input type="text" id="id_f502_dom_num_int" name="f502_dom_num_int" class="form-control form-control-sm" maxlength="30" placeholder="Opcional (S/N)" value="{{ datos_din.fo_pb_502.dom_num_int }}">
       </div>
       <div class="col-md-4">
         <label class="form-label small">Colonia *</label>

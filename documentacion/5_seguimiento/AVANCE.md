@@ -260,8 +260,8 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-04 | Paso 04 (Punto 6): Delegación que corresponde al municipio (cerrar lo que falta) | Hecho | `602f115` |
 | MO-05 | Paso 05 (HU-8.1): Convocatorias vigentes, reglas y formatos antes de iniciar sesión | Hecho | `f80200f` |
 | MO-06 | Paso 06 (HU-8.2): Histórico de programas, resultados y estadísticas (con dummy 2026) | Hecho | `9a93226` |
-| MO-07 | Paso 07 (Punto 2): Datos y validaciones para seguimiento de años anteriores | Hecho | este commit |
-| MO-08 | Paso 08 (Punto 5): Número interior opcional | Pendiente | — |
+| MO-07 | Paso 07 (Punto 2): Datos y validaciones para seguimiento de años anteriores | Hecho | `5a8f600` |
+| MO-08 | Paso 08 (Punto 5): Número interior opcional | Hecho | este commit |
 | MO-09 | Paso 09 (Punto 3): Varios grupos prioritarios a la vez | Pendiente | — |
 | MO-10 | Paso 10 (Punto 11): Sugerencias a partir de la CURP | Pendiente | — |
 | MO-11 | Paso 11 (Punto 7): Superficie mínima por programa y concepto | Pendiente | — |

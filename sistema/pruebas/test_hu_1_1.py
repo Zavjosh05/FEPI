@@ -616,3 +616,66 @@ def test_hu_1_1_poligono_fuera_de_la_delegacion(nueva_solicitud, usuarios):
     assert "Delegación Regional Forestal Toluca" in " ".join(err2.value.messages)
 
 
+@pytest.mark.django_db
+def test_hu_1_1_numero_interior_opcional(client, cc, usuarios):
+    """Paso 08 (DEC-2): el número interior es opcional, sin asterisco ni casilla «No tiene», valida longitud/caracteres."""
+    from datetime import date
+    from decimal import Decimal
+    from recepcion import formularios_dinamicos
+
+    client.force_login(usuarios["del_amecameca"])
+    html = client.get("/recepcion/registrar/").content.decode()
+    assert "Núm. interior *" not in html
+    assert "f502_sin_num_int" not in html
+
+    tp = cc.tipos_persona.get(clave="fisica")
+    mod = cc.modalidades.get(clave="reforestacion")
+    datos_ok = {
+        "grupo_prioritario": "ninguno",
+        "declaratoria_aceptada": True,
+        "fo_pb_502": {
+            "nombre": "Laura", "primer_apellido": "Pérez", "sin_segundo_apellido": True,
+            "curp": "PELA850412MMCRLN01", "fecha_nacimiento": "1985-04-12", "sexo": "M",
+            "entidad_nacimiento": "Estado de México", "grado_estudios": "bachillerato",
+            "tipo_identificacion": "INE", "num_identificacion": "1234567890123",
+            "telefono_celular": "5512345678", "sin_telefono_fijo": True, "sin_red_social": True,
+            "correo": "laura@example.com", "dom_calle": "Av. Hidalgo", "dom_num_ext": "12",
+            "dom_num_int": "",
+            "dom_entre_calle": "Morelos", "dom_y_calle": "Juárez", "dom_referencia": "Frente a plaza",
+            "dom_colonia": "Centro", "dom_localidad": "Amecameca", "dom_municipio": "Amecameca",
+            "dom_entidad": "Estado de México", "dom_cp": "56900", "aviso_privacidad_aceptado": True,
+        },
+        "dinamicos": {"pmf_vigente": "no", "predio_certificado": "no", "sup_reforestacion_ha": "5", "anio_establecimiento": "2020"},
+    }
+    errores_ok = formularios_dinamicos.validar_datos_solicitud(
+        cc, tp, mod, Decimal("5"), datos_ok, curp="PELA850412MMCRLN01",
+        correo="laura@example.com", telefono="5512345678", fecha_referencia=date(2026, 3, 1), estricto=True,
+    )
+    assert not any("interior" in e.lower() for e in errores_ok)
+
+    # Número interior demasiado largo (>30) sí falla
+    datos_ok["fo_pb_502"]["dom_num_int"] = "A" * 35
+    errores_largo = formularios_dinamicos.validar_datos_solicitud(
+        cc, tp, mod, Decimal("5"), datos_ok, curp="PELA850412MMCRLN01",
+        correo="laura@example.com", telefono="5512345678", fecha_referencia=date(2026, 3, 1), estricto=True,
+    )
+    assert any("interior" in e.lower() and "30" in e for e in errores_largo)
+
+
+@pytest.mark.django_db
+def test_hu_1_1_fo_pb_502_imprime_sn(client, nueva_solicitud, usuarios):
+    """Paso 08 (DEC-2): si número interior va vacío, el FO-PB-502 generado imprime «S/N»."""
+    from django.urls import reverse
+
+    exp = nueva_solicitud(
+        nombre="Predio Sin Num Int",
+        datos_solicitud={"fo_pb_502": {"dom_calle": "Av. Juárez", "dom_num_ext": "10", "dom_num_int": "", "dom_cp": "56900"}},
+    )
+    client.force_login(usuarios["del_amecameca"])
+    resp = client.get(reverse("recepcion:fo_pb_502_pdf", args=[exp.folio]))
+    assert resp.status_code == 200
+    assert resp["Content-Type"] == "application/pdf"
+    assert b"S/N" in resp.content
+
+
+
