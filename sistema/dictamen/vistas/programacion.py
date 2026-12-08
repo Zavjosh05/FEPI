@@ -69,7 +69,11 @@ def cola(request):
 @login_required
 @require_POST
 def ejecutar_programacion(request):
-    ej = get_object_or_404(Ejercicio, pk=request.POST.get("ejercicio"))
+    ej_id = (request.POST.get("ejercicio") or "").strip()
+    if not ej_id.isdigit():
+        messages.error(request, "Seleccione un ejercicio válido para ejecutar la programación.")
+        return redirect("/dictamen/sesiones/programacion/")
+    ej = get_object_or_404(Ejercicio, pk=int(ej_id))
     try:
         res = srv_prog.programar_expedientes(request.user, ej)
     except (ValidationError, PermissionDenied) as e:
@@ -81,15 +85,18 @@ def ejecutar_programacion(request):
             f"Programación ejecutada para {ej}: {len(res['programados'])} expediente(s) asignado(s)"
             + (f" y {len(res['en_riesgo'])} en riesgo de vencer." if res["en_riesgo"] else "."),
         )
-    return redirect(f"{request.META.get('HTTP_REFERER') or '/dictamen/sesiones/programacion/'}?ejercicio={ej.pk}"
-                    if "ejercicio=" not in (request.META.get("HTTP_REFERER") or "") else request.META["HTTP_REFERER"])
+    return redirect(f"/dictamen/sesiones/programacion/?ejercicio={ej.pk}")
 
 
 @login_required
 @require_POST
 def mover_programacion(request, pk):
     prog = get_object_or_404(ProgramacionSesion.objects.select_related("expediente__ejercicio", "sesion"), pk=pk, vigente=True)
-    dest = get_object_or_404(SesionComite, pk=request.POST.get("sesion_destino"))
+    dest_id = (request.POST.get("sesion_destino") or "").strip()
+    if not dest_id.isdigit():
+        messages.error(request, "Seleccione una sesión destino válida.")
+        return redirect(f"/dictamen/sesiones/programacion/?ejercicio={prog.expediente.ejercicio_id}")
+    dest = get_object_or_404(SesionComite, pk=int(dest_id))
     motivo = request.POST.get("motivo", "")
     try:
         srv_prog.mover_expediente_sesion(request.user, prog, dest, motivo)
