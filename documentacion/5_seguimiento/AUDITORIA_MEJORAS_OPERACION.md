@@ -10,6 +10,7 @@ configurables previstos en la sección 3.2 del plan.
 
 ## Dictamen ejecutivo
 
+- **Segunda auditoría (misma fecha, por la tarde):** verificación independiente con cuatro hallazgos más (`AU-13` a `AU-16`), corregidos o vigilados; batería final **937 / 937** en verde. Ver la [sección 8](#8-segunda-auditoría-independiente-8-dic-2026-tarde).
 - **Cumplimiento funcional:** **28 / 28 puntos en estado «Cumple»**.
 - **Hallazgos detectados y corregidos:** **12 hallazgos (`AU-01` a `AU-12`, bitácora `P-49` a `P-59`)** — 5 bloqueantes, 5 mayores y 2 menores —, **todos corregidos**, con prueba de regresión y en commits independientes (`c7c7fc2` a `5d4df25`). **0 hallazgos bloqueantes o mayores abiertos.**
 - **Flujos completos por programa:** **6 / 6 programas (`CC`, `MFS`, `PS`, `RHF`, `PSA`, `PEG`)** con datos regenerados en `datos_prueba_programas/` (**210 archivos + 6 guías PDF** de 15 tramos), validados contra el formulario real (`MODO=validar` 6/6) y automatizados con Playwright (`6 / 6` en verde, **60 capturas** en `capturas_auditoria/`).
@@ -123,6 +124,8 @@ Se regeneró íntegramente `datos_prueba_programas/` con `herramientas/generar_d
 
 ---
 
+> **Nota de la segunda auditoría.** La columna «Particularidades comprobadas» junta lo que prueba el recorrido de navegador y lo que prueban las pruebas unitarias de cada historia. En particular, el máximo con FSC, las variantes de polígono, el órgano vencido de PEG y los reportes mensuales se prueban en `test_cambios_procesos.py`, `test_hu_1_3*.py`, `test_hu_8_11.py` y similares, no en `test_flujo_completo_*.py`. Ver la sección 8.
+
 ## 6. Muestra de evidencia visual (`capturas_auditoria/`)
 
 Se conservan 60 capturas reales en `documentacion/5_seguimiento/capturas_auditoria/`. A continuación se muestra una selección representativa del recorrido integral:
@@ -155,3 +158,62 @@ Se actualizaron en el cierre de la rama `mejoras-operacion`:
 **Pendiente de decisión (Joshua / PROBOSQUE):**
 1. Autorizar la fusión de `mejoras-operacion` hacia `main` y la alineación de `prototipos`.
 2. Confirmar con PROBOSQUE las preguntas de la Parte D (`D-1` a `D-8`) en `PREGUNTAS_PENDIENTES_PROBOSQUE.pdf` y, en su caso, sustituir los formatos estándar por los oficiales cuando el cliente entregue los insumos `I-1` a `I-7`.
+
+---
+
+## 8. Segunda auditoría independiente (8-dic-2026, tarde)
+
+A pedido del equipo, se volvió a auditar la rama sobre el cierre `D-108` (`6d8924a`), con la misma tarea
+([`TAREA_AUDITORIA_MEJORAS.md`](TAREA_AUDITORIA_MEJORAS.md)) y sin dar por buenos los resultados anteriores. Bitácora
+`W-49`.
+
+### 8.1 Qué se revisó
+
+- **Batería completa de día**, antes y después de las correcciones.
+- **Los 28 puntos contra el código:** existen las pruebas citadas en la sección 1.
+  - Los límites de superficie de `reglas/*.json` coinciden con las ROP: CC 1–200 ha; MFS 7 ha y rangos ETF; PS 0.5–150 ha (Concepto I 1 ha); RHF 0.5 ha y polígono de 0.25 ha; PSAHEM 20–400 ha, 450 con FSC y 300 en Cuenca Media/Baja; PEG sin superficie.
+  - El catálogo tiene las 125 municipalidades repartidas en 9 Delegaciones (Toluca 24, Naucalpan 23, Texcoco 20, Tejupilco 7, Atlacomulco 10, Coatepec Harinas 11, Valle de Bravo 9, Amecameca 14 y Jilotepec 7).
+  - Las convocatorias ficticias cierran el 20-dic-2026 (DEC-8).
+  - La política de notificaciones sigue DEC-3.
+- **Permisos del expediente digital:** vista, ZIP, hoja de identificación y formatos estándar exigen `puede_ver_expediente`; en el portal, solo el expediente propio.
+- **Los seis flujos por programa:** sus datos en `datos_prueba_programas/` (incluido el archivo faltante de cada uno) y sus recorridos automáticos.
+
+### 8.2 Hallazgos nuevos
+
+| ID | Bitácora | Punto | Severidad | Qué pasaba | Corrección y prueba |
+| --- | --- | --- | --- | --- | --- |
+| `AU-13` | `P-60` | 11 | **Mayor** | El aviso de iniciales de la CURP nunca aparecía: `curp_sugerencias.js` leía `f502_nombre`, campo que no existe (es `f502_nombres`). «Usar sugerencia» dejaba vacía la entidad de nacimiento (ponía el nombre en una lista de claves). | El script compara con los campos reales (FO-PB-502, Comisariado y segunda persona beneficiaria), se actualiza al corregir el nombre y elige la entidad por su clave sin sobrescribir. Prueba nueva `e2e/test_recorrido_hu_1_1_curp.py`. |
+| `AU-14` | `P-61` | Flujos (Paso 31) | **Mayor** | En `e2e/_flujo_programa.py` varios tramos con error no comprobaban nada: superficie bajo el mínimo, CURP errónea, archivo falso (nunca se subía) y el bloqueo del tramo 11, cuyo `try/except Exception` se tragaba el `AssertionError` y no podía fallar. | Comprobaciones reales: error de superficie (y 420 ha sin FSC en PSA), aviso de la CURP, PDF falso rechazado al entregar el faltante (sigue faltante, sin acuse) y `pytest.raises(ValidationError)` en el tramo 11. |
+| `AU-15` | `P-62` | 7 y 9 | Menor | La superficie fuera de rango conservaba el mensaje, pero perdía el borde rojo al salir del campo: el manejador genérico de `change` le quitaba `is-invalid`. | `registro_formulario.js` vuelve a revisar la superficie en ese manejador. Cubierto por cinco flujos. |
+| `AU-16` | `P-63` | — | Observación | `test_hu_1_1_avisa_si_el_archivo_del_requisito_no_es_el_solicitado` falló una vez en la batería paralela y pasó sola y en la corrida final. | Sin cambio de código (prueba que falla a ratos por carga); queda vigilada. |
+
+### 8.3 Resultados
+
+| Corrida | Resultado |
+| --- | --- |
+| Batería completa antes de corregir (16:53–17:03, hora del centro) | Recorridos: **55 passed, 1 failed** (`AU-16`); migraciones correctas. El resumen de las rápidas se perdió al recortar el registro y se repitió en la corrida final. |
+| Prueba de `AU-16` sola | **1 passed** |
+| Seis flujos y la prueba nueva de CURP, después de corregir | **7 passed** |
+| **Batería completa final (17:08–17:18, hora del centro)** | **880 passed** (rápidas) + **57 passed** (recorridos de navegador) + **migraciones: coinciden con los modelos y se aplican desde cero** → **937 / 937** |
+
+### 8.4 Qué no se volvió a correr
+
+Esta vez no se volvieron a correr:
+
+- la migración y la reversibilidad en vivo sobre la base de `integracion-procesos-3fn`;
+- los documentos con `PDF_REAL=1`;
+- el verificador de enlaces oficiales;
+- las pruebas de la Calculadora.
+
+Nada de eso cambió con estas correcciones: no hay modelos, PDF, enlaces ni archivos de `calculadora/` tocados. Sus
+resultados son los de las secciones 2 y 4. Las guías de llenado en PDF no se regeneraron porque su texto sigue siendo
+correcto.
+
+### 8.5 Dictamen
+
+Los 28 puntos siguen en «Cumple». `AU-13` hacía que el Punto 11 cumpliera solo a medias en el navegador; ya está
+corregido. No quedan hallazgos bloqueantes ni mayores abiertos.
+
+Pendiente de decisión (sin cambios): fusión de `mejoras-operacion` a `main` y alineación de `prototipos`; y las
+preguntas de la Parte D a PROBOSQUE.
+

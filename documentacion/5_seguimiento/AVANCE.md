@@ -18,6 +18,7 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 > Joshua) y revisar las pruebas intermitentes de P-44. El corte del recuadro del dictamen técnico quedó corregido (P-45).
 > Cada programa de `datos_prueba_programas/` trae su guía de llenado en PDF y sus archivos en el orden de llenado (G-11).
 > **8-dic-2026:** rama `mejoras-operacion` completa (Pasos 00 a 31, `W-46`, `W-47`, `D-108`), auditada y subida a `origin/mejoras-operacion`: 28/28 puntos en «Cumple», 12 hallazgos (`AU-01`–`AU-12`) resueltos, batería diurna **880 rápidas + 56 Playwright E2E + migraciones** 100 % en verde, 6 flujos completos por programa y documentación/persistencia/propuesta actualizadas ([AUDITORIA_MEJORAS_OPERACION.pdf](AUDITORIA_MEJORAS_OPERACION.pdf)). **Siguiente paso:** revisión de Joshua para autorizar la fusión de `mejoras-operacion` en `main` (y alineación de `prototipos`) y llevar la Parte D (`D-1`–`D-8`) de `PREGUNTAS_PENDIENTES_PROBOSQUE.pdf` al cliente.
+> **8-dic-2026, tarde:** segunda auditoría, independiente, de `mejoras-operacion` (`W-49`): cuatro hallazgos más (`AU-13` a `AU-16`, `P-60` a `P-63`); se corrigieron las sugerencias de la CURP, se endurecieron los seis flujos por programa y se arregló el borde de error de la superficie. Batería final diurna **880 rápidas + 57 recorridos + migraciones (937/937)**. Siguen por decidir la fusión a `main`/`prototipos` y las preguntas de la Parte D a PROBOSQUE.
 
 ## Cómo retomar un trabajo interrumpido
 
@@ -284,3 +285,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-29 | Paso 29 (Punto 20): Notificar solo cuando algo está mal | Hecho | `afa2e09` |
 | MO-30 | Paso 30 (Punto 15): Quitar los pasos que quedaron redundantes | Hecho | `7091490` |
 | MO-31 | Paso 31: Auditoría, batería completa, flujo de prueba por programa, documentación, commit y subida (`W-47`, `D-108`) | Hecho | `c7c7fc2`–`2c2a253` y commit de cierre |
+| MO-32 | Segunda auditoría, independiente: CURP (`AU-13`), flujos por programa endurecidos (`AU-14`), borde de superficie (`AU-15`) y prueba intermitente vigilada (`AU-16`); batería final 937/937 (`W-49`, `P-60` a `P-63`) | Hecho | commit de la segunda auditoría |
