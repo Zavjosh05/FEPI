@@ -252,5 +252,36 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | --- | --- | --- | --- |
 | MO-00 | Plan de trabajo, insumos que faltan (I-1 a I-7) y decisiones por tomar (DEC-1 a DEC-9) | Hecho | este commit |
 | MO-00b | Versión 2 del plan: decisiones del equipo aplicadas (`D-69` a `D-77`), Paso 27 reescrito como programación de sesiones, insumos cubiertos con formatos estándar | Hecho | este commit |
-| MO-00c | Tarea de auditoría con el flujo de prueba nuevo por programa ([TAREA_AUDITORIA_MEJORAS.pdf](TAREA_AUDITORIA_MEJORAS.pdf), `W-47`) | Hecho | este commit |
-| MO-01 a MO-31 | Pasos 01 a 31 del plan (el 31 sigue la tarea de auditoría) | Pendiente (sin bloqueos: DEC-1 a DEC-9 decididas) | — |
+| MO-00c | Tarea de auditoría con el flujo de prueba nuevo por programa ([TAREA_AUDITORIA_MEJORAS.pdf](TAREA_AUDITORIA_MEJORAS.pdf), `W-47`) | Hecho | `03c3ffa` |
+| MO-00d | Paso 00: preparación del tablero y Parte D de preguntas al cliente (`PREGUNTAS_PENDIENTES_PROBOSQUE.md`, `W-48`) | Hecho | este commit |
+| MO-01 | Paso 01 (HU-8.4): Usuarios, departamentos, roles y permisos (CRUD) | Pendiente | — |
+| MO-02 | Paso 02 (HU-8.3): Programas y convocatorias (CRUD escalable) | Pendiente | — |
+| MO-03 | Paso 03 (Punto 12): Un solo folio: el de solicitud | Pendiente | — |
+| MO-04 | Paso 04 (Punto 6): Delegación que corresponde al municipio (cerrar lo que falta) | Pendiente | — |
+| MO-05 | Paso 05 (HU-8.1): Convocatorias vigentes, reglas y formatos antes de iniciar sesión | Pendiente | — |
+| MO-06 | Paso 06 (HU-8.2): Histórico de programas, resultados y estadísticas (con dummy 2026) | Pendiente | — |
+| MO-07 | Paso 07 (Punto 2): Datos y validaciones para seguimiento de años anteriores | Pendiente | — |
+| MO-08 | Paso 08 (Punto 5): Número interior opcional | Pendiente | — |
+| MO-09 | Paso 09 (Punto 3): Varios grupos prioritarios a la vez | Pendiente | — |
+| MO-10 | Paso 10 (Punto 11): Sugerencias a partir de la CURP | Pendiente | — |
+| MO-11 | Paso 11 (Punto 7): Superficie mínima por programa y concepto | Pendiente | — |
+| MO-12 | Paso 12 (Punto 4): Solo los documentos que hay que subir, con la estructura de los formatos A y B | Pendiente | — |
+| MO-13 | Paso 13 (Punto 14): El polígono se sube en la sección de documentos | Pendiente | — |
+| MO-14 | Paso 14 (Punto 10): Visor de archivos | Pendiente | — |
+| MO-15 | Paso 15 (Punto 9): Avisos flotantes que llevan al primer campo con error | Pendiente | — |
+| MO-16 | Paso 16 (Punto 8): Revisión de todas las validaciones: nada truena | Pendiente | — |
+| MO-17 | Paso 17 (Punto 16): Flujo: registro → acuse → visita → constancia de visita | Pendiente | — |
+| MO-18 | Paso 18 (HU-8.5): Asignación de expedientes y filtros | Pendiente | — |
+| MO-19 | Paso 19 (HU-8.6): Interfaz del técnico de campo (mapa, puntos, coordenadas, fotos) | Pendiente | — |
+| MO-20 | Paso 20 (HU-8.7): Interfaz del verificador de cumplimiento | Pendiente | — |
+| MO-21 | Paso 21 (HU-8.8): Expediente digital, documentos generados y formatos con encabezado | Pendiente | — |
+| MO-22 | Paso 22 (Punto 23): Comentar solo lo que no se aprueba | Pendiente | — |
+| MO-23 | Paso 23 (HU-8.9): No modificar un paso anterior sin autorización del superior | Pendiente | — |
+| MO-24 | Paso 24 (Punto 21): Dictamen técnico dinámico según el perfil del expediente | Pendiente | — |
+| MO-25 | Paso 25 (Puntos 22, 26): Criterios de priorización: informativos, con puntaje o fuera | Pendiente | — |
+| MO-26 | Paso 26 (Punto 25): Por qué es o no factible en el dictamen | Pendiente | — |
+| MO-27 | Paso 27 (HU-8.10): Cola ponderada que asigna cada expediente a una sesión del Comité, con tiempo límite | Pendiente | — |
+| MO-28 | Paso 28 (HU-8.11): Reportes periódicos de la persona beneficiaria y su monitoreo | Pendiente | — |
+| MO-29 | Paso 29 (Punto 20): Notificar solo cuando algo está mal | Pendiente | — |
+| MO-30 | Paso 30 (Punto 15): Quitar los pasos que quedaron redundantes | Pendiente | — |
+| MO-31 | Paso 31: Auditoría, batería completa, flujo de prueba por programa, documentación, commit y subida | Pendiente | — |

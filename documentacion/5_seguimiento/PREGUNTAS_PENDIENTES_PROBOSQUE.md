@@ -1,6 +1,6 @@
 # Preguntas pendientes para PROBOSQUE
 
-**Sistema de programas de PROBOSQUE · rama `integracion-procesos-3fn` · 5 de diciembre de 2026**
+**Sistema de programas de PROBOSQUE · rama `mejoras-operacion` · actualizado el 8 de diciembre de 2026**
 
 Este documento junta **solo las preguntas que siguen abiertas**. De cada una dice:
 
@@ -18,6 +18,7 @@ al cliente (AGENTS.md).
 | A | Decisiones que el equipo tomó el 5 de diciembre en nombre del cliente y que PROBOSQUE debe confirmar | A-1 a A-10 |
 | B | Dudas de las ROP que quedaron abiertas desde los sprints | B-1 a B-16 |
 | C | Lo que se le pide al cliente que entregue | C-1 a C-3 |
+| D | Preguntas derivadas del plan de mejoras de operación (`mejoras-operacion`, 8-dic-2026) | D-1 a D-7 |
 
 ---
 
@@ -310,6 +311,61 @@ y se cambia en los archivos de reglas sin tocar el código.
 | C-1 | Datos reales anonimizados: padrón 2025, polígonos y formatos llenos (G-06) | Validar el sistema con la operación real |
 | C-2 | Servidor para las demostraciones: de PROBOSQUE o un servidor privado virtual (T-12) | Mostrar el sistema fuera del equipo de desarrollo |
 | C-3 | Los formatos y tablas de B-5, B-7 y B-9, y el Reglamento Interno del Comité Técnico (B-12) | Cambiar los supuestos por lo oficial |
+
+---
+
+## Parte D · Mejoras de operación (`mejoras-operacion`, 8 de diciembre de 2026)
+
+Preguntas y supuestos configurables surgidos del plan de 28 mejoras (`W-46`, decisiones `D-69` a `D-77`). Los insumos I-1 a I-7 no estuvieron disponibles; el sistema opera con formatos estándar y supuestos editables que se pueden reemplazar sin cambiar el flujo cuando PROBOSQUE los entregue.
+
+### D-1 · Folio único de solicitud y «conservar el folio» entre ejercicios (DEC-1, `D-69`)
+
+- **Cómo se llega ahí.** En el registro y en todo el expediente (acuses, dictámenes, contratos y portal), cuando una persona o predio solicita apoyo en un ejercicio posterior o en otro programa.
+- **Por qué se pregunta.** Las ROP (PSAHEM línea 1729, RHF 3019, CC 4408, PS 5640) señalan que quien ya solicitó otro programa «conservará el folio ya asignado al expediente existente», mientras que `FO-PB-501-A` pide «Folios de Refrendo / Mantenimiento (2023, 2024, 2025)».
+- **Qué hace hoy el sistema.** Muestra un solo folio visible: el folio de solicitud. La liga entre solicitudes del mismo predio se guarda internamente (sin exponer `PRED-…`) y los folios de años anteriores se muestran como «Folios anteriores» donde el formato los pide.
+- **Qué necesitamos.** Confirmar si «conservar el folio» significa reutilizar exactamente el mismo número de folio de solicitud o ligar las solicitudes internamente y listar los folios anteriores.
+
+### D-2 · Formatos FO-PB-520-B y FO-PB-509-A de Capturando Carbono (Insumos I-1 e I-2)
+
+- **Cómo se llega ahí.** En el seguimiento, verificación en campo y cierre de Capturando Carbono (expediente digital, verificador y portal de la persona beneficiaria).
+- **Por qué se pregunta.** Las ROP mencionan `FO-PB-520-B` («Propuesta de actividades que permitan mantener o incrementar los almacenes de carbono», línea 4094) y `FO-PB-509-A` («Informe Final de Actividades», línea 4094), pero ninguno está publicado en la Gaceta ni en el sitio de PROBOSQUE.
+- **Qué hace hoy el sistema.** Genera y captura ambos con un formato estándar que incluye la clave oficial y la leyenda «versión del sistema», con los campos exigidos por las ROP de CC (actividades comprometidas/realizadas, superficie, calendario, evidencias y firmas).
+- **Qué necesitamos.** Los formatos oficiales `FO-PB-520-B` y `FO-PB-509-A` para sustituir las plantillas estándar.
+
+### D-3 · Formato y calendario del reporte mensual del Guardabosque (Insumo I-3, PEG 8.1.7 l)
+
+- **Cómo se llega ahí.** En el portal de personas beneficiarias y en el tablero de monitoreo mensual de PEG (`dir_dpf` y Delegación).
+- **Por qué se pregunta.** Las ROP de PEG exigen reportes mensuales «en formato preestablecido» (8.1.7 l) y señalan suspensión temporal o cancelación por tres faltas continuas (8.1.9.1, línea 8838), pero no publican ni el formato ni la fecha límite de cada mes.
+- **Qué hace hoy el sistema.** Usa un formulario estándar con las actividades de 8.1.7 g, h, j y m (recorridos, incendios, tala, plagas, cambio de uso de suelo) y un calendario supuesto configurable: un reporte por mes calendario desde el mes de la firma, con fecha límite al quinto día hábil del mes siguiente.
+- **Qué necesitamos.** El formato oficial del reporte mensual y las fechas límite oficiales de entrega.
+
+### D-4 · Formatos internos de visita técnica, Diagnóstico Técnico, verificación y entrega de planta (Insumo I-4)
+
+- **Cómo se llega ahí.** Al cerrar una visita técnica de campo (técnico), una verificación de cumplimiento (verificador) o generar una minuta y constancias de validación/conclusión.
+- **Por qué se pregunta.** Ninguno de estos formatos internos aparece en las ROP ni en el sitio público.
+- **Qué hace hoy el sistema.** Emite formatos estándar institucionales con encabezado uniforme (Constancia de visita técnica, Acta de verificación en campo, Minuta, Constancia de validación y Constancia de conclusión).
+- **Qué necesitamos.** Confirmar los formatos estándar o entregar los formatos internos vigentes de PROBOSQUE.
+
+### D-5 · Superficie mínima de Manejo Forestal Sustentable: 7 ha vs 10 ha (Paso 11)
+
+- **Cómo se llega ahí.** Al registrar una solicitud de MFS (modalidades ETF) y en la ficha pública de la convocatoria.
+- **Por qué se pregunta.** El numeral 7.2 de las ROP de MFS fija un mínimo de 7 ha (con rangos de modalidad ETF desde >7 ha), pero el numeral 8.1.1.2 fr. XI menciona 10 ha (`minima_ha_requisitos` en `reglas/MFS.json`).
+- **Qué hace hoy el sistema.** Aplica el rango de la modalidad ETF elegida y documenta la diferencia.
+- **Qué necesitamos.** Confirmar cuál mínimo prevalece (7 ha o 10 ha).
+
+### D-6 · Cifras históricas consolidadas 2016–2025 (Insumo I-7)
+
+- **Cómo se llega ahí.** En la página pública `/historico/` (cifras por año y programa).
+- **Por qué se pregunta.** El sitio de PROBOSQUE publica listados en PDF (beneficiarias, no factibles, lista de espera, incumplidas), pero no publica tablas consolidadas de personas, hectáreas y montos por año.
+- **Qué hace hoy el sistema.** Calcula agregados anónimos a partir de los listados públicos (sin copiar nombres de personas) y marca «sin dato publicado» donde el PDF no incluye la cifra.
+- **Qué necesitamos.** Las cifras históricas oficiales consolidadas si PROBOSQUE desea sustituir los agregados calculados.
+
+### D-7 · Autorización de correcciones en etapas cerradas y programación de sesiones del Comité (DEC-6, DEC-7, `D-74`, `D-75`)
+
+- **Cómo se llega ahí.** Cuando un operador solicita corregir una etapa cerrada y cuando la Secretaría Técnica programa expedientes en sesiones del Comité con cola ponderada.
+- **Por qué se pregunta.** Las ROP no definen un organigrama formal de autorizaciones internas ni una regla de reparto entre sesiones cuando hay varias sesiones abiertas.
+- **Qué hace hoy el sistema.** La autorización recae en el titular de la unidad responsable de la etapa (`D-75`) con trazabilidad completa; la programación en sesiones usa pesos configurables que nunca invierten la prioridad fijada por las ROP dentro del mismo programa (`D-74`).
+- **Qué necesitamos.** Confirmar si el titular de cada unidad es el responsable de autorizar correcciones y si los pesos por omisión de la cola de sesiones (40 % prioridad ROP, 30 % urgencia/plazo, 15 % importancia del programa, 15 % tamaño) reflejan la operación deseada.
 
 ---
 
