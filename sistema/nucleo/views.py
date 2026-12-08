@@ -254,6 +254,7 @@ def ver_bandeja(request):
     q = request.GET.get("q", "").strip()
 
     avisos_plazo = srv_avisos.por_vencer(request.user)
+    request._avisos_plazo_cache = avisos_plazo
     mapa_venc = {}
     ids_por_vencer = set()
     ids_vencidos = set()
@@ -350,10 +351,10 @@ def ver_bandeja(request):
         "expedientes": exp_pagina,
         "pagina": pagina_obj,
         "total": len(lista_ordenada),
-        "total_por_atender": por_atender.count(),
-        "total_mios": mis_pendientes.count(),
-        "total_sin_asignar": sin_asignar.count() if es_jefe else 0,
-        "total_todos": todos.count(),
+        "total_por_atender": len(lista_ordenada) if alcance == "bandeja" else por_atender.count(),
+        "total_mios": len(lista_ordenada) if alcance == "mios" else mis_pendientes.count(),
+        "total_sin_asignar": (len(lista_ordenada) if alcance == "sin_asignar" else sin_asignar.count()) if es_jefe else 0,
+        "total_todos": len(lista_ordenada) if alcance == "todos" else todos.count(),
         "es_jefe": es_jefe,
         "carga_unidad": srv_asig.carga_por_persona(request.user.unidad) if (es_jefe and request.user.unidad_id) else [],
         "personal_unidad": personal_unidad,

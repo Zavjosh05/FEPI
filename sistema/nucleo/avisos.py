@@ -69,29 +69,49 @@ def por_vencer(usuario, hoy=None):
     hoy = hoy or timezone.localdate()
     visibles = expedientes_visibles(usuario)
     es_jefe = getattr(usuario, "es_titular", False) or getattr(usuario, "es_administrador", False)
-    from .asignacion import asignacion_vigente, etapa_de_expediente
+    from .asignacion import etapa_de_expediente
+    from .models import Asignacion
+
+    avisos_unidad = [a for a in configuracion() if tipo in a.get("unidades", [])]
+    if not avisos_unidad:
+        return []
+    estados_interes = {est for a in avisos_unidad for est in a.get("estados", [])}
+    candidatos_todos = list(
+        visibles.filter(estado__clave__in=estados_interes)
+        .select_related("ejercicio__programa", "estado", "delegacion", "solicitante")
+    )
+    if not candidatos_todos:
+        return []
+    asigs_por_exp_etapa = {}
+    if not es_jefe:
+        for a in Asignacion.objects.filter(
+            expediente_id__in=[e.pk for e in candidatos_todos], vigente=True,
+        ).only("expediente_id", "etapa", "responsable_id"):
+            asigs_por_exp_etapa[(a.expediente_id, a.etapa)] = a.responsable_id
+    por_estado = {}
+    for exp in candidatos_todos:
+        por_estado.setdefault(exp.estado.clave, []).append(exp)
 
     filas = []
     with dias_habiles.inhabiles_en_memoria():
-        for aviso in configuracion():
-            if tipo not in aviso.get("unidades", []):
-                continue
-            for exp in _candidatos(aviso, visibles):
-                # HU-8.5: si el expediente tiene persona asignada en su etapa actual, el aviso va dirigido a ella
-                # (titulares y administradores conservan vista general de su unidad).
-                if not es_jefe:
-                    asig = asignacion_vigente(exp, etapa_de_expediente(exp, usuario))
-                    if asig is not None and asig.responsable_id != usuario.pk:
-                        continue
-                situacion, v = _situacion(exp, aviso["uso"], hoy)
-                if situacion:
-                    filas.append({"expediente": exp, "vencimiento": v, "situacion": situacion})
+        for aviso in avisos_unidad:
+            for est in aviso.get("estados", []):
+                for exp in por_estado.get(est, ()):
+                    if not es_jefe:
+                        resp_id = asigs_por_exp_etapa.get((exp.pk, etapa_de_expediente(exp, usuario)))
+                        if resp_id is not None and resp_id != usuario.pk:
+                            continue
+                    situacion, v = _situacion(exp, aviso["uso"], hoy)
+                    if situacion:
+                        filas.append({"expediente": exp, "vencimiento": v, "situacion": situacion})
     filas.sort(key=lambda f: (f["vencimiento"].vencimiento, f["expediente"].folio))
     return filas
 
 
 def panel_por_vencer(request):
-    filas = por_vencer(request.user)
+    filas = getattr(request, "_avisos_plazo_cache", None)
+    if filas is None:
+        filas = por_vencer(request.user)
     if not filas:
         return None
     return {"plantilla": "nucleo/_panel_por_vencer.html", "contexto": {

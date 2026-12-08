@@ -101,8 +101,8 @@ def test_demo_ocurre_en_el_calendario_de_la_convocatoria_sin_importar_el_dia_de_
     eventos = Evento.objects.all()
     assert eventos.exists() and not eventos.filter(fecha_hora__gt=corte).exists()
     assert not eventos.filter(fecha_hora__year__gt=2026).exists() and not Acuse.objects.filter(fecha_hora__year__gt=2026).exists()
-    # Recepción dentro del periodo de la Convocatoria (28-ene a 27-mar) y ningún plazo «sin sentido»
-    for exp in Expediente.objects.all():
+    # Recepción dentro del periodo de la Convocatoria 2026 (28-ene a 27-mar; excluye antecedentes 2023-2025 del Paso 07)
+    for exp in Expediente.objects.filter(ejercicio__anio=2026):
         assert date(2026, 1, 28) <= timezone.localdate(exp.fecha_recepcion) <= date(2026, 3, 27), exp.folio
     # El día de la sesión de aprobación de CC (14-jul) y el acta el mismo día; la publicación de PS, después de su acta
     from dictamen.models import SesionComite

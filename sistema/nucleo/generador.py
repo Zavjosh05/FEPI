@@ -146,9 +146,9 @@ def _avanzar(spec, ejercicio, por_unidad, drff, uj, aprobables, dictaminadas_pen
         completar_requisitos(delegado, exp)
     with _paso(habil(registro, 1), 10):
         geom = cuadro_en_municipio(municipio, hectareas, desplazamiento)
-        if not municipio.geom.intersects(geom):
+        if not municipio.geom.contains(geom):
             geom = cuadro_en_municipio(municipio, hectareas, ((i % 5) * 80 - 160, ((i // 5) % 5) * 80 - 160))
-        if not municipio.geom.intersects(geom):
+        if not municipio.geom.contains(geom):
             geom = cuadro_en_municipio(municipio, hectareas, (0, 0))
         visita_y_poligono(delegado, exp, geom, reloj_hoy(), quien="Brigada de la Delegación")
     if objetivo == "recibida_completa":

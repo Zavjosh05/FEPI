@@ -162,11 +162,13 @@ def cargar_demo():
     with paso("2026-04-14", 10):
         tecnico.dictaminar(drff, encinos, "factible", "Reforestación de 6 años con densidad de 72 %; cumple los criterios de 8.1.1.1.",
                            verificacion_revisada(encinos))
-    for dia, exp, motivo in [("2026-04-15", joya, "Reforestación de 5 años; el traslape con Los Encinos del Monte se ajustó en campo."),
-                             ("2026-04-16", cruz, "Reforestación de 7 años con densidad suficiente."),
-                             ("2026-04-17", trojes, "Reforestación en zona alta de cuenca; densidad de 68 %.")]:
+    for dia, exp, res, motivo in [
+        ("2026-04-15", joya, "factible", "Reforestación de 5 años; el traslape con Los Encinos del Monte se ajustó en campo."),
+        ("2026-04-16", cruz, "no_factible", "Titular en el Listado de Personas Beneficiarias Incumplidas (criterio automático 8.1.1.3)."),
+        ("2026-04-17", trojes, "factible", "Reforestación en zona alta de cuenca; densidad de 68 %."),
+    ]:
         with paso(dia, 10):
-            tecnico.dictaminar(drff, exp, "factible", motivo, verificacion_revisada(exp))
+            tecnico.dictaminar(drff, exp, res, motivo, verificacion_revisada(exp))
     with paso("2026-05-05", 10):
         juridico.dictaminar(uj, joya, "procedente", "Documentación legal completa y vigente; se acredita la propiedad.",
                             propiedad=propiedad_en_regla(joya, tipo_documento="certificado_parcelario",

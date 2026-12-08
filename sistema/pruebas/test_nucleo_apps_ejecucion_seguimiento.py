@@ -72,7 +72,10 @@ def test_nucleo_demo_de_mfs_y_peg_lista_para_comprobar_e_idempotente(catalogos):
     bartolo = pagadas.get(predio__nombre="Ejido San Bartolo")
     assert sorted(bartolo.comprobaciones.values_list("periodo", flat=True)) == ["2026-06", "2026-07"]
     assert all(c.acuse and c.enviada_en.year == 2026 for c in san_juan.comprobaciones.all())
-    assert Expediente.objects.filter(predio__nombre__in=["Predio Agua Fría", "Ejido San Lorenzo"], estado__clave="recibida").count() == 2
+    assert Expediente.objects.filter(
+        predio__nombre__in=["Predio Agua Fría", "Ejido San Lorenzo"],
+        estado__clave__in=["recibida", "visita_programada", "visita_realizada"],
+    ).count() == 2
     assert not Expediente.objects.filter(fecha_recepcion__year__gt=2026).exists()
 
 

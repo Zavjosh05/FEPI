@@ -130,12 +130,23 @@ class Usuario(AbstractUser):
         if prefetched is not None:
             roles = {r.rol for r in prefetched}
         else:
-            roles = set(self.roles.values_list("rol", flat=True))
+            cache = getattr(self, "_roles_cache", None)
+            if cache is None:
+                cache = frozenset(self.roles.values_list("rol", flat=True))
+                self._roles_cache = cache
+            roles = set(cache)
         if not roles and self.unidad_id and not hasattr(self, "cuenta_externa"):
             roles.add(ClaveRol.OPERADOR)
         if self.is_superuser:
             roles.add(ClaveRol.ADMINISTRADOR)
         return roles
+
+    def invalidar_cache_roles(self):
+        self._roles_cache = None
+
+    def refresh_from_db(self, *args, **kwargs):
+        self._roles_cache = None
+        return super().refresh_from_db(*args, **kwargs)
 
     def tiene_rol(self, rol):
         return rol in self.roles_efectivos()
@@ -164,6 +175,7 @@ class Usuario(AbstractUser):
         return [mapa.get(r, r) for r in sorted(self.roles_efectivos())]
 
     def save(self, *args, **kwargs):
+        self._roles_cache = None
         super().save(*args, **kwargs)
         self.sincronizar_grupo()
 
@@ -198,6 +210,17 @@ class RolUsuario(models.Model):
         ordering = ["rol"]
         verbose_name = "rol de usuario"
         verbose_name_plural = "roles de usuario"
+
+    def save(self, *args, **kwargs):
+        res = super().save(*args, **kwargs)
+        if hasattr(self, "_state") and "usuario" in self._state.fields_cache:
+            self._state.fields_cache["usuario"]._roles_cache = None
+        return res
+
+    def delete(self, *args, **kwargs):
+        if hasattr(self, "_state") and "usuario" in self._state.fields_cache:
+            self._state.fields_cache["usuario"]._roles_cache = None
+        return super().delete(*args, **kwargs)
 
     def __str__(self):
         return f"{self.usuario.username} · {self.get_rol_display()}"

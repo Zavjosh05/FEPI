@@ -56,10 +56,14 @@ def capacidad_sesion(sesion):
     return int(por_prog.get(clave, cfg.get("capacidad_por_omision", 30)))
 
 
-def fecha_limite_sesion(expediente):
+def fecha_limite_sesion(expediente, *, plazos_por_ej=None):
     """Fecha límite normativa de las ROP para que el expediente llegue a sesión del Comité."""
-    for clave in ("publicacion_resultados", "dictaminacion_tecnica_juridica", "evaluacion_y_dictaminacion"):
-        plazo = expediente.ejercicio.plazo(clave)
+    claves = ("publicacion_resultados", "dictaminacion_tecnica_juridica", "evaluacion_y_dictaminacion")
+    for clave in claves:
+        if plazos_por_ej is not None:
+            plazo = plazos_por_ej.get((expediente.ejercicio_id, clave))
+        else:
+            plazo = expediente.ejercicio.plazo(clave)
         if plazo is None:
             continue
         if plazo.es_calculable:
@@ -382,6 +386,8 @@ def mover_expediente_sesion(usuario, programacion, sesion_destino, motivo):
 def en_riesgo_de_vencer(ejercicio=None, hoy=None):
     """Expedientes dictaminados cuya fecha límite normativa vence antes de su sesión programada o que no tienen
     sesión abierta con cupo antes de su límite (para el panel «Por vencer» de la Secretaría Técnica)."""
+    from nucleo.models import Plazo
+
     hoy = hoy or timezone.localdate()
     umbral = int(config_programacion().get("umbral_urgencia_dias_habiles", 5))
     qs = Expediente.objects.filter(estado__clave="dictaminada").select_related(
@@ -389,29 +395,41 @@ def en_riesgo_de_vencer(ejercicio=None, hoy=None):
     )
     if ejercicio is not None:
         qs = qs.filter(ejercicio=ejercicio)
+    exps = list(qs)
+    if not exps:
+        return []
     progs = {
         p.expediente_id: p
-        for p in ProgramacionSesion.objects.filter(expediente__in=qs, vigente=True).select_related("sesion")
+        for p in ProgramacionSesion.objects.filter(
+            expediente_id__in=[e.pk for e in exps], vigente=True,
+        ).select_related("sesion")
+    }
+    ej_ids = {e.ejercicio_id for e in exps}
+    claves_plazo = ("publicacion_resultados", "dictaminacion_tecnica_juridica", "evaluacion_y_dictaminacion")
+    plazos_por_ej = {
+        (p.ejercicio_id, p.clave): p
+        for p in Plazo.objects.filter(ejercicio_id__in=ej_ids, clave__in=claves_plazo)
     }
     riesgos = []
-    for exp in qs:
-        lim = fecha_limite_sesion(exp)
-        prog = progs.get(exp.pk)
-        if prog is None:
-            if lim is not None and (hoy >= lim or dias_habiles.dias_habiles_entre(hoy, lim) <= umbral):
+    with dias_habiles.inhabiles_en_memoria():
+        for exp in exps:
+            lim = fecha_limite_sesion(exp, plazos_por_ej=plazos_por_ej)
+            prog = progs.get(exp.pk)
+            if prog is None:
+                if lim is not None and (hoy >= lim or dias_habiles.dias_habiles_entre(hoy, lim) <= umbral):
+                    riesgos.append({
+                        "expediente": exp,
+                        "sesion": None,
+                        "fecha_limite": lim,
+                        "motivo": f"Sin sesión programada y el límite normativa vence el {lim:%d/%m/%Y}.",
+                    })
+            elif lim is not None and timezone.localtime(prog.sesion.fecha_hora).date() > lim:
                 riesgos.append({
                     "expediente": exp,
-                    "sesion": None,
+                    "sesion": prog.sesion,
                     "fecha_limite": lim,
-                    "motivo": f"Sin sesión programada y el límite normativa vence el {lim:%d/%m/%Y}.",
+                    "motivo": f"Sesión {prog.sesion.numero} posterior al límite ({lim:%d/%m/%Y}).",
                 })
-        elif lim is not None and timezone.localtime(prog.sesion.fecha_hora).date() > lim:
-            riesgos.append({
-                "expediente": exp,
-                "sesion": prog.sesion,
-                "fecha_limite": lim,
-                "motivo": f"Sesión {prog.sesion.numero} posterior al límite ({lim:%d/%m/%Y}).",
-            })
     return riesgos
 
 
