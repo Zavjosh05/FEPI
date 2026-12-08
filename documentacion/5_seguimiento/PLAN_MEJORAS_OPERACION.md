@@ -976,6 +976,9 @@ histórico) y anotarla en la bitácora como decisión.
 
 ## 10. Paso 31 · Auditoría, pruebas, flujo de prueba por programa, commit y subida
 
+El detalle de este paso, con el caso de cada programa, está en
+[`TAREA_AUDITORIA_MEJORAS.md`](TAREA_AUDITORIA_MEJORAS.md) (y su PDF). Resumen:
+
 1. **Auditoría por punto**: tabla con los 28 puntos, cómo se cumple, prueba que lo demuestra y captura. Guardarla en
    `documentacion/5_seguimiento/AUDITORIA_MEJORAS_OPERACION.md` y su PDF.
 2. **Batería completa**: `docker compose --profile pruebas run --rm pruebas` (rápidas, navegador y migraciones),

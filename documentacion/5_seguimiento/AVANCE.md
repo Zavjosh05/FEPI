@@ -252,4 +252,5 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | --- | --- | --- | --- |
 | MO-00 | Plan de trabajo, insumos que faltan (I-1 a I-7) y decisiones por tomar (DEC-1 a DEC-9) | Hecho | este commit |
 | MO-00b | Versión 2 del plan: decisiones del equipo aplicadas (`D-69` a `D-77`), Paso 27 reescrito como programación de sesiones, insumos cubiertos con formatos estándar | Hecho | este commit |
-| MO-01 a MO-31 | Pasos 01 a 31 del plan | Pendiente (sin bloqueos: DEC-1 a DEC-9 decididas) | — |
+| MO-00c | Tarea de auditoría con el flujo de prueba nuevo por programa ([TAREA_AUDITORIA_MEJORAS.pdf](TAREA_AUDITORIA_MEJORAS.pdf), `W-47`) | Hecho | este commit |
+| MO-01 a MO-31 | Pasos 01 a 31 del plan (el 31 sigue la tarea de auditoría) | Pendiente (sin bloqueos: DEC-1 a DEC-9 decididas) | — |
