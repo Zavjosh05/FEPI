@@ -5,7 +5,7 @@
   <div>
     <div class="small text-secondary">{{ exp.ejercicio.programa.nombre }} {{ exp.ejercicio.anio }} · {{ unidad_actual.nombre }}</div>
     <h1 class="h4 mb-0">Dictamen jurídico del expediente {{ exp.folio }}</h1>
-    <div class="small">{{ exp.predio.folio }} · {{ exp.predio.nombre }}, {{ exp.predio.municipio.nombre }} · {{ exp.solicitante.nombre }}{% if exp.solicitante.curp %} · CURP {{ exp.solicitante.curp }}{% endif %}{% if exp.es_refrendo %} · <strong>Refrendo</strong>{% endif %}</div>
+    <div class="small">{{ exp.predio.nombre }}, {{ exp.predio.municipio.nombre }} · {{ exp.solicitante.nombre }}{% if exp.solicitante.curp %} · CURP {{ exp.solicitante.curp }}{% endif %}{% if exp.es_refrendo %} · <strong>Refrendo</strong>{% endif %}</div>
   </div>
   <a class="btn btn-outline-secondary btn-sm" href="{% url 'recepcion:expediente' exp.folio %}?pestana=dictamenes">Ver expediente</a>
 </div>

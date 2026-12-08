@@ -35,7 +35,7 @@
         <tbody>
         {% for s in predios %}
         <tr class="{% if not s.activo %}text-secondary text-decoration-line-through{% endif %}">
-          <td class="ps-3 fw-semibold">{{ s.descripcion_predio }}<div class="fw-normal text-secondary">{{ s.predio.folio|default:"" }} {{ s.municipio|default:"" }}</div></td>
+          <td class="ps-3 fw-semibold">{{ s.descripcion_predio }}<div class="fw-normal text-secondary">{{ s.predio.nombre|default:"" }} {{ s.municipio|default:"" }}</div></td>
           <td>{{ s.get_tipo_display }}{% if s.reintegro_realizado %}<div class="text-success">reintegro hecho</div>{% endif %}</td>
           <td>{{ s.descripcion|truncatechars:90 }}</td><td class="text-nowrap">{{ s.fecha|date:"d/m/Y" }}</td>
           <td>{% if puede_editar and s.activo %}

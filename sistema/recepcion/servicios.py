@@ -437,7 +437,7 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
             if curp_nueva and curp_titular and curp_nueva != curp_titular:
                 raise ValidationError(
                     f"La CURP capturada ({curp_nueva}) no coincide con la del titular registrado del predio "
-                    f"{predio.folio} ({curp_titular}). Para cambiar la titularidad debe acreditarla legalmente."
+                    f"«{predio.nombre}» ({curp_titular}). Para cambiar la titularidad debe acreditarla legalmente."
                 )
             cambios = []
             if curp_nueva and not curp_titular:
@@ -457,7 +457,7 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                 solicitante.domicilio = dom_nuevo
                 cambios.append("domicilio")
             if cambios:
-                solicitante._change_reason = f"Actualización de datos al registrar nueva solicitud ({predio.folio})"
+                solicitante._change_reason = f"Actualización de datos al registrar nueva solicitud ({predio.nombre})"
                 solicitante.save(update_fields=cambios)
         else:
             domicilio = _domicilio_desde_502(datos.datos_solicitud)
@@ -630,7 +630,7 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
             transaction.on_commit(_despachar_aviso_faltantes, robust=True)
             Evento.registrar(
                 expediente, usuario, "registro",
-                f"Solicitud registrada a nombre del predio {predio.folio} en {delegacion.nombre} con "
+                f"Solicitud registrada para el predio «{predio.nombre}» ({predio.municipio.nombre}) en {delegacion.nombre} con "
                 f"{len(docs_faltantes)} requisito(s) faltante(s); aviso {aviso.folio} emitido "
                 f"(plazo de 5 días hábiles para complementar).",
                 estado_destino=expediente.estado, acuse=aviso,
@@ -647,7 +647,7 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
             )
             Evento.registrar(
                 expediente, usuario, "registro",
-                f"Solicitud registrada a nombre del predio {predio.folio} en {delegacion.nombre}"
+                f"Solicitud registrada para el predio «{predio.nombre}» ({predio.municipio.nombre}) en {delegacion.nombre}"
                 + (f" con {docs_entregados} requisitos integrados." if procesados_docs else "."),
                 estado_destino=expediente.estado, acuse=acuse,
             )

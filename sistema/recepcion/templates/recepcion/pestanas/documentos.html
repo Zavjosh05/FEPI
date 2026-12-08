@@ -1,9 +1,9 @@
 <div class="row g-3">
   <div class="col-12 col-lg-6">
-    <div class="titulo-seccion">Acuses (con sello de integridad verificable)</div>
+    <div class="titulo-seccion">Acuses de la solicitud {{ exp.folio }} (con sello de integridad verificable)</div>
     <div class="table-responsive">
     <table class="table table-sm" id="tabla-acuses">
-      <thead class="table-light"><tr><th>Folio</th><th>Acuse</th><th>Fecha y hora</th><th>Emitió</th><th>Acciones</th></tr></thead>
+      <thead class="table-light"><tr><th>Folio del acuse</th><th>Acuse</th><th>Fecha y hora</th><th>Emitió</th><th>Acciones</th></tr></thead>
       <tbody>
       {% for a in exp.acuses.all %}
       <tr><td><a href="{% url 'nucleo:acuse' a.folio %}" target="_blank">{{ a.folio }}</a>

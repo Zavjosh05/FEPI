@@ -47,7 +47,8 @@
     {% if acuse.expediente %}
     <tr><th class="w-35 text-secondary fw-normal">Programa y ejercicio</th><td>{{ acuse.expediente.ejercicio.programa.nombre }} {{ acuse.expediente.ejercicio.anio }}</td></tr>
     <tr><th class="text-secondary fw-normal">Folio de la solicitud</th><td class="fw-semibold">{{ acuse.expediente.folio }}</td></tr>
-    <tr><th class="text-secondary fw-normal">Predio</th><td>{{ acuse.expediente.predio.folio }} · {{ acuse.expediente.predio.nombre }}, {{ acuse.expediente.predio.municipio.nombre }}</td></tr>
+    {% if acuse.expediente.folios_anteriores %}<tr><th class="text-secondary fw-normal">Folios anteriores</th><td class="dato-mono">{{ acuse.expediente.folios_anteriores|join:", " }}</td></tr>{% endif %}
+    <tr><th class="text-secondary fw-normal">Predio</th><td>{{ acuse.expediente.predio.nombre }}, {{ acuse.expediente.predio.municipio.nombre }}</td></tr>
     <tr><th class="text-secondary fw-normal">Persona solicitante</th><td>{{ acuse.expediente.solicitante.nombre }}</td></tr>
     {% else %}
     <tr><th class="w-35 text-secondary fw-normal">Referencia</th><td>{{ acuse.referencia }}</td></tr>

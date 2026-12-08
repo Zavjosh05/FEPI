@@ -514,3 +514,47 @@ def test_hu_1_1_el_error_de_efirma_ajena_dice_quien_debe_firmar():
     assert "CARLOS ALBERTO MENDOZA SOTO" in texto
     assert "no coincide con el servidor público" in texto
     assert "Debe firmar: Laura Mendoza Ruiz (RFC MERL820418AB1 · CURP MERL820418MMCNDR03)" in texto
+
+
+@pytest.mark.django_db
+def test_hu_1_1_un_solo_folio_visible(client, nueva_solicitud, usuarios):
+    """Paso 03 (DEC-1): ninguna pantalla ni PDF muestra PRED-; solo se muestra y busca el folio de solicitud."""
+    from django.urls import reverse
+
+    exp = nueva_solicitud(nombre="Predio Un Solo Folio")
+    assert exp.predio.folio.startswith("PRED-")  # se conserva internamente en BD
+
+    client.force_login(usuarios["del_amecameca"])
+    # 1. Expediente y pestaña Solicitud no muestran PRED-
+    html_exp = client.get(reverse("recepcion:expediente", args=[exp.folio])).content.decode()
+    assert exp.folio in html_exp
+    assert "PRED-" not in html_exp
+
+    # 2. Acuse (impresión y PDF) no muestra PRED- y rotula «Folio del acuse» junto al folio de solicitud
+    acuse = exp.acuses.first()
+    html_imp = client.get(reverse("nucleo:acuse_imprimir", args=[acuse.folio])).content.decode()
+    assert exp.folio in html_imp
+    assert "Folio del acuse" in html_imp
+    assert "PRED-" not in html_imp
+    pdf_bytes = b"".join(client.get(reverse("nucleo:acuse", args=[acuse.folio])).streaming_content)
+    assert b"PRED-" not in pdf_bytes
+
+    # 3. Búsqueda en bandeja: encuentra por folio de solicitud, NO por predio.folio
+    b_sol = client.get(reverse("nucleo:bandeja"), {"alcance": "todos", "q": exp.folio}).content.decode()
+    assert exp.folio in b_sol
+    b_pred = client.get(reverse("nucleo:bandeja"), {"alcance": "todos", "q": exp.predio.folio}).content.decode()
+    assert exp.folio not in b_pred
+
+    # 4. Consulta pública en portal con folio de solicitud y código no muestra PRED-
+    from portal.cuentas import dar_acceso
+    codigo = dar_acceso(usuarios["del_amecameca"], exp)["codigo_consulta"]
+    client.logout()
+    r_portal = client.post(reverse("portal:consulta"), {
+        "folio": exp.folio,
+        "codigo": codigo,
+    }, follow=True)
+    assert r_portal.status_code == 200
+    html_portal = r_portal.content.decode()
+    assert exp.folio in html_portal
+    assert "PRED-" not in html_portal
+

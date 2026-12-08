@@ -6,7 +6,7 @@
   <div>
     <div class="small text-secondary">{{ exp.ejercicio.programa.nombre }} {{ exp.ejercicio.anio }} · {{ unidad_actual.nombre }}</div>
     <h1 class="h4 mb-0">{% if contrato %}Rehacer{% else %}Elaborar{% endif %} el contrato del expediente {{ exp.folio }}</h1>
-    <div class="small">{{ exp.predio.folio }} · {{ exp.predio.nombre }}, {{ exp.predio.municipio.nombre }} · {{ exp.solicitante.nombre }}</div>
+    <div class="small">{{ exp.predio.nombre }}, {{ exp.predio.municipio.nombre }} · {{ exp.solicitante.nombre }}</div>
   </div>
   <a class="btn btn-outline-secondary btn-sm" href="{% url 'recepcion:expediente' exp.folio %}?pestana=contrato">Ver expediente</a>
 </div>

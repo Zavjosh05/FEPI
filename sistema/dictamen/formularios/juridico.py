@@ -60,7 +60,7 @@ class PersonaIncumplidaForm(Bs, forms.ModelForm):
 
 
 class PredioSancionadoForm(Bs, forms.ModelForm):
-    folio_predio = forms.CharField(label="Folio del predio (si ya está registrado)", required=False)
+    folio_predio = forms.CharField(label="Folio de solicitud (opcional, para ligar al predio)", required=False)
 
     class Meta:
         model = PredioSancionado

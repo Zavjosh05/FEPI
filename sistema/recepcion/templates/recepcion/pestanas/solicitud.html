@@ -17,9 +17,11 @@
   <div class="col-12 col-lg-6">
     <div class="titulo-seccion">Predio y persona solicitante</div>
     <table class="table table-sm">
-      <tr><th class="w-50 fw-normal text-secondary">Folio del predio</th><td>{{ exp.predio.folio }}</td></tr>
-      <tr><th class="fw-normal text-secondary">Predio</th><td>{{ exp.predio.nombre }}{% if exp.predio.localidad %}, {{ exp.predio.localidad }}{% endif %}</td></tr>
+      <tr><th class="w-50 fw-normal text-secondary">Predio</th><td>{{ exp.predio.nombre }}{% if exp.predio.localidad %}, {{ exp.predio.localidad }}{% endif %}</td></tr>
       <tr><th class="fw-normal text-secondary">Municipio</th><td>{{ exp.predio.municipio.nombre }}</td></tr>
+      {% if exp.folios_anteriores %}
+      <tr><th class="fw-normal text-secondary">Folios anteriores</th><td class="dato-mono">{{ exp.folios_anteriores|join:", " }}</td></tr>
+      {% endif %}
       <tr><th class="fw-normal text-secondary">Delegación que atiende</th><td>{{ exp.delegacion.nombre }}
         {% if not exp.delegacion.asignacion_confirmada %}<div><span class="badge text-bg-warning etiqueta-provisional">Asignación según la Convocatoria 2026, por confirmar con el cliente</span></div>{% endif %}</td></tr>
       <tr><th class="fw-normal text-secondary">Persona solicitante</th><td>{{ exp.solicitante.nombre }}</td></tr>

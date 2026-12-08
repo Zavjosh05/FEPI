@@ -34,7 +34,7 @@
   <table class="datos">
     <tr><th>Solicitud</th><td>{{ expediente.folio }} · {{ expediente.ejercicio.programa.nombre }} {{ expediente.ejercicio.anio }}</td></tr>
     <tr><th>Persona beneficiaria</th><td>{{ datos.persona }}{% if expediente.persona_beneficiaria_id %} · solicita: {{ expediente.solicitante.nombre }}{% endif %}{% if expediente.solicitante.representante %} · representante: {{ expediente.solicitante.representante }}{% endif %}</td></tr>
-    <tr><th>Predio</th><td>{{ expediente.predio.folio }} · {{ expediente.predio.nombre }}, {{ expediente.predio.municipio.nombre }}</td></tr>
+    <tr><th>Predio</th><td>{{ expediente.predio.nombre }}, {{ expediente.predio.municipio.nombre }}</td></tr>
     <tr><th>Delegación</th><td>{{ expediente.delegacion.nombre }}</td></tr>
     <tr><th>Modalidad</th><td>{{ datos.modalidad }}</td></tr>
     {% if datos.superficie_texto %}<tr><th>Superficie aprobada</th><td>{{ datos.superficie_ha }} ha</td></tr>{% endif %}

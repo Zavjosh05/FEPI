@@ -638,7 +638,7 @@ class Predio(models.Model):
         ordering = ["folio"]
 
     def __str__(self):
-        return f"{self.folio} · {self.nombre}"
+        return f"{self.nombre}, {self.municipio.nombre}" if self.municipio_id else self.nombre
 
     def save(self, *args, **kwargs):
         if not self.folio:
@@ -689,6 +689,22 @@ class Expediente(models.Model):
     def beneficiaria(self):
         """La persona que recibe el apoyo: la beneficiaria propia (Guardabosque en PEG) o quien solicita."""
         return self.persona_beneficiaria or self.solicitante
+
+    @property
+    def folios_anteriores(self):
+        """Folios de solicitud de años anteriores del mismo predio y programa (DEC-1, Paso 03)."""
+        if not self.pk or not self.predio_id or not self.ejercicio_id:
+            return []
+        return list(
+            Expediente.objects.filter(
+                predio_id=self.predio_id,
+                ejercicio__programa_id=self.ejercicio.programa_id,
+                ejercicio__anio__lt=self.ejercicio.anio,
+            )
+            .exclude(pk=self.pk)
+            .order_by("-ejercicio__anio", "-id")
+            .values_list("folio", flat=True)
+        )
 
     def save(self, *args, **kwargs):
         if not self.folio:

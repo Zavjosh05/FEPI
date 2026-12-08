@@ -255,8 +255,8 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-00c | Tarea de auditoría con el flujo de prueba nuevo por programa ([TAREA_AUDITORIA_MEJORAS.pdf](TAREA_AUDITORIA_MEJORAS.pdf), `W-47`) | Hecho | `03c3ffa` |
 | MO-00d | Paso 00: preparación del tablero y Parte D de preguntas al cliente (`PREGUNTAS_PENDIENTES_PROBOSQUE.md`, `W-48`) | Hecho | `7aee20d` |
 | MO-01 | Paso 01 (HU-8.4): Usuarios, departamentos, roles y permisos (CRUD) | Hecho | `15167a6` |
-| MO-02 | Paso 02 (HU-8.3): Programas y convocatorias (CRUD escalable) | Hecho | este commit |
-| MO-03 | Paso 03 (Punto 12): Un solo folio: el de solicitud | Pendiente | — |
+| MO-02 | Paso 02 (HU-8.3): Programas y convocatorias (CRUD escalable) | Hecho | `2aa1cf7` |
+| MO-03 | Paso 03 (Punto 12): Un solo folio: el de solicitud | Hecho | este commit |
 | MO-04 | Paso 04 (Punto 6): Delegación que corresponde al municipio (cerrar lo que falta) | Pendiente | — |
 | MO-05 | Paso 05 (HU-8.1): Convocatorias vigentes, reglas y formatos antes de iniciar sesión | Pendiente | — |
 | MO-06 | Paso 06 (HU-8.2): Histórico de programas, resultados y estadísticas (con dummy 2026) | Pendiente | — |

@@ -36,7 +36,8 @@
     {% if expediente %}
     <tr><th>Programa y ejercicio</th><td>{{ expediente.ejercicio.programa.nombre }} {{ expediente.ejercicio.anio }}</td></tr>
     <tr><th>Folio de la solicitud</th><td>{{ expediente.folio }}</td></tr>
-    <tr><th>Predio</th><td>{{ expediente.predio.folio }} · {{ expediente.predio.nombre }}, {{ expediente.predio.municipio.nombre }}</td></tr>
+    {% if expediente.folios_anteriores %}<tr><th>Folios anteriores</th><td>{{ expediente.folios_anteriores|join:", " }}</td></tr>{% endif %}
+    <tr><th>Predio</th><td>{{ expediente.predio.nombre }}, {{ expediente.predio.municipio.nombre }}</td></tr>
     <tr><th>Persona solicitante</th><td>{{ expediente.solicitante.nombre }}</td></tr>
     {% else %}
     <tr><th>Referencia</th><td>{{ acuse.referencia }}</td></tr>

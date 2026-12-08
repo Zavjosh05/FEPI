@@ -15,7 +15,7 @@
       </div>
       <h1>{{ exp.predio.nombre }} <span class="folio-titulo">{{ exp.folio }}</span></h1>
       <div class="dato d-flex flex-wrap column-gap-3 row-gap-1">
-        <span>Predio <strong class="dato-mono texto-bosque">{{ exp.predio.folio }}</strong></span>
+        <span>Predio: <strong class="texto-bosque">{{ exp.predio.nombre }}</strong></span>
         <span>{{ exp.predio.municipio.nombre }}</span>
         <span>Titular: <strong class="texto-bosque">{{ exp.solicitante.nombre }}</strong></span>
         {% if exp.superficie_solicitada_ha %}<span class="dato-mono dato-cifra">{{ exp.superficie_solicitada_ha|floatformat:2 }} ha</span>{% endif %}

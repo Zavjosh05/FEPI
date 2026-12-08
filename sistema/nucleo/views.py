@@ -147,7 +147,7 @@ def ver_bandeja(request):
             qs = qs.filter(estado__clave=estado)
         if q:
             qs = qs.filter(Q(folio__icontains=q) | Q(predio__nombre__icontains=q) | Q(solicitante__nombre__icontains=q)
-                           | Q(predio__municipio__nombre__icontains=q) | Q(predio__folio__icontains=q))
+                           | Q(predio__municipio__nombre__icontains=q))
         return qs
 
     por_atender, todos = filtrar(bandeja(request.user)), filtrar(expedientes_visibles(request.user))
