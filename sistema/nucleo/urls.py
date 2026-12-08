@@ -11,6 +11,7 @@ urlpatterns = [
     path("salir/", auth_views.LogoutView.as_view(), name="salir"),
     path("cambiar-contrasena/", views.cambiar_contrasena, name="cambiar_contrasena"),
     path("campo/", views.vista_campo_tecnico, name="campo_inicio"),
+    path("campo/visita/<int:pk>/", views.vista_campo_visita, name="campo_visita"),
     path("verificacion/", views.vista_verificador, name="verificacion_inicio"),
     path("bandeja/", views.ver_bandeja, name="bandeja"),
     path("bandeja/asignar/<str:folio>/", views.asignar_expediente, name="asignar_expediente"),

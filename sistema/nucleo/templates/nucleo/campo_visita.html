@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titulo %}Visita de campo · {{ exp.folio }}{% endblock %}
+{% block estilos %}
+<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
+<style>
+  #mapa-campo { height: 340px; border: 1px solid #d7e2da; border-radius: .35rem; }
+</style>
+{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <a class="small text-decoration-none" href="{% url 'nucleo:campo_inicio' %}">← Mis visitas</a>
+    <h1 class="h5 mb-0 mt-1">{{ exp.predio.nombre }} <span class="dato-mono text-secondary">{{ exp.folio }}</span></h1>
+    <div class="small text-secondary">{{ exp.ejercicio.programa.clave }} · {{ exp.predio.municipio.nombre }} · Cita: {{ visita.fecha_programada|date:"d/m/Y" }}</div>
+  </div>
+  <span class="badge text-bg-{% if visita.verificada %}success{% elif visita.estado == 'asignada' %}warning{% else %}danger{% endif %}">{{ visita.get_estado_display }}</span>
+</div>
+
+<!-- Datos mínimos necesarios para el técnico en campo -->
+<div class="card card-body mb-3 small" data-prueba="datos-visita-campo">
+  <div class="row g-2">
+    <div class="col-12 col-md-4"><strong>Solicitante:</strong> {{ exp.solicitante.nombre }}</div>
+    <div class="col-6 col-md-4"><strong>Teléfono:</strong> {{ exp.solicitante.telefono|default:"—" }}</div>
+    <div class="col-6 col-md-4"><strong>Localidad:</strong> {{ exp.predio.localidad|default:"—" }}</div>
+    <div class="col-6 col-md-4"><strong>Superficie solicitada:</strong> {% if exp.superficie_solicitada_ha %}{{ exp.superficie_solicitada_ha }} ha{% else %}—{% endif %}</div>
+    <div class="col-6 col-md-4"><strong>Lugar de reunión:</strong> {{ visita.lugar_reunion }}</div>
+    <div class="col-12 col-md-4">
+      <strong>Terreno declarado:</strong>
+      {% if visita.documento_terreno %}
+        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-1" data-visor-url="{% url 'nucleo:documento' visita.documento_terreno.pk %}" data-visor-nombre="{{ visita.documento_terreno.archivo.name }}">Ver archivo</button>
+      {% else %}Sin polígono previo{% endif %}
+    </div>
+  </div>
+</div>
+
+{% if visita.estado == "asignada" %}
+<form method="post" enctype="multipart/form-data" id="form-campo-visita" data-prueba="form-campo-visita">
+  {% csrf_token %}
+  <input type="hidden" name="vertices_json" id="id_vertices_json" value="[]">
+
+  <div class="card card-body mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+      <div class="fw-semibold small">1. Levantamiento del polígono (toque el mapa o use GPS)</div>
+      <div class="d-flex gap-2">
+        <button type="button" class="btn btn-outline-success btn-sm" id="btn-agregar-gps" data-prueba="btn-agregar-gps">Agregar mi ubicación</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-limpiar-vertices">Limpiar puntos</button>
+      </div>
+    </div>
+    <div id="estado-gps" class="small text-secondary mb-2" aria-live="polite"></div>
+    <div id="mapa-campo"
+         data-geo-url="{% url 'recepcion:poligonos_geojson' exp.folio %}"
+         data-teselas="{{ MAPA_TESELAS_URL }}"
+         data-sup-declarada="{{ exp.superficie_solicitada_ha|default:0 }}"
+         data-umbral-pct="{{ umbral_pct|default:10 }}"></div>
+    <div id="resumen-superficie-campo" class="alert alert-light border small py-2 mt-2 mb-2" data-prueba="resumen-superficie-campo"></div>
+
+    <div class="table-responsive mt-2">
+      <table class="table table-sm align-middle mb-0" data-prueba="tabla-vertices-campo">
+        <thead class="table-light small">
+          <tr><th>#</th><th>Latitud (°N)</th><th>Longitud (°O)</th><th>UTM 14N</th><th></th></tr>
+        </thead>
+        <tbody id="tbody-vertices-campo"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card card-body mb-3">
+    <div class="fw-semibold small mb-2">2. Evidencia fotográfica (JPG / PNG, máx. 5 MB por foto)</div>
+    <input type="file" name="fotos" accept=".jpg,.jpeg,.png" multiple class="form-control form-control-sm mb-2" data-prueba="input-fotos-campo">
+    <input type="text" name="fotos_descripcion" class="form-control form-control-sm" maxlength="300" placeholder="Descripción breve de las fotografías (ej. Lindero norte y acceso al predio)">
+  </div>
+
+  <div class="card card-body mb-3">
+    <div class="fw-semibold small mb-2">3. Resultado de la visita técnica</div>
+    <div class="row g-2">
+      <div class="col-12 col-md-4">
+        <label class="form-label small" for="id_fecha_realizada">Fecha de la visita *</label>
+        <input type="date" name="fecha_realizada" id="id_fecha_realizada" class="form-control form-control-sm" value="{{ hoy_iso }}" required>
+      </div>
+      <div class="col-12 col-md-8">
+        <label class="form-label small" for="id_resultado">Resultado *</label>
+        <select name="resultado" id="id_resultado" class="form-select form-select-sm" required>
+          {% for val, et in resultados_choices %}
+          <option value="{{ val }}">{{ et }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12">
+        <label class="form-label small" for="id_observaciones">Observaciones de campo</label>
+        <textarea name="observaciones" id="id_observaciones" rows="3" maxlength="2000" class="form-control form-control-sm" placeholder="Observaciones sobre linderos, cobertura o incidencias (obligatorio si no se verificó)"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="d-grid d-md-flex justify-content-md-end gap-2 mb-4">
+    <a class="btn btn-outline-secondary" href="{% url 'nucleo:campo_inicio' %}">Volver</a>
+    <button type="submit" class="btn btn-success" data-prueba="btn-cerrar-visita">Cerrar visita y generar constancia + GeoJSON/KML/SHP</button>
+  </div>
+</form>
+{% else %}
+<div class="alert alert-success small" data-prueba="visita-cerrada">
+  <strong>Visita cerrada ({{ visita.get_resultado_display }})</strong> el {{ visita.fecha_realizada|date:"d/m/Y" }}.
+  {% if visita.poligono %}Superficie vigente: <strong>{{ visita.poligono.superficie_ha }} ha</strong>.{% endif %}
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+<script src="{% static 'js/campo_mapa.js' %}"></script>
+{% endblock %}

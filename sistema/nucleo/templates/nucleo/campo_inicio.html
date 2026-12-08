@@ -4,36 +4,37 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <div>
     <h1 class="h4 mb-0">Mis visitas técnicas de campo</h1>
-    <p class="text-muted small mb-0">Solo se muestran las visitas asignadas a su perfil técnico.</p>
+    <p class="text-muted small mb-0">Interfaz de campo: solo se muestran las visitas asignadas a su perfil técnico.</p>
   </div>
 </div>
 
-<div class="card">
-  <div class="table-responsive">
-    <table class="table table-sm table-hover align-middle mb-0">
-      <thead class="table-light">
-        <tr>
-          <th>Fecha programada</th>
-          <th>Folio</th>
-          <th>Predio y municipio</th>
-          <th>Lugar de reunión</th>
-          <th>Estado</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for v in visitas %}
-        <tr>
-          <td class="text-nowrap">{{ v.fecha_programada|date:"d/m/Y" }}</td>
-          <td class="dato-mono"><a href="{% url 'recepcion:expediente' v.expediente.folio %}">{{ v.expediente.folio }}</a></td>
-          <td>{{ v.expediente.predio.nombre }} · {{ v.expediente.predio.municipio.nombre }}</td>
-          <td>{{ v.lugar_reunion }}</td>
-          <td><span class="badge text-bg-light border">{{ v.get_estado_display }}</span></td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="5" class="text-center text-muted py-4">No tiene visitas técnicas asignadas en este momento.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+<div class="row g-2" data-prueba="lista-visitas-campo">
+  {% for v in visitas %}
+  <div class="col-12 col-md-6">
+    <div class="card card-body h-100">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+        <div>
+          <span class="badge text-bg-dark">{{ v.expediente.ejercicio.programa.clave }}</span>
+          <strong class="dato-mono ms-1">{{ v.expediente.folio }}</strong>
+        </div>
+        <span class="badge text-bg-{% if v.verificada %}success{% elif v.estado == 'asignada' %}warning{% else %}secondary{% endif %}">{{ v.get_estado_display }}</span>
+      </div>
+      <div class="fw-semibold">{{ v.expediente.predio.nombre }} · {{ v.expediente.predio.municipio.nombre }}</div>
+      <div class="small text-secondary mt-1">
+        <div><strong>Cita:</strong> {{ v.fecha_programada|date:"d/m/Y" }} · <strong>Lugar:</strong> {{ v.lugar_reunion }}</div>
+        <div><strong>Solicitante:</strong> {{ v.expediente.solicitante.nombre }}{% if v.expediente.solicitante.telefono %} · Tel. {{ v.expediente.solicitante.telefono }}{% endif %}</div>
+      </div>
+      <div class="mt-2 pt-2 border-top d-flex justify-content-end">
+        <a class="btn btn-sm {% if v.estado == 'asignada' %}btn-success{% else %}btn-outline-secondary{% endif %}" href="{% url 'nucleo:campo_visita' v.pk %}" data-prueba="abrir-visita-{{ v.pk }}">
+          {% if v.estado == 'asignada' %}Abrir visita y levantar polígono{% else %}Ver visita cerrada{% endif %}
+        </a>
+      </div>
+    </div>
   </div>
+  {% empty %}
+  <div class="col-12">
+    <div class="card card-body text-center text-muted py-4">No tiene visitas técnicas asignadas en este momento.</div>
+  </div>
+  {% endfor %}
 </div>
 {% endblock %}

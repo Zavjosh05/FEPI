@@ -114,16 +114,58 @@ def cambiar_contrasena(request):
 
 @exigir_permiso("ver_mis_visitas")
 def vista_campo_tecnico(request):
-    """Vista inicial del técnico de campo: solo sus visitas asignadas (HU-8.4 / HU-8.6)."""
-    from recepcion.models import VisitaCampo
+    """Vista móvil del técnico de campo: solo sus visitas asignadas (HU-8.4 / HU-8.6)."""
+    from recepcion import campo as srv_campo
 
-    qs = VisitaCampo.objects.select_related(
-        "expediente__ejercicio__programa", "expediente__predio__municipio",
-        "expediente__solicitante", "expediente__estado", "tecnico",
-    ).order_by("fecha_programada", "-id")
-    if not request.user.es_administrador:
-        qs = qs.filter(tecnico__usuario=request.user)
-    return render(request, "nucleo/campo_inicio.html", {"visitas": qs})
+    return render(request, "nucleo/campo_inicio.html", {"visitas": srv_campo.visitas_de_tecnico(request.user)})
+
+
+@exigir_permiso("ver_mis_visitas")
+def vista_campo_visita(request, pk):
+    """Pantalla móvil para levantar polígono, coordenadas UTM 14N, fotos y cerrar visita (HU-8.6 · Paso 19)."""
+    from recepcion import campo as srv_campo, formularios_dinamicos
+    from recepcion.models import ResultadoVisita
+
+    visita = srv_campo.obtener_visita_tecnico(request.user, pk)
+    exp = visita.expediente
+    cfg_vis = formularios_dinamicos.config_visita_campo(exp.ejercicio)
+
+    if request.method == "POST":
+        fotos = request.FILES.getlist("fotos")
+        desc_foto = (request.POST.get("fotos_descripcion") or "").strip()
+        fotos_meta = [{"descripcion": desc_foto} for _ in fotos]
+        try:
+            res = srv_campo.cerrar_visita_campo(
+                request.user,
+                visita,
+                fecha_realizada=request.POST.get("fecha_realizada"),
+                resultado=request.POST.get("resultado") or ResultadoVisita.COINCIDE,
+                vertices_json=request.POST.get("vertices_json"),
+                observaciones=request.POST.get("observaciones", ""),
+                fotos=fotos,
+                fotos_meta=fotos_meta,
+            )
+            const = res.get("constancia")
+            if const:
+                messages.success(
+                    request,
+                    f"Visita cerrada. Constancia {const.folio}, GeoJSON, KML y Shapefile (.zip) adjuntados al expediente.",
+                )
+            else:
+                messages.warning(request, "Visita registrada como «No verificado».")
+            return redirect("nucleo:campo_visita", pk=visita.pk)
+        except (ValidationError, PermissionDenied) as exc:
+            msgs = exc.messages if hasattr(exc, "messages") else [str(exc)]
+            for m in msgs:
+                messages.error(request, m)
+
+    return render(request, "nucleo/campo_visita.html", {
+        "visita": visita,
+        "exp": exp,
+        "hoy_iso": timezone.localdate().isoformat(),
+        "resultados_choices": ResultadoVisita.choices,
+        "umbral_pct": cfg_vis.get("umbral_diferencia_superficie_pct", 10),
+    })
 
 
 @exigir_permiso("ver_mis_verificaciones")

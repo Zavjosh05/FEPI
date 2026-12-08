@@ -1,0 +1,56 @@
+"""Recorrido Playwright móvil del Paso 19 (HU-8.6): técnico de campo marca vértices en mapa y ve tabla UTM 14N."""
+from datetime import date
+
+import pytest
+from playwright.sync_api import expect
+
+from nucleo.models import Ejercicio, Municipio, Tecnico, Usuario
+from recepcion import servicios
+
+pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.navegador]
+
+
+def test_hu_8_6_recorrido_movil_tecnico_campo(datos_e2e, page, live_server, contrasena):
+    cc = Ejercicio.objects.get(programa__clave="CC", anio=2026)
+    mun = Municipio.objects.get(nombre="Amecameca")
+    tp = cc.tipos_persona.get(clave="fisica")
+    mod = cc.modalidades.filter(vigente=True, seleccionable=True).first()
+    del_u = Usuario.objects.get(username="del_amecameca")
+    tec_u = Usuario.objects.get(username="tec_amecameca")
+    tec = Tecnico.objects.get(usuario=tec_u)
+    tec.programas.add(cc.programa)
+
+    from decimal import Decimal
+    exp = servicios.registrar_solicitud(
+        del_u,
+        servicios.DatosSolicitud(
+            ejercicio=cc, municipio=mun, nombre_predio="Predio Movil GPS",
+            tipo_persona=tp, modalidad=mod, solicitante_nombre="Mario Campo",
+            solicitante_tipo="fisica", localidad="Amecameca", superficie_solicitada_ha=Decimal("5.0000"),
+            visita_tecnico=tec, visita_fecha=date(2026, 3, 25), visita_lugar="Cabecera Amecameca",
+        ),
+    )
+    visita = exp.visitas_campo.first()
+
+    # Viewport móvil (390 × 844) y login directo del técnico de campo (redirige a /campo/)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(f"{live_server.url}/entrar/")
+    page.fill("input[name='username']", "tec_amecameca")
+    page.fill("input[name='password']", contrasena)
+    page.click("button[type='submit']")
+    page.wait_for_url("**/campo/**")
+    expect(page.locator("[data-prueba='lista-visitas-campo']")).to_contain_text(exp.folio)
+
+    page.click(f"[data-prueba='abrir-visita-{visita.pk}']")
+    page.wait_for_selector("#mapa-campo[data-listo='1']")
+    expect(page.locator("[data-prueba='btn-agregar-gps']")).to_be_visible()
+
+    # Tocar 4 vértices en el mapa: debe llenar tabla con coordenadas WGS84 + UTM 14N y calcular superficie
+    caja = page.locator("#mapa-campo").bounding_box()
+    x0, y0 = caja["x"] + caja["width"] * 0.3, caja["y"] + caja["height"] * 0.3
+    for dx, dy in [(0, 0), (80, 0), (80, 70), (0, 70)]:
+        page.mouse.click(x0 + dx, y0 + dy)
+
+    expect(page.locator("[data-prueba='tabla-vertices-campo'] tbody tr")).to_have_count(4)
+    expect(page.locator("[data-prueba='tabla-vertices-campo']")).to_contain_text("E ")
+    expect(page.locator("[data-prueba='resumen-superficie-campo']")).to_contain_text("Superficie calculada:")
