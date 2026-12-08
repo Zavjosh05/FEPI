@@ -34,15 +34,18 @@
       <td class="req-texto small">{{ e.revision.requisito.titulo }}{% if e.revision.requisito.es_documento_legal %} <span class="badge text-bg-light border">Documento legal</span>{% endif %}</td>
       <td class="small">{{ e.revision.get_estado_display }}{% if e.revision.documento %} · <a href="{% url 'nucleo:documento' e.revision.documento.pk %}" target="_blank">ver archivo</a>{% endif %}{% if e.revision.en_archivo_probosque %} · obra en PROBOSQUE{% endif %}{% if e.revision.observaciones %}<div class="text-secondary">Delegación: {{ e.revision.observaciones }}</div>{% endif %}</td>
       <td class="small {% if e.valida %}text-success{% else %}text-danger fw-semibold{% endif %}">{{ e.motivo }}</td>
-      <td><input type="text" class="form-control form-control-sm" name="observacion_{{ e.revision.pk }}" id="obs-{{ e.revision.pk }}" value="{{ f.nota }}"
-                 maxlength="500" placeholder="{% if e.valida %}Observación{% else %}{{ e.motivo }}{% endif %}" aria-label="Observación {{ e.revision.requisito.clave }}"></td>
+      <td>
+        <span class="text-secondary small {% if not e.valida or f.marcado %}d-none{% endif %}" data-sin-obs="{{ e.revision.pk }}">—</span>
+        <input type="text" class="form-control form-control-sm {% if e.valida and not f.marcado %}d-none{% endif %}" name="observacion_{{ e.revision.pk }}" id="obs-{{ e.revision.pk }}" value="{% if not e.valida or f.marcado %}{{ f.nota }}{% endif %}"
+               maxlength="500" placeholder="{% if e.valida %}Qué falta o por qué no es válido (obligatorio){% else %}{{ e.motivo }}{% endif %}" aria-label="Observación {{ e.revision.requisito.clave }}">
+      </td>
     </tr>
     {% endwith %}{% endfor %}
     </tbody>
   </table>
   </div>
-  <div class="mb-3">
-    <label class="form-label" for="observaciones">Observaciones generales del aviso o de la validación</label>
+  <div class="mb-3 d-none" id="bloque-obs-generales">
+    <label class="form-label" for="observaciones">Observaciones generales del aviso de faltantes</label>
     <textarea class="form-control" name="observaciones" id="observaciones" rows="2"></textarea>
   </div>
   <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
@@ -58,15 +61,42 @@
 {% endblock %}
 {% block scripts %}
 <script>
-// La observación es obligatoria en los requisitos que la Dirección marca como faltantes.
-document.querySelectorAll(".marca-faltante").forEach(function (c) {
-  var obs = document.getElementById(c.dataset.obs);
-  function ajustar() { if (obs && !c.hasAttribute("onclick")) { obs.required = c.checked; obs.classList.toggle("border-warning", c.checked); } }
-  c.addEventListener("change", ajustar); ajustar();
-});
-// «Validar expediente» no pide observaciones.
-document.querySelectorAll("button[value=validar]").forEach(function (b) {
-  b.addEventListener("click", function () { document.querySelectorAll("#tabla-validacion input[type=text]").forEach(function (i) { i.required = false; }); });
-});
+// Paso 22 (Punto 23): el campo de observación solo aparece (y es obligatorio) cuando se marca como faltante/no válido.
+(function () {
+  var checks = document.querySelectorAll(".marca-faltante");
+  var bloqueGen = document.getElementById("bloque-obs-generales");
+  var txtGen = document.getElementById("observaciones");
+
+  function actualizarGenerales() {
+    var alguno = Array.prototype.some.call(checks, function (c) { return c.checked; });
+    if (bloqueGen) bloqueGen.classList.toggle("d-none", !alguno);
+    if (!alguno && txtGen) txtGen.value = "";
+  }
+
+  checks.forEach(function (c) {
+    var obs = document.getElementById(c.dataset.obs);
+    var guion = document.querySelector('[data-sin-obs="' + c.value + '"]');
+    function ajustar(limpiar) {
+      var activo = c.checked;
+      if (obs) {
+        obs.classList.toggle("d-none", !activo);
+        obs.classList.toggle("border-warning", activo);
+        if (!c.hasAttribute("onclick")) obs.required = activo;
+        if (!activo && limpiar) obs.value = "";
+      }
+      if (guion) guion.classList.toggle("d-none", activo);
+      actualizarGenerales();
+    }
+    c.addEventListener("change", function () { ajustar(true); });
+    ajustar(false);
+  });
+
+  // «Validar expediente» no pide observaciones.
+  document.querySelectorAll("button[value=validar]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("#tabla-validacion input[type=text]").forEach(function (i) { i.required = false; });
+    });
+  });
+})();
 </script>
 {% endblock %}

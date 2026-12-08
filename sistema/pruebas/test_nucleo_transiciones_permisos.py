@@ -119,7 +119,7 @@ def test_nucleo_revisar_plazos_senala_vencidos_una_vez(nueva_solicitud, usuarios
     exp = nueva_solicitud()
     r = exp.revisiones.first()
     from recepcion import servicios
-    servicios.revisar_requisito(usuarios["del_amecameca"], r, "faltante")
+    servicios.revisar_requisito(usuarios["del_amecameca"], r, "faltante", observaciones="Pendiente de entregar")
     futuro = (timezone.localdate() + timedelta(days=30)).isoformat()
     call_command("revisar_plazos", fecha=futuro)
     call_command("revisar_plazos", fecha=futuro)

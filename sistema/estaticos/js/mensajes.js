@@ -274,19 +274,64 @@
     }
   }, true);
 
+  // Paso 22 (Punto 23): mostrar y exigir campo de comentario solo en estados no aprobados.
+  function sincronizarComentario(selectEl, limpiarSiOculto) {
+    var estados = (selectEl.dataset.comentarioEstados || "")
+      .split(",")
+      .map(function (s) { return s.trim(); })
+      .filter(Boolean);
+    var selector = selectEl.dataset.comentarioObjetivo;
+    var campo = selector ? document.querySelector(selector) : null;
+    if (!campo) {
+      var cont = selectEl.closest("form, tr, .border");
+      if (cont) campo = cont.querySelector("[data-comentario-campo]");
+    }
+    if (!campo) return;
+    var mostrar = estados.indexOf(selectEl.value) !== -1;
+    campo.classList.toggle("d-none", !mostrar);
+    campo.required = mostrar;
+    if (!mostrar && limpiarSiOculto) {
+      campo.value = "";
+    }
+  }
+
+  function enlazarComentariosCondicionales(raiz) {
+    var scope = raiz && raiz.querySelectorAll ? raiz : document;
+    scope.querySelectorAll("select[data-comentario-estados]").forEach(function (sel) {
+      if (sel.dataset.comentarioListo === "1") {
+        sincronizarComentario(sel, false);
+        return;
+      }
+      sel.dataset.comentarioListo = "1";
+      sincronizarComentario(sel, false);
+      sel.addEventListener("change", function () {
+        sincronizarComentario(sel, true);
+      });
+    });
+  }
+
   function iniciar() {
     var cont = document.getElementById("mensajes");
     if (cont) {
       Array.prototype.forEach.call(cont.querySelectorAll(".alert"), preparar);
     }
     enlazarErroresServidor();
+    enlazarComentariosCondicionales(document);
   }
+
+  document.addEventListener("htmx:afterSwap", function (evt) {
+    enlazarComentariosCondicionales(evt.target || document);
+  });
+  document.addEventListener("htmx:afterSettle", function (evt) {
+    enlazarComentariosCondicionales(evt.target || document);
+  });
 
   window.ProbosqueAvisos = {
     mostrarErroresFormulario: mostrarErroresFormulario,
     mostrarResumenFlotante: mostrarResumenFlotante,
     limpiarErroresFormulario: limpiarErroresFormulario,
     irACampo: irACampo,
+    enlazarComentariosCondicionales: enlazarComentariosCondicionales,
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);

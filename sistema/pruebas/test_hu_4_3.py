@@ -424,3 +424,16 @@ def test_hu_4_3_trazabilidad_de_la_revision_la_evaluacion_y_su_envio(dos, usuari
     assert any(f["usuario"] == deleg for f in _filas_de(a, "Comprobación"))
     assert any(f["usuario"] == dpf for f in _filas_de(a, "Evaluación por periodo"))
     assert _filas_de(a, "Envío de la evaluación al CASPEG") and _filas_de(b, "Envío de la evaluación al CASPEG")
+
+
+def test_hu_4_3_sin_comentario_al_aprobar_reporte_o_evaluacion(dos, usuarios, pdf):
+    """Paso 22 (Punto 23): al revisar como «revisado» o evaluar «cumple», cualquier comentario se limpia."""
+    a, _ = dos
+    deleg, dpf = delegado_de(usuarios, a), usuarios["dir_dpf"]
+    with reloj.en("2026-07-02 10:00"):
+        c = comprobaciones.registrar_envio(deleg, a, "reporte_mensual", pdf("junio.pdf"), periodo="2026-06")
+        reportes.revisar(deleg, c, "revisado", observaciones="Nota ignorada al aprobar")
+        c.refresh_from_db()
+        assert c.revision_observaciones == ""
+        ev = reportes.evaluar_periodo(dpf, a, "2026-06", "cumple", motivo="Motivo ignorado al cumplir")
+        assert ev.motivo == ""

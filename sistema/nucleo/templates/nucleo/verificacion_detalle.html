@@ -47,7 +47,7 @@
       <div class="small fw-semibold mb-1">{{ it.titulo }}</div>
       <div class="row g-2">
         <div class="col-6 col-md-4">
-          <select name="comp_estado_{{ it.clave }}" class="form-select form-select-sm" aria-label="Estado {{ it.clave }}">
+          <select name="comp_estado_{{ it.clave }}" class="form-select form-select-sm" aria-label="Estado {{ it.clave }}" data-comentario-estados="parcial,no_cumplido">
             {% for val, et in estados_comprobacion %}
             <option value="{{ val }}">{{ et }}</option>
             {% endfor %}
@@ -57,7 +57,7 @@
           <input type="text" name="comp_cant_{{ it.clave }}" class="form-control form-control-sm" maxlength="60" placeholder="Cantidad o %">
         </div>
         <div class="col-12 col-md-5">
-          <input type="text" name="comp_nota_{{ it.clave }}" class="form-control form-control-sm" maxlength="300" placeholder="Observación (opcional)">
+          <input type="text" name="comp_nota_{{ it.clave }}" class="form-control form-control-sm d-none" maxlength="300" placeholder="Motivo u observación (obligatorio)" data-comentario-campo="1">
         </div>
       </div>
     </div>

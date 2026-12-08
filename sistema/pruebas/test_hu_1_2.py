@@ -126,3 +126,37 @@ def test_hu_1_2_trazabilidad(nueva_solicitud, usuarios, pdf):
     cambio = next(f for f in historial_expediente(exp) if f["registro"] == "Revisión de requisito"
                   and any(c["antes"] == "Faltante" and c["despues"] == "Entregado" for c in f["cambios"]))
     assert cambio["usuario"] == usuarios["del_amecameca"]
+
+
+def test_hu_1_2_sin_comentario_al_aprobar(client, nueva_solicitud, usuarios, contrasena, pdf):
+    """Paso 22 (Punto 23): el comentario es obligatorio en faltante/no cumple, se limpia al aprobar y el histórico se conserva."""
+    exp = nueva_solicitud()
+    curp = exp.revisiones.get(requisito__clave="CC-REQ-08")
+    # Faltante sin comentario se rechaza
+    with pytest.raises(ValidationError, match="qué falta|no cumple"):
+        servicios.revisar_requisito(usuarios["del_amecameca"], curp, EstadoRevision.FALTANTE, observaciones="   ")
+    # Faltante con comentario sí se guarda
+    servicios.revisar_requisito(usuarios["del_amecameca"], curp, EstadoRevision.FALTANTE, observaciones="Copia ilegible")
+    curp.refresh_from_db()
+    assert curp.observaciones == "Copia ilegible"
+    # Al aprobar (aunque manden texto), el comentario se limpia y el histórico conserva el comentario anterior
+    servicios.revisar_requisito(
+        usuarios["del_amecameca"], curp, EstadoRevision.ENTREGADO, archivo=pdf("curp.pdf"),
+        observaciones="Todo correcto",
+    )
+    curp.refresh_from_db()
+    assert curp.estado == EstadoRevision.ENTREGADO
+    assert curp.observaciones == ""
+    assert curp.history.filter(estado=EstadoRevision.FALTANTE, observaciones="Copia ilegible").exists()
+    # En la plantilla HTMX el input de observaciones viene oculto (d-none) cuando está entregado
+    client.login(username="del_amecameca", password=contrasena)
+    resp = client.post(
+        f"/recepcion/expediente/{exp.folio}/requisito/{curp.pk}/",
+        {"estado": "entregado", "observaciones": "Nota ignorada"},
+        HTTP_HX_REQUEST="true",
+    )
+    assert resp.status_code == 200
+    html = resp.content.decode()
+    assert 'data-comentario-estados="faltante"' in html and 'd-none' in html
+    curp.refresh_from_db()
+    assert curp.observaciones == ""

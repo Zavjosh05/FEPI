@@ -586,7 +586,7 @@
                 </div>
               </td>
               <td>
-                <select name="doc_estado_{{ req.clave }}" class="form-select form-select-sm" aria-label="Estatus {{ req.clave }}">
+                <select name="doc_estado_{{ req.clave }}" class="form-select form-select-sm" aria-label="Estatus {{ req.clave }}" data-comentario-estados="faltante">
                   <option value="entregado" {% if item.estado_previo == "entregado" %}selected{% endif %}>Entregado</option>
                   <option value="faltante" {% if item.estado_previo == "faltante" %}selected{% endif %}>Faltante (aviso 5 días hábiles)</option>
                   {% if not item.obligatorio %}
@@ -618,7 +618,7 @@
                   {% endif %}
                 </div>
                 {% endif %}
-                <input type="text" name="doc_obs_{{ req.clave }}" class="form-control form-control-sm mt-1" placeholder="Observaciones (opcional)" value="{{ item.obs_previo }}">
+                <input type="text" name="doc_obs_{{ req.clave }}" class="form-control form-control-sm mt-1 {% if item.estado_previo != 'faltante' %}d-none{% endif %}" placeholder="Motivo del faltante (obligatorio)" value="{% if item.estado_previo == 'faltante' %}{{ item.obs_previo }}{% endif %}" data-comentario-campo="1">
               </td>
             </tr>
             {% endwith %}{% endfor %}
@@ -709,7 +709,7 @@
             </td>
             <td style="min-width:15rem">
               <input type="file" name="doc_archivo_{{ req.clave }}" accept="{{ item.accept }}" class="form-control form-control-sm mb-1" aria-label="Archivo {{ req.clave }}">
-              <input type="text" name="doc_obs_{{ req.clave }}" class="form-control form-control-sm" placeholder="Observaciones (opcional)" value="{{ item.obs_previo }}">
+              <input type="text" name="doc_obs_{{ req.clave }}" class="form-control form-control-sm {% if item.estado_previo != 'faltante' %}d-none{% endif %}" placeholder="Motivo del faltante (obligatorio)" value="{% if item.estado_previo == 'faltante' %}{{ item.obs_previo }}{% endif %}" data-comentario-campo="1">
             </td>
           </tr>
           {% endwith %}{% endfor %}

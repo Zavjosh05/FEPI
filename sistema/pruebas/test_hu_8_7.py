@@ -66,14 +66,28 @@ def test_hu_8_7_acta_verificacion_alimenta_hu_4_2_y_pago_proporcional(client, pa
     assert any(it["clave"] == "fo_pb_520_b" for it in comp["items"])
 
     with reloj.en("2026-11-20 13:00"):
+        # Paso 22 (Punto 23): estado parcial/no_cumplido exige comentario obligatorio
+        with pytest.raises(Exception, match="comentario u observación"):
+            verificador_campo.registrar_verificacion_desde_campo(
+                ver_ame, exp, fecha_visita=date(2026, 11, 18), superficie_verificada="5.4",
+                lista_comprobacion=[
+                    {"clave": "superficie_comprometida", "titulo": "Superficie", "estado": "parcial", "nota": ""},
+                ],
+            )
         res = verificador_campo.registrar_verificacion_desde_campo(
             ver_ame,
             exp,
             fecha_visita=date(2026, 11, 18),
             superficie_verificada="5.4",
             lista_comprobacion=[
-                {"clave": "superficie_comprometida", "titulo": "Superficie", "estado": "parcial", "cantidad": "5.4 ha"},
-                {"clave": "fo_pb_520_b", "titulo": "Actividades FO-PB-520-B", "estado": "cumplido", "cantidad": "100 %"},
+                {
+                    "clave": "superficie_comprometida", "titulo": "Superficie", "estado": "parcial",
+                    "cantidad": "5.4 ha", "nota": "Faltan 0.6 ha en ladera norte",
+                },
+                {
+                    "clave": "fo_pb_520_b", "titulo": "Actividades FO-PB-520-B", "estado": "cumplido",
+                    "cantidad": "100 %", "nota": "Nota que debe limpiarse al aprobar",
+                },
                 {"clave": "vigilancia", "titulo": "Vigilancia", "estado": "cumplido", "cantidad": "Sí"},
             ],
             observaciones="Verificación en sitio con 90 % de superficie atendida.",
@@ -88,6 +102,9 @@ def test_hu_8_7_acta_verificacion_alimenta_hu_4_2_y_pago_proporcional(client, pa
     assert verif.ajuste_pct == Decimal("90.00")
     assert verif.datos["acta_acuse_folio"] == acta.folio
     assert len(verif.datos["lista_comprobacion"]) == 3
+    por_clave = {it["clave"]: it for it in verif.datos["lista_comprobacion"]}
+    assert por_clave["superficie_comprometida"]["nota"] == "Faltan 0.6 ha en ladera norte"
+    assert por_clave["fo_pb_520_b"]["nota"] == ""
 
     exp.refresh_from_db()
     assert exp.estado.clave == "verificada"

@@ -427,7 +427,7 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                 else:
                     procesados_docs[req.clave] = {
                         "estado": EstadoRevision.ENTREGADO, "archivo": archivo, "en_archivo_probosque": False,
-                        "fecha_documento": None, "observaciones": obs_req,
+                        "fecha_documento": None, "observaciones": "",
                     }
                 continue
 
@@ -460,7 +460,7 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                     continue
                 procesados_docs[req.clave] = {
                     "estado": EstadoRevision.NO_APLICA, "archivo": None, "en_archivo_probosque": False,
-                    "fecha_documento": None, "observaciones": obs_req,
+                    "fecha_documento": None, "observaciones": "",
                 }
                 continue
             if estado_req != EstadoRevision.ENTREGADO:
@@ -499,7 +499,7 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                         poligono_en_registro = archivo
             procesados_docs[req.clave] = {
                 "estado": EstadoRevision.ENTREGADO, "archivo": archivo, "en_archivo_probosque": en_archivo,
-                "fecha_documento": fecha_doc, "observaciones": obs_req,
+                "fecha_documento": fecha_doc, "observaciones": "",
             }
         if errores_docs:
             raise ValidationError(errores_docs)
@@ -827,6 +827,14 @@ def revisar_requisito(usuario, revision, estado, archivo=None, en_archivo_probos
         raise ValidationError("Elija entregado, faltante o no aplica.")
     if estado == EstadoRevision.NO_APLICA and not revision.requisito.es_condicional:
         raise ValidationError("Este requisito se pide siempre; no puede marcarse «no aplica».")
+    # Paso 22 (Punto 23): comentar solo lo que no se aprueba; obligatorio en faltante/no cumple,
+    # y se limpia al aprobar o marcar no aplica (el comentario previo se conserva en el historial).
+    observaciones = (observaciones or "").strip()
+    if estado == EstadoRevision.FALTANTE:
+        if not observaciones:
+            raise ValidationError("Escriba qué falta o por qué no cumple este requisito.")
+    else:
+        observaciones = ""
     with transaction.atomic():
         revision.en_archivo_probosque = False
         revision.fecha_documento = None
@@ -1572,10 +1580,16 @@ def validar_expediente(usuario, expediente, faltantes_ids=(), observaciones="", 
                               "no es válido): " + ", ".join(sin_observacion) + ".")
     for e in evaluacion:
         if e.revision.pk not in resultado:
-            resultado[e.revision.pk] = (False, "", notas.get(e.revision.pk) or e.motivo)
+            # Paso 22 (Punto 23): en los requisitos válidos no se aceptan comentarios libres.
+            resultado[e.revision.pk] = (False, "", "")
     faltantes = [pk for pk, (falta, _, _) in resultado.items() if falta]
+    if not faltantes:
+        observaciones = ""
+    else:
+        observaciones = (observaciones or "").strip()
     detalle = [{"clave": e.revision.requisito.clave, "texto": e.revision.requisito.titulo,
-                "estado": ("Faltante: " if resultado[e.revision.pk][0] else "Válido: ") + resultado[e.revision.pk][2]}
+                "estado": ("Faltante: " + resultado[e.revision.pk][2]) if resultado[e.revision.pk][0]
+                          else ("Válido: " + e.motivo)}
                for e in evaluacion]
     ahora = timezone.now()
 
@@ -1583,7 +1597,7 @@ def validar_expediente(usuario, expediente, faltantes_ids=(), observaciones="", 
         for e in evaluacion:
             falta, origen, texto = resultado[e.revision.pk]
             ObservacionValidacion.objects.create(validacion=val, revision=e.revision, faltante=falta, origen=origen,
-                                                 observacion=texto or "—")
+                                                 observacion=texto if falta else "")
 
     with transaction.atomic():
         if not faltantes:

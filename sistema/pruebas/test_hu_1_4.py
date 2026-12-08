@@ -235,3 +235,27 @@ def test_hu_1_4_trazabilidad(enviado, usuarios):
     filas = historial_expediente(exp)
     assert any(f["registro"] == "Observación de la validación" and f["usuario"] == usuarios["dir_drff"] for f in filas)
     assert any(f["registro"] == "Revisión de requisito" and any(c["despues"] == "Faltante" for c in f["cambios"]) for f in filas)
+
+
+def test_hu_1_4_comentario_obligatorio_al_rechazar(client, enviado, usuarios, contrasena):
+    """Paso 22 (Punto 23): en validación de la Dirección el comentario es obligatorio al rechazar/marcar faltante
+    y no se guarda en los requisitos válidos."""
+    exp = enviado()
+    plano = exp.revisiones.get(requisito__clave="CC-REQ-13")
+    ine = exp.revisiones.get(requisito__clave="CC-REQ-06")
+    # Sin observación en faltante -> falla
+    with pytest.raises(ValidationError, match="observación de cada requisito"):
+        servicios.validar_expediente(usuarios["dir_drff"], exp, [plano.pk], observaciones_requisitos={plano.pk: "   "})
+    # En pantalla de validación, los campos de observación de requisitos válidos vienen ocultos (d-none)
+    client.login(username="dir_drff", password=contrasena)
+    html = client.get(f"/recepcion/expediente/{exp.folio}/validar/").content.decode()
+    assert f'id="obs-{plano.pk}"' in html and 'data-sin-obs=' in html
+    # Al validar (sin faltantes), cualquier texto enviado en requisitos válidos o general se limpia
+    val = servicios.validar_expediente(
+        usuarios["dir_drff"], exp, [], observaciones="Nota que no debe guardarse",
+        observaciones_requisitos={ine.pk: "Comentario en válido que no debe guardarse"},
+    )
+    assert val.resultado == ResultadoValidacion.VALIDADO
+    assert val.observaciones == ""
+    obs_ine = val.observaciones_requisitos.get(revision=ine)
+    assert obs_ine.faltante is False and obs_ine.observacion == ""

@@ -274,8 +274,8 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-18 | Paso 18 (HU-8.5): Asignación de expedientes y filtros | Hecho | `079d3e4` |
 | MO-19 | Paso 19 (HU-8.6): Interfaz del técnico de campo (mapa, puntos, coordenadas, fotos) | Hecho | `8b65ac7` |
 | MO-20 | Paso 20 (HU-8.7): Interfaz del verificador de cumplimiento | Hecho | `50ef0cc` |
-| MO-21 | Paso 21 (HU-8.8): Expediente digital, documentos generados y formatos con encabezado | Hecho | este commit |
-| MO-22 | Paso 22 (Punto 23): Comentar solo lo que no se aprueba | Pendiente | — |
+| MO-21 | Paso 21 (HU-8.8): Expediente digital, documentos generados y formatos con encabezado | Hecho | `bef8885` |
+| MO-22 | Paso 22 (Punto 23): Comentar solo lo que no se aprueba | Hecho | este commit |
 | MO-23 | Paso 23 (HU-8.9): No modificar un paso anterior sin autorización del superior | Pendiente | — |
 | MO-24 | Paso 24 (Punto 21): Dictamen técnico dinámico según el perfil del expediente | Pendiente | — |
 | MO-25 | Paso 25 (Puntos 22, 26): Criterios de priorización: informativos, con puntaje o fuera | Pendiente | — |

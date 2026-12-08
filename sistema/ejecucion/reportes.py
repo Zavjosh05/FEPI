@@ -268,7 +268,9 @@ def revisar(usuario, comprobacion, resultado, observaciones="", momento=None):
     if resultado not in ResultadoRevision.values:
         raise ValidationError("Indique el resultado de la revisión.")
     observaciones = (observaciones or "").strip()
-    if resultado != ResultadoRevision.REVISADO and not observaciones:
+    if resultado == ResultadoRevision.REVISADO:
+        observaciones = ""
+    elif not observaciones:
         raise ValidationError("Escriba las observaciones: qué se debe corregir o qué se observó.")
     if comprobacion.revision_resultado:
         raise ValidationError("Este envío ya se revisó.")
@@ -327,7 +329,9 @@ def evaluar_periodo(usuario, expediente, periodo, resultado, motivo="", momento=
     if resultado not in (ResultadoEvaluacion.CUMPLE, ResultadoEvaluacion.NO_CUMPLE):
         raise ValidationError("Indique si cumple o no cumple.")
     motivo = (motivo or "").strip()
-    if resultado == ResultadoEvaluacion.NO_CUMPLE and not motivo:
+    if resultado == ResultadoEvaluacion.CUMPLE:
+        motivo = ""
+    elif resultado == ResultadoEvaluacion.NO_CUMPLE and not motivo:
         raise ValidationError("Escriba el motivo por el que no cumple.")
     s = situacion(expediente, p)
     if s["envio"] is not None:

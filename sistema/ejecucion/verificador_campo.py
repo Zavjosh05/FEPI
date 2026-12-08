@@ -169,13 +169,22 @@ def registrar_verificacion_desde_campo(
         est = (item.get("estado") or "").strip()
         if est not in validos_est:
             raise ValidationError(f"Estado no válido en la lista de comprobación: {est or 'vacío'}.")
+        nota_item = (item.get("nota") or "").strip()[:300]
+        if est in ("parcial", "no_cumplido"):
+            if not nota_item:
+                raise ValidationError(
+                    f"Escriba el comentario u observación para «{item.get('titulo') or item.get('clave') or 'compromiso'}» "
+                    f"(estado: {etiquetas_est[est]})."
+                )
+        else:
+            nota_item = ""
         items_comp.append({
             "clave": (item.get("clave") or "").strip(),
             "titulo": (item.get("titulo") or "").strip(),
             "estado": est,
             "estado_etiqueta": etiquetas_est[est],
             "cantidad": (item.get("cantidad") or "").strip()[:60],
-            "nota": (item.get("nota") or "").strip()[:300],
+            "nota": nota_item,
         })
 
     # Validar fotos de evidencia (D-68)

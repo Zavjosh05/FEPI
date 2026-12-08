@@ -236,7 +236,7 @@ def completar_requisitos(usuario, exp, faltar=(), fecha_archivo=None, con_visita
         elif r.requisito.es_condicional:
             servicios.revisar_requisito(usuario, r, EstadoRevision.NO_APLICA)
         elif not r.requisito.requiere_documento:
-            servicios.revisar_requisito(usuario, r, EstadoRevision.ENTREGADO, observaciones="Cumple")
+            servicios.revisar_requisito(usuario, r, EstadoRevision.ENTREGADO)
         elif fecha_archivo and servicios.puede_usar_archivo_probosque(r):
             servicios.revisar_requisito(usuario, r, EstadoRevision.ENTREGADO, en_archivo_probosque=True,
                                         fecha_documento=fecha_archivo)
