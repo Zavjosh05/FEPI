@@ -86,9 +86,12 @@ def test_hu_2_1_criterio_no_cumplido_impide_factible(validada, usuarios):
 
 
 def test_hu_2_1_no_se_dictamina_con_criterios_sin_revisar(validada, usuarios, client):
-    """La lista de verificación llega sin marcar: desde la pantalla no se dictamina con criterios sin revisar."""
+    """La lista de verificación llega sin marcar: desde la pantalla no se dictamina con criterios manuales sin revisar."""
     exp = validada()
-    revisables = [i for i in tecnico.lista_verificacion(exp.ejercicio) if not i.get("informativo")]
+    revisables = [
+        i for i in tecnico.lista_verificacion(exp.ejercicio, exp.modalidad, expediente=exp)
+        if not i.get("informativo") and not i.get("auto_resuelto")
+    ]
     with pytest.raises(ValidationError, match=f"Falta marcar {len(revisables)} criterios"):
         tecnico.dictaminar(usuarios["dir_drff"], exp, "factible", "Cumple", {}, exigir_revision=True)
     parcial = {revisables[0]["clave"]: {"respuesta": "si"}}
@@ -218,5 +221,111 @@ def test_hu_2_1_el_resultado_del_dictamen_tecnico_no_se_parte_entre_hojas(valida
     d = tecnico.dictaminar(usuarios["dir_drff"], exp, "factible", "Reforestación de 6 años con densidad de 72 %.")
     for alto, titulo, resultado, sello in hojas_del_resultado(documentos.html_tecnico(d, d.folio)):
         assert len(resultado) == 1, f"con {alto}px antes, el recuadro del resultado quedó en las hojas {sorted(resultado)}"
+
+
+# ----------------------------------------------------------------------------- Paso 24 (Punto 21): dictamen técnico dinámico
+def test_hu_2_1_lista_segun_perfil_cc(validada, cc):
+    """CC filtra criterios por modalidad (reforestación vs plantación), tipo de persona y refrendo."""
+    exp_ref = validada(tipo="fisica", modalidad="reforestacion", refrendo=False)
+    claves_ref = {i["clave"] for i in tecnico.lista_verificacion(cc, exp_ref.modalidad, expediente=exp_ref)}
+    assert "elegibilidad-3" in claves_ref and "inelegible-13" in claves_ref
+    assert "inelegible-14" not in claves_ref   # solo plantaciones comerciales
+    assert "elegibilidad-5" not in claves_ref  # solo refrendo
+    assert "inelegible-10" not in claves_ref   # solo núcleo agrario
+
+    exp_plan = validada(tipo="nucleo_agrario", modalidad="plantacion_maderable", refrendo=True, nombre="Ejido Maderable")
+    claves_plan = {i["clave"] for i in tecnico.lista_verificacion(cc, exp_plan.modalidad, expediente=exp_plan)}
+    assert "inelegible-14" in claves_plan and "elegibilidad-5" in claves_plan and "inelegible-10" in claves_plan
+    assert "elegibilidad-3" not in claves_plan and "inelegible-13" not in claves_plan
+
+
+def _ejercicio_programa(clave, catalogos):
+    from django.core.management import call_command
+    from nucleo.models import Ejercicio
+
+    ej = Ejercicio.objects.filter(programa__clave=clave, reglas_cargadas__isnull=False).first()
+    if ej is None:
+        call_command("cargar_reglas", clave)
+        ej = Ejercicio.objects.filter(programa__clave=clave, reglas_cargadas__isnull=False).first()
+    return ej
+
+
+def test_hu_2_1_lista_segun_perfil_mfs(catalogos):
+    """MFS filtra criterios técnicos, inelegibles y selección por concepto (ETF vs FSC manejo vs cadena de custodia)."""
+    mfs = _ejercicio_programa("MFS", catalogos)
+    mod_etf = mfs.modalidades.get(clave="etf_pmf_maderable_7_95")
+    mod_fsc_m = mfs.modalidades.get(clave="fsc_certificacion_manejo_grupal")
+    mod_fsc_c = mfs.modalidades.get(clave="fsc_certificacion_cadena_custodia")
+
+    c_etf = {i["clave"] for i in tecnico.lista_verificacion(mfs, mod_etf)}
+    c_fsc_m = {i["clave"] for i in tecnico.lista_verificacion(mfs, mod_fsc_m)}
+    c_fsc_c = {i["clave"] for i in tecnico.lista_verificacion(mfs, mod_fsc_c)}
+
+    assert "elegibilidad-2" in c_etf and "inelegible-10" in c_etf and "inelegible-12" not in c_etf
+    assert "elegibilidad-3" in c_fsc_m and "inelegible-12" in c_fsc_m and "inelegible-10" not in c_fsc_m
+    assert "inelegible-13" in c_fsc_c and "inelegible-12" not in c_fsc_c
+    # En MFS no se mezclan los 58 criterios de selección de todos los conceptos
+    assert len([k for k in c_etf if k.startswith("priorizacion-")]) < 25
+    assert len([k for k in c_fsc_m if k.startswith("priorizacion-")]) < 20
+
+
+def test_hu_2_1_lista_segun_perfil_ps(catalogos):
+    ps = _ejercicio_programa("PS", catalogos)
+    c_plan = {i["clave"] for i in tecnico.lista_verificacion(ps, ps.modalidades.get(clave="plantacion_forestal_comercial"))}
+    c_mant = {i["clave"] for i in tecnico.lista_verificacion(ps, ps.modalidades.get(clave="mantenimiento_plantaciones"))}
+    assert "elegibilidad-3" in c_plan and "priorizacion-6" not in c_plan
+    assert "priorizacion-6" in c_mant and "elegibilidad-3" not in c_mant
+
+
+def test_hu_2_1_lista_segun_perfil_rhf(catalogos):
+    rhf = _ejercicio_programa("RHF", catalogos)
+    c_pres = {i["clave"] for i in tecnico.lista_verificacion(rhf, rhf.modalidades.get(clave="preservacion_reforestaciones"))}
+    c_rfi1 = {i["clave"] for i in tecnico.lista_verificacion(rhf, rhf.modalidades.get(clave="rfi_modalidad_uno"))}
+    assert "inelegible-9" in c_pres and "priorizacion-15" in c_pres and "priorizacion-16" not in c_pres
+    assert "priorizacion-16" in c_rfi1 and "inelegible-9" not in c_rfi1
+
+
+def test_hu_2_1_lista_segun_perfil_psa(psa):
+    c_alta = {i["clave"] for i in tecnico.lista_verificacion(psa, psa.modalidades.get(clave="cuenca_alta"))}
+    c_baja = {i["clave"] for i in tecnico.lista_verificacion(psa, psa.modalidades.get(clave="cuenca_media_baja"))}
+    assert "elegibilidad-9" in c_alta and "elegibilidad-9" not in c_baja
+
+
+def test_hu_2_1_lista_segun_perfil_peg(peg, usuarios):
+    exp = registrar_peg(usuarios, peg, nombre="Guardabosque Perfil")
+    items = tecnico.lista_verificacion(peg, exp.modalidad, expediente=exp)
+    assert not any(i["clave"] == "superficie" for i in items)
+    assert any(i["clave"] == "elegibilidad-1" for i in items)
+
+
+def test_hu_2_1_no_aplica_requiere_razon(validada, usuarios):
+    """Marcar «No aplica» sin razón breve se rechaza; con razón breve pasa; un automático fallido impide factible."""
+    from dictamen.models import PersonaIncumplida
+
+    exp = validada()
+    revisables = [
+        i for i in tecnico.lista_verificacion(exp.ejercicio, exp.modalidad, expediente=exp)
+        if not i.get("informativo") and not i.get("auto_resuelto")
+    ]
+    marcas = {i["clave"]: {"respuesta": "si"} for i in revisables}
+    marcas[revisables[0]["clave"]] = {"respuesta": "na", "nota": "   "}
+    with pytest.raises(ValidationError, match="No aplica"):
+        tecnico.dictaminar(usuarios["dir_drff"], exp, "factible", "Cumple", marcas, exigir_revision=True)
+
+    marcas[revisables[0]["clave"]] = {"respuesta": "na", "nota": "No aplica por características del predio"}
+    d = tecnico.dictaminar(usuarios["dir_drff"], exp, "factible", "Cumple", marcas, exigir_revision=True)
+    assert d.resultado == "factible"
+
+    # Un automático fallido (persona en Listado de Incumplidas) impide dictamen factible
+    exp2 = validada(nombre="Predio Incumplido")
+    PersonaIncumplida.objects.create(
+        persona=exp2.solicitante, nombre=exp2.solicitante.nombre, curp=exp2.solicitante.curp,
+        motivo="Adeudo de ejercicio anterior",
+    )
+    items2 = tecnico.lista_verificacion(exp2.ejercicio, exp2.modalidad, expediente=exp2)
+    auto_inc = next(i for i in items2 if i["clave"] == "inelegible-1")
+    assert auto_inc["auto_resuelto"] and auto_inc["auto_respuesta"] == "no"
+    with pytest.raises(ValidationError, match="no cumple"):
+        tecnico.dictaminar(usuarios["dir_drff"], exp2, "factible", "Intentando aprobar")
         assert titulo == resultado, f"con {alto}px antes, el título quedó en {sorted(titulo)} y el recuadro en {sorted(resultado)}"
         assert len(sello) == 1, f"con {alto}px antes, el sello de integridad quedó en las hojas {sorted(sello)}"

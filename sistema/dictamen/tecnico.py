@@ -1,6 +1,10 @@
 """HU-2.1 · Dictamen técnico, análisis cartográfico, plazo de dictaminación y listado preliminar."""
+import json
 from decimal import Decimal
+from functools import lru_cache
+from pathlib import Path
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
@@ -32,39 +36,206 @@ CLAVES_CRITERIOS_PEG = [
 ]
 
 
-def lista_verificacion(ejercicio, modalidad=None, expediente=None):
-    """Criterios del programa (de las reglas) como lista de verificación para el dictamen técnico. El rango de
-    superficie incluye condiciones del expediente (p. ej. certificación FSC en PSAHEM, A-04)."""
+@lru_cache(maxsize=1)
+def cargar_aplicabilidad():
+    """Carga sistema/datos/aplicabilidad_criterios.json (interpretación del sistema; no toca reglas/)."""
+    ruta = Path(settings.BASE_DIR) / "datos" / "aplicabilidad_criterios.json"
+    if not ruta.exists():
+        return {"programas": {}}
+    return json.loads(ruta.read_text(encoding="utf-8"))
+
+
+def _coincide_modalidad(clave_mod, patrones):
+    if not patrones:
+        return True
+    if not clave_mod:
+        return False
+    for p in patrones:
+        if p.endswith("*"):
+            if clave_mod.startswith(p[:-1]):
+                return True
+        elif clave_mod == p:
+            return True
+    return False
+
+
+def _coincide_concepto_regla(concepto, clave_mod):
+    """Evalúa el campo ``concepto`` de reglas/MFS.json contra la modalidad del expediente."""
+    if not concepto or concepto == "todos" or not clave_mod:
+        return True
+    partes = [p.strip() for p in concepto.replace(",", " y ").split(" y ") if p.strip()]
+    patrones = ["etf_*" if p == "etf" else p for p in partes]
+    return _coincide_modalidad(clave_mod, patrones)
+
+
+def _condiciones_perfil(expediente, analisis=None):
+    conds = set(reglas.condiciones(expediente)) if expediente is not None else set()
+    if expediente is not None:
+        if expediente.es_refrendo:
+            conds.add("refrendo")
+        if expediente.con_representante_legal:
+            conds.add("representante_legal")
+        sup_ha = None
+        if analisis and analisis.get("superficie_ha") is not None:
+            sup_ha = Decimal(str(analisis["superficie_ha"]))
+        elif expediente.superficie_solicitada_ha is not None:
+            sup_ha = Decimal(str(expediente.superficie_solicitada_ha))
+        if sup_ha is not None and sup_ha >= Decimal("100"):
+            conds.add("superficie_100_ha")
+    return conds
+
+
+def _aplica_a_perfil(regla, concepto_regla, expediente, modalidad, conds_perfil):
+    """Devuelve True si el criterio aplica al perfil del expediente/modalidad (Paso 24 · Punto 21)."""
+    if expediente is None and modalidad is None:
+        return True
+    clave_mod = modalidad.clave if modalidad is not None else (
+        expediente.modalidad.clave if (expediente and expediente.modalidad_id) else ""
+    )
+    if not _coincide_concepto_regla(concepto_regla, clave_mod):
+        return False
+    if not regla:
+        return True
+    if regla.get("modalidades") and not _coincide_modalidad(clave_mod, regla["modalidades"]):
+        return False
+    if expediente is not None and regla.get("tipos_persona"):
+        tp_clave = expediente.tipo_persona.clave if expediente.tipo_persona_id else ""
+        if tp_clave not in regla["tipos_persona"]:
+            return False
+    if expediente is not None and regla.get("condiciones"):
+        if not set(regla["condiciones"]).issubset(conds_perfil):
+            return False
+    return True
+
+
+def evaluar_criterio_automatico(tipo_auto, expediente, analisis):
+    """Evalúa un criterio automático con datos reales del expediente y devuelve ``(respuesta, evidencia)``."""
+    if tipo_auto == "superficie":
+        if not analisis.get("tiene_poligono"):
+            return "no", "El expediente aún no tiene polígono vigente registrado."
+        fallos = []
+        if analisis.get("superficie_en_rango") is False:
+            fallos.append(
+                f"superficie ({analisis.get('superficie_ha', 0):.2f} ha) fuera del rango permitido"
+            )
+        if analisis.get("ubicacion_municipio") == "fuera":
+            fallos.append(analisis.get("aviso_municipio") or "polígono fuera del municipio")
+        fallos.extend(analisis.get("reglas_geometricas_errores") or [])
+        if fallos:
+            return "no", "Evaluación automática: " + "; ".join(fallos) + "."
+        ev = (
+            f"Polígono vigente de {analisis.get('superficie_ha', 0):.4f} ha dentro del rango y del municipio "
+            f"{analisis.get('municipio', '')}"
+        )
+        if analisis.get("traslapes"):
+            ev += f" (con {len(analisis['traslapes'])} traslape(s) detectado(s))"
+        return "si", ev + "."
+    if tipo_auto == "visita_verificada":
+        if analisis.get("visita_verificada"):
+            vi = analisis.get("visita_campo") or {}
+            return (
+                "si",
+                f"Visita verificada por {vi.get('tecnico', 'técnico asignado')} "
+                f"({vi.get('fecha_realizada', 'registrada')}).",
+            )
+        return "no", "No cuenta con visita técnica de campo verificada."
+    if tipo_auto == "incumplidas":
+        from . import juridico as srv_jur
+
+        coinc = [c for c in srv_jur.cotejar(expediente) if c.get("bloqueante")]
+        if coinc:
+            det = "; ".join(f"{c['nombre']} ({c['coincide_por']}: {c['motivo']})" for c in coinc[:3])
+            return "no", f"Coincidencia en catálogo de incumplidas/sanciones: {det}."
+        return "si", "Sin coincidencias en el Listado de Personas Beneficiarias Incumplidas ni predios sancionados."
+    return None, ""
+
+
+def lista_verificacion(ejercicio, modalidad=None, expediente=None, analisis=None):
+    """Criterios del programa (de las reglas) filtrados dinámicamente según el perfil del expediente (Paso 24 · Punto 21).
+    Sin expediente ni modalidad devuelve todos los criterios del programa; con perfil, filtra por modalidad,
+    tipo de persona y condiciones, y resuelve automáticamente los criterios comprobables por el sistema."""
     datos = ejercicio.datos or {}
     items = []
+    if modalidad is None and expediente is not None:
+        modalidad = expediente.modalidad
+    if expediente is not None and analisis is None:
+        analisis = analisis_cartografico(expediente)
     conds = reglas.condiciones(expediente) if expediente is not None else ()
+    conds_perfil = _condiciones_perfil(expediente, analisis)
+    aplic_prog = cargar_aplicabilidad().get("programas", {}).get(ejercicio.programa.clave, {})
+
+    def _enriquecer_auto(item, tipo_auto):
+        if not tipo_auto:
+            return item
+        item["automatico"] = True
+        item["tipo_automatico"] = tipo_auto
+        if expediente is not None and tipo_auto in ("superficie", "visita_verificada", "incumplidas"):
+            resp_a, ev_a = evaluar_criterio_automatico(tipo_auto, expediente, analisis or {})
+            if resp_a in ("si", "no"):
+                item["auto_resuelto"] = True
+                item["auto_respuesta"] = resp_a
+                item["auto_evidencia"] = ev_a
+        return item
+
     sup = datos.get("superficie")
     if sup and sup.get("aplica") is not False:  # PEG no usa superficie (paga por persona)
         rango = reglas.rango_superficie(ejercicio, modalidad, condiciones=conds)
-        items.append({"clave": "superficie", "grupo": "Superficie",
-                      "texto": rango["texto"]
-                               + (f"; edad mínima {sup['edad_minima_anios']} años" if sup.get("edad_minima_anios") else ""),
-                      "numeral": rango["numeral"], "automatico": True})
+        item_sup = {
+            "clave": "superficie",
+            "grupo": "Superficie",
+            "texto": rango["texto"]
+                     + (f"; edad mínima {sup['edad_minima_anios']} años" if sup.get("edad_minima_anios") else ""),
+            "numeral": rango["numeral"],
+            "automatico": True,
+        }
+        items.append(_enriquecer_auto(item_sup, "superficie"))
+
     for i, c in enumerate(datos.get("criterios_elegibilidad_tecnica", []), 1):
-        items.append({"clave": f"elegibilidad-{i}", "grupo": "Criterios técnicos de elegibilidad",
-                      "texto": c["texto"], "numeral": c.get("numeral", "")})
+        clave = f"elegibilidad-{i}"
+        regla = aplic_prog.get(clave) or {}
+        if not _aplica_a_perfil(regla, c.get("concepto"), expediente, modalidad, conds_perfil):
+            continue
+        item = {
+            "clave": clave,
+            "grupo": "Criterios técnicos de elegibilidad",
+            "texto": c["texto"],
+            "numeral": c.get("numeral", ""),
+        }
+        items.append(_enriquecer_auto(item, regla.get("automatico")))
+
     for i, c in enumerate(datos.get("inelegibles", []), 1):
-        items.append({"clave": f"inelegible-{i}", "grupo": "No está en los supuestos de inelegibilidad",
-                      "texto": c["texto"], "numeral": c.get("numeral", "")})
+        clave = f"inelegible-{i}"
+        regla = aplic_prog.get(clave) or {}
+        if not _aplica_a_perfil(regla, c.get("concepto"), expediente, modalidad, conds_perfil):
+            continue
+        item = {
+            "clave": clave,
+            "grupo": "No está en los supuestos de inelegibilidad",
+            "texto": c["texto"],
+            "numeral": c.get("numeral", ""),
+            "es_inelegible": True,
+        }
+        items.append(_enriquecer_auto(item, regla.get("automatico")))
+
     for i, c in enumerate(datos.get("criterios_seleccion", []), 1):
         puntaje = c.get("puntaje")
         opciones = c.get("opciones") or []
         es_resumen = (puntaje is not None and not opciones and "máximo total" in (c.get("texto") or "").lower())
         if es_resumen:
             continue
+        clave = f"priorizacion-{i}"
+        regla = aplic_prog.get(clave) or {}
+        if not _aplica_a_perfil(regla, c.get("concepto"), expediente, modalidad, conds_perfil):
+            continue
         items.append({
-            "clave": f"priorizacion-{i}",
+            "clave": clave,
             "grupo": "Criterios de priorización (para el orden del Comité)",
             "texto": c["texto"],
             "numeral": c.get("numeral", ""),
             "informativo": True,
             "puntaje": puntaje,
             "opciones": opciones,
+            "clasificacion": regla.get("clasificacion", ""),
         })
     return items
 
@@ -349,39 +520,48 @@ def dictaminar(usuario, expediente, resultado, motivo, verificacion=None, superf
             raise ValidationError(
                 "La visita de campo quedó como «No verificado»; no puede emitirse un dictamen técnico factible."
             )
-    superficie_falla = (
-        analisis.get("superficie_en_rango") is False
-        or analisis.get("ubicacion_municipio") == "fuera"
-        or bool(analisis.get("reglas_geometricas_errores"))
-    )
     items = []
-    for item in lista_verificacion(expediente.ejercicio, expediente.modalidad, expediente=expediente):
+    sin_razon_na = []
+    for item in lista_verificacion(expediente.ejercicio, expediente.modalidad, expediente=expediente, analisis=analisis):
         respuesta = verificacion.get(item["clave"], {})
-        resp_val = respuesta.get("respuesta", "")
-        nota_val = respuesta.get("nota", "")
-        if item["clave"] == "superficie" and superficie_falla:
-            resp_val = "no"
-            if not nota_val:
-                motivos_auto = []
-                if analisis.get("superficie_en_rango") is False:
-                    motivos_auto.append("superficie fuera del rango permitido por las reglas")
-                if analisis.get("ubicacion_municipio") == "fuera":
-                    motivos_auto.append(analisis.get("aviso_municipio") or "polígono fuera del municipio")
-                motivos_auto.extend(analisis.get("reglas_geometricas_errores") or [])
-                nota_val = "Evaluación automática: " + "; ".join(motivos_auto)
+        resp_val = (respuesta.get("respuesta") or "").strip()
+        nota_val = (respuesta.get("nota") or "").strip()
+        if item.get("auto_resuelto"):
+            # Un criterio automático fallido nunca puede marcarse «Cumple» manualmente;
+            # si el automático cumplió y no se marcó manualmente, se toma la resolución automática con su evidencia.
+            if item.get("auto_respuesta") == "no":
+                resp_val = "no"
+                if not nota_val:
+                    nota_val = item.get("auto_evidencia") or "Evaluación automática fallida."
+            elif not resp_val:
+                resp_val = item.get("auto_respuesta", "si")
+                if not nota_val:
+                    nota_val = item.get("auto_evidencia", "")
+        elif resp_val == "na" and not item.get("informativo") and not nota_val:
+            sin_razon_na.append(item["clave"])
+        elif resp_val == "si" and not item.get("informativo") and not item.get("auto_resuelto") and not analisis.get("traslapes"):
+            # Paso 22 (Punto 23): al aprobar un criterio manual no se conservan comentarios innecesarios
+            pass
         fila_item = {**item, "respuesta": resp_val, "nota": nota_val}
         if "puntos_obtenidos" in respuesta:
             pts_val = validar_puntos_criterio(item, respuesta["puntos_obtenidos"])
             if pts_val is not None:
                 fila_item["puntos_obtenidos"] = pts_val
         items.append(fila_item)
+    if sin_razon_na:
+        raise ValidationError(
+            "Indique brevemente la razón al marcar «No aplica» en: " + ", ".join(sin_razon_na) + "."
+        )
     if exigir_revision:
-        faltan = sum(1 for i in items if not i.get("informativo") and i["respuesta"] not in RESPUESTAS)
+        faltan = sum(
+            1 for i in items
+            if not i.get("informativo") and not i.get("auto_resuelto") and i["respuesta"] not in RESPUESTAS
+        )
         if faltan:
             raise ValidationError(f"Falta marcar {faltan} criterio{'s' if faltan != 1 else ''} de la lista de verificación "
                                   "(cumple, no cumple o no aplica): revise todos antes de registrar el dictamen.")
     if resultado == ResultadoTecnico.FACTIBLE and any(i["respuesta"] == "no" and not i.get("informativo") for i in items):
-        raise ValidationError("Hay criterios marcados como «no cumple» (incluyendo el análisis cartográfico automático): "
+        raise ValidationError("Hay criterios marcados como «no cumple» (incluyendo los criterios automáticos o de inelegibilidad): "
                               "el dictamen no puede ser factible.")
     if resultado == ResultadoTecnico.FACTIBLE and analisis.get("traslapes") and exigir_revision:
         nota_sup = next((i.get("nota", "") for i in items if i["clave"] == "superficie"), "")

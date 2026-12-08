@@ -156,6 +156,10 @@ def test_hu_1_1_registro_con_faltantes_genera_aviso_correo_sin_acuse_y_emite_acu
         archivo=pdf("subsanado.pdf"), fecha_documento=timezone.localdate(),
     )
     assert exp_inc.acuses.filter(tipo="recepcion").exists()
+    # Con Paso 17 (exigir_visita_verificada="antes_de_enviar"), tras completar requisitos solo resta la visita técnica
+    from nucleo.demo import cuadro_en_municipio, visita_y_poligono
+
+    visita_y_poligono(usuarios["del_amecameca"], exp_inc, cuadro_en_municipio(exp_inc.predio.municipio, 5.0))
     assert not servicios.problemas_para_enviar(exp_inc)
 
     # Con todos los documentos obligatorios entregados desde el inicio emite acuse de recepción directo

@@ -72,11 +72,18 @@
     {% for g in grupos %}
       <tr class="table-light"><td colspan="4" class="fw-semibold">{{ g.grouper }}</td></tr>
       {% for i in g.list %}
-      <tr data-criterio="{{ i.clave }}">
-        <td class="req-texto">{{ i.texto|truncatechars:220 }}{% if i.automatico %} <span class="badge text-bg-light border">ver análisis</span>{% endif %}</td>
+      <tr data-criterio="{{ i.clave }}"{% if i.auto_resuelto %} data-automatico="{{ i.auto_respuesta }}"{% endif %}>
+        <td class="req-texto">{{ i.texto|truncatechars:220 }}{% if i.auto_resuelto %} <span class="badge text-bg-light border">automático</span>{% elif i.automatico %} <span class="badge text-bg-light border">ver análisis</span>{% endif %}</td>
         <td class="text-nowrap text-secondary">{{ i.numeral|truncatechars:30 }}</td>
         <td>
-          {% if i.informativo %}
+          {% if i.auto_resuelto %}
+            <input type="hidden" name="v-{{ i.clave }}" value="{{ i.auto_respuesta }}">
+            {% if i.auto_respuesta == "si" %}
+            <span class="badge text-bg-success">Cumple (automático)</span>
+            {% else %}
+            <span class="badge text-bg-danger">No cumple (automático)</span>
+            {% endif %}
+          {% elif i.informativo %}
             {% if i.opciones %}
             <select name="p-{{ i.clave }}" class="form-select form-select-sm" aria-label="Puntaje {{ i.clave }}">
               <option value="">— Puntos (máx. {{ i.puntaje }}) —</option>
@@ -94,12 +101,19 @@
           {% else %}
           <div class="btn-group btn-group-sm" role="group">
             {% for valor, texto in respuestas.items %}
-            <input type="radio" class="btn-check" name="v-{{ i.clave }}" id="v-{{ i.clave }}-{{ valor }}" value="{{ valor }}">
+            <input type="radio" class="btn-check radio-criterio" name="v-{{ i.clave }}" id="v-{{ i.clave }}-{{ valor }}" value="{{ valor }}" data-nota="n-{{ i.clave }}">
             <label class="btn btn-outline-secondary" for="v-{{ i.clave }}-{{ valor }}">{{ texto }}</label>
             {% endfor %}
           </div>{% endif %}
         </td>
-        <td><input class="form-control form-control-sm" name="n-{{ i.clave }}" aria-label="Nota"></td>
+        <td>
+          {% if i.auto_resuelto %}
+          <div class="small {% if i.auto_respuesta == 'no' %}text-danger fw-semibold{% else %}text-secondary{% endif %}">{{ i.auto_evidencia }}</div>
+          <input type="hidden" name="n-{{ i.clave }}" value="{{ i.auto_evidencia }}">
+          {% else %}
+          <input class="form-control form-control-sm" name="n-{{ i.clave }}" id="n-{{ i.clave }}" aria-label="Nota" placeholder="{% if i.informativo %}Observación{% else %}Razón breve (obligatoria si No cumple o No aplica){% endif %}">
+          {% endif %}
+        </td>
       </tr>
       {% endfor %}
     {% endfor %}

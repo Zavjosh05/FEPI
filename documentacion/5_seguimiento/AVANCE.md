@@ -276,8 +276,8 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-20 | Paso 20 (HU-8.7): Interfaz del verificador de cumplimiento | Hecho | `50ef0cc` |
 | MO-21 | Paso 21 (HU-8.8): Expediente digital, documentos generados y formatos con encabezado | Hecho | `bef8885` |
 | MO-22 | Paso 22 (Punto 23): Comentar solo lo que no se aprueba | Hecho | `9875bf6` |
-| MO-23 | Paso 23 (HU-8.9): No modificar un paso anterior sin autorización del superior | Hecho | este commit |
-| MO-24 | Paso 24 (Punto 21): Dictamen técnico dinámico según el perfil del expediente | Pendiente | — |
+| MO-23 | Paso 23 (HU-8.9): No modificar un paso anterior sin autorización del superior | Hecho | `0ced0e5` |
+| MO-24 | Paso 24 (Punto 21): Dictamen técnico dinámico según el perfil del expediente | Hecho | este commit |
 | MO-25 | Paso 25 (Puntos 22, 26): Criterios de priorización: informativos, con puntaje o fuera | Pendiente | — |
 | MO-26 | Paso 26 (Punto 25): Por qué es o no factible en el dictamen | Pendiente | — |
 | MO-27 | Paso 27 (HU-8.10): Cola ponderada que asigna cada expediente a una sesión del Comité, con tiempo límite | Pendiente | — |

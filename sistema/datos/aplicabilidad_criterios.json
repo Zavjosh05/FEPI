@@ -1,0 +1,264 @@
+{
+  "nota": "Interpretación del sistema sobre aplicabilidad de criterios de las ROP en el dictamen técnico (Paso 24 · Punto 21) y clasificación de criterios de selección (Paso 25 · DEC-5). No modifica sistema/reglas/*.json.",
+  "programas": {
+    "CC": {
+      "elegibilidad-3": {
+        "modalidades": ["reforestacion"],
+        "numeral": "8.1.1.1, lineamientos generales, fr. I y III"
+      },
+      "elegibilidad-5": {
+        "condiciones": ["refrendo"],
+        "numeral": "8.1.1.1, lineamientos generales, fr. X"
+      },
+      "inelegible-1": {
+        "automatico": "incumplidas",
+        "numeral": "8.1.1.1 (inelegibles), fr. I"
+      },
+      "inelegible-2": {
+        "automatico": "incumplidas",
+        "numeral": "8.1.1.1 (inelegibles), fr. II"
+      },
+      "inelegible-10": {
+        "tipos_persona": ["nucleo_agrario"],
+        "numeral": "8.1.1.1 (inelegibles), fr. X"
+      },
+      "inelegible-13": {
+        "modalidades": ["reforestacion"],
+        "numeral": "8.1.1.1 (inelegibles), fr. XIII"
+      },
+      "inelegible-14": {
+        "modalidades": ["plantacion_maderable", "plantacion_navidena"],
+        "numeral": "8.1.1.1 (inelegibles), fr. XIV"
+      },
+      "priorizacion-1": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. I"},
+      "priorizacion-2": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. II"},
+      "priorizacion-3": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. III"},
+      "priorizacion-4": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. IV"},
+      "priorizacion-5": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. V"},
+      "priorizacion-6": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. VI"},
+      "priorizacion-7": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. VII"},
+      "priorizacion-8": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. VIII"},
+      "priorizacion-9": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. IX"},
+      "priorizacion-10": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. X"},
+      "priorizacion-11": {"clasificacion": "informativo", "numeral": "8.1.2, fr. XI"},
+      "priorizacion-12": {"clasificacion": "informativo", "numeral": "8.1.2 (último párrafo)"}
+    },
+    "MFS": {
+      "elegibilidad-1": {
+        "modalidades": ["fsc_mantenimiento_manejo_grupal", "fsc_mantenimiento_cadena_custodia"],
+        "numeral": "8.1.1.2 (último párrafo)"
+      },
+      "elegibilidad-2": {
+        "modalidades": ["etf_*"],
+        "numeral": "8.1.1.3 inciso a)"
+      },
+      "elegibilidad-3": {
+        "modalidades": ["fsc_certificacion_manejo_grupal"],
+        "numeral": "8.1.1.3 inciso a), cuadro B)"
+      },
+      "elegibilidad-4": {
+        "modalidades": ["fsc_certificacion_manejo_grupal"],
+        "numeral": "7.1.2; 7.2 B)"
+      },
+      "elegibilidad-5": {
+        "modalidades": ["fsc_declaracion_servicios_ecosistemicos"],
+        "numeral": "7.2 (B)"
+      },
+      "inelegible-1": {
+        "automatico": "incumplidas",
+        "numeral": "8.1.1.3, Inelegibles generales, inciso a)"
+      },
+      "inelegible-6": {
+        "tipos_persona": ["nucleo_agrario"],
+        "numeral": "8.1.1.3, Inelegibles generales, inciso f)"
+      },
+      "inelegible-10": {
+        "modalidades": ["etf_*"],
+        "numeral": "8.1.1.3, Inelegibles específicos A) 1"
+      },
+      "inelegible-11": {
+        "modalidades": ["etf_*"],
+        "numeral": "8.1.1.3, Inelegibles específicos A) 2"
+      },
+      "inelegible-12": {
+        "modalidades": ["fsc_certificacion_manejo_grupal"],
+        "numeral": "8.1.1.3, Inelegibles específicos B)"
+      },
+      "inelegible-13": {
+        "modalidades": ["fsc_certificacion_cadena_custodia"],
+        "numeral": "8.1.1.3, Inelegibles específicos B)"
+      },
+      "inelegible-14": {
+        "modalidades": ["fsc_mantenimiento_manejo_grupal", "fsc_mantenimiento_cadena_custodia"],
+        "numeral": "8.1.1.3, Inelegibles específicos B)"
+      },
+      "inelegible-15": {
+        "modalidades": ["fsc_declaracion_servicios_ecosistemicos"],
+        "numeral": "8.1.1.3, Inelegibles específicos B)"
+      },
+      "priorizacion-1": {"clasificacion": "informativo", "numeral": "8.1.1.1"},
+      "priorizacion-2": {"clasificacion": "informativo", "numeral": "8.1.1.1"},
+      "priorizacion-3": {"clasificacion": "informativo", "numeral": "8.1.1.1"},
+      "priorizacion-4": {"clasificacion": "informativo", "numeral": "8.1.1.3 inciso a)"},
+      "priorizacion-5": {"clasificacion": "informativo", "numeral": "8.1.1.3 inciso b)"},
+      "priorizacion-23": {"clasificacion": "informativo", "modalidades": ["fsc_certificacion_manejo_grupal"], "numeral": "8.1.1.3 inciso a), cuadro B)"}
+    },
+    "PS": {
+      "elegibilidad-1": {
+        "automatico": "visita_verificada",
+        "numeral": "3 (glosario: Diagnóstico Técnico Forestal)"
+      },
+      "elegibilidad-2": {
+        "automatico": "visita_verificada",
+        "numeral": "8.1.7 b) y h)"
+      },
+      "elegibilidad-3": {
+        "modalidades": ["plantacion_forestal_comercial"],
+        "numeral": "1.1; 3 (glosario); 7.2"
+      },
+      "inelegible-1": {
+        "automatico": "incumplidas",
+        "numeral": "8.1.2 (inelegibles), fr. I"
+      },
+      "inelegible-2": {
+        "automatico": "incumplidas",
+        "numeral": "8.1.2 (inelegibles), fr. II"
+      },
+      "inelegible-12": {
+        "tipos_persona": ["nucleo_agrario"],
+        "numeral": "8.1.2 (inelegibles), fr. XII"
+      },
+      "priorizacion-1": {"clasificacion": "preferencia", "numeral": "8.1.2, inciso a)"},
+      "priorizacion-2": {"clasificacion": "preferencia", "numeral": "8.1.2, inciso b)"},
+      "priorizacion-3": {"clasificacion": "preferencia", "numeral": "8.1.2, inciso c)"},
+      "priorizacion-4": {"clasificacion": "preferencia", "numeral": "8.1.2, inciso d)"},
+      "priorizacion-5": {"clasificacion": "preferencia", "numeral": "8.1.2, inciso e)"},
+      "priorizacion-6": {
+        "clasificacion": "preferencia",
+        "modalidades": ["mantenimiento_plantaciones", "mantenimiento_navidenas"],
+        "numeral": "8.1.2, inciso f)"
+      },
+      "priorizacion-7": {"clasificacion": "informativo", "numeral": "8.1.2, inciso g)"},
+      "priorizacion-8": {"clasificacion": "preferencia", "numeral": "8.1.2, inciso h)"},
+      "priorizacion-9": {"clasificacion": "informativo", "numeral": "8.1.2, inciso i)"},
+      "priorizacion-10": {"clasificacion": "informativo", "numeral": "8.1.2 (Criterios de dictaminación)"},
+      "priorizacion-11": {"clasificacion": "informativo", "numeral": "8.1.2, fr. I y II"}
+    },
+    "RHF": {
+      "elegibilidad-3": {
+        "automatico": "visita_verificada",
+        "numeral": "8.1.7, inciso b)"
+      },
+      "elegibilidad-4": {
+        "automatico": "visita_verificada",
+        "numeral": "10.1, incisos c) y f)"
+      },
+      "inelegible-3": {
+        "automatico": "incumplidas",
+        "numeral": "8.1.1.1, inciso f)"
+      },
+      "inelegible-6": {
+        "tipos_persona": ["nucleo_agrario"],
+        "numeral": "8.1.1.1, inciso n)"
+      },
+      "inelegible-9": {
+        "modalidades": ["preservacion_reforestaciones"],
+        "numeral": "8.1.1.1, inciso d)"
+      },
+      "priorizacion-1": {"clasificacion": "informativo", "numeral": "8.1.1.1, inciso a)"},
+      "priorizacion-2": {"clasificacion": "informativo", "numeral": "8.1.1.1, inciso b)"},
+      "priorizacion-3": {"clasificacion": "informativo", "numeral": "8.1.1.1, inciso c)"},
+      "priorizacion-4": {
+        "clasificacion": "preferencia",
+        "modalidades": ["preservacion_reforestaciones"],
+        "numeral": "8.1.1.1, inciso d)"
+      },
+      "priorizacion-5": {"clasificacion": "informativo", "numeral": "8.1.1.1, inciso e)"},
+      "priorizacion-6": {"clasificacion": "informativo", "numeral": "8.1.1.1, inciso f)"},
+      "priorizacion-7": {"clasificacion": "informativo", "numeral": "8.1.1.1, inciso g)"},
+      "priorizacion-8": {"clasificacion": "informativo", "numeral": "8.1.1.1, inciso h)"},
+      "priorizacion-9": {"clasificacion": "informativo", "numeral": "8.1.1.1, inciso i)"},
+      "priorizacion-10": {"clasificacion": "informativo", "numeral": "8.1.1.1, inciso j)"},
+      "priorizacion-11": {"clasificacion": "informativo", "numeral": "8.1.1.1, inciso l)"},
+      "priorizacion-12": {"clasificacion": "informativo", "numeral": "10.1, inciso q)"},
+      "priorizacion-13": {"clasificacion": "preferencia", "numeral": "8.1.2, incisos a) a d)"},
+      "priorizacion-14": {
+        "clasificacion": "preferencia",
+        "modalidades": ["bosques_de_agua", "rfi_modalidad_uno"],
+        "numeral": "8.1.2, inciso e)"
+      },
+      "priorizacion-15": {
+        "clasificacion": "preferencia",
+        "modalidades": ["preservacion_reforestaciones"],
+        "numeral": "8.1.2, incisos f), g) y h)"
+      },
+      "priorizacion-16": {
+        "clasificacion": "preferencia",
+        "modalidades": ["rfi_modalidad_uno"],
+        "numeral": "8.1.2, incisos i), j) y k)"
+      },
+      "priorizacion-17": {"clasificacion": "preferencia", "numeral": "8.1.2, incisos l) y m)"},
+      "priorizacion-18": {"clasificacion": "preferencia", "numeral": "8.1.2, inciso n)"}
+    },
+    "PSA": {
+      "elegibilidad-1": {
+        "automatico": "visita_verificada",
+        "numeral": "8.1.1.1"
+      },
+      "elegibilidad-9": {
+        "modalidades": ["cuenca_alta"],
+        "numeral": "8.1.2, Lineamientos generales, fr. 2"
+      },
+      "elegibilidad-14": {
+        "condiciones": ["superficie_100_ha"],
+        "numeral": "8.1.2, Lineamientos generales, fr. 12"
+      },
+      "inelegible-1": {
+        "automatico": "incumplidas",
+        "numeral": "8.1.1.1, 2) Serán inelegibles, fr. I"
+      },
+      "inelegible-2": {
+        "automatico": "incumplidas",
+        "numeral": "8.1.1.1, 2) Serán inelegibles, fr. II"
+      },
+      "inelegible-12": {
+        "tipos_persona": ["nucleo_agrario"],
+        "numeral": "8.1.1.1, 2) Serán inelegibles, fr. XII"
+      },
+      "priorizacion-1": {"clasificacion": "puntaje", "numeral": "8.1.1.1, criterio 1"},
+      "priorizacion-2": {"clasificacion": "puntaje", "numeral": "8.1.1.1, criterio 2"},
+      "priorizacion-3": {"clasificacion": "puntaje", "numeral": "8.1.1.1, criterio 3"},
+      "priorizacion-4": {"clasificacion": "puntaje", "numeral": "8.1.1.1, criterio 4"},
+      "priorizacion-5": {"clasificacion": "puntaje", "numeral": "8.1.1.1, criterio 5"},
+      "priorizacion-6": {"clasificacion": "puntaje", "numeral": "8.1.1.1, criterio 6"},
+      "priorizacion-7": {"clasificacion": "puntaje", "numeral": "8.1.1.1, criterio 7"},
+      "priorizacion-8": {"clasificacion": "puntaje", "numeral": "8.1.1.1, criterio 8"},
+      "priorizacion-9": {"clasificacion": "puntaje", "numeral": "8.1.1.1, criterio 9"},
+      "priorizacion-10": {"clasificacion": "puntaje", "numeral": "8.1.1.1, criterio 12"},
+      "priorizacion-11": {"clasificacion": "puntaje", "numeral": "8.1.1.1, criterio 13"},
+      "priorizacion-12": {"clasificacion": "puntaje", "numeral": "8.1.1.1, criterio 14"},
+      "priorizacion-14": {"clasificacion": "informativo", "numeral": "8.1.2 (primer párrafo)"},
+      "priorizacion-15": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. I"},
+      "priorizacion-16": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. II"},
+      "priorizacion-17": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. III"},
+      "priorizacion-18": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. IV"},
+      "priorizacion-19": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. V"},
+      "priorizacion-20": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. VI"},
+      "priorizacion-21": {"clasificacion": "informativo", "numeral": "8.1.2, fr. VII"}
+    },
+    "PEG": {
+      "priorizacion-1": {"clasificacion": "puntaje", "numeral": "8.1.2 a)"},
+      "priorizacion-2": {"clasificacion": "puntaje", "numeral": "8.1.2 b)"},
+      "priorizacion-3": {"clasificacion": "puntaje", "numeral": "8.1.2 c)"},
+      "priorizacion-4": {"clasificacion": "puntaje", "numeral": "8.1.2 d)"},
+      "priorizacion-5": {"clasificacion": "puntaje", "numeral": "8.1.2 e)"},
+      "priorizacion-6": {"clasificacion": "puntaje", "numeral": "8.1.2 f)"},
+      "priorizacion-7": {"clasificacion": "puntaje", "automatico": "peg_mujer", "numeral": "8.1.2 g)"},
+      "priorizacion-8": {"clasificacion": "puntaje", "numeral": "8.1.2 h)"},
+      "priorizacion-9": {"clasificacion": "puntaje", "automatico": "peg_joven", "numeral": "8.1.2 i)"},
+      "priorizacion-10": {"clasificacion": "informativo", "numeral": "8.1.2 j)"},
+      "priorizacion-11": {"clasificacion": "informativo", "numeral": "8.1.2 l)"},
+      "priorizacion-12": {"clasificacion": "informativo", "numeral": "8.1.2 m)"}
+    }
+  }
+}

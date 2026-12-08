@@ -25,7 +25,8 @@ def dictaminar(request, folio):
     if hasattr(exp, "dictamen_tecnico") or exp.estado.clave != "validada":
         messages.info(request, "No hay dictamen técnico pendiente para este expediente.")
         return redirect(destino)
-    items = tecnico.lista_verificacion(exp.ejercicio, exp.modalidad, expediente=exp)
+    analisis = tecnico.analisis_cartografico(exp)
+    items = tecnico.lista_verificacion(exp.ejercicio, exp.modalidad, expediente=exp, analisis=analisis)
     form = DictamenTecnicoForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         verificacion = {}
@@ -46,7 +47,6 @@ def dictaminar(request, folio):
             messages.success(request, f"Dictamen técnico {d.get_resultado_display().lower()} registrado; se expidió el documento "
                                       f"{d.folio} y quedó adjunto al expediente.")
             return redirect(destino)
-    analisis = tecnico.analisis_cartografico(exp)
     return render(request, "dictamen/tecnico/dictaminar.html", {
         "exp": exp, "form": form, "items": items, "analisis": analisis,
         "plazo": tecnico.situacion_plazo(exp), "texto_situacion": tecnico.TEXTO_SITUACION,
