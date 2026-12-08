@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.http import FileResponse, Http404
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_POST
 
 from nucleo import extensiones, montos, plazos
@@ -92,6 +93,7 @@ def expediente(request, folio):
     })
 
 
+@xframe_options_sameorigin
 def acuse(request, folio, acuse_folio):
     exp = _expediente_permitido(request, folio)
     a = Acuse.objects.filter(expediente=exp, folio=acuse_folio).exclude(tipo="alta_portal").first()

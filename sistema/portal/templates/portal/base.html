@@ -45,6 +45,9 @@
     <a href="{% url 'nucleo:entrar' %}">Acceso del personal →</a>
   </div>
 </footer>
+{% include "_visor_modal.html" %}
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'js/visor_archivos.js' %}"></script>
 <script src="{% static 'js/archivos.js' %}"></script>
 <script src="{% static 'js/mensajes.js' %}"></script>
 <script src="{% static 'js/conservar_formularios.js' %}"></script>

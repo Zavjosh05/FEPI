@@ -12,6 +12,7 @@ from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 
 from . import firma_electronica
 from .models import (Acuse, Documento, Ejercicio, Estado, Programa, bandeja, expedientes_visibles,
@@ -193,14 +194,16 @@ def _pide_descarga(request):
 
 
 @login_required
+@xframe_options_sameorigin
 def descargar_documento(request, pk):
     doc = get_object_or_404(Documento, pk=pk)
     if not puede_ver_expediente(request.user, doc.expediente):
-        raise Http404
+        raise PermissionDenied("No tiene permiso para consultar este documento.")
     return _entregar_archivo(doc.archivo, Path(doc.archivo.name).name, adjunto=_pide_descarga(request))
 
 
 @login_required
+@xframe_options_sameorigin
 def descargar_acuse(request, folio):
     acuse = get_object_or_404(Acuse, folio=folio)
     if acuse.expediente_id is None:

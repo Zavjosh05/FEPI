@@ -12,6 +12,7 @@
           <td class="text-nowrap">{{ a.fecha_hora|date:"d/m/Y H:i:s" }}</td>
           <td class="small">{{ a.emitido_por }}<div class="text-secondary">{{ a.unidad }}</div></td>
           <td class="text-nowrap">
+            <button type="button" class="btn btn-outline-primary btn-sm" data-visor-url="{% url 'nucleo:acuse' a.folio %}" data-visor-nombre="{{ a.folio }}.pdf" data-visor-tipo="pdf" data-prueba="ver-acuse">Ver</button>
             <a class="btn btn-outline-primary btn-sm" href="{% url 'nucleo:acuse_imprimir' a.folio %}" target="_blank" data-prueba="imprimir-acuse">Imprimir</a>
             <a class="btn btn-outline-secondary btn-sm" href="{% url 'nucleo:acuse' a.folio %}?descargar=1" download="{{ a.folio }}.pdf" data-prueba="descargar-acuse">PDF</a>
             {% if a.firmado_electronicamente %}
@@ -31,6 +32,7 @@
       <tbody>
       {% for d in exp.documentos.all %}
       <tr{% if d.tipo == "dictamen" %} class="table-success" data-prueba="documento-dictamen"{% endif %}><td><a href="{% url 'nucleo:documento' d.pk %}" target="_blank">{{ d.nombre|truncatechars:70 }}</a>
+          <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 ms-1" data-visor-url="{% url 'nucleo:documento' d.pk %}" data-visor-nombre="{{ d.archivo.name }}" data-prueba="ver-documento">Ver</button>
           <a class="small ms-1" href="{% url 'nucleo:documento' d.pk %}?descargar=1" download data-prueba="descargar-documento">descargar</a></td>
           <td class="small">{% if d.tipo == "dictamen" %}<strong>Dictamen</strong>{% else %}{{ d.get_tipo_display }}{% endif %}</td>
           <td class="text-nowrap">{{ d.fecha_entrega|date:"d/m/Y H:i" }}</td><td class="small">{{ d.registrado_por }}<div class="text-secondary">{{ d.unidad|default:"" }}</div></td></tr>

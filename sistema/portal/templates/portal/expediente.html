@@ -55,7 +55,7 @@
     </div>
     <div class="tarjeta">
       <div class="titulo-seccion">Acuses</div>
-      <ul class="small mb-0" data-prueba="acuses-portal">{% for a in acuses %}<li><a class="dato-mono fw-semibold" href="{% url 'portal:acuse' exp.folio a.folio %}">{{ a.folio }}</a> · {{ a.titulo }} · <span class="dato-mono">{{ a.fecha_hora|date:"d/m/Y H:i" }}</span></li>{% empty %}<li class="text-secondary">Sin acuses.</li>{% endfor %}</ul>
+      <ul class="small mb-0" data-prueba="acuses-portal">{% for a in acuses %}<li><a class="dato-mono fw-semibold" href="{% url 'portal:acuse' exp.folio a.folio %}">{{ a.folio }}</a> <button type="button" class="btn btn-outline-primary btn-sm py-0 px-1 ms-1" data-visor-url="{% url 'portal:acuse' exp.folio a.folio %}" data-visor-nombre="{{ a.folio }}.pdf" data-visor-tipo="pdf" data-prueba="ver-acuse-portal">Ver</button> · {{ a.titulo }} · <span class="dato-mono">{{ a.fecha_hora|date:"d/m/Y H:i" }}</span></li>{% empty %}<li class="text-secondary">Sin acuses.</li>{% endfor %}</ul>
     </div>
   </div>
 </div>

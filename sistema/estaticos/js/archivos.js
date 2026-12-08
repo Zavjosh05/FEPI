@@ -152,6 +152,12 @@
       boton.textContent = "Elegir archivo";
       const nombre = document.createElement("span");
       nombre.className = "form-control text-truncate text-secondary";
+      const ver = document.createElement("button");
+      ver.type = "button";
+      ver.className = "btn btn-outline-primary d-none";
+      ver.textContent = "Ver";
+      ver.title = "Ver vista previa del archivo";
+      ver.setAttribute("data-prueba", "boton-ver-archivo");
       const quitar = document.createElement("button");
       quitar.type = "button";
       quitar.className = "btn btn-outline-secondary d-none";
@@ -162,12 +168,19 @@
         const archivos = Array.from(campo.files || []);
         nombre.textContent = archivos.length ? archivos.map(function (a) { return a.name; }).join(", ") : "Ningún archivo seleccionado";
         nombre.classList.toggle("text-secondary", !archivos.length);
+        const puedeVer = archivos.length > 0 && window.ProbosqueVisor && window.ProbosqueVisor.esPrevisualizable(archivos[0].name);
+        ver.classList.toggle("d-none", !puedeVer);
         quitar.classList.toggle("d-none", !archivos.length);
       }
       campo.parentNode.insertBefore(grupo, campo);
-      grupo.append(boton, nombre, quitar, campo);
+      grupo.append(boton, nombre, ver, quitar, campo);
       campo.classList.add("d-none");
       boton.addEventListener("click", function () { campo.click(); });
+      ver.addEventListener("click", function () {
+        if (campo.files && campo.files[0] && window.ProbosqueVisor) {
+          window.ProbosqueVisor.abrirArchivoLocal(campo.files[0]);
+        }
+      });
       quitar.addEventListener("click", function () {
         campo.value = "";
         campo.dispatchEvent(new Event("change", { bubbles: true }));
