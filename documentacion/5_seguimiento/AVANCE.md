@@ -286,3 +286,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-30 | Paso 30 (Punto 15): Quitar los pasos que quedaron redundantes | Hecho | `7091490` |
 | MO-31 | Paso 31: Auditoría, batería completa, flujo de prueba por programa, documentación, commit y subida (`W-47`, `D-108`) | Hecho | `c7c7fc2`–`2c2a253` y commit de cierre |
 | MO-32 | Segunda auditoría, independiente: CURP (`AU-13`), flujos por programa endurecidos (`AU-14`), borde de superficie (`AU-15`) y prueba intermitente vigilada (`AU-16`); batería final 937/937 (`W-49`, `P-60` a `P-63`) | Hecho | commit de la segunda auditoría |
+| MO-33 | Guías de llenado de los seis programas actualizadas con la segunda auditoría (`G-12`) | Hecho | commit de las guías |

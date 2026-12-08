@@ -421,15 +421,15 @@ DATOS_PASO_31 = {
 ESQUELETO_15_TRAMOS = [
     (1, "Ficha pública de la convocatoria e histórico, sin sesión", "Sin sesión", "`/` y `/historico/`", "Convocatoria 2026 resaltada, enlaces oficiales activos, histórico secundario, muestra 2026 marcada."),
     (2, "Registro en una Delegación que no corresponde", "Delegación ajena", "`/recepcion/registrar/`", "Leyenda con nombre, dirección, teléfono y horario de la Delegación correcta y bloqueo del formulario."),
-    (3, "Registro con superficie bajo el mínimo (o vigencia vencida en PEG)", "Ventanilla", "`/recepcion/registrar/`", "Error inmediato con el mínimo y su numeral ROP, aviso flotante y foco en el campo."),
+    (3, "Registro con superficie bajo el mínimo (o vigencia vencida en PEG)", "Ventanilla", "`/recepcion/registrar/`", "Error inmediato junto al campo con el mínimo (o máximo) y su numeral ROP; el campo sigue en rojo al salir de él y el error se quita al capturar una superficie dentro del rango. Al intentar registrar: aviso flotante y foco en el campo."),
     (4, "Archivo de formato equivocado / vacío / falso y polígono inválido", "Ventanilla", "`/recepcion/registrar/`", "Rechazo junto al campo; todos los demás datos y archivos seleccionados se conservan intactos."),
-    (5, "CURP con dígito verificador erróneo; después la CURP correcta", "Ventanilla", "`/recepcion/registrar/`", "Error en dígito verificador; con la correcta, sugerencias de fecha, sexo y entidad sin sobrescribir."),
+    (5, "CURP con dígito verificador erróneo; después la CURP correcta", "Ventanilla", "`/recepcion/registrar/`", "Al salir del campo: «El dígito verificador de la CURP es incorrecto». Con la correcta: sugerencia de fecha, sexo y entidad; «Usar sugerencia» llena solo lo vacío del FO-PB-502 (la entidad, por su clave: «Estado de México (MC)»). Si el nombre del FO-PB-502 no corresponde a la CURP (prueba primero otro nombre), aviso no bloqueante de iniciales que desaparece al corregir el nombre."),
     (6, "Varios grupos prioritarios y sin número interior", "Ventanilla", "`/recepcion/registrar/`", "Se aceptan varios grupos («Ninguno» excluyente) y número interior vacío; el FO-PB-502 imprime «S/N»."),
     (7, "Registro con un archivo obligatorio faltante (decisión R-1)", "Ventanilla", "`/recepcion/registrar/`", "Aviso de faltantes con plazo de 5 días hábiles y envío por correo; sin acuse de recepción."),
-    (8, "Entrega del archivo faltante desde `01_registro/faltante/`", "Ventanilla", "Pestaña «Requisitos»", "Emisión automática del acuse de recepción con cita de visita técnica y un solo folio visible (sin `PRED-`)."),
+    (8, "Entrega del archivo faltante desde `01_registro/faltante/`", "Ventanilla", "Pestaña «Requisitos»", "Primero intenta entregarlo con `pruebas_negativas/pdf_falso.pdf`: aviso en la fila, el requisito sigue «Faltante» y no hay acuse. Después, el archivo de `01_registro/faltante/`: emisión automática del acuse de recepción con cita de visita técnica y un solo folio visible (sin `PRED-`)."),
     (9, "Visita técnica desde la vista móvil del técnico (`/campo/`)", "`tec_<delegación>`", "`/campo/`", "Puntos WGS84/UTM 14N, fotos, polígono en GeoJSON/KML/SHP vigente y Constancia de visita técnica PDF (no en PEG)."),
     (10, "Validación de la Dirección con un documento rechazado", "Dirección", "Pantalla «Validar»", "Comentario obligatorio en el rechazado; sin campo de comentario en aprobados; notificación solo del rechazo."),
-    (11, "Solicitud y autorización de corrección de etapa cerrada (HU-8.9)", "Operador y `tit_<unidad>`", "Expediente y Bandeja", "Etapa cerrada bloqueada; titular rechaza una vez con motivo y autoriza la segunda abriendo solo esa etapa."),
+    (11, "Solicitud y autorización de corrección de etapa cerrada (HU-8.9)", "Operador y `tit_<unidad>`", "Expediente y Bandeja", "Con la solicitud ya validada, cambiar un requisito se rechaza («esta etapa está cerrada y requiere autorización del titular»); titular rechaza una vez con motivo y autoriza la segunda abriendo solo esa etapa, que se vuelve a cerrar al guardar."),
     (12, "Dictamen técnico y dictamen jurídico", "Dirección y `juridica`", "Pestaña «Dictámenes»", "Lista filtrada al perfil, tres tipos de criterio (puntaje/preferencia/informativo) y fundamentación en pantalla y PDF."),
     (13, "Programación en sesiones del Comité y sesión de aprobación (HU-8.10)", "`comite`", "`/dictamen/sesiones/programacion/`", "Puntuación desglosada, capacidad, reparto equitativo sin invertir prioridad ROP y acta de aprobación."),
     (14, "Contrato, pagos, verificación (`/verificacion/`) y reportes (HU-8.11)", "Delegación, `ver_*`, Dirección, Portal", "M3, M4 y M5", "Ejecución, verificación o reportes mensuales por portal, monitoreo con semáforo y notificaciones acotadas."),
@@ -1381,6 +1381,25 @@ def html_guia(clave, info, secciones, carpetas, ruta):
         det = _en_linea(esperado_t) + (f"<br><strong>En {e(clave)}:</strong> {_en_linea(nota_p)}" if nota_p else "")
         tramos_rows.append([str(num), f"<strong>{e(titulo_t)}</strong>", _en_linea(rol_t), _en_linea(donde_t), det])
     h.append(_tabla(["#", "Tramo", "Usuario", "Pantalla", "Qué hacer y resultado esperado"], tramos_rows, {0: "n"}, ["4%", "22%", "13%", "15%", "46%"]))
+    revisa_auto = ["la Delegación ajena bloqueada (tramo 2)"]
+    if info.get("usa_poligono"):
+        revisa_auto.append("el error inmediato de superficie" + (" y el máximo de 400 ha sin FSC" if clave == "PSA" else "") + " (tramo 3)")
+    revisa_auto.append("el aviso de la CURP con dígito erróneo (tramo 5)")
+    if clave != "PEG":
+        revisa_auto.append("varios grupos prioritarios y el «S/N» del número interior en el FO-PB-502 (tramo 6)")
+    revisa_auto += ["el faltante sin acuse (tramo 7)", "el PDF falso rechazado y el acuse al entregar el faltante (tramo 8)"]
+    if info.get("usa_poligono"):
+        revisa_auto.append("la visita en la vista móvil del técnico con su constancia (tramo 9)")
+    revisa_auto += ["la validación con comentario solo en lo rechazado (tramo 10)", "el bloqueo de la etapa cerrada y la autorización del titular (tramo 11)",
+                    "los dictámenes y la cola del Comité (tramos 12 y 13)", "el expediente digital y su ZIP con índice (tramo 15)"]
+    h += ["<h2>Comprobación automática de este flujo</h2>",
+          f"<p>El recorrido de navegador <code>sistema/pruebas/e2e/test_flujo_completo_{clave.lower()}.py</code> repite este caso "
+          "en cada batería de pruebas (revisado en la segunda auditoría, <code>W-49</code>) y comprueba: " + "; ".join(revisa_auto) + ". "
+          "Los tramos 11 a 13 se hacen con los servicios del sistema y el navegador solo abre sus pantallas; el 14 solo abre la "
+          "pantalla de verificación o de monitoreo.</p>",
+          "<p>Lo demás se revisa a mano con esta guía: los archivos de formato equivocado y los polígonos inválidos del tramo 4, "
+          "las variantes propias del programa, el contrato, los pagos y los reportes del tramo 14 y los antecedentes del tramo 15. "
+          "Esas reglas también tienen sus pruebas unitarias en <code>sistema/pruebas/</code>.</p>"]
     h += ["<h2>Carpetas de este programa</h2>",
           _tabla(["Carpeta", "Para qué se usa", "Archivos"],
                  [(f"<code>{c}/</code>", e(para), "<br>".join(f"<code>{e(a)}</code>" for a, _ in archivos)) for c, para, archivos in carpetas]),

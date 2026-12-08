@@ -206,8 +206,9 @@ Esta vez no se volvieron a correr:
 - las pruebas de la Calculadora.
 
 Nada de eso cambió con estas correcciones: no hay modelos, PDF, enlaces ni archivos de `calculadora/` tocados. Sus
-resultados son los de las secciones 2 y 4. Las guías de llenado en PDF no se regeneraron porque su texto sigue siendo
-correcto.
+resultados son los de las secciones 2 y 4. Después de esta auditoría se actualizaron las seis guías de llenado en PDF
+(`G-12`): sus tramos 3, 5, 8 y 11 dicen lo que ahora se comprueba y cada una tiene una sección «Comprobación automática
+de este flujo».
 
 ### 8.5 Dictamen
 
