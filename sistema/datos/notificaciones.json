@@ -1,0 +1,117 @@
+{
+  "nota": "Paso 29 (Punto 20 · DEC-3, D-71): política central de notificaciones formales y correos. Solo se notifican eventos negativos (algo requiere corrección, vencimiento o sanción) y eventos positivos expresamente exigidos por las ROP con su numeral. Los avances positivos sin obligación normativa solo se consultan en el portal y quedan en bitácora.",
+  "eventos": {
+    "faltantes_ventanilla": {
+      "naturaleza": "negativo",
+      "notificar": true,
+      "tipo_notificacion": "faltantes",
+      "numeral_rop": "ROP 8.1.1.2 fr. XIV (prevención 5 días hábiles)",
+      "descripcion": "Aviso de documentación faltante emitido en ventanilla con plazo de 5 días hábiles (R-1)."
+    },
+    "faltantes_direccion": {
+      "naturaleza": "negativo",
+      "notificar": true,
+      "tipo_notificacion": "faltantes",
+      "numeral_rop": "ROP 8.1.1.2 fr. XIV y 10.1",
+      "descripcion": "Aviso de faltantes emitido por la Dirección en la validación del expediente."
+    },
+    "devolucion_comprobacion": {
+      "naturaleza": "negativo",
+      "notificar": true,
+      "tipo_notificacion": "otro",
+      "numeral_rop": "ROP 10.1 (seguimiento de comprobaciones)",
+      "descripcion": "Comprobación devuelta con observaciones para corregir."
+    },
+    "devolucion_reporte": {
+      "naturaleza": "negativo",
+      "notificar": true,
+      "tipo_notificacion": "otro",
+      "numeral_rop": "ROP PEG 8.1.7 l y Convocatoria base quinta",
+      "descripcion": "Reporte mensual de Guardabosque devuelto para corregir."
+    },
+    "omisiones": {
+      "naturaleza": "negativo",
+      "notificar": true,
+      "tipo_notificacion": "otro",
+      "numeral_rop": "ROP 8.1.9 a)",
+      "descripcion": "Aviso de omisiones por subsanar con fecha límite."
+    },
+    "cancelacion_baja": {
+      "naturaleza": "negativo",
+      "notificar": true,
+      "tipo_notificacion": "otro",
+      "numeral_rop": "ROP 8.1.9 b) y 9.4.3 fr. V",
+      "descripcion": "Notificación de cancelación del apoyo o baja del programa."
+    },
+    "requerimiento_reintegro": {
+      "naturaleza": "negativo",
+      "notificar": true,
+      "tipo_notificacion": "otro",
+      "numeral_rop": "ROP 8.1.9 c) y 10.1 fr. II",
+      "descripcion": "Requerimiento de reintegro de recursos."
+    },
+    "prorroga_resuelta": {
+      "naturaleza": "negativo",
+      "notificar": true,
+      "tipo_notificacion": "otro",
+      "numeral_rop": "ROP MFS 10.1.1 n)",
+      "descripcion": "Resolución de solicitud de prórroga por causa externa."
+    },
+    "resultados": {
+      "naturaleza": "positivo",
+      "notificar": true,
+      "tipo_notificacion": "resultados",
+      "numeral_rop": "ROP 9.4.3 fr. III y 10.1 (publicación y notificación de resultados)",
+      "descripcion": "Notificación oficial del resultado aprobado por el Comité."
+    },
+    "cita_firma": {
+      "naturaleza": "positivo",
+      "notificar": true,
+      "tipo_notificacion": "cita_firma",
+      "numeral_rop": "ROP 10.1 y Convocatoria base quinta (cita a firma del contrato)",
+      "descripcion": "Cita para la firma del contrato de adhesión / convenio."
+    },
+    "pago_cheque": {
+      "naturaleza": "positivo",
+      "notificar": true,
+      "tipo_notificacion": "otro",
+      "numeral_rop": "ROP 7.2 y PSAHEM 10.1 fr. X (disponibilidad de pago o cheque)",
+      "descripcion": "Aviso de disponibilidad de cheque o pago de ministración."
+    },
+    "reasignacion_lista_espera": {
+      "naturaleza": "positivo",
+      "notificar": true,
+      "tipo_notificacion": "resultados",
+      "numeral_rop": "ROP 10.2 (reasignación desde lista de espera)",
+      "descripcion": "Notificación de ingreso al apoyo desde la lista de espera."
+    },
+    "validacion_sin_observaciones": {
+      "naturaleza": "positivo",
+      "notificar": false,
+      "tipo_notificacion": "otro",
+      "numeral_rop": "",
+      "descripcion": "Validación positiva sin faltantes: solo se consulta en portal y bitácora."
+    },
+    "reporte_aceptado": {
+      "naturaleza": "positivo",
+      "notificar": false,
+      "tipo_notificacion": "otro",
+      "numeral_rop": "",
+      "descripcion": "Reporte mensual revisado sin observaciones: solo se consulta en portal y bitácora."
+    },
+    "comprobacion_revisada": {
+      "naturaleza": "positivo",
+      "notificar": false,
+      "tipo_notificacion": "otro",
+      "numeral_rop": "",
+      "descripcion": "Comprobación revisada sin observaciones: solo se consulta en portal y bitácora."
+    },
+    "acuse_recepcion_completo": {
+      "naturaleza": "positivo",
+      "notificar": false,
+      "tipo_notificacion": "otro",
+      "numeral_rop": "",
+      "descripcion": "Registro completo sin faltantes: se entrega acuse en ventanilla sin correo automático."
+    }
+  }
+}

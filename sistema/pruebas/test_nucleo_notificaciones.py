@@ -88,3 +88,39 @@ def test_nucleo_notificacion_general_para_otros_modulos(con_faltantes, usuarios)
         notificaciones.emitir_notificacion(exp, "inexistente", "x", usuarios["dir_drff"])
     with pytest.raises(PermissionDenied):
         notificaciones.emitir_notificacion(exp, "otro", "x", usuarios["del_toluca"])
+
+
+def test_nucleo_politica_notificaciones_solo_negativos_y_positivos_obligatorios(con_faltantes, usuarios, mailoutbox):
+    """Paso 29 (Punto 20 · DEC-3): solo se notifican eventos negativos y positivos obligatorios por ROP;
+    un evento positivo no obligatorio no genera Notificacion ni correo."""
+    exp, _ = con_faltantes
+    pol = notificaciones.politica_notificaciones()["eventos"]
+    # Todo evento positivo notificable debe citar el numeral de las ROP que lo exige
+    for clave, cfg in pol.items():
+        if cfg["naturaleza"] == "positivo" and cfg["notificar"]:
+            assert cfg.get("numeral_rop", "").strip(), f"Evento positivo '{clave}' debe citar su numeral ROP"
+
+    # Positivos no obligatorios -> no emiten notificación ni correo
+    antes = Notificacion.objects.filter(expediente=exp).count()
+    mailoutbox.clear()
+    for ev_pos in ("reporte_aceptado", "validacion_sin_observaciones", "comprobacion_revisada", "acuse_recepcion_completo"):
+        assert notificaciones.debe_notificar(ev_pos)[0] is False
+        res = notificaciones.emitir_notificacion(
+            exp, TipoNotificacion.OTRO, f"Evento {ev_pos}", usuarios["dir_drff"], evento_clave=ev_pos,
+        )
+        assert res is None
+    assert Notificacion.objects.filter(expediente=exp).count() == antes
+    assert len(mailoutbox) == 0
+
+    # Negativos (ej. devolucion_reporte, omisiones) y positivos obligatorios ROP (resultados, cita_firma) -> SÍ emiten
+    assert notificaciones.debe_notificar("faltantes_ventanilla")[0] is True
+    assert notificaciones.debe_notificar("devolucion_reporte")[0] is True
+    assert notificaciones.debe_notificar("resultados")[0] is True
+    n_neg = notificaciones.emitir_notificacion(
+        exp, TipoNotificacion.OTRO, "Reporte devuelto", usuarios["dir_drff"], evento_clave="devolucion_reporte",
+    )
+    assert n_neg is not None and Notificacion.objects.filter(pk=n_neg.pk).exists()
+    n_obl = notificaciones.emitir_notificacion(
+        exp, TipoNotificacion.RESULTADOS, "Publicación de resultados", usuarios["dir_drff"], evento_clave="resultados",
+    )
+    assert n_obl is not None and Notificacion.objects.filter(pk=n_obl.pk).exists()

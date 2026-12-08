@@ -703,7 +703,9 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                 _limite=limite, _destino=correo_destino, _sol=solicitante,
                 _usr=usuario, _del=delegacion, _ahora=ahora,
             ):
-                # X-01 / Y-02: envío SMTP y notificación fuera de la transacción de registro (solo tras commit y robusto).
+                # X-01 / Y-02 / Paso 29 (DEC-3): envío SMTP y notificación gobernados por datos/notificaciones.json.
+                if not notificaciones.debe_notificar("faltantes_ventanilla")[0]:
+                    return
                 enviado, err = _enviar_aviso_faltantes_correo(_exp, _aviso, _docs, _limite, _destino)
                 _exp._correo_aviso_enviado = enviado
                 _exp._correo_aviso_error = err

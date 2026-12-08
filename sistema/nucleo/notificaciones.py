@@ -12,6 +12,11 @@ las devoluciones (M5, M6). Cada notificación tiene dos momentos con fecha, hora
 Ambos escriben la bitácora del expediente. ``extensiones.AL_NOTIFICAR`` recibe la notificación ya
 registrada, para que un módulo reaccione sin que el núcleo lo conozca.
 """
+import json
+from functools import lru_cache
+from pathlib import Path
+
+from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
@@ -24,6 +29,28 @@ from .models import (
 from .trazabilidad import registra_usuario
 
 
+@lru_cache(maxsize=1)
+def politica_notificaciones():
+    """Carga la tabla central ``sistema/datos/notificaciones.json`` (DEC-3, Paso 29)."""
+    ruta = Path(settings.BASE_DIR) / "datos" / "notificaciones.json"
+    if not ruta.exists():
+        return {"eventos": {}}
+    return json.loads(ruta.read_text(encoding="utf-8"))
+
+
+def debe_notificar(evento_clave):
+    """Devuelve ``(True/False, regla)`` según la política DEC-3: solo se notifican eventos negativos
+    y eventos positivos expresamente exigidos por las ROP (con ``numeral_rop``)."""
+    regla = (politica_notificaciones().get("eventos") or {}).get(evento_clave)
+    if regla is None:
+        return False, {}
+    if not regla.get("notificar"):
+        return False, regla
+    if regla.get("naturaleza") == "positivo" and not (regla.get("numeral_rop") or "").strip():
+        return False, regla
+    return True, regla
+
+
 def _fmt(valor):
     return timezone.localtime(valor).strftime("%d/%m/%Y %H:%M:%S h")
 
@@ -31,11 +58,16 @@ def _fmt(valor):
 @registra_usuario
 def emitir_notificacion(expediente, tipo, asunto, usuario, acuse_envio=None, renglones=(), detalle=None,
                         delegacion=None, destinatario=None, observaciones="", datos=None, fecha_hora=None,
-                        titulo_acuse=None):
+                        titulo_acuse=None, evento_clave=None):
     """Crea la notificación (momento del envío a la Delegación) y escribe la bitácora.
 
-    Si no se pasa ``acuse_envio`` se emite uno («Envío de notificación a la Delegación»).
+    Si se proporciona ``evento_clave``, aplica la política de ``datos/notificaciones.json`` (DEC-3):
+    los eventos positivos no obligatorios devuelven ``None`` sin generar notificación ni correo.
     """
+    if evento_clave is not None:
+        permitido, _ = debe_notificar(evento_clave)
+        if not permitido:
+            return None
     if tipo not in TipoNotificacion.values:
         raise ValidationError(f"Tipo de notificación no reconocido: {tipo}.")
     if not puede_ver_expediente(usuario, expediente):
