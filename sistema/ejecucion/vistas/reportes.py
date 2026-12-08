@@ -121,6 +121,40 @@ def evaluar(request, folio, periodo):
 
 
 @login_required
+def monitoreo(request):
+    """HU-8.11: tablero de monitoreo de obligaciones periódicas con semáforo y señalamientos automáticos."""
+    from nucleo.models import Ejercicio
+    from .. import obligaciones
+
+    tipo = request.user.tipo_unidad
+    if tipo not in (TipoUnidad.DELEGACION, TipoUnidad.DIRECCION, TipoUnidad.SECRETARIA_COMITE) and not request.user.is_superuser:
+        raise PermissionDenied("El tablero de monitoreo es para Delegaciones, Direcciones y Secretaría Técnica.")
+    claves_obl = list((obligaciones.datos_obligaciones().get("programas") or {}).keys())
+    ejercicios = list(
+        Ejercicio.objects.filter(programa__clave__in=claves_obl, reglas_cargadas__isnull=False)
+        .select_related("programa").order_by("programa__clave", "-anio")
+    )
+    ej_id = request.GET.get("ejercicio") or request.POST.get("ejercicio")
+    ejercicio = next((e for e in ejercicios if str(e.pk) == str(ej_id)), ejercicios[0] if ejercicios else None)
+
+    if request.method == "POST" and ejercicio is not None:
+        tablero_tmp = obligaciones.tablero_monitoreo(request.user, ejercicio)
+        n_creados = 0
+        for f in tablero_tmp["filas"]:
+            r = obligaciones.evaluar_faltas_y_senalamientos(request.user, f["expediente"])
+            n_creados += len(r["senalamientos_creados"])
+        messages.success(request, f"Monitoreo revisado: {n_creados} señalamiento(s) nuevo(s) generado(s) para decisión de la unidad.")
+        return redirect(f"{request.path}?ejercicio={ejercicio.pk}")
+
+    tablero = obligaciones.tablero_monitoreo(request.user, ejercicio) if ejercicio else {"filas": [], "resumen": {}}
+    return render(request, "ejecucion/reportes/monitoreo.html", {
+        "ejercicios": ejercicios,
+        "ejercicio": ejercicio,
+        "tablero": tablero,
+    })
+
+
+@login_required
 @require_POST
 def enviar(request, ejercicio, periodo):
     ej = get_object_or_404(Ejercicio.objects.select_related("programa"), pk=ejercicio)

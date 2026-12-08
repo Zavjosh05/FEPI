@@ -19,8 +19,9 @@ urlpatterns = [
     path("verificacion/<str:folio>/concluir/", verificacion.concluir, name="concluir"),
     path("verificacion/<int:pk>/archivo/", verificacion.archivo, name="verificacion_archivo"),
     path("incidencia/<int:pk>/archivo/", verificacion.archivo_incidencia, name="incidencia_archivo"),
-    # HU-4.3: evaluación de reportes (Guardabosques)
+    # HU-4.3 y HU-8.11: evaluación y monitoreo de reportes periódicos
     path("reportes/", reportes.pagina, name="reportes"),
+    path("monitoreo/", reportes.monitoreo, name="monitoreo"),
     path("reportes/revision/<int:pk>/", reportes.revisar, name="revisar_reporte"),
     path("reportes/evaluar/<str:folio>/<str:periodo>/", reportes.evaluar, name="evaluar_reporte"),
     path("reportes/<int:ejercicio>/<str:periodo>/enviar/", reportes.enviar, name="enviar_evaluacion"),

@@ -26,3 +26,77 @@
   <div class="small text-secondary">{{ motivo_sin_envio }}</div>
   {% endif %}
 </div>
+
+{% if calendario_obligaciones %}
+<div class="tarjeta mt-3" data-prueba="obligaciones-periodicas-portal">
+  <div class="titulo-seccion">{{ obligacion_cfg.nombre }} — calendario de entregas</div>
+  <div class="small text-secondary mb-2">{{ obligacion_cfg.fundamento }}</div>
+  <div class="table-responsive mb-3">
+    <table class="table table-sm small align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Periodo</th><th>Fecha límite</th><th>Estado</th><th>Observaciones</th></tr>
+      </thead>
+      <tbody>
+        {% for f in calendario_obligaciones %}
+        <tr data-periodo-obl="{{ f.clave }}" data-estado-obl="{{ f.estado }}">
+          <td class="fw-semibold">{{ f.nombre }}</td>
+          <td class="text-nowrap">{{ f.fecha_limite|date:"d/m/Y"|default:"—" }}</td>
+          <td><span class="badge text-bg-{{ f.color }}">{{ f.etiqueta }}</span></td>
+          <td class="text-secondary">{% if f.observaciones %}{{ f.observaciones }}{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if puede_enviar and periodos_capturables %}
+  <form method="post" action="{% url 'ejecucion_portal:capturar_reporte' exp.folio %}" enctype="multipart/form-data" class="row g-2" data-prueba="form-reporte-periodico">
+    {% csrf_token %}
+    <div class="col-12 col-md-4">
+      <label class="form-label small" for="id_rep_periodo">Periodo a reportar *</label>
+      <select name="periodo" id="id_rep_periodo" class="form-select form-select-sm" required>
+        {% for f in periodos_capturables %}
+        <option value="{{ f.clave }}">{{ f.nombre }} ({{ f.etiqueta }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-4">
+      <label class="form-label small" for="id_rep_fechas">Fechas de actividades</label>
+      <input type="text" name="fechas_actividades" id="id_rep_fechas" class="form-control form-control-sm" placeholder="Ej. 3, 10 y 18 del mes" maxlength="200">
+    </div>
+    <div class="col-12 col-md-4">
+      <label class="form-label small" for="id_rep_lugares">Lugares o parajes</label>
+      <input type="text" name="lugares" id="id_rep_lugares" class="form-control form-control-sm" placeholder="Ej. Paraje El Mirador" maxlength="200">
+    </div>
+    {% if actividades_peg %}
+    <div class="col-12">
+      <div class="small fw-semibold mb-1">Actividades realizadas (ROP 8.1.7)</div>
+      <div class="d-flex flex-wrap gap-3 small">
+        {% for a in actividades_peg %}
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" name="actividades" value="{{ a.clave }}" id="act-{{ a.clave }}">
+          <label class="form-check-label" for="act-{{ a.clave }}">{{ a.etiqueta }}</label>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+    <div class="col-12">
+      <label class="form-label small" for="id_rep_resumen">Resumen de actividades *</label>
+      <textarea name="resumen" id="id_rep_resumen" rows="2" class="form-control form-control-sm" maxlength="2000" placeholder="Describa las actividades realizadas en el periodo"></textarea>
+    </div>
+    <div class="col-12 col-md-6">
+      <label class="form-label small" for="id_rep_archivo">Formato firmado (opcional — si se omite, el sistema genera el PDF estándar)</label>
+      <input type="file" name="archivo" id="id_rep_archivo" accept=".pdf,.jpg,.jpeg,.png" class="form-control form-control-sm">
+    </div>
+    <div class="col-12 col-md-6">
+      <label class="form-label small" for="id_rep_fotos">Fotos de evidencia (opcional)</label>
+      <input type="file" name="fotos" id="id_rep_fotos" accept=".jpg,.jpeg,.png" multiple class="form-control form-control-sm">
+    </div>
+    <div class="col-12">
+      <button class="btn btn-primary btn-sm" type="submit">Guardar y enviar reporte</button>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endif %}

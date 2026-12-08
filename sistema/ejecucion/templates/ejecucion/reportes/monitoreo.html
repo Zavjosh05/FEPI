@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block titulo %}Monitoreo de reportes periódicos{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+  <div>
+    <h1 class="h4 mb-0">Monitoreo de obligaciones periódicas</h1>
+    <div class="small text-secondary">Semáforo de entregas por persona beneficiaria (reportes mensuales PEG e informes finales CC/PSAHEM). Los avisos de suspensión o cancelación se generan como propuesta para la unidad.</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2 align-items-end">
+    <form method="get" class="d-flex gap-2">
+      <select name="ejercicio" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Programa y ejercicio">
+        {% for e in ejercicios %}<option value="{{ e.pk }}" {% if e == ejercicio %}selected{% endif %}>{{ e.programa.clave }} {{ e.anio }}</option>{% endfor %}
+      </select>
+    </form>
+    {% if ejercicio %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="ejercicio" value="{{ ejercicio.pk }}">
+      <button class="btn btn-outline-warning btn-sm" type="submit" data-prueba="btn-revisar-atrasos">Revisar atrasos y señalar</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if tablero.resumen %}
+<div class="d-flex flex-wrap gap-2 mb-3 small" data-prueba="resumen-semaforo">
+  <span class="badge text-bg-success">Al corriente: {{ tablero.resumen.al_corriente|default:0 }}</span>
+  <span class="badge text-bg-warning">Devueltos / por atender: {{ tablero.resumen.por_vencer|default:0 }}</span>
+  <span class="badge text-bg-danger">Atrasados (suspensión): {{ tablero.resumen.atrasado|default:0 }}</span>
+  <span class="badge text-bg-dark">Críticos (3+ meses): {{ tablero.resumen.critico|default:0 }}</span>
+</div>
+{% endif %}
+
+<div class="tarjeta p-0">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small" data-prueba="tabla-monitoreo">
+      <thead class="table-light">
+        <tr>
+          <th class="ps-3">Folio</th>
+          <th>Persona beneficiaria</th>
+          <th>Delegación</th>
+          <th>Semáforo</th>
+          <th>Faltas (totales / seguidas)</th>
+          <th>Periodos</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in tablero.filas %}
+        <tr data-folio="{{ f.expediente.folio }}" data-semaforo="{{ f.semaforo }}">
+          <td class="ps-3 text-nowrap"><a class="fw-semibold" href="{% url 'recepcion:expediente' f.expediente.folio %}?pestana=ejecucion">{{ f.expediente.folio }}</a></td>
+          <td>{{ f.expediente.beneficiaria.nombre }}</td>
+          <td>{{ f.expediente.delegacion.nombre_corto }}</td>
+          <td><span class="badge text-bg-{{ f.color }}">{{ f.etiqueta }}</span></td>
+          <td class="text-nowrap">{{ f.faltas_totales }} / {{ f.faltas_consecutivas }}</td>
+          <td>
+            <div class="d-flex flex-wrap gap-1">
+              {% for p in f.calendario %}
+              <span class="badge text-bg-{{ p.color }}" title="{{ p.nombre }} · límite {{ p.fecha_limite|date:'d/m/Y'|default:'—' }}">{{ p.clave }}</span>
+              {% endfor %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-secondary py-4">No hay expedientes con contrato firmado en este programa.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

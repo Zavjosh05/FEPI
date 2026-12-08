@@ -420,5 +420,51 @@
       "Solo existen rásters para 2023–2026 y exclusivamente para el Estado de México.",
       "El resultado satelital es preliminar y no sustituye la visita de verificación en campo ni autoriza pagos."
     ]
+  },
+  "obligaciones_periodicas": {
+    "nota": "HU-8.11 (Paso 28 · I-3): motor genérico de obligaciones periódicas por programa. El calendario mensual de PEG usa como supuesto configurable el quinto día hábil del mes siguiente (sección 3.2 del plan) y formato estándar del sistema (Paso 21).",
+    "actividades_peg": [
+      {"clave": "recorridos_vigilancia", "etiqueta": "Recorridos de vigilancia forestal (8.1.7 g)"},
+      {"clave": "prevencion_incendios", "etiqueta": "Prevención y aviso oportuno de incendios forestales (8.1.7 h)"},
+      {"clave": "deteccion_tala", "etiqueta": "Detección y reporte de tala clandestina (8.1.7 j)"},
+      {"clave": "deteccion_plagas", "etiqueta": "Detección de plagas y enfermedades forestales (8.1.7 j)"},
+      {"clave": "cambio_uso_suelo", "etiqueta": "Vigilancia de cambio de uso de suelo (8.1.7 j)"},
+      {"clave": "informe_nucleo", "etiqueta": "Actividades de educación ambiental e informe al núcleo agrario (8.1.7 m)"}
+    ],
+    "programas": {
+      "PEG": {
+        "tipo": "reporte_mensual",
+        "nombre": "Reporte mensual de actividades del Guardabosque",
+        "periodicidad": "mensual",
+        "desde_hito": "firma_contrato",
+        "dias_habiles_mes_siguiente": 5,
+        "formato_estandar": "reporte",
+        "quien_revisa": "delegacion",
+        "requiere_organo": "CASPEG",
+        "umbral_suspension_faltas": 1,
+        "umbral_cancelacion_consecutivas": 3,
+        "fundamento": "ROP PEG 8.1.7 g, h, j, l, m; 8.1.9.1 a) (suspensión temporal por 1 mes sin reporte); 8.1.8 i) y 8.1.9.2 f) (cancelación por 3 informes continuos sin presentar)."
+      },
+      "CC": {
+        "tipo": "informe_final",
+        "nombre": "Informe Final de Actividades (FO-PB-509-A)",
+        "periodicidad": "unica",
+        "desde_hito": "firma_contrato",
+        "formato_estandar": "fo_pb_509_a",
+        "quien_revisa": "delegacion",
+        "requiere_organo": null,
+        "fundamento": "ROP CC 7.2 y 8.1.1.1 fr. VII: Informe Final de Actividades FO-PB-509-A."
+      },
+      "PSA": {
+        "tipo": "informe_final",
+        "nombre": "Informe final de actividades con comprobación de gastos",
+        "periodicidad": "unica",
+        "desde_hito": "firma_contrato",
+        "formato_estandar": "fo_pb_509_a",
+        "quien_revisa": "delegacion",
+        "requiere_organo": null,
+        "fundamento": "ROP PSAHEM 8.1.7 fr. XVII: informe final de actividades con comprobación de gastos."
+      }
+    }
   }
 }

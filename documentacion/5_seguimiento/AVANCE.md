@@ -280,8 +280,8 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-24 | Paso 24 (Punto 21): Dictamen técnico dinámico según el perfil del expediente | Hecho | `c151ade` |
 | MO-25 | Paso 25 (Puntos 22, 26): Criterios de priorización: informativos, con puntaje o fuera | Hecho | `5dfdbd2` |
 | MO-26 | Paso 26 (Punto 25): Por qué es o no factible en el dictamen | Hecho | `d6ce675` |
-| MO-27 | Paso 27 (HU-8.10): Cola ponderada que asigna cada expediente a una sesión del Comité, con tiempo límite | Hecho | este commit |
-| MO-28 | Paso 28 (HU-8.11): Reportes periódicos de la persona beneficiaria y su monitoreo | Pendiente | — |
+| MO-27 | Paso 27 (HU-8.10): Cola ponderada que asigna cada expediente a una sesión del Comité, con tiempo límite | Hecho | `1cff13d` |
+| MO-28 | Paso 28 (HU-8.11): Reportes periódicos de la persona beneficiaria y su monitoreo | Hecho | este commit |
 | MO-29 | Paso 29 (Punto 20): Notificar solo cuando algo está mal | Pendiente | — |
 | MO-30 | Paso 30 (Punto 15): Quitar los pasos que quedaron redundantes | Pendiente | — |
 | MO-31 | Paso 31: Auditoría, batería completa, flujo de prueba por programa, documentación, commit y subida | Pendiente | — |
