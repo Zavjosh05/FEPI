@@ -31,21 +31,25 @@ def recolectar_enlaces(ruta=ARCHIVO):
 
 
 def verificar_url(url, timeout=10):
-    req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "PROBOSQUE-Verificador/1.0"})
+    cabeceras = {"User-Agent": "Mozilla/5.0 (PROBOSQUE-Verificador/1.0)"}
+    req = urllib.request.Request(url, method="HEAD", headers=cabeceras)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return resp.status, True
-    except urllib.error.HTTPError as err:
-        if err.code == 405:
-            req_get = urllib.request.Request(url, method="GET", headers={"User-Agent": "PROBOSQUE-Verificador/1.0"})
-            try:
-                with urllib.request.urlopen(req_get, timeout=timeout) as resp:
-                    return resp.status, 200 <= resp.status < 300
-            except Exception as err2:
-                return getattr(err2, "code", 0), False
-        return err.code, False
+            return resp.status, 200 <= resp.status < 300
     except Exception:
-        return 0, False
+        # Algunos servidores institucionales cierran conexiones HEAD o exigen GET parcial.
+        req_get = urllib.request.Request(
+            url,
+            method="GET",
+            headers={**cabeceras, "Range": "bytes=0-63"},
+        )
+        try:
+            with urllib.request.urlopen(req_get, timeout=timeout) as resp:
+                return resp.status, 200 <= resp.status < 300
+        except urllib.error.HTTPError as err2:
+            return err2.code, False
+        except Exception:
+            return 0, False
 
 
 def main():
