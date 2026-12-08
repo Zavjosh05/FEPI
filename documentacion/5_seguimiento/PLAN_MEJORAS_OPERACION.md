@@ -160,7 +160,7 @@ lo que quedó y su renglón en la bitácora. Las que se apartan de las ROP se an
 | DEC-2 | Número interior opcional (Punto 5) | FO-PB-502 dice «Es obligatorio el llenado de todos los campos» | Campo opcional; si va vacío, el FO-PB-502 generado imprime «S/N». Así el formato queda lleno. **Aceptada (`D-70`)** |
 | DEC-3 | Notificar solo si algo está mal (Punto 20) | Las ROP obligan a notificar resultados, cita a firma y pagos (p. ej., «La notificación de los pagos se realizará a través de las Delegaciones», línea 2293) | Se quitan los avisos de «todo bien» que no exige ninguna regla; se conservan los que las ROP exigen aunque sean positivos. **Aceptada (`D-71`)** |
 | DEC-4 | Polígono en documentos (Punto 14) | En CC, PS y RHF el polígono lo levanta la Delegación en la visita (ROP; `formularios_programas.json → nota_rfn`); en MFS lo entrega el prestador (FO-PB-501-B, punto 8, shapefile) | En documentos se sube el archivo que la persona trae (polígono si lo tiene, o plano/croquis); el polígono oficial lo fija la constancia de visita del técnico (Paso 19). Para MFS-ETF el shapefile es obligatorio en documentos. **Aceptada (`D-72`)** |
-| DEC-5 | Criterios informativos (Puntos 22 y 26) | El punto 22 dice que los informativos no piden nada; el 26, que llevan «cumple / no cumple / no aplica» | Tres tipos: (a) con puntaje (PSAHEM, PEG, MFS): número con marcador del valor esperado; (b) preferencia que sí ordena al Comité (CC, PS, RHF): cumple / no cumple / no aplica; (c) informativo que no se usa para nada: se quita de la captura y queda solo como texto de consulta. **Por decidir (`D-73`)**: el equipo no respondió; el Paso 25 no empieza sin respuesta |
+| DEC-5 | Criterios informativos (Puntos 22 y 26) | El punto 22 dice que los informativos no piden nada; el 26, que llevan «cumple / no cumple / no aplica» | Tres tipos: (a) con puntaje (PSAHEM, PEG, MFS): número con marcador del valor esperado; (b) preferencia que sí ordena al Comité (CC, PS, RHF): cumple / no cumple / no aplica; (c) informativo que no se usa para nada: se quita de la captura y queda solo como texto de consulta. **Aceptada (`D-73`)** |
 | DEC-6 | Comité (Punto 27) | Las ROP hacen al Comité un órgano colegiado que resuelve en sesión; no prevén colas ni reparto | **Aceptada con aclaración del equipo (`D-74`)**: el mecanismo decide **a qué sesión va cada expediente**, según su importancia (puntaje y preferencias de las ROP), su antigüedad, la importancia del programa y su tamaño, con tiempo límite; no reparte expedientes entre integrantes. El diseño queda a criterio de quien planea (Paso 27). La resolución sigue siendo el acta de la sesión |
 | DEC-7 | Autorización del superior (Punto 24) | Las ROP no lo prevén | Supuesto interno: el titular de la unidad que hizo el paso autoriza; queda en la trazabilidad. **Aceptada (`D-75`)** |
 | DEC-8 | Convocatorias «activas» hoy | Al 8-dic-2026 la recepción de 2026 ya cerró | **Cambiada por el equipo (`D-76`)**: en los datos de demostración, la recepción de las convocatorias 2026 se extiende **hasta el 20 de diciembre de 2026**, con la marca «fecha de demostración» (no es la fecha de las ROP). Baja prioridad: no se invierte más esfuerzo que cargar esas fechas. La página sigue mostrando el estado según las fechas |
@@ -817,7 +817,7 @@ demás no tienen a qué modalidad, tipo de persona o condición aplican.
 ROP); CC ordena por reforestaciones y refrendos; PS, RHF y MFS por fecha y hora de registro, porque sus ROP no traen
 tabla de puntos (aunque MFS sí trae 58 criterios de selección, 52 con `puntaje`: revisar si se usan).
 
-**Qué hacer (DEC-5, `D-73`: por decidir; no empezar sin la respuesta del equipo).**
+**Qué hacer (DEC-5, `D-73`: aceptada).**
 
 1. Clasificar cada criterio en `aplicabilidad_criterios.json` como `puntaje`, `preferencia` o `informativo`.
 2. `puntaje`: campo numérico con **marcador del valor esperado** (`placeholder="0, 5 o 10 puntos"` según las opciones
@@ -865,7 +865,7 @@ según las ROP**. La ponderación decide el reparto entre sesiones, nunca invier
 1. **Puntuación de programación** (0 a 100), configurable en `datos/dictamen.json → programacion_sesiones` (pesos por
    omisión entre paréntesis; el administrador los cambia sin tocar código):
    - Importancia según las ROP (40): puntaje normalizado en PSAHEM y PEG; preferencias cumplidas en CC, PS y RHF (Paso
-     25); en MFS, lo que resuelva DEC-5.
+     25); en MFS, según cómo quede clasificado en el Paso 25 (DEC-5).
    - Urgencia por antigüedad y plazo (30): días hábiles desde que quedó dictaminado y cercanía a la fecha límite del
      programa (plazo de dictaminación o de publicación de resultados de `reglas/<CLAVE>.json → plazos`). Un expediente
      a 5 días hábiles o menos de su límite sube al máximo.
