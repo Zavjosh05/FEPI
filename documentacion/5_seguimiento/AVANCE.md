@@ -17,6 +17,8 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 > integrado (W-43). Pendiente: regrabar los videos de los sprints, alinear `prototipos` con `main` (autoriza
 > Joshua) y revisar las pruebas intermitentes de P-44. El corte del recuadro del dictamen técnico quedó corregido (P-45).
 > Cada programa de `datos_prueba_programas/` trae su guía de llenado en PDF y sus archivos en el orden de llenado (G-11).
+> **8-dic-2026:** rama `mejoras-operacion` con el plan de 28 mejoras ([PLAN_MEJORAS_OPERACION.pdf](PLAN_MEJORAS_OPERACION.pdf),
+> `W-46`); su avance va en la tabla «Rama `mejoras-operacion`» al final de este archivo.
 
 ## Cómo retomar un trabajo interrumpido
 
@@ -240,3 +242,13 @@ Cambios integrales de procesos, formularios dinámicos por programa, validación
 | CP-28 | Ubicación: la carga nueva del terreno declarado es la vigente, «Registrar polígono» rechazado conserva el dibujo y avisa junto al formulario, el historial incluye el terreno declarado; avisos del sistema como notificaciones flotantes (`P-48`) | Hecho (batería completa: recorridos 45/45; rápidas 739/744 en paralelo y las 5 restantes en verde en serie) | `d32d946` |
 | CP-29 | Formato de archivos validado en todo el sistema (extensión y contenido, en el servidor y al elegir el archivo) y datos y archivos conservados cuando un envío falla (`D-68`) | Hecho (batería completa: rápidas 772/774 y recorridos 44/46; lo que falló es intermitente de fecha o P-44, salvo un caso real ya corregido y repetido en verde) | `e71058a` |
 | CP-30 | Un video por programa (CC, MFS, PS, RHF, PSA y PEG) con el trámite completo, la historia en pantalla y su responsable (`W-45`); seis tareas delegadas, una por programa | Hecho (6/6 videos grabados y revisados por cuadros; MP4 en `documentacion/videos_programas/<programa>/`, no versionados) | `9f3b72f`, `c96d462`, `814f0bb`, `409f24b`, `d9e13d4`, `fa20cff`, `2511773` |
+
+## Rama `mejoras-operacion` (plan de 28 mejoras, desde el 8-dic-2026)
+
+Plan completo en [PLAN_MEJORAS_OPERACION.md](PLAN_MEJORAS_OPERACION.md) (y su PDF): 31 pasos en 7 fases, cada uno con lo que ya
+tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo se da por terminado (`W-46`).
+
+| Tarea | Qué | Estado | Commit |
+| --- | --- | --- | --- |
+| MO-00 | Plan de trabajo, insumos que faltan (I-1 a I-7) y decisiones por tomar (DEC-1 a DEC-9) | Hecho | este commit |
+| MO-01 a MO-31 | Pasos 01 a 31 del plan | Pendiente (esperan DEC-1 a DEC-9 e insumos) | — |
