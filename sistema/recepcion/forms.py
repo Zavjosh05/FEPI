@@ -54,7 +54,7 @@ class RegistroSolicitudForm(Bs, forms.Form):
     beneficiaria_telefono = forms.CharField(label="Teléfono", max_length=40, required=False)
     telefono = forms.CharField(label="Teléfono", max_length=40, required=False)
     correo = forms.EmailField(label="Correo electrónico", required=False)
-    observaciones = forms.CharField(label="Observaciones de la ventanilla", required=False,
+    observaciones = forms.CharField(label="Observaciones de la ventanilla", required=False, max_length=2000,
                                     widget=forms.Textarea(attrs={"rows": 2}))
 
     def __init__(self, *args, **kwargs):

@@ -142,12 +142,17 @@ def _extraer_campos_convocatoria(post):
 @exigir_administrador
 def nueva_convocatoria(request):
     programas = Programa.objects.filter(activo=True).order_by("clave")
-    datos = {}
+    datos = {
+        "programa": "", "anio": "", "titulo": "",
+        "fecha_publicacion": "", "apertura_recepcion": "", "cierre_recepcion": "", "fecha_resultados": "",
+        "resumen": "", "quien_puede": "", "quien_no_puede": "", "que_apoya": "",
+        "superficie_texto": "", "obligaciones": "", "donde_entrega": "", "contacto": "",
+    }
     if request.GET.get("prellenar") == "1" and request.GET.get("programa", "").isdigit():
         prog = get_object_or_404(Programa, pk=int(request.GET["programa"]))
         anio = int(request.GET.get("anio", "2026")) if request.GET.get("anio", "").isdigit() else 2026
         try:
-            datos = servicios.prellenar_desde_reglas(prog, anio)
+            datos.update(servicios.prellenar_desde_reglas(prog, anio))
             datos["programa"] = str(prog.pk)
             datos["anio"] = str(anio)
             messages.info(request, f"Borrador prellenado desde las reglas oficiales de {prog.clave} {anio}.")
@@ -156,23 +161,29 @@ def nueva_convocatoria(request):
                 messages.warning(request, msg)
 
     if request.method == "POST":
-        datos = request.POST
-        prog = get_object_or_404(Programa, pk=int(request.POST.get("programa", "0")))
-        try:
-            conv = servicios.guardar_convocatoria(
-                request.user,
-                programa=prog,
-                anio=request.POST.get("anio", "2026"),
-                titulo=request.POST.get("titulo", ""),
-                estado=request.POST.get("estado", EstadoConvocatoria.BORRADOR),
-                abre_recepcion=request.POST.get("abre_recepcion") == "1",
-                **_extraer_campos_convocatoria(request.POST),
-            )
-            messages.success(request, f"Convocatoria «{conv.titulo}» creada.")
-            return redirect("admin_convocatorias:convocatoria_editar", pk=conv.pk)
-        except ValidationError as e:
-            for msg in e.messages:
-                messages.error(request, msg)
+        for k in list(datos.keys()):
+            if k in request.POST:
+                datos[k] = request.POST.get(k, "")
+        prog_raw = (request.POST.get("programa") or "").strip()
+        prog = Programa.objects.filter(pk=int(prog_raw)).first() if prog_raw.isdigit() else None
+        if prog is None:
+            messages.error(request, "Seleccione un programa válido para la convocatoria.")
+        else:
+            try:
+                conv = servicios.guardar_convocatoria(
+                    request.user,
+                    programa=prog,
+                    anio=request.POST.get("anio", "2026"),
+                    titulo=request.POST.get("titulo", ""),
+                    estado=request.POST.get("estado", EstadoConvocatoria.BORRADOR),
+                    abre_recepcion=request.POST.get("abre_recepcion") == "1",
+                    **_extraer_campos_convocatoria(request.POST),
+                )
+                messages.success(request, f"Convocatoria «{conv.titulo}» creada.")
+                return redirect("admin_convocatorias:convocatoria_editar", pk=conv.pk)
+            except ValidationError as e:
+                for msg in e.messages:
+                    messages.error(request, msg)
 
     return render(request, "convocatorias/admin/convocatoria_form.html", {
         "modo": "nuevo",

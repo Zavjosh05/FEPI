@@ -268,8 +268,8 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-12 | Paso 12 (Punto 4): Solo los documentos que hay que subir, con la estructura de los formatos A y B | Hecho | `21823a1` |
 | MO-13 | Paso 13 (Punto 14): El polígono se sube en la sección de documentos | Hecho | `8c4c716` |
 | MO-14 | Paso 14 (Punto 10): Visor de archivos | Hecho | `7c08491` |
-| MO-15 | Paso 15 (Punto 9): Avisos flotantes que llevan al primer campo con error | Hecho | este commit |
-| MO-16 | Paso 16 (Punto 8): Revisión de todas las validaciones: nada truena | Pendiente | — |
+| MO-15 | Paso 15 (Punto 9): Avisos flotantes que llevan al primer campo con error | Hecho | `d52f117` |
+| MO-16 | Paso 16 (Punto 8): Revisión de todas las validaciones: nada truena | Hecho | este commit |
 | MO-17 | Paso 17 (Punto 16): Flujo: registro → acuse → visita → constancia de visita | Pendiente | — |
 | MO-18 | Paso 18 (HU-8.5): Asignación de expedientes y filtros | Pendiente | — |
 | MO-19 | Paso 19 (HU-8.6): Interfaz del técnico de campo (mapa, puntos, coordenadas, fotos) | Pendiente | — |

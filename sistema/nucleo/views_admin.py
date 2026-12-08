@@ -192,8 +192,17 @@ def guardar_departamento(
 ):
     clave = (clave or "").strip().upper()
     nombre = (nombre or "").strip()
+    sede = (sede or "").strip()
+    domicilio = (domicilio or "").strip()
+    telefono = (telefono or "").strip()
     if not clave or not nombre:
         raise ValidationError("La clave y el nombre del departamento son obligatorios.")
+    if len(clave) > 30:
+        raise ValidationError("La clave del departamento no puede exceder 30 caracteres.")
+    if len(nombre) > 200:
+        raise ValidationError("El nombre del departamento no puede exceder 200 caracteres.")
+    if len(sede) > 120 or len(domicilio) > 300 or len(telefono) > 60:
+        raise ValidationError("Sede, domicilio o teléfono exceden la longitud máxima permitida.")
     if tipo not in set(TipoUnidad.values):
         raise ValidationError("Tipo de unidad no válido.")
     dup = Unidad.objects.filter(clave=clave)

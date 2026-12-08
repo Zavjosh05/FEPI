@@ -58,6 +58,15 @@ def _mensajes_error(error):
     return error.messages if hasattr(error, "messages") else [str(error)]
 
 
+def _pk_entero(valor):
+    """Convierte un parámetro de URL/POST a entero positivo o devuelve None sin lanzar ValueError (Paso 16)."""
+    try:
+        n = int(str(valor).strip())
+        return n if n > 0 else None
+    except (TypeError, ValueError):
+        return None
+
+
 def _expediente(request, folio):
     exp = expedientes_visibles(request.user).filter(folio=folio).first()
     if exp is None:
@@ -73,13 +82,13 @@ def _contexto_registro(request, form, fuente_datos=None):
     ej = form.ejercicio_actual
     cfg = formularios_dinamicos.config_programa(ej) if ej else {}
     tp = None
-    tp_val = fuente.get("tipo_persona")
+    tp_val = _pk_entero(fuente.get("tipo_persona"))
     if ej and tp_val:
         tp = ej.tipos_persona.filter(pk=tp_val).first()
     if ej and tp is None:
         tp = form.fields["tipo_persona"].queryset.first()
     mod = None
-    mod_val = fuente.get("modalidad")
+    mod_val = _pk_entero(fuente.get("modalidad"))
     if ej and mod_val:
         mod = ej.modalidades.filter(pk=mod_val, vigente=True, seleccionable=True).first()
     if ej and mod is None:
@@ -123,9 +132,9 @@ def _contexto_registro(request, form, fuente_datos=None):
         if es_refrendo:
             curp_q = (fuente.get("curp") or "").strip().upper()
             nombre_pred_q = (fuente.get("nombre_predio") or "").strip()
-            pred_pk = fuente.get("predio_existente")
+            pred_pk = _pk_entero(fuente.get("predio_existente"))
             pred_obj = Predio.objects.filter(pk=pred_pk).first() if pred_pk else None
-            mun_pk = fuente.get("municipio")
+            mun_pk = _pk_entero(fuente.get("municipio"))
             mun_obj = Municipio.objects.filter(pk=mun_pk).first() if mun_pk else None
             ants = srv_ant.buscar_antecedentes(
                 ej.programa,
@@ -421,7 +430,8 @@ def campos_registro(request):
 @login_required
 def delegacion_de_municipio(request):
     """Fragmento HTMX: qué Delegación atiende el municipio elegido."""
-    m = Municipio.objects.select_related("delegacion").filter(pk=request.GET.get("municipio") or 0).first()
+    pk_m = _pk_entero(request.GET.get("municipio"))
+    m = Municipio.objects.select_related("delegacion").filter(pk=pk_m).first() if pk_m else None
     return render(request, "recepcion/_delegacion_municipio.html", {"municipio": m, "delegacion": request.user.unidad})
 
 
@@ -431,11 +441,14 @@ def antecedentes_registro(request):
     from nucleo.models import Ejercicio
     from . import antecedentes as srv_ant
 
-    ej = Ejercicio.objects.select_related("programa").filter(pk=request.GET.get("ejercicio") or 0).first()
+    pk_ej = _pk_entero(request.GET.get("ejercicio"))
+    ej = Ejercicio.objects.select_related("programa").filter(pk=pk_ej).first() if pk_ej else None
     if ej is None:
         return render(request, "recepcion/_antecedentes.html", {"antecedentes": []})
-    mun = Municipio.objects.filter(pk=request.GET.get("municipio") or 0).first()
-    mod = ej.modalidades.filter(pk=request.GET.get("modalidad") or 0).first()
+    pk_mun = _pk_entero(request.GET.get("municipio"))
+    pk_mod = _pk_entero(request.GET.get("modalidad"))
+    mun = Municipio.objects.filter(pk=pk_mun).first() if pk_mun else None
+    mod = ej.modalidades.filter(pk=pk_mod).first() if pk_mod else None
     curp = (request.GET.get("curp") or "").strip().upper()
     nombre_predio = (request.GET.get("nombre_predio") or "").strip()
     ants = srv_ant.buscar_antecedentes(
@@ -466,7 +479,8 @@ def poligono_vista_previa_registro(request):
     except ValidationError as err:
         return JsonResponse({"ok": False, "errores": _mensajes_error(err)}, status=400)
 
-    mun = Municipio.objects.select_related("delegacion").filter(pk=request.POST.get("municipio") or 0).first()
+    pk_mun = _pk_entero(request.POST.get("municipio"))
+    mun = Municipio.objects.select_related("delegacion").filter(pk=pk_mun).first() if pk_mun else None
     ubicacion = ""
     aviso = ""
     if mun is not None:
@@ -476,9 +490,11 @@ def poligono_vista_previa_registro(request):
             return JsonResponse({"ok": False, "errores": _mensajes_error(err)}, status=400)
 
     sup_ha = geometria.superficie_ha(geom)
-    ej = Ejercicio.objects.select_related("programa").filter(pk=request.POST.get("ejercicio") or 0).first()
+    pk_ej = _pk_entero(request.POST.get("ejercicio"))
+    ej = Ejercicio.objects.select_related("programa").filter(pk=pk_ej).first() if pk_ej else None
     if ej is not None and ej.programa.usa_poligono:
-        mod = ej.modalidades.filter(pk=request.POST.get("modalidad") or 0).first()
+        pk_mod = _pk_entero(request.POST.get("modalidad"))
+        mod = ej.modalidades.filter(pk=pk_mod).first() if pk_mod else None
         rango = nucleo_reglas.rango_superficie(ej, mod)
         min_ha = rango.get("minima_ha")
         excl = bool(rango.get("minima_exclusiva"))

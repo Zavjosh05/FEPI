@@ -195,6 +195,10 @@ def guardar_programa(
     nombre = (nombre or "").strip()
     if not clave or not nombre:
         raise ValidationError("La clave y el nombre del programa son obligatorios.")
+    if len(clave) > 20:
+        raise ValidationError("La clave del programa no puede exceder 20 caracteres.")
+    if len(nombre) > 200:
+        raise ValidationError("El nombre del programa no puede exceder 200 caracteres.")
     dup = Programa.objects.filter(clave=clave)
     if programa is not None:
         dup = dup.exclude(pk=programa.pk)
