@@ -31,6 +31,10 @@ def test_riel_etapas_refleja_progreso_alternos_y_cierre():
     inicio = riel_etapas("recibida")
     assert inicio[0]["estado"] == "actual" and all(p["estado"] == "pendiente" for p in inicio[1:])
 
+    for clave_visita in ("visita_programada", "visita_realizada"):
+        visita = riel_etapas(clave_visita)
+        assert visita[0]["estado"] == "actual" and all(p["estado"] == "pendiente" for p in visita[1:])
+
     dictamen = riel_etapas("validada")
     assert dictamen[0]["estado"] == "hecha" and dictamen[1]["estado"] == "actual"
 

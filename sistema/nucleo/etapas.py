@@ -18,6 +18,8 @@ ETAPAS = (
 # Cuando etapa_actual == 7, las seis etapas están concluidas.
 _MAPA_ESTADOS = {
     "recibida": (1, "actual"),
+    "visita_programada": (1, "actual"),
+    "visita_realizada": (1, "actual"),
     "enviada_direccion": (1, "actual"),
     "faltantes": (1, "alterno"),
     "desechada": (1, "detenida"),
