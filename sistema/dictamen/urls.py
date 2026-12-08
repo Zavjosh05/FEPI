@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .vistas import aprobacion, juridico, listados, seguimiento, sesiones, tecnico
+from .vistas import aprobacion, juridico, listados, programacion, seguimiento, sesiones, tecnico
 
 app_name = "dictamen"
 
@@ -16,8 +16,11 @@ urlpatterns = [
     path("juridico/<str:folio>/", juridico.dictaminar, name="juridico"),
     path("incumplidas/", juridico.incumplidas, name="incumplidas"),
     path("incumplidas/<str:catalogo>/<int:pk>/baja/", juridico.baja, name="incumplida_baja"),
-    # Sesiones (comunes a HU-2.3 y HU-2.4)
+    # Sesiones (comunes a HU-2.3, HU-2.4 y HU-8.10)
     path("sesiones/", sesiones.lista, name="sesiones"),
+    path("sesiones/programacion/", programacion.cola, name="programacion_sesiones"),
+    path("sesiones/programacion/ejecutar/", programacion.ejecutar_programacion, name="programacion_ejecutar"),
+    path("sesiones/programacion/<int:pk>/mover/", programacion.mover_programacion, name="programacion_mover"),
     path("sesiones/nueva/", sesiones.nueva, name="sesion_nueva"),
     path("sesiones/<int:pk>/", sesiones.detalle, name="sesion"),
     path("sesiones/<int:pk>/documento/", sesiones.documento, name="sesion_documento"),

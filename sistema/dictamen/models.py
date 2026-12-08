@@ -8,6 +8,8 @@
 - HU-2.4: SesionComite (tipo seguimiento), Acuerdo (incidentes y reasignaciones) y MovimientoListado (quién sale de
   la lista de personas beneficiarias y quién entra de la lista de espera).
 """
+from decimal import Decimal
+
 from django.conf import settings
 from django.contrib.gis.db import models
 from django.utils import timezone
@@ -204,6 +206,10 @@ class SesionComite(models.Model):
     orden_del_dia = models.TextField(help_text="Un punto por renglón.")
     integrantes = models.JSONField(default=dict, blank=True)
     estado = models.CharField(max_length=20, choices=EstadoSesion.choices, default=EstadoSesion.PREPARACION)
+    capacidad = models.PositiveIntegerField(
+        null=True, blank=True,
+        help_text="Número máximo de expedientes que caben en esta sesión (vacío = capacidad por omisión del programa).",
+    )
     presupuesto = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True,
                                       help_text="Recurso disponible para la propuesta de listados.")
     convocatoria_enviada = models.DateTimeField(null=True, blank=True)
@@ -264,6 +270,37 @@ class ResolucionSesion(models.Model):
     def ajustada(self):
         """Solo la resolución que el Comité cambió (lleva constancia); las que apenas se recorren de lugar no."""
         return bool(self.motivo_ajuste)
+
+
+class ProgramacionSesion(models.Model):
+    """HU-8.10 (Paso 27 · DEC-6): asignación de un expediente dictaminado a una sesión abierta del Comité,
+    con su puntuación ponderada desglosada y registro de movimientos manuales con motivo."""
+
+    expediente = models.ForeignKey(Expediente, on_delete=models.CASCADE, related_name="programaciones_sesion")
+    sesion = models.ForeignKey(SesionComite, on_delete=models.CASCADE, related_name="programaciones")
+    puntuacion = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal("0"))
+    desglose = models.JSONField(default=dict, blank=True)
+    programado_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    programado_en = models.DateTimeField(default=timezone.now)
+    movido_manualmente = models.BooleanField(default=False)
+    motivo_movimiento = models.TextField(blank=True)
+    vigente = models.BooleanField(default=True)
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ["sesion__fecha_hora", "-puntuacion", "expediente__fecha_recepcion"]
+        verbose_name = "programación en sesión del Comité"
+        verbose_name_plural = "programaciones en sesiones del Comité"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["expediente"],
+                condition=models.Q(vigente=True),
+                name="una_programacion_vigente_por_expediente",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.expediente.folio} → {self.sesion.numero} ({self.puntuacion} pts)"
 
 
 class EstadoAcuerdo(models.TextChoices):

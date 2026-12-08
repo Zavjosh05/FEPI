@@ -51,8 +51,15 @@ def monto_por_hectarea(ejercicio):
 
 
 def candidatas(sesion):
-    return (Expediente.objects.filter(ejercicio=sesion.ejercicio, estado__clave="dictaminada")
-            .select_related("predio__municipio", "solicitante", "modalidad", "dictamen_tecnico", "dictamen_juridico"))
+    """HU-8.10: si existen programaciones vigentes para el ejercicio, la sesión solo toma los expedientes
+    programados en ella; si aún no se ha ejecutado la programación, toma todas las dictaminadas del ejercicio."""
+    from .models import ProgramacionSesion
+
+    qs = (Expediente.objects.filter(ejercicio=sesion.ejercicio, estado__clave="dictaminada")
+          .select_related("predio__municipio", "solicitante", "modalidad", "dictamen_tecnico", "dictamen_juridico"))
+    if ProgramacionSesion.objects.filter(expediente__ejercicio=sesion.ejercicio, vigente=True).exists():
+        return qs.filter(programaciones_sesion__sesion=sesion, programaciones_sesion__vigente=True).distinct()
+    return qs
 
 
 @registra_usuario

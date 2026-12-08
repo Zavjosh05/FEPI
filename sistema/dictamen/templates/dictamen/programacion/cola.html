@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% load moneda %}
+{% block titulo %}Programación de sesiones del Comité{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+  <div>
+    <h1 class="h4 mb-0">Programación de sesiones del Comité</h1>
+    <div class="small text-secondary">Cola ponderada (prioridad ROP, urgencia de plazo, importancia del programa y tamaño) con reparto equitativo sin invertir el orden de las Reglas de Operación.</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2 align-items-end">
+    <form method="get" class="d-flex gap-2">
+      <select name="ejercicio" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="Programa y ejercicio">
+        {% for e in ejercicios %}<option value="{{ e.pk }}" {% if e == ejercicio %}selected{% endif %}>{{ e.programa.clave }} {{ e.anio }}</option>{% endfor %}
+      </select>
+    </form>
+    {% if es_st and ejercicio %}
+    <form method="post" action="{% url 'dictamen:programacion_ejecutar' %}">
+      {% csrf_token %}
+      <input type="hidden" name="ejercicio" value="{{ ejercicio.pk }}">
+      <button class="btn btn-primary btn-sm" type="submit" data-prueba="btn-programar-sesiones">Programar expedientes</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if riesgos %}
+<div class="alert alert-warning small" role="alert" data-prueba="riesgos-programacion">
+  <div class="fw-semibold mb-1">Expedientes en riesgo de vencer ({{ riesgos|length }}) — considere convocar sesión extraordinaria:</div>
+  <ul class="mb-0 ps-3">
+    {% for r in riesgos %}
+    <li><strong>{{ r.expediente.folio }}</strong> ({{ r.expediente.predio.nombre }}): {{ r.motivo }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+  {% for si in sesiones_info %}
+  <div class="col-12 col-md-4">
+    <div class="tarjeta h-100 small" data-prueba="tarjeta-sesion-cap">
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <a class="fw-semibold" href="{% url 'dictamen:sesion' si.sesion.pk %}">{{ si.sesion.numero }}</a>
+        <span class="badge text-bg-primary">{{ si.ocupados }} / {{ si.capacidad }}</span>
+      </div>
+      <div class="text-secondary">{{ si.sesion.fecha_hora|date:"d/m/Y H:i" }} h · {{ si.sesion.get_caracter_display }}</div>
+      {% if si.sesion.presupuesto %}<div class="text-secondary">Recurso: {{ si.sesion.presupuesto|moneda }}</div>{% endif %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12"><div class="alert alert-light border small">No hay sesiones de aprobación abiertas para este ejercicio. <a href="{% url 'dictamen:sesion_nueva' %}">Crear sesión</a>.</div></div>
+  {% endfor %}
+</div>
+
+<div class="tarjeta p-0">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small" data-prueba="tabla-cola-sesiones">
+      <thead class="table-light">
+        <tr>
+          <th class="ps-3">Folio</th>
+          <th>Predio / Solicitante</th>
+          <th>Puntuación y desglose</th>
+          <th>Límite ROP</th>
+          <th>Sesión asignada</th>
+          {% if es_st %}<th>Mover sesión (con motivo)</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+      {% for f in filas_cola %}
+      <tr data-folio="{{ f.expediente.folio }}">
+        <td class="ps-3 text-nowrap"><a class="fw-semibold" href="{% url 'recepcion:expediente' f.expediente.folio %}?pestana=dictamenes">{{ f.expediente.folio }}</a></td>
+        <td>{{ f.expediente.predio.nombre }}<div class="text-secondary">{{ f.expediente.solicitante.nombre }}</div></td>
+        <td>
+          <strong>{{ f.puntuacion }} pts</strong>
+          <div class="text-secondary" style="font-size:.75rem">
+            ROP: {{ f.desglose.prioridad_rop }} · Urgencia: {{ f.desglose.urgencia_plazo }} · Programa: {{ f.desglose.importancia_programa }} · Tamaño: {{ f.desglose.tamano }}
+          </div>
+        </td>
+        <td class="text-nowrap">{{ f.fecha_limite|date:"d/m/Y"|default:"—" }}</td>
+        <td class="text-nowrap">
+          {% if f.programacion %}
+          <a href="{% url 'dictamen:sesion' f.programacion.sesion.pk %}">{{ f.programacion.sesion.numero }}</a>
+          {% if f.programacion.movido_manualmente %}<span class="badge text-bg-warning">manual</span>{% endif %}
+          {% else %}<span class="text-secondary">Sin asignar</span>{% endif %}
+        </td>
+        {% if es_st %}
+        <td>
+          {% if f.programacion and sesiones_info|length > 1 %}
+          <form method="post" action="{% url 'dictamen:programacion_mover' f.programacion.pk %}" class="d-flex flex-wrap gap-1">
+            {% csrf_token %}
+            <select name="sesion_destino" class="form-select form-select-sm w-auto" aria-label="Sesión destino">
+              {% for si in sesiones_info %}
+              {% if si.sesion.pk != f.programacion.sesion_id %}
+              <option value="{{ si.sesion.pk }}">{{ si.sesion.numero }} ({{ si.ocupados }}/{{ si.capacidad }})</option>
+              {% endif %}
+              {% endfor %}
+            </select>
+            <input type="text" name="motivo" class="form-control form-control-sm" style="max-width:10rem" placeholder="Motivo *" required maxlength="300">
+            <button class="btn btn-sm btn-outline-primary" type="submit">Mover</button>
+          </form>
+          {% else %}—{% endif %}
+        </td>
+        {% endif %}
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="text-center text-secondary py-4">No hay expedientes dictaminados en espera de sesión para este ejercicio.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

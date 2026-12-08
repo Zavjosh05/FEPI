@@ -1,0 +1,11 @@
+<div class="tarjeta border-warning mb-3" data-prueba="panel-riesgo-sesiones">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="titulo-seccion mb-0">Expedientes dictaminados en riesgo de vencer ({{ panel.total }})</div>
+    <a class="btn btn-sm btn-outline-warning" href="{{ panel.url_programacion }}">Abrir programación de sesiones</a>
+  </div>
+  <ul class="small mb-0 ps-3">
+    {% for r in panel.riesgos %}
+    <li><strong>{{ r.expediente.folio }}</strong> ({{ r.expediente.predio.nombre }}): {{ r.motivo }}</li>
+    {% endfor %}
+  </ul>
+</div>

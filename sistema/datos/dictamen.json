@@ -264,5 +264,32 @@
       "reasignacion": "Reasignación desde la lista de espera",
       "otro": "Otro acuerdo"
     }
+  },
+  "programacion_sesiones": {
+    "nota": "HU-8.10 (DEC-6, D-74): pesos de la cola ponderada que asigna expedientes dictaminados a sesiones abiertas del Comité sin invertir jamás el orden de prioridad de las ROP dentro del mismo programa y ejercicio.",
+    "pesos": {
+      "prioridad_rop": 40,
+      "urgencia_plazo": 30,
+      "importancia_programa": 15,
+      "tamano": 15
+    },
+    "umbral_urgencia_dias_habiles": 5,
+    "capacidad_por_omision": 30,
+    "capacidad_por_programa": {
+      "CC": 30,
+      "MFS": 25,
+      "PS": 30,
+      "RHF": 30,
+      "PSA": 25,
+      "PEG": 40
+    },
+    "importancia_programa": {
+      "CC": 100,
+      "MFS": 100,
+      "PS": 100,
+      "RHF": 100,
+      "PSA": 100,
+      "PEG": 100
+    }
   }
 }

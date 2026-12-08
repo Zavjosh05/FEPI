@@ -93,12 +93,13 @@ def superficie_factible(exp):
 
 def fuentes_trazabilidad(expediente):
     """Registros del módulo M2 en la pestaña «Trazabilidad»."""
-    from .models import Acuerdo, DictamenJuridico, DictamenTecnico, MovimientoListado, ResolucionSesion
+    from .models import Acuerdo, DictamenJuridico, DictamenTecnico, MovimientoListado, ProgramacionSesion, ResolucionSesion
 
     acuerdos = list(expediente.acuerdos_comite.values_list("pk", flat=True))
     return [
         ("Dictamen técnico", DictamenTecnico.history.filter(expediente_id=expediente.pk)),
         ("Dictamen jurídico", DictamenJuridico.history.filter(expediente_id=expediente.pk)),
+        ("Programación de sesión", ProgramacionSesion.history.filter(expediente_id=expediente.pk)),
         ("Listados del Comité", ResolucionSesion.history.filter(expediente_id=expediente.pk)),
         ("Acuerdo del Comité", Acuerdo.history.filter(id__in=acuerdos)),
         ("Movimiento de listado", MovimientoListado.history.filter(expediente_id=expediente.pk)),
@@ -115,8 +116,11 @@ def registrar():
     if filtro_bandeja in extensiones.FILTROS_BANDEJA:
         return
     extensiones.FILTROS_BANDEJA.append(filtro_bandeja)
+    from .programacion import panel_riesgo_sesiones
+
     extensiones.PANELES_BANDEJA.append(panel_acuerdos)
     extensiones.PANELES_BANDEJA.append(panel_por_sesionar)
+    extensiones.PANELES_BANDEJA.append(panel_riesgo_sesiones)
     extensiones.SIGUIENTES_PASOS.append(siguiente_paso)
     extensiones.TRAZABILIDAD.append(fuentes_trazabilidad)
     from .seguimiento import al_liberar_recurso
@@ -134,6 +138,7 @@ def registrar():
         {"nombre": "Beneficiarios", "url": "dictamen:beneficiarios",
          "tipos": [T.DELEGACION, T.DIRECCION, T.JURIDICA, T.SECRETARIA_COMITE], "grupo": "Listados"},
         {"nombre": "Sesiones del Comité", "url": "dictamen:sesiones", "grupo": "Dictamen y Comité", "tipos": [T.SECRETARIA_COMITE, T.DIRECCION, T.JURIDICA]},
+        {"nombre": "Programación de sesiones", "url": "dictamen:programacion_sesiones", "grupo": "Dictamen y Comité", "tipos": [T.SECRETARIA_COMITE, T.DIRECCION, T.JURIDICA]},
         {"nombre": "Incumplidas", "url": "dictamen:incumplidas", "grupo": "Dictamen y Comité", "tipos": [T.JURIDICA, T.DIRECCION, T.SECRETARIA_COMITE]},
     ])
     extensiones.REVISIONES_PLAZO.append(revisar_plazos)

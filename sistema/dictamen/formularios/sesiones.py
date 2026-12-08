@@ -17,6 +17,7 @@ class SesionForm(Bs, forms.Form):
                                      widget=forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
                                      input_formats=["%Y-%m-%dT%H:%M"])
     lugar = forms.CharField(label="Lugar o plataforma digital", max_length=250)
+    capacidad = forms.IntegerField(label="Capacidad máxima de expedientes (opcional)", required=False, min_value=1)
     orden_del_dia = forms.CharField(label="Orden del día (un punto por renglón)", widget=forms.Textarea(attrs={"rows": 5}))
 
     def __init__(self, *args, **kwargs):

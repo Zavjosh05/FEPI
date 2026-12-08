@@ -56,15 +56,18 @@ def integrantes_comite(ejercicio):
 
 @registra_usuario
 def crear_sesion(usuario, ejercicio, tipo, fecha_hora, lugar, orden_del_dia, caracter=CaracterSesion.ORDINARIA,
-                 presupuesto=None):
+                 presupuesto=None, capacidad=None):
     exigir_unidad(usuario, TipoUnidad.SECRETARIA_COMITE)
     if not orden_del_dia.strip():
         raise ValidationError("La convocatoria debe llevar el orden del día.")
+    if capacidad is not None and int(capacidad) <= 0:
+        raise ValidationError("La capacidad de la sesión debe ser mayor a cero.")
     n = Consecutivo.siguiente(f"sesion-{ejercicio.programa.clave}-{ejercicio.anio}")
     numero = f"{'SO' if caracter == CaracterSesion.ORDINARIA else 'SE'}-{ejercicio.programa.clave}-{ejercicio.anio}-{n:02d}"
     return SesionComite.objects.create(
         ejercicio=ejercicio, tipo=tipo, caracter=caracter, numero=numero, fecha_hora=fecha_hora, lugar=lugar,
-        orden_del_dia=orden_del_dia, integrantes=integrantes_comite(ejercicio), presupuesto=presupuesto, creada_por=usuario,
+        orden_del_dia=orden_del_dia, integrantes=integrantes_comite(ejercicio), presupuesto=presupuesto,
+        capacidad=capacidad, creada_por=usuario,
     )
 
 

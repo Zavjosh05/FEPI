@@ -48,7 +48,7 @@ def nueva(request):
         d = form.cleaned_data
         try:
             sesion = servicio.crear_sesion(request.user, d["ejercicio"], d["tipo"], d["fecha_hora"], d["lugar"],
-                                           d["orden_del_dia"], d["caracter"])
+                                           d["orden_del_dia"], d["caracter"], capacidad=d.get("capacidad"))
         except (ValidationError, PermissionDenied) as e:
             for m in mensajes_error(e):
                 messages.error(request, m)
