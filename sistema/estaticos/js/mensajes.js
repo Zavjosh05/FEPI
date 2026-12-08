@@ -253,7 +253,9 @@
       });
     });
     if (items.length) {
-      mostrarResumenFlotante(items, "");
+      if (!document.querySelector("#mensajes .alert-danger")) {
+        mostrarResumenFlotante(items, "");
+      }
       if (primerCampo) irACampo(primerCampo);
     }
   }
