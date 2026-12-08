@@ -341,6 +341,68 @@
      ]
     }
    ]
+  },
+  {
+   "id": "M8",
+   "nombre": "Convocatorias públicas, operación en campo y control",
+   "descripcion": "Publica convocatorias vigentes e histórico antes de iniciar sesión, administra usuarios, roles y catálogos, coordina el trabajo en campo con interfaz móvil, controla correcciones y programación de sesiones del Comité y consolida el expediente digital y el monitoreo de reportes.",
+   "funciones": [
+    {
+     "id": "M8.1",
+     "texto": "Entrada pública con convocatorias vigentes, reglas de operación, formatos descargables y enlaces oficiales de PROBOSQUE antes de iniciar sesión.",
+     "necesidades": []
+    },
+    {
+     "id": "M8.2",
+     "texto": "Consulta pública del histórico de programas de PROBOSQUE (2019–2026), resultados y estadísticas anuales con indicación de ejercicios preliminares.",
+     "necesidades": []
+    },
+    {
+     "id": "M8.3",
+     "texto": "Administración del catálogo de programas, convocatorias, bloques editoriales, campos adicionales y avisos de vigencia sin modificar código.",
+     "necesidades": []
+    },
+    {
+     "id": "M8.4",
+     "texto": "Administración de usuarios, departamentos, roles múltiples por cuenta y matriz de permisos por módulo.",
+     "necesidades": []
+    },
+    {
+     "id": "M8.5",
+     "texto": "Asignación y reparto equitativo de expedientes a técnicos y verificadores de campo, con filtros operativos y avisos dirigidos.",
+     "necesidades": []
+    },
+    {
+     "id": "M8.6",
+     "texto": "Interfaz móvil para el técnico de campo: levantamiento de polígono (GPS, GeoJSON, KML o Shapefile), fotografías, observaciones y Constancia de visita PDF.",
+     "necesidades": []
+    },
+    {
+     "id": "M8.7",
+     "texto": "Interfaz móvil para el verificador de cumplimiento: visita al predio, evidencia fotográfica, resultado y Acta de verificación PDF.",
+     "necesidades": []
+    },
+    {
+     "id": "M8.8",
+     "texto": "Expediente digital estructurado por etapas, descarga consolidada en ZIP con índice PDF y documentos generados bajo plantilla institucional estándar.",
+     "necesidades": []
+    },
+    {
+     "id": "M8.9",
+     "texto": "Bloqueo de etapas cerradas tras el envío a la Dirección y flujo controlado de solicitud y autorización de correcciones en recepción.",
+     "necesidades": []
+    },
+    {
+     "id": "M8.10",
+     "texto": "Programación ponderada de sesiones del Comité con alerta de vencimientos, reglas de orden por programa y reprogramación documentada.",
+     "necesidades": []
+    },
+    {
+     "id": "M8.11",
+     "texto": "Seguimiento de obligaciones periódicas de personas beneficiarias, captura y corrección de reportes en el portal y tablero de monitoreo operativo.",
+     "necesidades": []
+    }
+   ]
   }
  ],
  "calculadora": {
@@ -835,6 +897,177 @@
    "criterios": [
     "Cada municipio tiene su lista de especies registradas, con el periodo del inventario.",
     "Un municipio sin registros queda señalado."
+   ],
+   "puntos": 5,
+   "sprint": 3
+  },
+  {
+   "id": "HU-8.1",
+   "funcion": "M8.1",
+   "titulo": "Convocatorias vigentes públicas",
+   "rol": "persona interesada o ciudadana",
+   "desea": "consultar antes de iniciar sesión las convocatorias vigentes de PROBOSQUE, sus requisitos, fechas, formatos y enlaces oficiales",
+   "meta": "conocer los programas abiertos y preparar su solicitud sin requerir cuenta",
+   "texto": "Como persona interesada o ciudadana, quiero consultar antes de iniciar sesión las convocatorias vigentes de PROBOSQUE, sus requisitos, fechas, formatos y enlaces oficiales, para conocer los programas abiertos y preparar su solicitud sin requerir cuenta.",
+   "criterios": [
+    "La entrada pública muestra las convocatorias vigentes con su estado, periodo, requisitos, formatos descargables y enlaces oficiales sin requerir inicio de sesión.",
+    "La vista pública no expone datos personales de personas solicitantes ni beneficiarias."
+   ],
+   "puntos": 3,
+   "sprint": 3
+  },
+  {
+   "id": "HU-8.2",
+   "funcion": "M8.2",
+   "titulo": "Histórico de programas y resultados",
+   "rol": "persona interesada o personal de PROBOSQUE",
+   "desea": "consultar el histórico de programas de años anteriores con sus convocatorias, resultados y estadísticas",
+   "meta": "conocer la evolución anual de los apoyos forestales",
+   "texto": "Como persona interesada o personal de PROBOSQUE, quiero consultar el histórico de programas de años anteriores con sus convocatorias, resultados y estadísticas, para conocer la evolución anual de los apoyos forestales.",
+   "criterios": [
+    "El catálogo histórico muestra los programas y resultados anuales disponibles, incluidos los programas sin convocatoria vigente en 2026.",
+    "Los ejercicios con cifras preliminares o de demostración están señalados de forma explícita y no se exponen datos personales."
+   ],
+   "puntos": 3,
+   "sprint": 3
+  },
+  {
+   "id": "HU-8.3",
+   "funcion": "M8.3",
+   "titulo": "Administración de convocatorias y catálogos",
+   "rol": "persona administradora del sistema",
+   "desea": "administrar los programas, convocatorias, documentos oficiales, bloques informativos y campos adicionales desde una interfaz de gestión",
+   "meta": "mantener actualizada la información pública y de captura sin cambios de código",
+   "texto": "Como persona administradora del sistema, quiero administrar los programas, convocatorias, documentos oficiales, bloques informativos y campos adicionales desde una interfaz de gestión, para mantener actualizada la información pública y de captura sin cambios de código.",
+   "criterios": [
+    "Solo cuentas con permiso de administración pueden crear, editar, publicar o archivar convocatorias y catálogos; el resto recibe respuesta 403.",
+    "Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad)."
+   ],
+   "puntos": 5,
+   "sprint": 3
+  },
+  {
+   "id": "HU-8.4",
+   "funcion": "M8.4",
+   "titulo": "Usuarios, departamentos y roles múltiples",
+   "rol": "persona administradora del sistema",
+   "desea": "gestionar usuarios, unidades y roles adicionales asignados a cada cuenta con vista de permisos efectivos",
+   "meta": "asegurar que cada persona acceda únicamente a las funciones que le corresponden",
+   "texto": "Como persona administradora del sistema, quiero gestionar usuarios, unidades y roles adicionales asignados a cada cuenta con vista de permisos efectivos, para asegurar que cada persona acceda únicamente a las funciones que le corresponden.",
+   "criterios": [
+    "Una cuenta puede tener su rol principal y roles adicionales en unidades autorizadas, respetando el alcance de cada módulo.",
+    "Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad)."
+   ],
+   "puntos": 5,
+   "sprint": 3
+  },
+  {
+   "id": "HU-8.5",
+   "funcion": "M8.5",
+   "titulo": "Asignación de expedientes y avisos dirigidos",
+   "rol": "titular de Delegación Regional Forestal",
+   "desea": "asignar y reasignar expedientes a técnicos y verificadores de campo con reparto equitativo y avisos dirigidos",
+   "meta": "equilibrar la carga de trabajo y garantizar que cada responsable atienda solo sus expedientes",
+   "texto": "Como titular de Delegación Regional Forestal, quiero asignar y reasignar expedientes a técnicos y verificadores de campo con reparto equitativo y avisos dirigidos, para equilibrar la carga de trabajo y garantizar que cada responsable atienda solo sus expedientes.",
+   "criterios": [
+    "Cada expediente asignado registra un único responsable vigente por etapa y los roles de campo solo ven sus expedientes asignados.",
+    "La asignación automática selecciona al responsable elegible con menor carga activa y emite aviso dirigido.",
+    "Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad)."
+   ],
+   "puntos": 5,
+   "sprint": 3
+  },
+  {
+   "id": "HU-8.6",
+   "funcion": "M8.6",
+   "titulo": "Interfaz móvil del técnico de campo",
+   "rol": "técnico de campo de la Delegación",
+   "desea": "registrar la visita técnica al predio, el polígono levantado y las fotografías desde una interfaz móvil y emitir la Constancia de visita",
+   "meta": "documentar el levantamiento en terreno y cerrar la visita con soporte verificable",
+   "texto": "Como técnico de campo de la Delegación, quiero registrar la visita técnica al predio, el polígono levantado y las fotografías desde una interfaz móvil y emitir la Constancia de visita, para documentar el levantamiento en terreno y cerrar la visita con soporte verificable.",
+   "criterios": [
+    "La interfaz móvil permite capturar polígono (GPS, GeoJSON, KML o Shapefile) con validación geométrica y evidencia fotográfica en expedientes asignados.",
+    "Al cerrar la visita se genera la Constancia de visita en PDF con huella SHA-256 adjunta al expediente.",
+    "Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad)."
+   ],
+   "puntos": 5,
+   "sprint": 3
+  },
+  {
+   "id": "HU-8.7",
+   "funcion": "M8.7",
+   "titulo": "Interfaz del verificador de cumplimiento",
+   "rol": "verificador de cumplimiento de la Delegación",
+   "desea": "registrar la verificación en campo de los trabajos ejecutados con evidencia y emitir el Acta de verificación PDF",
+   "meta": "sustentar el grado de cumplimiento del proyecto antes de los pagos o seguimiento",
+   "texto": "Como verificador de cumplimiento de la Delegación, quiero registrar la verificación en campo de los trabajos ejecutados con evidencia y emitir el Acta de verificación PDF, para sustentar el grado de cumplimiento del proyecto antes de los pagos o seguimiento.",
+   "criterios": [
+    "El verificador solo accede a sus expedientes asignados, registra el resultado de la verificación con evidencia y genera el Acta de verificación en PDF con huella.",
+    "Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad)."
+   ],
+   "puntos": 5,
+   "sprint": 3
+  },
+  {
+   "id": "HU-8.8",
+   "funcion": "M8.8",
+   "titulo": "Expediente digital, descarga ZIP y plantilla estándar",
+   "rol": "personal de PROBOSQUE",
+   "desea": "consultar todos los documentos del expediente organizados por etapas, descargar un paquete ZIP con índice PDF y emitir los documentos oficiales con plantilla uniforme",
+   "meta": "facilitar la revisión integral, la auditoría y el resguardo documental del trámite",
+   "texto": "Como personal de PROBOSQUE, quiero consultar todos los documentos del expediente organizados por etapas, descargar un paquete ZIP con índice PDF y emitir los documentos oficiales con plantilla uniforme, para facilitar la revisión integral, la auditoría y el resguardo documental del trámite.",
+   "criterios": [
+    "La vista del expediente digital agrupa documentos vigentes e históricos por etapa y genera un ZIP con índice en PDF.",
+    "Los documentos generados por el sistema comparten encabezado institucional estándar y paginación sin recuadros cortados.",
+    "Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad)."
+   ],
+   "puntos": 5,
+   "sprint": 3
+  },
+  {
+   "id": "HU-8.9",
+   "funcion": "M8.9",
+   "titulo": "Bloqueo de etapas y autorización de correcciones",
+   "rol": "personal de Delegación y de la Dirección responsable",
+   "desea": "bloquear la edición de etapas cerradas y tramitar solicitudes justificadas de corrección autorizadas por la Dirección o el titular",
+   "meta": "proteger la integridad del expediente sin impedir rectificaciones excepcionales auditables",
+   "texto": "Como personal de Delegación y de la Dirección responsable, quiero bloquear la edición de etapas cerradas y tramitar solicitudes justificadas de corrección autorizadas por la Dirección o el titular, para proteger la integridad del expediente sin impedir rectificaciones excepcionales auditables.",
+   "criterios": [
+    "Un expediente enviado a la Dirección bloquea la edición directa en recepción y solo admite cambios mediante una solicitud de corrección aprobada.",
+    "Toda solicitud, resolución y rectificación queda registrada con motivo, responsable, fecha y hora.",
+    "Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad)."
+   ],
+   "puntos": 3,
+   "sprint": 3
+  },
+  {
+   "id": "HU-8.10",
+   "funcion": "M8.10",
+   "titulo": "Programación ponderada de sesiones del Comité",
+   "rol": "secretaría técnica del Comité o personal de Dirección",
+   "desea": "programar y reorganizar expedientes dictaminados en sesiones del Comité considerando prioridad, puntaje y cercanía de vencimiento de plazos",
+   "meta": "evitar que los expedientes venzan antes de ser sometidos a resolución colegiada",
+   "texto": "Como secretaría técnica del Comité o personal de Dirección, quiero programar y reorganizar expedientes dictaminados en sesiones del Comité considerando prioridad, puntaje y cercanía de vencimiento de plazos, para evitar que los expedientes venzan antes de ser sometidos a resolución colegiada.",
+   "criterios": [
+    "La programación calcula el orden por prioridad y riesgo de vencimiento respetando los topes y criterios de cada programa.",
+    "Mover o reprogramar un expediente entre sesiones exige motivo y conserva trazabilidad.",
+    "Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad)."
+   ],
+   "puntos": 5,
+   "sprint": 3
+  },
+  {
+   "id": "HU-8.11",
+   "funcion": "M8.11",
+   "titulo": "Obligaciones periódicas y monitoreo de reportes",
+   "rol": "persona beneficiaria y personal de Dirección",
+   "desea": "presentar y corregir reportes periódicos desde el portal y monitorear su cumplimiento por programa y periodo en un tablero operativo",
+   "meta": "detectar retrasos oportunamente y mantener al día la comprobación de los apoyos",
+   "texto": "Como persona beneficiaria y personal de Dirección, quiero presentar y corregir reportes periódicos desde el portal y monitorear su cumplimiento por programa y periodo en un tablero operativo, para detectar retrasos oportunamente y mantener al día la comprobación de los apoyos.",
+   "criterios": [
+    "El portal muestra el calendario de obligaciones periódicas, permite entregar y subsanar reportes observados y emite acuse con fecha y hora.",
+    "El tablero de monitoreo clasifica expedientes al corriente, próximos a vencer y vencidos según las reglas del programa.",
+    "Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad)."
    ],
    "puntos": 5,
    "sprint": 3

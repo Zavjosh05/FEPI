@@ -42,12 +42,16 @@ erDiagram
   Comprobacion |o--o{ EvaluacionPeriodo : comprobacion
   Comprobacion |o--o{ Verificacion : comprobacion
   Contrato ||--o{ Adendum : contrato
+  Convocatoria ||--o{ BloqueConvocatoria : convocatoria
+  Convocatoria ||--o{ CampoExtra : convocatoria
+  Convocatoria ||--o{ DocumentoConvocatoria : convocatoria
   CuentaExterna ||--o{ AccesoExpediente : cuenta
   CuentaReintegro |o--o{ Requerimiento : cuenta
   Documento |o--o{ DictamenJuridico : documento
   Documento |o--o{ DictamenTecnico : documento
   Documento |o--o{ RevisionRequisito : documento
   Documento |o--o{ VisitaCampo : documento_terreno
+  Ejercicio |o--o{ Convocatoria : ejercicio
   Ejercicio |o--o{ Ejercicio : generado_de
   Ejercicio ||--o{ EnvioEvaluacion : ejercicio
   Ejercicio ||--o{ Expediente : ejercicio
@@ -72,6 +76,7 @@ erDiagram
   Expediente |o--o{ Acuse : expediente
   Expediente |o--o{ Documento : expediente
   Expediente ||--o{ AccesoExpediente : expediente
+  Expediente ||--o{ Asignacion : expediente
   Expediente ||--o{ AvisoOmision : expediente
   Expediente ||--o{ Comprobacion : expediente
   Expediente ||--o{ EvaluacionPeriodo : expediente
@@ -80,6 +85,7 @@ erDiagram
   Expediente ||--o{ MovimientoListado : expediente
   Expediente ||--o{ Notificacion : expediente
   Expediente ||--o{ Poligono : expediente
+  Expediente ||--o{ ProgramacionSesion : expediente
   Expediente ||--o{ Prorroga : expediente
   Expediente ||--o{ Requerimiento : expediente
   Expediente ||--o{ ResolucionSesion : expediente
@@ -87,6 +93,7 @@ erDiagram
   Expediente ||--o{ RevisionRequisito : expediente
   Expediente ||--o{ RevisionSatelital : expediente
   Expediente ||--o{ Senalamiento : expediente
+  Expediente ||--o{ SolicitudCorreccion : expediente
   Expediente ||--o{ SolicitudPago : expediente
   Expediente ||--o{ SolicitudPersona : expediente
   Expediente ||--o{ ValePlanta : expediente
@@ -124,8 +131,11 @@ erDiagram
   Predio ||--o{ Expediente : predio
   Programa |o--o{ PersonaIncumplida : programa
   Programa |o--o{ Transicion : programa
+  Programa ||--o{ Convocatoria : programa
   Programa ||--o{ CuentaReintegro : programa
   Programa ||--o{ Ejercicio : programa
+  Programa ||--o{ ProgramaHistorico : programa
+  Programa ||--o{ ResultadoEjercicio : programa
   Propuesta |o--o{ Requerimiento : propuesta
   Propuesta |o--o{ Senalamiento : propuesta
   Propuesta |o--o{ SolicitudPersona : propuesta
@@ -140,6 +150,7 @@ erDiagram
   SesionComite |o--o{ CierreEjercicio : sesion
   SesionComite |o--o{ Documento : sesion
   SesionComite ||--o{ Acuerdo : sesion
+  SesionComite ||--o{ ProgramacionSesion : sesion
   SesionComite ||--o{ ResolucionSesion : sesion
   SesionComite ||--o| Publicacion : sesion
   SolicitudPago ||--o{ RevisionSolicitud : solicitud
@@ -163,8 +174,10 @@ erDiagram
   Unidad |o--o{ Usuario : unidad
   Unidad |o--o{ Verificacion : unidad
   Unidad ||--o{ Acuerdo : unidad_responsable
+  Unidad ||--o{ Asignacion : unidad
   Unidad ||--o{ Expediente : delegacion
   Unidad ||--o{ Notificacion : delegacion
+  Unidad ||--o{ SolicitudCorreccion : unidad_responsable
   Unidad ||--o{ ValePlanta : vivero
   Unidad }o--o{ Programa : programas
   ValePlanta |o--o{ ValePlanta : repone
@@ -316,6 +329,92 @@ erDiagram
     fecha_hora revisada_en
     texto observaciones
   }
+  BloqueConvocatoria {
+    int id PK
+    int convocatoria_id FK
+    texto titulo
+    texto contenido_md
+    bool es_faq
+    int orden
+  }
+  CampoExtra {
+    int id PK
+    int convocatoria_id FK
+    texto clave
+    texto etiqueta
+    texto tipo
+    texto valor
+    int orden
+  }
+  Convocatoria {
+    int id PK
+    int programa_id FK
+    int ejercicio_id FK
+    int anio
+    texto titulo
+    texto estado
+    bool abre_recepcion
+    fecha fecha_publicacion
+    fecha apertura_recepcion
+    fecha cierre_recepcion
+    fecha fecha_resultados
+    bool fechas_demostracion
+    texto resumen
+    texto quien_puede
+    texto quien_no_puede
+    texto que_apoya
+    texto superficie_texto
+    texto obligaciones
+    texto donde_entrega
+    texto contacto
+    int creada_por_id FK
+    fecha_hora creada_en
+    fecha_hora actualizada_en
+  }
+  DocumentoConvocatoria {
+    int id PK
+    int convocatoria_id FK
+    texto tipo
+    texto titulo
+    url url_oficial
+    archivo archivo
+    texto formato_archivo
+    texto tamano_texto
+    bool disponible
+    fecha fecha
+    int orden
+  }
+  ProgramaHistorico {
+    int id PK
+    int programa_id FK
+    texto nombre
+    texto anios
+    texto nota
+  }
+  ResultadoEjercicio {
+    int id PK
+    int programa_id FK
+    int anio
+    texto nombre_historico
+    texto fuente
+    url url_fuente
+    bool es_demostracion
+    int personas_solicitantes
+    int personas_beneficiarias
+    int hombres
+    int mujeres
+    int nucleos_agrarios
+    int grupos_prioritarios
+    decimal superficie_apoyada_ha
+    decimal monto_ejercido
+    int municipios_atendidos
+    int solicitudes_no_factibles
+    int lista_espera
+    int incumplidas
+    decimal reintegros_monto
+    texto notas
+    fecha_hora actualizado_en
+  }
   Acuerdo {
     int id PK
     int sesion_id FK
@@ -420,6 +519,18 @@ erDiagram
     bool activo
     int registrado_por_id FK
   }
+  ProgramacionSesion {
+    int id PK
+    int expediente_id FK
+    int sesion_id FK
+    decimal puntuacion
+    json desglose
+    int programado_por_id FK
+    fecha_hora programado_en
+    bool movido_manualmente
+    texto motivo_movimiento
+    bool vigente
+  }
   ResolucionSesion {
     int id PK
     int sesion_id FK
@@ -443,6 +554,7 @@ erDiagram
     texto orden_del_dia
     json integrantes
     texto estado
+    int capacidad
     decimal presupuesto
     fecha_hora convocatoria_enviada
     int acuse_convocatoria_id FK
@@ -588,6 +700,17 @@ erDiagram
     texto firmante_nombre
     texto firmante_rfc_curp
     fecha_hora fecha_firma
+  }
+  Asignacion {
+    int id PK
+    int expediente_id FK
+    texto etapa
+    int unidad_id FK
+    int responsable_id FK
+    int asignada_por_id FK
+    fecha_hora fecha_asignacion
+    bool vigente
+    texto motivo_reasignacion
   }
   Consecutivo {
     int id PK
@@ -785,6 +908,7 @@ erDiagram
     texto nombre
     bool usa_poligono
     texto descripcion
+    bool activo
   }
   Requisito {
     int id PK
@@ -803,12 +927,38 @@ erDiagram
     int linea_rop
     int orden
   }
+  RolUsuario {
+    int id PK
+    int usuario_id FK
+    texto rol
+    int asignado_por_id FK
+    fecha_hora asignado_en
+  }
+  SolicitudCorreccion {
+    int id PK
+    int expediente_id FK
+    texto etapa
+    int unidad_responsable_id FK
+    int solicitante_id FK
+    fecha_hora solicitada_en
+    texto que_cambiar
+    texto motivo
+    texto estado
+    int resuelta_por_id FK
+    fecha_hora resuelta_en
+    texto motivo_resolucion
+    fecha_hora vigente_hasta
+    fecha_hora aplicada_en
+    int aplicada_por_id FK
+    json pasos_por_revisar
+  }
   Tecnico {
     int id PK
     texto clave UK
     texto tipo
     texto nombre
     int delegacion_id FK
+    int usuario_id FK
     texto cargo
     texto rfn
     texto rfn_libro
@@ -861,6 +1011,8 @@ erDiagram
     texto cargo
     texto rfc
     texto curp
+    bool debe_cambiar_contrasena
+    texto motivo_cambio_unidad
   }
   Pago {
     int id PK

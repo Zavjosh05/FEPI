@@ -35,7 +35,9 @@ TOTAL_PAGINAS = 26
 
 modelo = json.loads(FUENTE.read_text(encoding="utf-8"))
 historias = {h["id"]: h for h in modelo["historias"]}
-assert len(historias) == 26
+historias_base = [h for h in modelo["historias"] if not h["id"].startswith("HU-8.")]
+historias_m8 = [h for h in modelo["historias"] if h["id"].startswith("HU-8.")]
+assert len(historias_base) == 26, len(historias_base)
 
 
 def criterios_texto(h, estilo):
@@ -71,6 +73,21 @@ for i, linea in enumerate(lineas):
     elif actual and linea.startswith("- Criterios: "):
         lineas[i] = f"- Criterios: {criterios_texto(actual, 'md')}"
 md = "\n".join(lineas)
+if historias_m8:
+    mod_m8 = next(m for m in modelo["modulos"] if m["id"] == "M8")
+    bloque_m8 = [
+        "",
+        f"### Módulo 8. {mod_m8['nombre']} (ampliación operativa, 8 de diciembre de 2026)",
+        "",
+        mod_m8["descripcion"],
+        "",
+    ]
+    for h in historias_m8:
+        bloque_m8.append(f"**{h['funcion']} · {h['id']} · {h['titulo']}** ({h['puntos']} pts)")
+        bloque_m8.append(f"- Historia: {h['texto']}")
+        bloque_m8.append(f"- Criterios: {criterios_texto(h, 'md')}")
+        bloque_m8.append("")
+    md = md.rstrip() + "\n" + "\n".join(bloque_m8)
 assert md.count("por lo que") == 0 or "por lo que [lo que hace]" not in md
 (CARPETA / "CONTEXTO.md").write_text(md, encoding="utf-8")
 
@@ -92,6 +109,23 @@ for fila in range(5, ws.max_row + 1):
             ws.cell(fila, 8).value = " ".join(f"({k}) {c}" for k, c in enumerate(cs[2:], 3))
         cambiadas += 1
 assert cambiadas == 26, cambiadas
+fila_extra = ws.max_row + 1
+for h in historias_m8:
+    ws.cell(fila_extra, 1).value = h["id"]
+    ws.cell(fila_extra, 2).value = h["funcion"]
+    ws.cell(fila_extra, 3).value = h["titulo"]
+    ws.cell(fila_extra, 4).value = h["rol"][0].upper() + h["rol"][1:]
+    ws.cell(fila_extra, 5).value = h["texto"]
+    cs = h["criterios"]
+    for j in range(3):
+        ws.cell(fila_extra, 6 + j).value = cs[j] if j < len(cs) else None
+    if len(cs) > 3:
+        ws.cell(fila_extra, 8).value = " ".join(f"({k}) {c}" for k, c in enumerate(cs[2:], 3))
+    if ws.max_column >= 9:
+        ws.cell(fila_extra, 9).value = h["puntos"]
+    if ws.max_column >= 10:
+        ws.cell(fila_extra, 10).value = h["sprint"]
+    fila_extra += 1
 wb.save(CARPETA / "Matriz_funciones_historias_PROBOSQUE.xlsx")
 
 # 4. PDF: páginas de historias con el mismo estilo y la misma paginación
@@ -139,14 +173,15 @@ def modulo(n):
     return f"<h3>Módulo {n}. {html.escape(MODULOS[f'M{n}'])}</h3>"
 
 
-def pagina(numero, contenido):
+def pagina(numero, contenido, pie_texto=None):
+    pie = pie_texto or f"Propuesta de solución modular — PROBOSQUE 2026 · {numero} / {TOTAL_PAGINAS}"
     return (f"<section class='pagina' data-n='{numero}'>{contenido}"
-            f"<div class='pie'>Propuesta de solución modular — PROBOSQUE 2026 · {numero} / {TOTAL_PAGINAS}</div></section>")
+            f"<div class='pie'>{pie}</div></section>")
 
 
 lista = "".join(
     f"<tr><td class='id'>{h['id']}</td><td>{html.escape(h['titulo'])}</td><td>{html.escape(h['rol'][0].upper() + h['rol'][1:])}</td>"
-    f"<td class='num'>{h['puntos']}</td><td class='num'>{h['sprint']}</td></tr>" for h in modelo["historias"])
+    f"<td class='num'>{h['puntos']}</td><td class='num'>{h['sprint']}</td></tr>" for h in historias_base)
 p11 = f"""<h2>4. Historias de usuario</h2>
 <p>Cada función tiene una historia de usuario, y cada historia corresponde a una sola función: HU-1.1 corresponde a la
 función M1.1. Cada historia tiene un título y es una sola frase centrada en la acción del usuario, con tres partes:
@@ -154,7 +189,7 @@ función M1.1. Cada historia tiene un título y es una sola frase centrada en la
 <p>Los criterios de aceptación son condiciones que deben cumplirse para dar por terminada la historia; no describen
 acciones. En cada envío o entrega existe la fecha y la hora. La columna Puntos da la complejidad en la escala Fibonacci
 (1, 2, 3, 5 y 8), explicada en la sección 7.</p>
-<h3>Lista de historias</h3><p>Lista completa de las 26 historias para consulta rápida, con su sprint (sección 8).</p>
+<h3>Lista de historias</h3><p>Lista de las 26 historias base con su sprint (sección 8); las 11 historias adicionales de operación (M8, HU-8.1 a HU-8.11) se incluyen en el anexo final.</p>
 <table><tr><th style='width:10%'>HU</th><th style='width:31%'>Título</th><th>Rol</th><th style='width:9%'>Puntos</th>
 <th style='width:9%'>Sprint</th></tr>{lista}</table>"""
 # Desde el 25-nov-2026 las historias de M1 a M6 llevan el criterio de trazabilidad: se reparten en las mismas cinco páginas.
@@ -197,9 +232,21 @@ ya la cumple: 1 cumplida, 1 cumplida en parte y 3 pendientes.</p>
 <tr><td>CF-DEV-04</td><td>Cambio de uso del suelo</td><td class='m7'>M7.4</td><td>Pendiente</td></tr>
 <tr><td>CF-DEV-05</td><td>Identificación de especies</td><td class='m7'>M7.5</td><td>Pendiente</td></tr></table>"""
 
+p27 = (f"<h2 class='barra'>Anexo. Módulo 8 · {html.escape(MODULOS['M8'])}</h2>"
+       "<p>Ampliación operativa incorporada en diciembre de 2026 (convocatorias públicas, histórico, administración de catálogos "
+       "y roles, interfaz móvil de campo, expediente digital, control de correcciones, programación del Comité y monitoreo de "
+       "reportes). Conserva intactas las 26 páginas de la propuesta original.</p>"
+       + tabla([h["id"] for h in historias_m8[:4]]))
+p28 = modulo(8) + tabla([h["id"] for h in historias_m8[4:8]])
+p29 = modulo(8) + tabla([h["id"] for h in historias_m8[8:]])
+
 documento = ("<!doctype html><html lang='es'><head><meta charset='utf-8'><style>" + ESTILO + "</style></head><body>"
              + pagina(11, p11) + pagina(12, p12) + pagina(13, p13) + pagina(14, p14) + pagina(15, p15)
-             + pagina(21, p21) + pagina(22, p22) + "</body></html>")
+             + pagina(21, p21) + pagina(22, p22)
+             + (pagina(27, p27, "Propuesta de solución modular — PROBOSQUE 2026 · Anexo M8 (1 / 3)")
+                + pagina(28, p28, "Propuesta de solución modular — PROBOSQUE 2026 · Anexo M8 (2 / 3)")
+                + pagina(29, p29, "Propuesta de solución modular — PROBOSQUE 2026 · Anexo M8 (3 / 3)") if historias_m8 else "")
+             + "</body></html>")
 with sync_playwright() as p:
     navegador = p.chromium.launch()
     pag = navegador.new_page()
@@ -214,15 +261,18 @@ with sync_playwright() as p:
     navegador.close()
 
 generadas = PdfReader(io.BytesIO(nuevas))
-assert len(generadas.pages) == 7, len(generadas.pages)
+esperadas = 7 + (3 if historias_m8 else 0)
+assert len(generadas.pages) == esperadas, len(generadas.pages)
 original = PdfReader(ORIGINAL / "docs" / "Propuesta_solucion_modular_PROBOSQUE_2026.pdf")
 assert len(original.pages) == TOTAL_PAGINAS
 salida = PdfWriter()
 reemplazo = {10: 0, 11: 1, 12: 2, 13: 3, 14: 4, 20: 5, 21: 6}
 for i, pagina_original in enumerate(original.pages):
     salida.add_page(generadas.pages[reemplazo[i]] if i in reemplazo else pagina_original)
+for extra_idx in range(7, len(generadas.pages)):
+    salida.add_page(generadas.pages[extra_idx])
 salida.add_metadata({"/Title": "Propuesta de solución modular — PROBOSQUE 2026",
                      "/Subject": "Historias de usuario actualizadas (ver CAMBIOS_HU.md)"})
 with open(CARPETA / "Propuesta_solucion_modular_PROBOSQUE_2026.pdf", "wb") as f:
     salida.write(f)
-print("propuesta actualizada:", len(original.pages), "páginas; reemplazadas 11-15 y 21-22")
+print("propuesta actualizada:", len(salida.pages), "páginas; reemplazadas 11-15 y 21-22" + (" + anexo M8 (27-29)" if historias_m8 else ""))

@@ -663,19 +663,29 @@ def test_hu_1_1_numero_interior_opcional(client, cc, usuarios):
 
 
 @pytest.mark.django_db
-def test_hu_1_1_fo_pb_502_imprime_sn(client, nueva_solicitud, usuarios):
+def test_hu_1_1_fo_pb_502_imprime_sn(client, nueva_solicitud, usuarios, monkeypatch):
     """Paso 08 (DEC-2): si número interior va vacío, el FO-PB-502 generado imprime «S/N»."""
     from django.urls import reverse
+    from nucleo import acuses
 
     exp = nueva_solicitud(
         nombre="Predio Sin Num Int",
         datos_solicitud={"fo_pb_502": {"dom_calle": "Av. Juárez", "dom_num_ext": "10", "dom_num_int": "", "dom_cp": "56900"}},
     )
+    html_capturado = []
+    pdf_original = acuses._pdf
+
+    def _envolver_pdf(html):
+        html_capturado.append(html)
+        return pdf_original(html)
+
+    monkeypatch.setattr(acuses, "_pdf", _envolver_pdf)
     client.force_login(usuarios["del_amecameca"])
     resp = client.get(reverse("recepcion:fo_pb_502_pdf", args=[exp.folio]))
     assert resp.status_code == 200
     assert resp["Content-Type"] == "application/pdf"
-    assert b"S/N" in resp.content
+    assert resp.content.startswith(b"%PDF")
+    assert html_capturado and "S/N" in html_capturado[0]
 
 
 @pytest.mark.django_db

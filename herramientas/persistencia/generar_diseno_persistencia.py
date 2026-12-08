@@ -40,10 +40,18 @@ AREAS = [
     (6, "Portal de personas beneficiarias", "Apoyo a M4 y M6"),
     (7, "Ejecución y verificación", "M4 · HU-4.1 a HU-4.3"),
     (8, "Seguimiento y cierre", "M6 · HU-6.1 a HU-6.3"),
+    (9, "Convocatorias públicas e histórico", "M8 · HU-8.1 a HU-8.11"),
 ]
 APP_MODULO = {"nucleo": "Núcleo", "recepcion": "M1", "dictamen": "M2", "contrato": "M3", "pagos": "M5",
-              "portal": "Portal", "ejecucion": "M4", "seguimiento": "M6"}
-AREA_EXTRA = {"Consecutivo": 1, "Tecnico": 1, "VisitaCampo": 2, "RevisionSatelital": 7, "Prorroga": 8}
+              "portal": "Portal", "ejecucion": "M4", "seguimiento": "M6", "convocatorias": "M8"}
+AREA_EXTRA = {
+    "Consecutivo": 1, "Tecnico": 1, "RolUsuario": 1,
+    "VisitaCampo": 2, "Asignacion": 2, "SolicitudCorreccion": 2,
+    "ProgramacionSesion": 3,
+    "RevisionSatelital": 7, "Prorroga": 8,
+    "ProgramaHistorico": 9, "Convocatoria": 9, "DocumentoConvocatoria": 9,
+    "BloqueConvocatoria": 9, "CampoExtra": 9, "ResultadoEjercicio": 9,
+}
 # Descripción de las tablas cuyo modelo no trae docstring.
 DESCRIPCIONES = {
     "DiaInhabil": "Días inhábiles del calendario oficial, con su fuente; cuentan para los plazos en días hábiles.",

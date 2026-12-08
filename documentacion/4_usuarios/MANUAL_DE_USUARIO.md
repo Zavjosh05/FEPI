@@ -948,6 +948,8 @@ por ejemplo la Bitácora.
 
 | Página | Dirección | Qué muestra |
 | --- | --- | --- |
+| Convocatorias vigentes | `/` y `/convocatorias/` | Programas 2026 con su estado (abierta/próxima/cerrada), fechas, requisitos, formatos descargables y enlaces oficiales de PROBOSQUE |
+| Histórico de programas | `/historico/` | Consulta por año (2019–2026) y programa (incluidos los sin convocatoria vigente), resultados agregados y estadísticas sin datos personales |
 | Resultados publicados | `/contrato/resultados/` | Los listados que el Comité aprobó y autorizó publicar, por programa y ejercicio, con búsqueda por folio |
 | Padrón de personas beneficiarias | `/padron/` | La relación de personas beneficiarias por programa y ejercicio, con búsqueda por folio, exportable a CSV |
 
@@ -1031,6 +1033,17 @@ Cada acuse generado cuenta con dos vistas adicionales a su PDF oficial:
   - **Sin sesión (verificación externa)**: exige el parámetro `?codigo=<código de 16 caracteres>` impreso en el pie del acuse (sin el código válido devuelve 404 para evitar enumeración) y muestra únicamente la validez, la modalidad de respaldo, el folio y la fecha/hora de emisión, sin exponer datos personales ni la cadena original.
 
 ![Verificación de un acuse firmado con e.firma X.509 y Autoridad Certificadora emisora](capturas/06_verificacion_acuse_efirma.png)
+
+### 12.2 Expediente digital, interfaz móvil de campo, administración, correcciones y monitoreo (M8)
+
+- **Expediente digital por etapas y descarga ZIP (`/expediente/<folio>/digital/`):** reúne todos los documentos vigentes e históricos del expediente agrupados por etapa (recepción, visita técnica, dictamen, Comité, contrato, pagos, verificación y cierre) y permite descargar un paquete **ZIP** que incluye un **índice en PDF** con folios y huellas SHA-256. Todos los documentos emitidos por el sistema (acuses, dictámenes, constancias, actas y minutas) comparten una plantilla institucional uniforme.
+- **Asignación de trabajo e interfaces móviles de campo (`/campo/` y `/verificacion/`):** el titular de Delegación (`tit_*`) asigna expedientes manual o automáticamente (reparto equitativo por carga activa) a técnicos de campo (`tec_*`) y verificadores (`ver_*`). Cada cuenta de campo únicamente ve sus expedientes asignados en su vista móvil dedicada (375 px en adelante):
+  - El **técnico de campo** captura coordenadas GPS, archivo de polígono (`GeoJSON`, `KML` o `Shapefile .zip`) y fotografías, cierra la visita y genera la **Constancia de visita técnica PDF**.
+  - El **verificador de cumplimiento** registra hallazgos, fotografías y grado de cumplimiento y emite el **Acta de verificación en campo PDF**.
+- **Bloqueo de etapas cerradas y autorización de correcciones:** una vez que el expediente se envía a la Dirección, la edición directa en recepción queda bloqueada. Para rectificar un dato o documento se registra una **solicitud de corrección** con motivo; solo el titular de la unidad responsable (`tit_*`) puede aprobarla o rechazarla, dejando registro completo en bitácora y trazabilidad.
+- **Programación ponderada de sesiones del Comité (`/dictamen/sesiones/programacion/`):** ordena expedientes dictaminados en sesiones abiertas considerando prioridad de las ROP, proximidad de vencimiento de plazos y reglas de cada programa, permitiendo mover expedientes entre sesiones con motivo obligatorio.
+- **Monitoreo de obligaciones periódicas (`/ejecucion/monitoreo/` y `/portal/`):** las personas beneficiarias consultan en el portal su calendario de obligaciones (reportes mensuales en PEG, comprobaciones e informes en los demás programas) y pueden subsanar entregas observadas; la Dirección y la Delegación supervisan cumplimiento y vencimientos en el tablero de monitoreo.
+- **Administración propia (`/administracion/`):** la cuenta `admin` administra usuarios, departamentos, roles múltiples por cuenta, programas, convocatorias, bloques informativos, documentos oficiales y campos adicionales sin modificar código.
 
 ---
 

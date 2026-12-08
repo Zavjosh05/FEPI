@@ -14,6 +14,14 @@ original (12-13 de noviembre de 2026).
   - las páginas de historias del PDF de la propuesta (11 a 15 y 21 a 22), con el mismo estilo y la misma
     numeración. Las demás páginas se conservan tal cual.
 
+## 8 de diciembre de 2026 · Ampliación operativa en Módulo 8 (rama `mejoras-operacion`)
+
+**Motivo.** Ejecución y auditoría integral del plan de 28 mejoras de operación (`PLAN_MEJORAS_OPERACION.md`, `W-46`, `W-47`, `D-69` a `D-107`): entrada pública de convocatorias e histórico antes de iniciar sesión, administración de catálogos, usuarios y roles múltiples, trabajo en campo con interfaz móvil para técnicos y verificadores, expediente digital con descarga ZIP y plantilla PDF estándar, bloqueo y autorización de correcciones en etapas cerradas, programación ponderada de sesiones del Comité y seguimiento de obligaciones periódicas con tablero de monitoreo.
+
+- **Módulo 8 (`M8 · Convocatorias públicas, operación en campo y control`):** se incorporan en `sistema/especificacion/modelo.json` las funciones `M8.1` a `M8.11` y sus 11 historias de usuario (`HU-8.1` a `HU-8.11`) con formato «Como [rol], quiero [acción], para [beneficio]» y criterio de trazabilidad en las historias de trámite interno y administración (`HU-8.3` a `HU-8.11`).
+- **Propuesta actualizada sin alterar originales:** `herramientas/propuesta/actualizar_propuesta.py` conserva intactas las 26 páginas base y los originales en `propuesta/original/`, actualiza `CONTEXTO.md` y `Matriz_funciones_historias_PROBOSQUE.xlsx` e incorpora el anexo de Módulo 8 (páginas 27 a 29) en `Propuesta_solucion_modular_PROBOSQUE_2026.pdf`.
+- **Ajustes operativos en M1–M6:** las 26 historias base conservan su redacción; el sistema añade validación y aviso de vigencia documental al registrar, bloqueo tras envío a Dirección con solicitud de corrección (`HU-8.9`), criterio automático de personas incumplidas y puntajes en dictamen, programación ponderada de sesiones del Comité (`HU-8.10`) y verificación satelital con plantillas institucionales uniformes (`HU-8.8`).
+
 ## 5 de diciembre de 2026 · Decisiones de negocio, integración sobre BD 3FN, visita de campo (HU-1.3) y revisión satelital preliminar (HU-4.2)
 
 **Motivo.** Cierre de la sexta revisión, integración limpia de `cambios-en-procesos` sobre la base normalizada en 3FN de `main` (`integracion-procesos-3fn`, `D-57` a `D-61`), decisiones confirmadas el 5 de diciembre (`R-1`, `M-06`, `B-07`, `W-01`–`W-04`) y aprobación de los Cambios 1 y 2.

@@ -25,7 +25,7 @@ django.setup()
 from django.apps import apps  # noqa: E402
 from django.db import connection, models  # noqa: E402
 
-APPS = ["nucleo", "recepcion", "dictamen", "contrato", "pagos", "portal", "ejecucion", "seguimiento"]
+APPS = ["nucleo", "recepcion", "dictamen", "contrato", "pagos", "portal", "ejecucion", "seguimiento", "convocatorias"]
 SALIDA = Path(__file__).resolve().parents[2] / "documentacion" / "2_diseno" / "persistencia" / "persistencia_datos.json"
 
 

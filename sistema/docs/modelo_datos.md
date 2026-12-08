@@ -2,8 +2,8 @@
 
 Diagrama entidad-relación del Sistema de programas, generado a partir de los modelos de Django con
 `herramientas/diagrama_er.py` (no se dibuja a mano: si cambia un modelo, se vuelve a generar). Son
-68 tablas propias en ocho apps (`nucleo`, `recepcion`, `dictamen`, `contrato`, `pagos`, `portal`, `ejecucion` y
-`seguimiento`) sobre PostgreSQL + PostGIS, en ocho áreas (secciones 1 a 8). El diagrama
+78 tablas propias en nueve apps (`nucleo`, `recepcion`, `dictamen`, `contrato`, `pagos`, `portal`, `ejecucion`,
+`seguimiento` y `convocatorias`) sobre PostgreSQL + PostGIS, en nueve áreas (secciones 1 a 9). El diagrama
 completo, con todos los campos, está en [`modelo_datos.mmd`](modelo_datos.mmd).
 
 Para leerlo: `||--o{` es «uno a muchos» obligatorio, `|o--o{` «uno a muchos» opcional, `||--o|` «uno a uno»
@@ -126,6 +126,7 @@ erDiagram
     texto nombre
     bool usa_poligono
     texto descripcion
+    bool activo
   }
   Requisito {
     int id PK
@@ -137,12 +138,20 @@ erDiagram
     bool es_documento_legal
     bool requiere_documento
   }
+  RolUsuario {
+    int id PK
+    int usuario_id FK
+    texto rol
+    int asignado_por_id FK
+    fecha_hora asignado_en
+  }
   Tecnico {
     int id PK
     texto clave UK
     texto tipo
     texto nombre
     int delegacion_id FK
+    int usuario_id FK
     texto cargo
     texto rfn
     texto rfn_libro
@@ -184,6 +193,8 @@ erDiagram
     texto cargo
     texto rfc
     texto curp
+    bool debe_cambiar_contrasena
+    texto motivo_cambio_unidad
   }
 ```
 
@@ -213,11 +224,13 @@ erDiagram
   Estado ||--o{ Expediente : estado
   Expediente |o--o{ Acuse : expediente
   Expediente |o--o{ Documento : expediente
+  Expediente ||--o{ Asignacion : expediente
   Expediente ||--o{ Evento : expediente
   Expediente ||--o{ Hito : expediente
   Expediente ||--o{ Notificacion : expediente
   Expediente ||--o{ Poligono : expediente
   Expediente ||--o{ RevisionRequisito : expediente
+  Expediente ||--o{ SolicitudCorreccion : expediente
   Expediente ||--o{ Validacion : expediente
   Expediente ||--o{ VisitaCampo : expediente
   Municipio |o--o{ Unidad : municipio
@@ -242,8 +255,10 @@ erDiagram
   Unidad |o--o{ Municipio : delegacion
   Unidad |o--o{ Notificacion : unidad_origen
   Unidad |o--o{ Tecnico : delegacion
+  Unidad ||--o{ Asignacion : unidad
   Unidad ||--o{ Expediente : delegacion
   Unidad ||--o{ Notificacion : delegacion
+  Unidad ||--o{ SolicitudCorreccion : unidad_responsable
   Validacion ||--o{ ObservacionValidacion : validacion
   Validacion }o--o{ RevisionRequisito : faltantes
   Acuse {
@@ -257,6 +272,15 @@ erDiagram
     int unidad_id FK
     texto destinatario
     json contenido
+  }
+  Asignacion {
+    int id PK
+    int expediente_id FK
+    texto etapa
+    int unidad_id FK
+    fecha_hora fecha_asignacion
+    bool vigente
+    texto motivo_reasignacion
   }
   Documento {
     int id PK
@@ -380,6 +404,17 @@ erDiagram
     bool es_documento_legal
     bool requiere_documento
   }
+  SolicitudCorreccion {
+    int id PK
+    int expediente_id FK
+    texto etapa
+    int unidad_responsable_id FK
+    fecha_hora solicitada_en
+    texto que_cambiar
+    texto motivo
+    texto estado
+    fecha_hora resuelta_en
+  }
   Tecnico {
     int id PK
     texto clave UK
@@ -481,6 +516,7 @@ erDiagram
   Ejercicio ||--o{ Expediente : ejercicio
   Ejercicio ||--o{ SesionComite : ejercicio
   Expediente ||--o{ MovimientoListado : expediente
+  Expediente ||--o{ ProgramacionSesion : expediente
   Expediente ||--o{ ResolucionSesion : expediente
   Expediente ||--o| DictamenJuridico : expediente
   Expediente ||--o| DictamenTecnico : expediente
@@ -491,6 +527,7 @@ erDiagram
   Predio |o--o{ PredioSancionado : predio
   Predio ||--o{ Expediente : predio
   SesionComite ||--o{ Acuerdo : sesion
+  SesionComite ||--o{ ProgramacionSesion : sesion
   SesionComite ||--o{ ResolucionSesion : sesion
   Unidad ||--o{ Acuerdo : unidad_responsable
   Unidad ||--o{ Expediente : delegacion
@@ -557,6 +594,17 @@ erDiagram
     texto autoridad
     fecha fecha
     bool reintegro_realizado
+  }
+  ProgramacionSesion {
+    int id PK
+    int expediente_id FK
+    int sesion_id FK
+    decimal puntuacion
+    json desglose
+    fecha_hora programado_en
+    bool movido_manualmente
+    texto motivo_movimiento
+    bool vigente
   }
   ResolucionSesion {
     int id PK
@@ -1225,5 +1273,100 @@ erDiagram
     texto motivo
     fecha_hora cerrado_en
     int acuse_id FK
+  }
+```
+
+## 9. Convocatorias públicas e histórico (M8)
+
+La entrada pública de convocatorias vigentes y el histórico de ejercicios anteriores de PROBOSQUE: los
+programas históricos sin operación en 2026 (`ProgramaHistorico`), la convocatoria publicada de cada ejercicio
+(`Convocatoria`) con sus documentos oficiales y bloques editoriales (`DocumentoConvocatoria`,
+`BloqueConvocatoria`), los campos adicionales por convocatoria (`CampoExtra`) y el resumen anual de resultados
+(`ResultadoEjercicio`).
+
+```mermaid
+erDiagram
+  Convocatoria ||--o{ BloqueConvocatoria : convocatoria
+  Convocatoria ||--o{ CampoExtra : convocatoria
+  Convocatoria ||--o{ DocumentoConvocatoria : convocatoria
+  Ejercicio |o--o{ Convocatoria : ejercicio
+  Ejercicio |o--o{ Ejercicio : generado_de
+  Programa ||--o{ Convocatoria : programa
+  Programa ||--o{ Ejercicio : programa
+  Programa ||--o{ ProgramaHistorico : programa
+  Programa ||--o{ ResultadoEjercicio : programa
+  BloqueConvocatoria {
+    int id PK
+    int convocatoria_id FK
+    texto titulo
+    texto contenido_md
+    bool es_faq
+    int orden
+  }
+  CampoExtra {
+    int id PK
+    int convocatoria_id FK
+    texto clave
+    texto etiqueta
+    texto tipo
+    texto valor
+    int orden
+  }
+  Convocatoria {
+    int id PK
+    int programa_id FK
+    int ejercicio_id FK
+    int anio
+    texto titulo
+    texto estado
+    bool abre_recepcion
+    fecha fecha_publicacion
+    fecha apertura_recepcion
+  }
+  DocumentoConvocatoria {
+    int id PK
+    int convocatoria_id FK
+    texto tipo
+    texto titulo
+    url url_oficial
+    archivo archivo
+    texto formato_archivo
+    texto tamano_texto
+  }
+  ProgramaHistorico {
+    int id PK
+    int programa_id FK
+    texto nombre
+    texto anios
+    texto nota
+  }
+  ResultadoEjercicio {
+    int id PK
+    int programa_id FK
+    int anio
+    texto nombre_historico
+    texto fuente
+    url url_fuente
+    bool es_demostracion
+    int personas_solicitantes
+  }
+  Ejercicio {
+    int id PK
+    int programa_id FK
+    int anio
+    bool vigente
+    texto fuente
+    texto archivo_reglas
+    fecha_hora reglas_cargadas
+    json datos
+    int generado_de_id FK
+  }
+  Programa {
+    int id PK
+    texto clave UK
+    texto nombre
+    bool usa_poligono
+    texto descripcion
+    bool activo
   }
 ```

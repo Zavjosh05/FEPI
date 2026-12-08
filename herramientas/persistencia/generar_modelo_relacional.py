@@ -36,6 +36,7 @@ AREAS = {
     6: ("#F2EEF8", "#6A4C93"),
     7: ("#EDF5EA", "#3D6B2E"),
     8: ("#F6EEF3", "#8C3B6B"),
+    9: ("#EAF4F4", "#1C6B73"),
 }
 # Relaciones secundarias (se pueden ocultar): quién registró y el acuse que se generó.
 SECUNDARIAS = {"nucleo_usuario": "#6E8FD0", "nucleo_acuse": "#B4874A"}

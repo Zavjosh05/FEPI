@@ -332,3 +332,51 @@ Orden sugerido dentro de cada sprint: modelo y migraciones → reglas y pruebas 
 - Toda entrega o envío registra fecha y hora.
 - La necesidad DRF-02 es **firmar** el contrato (no registrarlo firmado).
 - No mencionar Scrum en el plan; los sprints se tratan como prototipos.
+
+### Módulo 8. Convocatorias públicas, operación en campo y control (ampliación operativa, 8 de diciembre de 2026)
+
+Publica convocatorias vigentes e histórico antes de iniciar sesión, administra usuarios, roles y catálogos, coordina el trabajo en campo con interfaz móvil, controla correcciones y programación de sesiones del Comité y consolida el expediente digital y el monitoreo de reportes.
+
+**M8.1 · HU-8.1 · Convocatorias vigentes públicas** (3 pts)
+- Historia: Como persona interesada o ciudadana, quiero consultar antes de iniciar sesión las convocatorias vigentes de PROBOSQUE, sus requisitos, fechas, formatos y enlaces oficiales, para conocer los programas abiertos y preparar su solicitud sin requerir cuenta.
+- Criterios: (1) La entrada pública muestra las convocatorias vigentes con su estado, periodo, requisitos, formatos descargables y enlaces oficiales sin requerir inicio de sesión. (2) La vista pública no expone datos personales de personas solicitantes ni beneficiarias.
+
+**M8.2 · HU-8.2 · Histórico de programas y resultados** (3 pts)
+- Historia: Como persona interesada o personal de PROBOSQUE, quiero consultar el histórico de programas de años anteriores con sus convocatorias, resultados y estadísticas, para conocer la evolución anual de los apoyos forestales.
+- Criterios: (1) El catálogo histórico muestra los programas y resultados anuales disponibles, incluidos los programas sin convocatoria vigente en 2026. (2) Los ejercicios con cifras preliminares o de demostración están señalados de forma explícita y no se exponen datos personales.
+
+**M8.3 · HU-8.3 · Administración de convocatorias y catálogos** (5 pts)
+- Historia: Como persona administradora del sistema, quiero administrar los programas, convocatorias, documentos oficiales, bloques informativos y campos adicionales desde una interfaz de gestión, para mantener actualizada la información pública y de captura sin cambios de código.
+- Criterios: (1) Solo cuentas con permiso de administración pueden crear, editar, publicar o archivar convocatorias y catálogos; el resto recibe respuesta 403. (2) Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad).
+
+**M8.4 · HU-8.4 · Usuarios, departamentos y roles múltiples** (5 pts)
+- Historia: Como persona administradora del sistema, quiero gestionar usuarios, unidades y roles adicionales asignados a cada cuenta con vista de permisos efectivos, para asegurar que cada persona acceda únicamente a las funciones que le corresponden.
+- Criterios: (1) Una cuenta puede tener su rol principal y roles adicionales en unidades autorizadas, respetando el alcance de cada módulo. (2) Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad).
+
+**M8.5 · HU-8.5 · Asignación de expedientes y avisos dirigidos** (5 pts)
+- Historia: Como titular de Delegación Regional Forestal, quiero asignar y reasignar expedientes a técnicos y verificadores de campo con reparto equitativo y avisos dirigidos, para equilibrar la carga de trabajo y garantizar que cada responsable atienda solo sus expedientes.
+- Criterios: (1) Cada expediente asignado registra un único responsable vigente por etapa y los roles de campo solo ven sus expedientes asignados. (2) La asignación automática selecciona al responsable elegible con menor carga activa y emite aviso dirigido. (3) Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad).
+
+**M8.6 · HU-8.6 · Interfaz móvil del técnico de campo** (5 pts)
+- Historia: Como técnico de campo de la Delegación, quiero registrar la visita técnica al predio, el polígono levantado y las fotografías desde una interfaz móvil y emitir la Constancia de visita, para documentar el levantamiento en terreno y cerrar la visita con soporte verificable.
+- Criterios: (1) La interfaz móvil permite capturar polígono (GPS, GeoJSON, KML o Shapefile) con validación geométrica y evidencia fotográfica en expedientes asignados. (2) Al cerrar la visita se genera la Constancia de visita en PDF con huella SHA-256 adjunta al expediente. (3) Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad).
+
+**M8.7 · HU-8.7 · Interfaz del verificador de cumplimiento** (5 pts)
+- Historia: Como verificador de cumplimiento de la Delegación, quiero registrar la verificación en campo de los trabajos ejecutados con evidencia y emitir el Acta de verificación PDF, para sustentar el grado de cumplimiento del proyecto antes de los pagos o seguimiento.
+- Criterios: (1) El verificador solo accede a sus expedientes asignados, registra el resultado de la verificación con evidencia y genera el Acta de verificación en PDF con huella. (2) Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad).
+
+**M8.8 · HU-8.8 · Expediente digital, descarga ZIP y plantilla estándar** (5 pts)
+- Historia: Como personal de PROBOSQUE, quiero consultar todos los documentos del expediente organizados por etapas, descargar un paquete ZIP con índice PDF y emitir los documentos oficiales con plantilla uniforme, para facilitar la revisión integral, la auditoría y el resguardo documental del trámite.
+- Criterios: (1) La vista del expediente digital agrupa documentos vigentes e históricos por etapa y genera un ZIP con índice en PDF. (2) Los documentos generados por el sistema comparten encabezado institucional estándar y paginación sin recuadros cortados. (3) Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad).
+
+**M8.9 · HU-8.9 · Bloqueo de etapas y autorización de correcciones** (3 pts)
+- Historia: Como personal de Delegación y de la Dirección responsable, quiero bloquear la edición de etapas cerradas y tramitar solicitudes justificadas de corrección autorizadas por la Dirección o el titular, para proteger la integridad del expediente sin impedir rectificaciones excepcionales auditables.
+- Criterios: (1) Un expediente enviado a la Dirección bloquea la edición directa en recepción y solo admite cambios mediante una solicitud de corrección aprobada. (2) Toda solicitud, resolución y rectificación queda registrada con motivo, responsable, fecha y hora. (3) Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad).
+
+**M8.10 · HU-8.10 · Programación ponderada de sesiones del Comité** (5 pts)
+- Historia: Como secretaría técnica del Comité o personal de Dirección, quiero programar y reorganizar expedientes dictaminados en sesiones del Comité considerando prioridad, puntaje y cercanía de vencimiento de plazos, para evitar que los expedientes venzan antes de ser sometidos a resolución colegiada.
+- Criterios: (1) La programación calcula el orden por prioridad y riesgo de vencimiento respetando los topes y criterios de cada programa. (2) Mover o reprogramar un expediente entre sesiones exige motivo y conserva trazabilidad. (3) Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad).
+
+**M8.11 · HU-8.11 · Obligaciones periódicas y monitoreo de reportes** (5 pts)
+- Historia: Como persona beneficiaria y personal de Dirección, quiero presentar y corregir reportes periódicos desde el portal y monitorear su cumplimiento por programa y periodo en un tablero operativo, para detectar retrasos oportunamente y mantener al día la comprobación de los apoyos.
+- Criterios: (1) El portal muestra el calendario de obligaciones periódicas, permite entregar y subsanar reportes observados y emite acuse con fecha y hora. (2) El tablero de monitoreo clasifica expedientes al corriente, próximos a vencer y vencidos según las reglas del programa. (3) Queda en la base de datos el registro de quién hizo cada acción, con la fecha y la hora y los valores anteriores y nuevos (trazabilidad).

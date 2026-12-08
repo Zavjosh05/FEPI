@@ -18,7 +18,7 @@ al cliente (AGENTS.md).
 | A | Decisiones que el equipo tomó el 5 de diciembre en nombre del cliente y que PROBOSQUE debe confirmar | A-1 a A-10 |
 | B | Dudas de las ROP que quedaron abiertas desde los sprints | B-1 a B-16 |
 | C | Lo que se le pide al cliente que entregue | C-1 a C-3 |
-| D | Preguntas derivadas del plan de mejoras de operación (`mejoras-operacion`, 8-dic-2026) | D-1 a D-7 |
+| D | Preguntas derivadas del plan de mejoras de operación (`mejoras-operacion`, 8-dic-2026) | D-1 a D-8 |
 
 ---
 
@@ -366,6 +366,13 @@ Preguntas y supuestos configurables surgidos del plan de 28 mejoras (`W-46`, dec
 - **Por qué se pregunta.** Las ROP no definen un organigrama formal de autorizaciones internas ni una regla de reparto entre sesiones cuando hay varias sesiones abiertas.
 - **Qué hace hoy el sistema.** La autorización recae en el titular de la unidad responsable de la etapa (`D-75`) con trazabilidad completa; la programación en sesiones usa pesos configurables que nunca invierten la prioridad fijada por las ROP dentro del mismo programa (`D-74`).
 - **Qué necesitamos.** Confirmar si el titular de cada unidad es el responsable de autorizar correcciones y si los pesos por omisión de la cola de sesiones (40 % prioridad ROP, 30 % urgencia/plazo, 15 % importancia del programa, 15 % tamaño) reflejan la operación deseada.
+
+### D-8 · Tabla de puntaje de prelación de Manejo Forestal Sustentable (Paso 25, `D-102`)
+
+- **Cómo se llega ahí.** En el dictamen técnico de MFS y en la prelación de la sesión del Comité, cuando las solicitudes factibles superan el presupuesto disponible.
+- **Por qué se pregunta.** Las ROP de MFS establecen criterios de selección y prioridad por tipo de aprovechamiento, superficie y certificación, pero no detallan una tabla numérica única de puntajes equivalente a las de PSAHEM y PEG.
+- **Qué hace hoy el sistema.** Aplica el criterio automático de prelación configurado en `sistema/datos/dictamen.json` y permite al Comité confirmar o ajustar el orden dejando constancia en el acta.
+- **Qué necesitamos.** Confirmar si existe una tabla oficial de puntaje para MFS o si se mantiene la prelación configurada.
 
 ---
 

@@ -1,7 +1,7 @@
 # Sistema de programas de PROBOSQUE
 
 Prototipo completo (módulos M1, Recepción y expediente; M2, Dictamen y Comité; M3, Publicación y contrato; M4, Ejecución y verificación;
-M5, Pagos, y M6, Seguimiento y cierre: las 26 historias) del sistema que lleva el trámite de los
+M5, Pagos; M6, Seguimiento y cierre, y M8, Convocatorias públicas, operación en campo y control: 37 historias en total) del sistema que lleva el trámite de los
 seis programas de apoyo de PROBOSQUE: Capturando Carbono (CC), Manejo Forestal Sustentable (MFS),
 Plantaciones Sustentables (PS), Restauración Hidrológico-Forestal (RHF), PSAHEM (PSA) y
 Guardabosques (PEG). Los seis programas tienen reglas cargadas (`reglas/<CLAVE>.json`; MFS y PEG desde la base de
@@ -13,8 +13,8 @@ jurídico, HU-2.3 Sesión de aprobación, HU-2.4 Reasignaciones e incidentes (an
 sprint 2, HU-3.1 Publicación y notificaciones, HU-3.2 Elaboración del contrato, HU-3.3 Firma del contrato, HU-3.4 Entrega
 de planta, HU-5.1 Solicitud de pago, HU-5.2 Pago de la ministración y HU-5.3 Entrega de cheques; del
 módulo M4, HU-4.1 Envío de comprobaciones, HU-4.2 Verificación en campo y HU-4.3 Evaluación de reportes; del módulo M6, HU-6.1 Lista de
-espera y sustituciones, HU-6.2 Incumplimientos y reintegros y HU-6.3 Cierre del ejercicio.
-Además, el portal de personas beneficiarias (`/portal/`), la página pública de resultados (`/contrato/resultados/`) y el padrón
+espera y sustituciones, HU-6.2 Incumplimientos y reintegros y HU-6.3 Cierre del ejercicio; y del módulo M8, HU-8.1 Convocatorias vigentes públicas, HU-8.2 Histórico de programas y resultados, HU-8.3 Administración de convocatorias y catálogos, HU-8.4 Usuarios, departamentos y roles múltiples, HU-8.5 Asignación de expedientes y avisos dirigidos, HU-8.6 Interfaz móvil del técnico de campo, HU-8.7 Interfaz del verificador de cumplimiento, HU-8.8 Expediente digital, descarga ZIP y plantilla estándar, HU-8.9 Bloqueo de etapas y autorización de correcciones, HU-8.10 Programación ponderada de sesiones del Comité y HU-8.11 Obligaciones periódicas y monitoreo de reportes.
+Además, la entrada pública de convocatorias (`/`, `/convocatorias/`), el histórico público (`/historico/`), el portal de personas beneficiarias (`/portal/`), la página pública de resultados (`/contrato/resultados/`) y el padrón
 público (`/padron/`). Cómo recorrerlo de punta a punta: «Recorrer el sistema completo», abajo.
 
 ## Cómo levantar
@@ -262,8 +262,8 @@ cada mes (portal o ventanilla), la Delegación revisa, la Dirección de Protecci
 valida con un acuerdo de su sesión de seguimiento; los incumplimientos (aviso de omisiones, señalamiento, cancelación, Listado de
 Incumplidas, requerimiento y depósito) están en la pestaña Seguimiento y en «Incumplimientos y reintegros» (`juridica`, `finanzas`); la
 lista de espera y las sustituciones, en «Seguimiento». El panel «Por vencer» de la bandeja avisa los plazos de ejecución y
-seguimiento (5 días hábiles o menos). Rutas públicas sin sesión: `/contrato/resultados/`, `/padron/`, `/portal/entrar/` y
-`/portal/consulta/`.
+seguimiento (5 días hábiles o menos). Rutas públicas sin sesión: `/` y `/convocatorias/` (convocatorias vigentes), `/historico/` (histórico 2019–2026), `/contrato/resultados/`, `/padron/`, `/portal/entrar/` y
+`/portal/consulta/`. Rutas operativas adicionales de M8: `/campo/` (técnico de campo móvil), `/verificacion/` (verificador móvil), `/expediente/<folio>/digital/` (expediente digital por etapas y ZIP), `/dictamen/sesiones/programacion/` (programación ponderada del Comité), `/ejecucion/monitoreo/` (monitoreo de reportes periódicos) y `/administracion/` (usuarios, departamentos, programas y convocatorias).
 
 ## Estructura
 
@@ -285,22 +285,24 @@ sistema/
 ├── ejecucion/, seguimiento/  apps M4 (HU-4.1 a 4.3, hechas) y M6 (HU-6.1 a 6.3, hechas): models/ (un módulo por historia,
 │                      con los ganchos que cada una llena en el docstring), vistas/, urls.py, registro.py (pestañas
 │                      «Ejecución» y «Seguimiento») y ejecucion/demo.py (MFS y Guardabosques)
-├── portal/           portal de personas beneficiarias (cuentas externas, primer acceso, consulta con folio y código)
+├── portal/           portal de personas beneficiarias (cuentas externas, primer acceso, consulta con folio y código, calendario y corrección de obligaciones)
+├── convocatorias/    app M8: entrada pública de convocatorias vigentes, histórico de programas 2019–2026 y administración de catálogos/bloques/campos extra
 ├── contrato/, pagos/  apps M3 (HU-3.1 a 3.4) y M5 (HU-5.1 a 5.3): models/ (paquete, un módulo por historia), vistas/,
 │                      formularios/, templates/, urls.py, registro.py y demo.py (contrato: aprobadas de PS,
 │                      RHF y PSAHEM)
 ├── plantillas/        base.html y 403.html (acceso no permitido)
 ├── estaticos/         css, js del mapa y vendor/ (Bootstrap 5.3.9, htmx 2.0.11, Leaflet 1.9.4,
 │                      Leaflet-Geoman 2.20.6; sin CDN)
-├── reglas/            CC.json, PS.json, RHF.json, PSA.json, catalogos.json, indice_rop.json (extraídos de las ROP;
+├── reglas/            CC.json, MFS.json, PS.json, RHF.json, PSA.json, PEG.json, catalogos.json, indice_rop.json (extraídos de las ROP;
 │                      no se editan a mano)
 ├── datos/             municipios_edomex.geojson, flujo_tramite.json, sistema.json, dictamen.json, contrato.json, ejecucion.json,
-│                      pagos.json, dias_inhabiles_2026.json, formularios_programas.json, tecnicos.json, ac_confianza/
+│                      pagos.json, dias_inhabiles_2026.json, formularios_programas.json, tecnicos.json, convocatorias_2026.json,
+│                      historico_programas.json, ac_confianza/
 ├── especificacion/    modelo.json, necesidades_v12.json y el texto de las ROP 2026
-├── docs/              modelo_datos.md y .mmd (diagrama entidad-relación por áreas, ocho secciones)
-├── herramientas/      preparar_municipios.py (convierte la capa de IDEFOR a GeoJSON) y diagrama_er.py
-└── pruebas/           pytest (test_nucleo_*, test_hu_1_1 a test_hu_6_3, recorridos completos test_sprint_*_recorrido_*,
-                       test_cierre_tecnico_interfaz.py, fixtures_m2 a m5) y e2e/ (Playwright)
+├── docs/              modelo_datos.md y .mmd (diagrama entidad-relación por áreas, nueve secciones, 78 tablas)
+├── herramientas/      preparar_municipios.py (convierte la capa de IDEFOR a GeoJSON), diagrama_er.py y regenerar_modelo_datos.py
+└── pruebas/           pytest (test_nucleo_*, test_hu_1_1 a test_hu_8_11, recorridos completos test_sprint_*_recorrido_*,
+                       test_cierre_tecnico_interfaz.py, fixtures_m2 a m5) y e2e/ (Playwright, incluidos test_flujo_completo_{cc,mfs,ps,rhf,psa,peg}.py)
 ```
 
 ## Estados del trámite (sprints 1 y 2)

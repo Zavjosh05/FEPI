@@ -288,6 +288,177 @@
   },
   {
    "app": "nucleo",
+   "modelo": "Asignacion",
+   "tabla": "nucleo_asignacion",
+   "verbose": "asignación de expediente",
+   "verbose_plural": "asignaciones de expedientes",
+   "doc": "HU-8.5 · Persona responsable de atender un expediente en una etapa concreta. Un expediente tiene a lo sumo una asignación vigente por etapa; el historial queda en HistoricalRecords.",
+   "orden": [
+    "-fecha_asignacion",
+    "-id"
+   ],
+   "columnas": [
+    {
+     "nombre": "id",
+     "columna": "id",
+     "tipo_django": "BigAutoField",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": true,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "ID"
+    },
+    {
+     "nombre": "expediente",
+     "columna": "expediente_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "expediente",
+     "fk": {
+      "tabla": "nucleo_expediente",
+      "modelo": "Expediente",
+      "al_borrar": "CASCADE",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "etapa",
+     "columna": "etapa",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(30)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "etapa",
+     "max": 30,
+     "opciones": [
+      "recepcion",
+      "visita",
+      "validacion",
+      "dictamen_tecnico",
+      "dictamen_juridico",
+      "verificacion",
+      "revision_reportes"
+     ]
+    },
+    {
+     "nombre": "unidad",
+     "columna": "unidad_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "unidad",
+     "fk": {
+      "tabla": "nucleo_unidad",
+      "modelo": "Unidad",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "responsable",
+     "columna": "responsable_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "responsable",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "asignada_por",
+     "columna": "asignada_por_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "asignada por",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "fecha_asignacion",
+     "columna": "fecha_asignacion",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "fecha asignacion",
+     "omision": "now()"
+    },
+    {
+     "nombre": "vigente",
+     "columna": "vigente",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "vigente",
+     "omision": true
+    },
+    {
+     "nombre": "motivo_reasignacion",
+     "columna": "motivo_reasignacion",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(500)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "motivo reasignacion",
+     "max": 500
+    }
+   ],
+   "muchos_a_muchos": [],
+   "restricciones": [
+    {
+     "tipo": "unique",
+     "nombre": "una_asignacion_vigente_por_etapa",
+     "campos": [
+      "expediente",
+      "etapa"
+     ],
+     "condicion": "(AND: ('vigente', True))"
+    }
+   ],
+   "indices": [],
+   "historial": true,
+   "tabla_historial": "nucleo_historicalasignacion",
+   "area": 2,
+   "sprint": 3
+  },
+  {
+   "app": "nucleo",
    "modelo": "Consecutivo",
    "tabla": "nucleo_consecutivo",
    "verbose": "consecutivo",
@@ -485,6 +656,13 @@
       "formalizacion",
       "oficio_pago",
       "comprobante_cuenta",
+      "constancia_visita",
+      "minuta",
+      "reporte",
+      "acta_verificacion",
+      "constancia_validacion",
+      "constancia_conclusion",
+      "evidencia_foto",
       "otro"
      ]
     },
@@ -2832,13 +3010,25 @@
      "unico": false,
      "descripcion": "",
      "verbose": "descripcion"
+    },
+    {
+     "nombre": "activo",
+     "columna": "activo",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Los programas con ejercicios no se borran: solo se desactivan.",
+     "verbose": "activo",
+     "omision": true
     }
    ],
    "muchos_a_muchos": [],
    "restricciones": [],
    "indices": [],
-   "historial": false,
-   "tabla_historial": null,
+   "historial": true,
+   "tabla_historial": "nucleo_historicalprograma",
    "area": 1,
    "sprint": 1
   },
@@ -3067,6 +3257,365 @@
   },
   {
    "app": "nucleo",
+   "modelo": "RolUsuario",
+   "tabla": "nucleo_rolusuario",
+   "verbose": "rol de usuario",
+   "verbose_plural": "roles de usuario",
+   "doc": "Rol operativo asignado a un usuario dentro de su unidad (un usuario puede tener varios).",
+   "orden": [
+    "rol"
+   ],
+   "columnas": [
+    {
+     "nombre": "id",
+     "columna": "id",
+     "tipo_django": "BigAutoField",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": true,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "ID"
+    },
+    {
+     "nombre": "usuario",
+     "columna": "usuario_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "usuario",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "CASCADE",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "rol",
+     "columna": "rol",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(30)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "rol",
+     "max": 30,
+     "opciones": [
+      "operador",
+      "titular",
+      "tecnico_campo",
+      "verificador",
+      "administrador"
+     ]
+    },
+    {
+     "nombre": "asignado_por",
+     "columna": "asignado_por_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "asignado por",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "asignado_en",
+     "columna": "asignado_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "asignado en",
+     "omision": "now()"
+    }
+   ],
+   "muchos_a_muchos": [],
+   "restricciones": [
+    {
+     "tipo": "único",
+     "campos": [
+      "usuario",
+      "rol"
+     ]
+    }
+   ],
+   "indices": [],
+   "historial": true,
+   "tabla_historial": "nucleo_historicalrolusuario",
+   "area": 1,
+   "sprint": 3
+  },
+  {
+   "app": "nucleo",
+   "modelo": "SolicitudCorreccion",
+   "tabla": "nucleo_solicitudcorreccion",
+   "verbose": "solicitud de corrección",
+   "verbose_plural": "solicitudes de corrección",
+   "doc": "HU-8.9 (Paso 23 · DEC-7): solicitud para corregir una etapa ya cerrada del expediente. Llega al titular de la unidad responsable de esa etapa; si autoriza, abre SOLO esa etapa hasta guardar o vencer, y marca los pasos posteriores dependientes como «por revisar».",
+   "orden": [
+    "-solicitada_en",
+    "-id"
+   ],
+   "columnas": [
+    {
+     "nombre": "id",
+     "columna": "id",
+     "tipo_django": "BigAutoField",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": true,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "ID"
+    },
+    {
+     "nombre": "expediente",
+     "columna": "expediente_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "expediente",
+     "fk": {
+      "tabla": "nucleo_expediente",
+      "modelo": "Expediente",
+      "al_borrar": "CASCADE",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "etapa",
+     "columna": "etapa",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(30)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "etapa",
+     "max": 30,
+     "opciones": [
+      "requisitos",
+      "ubicacion",
+      "validacion",
+      "dictamen_tecnico",
+      "dictamen_juridico",
+      "contrato",
+      "verificacion"
+     ]
+    },
+    {
+     "nombre": "unidad_responsable",
+     "columna": "unidad_responsable_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "unidad responsable",
+     "fk": {
+      "tabla": "nucleo_unidad",
+      "modelo": "Unidad",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "solicitante",
+     "columna": "solicitante_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "solicitante",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "solicitada_en",
+     "columna": "solicitada_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "solicitada en",
+     "omision": "now()"
+    },
+    {
+     "nombre": "que_cambiar",
+     "columna": "que_cambiar",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Descripción concreta de lo que se necesita corregir.",
+     "verbose": "que cambiar"
+    },
+    {
+     "nombre": "motivo",
+     "columna": "motivo",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Justificación de la corrección.",
+     "verbose": "motivo"
+    },
+    {
+     "nombre": "estado",
+     "columna": "estado",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(20)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "estado",
+     "max": 20,
+     "omision": "pendiente",
+     "opciones": [
+      "pendiente",
+      "autorizada",
+      "rechazada",
+      "usada",
+      "vencida"
+     ]
+    },
+    {
+     "nombre": "resuelta_por",
+     "columna": "resuelta_por_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "resuelta por",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "resuelta_en",
+     "columna": "resuelta_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "resuelta en"
+    },
+    {
+     "nombre": "motivo_resolucion",
+     "columna": "motivo_resolucion",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "motivo resolucion"
+    },
+    {
+     "nombre": "vigente_hasta",
+     "columna": "vigente_hasta",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "vigente hasta"
+    },
+    {
+     "nombre": "aplicada_en",
+     "columna": "aplicada_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "aplicada en"
+    },
+    {
+     "nombre": "aplicada_por",
+     "columna": "aplicada_por_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "aplicada por",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "pasos_por_revisar",
+     "columna": "pasos_por_revisar",
+     "tipo_django": "JSONField",
+     "tipo_bd": "jsonb",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Etapas posteriores dependientes marcadas como «por revisar» tras aplicar la corrección.",
+     "verbose": "pasos por revisar",
+     "omision": "list()"
+    }
+   ],
+   "muchos_a_muchos": [],
+   "restricciones": [],
+   "indices": [],
+   "historial": true,
+   "tabla_historial": "nucleo_historicalsolicitudcorreccion",
+   "area": 2,
+   "sprint": 3
+  },
+  {
+   "app": "nucleo",
    "modelo": "Tecnico",
    "tabla": "nucleo_tecnico",
    "verbose": "técnico o prestador",
@@ -3142,6 +3691,24 @@
       "tabla": "nucleo_unidad",
       "modelo": "Unidad",
       "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "usuario",
+     "columna": "usuario_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Cuenta de usuario asociada para que el técnico entre al sistema y vea solo sus visitas.",
+     "verbose": "usuario",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "SET_NULL",
       "uno_a_uno": false
      },
      "indice": true
@@ -3743,8 +4310,8 @@
    ],
    "restricciones": [],
    "indices": [],
-   "historial": false,
-   "tabla_historial": null,
+   "historial": true,
+   "tabla_historial": "nucleo_historicalunidad",
    "area": 1,
    "sprint": 1
   },
@@ -3940,6 +4507,30 @@
      "descripcion": "CURP del servidor público para cotejar al firmar acuses con e.firma (V-02).",
      "verbose": "CURP",
      "max": 18
+    },
+    {
+     "nombre": "debe_cambiar_contrasena",
+     "columna": "debe_cambiar_contrasena",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Si está activo, el usuario debe definir una nueva contraseña al iniciar sesión (contraseña temporal).",
+     "verbose": "debe cambiar contrasena",
+     "omision": false
+    },
+    {
+     "nombre": "motivo_cambio_unidad",
+     "columna": "motivo_cambio_unidad",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(300)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Motivo registrado del último cambio de unidad administrativa.",
+     "verbose": "motivo cambio unidad",
+     "max": 300
     }
    ],
    "muchos_a_muchos": [
@@ -3958,8 +4549,8 @@
    ],
    "restricciones": [],
    "indices": [],
-   "historial": false,
-   "tabla_historial": null,
+   "historial": true,
+   "tabla_historial": "nucleo_historicalusuario",
    "area": 1,
    "sprint": 1
   },
@@ -6370,6 +6961,173 @@
   },
   {
    "app": "dictamen",
+   "modelo": "ProgramacionSesion",
+   "tabla": "dictamen_programacionsesion",
+   "verbose": "programación en sesión del Comité",
+   "verbose_plural": "programaciones en sesiones del Comité",
+   "doc": "HU-8.10 (Paso 27 · DEC-6): asignación de un expediente dictaminado a una sesión abierta del Comité, con su puntuación ponderada desglosada y registro de movimientos manuales con motivo.",
+   "orden": [
+    "sesion__fecha_hora",
+    "-puntuacion",
+    "expediente__fecha_recepcion"
+   ],
+   "columnas": [
+    {
+     "nombre": "id",
+     "columna": "id",
+     "tipo_django": "BigAutoField",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": true,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "ID"
+    },
+    {
+     "nombre": "expediente",
+     "columna": "expediente_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "expediente",
+     "fk": {
+      "tabla": "nucleo_expediente",
+      "modelo": "Expediente",
+      "al_borrar": "CASCADE",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "sesion",
+     "columna": "sesion_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "sesion",
+     "fk": {
+      "tabla": "dictamen_sesioncomite",
+      "modelo": "SesionComite",
+      "al_borrar": "CASCADE",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "puntuacion",
+     "columna": "puntuacion",
+     "tipo_django": "DecimalField",
+     "tipo_bd": "numeric(6, 2)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "puntuacion",
+     "omision": "0"
+    },
+    {
+     "nombre": "desglose",
+     "columna": "desglose",
+     "tipo_django": "JSONField",
+     "tipo_bd": "jsonb",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "desglose",
+     "omision": "dict()"
+    },
+    {
+     "nombre": "programado_por",
+     "columna": "programado_por_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "programado por",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "programado_en",
+     "columna": "programado_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "programado en",
+     "omision": "now()"
+    },
+    {
+     "nombre": "movido_manualmente",
+     "columna": "movido_manualmente",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "movido manualmente",
+     "omision": false
+    },
+    {
+     "nombre": "motivo_movimiento",
+     "columna": "motivo_movimiento",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "motivo movimiento"
+    },
+    {
+     "nombre": "vigente",
+     "columna": "vigente",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "vigente",
+     "omision": true
+    }
+   ],
+   "muchos_a_muchos": [],
+   "restricciones": [
+    {
+     "tipo": "unique",
+     "nombre": "una_programacion_vigente_por_expediente",
+     "campos": [
+      "expediente"
+     ],
+     "condicion": "(AND: ('vigente', True))"
+    }
+   ],
+   "indices": [],
+   "historial": true,
+   "tabla_historial": "dictamen_historicalprogramacionsesion",
+   "area": 3,
+   "sprint": 3
+  },
+  {
+   "app": "dictamen",
    "modelo": "ResolucionSesion",
    "tabla": "dictamen_resolucionsesion",
    "verbose": "resolucion sesion",
@@ -6682,6 +7440,17 @@
       "convocada",
       "celebrada"
      ]
+    },
+    {
+     "nombre": "capacidad",
+     "columna": "capacidad",
+     "tipo_django": "PositiveIntegerField",
+     "tipo_bd": "integer",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Número máximo de expedientes que caben en esta sesión (vacío = capacidad por omisión del programa).",
+     "verbose": "capacidad"
     },
     {
      "nombre": "presupuesto",
@@ -13640,6 +14409,1080 @@
    "tabla_historial": "seguimiento_historicalsolicitudpersona",
    "area": 8,
    "sprint": 3
+  },
+  {
+   "app": "convocatorias",
+   "modelo": "BloqueConvocatoria",
+   "tabla": "convocatorias_bloqueconvocatoria",
+   "verbose": "bloque de convocatoria",
+   "verbose_plural": "bloques de convocatoria",
+   "doc": "Sección libre en Markdown seguro (hace escalable la convocatoria sin migraciones).",
+   "orden": [
+    "orden",
+    "id"
+   ],
+   "columnas": [
+    {
+     "nombre": "id",
+     "columna": "id",
+     "tipo_django": "BigAutoField",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": true,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "ID"
+    },
+    {
+     "nombre": "convocatoria",
+     "columna": "convocatoria_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "convocatoria",
+     "fk": {
+      "tabla": "convocatorias_convocatoria",
+      "modelo": "Convocatoria",
+      "al_borrar": "CASCADE",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "titulo",
+     "columna": "titulo",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(200)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "titulo",
+     "max": 200
+    },
+    {
+     "nombre": "contenido_md",
+     "columna": "contenido_md",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Texto en Markdown sencillo (sin HTML crudo).",
+     "verbose": "contenido md"
+    },
+    {
+     "nombre": "es_faq",
+     "columna": "es_faq",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Mostrar en la sección de preguntas frecuentes.",
+     "verbose": "es faq",
+     "omision": false
+    },
+    {
+     "nombre": "orden",
+     "columna": "orden",
+     "tipo_django": "PositiveIntegerField",
+     "tipo_bd": "integer",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "orden",
+     "omision": 0
+    }
+   ],
+   "muchos_a_muchos": [],
+   "restricciones": [],
+   "indices": [],
+   "historial": true,
+   "tabla_historial": "convocatorias_historicalbloqueconvocatoria",
+   "area": 9,
+   "sprint": 3
+  },
+  {
+   "app": "convocatorias",
+   "modelo": "CampoExtra",
+   "tabla": "convocatorias_campoextra",
+   "verbose": "campo extra de convocatoria",
+   "verbose_plural": "campos extra de convocatoria",
+   "doc": "Dato estructurado adicional para convocatorias de programas nuevos sin migraciones.",
+   "orden": [
+    "orden",
+    "id"
+   ],
+   "columnas": [
+    {
+     "nombre": "id",
+     "columna": "id",
+     "tipo_django": "BigAutoField",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": true,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "ID"
+    },
+    {
+     "nombre": "convocatoria",
+     "columna": "convocatoria_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "convocatoria",
+     "fk": {
+      "tabla": "convocatorias_convocatoria",
+      "modelo": "Convocatoria",
+      "al_borrar": "CASCADE",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "clave",
+     "columna": "clave",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(60)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "clave",
+     "max": 60
+    },
+    {
+     "nombre": "etiqueta",
+     "columna": "etiqueta",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(150)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "etiqueta",
+     "max": 150
+    },
+    {
+     "nombre": "tipo",
+     "columna": "tipo",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(20)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "tipo",
+     "max": 20,
+     "omision": "texto",
+     "opciones": [
+      "texto",
+      "numero",
+      "fecha",
+      "url",
+      "booleano"
+     ]
+    },
+    {
+     "nombre": "valor",
+     "columna": "valor",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "valor"
+    },
+    {
+     "nombre": "orden",
+     "columna": "orden",
+     "tipo_django": "PositiveIntegerField",
+     "tipo_bd": "integer",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "orden",
+     "omision": 0
+    }
+   ],
+   "muchos_a_muchos": [],
+   "restricciones": [
+    {
+     "tipo": "único",
+     "campos": [
+      "convocatoria",
+      "clave"
+     ]
+    }
+   ],
+   "indices": [],
+   "historial": true,
+   "tabla_historial": "convocatorias_historicalcampoextra",
+   "area": 9,
+   "sprint": 3
+  },
+  {
+   "app": "convocatorias",
+   "modelo": "Convocatoria",
+   "tabla": "convocatorias_convocatoria",
+   "verbose": "convocatoria",
+   "verbose_plural": "convocatorias",
+   "doc": "Convocatoria anual de un programa de PROBOSQUE (HU-8.3 / HU-8.1).",
+   "orden": [
+    "-anio",
+    "programa__clave"
+   ],
+   "columnas": [
+    {
+     "nombre": "id",
+     "columna": "id",
+     "tipo_django": "BigAutoField",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": true,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "ID"
+    },
+    {
+     "nombre": "programa",
+     "columna": "programa_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "programa",
+     "fk": {
+      "tabla": "nucleo_programa",
+      "modelo": "Programa",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "ejercicio",
+     "columna": "ejercicio_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "ejercicio",
+     "fk": {
+      "tabla": "nucleo_ejercicio",
+      "modelo": "Ejercicio",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "anio",
+     "columna": "anio",
+     "tipo_django": "PositiveIntegerField",
+     "tipo_bd": "integer",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "anio"
+    },
+    {
+     "nombre": "titulo",
+     "columna": "titulo",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(250)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "titulo",
+     "max": 250
+    },
+    {
+     "nombre": "estado",
+     "columna": "estado",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(20)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "estado",
+     "max": 20,
+     "omision": "borrador",
+     "opciones": [
+      "borrador",
+      "publicada",
+      "cerrada",
+      "resultados",
+      "archivada"
+     ]
+    },
+    {
+     "nombre": "abre_recepcion",
+     "columna": "abre_recepcion",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Si está activo, habilita recepción en el sistema (requiere reglas cargadas del programa).",
+     "verbose": "abre recepcion",
+     "omision": true
+    },
+    {
+     "nombre": "fecha_publicacion",
+     "columna": "fecha_publicacion",
+     "tipo_django": "DateField",
+     "tipo_bd": "date",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "fecha publicacion"
+    },
+    {
+     "nombre": "apertura_recepcion",
+     "columna": "apertura_recepcion",
+     "tipo_django": "DateField",
+     "tipo_bd": "date",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "apertura recepcion"
+    },
+    {
+     "nombre": "cierre_recepcion",
+     "columna": "cierre_recepcion",
+     "tipo_django": "DateField",
+     "tipo_bd": "date",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "cierre recepcion"
+    },
+    {
+     "nombre": "fecha_resultados",
+     "columna": "fecha_resultados",
+     "tipo_django": "DateField",
+     "tipo_bd": "date",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "fecha resultados"
+    },
+    {
+     "nombre": "fechas_demostracion",
+     "columna": "fechas_demostracion",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Marca visible «fecha de demostración» (no corresponde a las fechas oficiales de las ROP, DEC-8).",
+     "verbose": "fechas demostracion",
+     "omision": false
+    },
+    {
+     "nombre": "resumen",
+     "columna": "resumen",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Descripción breve en lenguaje claro.",
+     "verbose": "resumen"
+    },
+    {
+     "nombre": "quien_puede",
+     "columna": "quien_puede",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Población objetivo y tipos de persona.",
+     "verbose": "quien puede"
+    },
+    {
+     "nombre": "quien_no_puede",
+     "columna": "quien_no_puede",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Supuestos de inelegibilidad de las ROP.",
+     "verbose": "quien no puede"
+    },
+    {
+     "nombre": "que_apoya",
+     "columna": "que_apoya",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Conceptos y montos de apoyo con su numeral.",
+     "verbose": "que apoya"
+    },
+    {
+     "nombre": "superficie_texto",
+     "columna": "superficie_texto",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Superficie mínima, máxima y reglas de conjunto.",
+     "verbose": "superficie texto"
+    },
+    {
+     "nombre": "obligaciones",
+     "columna": "obligaciones",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Obligaciones principales, plazos y causas de cancelación.",
+     "verbose": "obligaciones"
+    },
+    {
+     "nombre": "donde_entrega",
+     "columna": "donde_entrega",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Delegaciones receptoras y horario de atención.",
+     "verbose": "donde entrega"
+    },
+    {
+     "nombre": "contacto",
+     "columna": "contacto",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Domicilio central, teléfonos y medios de contacto.",
+     "verbose": "contacto"
+    },
+    {
+     "nombre": "creada_por",
+     "columna": "creada_por_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "creada por",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "creada_en",
+     "columna": "creada_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "creada en",
+     "omision": "now()"
+    },
+    {
+     "nombre": "actualizada_en",
+     "columna": "actualizada_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "actualizada en"
+    }
+   ],
+   "muchos_a_muchos": [],
+   "restricciones": [
+    {
+     "tipo": "único",
+     "campos": [
+      "programa",
+      "anio"
+     ]
+    }
+   ],
+   "indices": [],
+   "historial": true,
+   "tabla_historial": "convocatorias_historicalconvocatoria",
+   "area": 9,
+   "sprint": 3
+  },
+  {
+   "app": "convocatorias",
+   "modelo": "DocumentoConvocatoria",
+   "tabla": "convocatorias_documentoconvocatoria",
+   "verbose": "documento de convocatoria",
+   "verbose_plural": "documentos de convocatoria",
+   "doc": "Documento oficial enlazado o adjunto a una convocatoria (ROP, formatos, guías, listados).",
+   "orden": [
+    "orden",
+    "id"
+   ],
+   "columnas": [
+    {
+     "nombre": "id",
+     "columna": "id",
+     "tipo_django": "BigAutoField",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": true,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "ID"
+    },
+    {
+     "nombre": "convocatoria",
+     "columna": "convocatoria_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "convocatoria",
+     "fk": {
+      "tabla": "convocatorias_convocatoria",
+      "modelo": "Convocatoria",
+      "al_borrar": "CASCADE",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "tipo",
+     "columna": "tipo",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(20)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "tipo",
+     "max": 20,
+     "opciones": [
+      "rop",
+      "convocatoria",
+      "formato",
+      "guia",
+      "listado",
+      "fe_erratas",
+      "mapa",
+      "otro"
+     ]
+    },
+    {
+     "nombre": "titulo",
+     "columna": "titulo",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(250)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "titulo",
+     "max": 250
+    },
+    {
+     "nombre": "url_oficial",
+     "columna": "url_oficial",
+     "tipo_django": "URLField",
+     "tipo_bd": "varchar(500)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "url oficial",
+     "max": 500
+    },
+    {
+     "nombre": "archivo",
+     "columna": "archivo",
+     "tipo_django": "FileField",
+     "tipo_bd": "varchar(300)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "archivo",
+     "max": 300
+    },
+    {
+     "nombre": "formato_archivo",
+     "columna": "formato_archivo",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(20)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Ej. PDF, DOCX.",
+     "verbose": "formato archivo",
+     "max": 20
+    },
+    {
+     "nombre": "tamano_texto",
+     "columna": "tamano_texto",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(40)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Ej. 450 KB.",
+     "verbose": "tamano texto",
+     "max": 40
+    },
+    {
+     "nombre": "disponible",
+     "columna": "disponible",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Actualizado por el verificador de enlaces oficiales.",
+     "verbose": "disponible",
+     "omision": true
+    },
+    {
+     "nombre": "fecha",
+     "columna": "fecha",
+     "tipo_django": "DateField",
+     "tipo_bd": "date",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "fecha"
+    },
+    {
+     "nombre": "orden",
+     "columna": "orden",
+     "tipo_django": "PositiveIntegerField",
+     "tipo_bd": "integer",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "orden",
+     "omision": 0
+    }
+   ],
+   "muchos_a_muchos": [],
+   "restricciones": [],
+   "indices": [],
+   "historial": true,
+   "tabla_historial": "convocatorias_historicaldocumentoconvocatoria",
+   "area": 9,
+   "sprint": 3
+  },
+  {
+   "app": "convocatorias",
+   "modelo": "ProgramaHistorico",
+   "tabla": "convocatorias_programahistorico",
+   "verbose": "nombre histórico de programa",
+   "verbose_plural": "nombres históricos de programas",
+   "doc": "Nombre anterior de un programa en años pasados (ej. PROCARBONO → CC, PRORRIM → MFS).",
+   "orden": [
+    "programa__clave",
+    "nombre"
+   ],
+   "columnas": [
+    {
+     "nombre": "id",
+     "columna": "id",
+     "tipo_django": "BigAutoField",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": true,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "ID"
+    },
+    {
+     "nombre": "programa",
+     "columna": "programa_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "programa",
+     "fk": {
+      "tabla": "nucleo_programa",
+      "modelo": "Programa",
+      "al_borrar": "CASCADE",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "nombre",
+     "columna": "nombre",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(250)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "nombre",
+     "max": 250
+    },
+    {
+     "nombre": "anios",
+     "columna": "anios",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(60)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Ej. 2016-2023 o 2019.",
+     "verbose": "anios",
+     "max": 60
+    },
+    {
+     "nombre": "nota",
+     "columna": "nota",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(300)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "nota",
+     "max": 300
+    }
+   ],
+   "muchos_a_muchos": [],
+   "restricciones": [],
+   "indices": [],
+   "historial": true,
+   "tabla_historial": "convocatorias_historicalprogramahistorico",
+   "area": 9,
+   "sprint": 3
+  },
+  {
+   "app": "convocatorias",
+   "modelo": "ResultadoEjercicio",
+   "tabla": "convocatorias_resultadoejercicio",
+   "verbose": "resultado de ejercicio",
+   "verbose_plural": "resultados de ejercicios",
+   "doc": "Estadísticas consolidadas por programa y año (HU-8.2, Paso 06, DEC-9). Los datos de muestra (``es_demostracion=True``) solo se permiten para el ejercicio 2026 y se borran automáticamente al cerrar el ejercicio 2026 (HU-6.3), reemplazados por las cifras reales del sistema.",
+   "orden": [
+    "-anio",
+    "programa__clave"
+   ],
+   "columnas": [
+    {
+     "nombre": "id",
+     "columna": "id",
+     "tipo_django": "BigAutoField",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": true,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "ID"
+    },
+    {
+     "nombre": "programa",
+     "columna": "programa_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "programa",
+     "fk": {
+      "tabla": "nucleo_programa",
+      "modelo": "Programa",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "anio",
+     "columna": "anio",
+     "tipo_django": "PositiveIntegerField",
+     "tipo_bd": "integer",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "anio"
+    },
+    {
+     "nombre": "nombre_historico",
+     "columna": "nombre_historico",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(250)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Nombre que tenía el programa en ese año (ej. PROCARBONO, PRORRIM).",
+     "verbose": "nombre historico",
+     "max": 250
+    },
+    {
+     "nombre": "fuente",
+     "columna": "fuente",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(350)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "fuente",
+     "max": 350
+    },
+    {
+     "nombre": "url_fuente",
+     "columna": "url_fuente",
+     "tipo_django": "URLField",
+     "tipo_bd": "varchar(500)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "url fuente",
+     "max": 500
+    },
+    {
+     "nombre": "es_demostracion",
+     "columna": "es_demostracion",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Solo permitido para 2026: muestra la leyenda «Datos de muestra» y se borra al cerrar 2026.",
+     "verbose": "es demostracion",
+     "omision": false
+    },
+    {
+     "nombre": "personas_solicitantes",
+     "columna": "personas_solicitantes",
+     "tipo_django": "PositiveIntegerField",
+     "tipo_bd": "integer",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "personas solicitantes"
+    },
+    {
+     "nombre": "personas_beneficiarias",
+     "columna": "personas_beneficiarias",
+     "tipo_django": "PositiveIntegerField",
+     "tipo_bd": "integer",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "personas beneficiarias"
+    },
+    {
+     "nombre": "hombres",
+     "columna": "hombres",
+     "tipo_django": "PositiveIntegerField",
+     "tipo_bd": "integer",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "hombres"
+    },
+    {
+     "nombre": "mujeres",
+     "columna": "mujeres",
+     "tipo_django": "PositiveIntegerField",
+     "tipo_bd": "integer",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "mujeres"
+    },
+    {
+     "nombre": "nucleos_agrarios",
+     "columna": "nucleos_agrarios",
+     "tipo_django": "PositiveIntegerField",
+     "tipo_bd": "integer",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "nucleos agrarios"
+    },
+    {
+     "nombre": "grupos_prioritarios",
+     "columna": "grupos_prioritarios",
+     "tipo_django": "PositiveIntegerField",
+     "tipo_bd": "integer",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "grupos prioritarios"
+    },
+    {
+     "nombre": "superficie_apoyada_ha",
+     "columna": "superficie_apoyada_ha",
+     "tipo_django": "DecimalField",
+     "tipo_bd": "numeric(14, 2)",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "superficie apoyada ha"
+    },
+    {
+     "nombre": "monto_ejercido",
+     "columna": "monto_ejercido",
+     "tipo_django": "DecimalField",
+     "tipo_bd": "numeric(16, 2)",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "monto ejercido"
+    },
+    {
+     "nombre": "municipios_atendidos",
+     "columna": "municipios_atendidos",
+     "tipo_django": "PositiveIntegerField",
+     "tipo_bd": "integer",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "municipios atendidos"
+    },
+    {
+     "nombre": "solicitudes_no_factibles",
+     "columna": "solicitudes_no_factibles",
+     "tipo_django": "PositiveIntegerField",
+     "tipo_bd": "integer",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "solicitudes no factibles"
+    },
+    {
+     "nombre": "lista_espera",
+     "columna": "lista_espera",
+     "tipo_django": "PositiveIntegerField",
+     "tipo_bd": "integer",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "lista espera"
+    },
+    {
+     "nombre": "incumplidas",
+     "columna": "incumplidas",
+     "tipo_django": "PositiveIntegerField",
+     "tipo_bd": "integer",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "incumplidas"
+    },
+    {
+     "nombre": "reintegros_monto",
+     "columna": "reintegros_monto",
+     "tipo_django": "DecimalField",
+     "tipo_bd": "numeric(16, 2)",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "reintegros monto"
+    },
+    {
+     "nombre": "notas",
+     "columna": "notas",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "notas"
+    },
+    {
+     "nombre": "actualizado_en",
+     "columna": "actualizado_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "actualizado en"
+    }
+   ],
+   "muchos_a_muchos": [],
+   "restricciones": [
+    {
+     "tipo": "único",
+     "campos": [
+      "programa",
+      "anio",
+      "es_demostracion"
+     ]
+    }
+   ],
+   "indices": [],
+   "historial": true,
+   "tabla_historial": "convocatorias_historicalresultadoejercicio",
+   "area": 9,
+   "sprint": 3
   }
  ],
  "areas": [
@@ -13690,6 +15533,12 @@
    "titulo": "Seguimiento y cierre",
    "modulo": "M6 · HU-6.1 a HU-6.3",
    "texto": "**Lista de espera, sustituciones e incumplimientos.** Las solicitudes de la persona (sustitución, desistimiento, fallecimiento) con su acuse (`SolicitudPersona`); las propuestas del área responsable al Comité (`Propuesta`: reasignación, baja, sustitución, caso fortuito, cancelación, suspensión), que se ejecutan al cumplirse su `Acuerdo`; lo que sale, entra o se libera en los listados y a quién se reasigna (`MovimientoListado`, el mismo registro de HU-2.4, sección 3); el aviso de omisiones con la fecha que fija el área (`AvisoOmision`); lo que el sistema señala para que una persona lo confirme (`Senalamiento`) y el requerimiento de devolución con su monto, la cuenta (`CuentaReintegro`) y el depósito (`Requerimiento`). La prórroga de MFS (`Prorroga`) y el adendum (`Adendum`, sección 4) no se dibujan."
+  },
+  {
+   "numero": 9,
+   "titulo": "Convocatorias públicas e histórico",
+   "modulo": "M8 · HU-8.1 a HU-8.11",
+   "texto": "La entrada pública de convocatorias vigentes y el histórico de ejercicios anteriores de PROBOSQUE: los programas históricos sin operación en 2026 (`ProgramaHistorico`), la convocatoria publicada de cada ejercicio (`Convocatoria`) con sus documentos oficiales y bloques editoriales (`DocumentoConvocatoria`, `BloqueConvocatoria`), los campos adicionales por convocatoria (`CampoExtra`) y el resumen anual de resultados (`ResultadoEjercicio`)."
   }
  ]
 }

@@ -4,22 +4,22 @@
 sprint 1, con el sprint desde el que se usa cada tabla</p>
 <table>
 <tr><td><b>Proyecto</b></td><td>Levantamiento de necesidades y prototipo de los programas de PROBOSQUE 2026</td></tr>
-<tr><td><b>Alcance</b></td><td>{{tablas}} tablas propias, {{columnas}} columnas, 8 áreas, sprints 1 a 3</td></tr>
+<tr><td><b>Alcance</b></td><td>{{tablas}} tablas propias, {{columnas}} columnas, 9 áreas, sprints 1 a 3 y mejoras de operación</td></tr>
 <tr><td><b>Motor</b></td><td>PostgreSQL 17 con PostGIS 3.5, a través del ORM de Django 5.2 (GeoDjango)</td></tr>
 <tr><td><b>Fuente</b></td><td>Los modelos de Django (el diccionario se genera de ellos, no se
 escribe a mano)</td></tr>
-<tr><td><b>Fecha</b></td><td>2 de diciembre de 2026</td></tr>
+<tr><td><b>Fecha</b></td><td>8 de diciembre de 2026</td></tr>
 <tr><td><b>Equipo</b></td><td>Joshua, Omar, Cin y Angel</td></tr>
 </table>
 </div>
 
 <h2 class="salto">1. Propósito y alcance</h2>
 <p>Este documento describe la capa de persistencia completa del Sistema de programas: dónde y cómo se guarda cada dato
-del trámite, de la solicitud al cierre del ejercicio, y por qué. La base está <b>completa y programada desde el sprint
-1</b> y consolidada en Tercera Forma Normal (3FN): las {{tablas}} tablas de los siete
-módulos (M1 a M6 y el núcleo común; la Calculadora forestal, M7, no usa base de datos) cubren el trámite íntegro como
-modelos de Django con sus migraciones (reducidas de 78 a {{tablas}} tablas mediante la consolidación de documentos,
-extensiones 1:1 y catálogos redundantes). Lo que llega en cada sprint son las pantallas y los servicios que las usan:</p>
+del trámite, de las convocatorias públicas al cierre del ejercicio, y por qué. La base consolidada en Tercera Forma Normal
+(3FN) reúne {{tablas}} tablas propias en nueve apps (M1 a M6, el núcleo común, el portal y M8 de convocatorias públicas e
+histórico; la Calculadora forestal, M7, no usa base de datos), con migraciones estrictamente aditivas sobre el diseño 3FN
+de 68 tablas (+10 tablas para convocatorias públicas, histórico, roles adicionales, asignaciones de campo, solicitudes de
+corrección y programación de sesiones del Comité). Lo que llega en cada etapa son las pantallas y los servicios que las usan:</p>
 <ul>
 <li><b>Desde el sprint 1</b> ({{s1}} tablas): reglas por programa y catálogos, expediente y recepción (M1), dictamen y
 Comité (M2) y la trazabilidad común (bitácora, acuses, folios, historial).</li>
@@ -46,7 +46,7 @@ se guardan en un volumen y la base guarda su ruta.</p>
 <pre class="mermaid" data-nombre="arquitectura" data-pie="Arquitectura de la capa de persistencia: de las pantallas a PostgreSQL/PostGIS y al almacén de archivos.">
 flowchart LR
   UI["Pantallas<br>(Django + HTMX)"] --> SV["Servicios por historia<br>validan reglas · transacción atómica"]
-  SV --> ORM["Modelos de Django<br>8 apps · {{tablas}} tablas"]
+  SV --> ORM["Modelos de Django<br>9 apps · {{tablas}} tablas"]
   ORM --> PG[("PostgreSQL 17 + PostGIS 3.5<br>volumen bd_datos")]
   ORM --> HIS["Historial<br>django-simple-history<br>{{historial}} tablas Historical…"]
   HIS --> PG
@@ -57,8 +57,8 @@ flowchart LR
 </pre>
 <ul>
 <li><b>Una app de Django por módulo</b>: <code>nucleo</code> (común), <code>recepcion</code> (M1), <code>dictamen</code> (M2),
-<code>contrato</code> (M3), <code>ejecucion</code> (M4), <code>pagos</code> (M5), <code>seguimiento</code> (M6) y
-<code>portal</code>. Cada tabla se llama <code>&lt;app&gt;_&lt;modelo&gt;</code> y cada app lleva sus migraciones.</li>
+<code>contrato</code> (M3), <code>ejecucion</code> (M4), <code>pagos</code> (M5), <code>seguimiento</code> (M6),
+<code>portal</code> y <code>convocatorias</code> (M8). Cada tabla se llama <code>&lt;app&gt;_&lt;modelo&gt;</code> y cada app lleva sus migraciones.</li>
 <li><b>El núcleo no conoce a los módulos</b>: el expediente, sus estados, la bitácora, los acuses, las notificaciones y los
 hitos de plazo son del núcleo; cada módulo los usa y se engancha con <code>nucleo/extensiones.py</code>.</li>
 <li><b>Un solo esquema</b> (<code>public</code>) en una sola base: el volumen <code>bd_datos</code> guarda la base y el volumen
@@ -78,15 +78,13 @@ GeoJSON) y se transforman a UTM 14N solo para medir hectáreas, que así coincid
 montos y ministraciones viven en tablas que se cargan de <code>sistema/reglas/&lt;CLAVE&gt;.json</code> (con el
 numeral y la línea de las ROP), y los formatos oficiales se conservan como catálogo estructurado en
 <code>Ejercicio.datos["formatos"]</code>. Un cambio de reglas en 2027 es un archivo nuevo, no código nuevo.</td></tr>
-<tr><td>Consolidación y normalización en 3FN (78 → {{tablas}} tablas)</td><td>Se eliminaron 13 tablas redundantes y dependencias
-transitivas sin perder funcionalidad ni trazabilidad: los archivos digitales de sesiones, formalización, oficios y comprobantes
-bancarios se unificaron en <code>nucleo_documento</code>; la firma y el vencimiento sin firma viven en <code>contrato_contrato</code>;
-la remisión a la Fiduciaria y el cheque de PSAHEM en <code>pagos_pago</code>; la revisión de propiedad en
-<code>dictamen_dictamenjuridico</code>; los viveros en <code>nucleo_unidad</code> (<code>tipo='vivero'</code>); los formatos en
-<code>Ejercicio.datos</code>; la revisión de reportes PEG en <code>ejecucion_comprobacion</code>; y la publicación del padrón y el informe
-anual en <code>seguimiento_cierreejercicio</code>. Además se retiraron llaves foráneas transitivas en <code>SalidaPlanta</code>,
-<code>Incidencia</code> y <code>Pago</code>, y <code>PersonaIncumplida.programa</code> referencia directamente a
-<code>nucleo_programa</code>.</td></tr>
+<tr><td>Consolidación en 3FN y ampliación operativa (68 → {{tablas}} tablas)</td><td>Partiendo de la consolidación 3FN
+(donde los archivos digitales se unificaron en <code>nucleo_documento</code>, los viveros en <code>nucleo_unidad</code>, los formatos en
+<code>Ejercicio.datos</code> y las revisiones/cierres en tablas sin dependencias transitivas), se añadieron 10 tablas aditivas:
+<code>nucleo_rolusuario</code> (roles adicionales), <code>nucleo_asignacion</code> (técnicos y verificadores de campo),
+<code>nucleo_solicitudcorreccion</code> (corrección en recepción), <code>dictamen_programacionsesion</code> (planeación de sesiones del
+Comité) y las seis tablas de <code>convocatorias</code> (<code>programahistorico</code>, <code>convocatoria</code>,
+<code>documentoconvocatoria</code>, <code>bloqueconvocatoria</code>, <code>campoextra</code> y <code>resultadoejercicio</code>).</td></tr>
 <tr><td>Cada programa por ejercicio, con inicio y fin</td><td>Un programa se opera por año (<code>nucleo_ejercicio</code>: programa + año) con sus propias reglas y su vigencia (<code>fecha_inicio</code>: publicación de la Convocatoria; <code>fecha_fin</code>: cierre del ejercicio, supuesto por confirmar). El ejercicio de un año futuro se genera copiando las reglas del anterior con las fechas recorridas (<code>manage.py generar_ejercicio CC 2027</code> o la acción de la administración): queda en preparación y marcado como proyectado (<code>generado_de</code>, <code>vigencia_supuesta</code>) hasta que se carguen las reglas publicadas de ese año (<code>reglas/&lt;CLAVE&gt;_&lt;AAAA&gt;.json</code>).</td></tr>
 <tr><td>El trámite como máquina de estados en tablas</td><td><code>Estado</code> y <code>Transicion</code> (con la unidad que
 puede hacer cada paso) deciden qué se puede hacer con un expediente; <code>Expediente.cambiar_estado</code> exige que la
@@ -114,9 +112,9 @@ se muestran en hora del centro de México; los plazos en días hábiles usan la 
 </table>
 
 <h2 class="salto">4. Mapa de tablas por área y sprint</h2>
-<p>Las {{tablas}} tablas se agrupan en ocho áreas y todas están programadas desde el sprint 1. El color de cada tabla dice
+<p>Las {{tablas}} tablas se agrupan en nueve áreas. El color de cada tabla dice
 desde qué sprint la usan las pantallas y servicios: el núcleo y los módulos M1 y M2 desde el sprint 1; M3 y M5 desde el
-sprint 2; M4, M6 y el portal desde el sprint 3. Las notificaciones y los hitos de plazo, del núcleo, empiezan a usarse en el
+sprint 2; M4, M6, el portal y las mejoras operativas de M8 desde el sprint 3. Las notificaciones y los hitos de plazo, del núcleo, empiezan a usarse en el
 sprint 2 con la publicación y los pagos.</p>
 <!--MAPA-->
 <p>En total: {{columnas}} columnas, {{fk}} llaves foráneas, {{m2m}} relaciones muchos a muchos y {{historial}} tablas con

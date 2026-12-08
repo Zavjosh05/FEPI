@@ -92,7 +92,7 @@ docker compose up --build
 **La primera vez tarda varios minutos**: construye la imagen y, al arrancar, crea la base de datos, carga las reglas
 de los seis programas y los datos de demostración. Las siguientes veces arranca en menos de un minuto.
 
-El sistema está listo cuando el navegador abre **http://localhost:8080/entrar/**. Deja abierta la ventana donde corre
+El sistema está listo cuando el navegador abre **http://localhost:8080/** (entrada pública de convocatorias vigentes) o **http://localhost:8080/entrar/** (acceso para personal de PROBOSQUE). Deja abierta la ventana donde corre
 `docker compose`: ahí se ve lo que pasa y, en WSL, cerrarla puede apagar Ubuntu y con él el sistema.
 
 ### 1.4 Entrar
@@ -111,18 +111,24 @@ en un servidor real.
 | `finanzas` | Administración y Finanzas | Solicitudes de pago, pagos y depósitos de reintegro |
 | `vivero` | Vivero | Vales de planta y salidas de planta |
 | `fiduciaria` | Fiduciaria | Cheques de PSAHEM |
-| `admin` | Superusuario | Administración de catálogos y reglas en http://localhost:8080/admin/ (no tiene enlace en el menú) |
+| `tec_amecameca`, `tec_valle` | Delegaciones Amecameca y Valle de Bravo | Técnico de campo (interfaz móvil `/campo/`): solo ve sus visitas técnicas asignadas |
+| `ver_amecameca`, `ver_valle` | Delegaciones Amecameca y Valle de Bravo | Verificador de cumplimiento (interfaz móvil `/verificacion/`): solo ve sus verificaciones asignadas |
+| `tit_amecameca`, `tit_valle`, `tit_toluca`, `tit_drff`, `tit_dpf` | Delegaciones y Direcciones | Titular de unidad: asigna expedientes con reparto equitativo y autoriza correcciones en etapas cerradas |
+| `admin` | Superusuario | Administración propia (`/administracion/usuarios/`, `/administracion/departamentos/`, `/administracion/programas/`, `/administracion/convocatorias/`) y `/admin/` |
 
-Para cambiar de unidad, sal con el botón «Salir» y entra con otro usuario. Cada usuario empieza en su **Bandeja**: lo
+Para cambiar de unidad, sal con el botón «Salir» y entra con otro usuario. Cada usuario empieza en su **Bandeja** (o en `/campo/` y `/verificacion/` para personal de campo): lo
 que le toca atender, con el panel «Por vencer».
 
 Páginas que no piden cuenta:
 
 | Página | Dirección |
 | --- | --- |
+| Convocatorias vigentes, reglas y formatos | http://localhost:8080/ y http://localhost:8080/convocatorias/ |
+| Histórico de programas y resultados (2019–2026) | http://localhost:8080/historico/ |
 | Resultados publicados | http://localhost:8080/contrato/resultados/ |
 | Padrón de personas beneficiarias | http://localhost:8080/padron/ |
 | Portal de personas beneficiarias (entrada) | http://localhost:8080/portal/entrar/ |
+| Calculadora forestal | http://localhost:8080/calculadora/ |
 
 En el portal hay una cuenta de demostración activa: la de un Guardabosque, con usuario `SARM800101HMCNZR09` y la misma
 contraseña.
@@ -211,7 +217,7 @@ visitas pendientes y luego vuelve a dejarlo en `"antes_de_dictamen"`. El prototi
 
 ### 1.8 Pruebas automáticas (opcional)
 
-Desde `sistema/`, una corrida completa: unas 600 pruebas, de 7 a 8 minutos, con Chromium para las de navegador.
+Desde `sistema/`, una corrida completa: más de 900 pruebas (rápidas en paralelo, recorridos con Chromium y verificación de migraciones), en unos 9 a 10 minutos.
 
 ```bash
 docker compose --profile pruebas run --rm pruebas

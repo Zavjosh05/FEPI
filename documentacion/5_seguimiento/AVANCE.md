@@ -17,8 +17,7 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 > integrado (W-43). Pendiente: regrabar los videos de los sprints, alinear `prototipos` con `main` (autoriza
 > Joshua) y revisar las pruebas intermitentes de P-44. El corte del recuadro del dictamen técnico quedó corregido (P-45).
 > Cada programa de `datos_prueba_programas/` trae su guía de llenado en PDF y sus archivos en el orden de llenado (G-11).
-> **8-dic-2026:** rama `mejoras-operacion` con el plan de 28 mejoras ([PLAN_MEJORAS_OPERACION.pdf](PLAN_MEJORAS_OPERACION.pdf),
-> `W-46`); su avance va en la tabla «Rama `mejoras-operacion`» al final de este archivo.
+> **8-dic-2026:** rama `mejoras-operacion` completa (Pasos 00 a 31, `W-46`, `W-47`, `D-108`), auditada y subida a `origin/mejoras-operacion`: 28/28 puntos en «Cumple», 12 hallazgos (`AU-01`–`AU-12`) resueltos, batería diurna **880 rápidas + 56 Playwright E2E + migraciones** 100 % en verde, 6 flujos completos por programa y documentación/persistencia/propuesta actualizadas ([AUDITORIA_MEJORAS_OPERACION.pdf](AUDITORIA_MEJORAS_OPERACION.pdf)). **Siguiente paso:** revisión de Joshua para autorizar la fusión de `mejoras-operacion` en `main` (y alineación de `prototipos`) y llevar la Parte D (`D-1`–`D-8`) de `PREGUNTAS_PENDIENTES_PROBOSQUE.pdf` al cliente.
 
 ## Cómo retomar un trabajo interrumpido
 
@@ -283,5 +282,5 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-27 | Paso 27 (HU-8.10): Cola ponderada que asigna cada expediente a una sesión del Comité, con tiempo límite | Hecho | `1cff13d` |
 | MO-28 | Paso 28 (HU-8.11): Reportes periódicos de la persona beneficiaria y su monitoreo | Hecho | `b98e837` |
 | MO-29 | Paso 29 (Punto 20): Notificar solo cuando algo está mal | Hecho | `afa2e09` |
-| MO-30 | Paso 30 (Punto 15): Quitar los pasos que quedaron redundantes | Hecho | este commit |
-| MO-31 | Paso 31: Auditoría, batería completa, flujo de prueba por programa, documentación, commit y subida | Pendiente | — |
+| MO-30 | Paso 30 (Punto 15): Quitar los pasos que quedaron redundantes | Hecho | `7091490` |
+| MO-31 | Paso 31: Auditoría, batería completa, flujo de prueba por programa, documentación, commit y subida (`W-47`, `D-108`) | Hecho | `c7c7fc2`–`2c2a253` y commit de cierre |
