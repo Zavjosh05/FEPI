@@ -170,7 +170,10 @@ Contraseña de prueba para todos: **`Probosque2026`** (solo para demostración; 
 | `finanzas` | Dirección de Administración, Finanzas y de Gestión Documental | Revisa las solicitudes de pago (acepta o devuelve) y registra los pagos (HU-5.2). |
 | `vivero` | Vivero (demostración) | Valida el Vale de Planta y registra las salidas de planta (HU-3.4). |
 | `fiduciaria` | Fiduciaria | PSAHEM: ve lo remitido por la Secretaría Técnica, emite el cheque de cada ministración y lo envía a la Delegación (HU-5.3). |
-| `admin` | — (superusuario) | Admin de Django para catálogos: `/admin/`. |
+| `tec_amecameca`, `tec_valle` | Delegación Amecameca / Valle de Bravo | Técnico de campo (`tecnico_campo`): ve solo sus visitas técnicas asignadas (`/campo/`). |
+| `ver_amecameca`, `ver_valle` | Delegación Amecameca / Valle de Bravo | Personal verificador (`verificador`): ve solo sus verificaciones de cumplimiento (`/verificacion/`). |
+| `tit_amecameca`, `tit_valle`, `tit_toluca`, `tit_drff`, `tit_dpf` | Delegaciones y Direcciones | Titular de unidad (`titular` + `operador`): asigna trabajo y autoriza correcciones en etapas cerradas. |
+| `admin` | — (administrador / superusuario) | Administración propia (`/administracion/usuarios/`, `/administracion/departamentos/`) y catálogos `/admin/`. |
 
 Solicitudes de demostración (CC 2026): Los Ocotes (recibida, revisión a medias), Ejido San Rafael
 (recibida, completa, con polígono), La Cañada (en la Dirección), Rancho El Capulín (aviso de faltantes

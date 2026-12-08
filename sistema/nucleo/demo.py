@@ -16,7 +16,7 @@ from django.utils import timezone
 
 from . import reloj
 from .demo_calendario import cuando
-from .models import Ejercicio, Expediente, Municipio, Predio, TipoUnidad, Unidad, Usuario
+from .models import ClaveRol, Ejercicio, Expediente, Municipio, Predio, RolUsuario, Tecnico, TipoUnidad, Unidad, Usuario
 
 CONTRASENA_DEMO = "Probosque2026"
 
@@ -33,7 +33,35 @@ USUARIOS = [
     ("finanzas", "Sofía", "Reyes Olvera", "DAFGD", "Pagos", False, "REOS850719OP8", "REOS850719MMCYSL00"),
     ("vivero", "Tomás", "Pliego Luna", "VIVERO-DEMO", "Entrega de planta", False, "PILT801008QR9", "PILT801008HMCLGN06"),
     ("fiduciaria", "Iván", "Montes Cruz", "FIDUCIARIA", "Cheques del FIPASAHEM", False, "MOCI820314ST0", "MOCI820314HMCNTR04"),
+    # Roles operativos de campo, verificación y titulares (HU-8.4)
+    ("tec_amecameca", "Carlos Alberto", "Morales Reyes", "AMECAMECA", "Técnico Forestal Comisionado", False, "MORC840512TU1", "MORC840512HMCRLR02"),
+    ("ver_amecameca", "Mónica", "Salinas León", "AMECAMECA", "Personal verificador en campo", False, "SALM860720VW2", "SALM860720MMCLNL06"),
+    ("tit_amecameca", "Ricardo", "Fuentes Estrada", "AMECAMECA", "Titular de Delegación Amecameca", False, "FUER750315XY3", "FUER750315HMCNTR01"),
+    ("tec_valle", "Roberto Carlos", "Castañeda López", "VALLE_DE_BRAVO", "Técnico Forestal Comisionado", False, "CALR830808ZA4", "CALR830808HMCSLP05"),
+    ("ver_valle", "Patricia", "Ríos Morales", "VALLE_DE_BRAVO", "Personal verificador en campo", False, "RIMP871014BC5", "RIMP871014MMCRMR03"),
+    ("tit_valle", "Fernando", "Ávila Cruz", "VALLE_DE_BRAVO", "Titular de Delegación Valle de Bravo", False, "AICF740902DE6", "AICF740902HMCVCR08"),
+    ("tit_toluca", "Gabriela", "Paredes Soto", "TOLUCA", "Titular de Delegación Toluca", False, "PASG781122FG7", "PASG781122MMCRST04"),
+    ("tit_drff", "Arturo", "Mejía Luna", "DRFF", "Titular de la DRFF", False, "MELA730418HI8", "MELA730418HMCJLN09"),
+    ("tit_dpf", "Claudia", "Benítez Solís", "DPF", "Titular de la DPF", False, "BESC790605JK9", "BESC790605MMCNTL07"),
 ]
+
+ROLES_DEMO = {
+    "admin": [ClaveRol.ADMINISTRADOR],
+    "tec_amecameca": [ClaveRol.TECNICO_CAMPO],
+    "ver_amecameca": [ClaveRol.VERIFICADOR],
+    "tit_amecameca": [ClaveRol.TITULAR, ClaveRol.OPERADOR],
+    "tec_valle": [ClaveRol.TECNICO_CAMPO],
+    "ver_valle": [ClaveRol.VERIFICADOR],
+    "tit_valle": [ClaveRol.TITULAR, ClaveRol.OPERADOR],
+    "tit_toluca": [ClaveRol.TITULAR, ClaveRol.OPERADOR],
+    "tit_drff": [ClaveRol.TITULAR, ClaveRol.OPERADOR],
+    "tit_dpf": [ClaveRol.TITULAR, ClaveRol.OPERADOR],
+}
+
+TECNICOS_USUARIO_DEMO = {
+    "tec_amecameca": "TEC-AME-01",
+    "tec_valle": "TEC-VDB-01",
+}
 
 
 def _pdf_demo(texto):
@@ -187,6 +215,12 @@ def crear_usuarios():
                 cambios.append("curp")
             if cambios:
                 u.save()
+        roles = ROLES_DEMO.get(usuario, [ClaveRol.OPERADOR] if unidad is not None else [])
+        for rol in roles:
+            RolUsuario.objects.get_or_create(usuario=u, rol=rol)
+        clave_tec = TECNICOS_USUARIO_DEMO.get(usuario)
+        if clave_tec:
+            Tecnico.objects.filter(clave=clave_tec, usuario__isnull=True).update(usuario=u)
 
 
 def completar_requisitos(usuario, exp, faltar=(), fecha_archivo=None):

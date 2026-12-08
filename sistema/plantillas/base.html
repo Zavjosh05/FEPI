@@ -30,6 +30,11 @@
     </button>
     <div class="collapse navbar-collapse" id="menu">
       <ul class="navbar-nav me-auto">
+        {% if user.es_solo_tecnico %}
+        <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'campo_inicio' %}active{% endif %}" href="{% url 'nucleo:campo_inicio' %}">Mis visitas</a></li>
+        {% elif user.es_solo_verificador %}
+        <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'verificacion_inicio' %}active{% endif %}" href="{% url 'nucleo:verificacion_inicio' %}">Mis verificaciones</a></li>
+        {% else %}
         <li class="nav-item"><a class="nav-link {% if request.resolver_match.url_name == 'bandeja' %}active{% endif %}" href="{% url 'nucleo:bandeja' %}">Bandeja</a></li>
         {% for m in menu_extra %}
         {% if m.grupo %}
@@ -45,6 +50,16 @@
         <li class="nav-item"><a class="nav-link text-nowrap {% if m.activo %}active{% endif %}" href="{{ m.url }}">{{ m.nombre }}</a></li>
         {% endif %}
         {% endfor %}
+        {% endif %}
+        {% if user.es_administrador %}
+        <li class="nav-item dropdown">
+          <button class="nav-link dropdown-toggle text-nowrap {% if request.resolver_match.app_name == 'administracion' %}active{% endif %}" type="button" data-bs-toggle="dropdown" aria-expanded="false" data-menu-grupo="Administración">Administración</button>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="{% url 'administracion:usuarios' %}">Usuarios y roles</a></li>
+            <li><a class="dropdown-item" href="{% url 'administracion:departamentos' %}">Departamentos y Delegaciones</a></li>
+          </ul>
+        </li>
+        {% endif %}
         {% if user.is_staff %}<li class="nav-item"><a class="nav-link" href="{% url 'admin:index' %}">Catálogos</a></li>{% endif %}
       </ul>
       <div class="d-flex align-items-center gap-3 text-white small usuario-barra">

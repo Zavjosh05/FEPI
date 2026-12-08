@@ -3,18 +3,21 @@ from pathlib import Path
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import views as auth_views
+from django.contrib.auth import update_session_auth_hash, views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 
 from . import firma_electronica
 from .models import (Acuse, Documento, Ejercicio, Estado, Programa, bandeja, expedientes_visibles,
                      puede_ver_expediente)
+from .permisos import exigir_permiso
+from .trazabilidad import con_usuario
 
 
 class FormularioEntrarPersonal(AuthenticationForm):
@@ -36,6 +39,19 @@ class Entrar(auth_views.LoginView):
     template_name = "nucleo/entrar.html"
     redirect_authenticated_user = True
     authentication_form = FormularioEntrarPersonal
+
+    def get_success_url(self):
+        siguiente = self.get_redirect_url()
+        if siguiente:
+            return siguiente
+        u = self.request.user
+        if getattr(u, "debe_cambiar_contrasena", False):
+            return reverse("nucleo:cambiar_contrasena")
+        if getattr(u, "es_solo_tecnico", False):
+            return reverse("nucleo:campo_inicio")
+        if getattr(u, "es_solo_verificador", False):
+            return reverse("nucleo:verificacion_inicio")
+        return reverse("nucleo:bandeja")
 
     def get_context_data(self, **kwargs):
         """Cada programa con el periodo de su ejercicio vigente (D-47): del inicio al fin y si hoy está en vigor."""
@@ -61,7 +77,59 @@ def salud(request):
 
 
 def inicio(request):
+    if request.user.is_authenticated:
+        if getattr(request.user, "es_solo_tecnico", False):
+            return redirect("nucleo:campo_inicio")
+        if getattr(request.user, "es_solo_verificador", False):
+            return redirect("nucleo:verificacion_inicio")
     return redirect("nucleo:bandeja")
+
+
+@login_required
+def cambiar_contrasena(request):
+    """Cambio obligatorio al iniciar sesión con contraseña temporal (HU-8.4)."""
+    if request.method == "POST":
+        nueva = request.POST.get("nueva", "")
+        confirmar = request.POST.get("confirmar", "")
+        if len(nueva) < 8:
+            messages.error(request, "La nueva contraseña debe tener al menos 8 caracteres.")
+        elif nueva != confirmar:
+            messages.error(request, "Las contraseñas no coinciden.")
+        else:
+            with con_usuario(request.user):
+                request.user.set_password(nueva)
+                request.user.debe_cambiar_contrasena = False
+                request.user._change_reason = "Cambio de contraseña por el usuario"
+                request.user.save()
+            update_session_auth_hash(request, request.user)
+            messages.success(request, "Contraseña actualizada correctamente.")
+            return redirect("nucleo:inicio")
+    return render(request, "nucleo/cambiar_contrasena.html", {
+        "obligatorio": getattr(request.user, "debe_cambiar_contrasena", False),
+    })
+
+
+@exigir_permiso("ver_mis_visitas")
+def vista_campo_tecnico(request):
+    """Vista inicial del técnico de campo: solo sus visitas asignadas (HU-8.4 / HU-8.6)."""
+    from recepcion.models import VisitaCampo
+
+    qs = VisitaCampo.objects.select_related(
+        "expediente__ejercicio__programa", "expediente__predio__municipio",
+        "expediente__solicitante", "expediente__estado", "tecnico",
+    ).order_by("fecha_programada", "-id")
+    if not request.user.es_administrador:
+        qs = qs.filter(tecnico__usuario=request.user)
+    return render(request, "nucleo/campo_inicio.html", {"visitas": qs})
+
+
+@exigir_permiso("ver_mis_verificaciones")
+def vista_verificador(request):
+    """Vista inicial del verificador de cumplimiento: solo las verificaciones de su unidad/asignación (HU-8.4 / HU-8.7)."""
+    qs = expedientes_visibles(request.user).filter(
+        estado__clave__in=("en_ejecucion", "comprobacion_enviada", "verificada"),
+    ).order_by("estado__orden", "fecha_recepcion")
+    return render(request, "nucleo/verificacion_inicio.html", {"expedientes": qs})
 
 
 @login_required

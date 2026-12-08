@@ -53,6 +53,7 @@ class Unidad(models.Model):
     )
     fuente_asignacion = models.CharField(max_length=300, blank=True)
     activa = models.BooleanField(default=True)
+    history = HistoricalRecords()
 
     class Meta:
         verbose_name = "unidad"
@@ -77,6 +78,14 @@ class Unidad(models.Model):
         return self.nombre[len(prefijo):] if self.es_delegacion and self.nombre.startswith(prefijo) else self.nombre
 
 
+class ClaveRol(models.TextChoices):
+    OPERADOR = "operador", "Operador"
+    TITULAR = "titular", "Titular de unidad"
+    TECNICO_CAMPO = "tecnico_campo", "Técnico de campo"
+    VERIFICADOR = "verificador", "Verificador de cumplimiento"
+    ADMINISTRADOR = "administrador", "Administrador del sistema"
+
+
 class Usuario(AbstractUser):
     unidad = models.ForeignKey(Unidad, null=True, blank=True, on_delete=models.PROTECT, related_name="usuarios")
     cargo = models.CharField(max_length=120, blank=True)
@@ -88,6 +97,15 @@ class Usuario(AbstractUser):
         "CURP", max_length=18, blank=True,
         help_text="CURP del servidor público para cotejar al firmar acuses con e.firma (V-02).",
     )
+    debe_cambiar_contrasena = models.BooleanField(
+        default=False,
+        help_text="Si está activo, el usuario debe definir una nueva contraseña al iniciar sesión (contraseña temporal).",
+    )
+    motivo_cambio_unidad = models.CharField(
+        max_length=300, blank=True,
+        help_text="Motivo registrado del último cambio de unidad administrativa.",
+    )
+    history = HistoricalRecords(excluded_fields=["password", "last_login"])
 
     class Meta:
         verbose_name = "usuario"
@@ -99,6 +117,47 @@ class Usuario(AbstractUser):
     @property
     def tipo_unidad(self):
         return self.unidad.tipo if self.unidad_id else None
+
+    def roles_efectivos(self):
+        """Conjunto de claves de rol activas para el usuario.
+
+        Si no tiene renglones explícitos en ``RolUsuario`` pero pertenece a una unidad (y no es cuenta externa),
+        opera como ``operador`` por compatibilidad con el comportamiento existente.
+        """
+        if not self.pk:
+            return {ClaveRol.ADMINISTRADOR} if self.is_superuser else set()
+        prefetched = getattr(self, "_prefetched_objects_cache", {}).get("roles")
+        if prefetched is not None:
+            roles = {r.rol for r in prefetched}
+        else:
+            roles = set(self.roles.values_list("rol", flat=True))
+        if not roles and self.unidad_id and not hasattr(self, "cuenta_externa"):
+            roles.add(ClaveRol.OPERADOR)
+        if self.is_superuser:
+            roles.add(ClaveRol.ADMINISTRADOR)
+        return roles
+
+    def tiene_rol(self, rol):
+        return rol in self.roles_efectivos()
+
+    @property
+    def es_administrador(self):
+        return self.is_superuser or self.tiene_rol(ClaveRol.ADMINISTRADOR)
+
+    @property
+    def es_solo_tecnico(self):
+        roles = self.roles_efectivos()
+        return ClaveRol.TECNICO_CAMPO in roles and not (roles - {ClaveRol.TECNICO_CAMPO})
+
+    @property
+    def es_solo_verificador(self):
+        roles = self.roles_efectivos()
+        return ClaveRol.VERIFICADOR in roles and not (roles - {ClaveRol.VERIFICADOR})
+
+    @property
+    def etiquetas_roles(self):
+        mapa = dict(ClaveRol.choices)
+        return [mapa.get(r, r) for r in sorted(self.roles_efectivos())]
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
@@ -117,6 +176,27 @@ class Usuario(AbstractUser):
         if deseado:
             grupo, _ = Group.objects.get_or_create(name=deseado)
             self.groups.add(grupo)
+
+
+class RolUsuario(models.Model):
+    """Rol operativo asignado a un usuario dentro de su unidad (un usuario puede tener varios)."""
+
+    usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name="roles")
+    rol = models.CharField(max_length=30, choices=ClaveRol.choices)
+    asignado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+",
+    )
+    asignado_en = models.DateTimeField(default=timezone.now)
+    history = HistoricalRecords()
+
+    class Meta:
+        unique_together = [("usuario", "rol")]
+        ordering = ["rol"]
+        verbose_name = "rol de usuario"
+        verbose_name_plural = "roles de usuario"
+
+    def __str__(self):
+        return f"{self.usuario.username} · {self.get_rol_display()}"
 
 
 class TipoTecnico(models.TextChoices):
@@ -138,6 +218,11 @@ class Tecnico(models.Model):
         Unidad, null=True, blank=True, on_delete=models.PROTECT, related_name="tecnicos",
         limit_choices_to={"tipo": TipoUnidad.DELEGACION},
         help_text="Delegación Regional Forestal a la que pertenece (solo para técnicos de PROBOSQUE).",
+    )
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="perfiles_tecnico",
+        help_text="Cuenta de usuario asociada para que el técnico entre al sistema y vea solo sus visitas.",
     )
     cargo = models.CharField(max_length=150, blank=True)
     programas = models.ManyToManyField(
@@ -938,8 +1023,10 @@ def expedientes_visibles(usuario):
     )
     if not usuario.is_authenticated:
         return qs.none()
-    if usuario.is_superuser:
+    if usuario.is_superuser or (usuario.es_administrador and not usuario.unidad_id):
         return qs
+    if usuario.es_solo_tecnico:
+        return qs.filter(visitas_campo__tecnico__usuario=usuario).distinct()
     unidad = usuario.unidad
     if unidad is None:
         return qs.none()

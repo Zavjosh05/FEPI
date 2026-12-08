@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block titulo %}{% if modo == 'nuevo' %}Nuevo departamento{% else %}{{ unidad.nombre }}{% endif %}{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0">{% if modo == 'nuevo' %}Nuevo departamento{% else %}Departamento · {{ unidad.nombre }}{% endif %}</h1>
+  <a class="btn btn-outline-secondary btn-sm" href="{% url 'administracion:departamentos' %}">Volver a departamentos</a>
+</div>
+
+<form method="post" class="card card-body mb-3">
+  {% csrf_token %}
+  <div class="row g-3">
+    <div class="col-md-4">
+      <label class="form-label" for="id_clave">Clave *</label>
+      <input class="form-control dato-mono" id="id_clave" name="clave" required maxlength="40" value="{{ unidad.clave|default:'' }}">
+    </div>
+    <div class="col-md-8">
+      <label class="form-label" for="id_nombre">Nombre *</label>
+      <input class="form-control" id="id_nombre" name="nombre" required maxlength="200" value="{{ unidad.nombre|default:'' }}">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="id_tipo">Tipo *</label>
+      <select class="form-select" id="id_tipo" name="tipo" required>
+        {% for c, et in tipos %}
+        <option value="{{ c }}" {% if unidad and unidad.tipo == c %}selected{% endif %}>{{ et }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="id_sede">Sede</label>
+      <input class="form-control" id="id_sede" name="sede" maxlength="120" value="{{ unidad.sede|default:'' }}">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="id_telefono">Teléfono</label>
+      <input class="form-control" id="id_telefono" name="telefono" maxlength="40" value="{{ unidad.telefono|default:'' }}">
+    </div>
+    <div class="col-md-9">
+      <label class="form-label" for="id_domicilio">Domicilio</label>
+      <input class="form-control" id="id_domicilio" name="domicilio" maxlength="300" value="{{ unidad.domicilio|default:'' }}">
+    </div>
+    <div class="col-md-3 d-flex align-items-end">
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" id="id_activa" name="activa" value="1" {% if modo == 'nuevo' or unidad.activa %}checked{% endif %}>
+        <label class="form-check-label" for="id_activa">Unidad activa</label>
+      </div>
+    </div>
+    <div class="col-12">
+      <span class="form-label d-block">Programas a cargo (solo Direcciones)</span>
+      <div class="d-flex flex-wrap gap-2">
+        {% for p in programas %}
+        <div class="form-check form-check-inline">
+          <input class="form-check-input" type="checkbox" id="prog_{{ p.pk }}" name="programas" value="{{ p.pk }}" {% if p.pk in programas_sel %}checked{% endif %}>
+          <label class="form-check-label" for="prog_{{ p.pk }}">{{ p.clave }} · {{ p.nombre }}</label>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% if unidad and unidad.es_delegacion %}
+    <div class="col-12">
+      <div class="border rounded p-3 bg-light">
+        <div class="fw-semibold small mb-1">Municipios atendidos por esta Delegación ({{ municipios_propios|length }})</div>
+        <div class="small text-muted mb-2">
+          {% for m in municipios_propios %}{{ m.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}Sin municipios asignados.{% endfor %}
+        </div>
+        <details>
+          <summary class="small text-primary" style="cursor:pointer;">Asignar municipios a esta Delegación</summary>
+          <select class="form-select form-select-sm mt-2" name="municipios" multiple size="8">
+            {% for m in todos_municipios %}
+            <option value="{{ m.pk }}" {% if m.pk in municipios_propios_ids %}selected{% endif %}>{{ m.nombre }} ({{ m.delegacion.nombre_corto|default:"Sin Delegación" }})</option>
+            {% endfor %}
+          </select>
+        </details>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  <div class="mt-3 d-flex justify-content-end gap-2">
+    <a class="btn btn-outline-secondary" href="{% url 'administracion:departamentos' %}">Cancelar</a>
+    <button class="btn btn-success" type="submit">Guardar</button>
+  </div>
+</form>
+{% endblock %}

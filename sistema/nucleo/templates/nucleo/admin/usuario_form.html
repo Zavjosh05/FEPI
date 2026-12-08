@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block titulo %}{% if modo == 'nuevo' %}Nuevo usuario{% else %}Editar usuario · {{ objetivo.username }}{% endif %}{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h4 mb-0">{% if modo == 'nuevo' %}Alta de usuario{% else %}Usuario · {{ objetivo.username }}{% endif %}</h1>
+    <p class="text-muted small mb-0">Todo cambio en cuenta, unidad o roles queda registrado en la trazabilidad.</p>
+  </div>
+  <a class="btn btn-outline-secondary btn-sm" href="{% url 'administracion:usuarios' %}">Volver a usuarios</a>
+</div>
+
+{% if contrasena_temporal %}
+<div class="alert alert-warning" role="alert" data-prueba="contrasena-temporal">
+  <div class="fw-semibold">Contraseña temporal de un solo uso (se muestra solo esta vez):</div>
+  <div class="fs-5 dato-mono mt-1 user-select-all">{{ contrasena_temporal }}</div>
+  <div class="small mt-1">Al iniciar sesión con esta contraseña, el sistema obligará a definir una nueva.</div>
+</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <form method="post" class="card card-body">
+      {% csrf_token %}
+      <div class="row g-3">
+        {% if modo == 'nuevo' %}
+        <div class="col-md-6">
+          <label class="form-label" for="id_username">Nombre de usuario *</label>
+          <input class="form-control" id="id_username" name="username" required maxlength="150" value="{{ datos.username|default:'' }}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="id_password">Contraseña inicial *</label>
+          <input class="form-control" id="id_password" name="password" type="password" required minlength="8" autocomplete="new-password">
+          <div class="form-check mt-1">
+            <input class="form-check-input" type="checkbox" id="id_debe_cambiar" name="debe_cambiar_contrasena" value="1">
+            <label class="form-check-label small" for="id_debe_cambiar">Exigir cambio de contraseña al entrar</label>
+          </div>
+        </div>
+        {% endif %}
+        <div class="col-md-6">
+          <label class="form-label" for="id_first_name">Nombre(s)</label>
+          <input class="form-control" id="id_first_name" name="first_name" maxlength="150" value="{% if datos %}{{ datos.first_name }}{% elif objetivo %}{{ objetivo.first_name }}{% endif %}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="id_last_name">Apellidos</label>
+          <input class="form-control" id="id_last_name" name="last_name" maxlength="150" value="{% if datos %}{{ datos.last_name }}{% elif objetivo %}{{ objetivo.last_name }}{% endif %}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="id_email">Correo electrónico</label>
+          <input class="form-control" id="id_email" name="email" type="email" maxlength="254" value="{% if datos %}{{ datos.email }}{% elif objetivo %}{{ objetivo.email }}{% endif %}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="id_cargo">Cargo</label>
+          <input class="form-control" id="id_cargo" name="cargo" maxlength="120" value="{% if datos %}{{ datos.cargo }}{% elif objetivo %}{{ objetivo.cargo }}{% endif %}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="id_rfc">RFC</label>
+          <input class="form-control dato-mono" id="id_rfc" name="rfc" maxlength="13" value="{% if datos %}{{ datos.rfc }}{% elif objetivo %}{{ objetivo.rfc }}{% endif %}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="id_curp">CURP</label>
+          <input class="form-control dato-mono" id="id_curp" name="curp" maxlength="18" value="{% if datos %}{{ datos.curp }}{% elif objetivo %}{{ objetivo.curp }}{% endif %}">
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="id_unidad">Unidad / departamento</label>
+          <select class="form-select" id="id_unidad" name="unidad">
+            <option value="">Sin unidad (solo administración central)</option>
+            {% for u in unidades %}
+            <option value="{{ u.pk }}" {% if datos %}{% if datos.unidad == u.pk|stringformat:"s" %}selected{% endif %}{% elif objetivo and objetivo.unidad_id == u.pk %}selected{% endif %}>{{ u.nombre }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="id_tecnico">Perfil técnico asociado (si es técnico de campo)</label>
+          <select class="form-select" id="id_tecnico" name="tecnico">
+            <option value="">Crear o mantener automático</option>
+            {% for t in tecnicos %}
+            <option value="{{ t.pk }}" {% if tecnico_actual and tecnico_actual.pk == t.pk %}selected{% endif %}>{{ t.nombre }} ({{ t.delegacion.nombre_corto|default:"Sin Delegación" }}){% if t.usuario %} · ligado a {{ t.usuario.username }}{% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% if modo == 'editar' %}
+        <div class="col-12">
+          <label class="form-label" for="id_motivo_unidad">Motivo del cambio de unidad (obligatorio solo si cambia de unidad)</label>
+          <input class="form-control" id="id_motivo_unidad" name="motivo_cambio_unidad" maxlength="300" placeholder="Ej. Cambio de adscripción por oficio...">
+        </div>
+        {% endif %}
+        <div class="col-12">
+          <span class="form-label d-block">Roles dentro de la unidad *</span>
+          <div class="d-flex flex-wrap gap-2">
+            {% for clave, etiqueta in roles_catalogo %}
+            <div class="form-check form-check-inline border rounded px-3 py-2 m-0">
+              <input class="form-check-input" type="checkbox" id="rol_{{ clave }}" name="roles" value="{{ clave }}" {% if clave in roles_sel %}checked{% endif %}>
+              <label class="form-check-label" for="rol_{{ clave }}">{{ etiqueta }}</label>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      <div class="mt-3 d-flex justify-content-end gap-2">
+        <a class="btn btn-outline-secondary" href="{% url 'administracion:usuarios' %}">Cancelar</a>
+        <button class="btn btn-success" type="submit">{% if modo == 'nuevo' %}Crear usuario{% else %}Guardar cambios{% endif %}</button>
+      </div>
+    </form>
+  </div>
+
+  {% if modo == 'editar' %}
+  <div class="col-lg-4">
+    <div class="card card-body mb-3">
+      <h2 class="h6">Estado de la cuenta</h2>
+      <p class="small text-muted">
+        Estado actual: <strong>{% if objetivo.is_active %}Activa{% else %}Desactivada{% endif %}</strong>.
+        Las cuentas nunca se borran para proteger la trazabilidad de los expedientes.
+      </p>
+      <form method="post" action="{% url 'administracion:usuario_desactivar' objetivo.pk %}">
+        {% csrf_token %}
+        <input class="form-control form-control-sm mb-2" name="motivo" maxlength="100" placeholder="Motivo (opcional)">
+        <button class="btn btn-sm w-100 {% if objetivo.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}" type="submit">
+          {% if objetivo.is_active %}Desactivar usuario{% else %}Reactivar usuario{% endif %}
+        </button>
+      </form>
+    </div>
+
+    <div class="card card-body">
+      <h2 class="h6">Restablecer contraseña</h2>
+      <p class="small text-muted">Genera una contraseña temporal de un solo uso y exige cambiarla en el siguiente inicio de sesión.</p>
+      <form method="post" action="{% url 'administracion:usuario_restablecer' objetivo.pk %}">
+        {% csrf_token %}
+        <button class="btn btn-outline-warning btn-sm w-100" type="submit">Generar contraseña temporal</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header bg-light fw-semibold small">Trazabilidad de cambios</div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0 small">
+          <thead>
+            <tr>
+              <th>Fecha y hora</th>
+              <th>Quién</th>
+              <th>Tipo</th>
+              <th>Motivo</th>
+              <th>Cambios (antes → después)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for h in historial %}
+            <tr>
+              <td class="text-nowrap">{{ h.fecha_hora|date:"d/m/Y H:i" }}</td>
+              <td>{{ h.usuario|default:"Sistema" }}</td>
+              <td>{{ h.registro }} · {{ h.tipo }}</td>
+              <td>{{ h.motivo|default:"—" }}</td>
+              <td>
+                {% for c in h.cambios %}
+                <div><strong>{{ c.campo }}:</strong> {% if c.antes %}{{ c.antes }} → {% endif %}{{ c.despues }}</div>
+                {% empty %}—{% endfor %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-muted text-center py-3">Sin historial registrado.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

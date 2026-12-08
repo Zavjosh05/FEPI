@@ -1,0 +1,44 @@
+{
+  "nota": "Tabla de permisos por rol dentro de cada unidad (HU-8.4, Paso 01). Un usuario puede tener varios roles. Evaluada por nucleo.permisos.puede(usuario, accion, expediente=None).",
+  "roles": {
+    "operador": [
+      "ver_expediente",
+      "registrar_solicitud",
+      "revisar_requisitos",
+      "validar_expediente",
+      "dictaminar",
+      "gestionar_sesiones",
+      "publicar_resultados",
+      "gestionar_contrato",
+      "gestionar_pagos",
+      "revisar_reportes",
+      "solicitar_correccion",
+      "tomar_de_cola",
+      "ver_expediente_digital"
+    ],
+    "titular": [
+      "ver_expediente",
+      "ver_expedientes_unidad",
+      "asignar_expediente",
+      "reasignar_expediente",
+      "autorizar_correccion",
+      "ver_carga_unidad",
+      "ver_expediente_digital"
+    ],
+    "tecnico_campo": [
+      "ver_mis_visitas",
+      "ejecutar_visita_campo",
+      "registrar_constancia_visita",
+      "ver_expediente_digital"
+    ],
+    "verificador": [
+      "ver_mis_verificaciones",
+      "ejecutar_verificacion_campo",
+      "registrar_acta_verificacion",
+      "ver_expediente_digital"
+    ],
+    "administrador": [
+      "*"
+    ]
+  }
+}

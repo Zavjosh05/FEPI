@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block titulo %}Departamentos y unidades{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h4 mb-0">Departamentos y Delegaciones</h1>
+    <p class="text-muted small mb-0">Unidades administrativas del organismo y municipios asignados a cada Delegación Regional Forestal.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'administracion:usuarios' %}">Usuarios y roles</a>
+    <a class="btn btn-success btn-sm" href="{% url 'administracion:departamento_nuevo' %}">Nuevo departamento</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Clave</th>
+          <th>Nombre</th>
+          <th>Tipo</th>
+          <th>Sede y teléfono</th>
+          <th class="text-center">Usuarios</th>
+          <th class="text-center">Municipios</th>
+          <th>Estado</th>
+          <th class="text-end">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in unidades %}
+        <tr>
+          <td class="dato-mono fw-semibold">{{ u.clave }}</td>
+          <td>{{ u.nombre }}</td>
+          <td>{{ u.get_tipo_display }}</td>
+          <td class="small">{{ u.sede|default:"—" }}{% if u.telefono %} · {{ u.telefono }}{% endif %}</td>
+          <td class="text-center">{{ u.total_usuarios }}</td>
+          <td class="text-center">{% if u.es_delegacion %}{{ u.total_municipios }}{% else %}—{% endif %}</td>
+          <td>{% if u.activa %}<span class="badge text-bg-success">Activa</span>{% else %}<span class="badge text-bg-secondary">Inactiva</span>{% endif %}</td>
+          <td class="text-end"><a class="btn btn-outline-primary btn-sm" href="{% url 'administracion:departamento_editar' u.pk %}">Editar</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

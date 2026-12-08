@@ -8,10 +8,17 @@ from . import models
 
 @admin.register(models.Usuario)
 class UsuarioAdmin(UserAdmin):
-    list_display = ["username", "first_name", "last_name", "unidad", "rfc", "curp", "is_active"]
-    list_filter = ["unidad__tipo", "unidad", "is_active"]
-    fieldsets = UserAdmin.fieldsets + (("PROBOSQUE", {"fields": ["unidad", "cargo", "rfc", "curp"]}),)
+    list_display = ["username", "first_name", "last_name", "unidad", "rfc", "curp", "debe_cambiar_contrasena", "is_active"]
+    list_filter = ["unidad__tipo", "unidad", "is_active", "debe_cambiar_contrasena"]
+    fieldsets = UserAdmin.fieldsets + (("PROBOSQUE", {"fields": ["unidad", "cargo", "rfc", "curp", "debe_cambiar_contrasena", "motivo_cambio_unidad"]}),)
     add_fieldsets = UserAdmin.add_fieldsets + (("PROBOSQUE", {"fields": ["unidad", "cargo", "rfc", "curp"]}),)
+
+
+@admin.register(models.RolUsuario)
+class RolUsuarioAdmin(SimpleHistoryAdmin):
+    list_display = ["usuario", "rol", "asignado_por", "asignado_en"]
+    list_filter = ["rol"]
+    search_fields = ["usuario__username", "usuario__first_name", "usuario__last_name"]
 
 
 class MunicipioEnLinea(admin.TabularInline):
@@ -34,9 +41,9 @@ class UnidadAdmin(admin.ModelAdmin):
 
 @admin.register(models.Tecnico)
 class TecnicoAdmin(SimpleHistoryAdmin):
-    list_display = ["clave", "nombre", "tipo", "delegacion", "rfn", "vigente", "activo"]
+    list_display = ["clave", "nombre", "tipo", "delegacion", "usuario", "rfn", "vigente", "activo"]
     list_filter = ["tipo", "delegacion", "vigente", "activo", "programas"]
-    search_fields = ["clave", "nombre", "rfn", "registro_conafor"]
+    search_fields = ["clave", "nombre", "rfn", "registro_conafor", "usuario__username"]
     filter_horizontal = ["programas"]
 
 
