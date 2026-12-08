@@ -282,6 +282,6 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-26 | Paso 26 (Punto 25): Por qué es o no factible en el dictamen | Hecho | `d6ce675` |
 | MO-27 | Paso 27 (HU-8.10): Cola ponderada que asigna cada expediente a una sesión del Comité, con tiempo límite | Hecho | `1cff13d` |
 | MO-28 | Paso 28 (HU-8.11): Reportes periódicos de la persona beneficiaria y su monitoreo | Hecho | `b98e837` |
-| MO-29 | Paso 29 (Punto 20): Notificar solo cuando algo está mal | Hecho | este commit |
-| MO-30 | Paso 30 (Punto 15): Quitar los pasos que quedaron redundantes | Pendiente | — |
+| MO-29 | Paso 29 (Punto 20): Notificar solo cuando algo está mal | Hecho | `afa2e09` |
+| MO-30 | Paso 30 (Punto 15): Quitar los pasos que quedaron redundantes | Hecho | este commit |
 | MO-31 | Paso 31: Auditoría, batería completa, flujo de prueba por programa, documentación, commit y subida | Pendiente | — |
