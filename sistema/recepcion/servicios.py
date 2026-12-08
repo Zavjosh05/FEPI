@@ -1542,8 +1542,12 @@ class RevisionEvaluada:
 
 def evaluar_para_validacion(expediente):
     """Revisa cada requisito con las reglas (incluida la vigencia en refrendo)."""
+    from convocatorias.documentos_formato import claves_generadas_sistema, claves_sin_archivo_registro
+
     resultado = []
     plazo = vigencia_refrendo(expediente)
+    cl_prog = expediente.ejercicio.programa.clave
+    claves_auto = claves_generadas_sistema(cl_prog) | claves_sin_archivo_registro(cl_prog)
     for r in expediente.revisiones.select_related("requisito", "documento"):
         if r.estado == EstadoRevision.NO_APLICA:
             resultado.append(RevisionEvaluada(r, True, "No aplica"))
@@ -1562,6 +1566,8 @@ def evaluar_para_validacion(expediente):
                               f"{plazo.texto_plazo if plazo else '—'}; no es válida"))
         elif not r.requisito.requiere_documento:
             resultado.append(RevisionEvaluada(r, True, "Cumple (condición sin documento)"))
+        elif not r.documento_id and r.requisito.clave in claves_auto:
+            resultado.append(RevisionEvaluada(r, True, "Generado por el sistema en el registro"))
         elif not r.documento_id:
             resultado.append(RevisionEvaluada(r, False, "Sin archivo digitalizado"))
         else:
