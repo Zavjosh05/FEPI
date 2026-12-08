@@ -91,7 +91,6 @@ def test_hu_1_1_recorrido_registro_de_la_solicitud(datos_e2e, page, live_server,
     page.check("#id_f502_sin_red")
     page.fill("input[name=f502_dom_calle]", "Hidalgo")
     page.fill("input[name=f502_dom_num_ext]", "14")
-    page.check("#id_f502_sin_numint")
     page.fill("input[name=f502_dom_entre_calle]", "Juárez")
     page.fill("input[name=f502_dom_y_calle]", "Morelos")
     page.fill("input[name=f502_dom_referencia]", "Junto al parque")
@@ -114,17 +113,18 @@ def test_hu_1_1_recorrido_registro_de_la_solicitud(datos_e2e, page, live_server,
         inp.set_input_files(str(doc_pdf))
     _elegir(page, "#id_municipio", "^Toluca")
     expect(page.locator("#delegacion-municipio")).to_contain_text("Delegación Regional Forestal Toluca")
+    # Paso 04 (Punto 6): el municipio de otra Delegación muestra leyenda y bloquea el registro inmediatamente.
+    expect(page.locator("[data-prueba=boton-registrar-solicitud]")).to_be_disabled()
     captura("hu_1_1_03_registro_municipio_de_otra_delegacion")
-    page.click("[data-prueba=boton-registrar-solicitud]")
-    expect(page.locator("[data-prueba=error-municipio]")).to_contain_text("Delegación Regional Forestal Toluca")
     captura("hu_1_1_04_registro_rechazado")
 
+    _elegir(page, "#id_municipio", "^Tepetlixpa")
+    expect(page.locator("#delegacion-municipio")).to_contain_text("Delegación Regional Forestal Amecameca")
+    expect(page.locator("[data-prueba=boton-registrar-solicitud]")).to_be_enabled()
     for inp in page.locator("#tabla-documentos-registro tr.req-obligatorio input[type=file]").all():
         inp.set_input_files(str(doc_pdf))
     if page.locator("#fdoc_reg_CC-REQ-07").count():
         page.fill("#fdoc_reg_CC-REQ-07", hoy_iso)
-    _elegir(page, "#id_municipio", "^Tepetlixpa")
-    expect(page.locator("#delegacion-municipio")).to_contain_text("lo atiende esta Delegación")
     page.click("[data-prueba=boton-registrar-solicitud]")
     page.wait_for_url("**/recepcion/expediente/**")
     expect(page.locator(".alert-success")).to_contain_text("Acuse")
@@ -208,7 +208,6 @@ def test_hu_1_1_conserva_archivos_y_datos_tras_error_de_registro_y_recarga_htmx(
     page.check("#id_f502_sin_red")
     page.fill("input[name=f502_dom_calle]", "Hidalgo")
     page.fill("input[name=f502_dom_num_ext]", "14")
-    page.check("#id_f502_sin_numint")
     page.fill("input[name=f502_dom_entre_calle]", "Juárez")
     page.fill("input[name=f502_dom_y_calle]", "Morelos")
     page.fill("input[name=f502_dom_referencia]", "Junto al parque")
@@ -256,7 +255,7 @@ def test_hu_1_1_conserva_archivos_y_datos_tras_error_de_registro_y_recarga_htmx(
 
     # 2. Se elige municipio correcto y un certificado e.firma autofirmado (inválido).
     _elegir(page, "#id_municipio", "^Amecameca")
-    expect(page.locator("#delegacion-municipio")).to_contain_text("lo atiende esta Delegación")
+    expect(page.locator("#delegacion-municipio")).to_contain_text("Delegación Regional Forestal Amecameca")
     cer_auto, key_auto, _ = firma_electronica.generar_efirma_prueba(
         nombre="LAURA MENDOZA RUIZ", rfc="MERL820418AB1", contrasena="ClaveAuto123", autofirmado=True,
     )

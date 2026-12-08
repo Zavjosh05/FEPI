@@ -79,13 +79,17 @@ def test_sprint_1_una_solicitud_recorre_recepcion_validacion_dictamenes_y_aproba
 
     # --- M1.2 Requisitos (HU-1.2): no se puede enviar con un faltante -----------------------------
     plano = requisito_para_faltar(exp)
-    completar_requisitos(deleg, exp, faltar=(plano.requisito.clave,))
+    completar_requisitos(deleg, exp, faltar=(plano.requisito.clave,), con_visita=False)
     assert recepcion.problemas_para_enviar(exp)
     with pytest.raises(Exception):
         recepcion.enviar_a_direccion(deleg, exp)
     plano.refresh_from_db()
     recepcion.revisar_requisito(deleg, plano, EstadoRevision.ENTREGADO, archivo=pdf("plano.pdf"))
-    assert not recepcion.problemas_para_enviar(exp)
+    if cc.programa.usa_poligono:
+        # Paso 17 (Punto 16): en programas con polígono no se envía a la Dirección sin visita verificada y constancia.
+        assert recepcion.problemas_para_enviar(exp)
+    else:
+        assert not recepcion.problemas_para_enviar(exp)
 
     # --- M1.3 Polígono levantado en campo con visita técnica (HU-1.3, Cambio 1) -------------------
     if cc.programa.usa_poligono:
@@ -94,6 +98,7 @@ def test_sprint_1_una_solicitud_recorre_recepcion_validacion_dictamenes_y_aproba
         pol = visita_y_poligono(deleg, exp, cuadro_en_municipio(exp.predio.municipio, float(superficie)),
                                 timezone.localdate(), levantado_por=quien, quien="Levantamiento en campo")
         assert pol.vigente and abs(float(pol.superficie_ha) - float(superficie)) < 0.1 and pol.levantado_por == quien
+        assert not recepcion.problemas_para_enviar(exp)
     else:
         with pytest.raises(Exception):
             recepcion.registrar_poligono(deleg, exp, cuadro_en_municipio(exp.predio.municipio, 1.0), "dibujo",
@@ -182,9 +187,13 @@ def test_sprint_1_una_solicitud_recorre_recepcion_validacion_dictamenes_y_aproba
 
     # --- Rastro completo: cada relevo dejó su renglón en la bitácora y los envíos, su acuse --------
     estados = [e.estado_destino.clave for e in exp.eventos.order_by("fecha_hora", "pk") if e.estado_destino_id]
-    assert estados == ["recibida", "enviada_direccion", "faltantes", "enviada_direccion", "validada",
-                       "dictaminada", "aprobada"] or estados[1:] == [
-                       "enviada_direccion", "faltantes", "enviada_direccion", "validada", "dictaminada", "aprobada"]
+    esperados = (
+        ["recibida", "visita_programada", "visita_realizada", "enviada_direccion", "faltantes",
+         "enviada_direccion", "validada", "dictaminada", "aprobada"]
+        if cc.programa.usa_poligono
+        else ["recibida", "enviada_direccion", "faltantes", "enviada_direccion", "validada", "dictaminada", "aprobada"]
+    )
+    assert estados == esperados
     assert all(e.usuario_id and e.fecha_hora for e in exp.eventos.all())
     assert exp.acuses.count() >= 5 and all(a.archivo for a in exp.acuses.all())
     assert exp.documentos.filter(tipo="dictamen").count() == 2

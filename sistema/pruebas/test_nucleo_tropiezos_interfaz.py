@@ -30,7 +30,7 @@ def test_nucleo_p13_siguiente_paso_en_cada_relevo(nueva_solicitud, usuarios):
     exp = nueva_solicitud(superficie_solicitada_ha=Decimal("6"))
     assert _paso(deleg, exp) == "Revisar requisitos"
     assert _paso(dirc, exp) is None and _paso(usuarios["del_toluca"], exp) is None
-    completar_requisitos(deleg, exp)
+    completar_requisitos(deleg, exp, con_visita=False)
     assert _paso(deleg, exp) == "Levantar polígono"
     _poligono(usuarios, exp)
     assert _paso(deleg, exp) == "Enviar a la Dirección"
@@ -62,7 +62,7 @@ def test_nucleo_p13_boton_en_el_encabezado_del_expediente(client, nueva_solicitu
 
 def test_nucleo_p14_aviso_de_poligono_pendiente_al_enviar(client, nueva_solicitud, usuarios, contrasena):
     exp = nueva_solicitud()
-    completar_requisitos(usuarios["del_amecameca"], exp)
+    completar_requisitos(usuarios["del_amecameca"], exp, con_visita=False)
     client.login(username="del_amecameca", password=contrasena)
     url = f"/recepcion/expediente/{exp.folio}/?pestana=requisitos"
     assert 'data-prueba="aviso-poligono"' in client.get(url).content.decode()

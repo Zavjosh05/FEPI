@@ -136,7 +136,6 @@ def test_sprint_1_una_solicitud_recorre_todo_por_la_interfaz(datos_e2e, page, li
     page.check("#id_f502_sin_red")
     page.fill("input[name=f502_dom_calle]", "Morelos")
     page.fill("input[name=f502_dom_num_ext]", "10")
-    page.check("#id_f502_sin_numint")
     page.fill("input[name=f502_dom_entre_calle]", "Hidalgo")
     page.fill("input[name=f502_dom_y_calle]", "Juárez")
     page.fill("input[name=f502_dom_referencia]", "Cerca del centro")
@@ -154,16 +153,16 @@ def test_sprint_1_una_solicitud_recorre_todo_por_la_interfaz(datos_e2e, page, li
     for inp in page.locator("#tabla-documentos-registro tr.req-obligatorio input[type=file]").all():
         inp.set_input_files(pdf("requisito_registro.pdf"))
     _elegir(page, "#id_municipio", "^Amecameca")
-    expect(page.locator("#delegacion-municipio")).to_contain_text("lo atiende esta Delegación")
+    expect(page.locator("#delegacion-municipio")).to_contain_text("Delegación Regional Forestal Amecameca")
     page.click("[data-prueba=boton-registrar-solicitud]")
     page.wait_for_url("**/recepcion/expediente/**")
     folio = re.search(r"/expediente/([^/?]+)/", page.url).group(1)
     expect(page.locator(".alert-success")).to_contain_text("Acuse")
     expect(page.locator("[data-prueba=acuse-recepcion]")).to_be_visible()
-    estado_exp("Solicitud recibida")
+    estado_exp(re.compile(r"Solicitud recibida|Visita técnica programada"))
     captura("recorrido_sprint_1_01_registro")
     ir_a_bandeja()
-    en_bandeja(folio, "Solicitud recibida")
+    en_bandeja(folio, re.compile(r"Solicitud recibida|Visita técnica programada"))
 
     # Intento indebido: otra Delegación no puede abrir el expediente por su URL.
     relevo("del_toluca")
@@ -178,7 +177,8 @@ def test_sprint_1_una_solicitud_recorre_todo_por_la_interfaz(datos_e2e, page, li
     ir_a_bandeja()
     abrir_expediente(folio)
     pestana("requisitos")
-    expect(page.locator("[data-prueba=boton-enviar]")).to_be_enabled()
+    # Paso 17 (Punto 16): sin visita técnica verificada y constancia, el envío permanece bloqueado.
+    expect(page.locator("[data-prueba=boton-enviar]")).to_be_disabled()
     captura("recorrido_sprint_1_02_requisitos_completos")
 
     pestana("ubicacion")
@@ -188,12 +188,7 @@ def test_sprint_1_una_solicitud_recorre_todo_por_la_interfaz(datos_e2e, page, li
     ruta.write_text(json.dumps({"type": "FeatureCollection", "features": [{
         "type": "Feature", "properties": {"nombre": "Predio del recorrido"},
         "geometry": json.loads(cuadro_en_municipio(muni, 6).geojson)}]}))
-    page.set_input_files("#id_archivo", str(ruta))
-    page.fill("#id_responsable", "Brigada de la Delegación")
-    page.click("button:has-text('Registrar polígono')")
-    page.wait_for_selector("#mapa[data-listo='1']")
-    expect(page.locator("[data-prueba=poligono-vigente]")).to_contain_text("ha")
-    # Cambio 1 (HU-1.3): asignar técnico del catálogo y registrar resultado verificado de la visita de campo
+    # Cambio 1 / Paso 17 (HU-1.3): asignar técnico del catálogo y registrar resultado verificado de la visita de campo
     form_asig = page.locator("[data-prueba=form-asignar-visita]")
     form_asig.locator("select[name=tecnico]").select_option(index=1)
     form_asig.locator("input[name=lugar_reunion]").fill("Cabecera municipal de Amecameca")
@@ -206,6 +201,7 @@ def test_sprint_1_una_solicitud_recorre_todo_por_la_interfaz(datos_e2e, page, li
         form_res.locator("input[name=motivo_cambio]").fill("Confirmación en visita técnica de campo")
     form_res.locator("button[type=submit]").click()
     page.wait_for_selector("#mapa[data-listo='1']")
+    expect(page.locator("[data-prueba=poligono-vigente]")).to_contain_text("ha")
     captura("recorrido_sprint_1_03_poligono_cargado")
 
     pestana("requisitos")

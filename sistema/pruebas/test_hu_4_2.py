@@ -437,6 +437,7 @@ def test_hu_4_2_interfaz_verificador_alimenta_verificacion_y_acta_pdf(client, pa
                 "superficie_verificada": "5.4",
                 "comp_estado_superficie_comprometida": "parcial",
                 "comp_cant_superficie_comprometida": "5.4 ha",
+                "comp_nota_superficie_comprometida": "Faltó reforestar 0.6 ha en linderos.",
                 "comp_estado_fo_pb_520_b": "cumplido",
                 "comp_estado_vigilancia": "cumplido",
                 "observaciones": "Verificación registrada desde /verificacion/.",

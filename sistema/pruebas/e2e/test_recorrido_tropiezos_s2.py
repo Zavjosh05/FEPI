@@ -5,7 +5,8 @@ from decimal import Decimal
 import pytest
 from playwright.sync_api import expect
 
-from nucleo.demo import completar_requisitos
+from django.utils import timezone
+from nucleo.demo import completar_requisitos, cuadro_en_municipio, visita_y_poligono
 from nucleo.models import Ejercicio, Estado, Expediente, Municipio, Usuario
 from recepcion import servicios
 
@@ -25,7 +26,7 @@ def test_recorrido_s2_02_tropiezos_p13_a_p18(datos_e2e, page, live_server, entra
     base = live_server.url
     deleg = Usuario.objects.get(username="del_amecameca")
     exp = _solicitud()
-    completar_requisitos(deleg, exp)
+    completar_requisitos(deleg, exp, con_visita=False)
 
     # P-13 y P-14: botón del siguiente paso y aviso de polígono pendiente en el panel de envío.
     entrar("del_amecameca")
@@ -44,7 +45,8 @@ def test_recorrido_s2_02_tropiezos_p13_a_p18(datos_e2e, page, live_server, entra
         assert f.read(4) == b"%PDF"
     captura("s2_02_p18_descarga_de_acuses")
 
-    # P-15: el aviso de faltantes lleva a la fila del requisito.
+    # P-15: el aviso de faltantes lleva a la fila del requisito (Paso 17: exige visita verificada antes de enviar).
+    visita_y_poligono(deleg, exp, cuadro_en_municipio(exp.predio.municipio, 6), timezone.localdate(), "delegacion", "Brigada")
     servicios.enviar_a_direccion(deleg, exp)
     plano = exp.revisiones.get(requisito__clave="CC-REQ-13")
     servicios.validar_expediente(Usuario.objects.get(username="dir_drff"), exp, [plano.pk],
