@@ -20,18 +20,11 @@
             <div class="fw-semibold small mb-1">1. Archivo del terreno declarado</div>
             {% if doc_terreno %}
             <div class="small mb-2">
-              <span class="badge text-bg-success">Cargado</span>
+              <span class="badge text-bg-success">Cargado en Documentos</span>
               <a href="{% url 'nucleo:documento' doc_terreno.pk %}" target="_blank">{{ doc_terreno.nombre }}</a>
             </div>
             {% else %}
-            <div class="small text-secondary mb-2">Sin archivo del terreno cargado. {% if cfg_visita.requisitos_terreno %}Requisitos del programa: {{ cfg_visita.requisitos_terreno|join:", " }}.{% else %}Cargue un croquis, punto o polígono de referencia para habilitar la asignación de técnico.{% endif %}</div>
-            {% endif %}
-            {% if puede_poligono %}
-            <form method="post" action="{% url 'recepcion:subir_terreno' exp.folio %}" enctype="multipart/form-data">
-              {% csrf_token %}
-              <div class="mb-2">{{ form_terreno.archivo }}</div>
-              <button class="btn btn-outline-secondary btn-sm" type="submit">{% if doc_terreno %}Actualizar terreno declarado{% else %}Subir archivo del terreno{% endif %}</button>
-            </form>
+            <div class="small text-secondary mb-2">Sin polígono declarado adjunto desde el registro. El archivo del predio del solicitante se sube en la sección «Documentos» al registrar; el polígono definitivo lo levanta el técnico en la visita de campo.</div>
             {% endif %}
           </div>
         </div>
@@ -63,7 +56,7 @@
         </div>
       </div>
 
-      {% if puede_poligono and doc_terreno %}
+      {% if puede_poligono %}
         {% if not visita_actual or visita_actual.estado != "asignada" %}
         <form class="border rounded p-3 mt-3" method="post" action="{% url 'recepcion:asignar_visita' exp.folio %}" data-prueba="form-asignar-visita">
           {% csrf_token %}
@@ -134,9 +127,7 @@
         {% if form_poligono.dibujo.value %}<div class="mt-1">El polígono que dibujó se conserva en el mapa.</div>{% endif %}
       </div>
       {% endif %}
-      {% include "recepcion/_campo.html" with campo=form_poligono.archivo %}
-      <div id="vista-previa-poligono" class="small mb-2" data-prueba="vista-previa-poligono" aria-live="polite"></div>
-      <div class="small text-secondary mb-3">O dibújelo en el mapa con la herramienta de polígono (respaldo); debe ubicarse dentro del municipio de {{ exp.predio.municipio.nombre }}.</div>
+      <div class="small text-secondary mb-3">Dibuje el polígono en el mapa con la herramienta de polígono (respaldo); debe ubicarse dentro del municipio de {{ exp.predio.municipio.nombre }}. El archivo del polígono del solicitante se sube en «Documentos» al registrar.</div>
       {{ form_poligono.dibujo }}
       {% include "recepcion/_campo.html" with campo=form_poligono.tecnico %}
       {% include "recepcion/_campo.html" with campo=form_poligono.levantado_por %}

@@ -595,7 +595,10 @@
                 </select>
               </td>
               <td>
-                <input type="file" name="doc_archivo_{{ req.clave }}" accept="{{ item.accept }}" class="form-control form-control-sm mb-1" aria-label="Archivo {{ req.clave }}">
+                <input type="file" name="doc_archivo_{{ req.clave }}" accept="{{ item.accept }}" class="form-control form-control-sm mb-1" aria-label="Archivo {{ req.clave }}"{% if cas.es_poligono %} data-poligono-registro="1" data-prueba="casilla-poligono-documentos" data-vista-previa-url="{% url 'recepcion:poligono_vista_previa_registro' %}"{% endif %}>
+                {% if cas.es_poligono %}
+                <div id="vista-previa-poligono-registro" class="small mt-1" data-prueba="vista-previa-poligono-registro" aria-live="polite"></div>
+                {% endif %}
                 {% if item.tiene_vigencia %}
                 <div class="d-flex flex-wrap align-items-center gap-1 small mt-1">
                   <label class="mb-0 text-secondary" for="fdoc_reg_{{ req.clave }}">Fecha de expedición *:</label>
@@ -632,6 +635,25 @@
         {% empty %}
         <tr><td colspan="4" class="text-secondary small">Elija el programa y tipo de persona para cargar las casillas de documentos.</td></tr>
         {% endfor %}
+
+        {% if usa_poligono_programa and not tiene_casilla_poligono_en_formato %}
+        <tr data-prueba="fila-poligono-documentos">
+          <td class="small fw-semibold text-nowrap">Polígono</td>
+          <td class="small">
+            <div class="fw-semibold">Polígono del predio (opcional — lo fija la visita técnica)</div>
+            <div class="text-secondary">Si ya cuenta con el polígono georreferenciado del predio puede subirlo aquí para vista previa en el mapa y validación de municipio, Delegación y superficie mínima. Si lo deja vacío, lo levantará el técnico de campo en la visita.</div>
+            <div class="text-secondary mt-1">
+              <span class="badge text-bg-secondary">Opcional</span>
+              · Admitidos: <code>.geojson, .kml, .zip (Shapefile)</code>
+            </div>
+          </td>
+          <td class="small text-secondary">Opcional en ventanilla</td>
+          <td>
+            <input type="file" name="poligono_predio_archivo" accept=".geojson,.json,.kml,.zip" class="form-control form-control-sm mb-1" aria-label="Polígono del predio" data-poligono-registro="1" data-prueba="casilla-poligono-documentos" data-vista-previa-url="{% url 'recepcion:poligono_vista_previa_registro' %}">
+            <div id="vista-previa-poligono-registro" class="small mt-1" data-prueba="vista-previa-poligono-registro" aria-live="polite"></div>
+          </td>
+        </tr>
+        {% endif %}
 
         {% if requisitos_adicionales_oblig %}
         <tr class="table-light">

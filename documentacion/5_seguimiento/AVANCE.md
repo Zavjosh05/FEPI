@@ -265,8 +265,8 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-09 | Paso 09 (Punto 3): Varios grupos prioritarios a la vez | Hecho | `81e3070` |
 | MO-10 | Paso 10 (Punto 11): Sugerencias a partir de la CURP | Hecho | `3a61a00` |
 | MO-11 | Paso 11 (Punto 7): Superficie mínima por programa y concepto | Hecho | `2377f3f` |
-| MO-12 | Paso 12 (Punto 4): Solo los documentos que hay que subir, con la estructura de los formatos A y B | Hecho | este commit |
-| MO-13 | Paso 13 (Punto 14): El polígono se sube en la sección de documentos | Pendiente | — |
+| MO-12 | Paso 12 (Punto 4): Solo los documentos que hay que subir, con la estructura de los formatos A y B | Hecho | `21823a1` |
+| MO-13 | Paso 13 (Punto 14): El polígono se sube en la sección de documentos | Hecho | este commit |
 | MO-14 | Paso 14 (Punto 10): Visor de archivos | Pendiente | — |
 | MO-15 | Paso 15 (Punto 9): Avisos flotantes que llevan al primer campo con error | Pendiente | — |
 | MO-16 | Paso 16 (Punto 8): Revisión de todas las validaciones: nada truena | Pendiente | — |

@@ -383,18 +383,15 @@ def test_hu_1_3_recorrido_ubicacion_del_predio(datos_e2e, page, live_server, ent
     page.wait_for_selector("#mapa[data-listo='1']")
     captura("hu_1_3_01_ubicacion_sin_poligono")
 
-    ruta = tmp_path / "poligono_campo.geojson"
-    ruta.write_text(json.dumps({"type": "FeatureCollection", "features": [{
-        "type": "Feature", "properties": {"nombre": "Predio La Joya"},
-        "geometry": json.loads(cuadro_en_municipio(exp.predio.municipio, 12).geojson)}]}))
-    page.set_input_files("#id_archivo", str(ruta))
-    # Al elegir el archivo se ve en el mapa (vista previa) antes de registrarlo
-    expect(page.locator("[data-prueba=vista-previa-poligono]")).to_contain_text("aún sin registrar")
-    expect(page.locator("[data-prueba=vista-previa-poligono]")).to_contain_text("12.00 ha, dentro del municipio")
-    assert page.evaluate("() => { let n = 0; window.mapaPoligono.eachLayer(l => { if (l.getTooltip && l.getTooltip() "
-                         "&& String(l.getTooltip().getContent()).includes('sin registrar')) n++; }); return n; }") >= 1
-    assert not exp.poligonos.exists()
-    captura("hu_1_3_02a_vista_previa_del_archivo")
+    # Paso 13: Ubicación no pide archivo; se dibuja el primer polígono de respaldo en el mapa
+    page.click(".leaflet-pm-icon-polygon")
+    caja = page.locator("#mapa").bounding_box()
+    x0, y0 = caja["x"] + caja["width"] * 0.25, caja["y"] + caja["height"] * 0.25
+    puntos_1 = [(x0, y0), (x0 + 80, y0), (x0 + 80, y0 + 60), (x0, y0 + 60)]
+    for x, y in puntos_1:
+        page.mouse.click(x, y)
+    page.mouse.click(*puntos_1[0])
+    page.wait_for_function("document.querySelector('#form-poligono input[name=dibujo]').value.length > 0")
     page.fill("#id_responsable", "Ing. Carlos Ortega")
     page.click("button:has-text('Registrar polígono')")
     page.wait_for_selector("#mapa[data-listo='1']")
@@ -463,53 +460,36 @@ def test_hu_1_3_registro_rechazado_avisa_con_notificacion_flotante_y_conserva_el
 
 
 def test_hu_1_3_si_el_envio_falla_se_conservan_los_archivos_elegidos(datos_e2e, page, live_server, entrar, tmp_path):
-    """D-68: si el servidor rechaza el envío, la página vuelve con el aviso y el formulario conserva el archivo
-    elegido (y lo capturado), en el caso que redirige (terreno declarado con geometría inválida) y en el que vuelve a
-    pintar el formulario (polígono sin quien lo levantó). Un archivo que no es del tipo pedido ni se envía."""
-    exp = _solicitud()
+    """D-68 + Paso 13: el polígono del predio se sube en la sección Documentos del registro; un PDF renombrado
+    a .geojson se rechaza de inmediato al elegirlo y un GeoJSON válido se conserva si el envío falla."""
+    from nucleo.models import Ejercicio
+
+    cc = Ejercicio.objects.get(programa__clave="CC", anio=2026)
+    mun = Municipio.objects.get(nombre="Amecameca")
     entrar("del_amecameca")
-    url = f"{live_server.url}/recepcion/expediente/{exp.folio}/?pestana=ubicacion"
-    page.goto(url)
-    page.wait_for_selector("#mapa[data-listo='1']")
+    page.goto(f"{live_server.url}/recepcion/registrar/?ejercicio={cc.pk}")
+    page.wait_for_selector("[data-prueba='fila-poligono-documentos']")
+    page.select_option("#id_municipio", str(mun.pk))
 
-    # 1) Terreno declarado con autocruce: el servidor lo rechaza y redirige; el archivo vuelve a su campo.
-    autocruce = tmp_path / "terreno_autocruce.geojson"
-    m = json.loads(cuadro_en_municipio(exp.predio.municipio, 3).geojson)["coordinates"][0][0]
-    (x0, y0), (x1, y1) = m[0], m[2]
-    autocruce.write_text(json.dumps({"type": "Polygon", "coordinates": [[[x0, y0], [x1, y1], [x1, y0], [x0, y1], [x0, y0]]]}))
-    form_terreno = page.locator("form[action$='/terreno/']")
-    form_terreno.locator("input[type=file]").set_input_files(str(autocruce))
-    form_terreno.locator("button[type=submit]").click()
-    page.wait_for_selector("#mapa[data-listo='1']")
-    expect(page.locator("#mensajes .alert-danger")).to_be_visible()
-    expect(page.locator("[data-prueba=datos-conservados]")).to_contain_text("Se conservaron los datos y los archivos")
-    form_terreno = page.locator("form[action$='/terreno/']")
-    assert form_terreno.locator("input[type=file]").evaluate("el => el.files.length ? el.files[0].name : ''") == "terreno_autocruce.geojson"
-    expect(form_terreno.locator(".input-group span.form-control")).to_have_text("terreno_autocruce.geojson")
-
-    # 2) Polígono por archivo sin quien lo levantó: la pestaña vuelve con el aviso y el archivo sigue elegido.
-    bueno = tmp_path / "poligono_campo.geojson"
-    bueno.write_text(cuadro_en_municipio(exp.predio.municipio, 3).geojson)
-    page.set_input_files("#id_archivo", str(bueno))
-    page.click("button:has-text('Registrar polígono')")
-    page.wait_for_selector("#mapa[data-listo='1']")
-    expect(page.locator("[data-prueba=errores-poligono]")).to_be_visible()
-    assert page.locator("#id_archivo").evaluate("el => el.files.length ? el.files[0].name : ''") == "poligono_campo.geojson"
-    page.fill("#id_responsable", "Ing. Carlos Ortega")
-    page.click("button:has-text('Registrar polígono')")
-    page.wait_for_selector("#mapa[data-listo='1']")
-    expect(page.locator("#mensajes .alert-success")).to_contain_text("Polígono registrado")
-    assert exp.poligonos.filter(origen="geojson").count() == 1
-    # tras un envío exitoso no se restaura nada
-    expect(page.locator("[data-prueba=datos-conservados]")).to_have_count(0)
-
-    # 3) Un PDF renombrado a .geojson se quita al elegirlo: ni llega al servidor.
+    # 1) Un PDF renombrado a .geojson se quita al elegirlo: ni llega al servidor (D-68).
     falso = tmp_path / "terreno.geojson"
     falso.write_bytes(b"%PDF-1.4 %%EOF")
-    form_terreno = page.locator("form[action$='/terreno/']")
-    form_terreno.locator("input[type=file]").set_input_files(str(falso))
-    expect(form_terreno.locator("[data-prueba=aviso-archivo]")).to_contain_text("su contenido no es un GeoJSON válido")
-    assert form_terreno.locator("input[type=file]").evaluate("el => el.files.length") == 0
+    inp_pol = page.locator("input[name='poligono_predio_archivo']")
+    inp_pol.set_input_files(str(falso))
+    expect(page.locator("[data-prueba=aviso-archivo]")).to_contain_text("su contenido no es un GeoJSON válido")
+    assert inp_pol.evaluate("el => el.files.length") == 0
+
+    # 2) Un GeoJSON válido muestra vista previa en el mapa y se conserva si falla el envío del registro.
+    bueno = tmp_path / "poligono_docs.geojson"
+    bueno.write_text(json.dumps({
+        "type": "FeatureCollection",
+        "features": [{"type": "Feature", "properties": {}, "geometry": json.loads(cuadro_en_municipio(mun, 5).geojson)}],
+    }))
+    inp_pol.set_input_files(str(bueno))
+    expect(page.locator("[data-prueba=vista-previa-poligono-registro]")).to_contain_text("5.00 ha")
+    page.click("[data-prueba='boton-registrar-solicitud']")
+    expect(page.locator("[data-prueba='error-registro']")).to_be_visible()
+    assert inp_pol.evaluate("el => el.files.length ? el.files[0].name : ''") == "poligono_docs.geojson"
 
 
 def test_hu_1_4_recorrido_validacion_y_aviso_de_faltantes(datos_e2e, page, live_server, entrar, captura):

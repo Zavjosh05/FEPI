@@ -102,6 +102,7 @@ class DatosSolicitud:
     exigir_documentos: bool = False
     validar_formato_estricto: bool = False
     datos_firma: dict = field(default_factory=dict)
+    poligono_predio_archivo: object = None
     extra: dict = field(default_factory=dict)
 
 
@@ -486,6 +487,36 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
         if errores_docs:
             raise ValidationError(errores_docs)
 
+    # Paso 13 (DEC-4): validación del polígono subido en la sección «Documentos» (opcional en CC/PS/RHF/PSA,
+    # obligatorio en MFS-ETF vía casilla 8). Valida formato, geometría, superficie mínima, municipio y Delegación.
+    poligono_doc_validado = None
+    if datos.poligono_predio_archivo is not None:
+        if not datos.ejercicio.programa.usa_poligono:
+            raise ValidationError("Este programa no utiliza polígono del predio.")
+        from nucleo import archivos as nucleo_archivos
+
+        arch_pol = datos.poligono_predio_archivo
+        nucleo_archivos.exigir_formato(arch_pol, [".geojson", ".json", ".kml", ".zip"], "Polígono del predio")
+        geom_doc, origen_doc = geometria.leer_archivo(arch_pol)
+        geometria.revisar_validez(geom_doc)
+        geometria.validar_ubicacion_delegacion(geom_doc, datos.municipio)
+        sup_doc = geometria.superficie_ha(geom_doc)
+        rango_doc = reglas.rango_superficie(
+            datos.ejercicio, datos.modalidad,
+            condiciones=reglas.condiciones_desde_datos(datos.ejercicio, datos.datos_solicitud or {}),
+        )
+        min_ha = rango_doc.get("minima_ha")
+        excl = bool(rango_doc.get("minima_exclusiva"))
+        if min_ha is not None and (sup_doc <= min_ha if excl else sup_doc < min_ha):
+            num_txt = f" (ROP {rango_doc['numeral']})" if rango_doc.get("numeral") else ""
+            op_txt = "mayor a" if excl else "de al menos"
+            raise ValidationError(
+                f"Polígono del predio: su superficie ({sup_doc} ha) es menor al mínimo permitido "
+                f"({op_txt} {min_ha} ha{num_txt})."
+            )
+        arch_pol.seek(0)
+        poligono_doc_validado = (arch_pol, geom_doc, origen_doc, sup_doc)
+
     with transaction.atomic():
         if datos.predio_existente:
             predio = datos.predio_existente
@@ -588,6 +619,13 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
             registrar_poligono(
                 usuario, expediente, geom_reg, origen_reg, lev_por, psf_nom, hoy,
                 prestador=prest_obj, archivo=poligono_en_registro,
+            )
+        if poligono_doc_validado is not None:
+            arch_pol, _geom_doc, _origen_doc, _sup_doc = poligono_doc_validado
+            arch_pol.seek(0)
+            subir_terreno_declarado(
+                usuario, expediente, arch_pol,
+                descripcion="Polígono del predio adjuntado en la sección Documentos del registro.",
             )
         limite, venc = _limite_faltantes_ventanilla(expediente)
         docs_entregados = expediente.revisiones.filter(estado=EstadoRevision.ENTREGADO).count()

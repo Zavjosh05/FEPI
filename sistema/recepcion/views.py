@@ -251,6 +251,8 @@ def _contexto_registro(request, form, fuente_datos=None):
         "nombre_formato_docs": nombre_formato_docs,
         "titulo_formato_docs": titulo_formato_docs,
         "documentos_generados_sistema": documentos_generados_sistema,
+        "tiene_casilla_poligono_en_formato": any(c["activa"] and c.get("es_poligono") for c in casillas_formato),
+        "usa_poligono_programa": bool(ej and ej.programa.usa_poligono),
         "prestadores_rfn": prestadores,
         "prestadores_rfn_json": json.dumps(prestadores, ensure_ascii=False),
         "datos_din": datos_din,
@@ -346,6 +348,7 @@ def registrar(request):
                 exigir_documentos=True,
                 validar_formato_estricto=True,
                 datos_firma=datos_firma,
+                poligono_predio_archivo=request.FILES.get("poligono_predio_archivo"),
             )
             try:
                 exp = servicios.registrar_solicitud(request.user, datos)
@@ -429,6 +432,66 @@ def antecedentes_registro(request):
     ev = srv_ant.evaluar_seguimiento(ej, ants, modalidad=mod, curp=curp) if ants else None
     return render(request, "recepcion/_antecedentes.html", {
         "ejercicio": ej, "antecedentes": ants, "evaluacion": ev,
+    })
+
+
+@login_required
+@require_POST
+def poligono_vista_previa_registro(request):
+    """Valida el archivo de polígono elegido en Documentos y devuelve su GeoJSON, superficie y avisos (Paso 13)."""
+    if request.user.tipo_unidad != TipoUnidad.DELEGACION:
+        raise PermissionDenied("Solo la Delegación registra solicitudes en ventanilla.")
+    archivo = request.FILES.get("archivo")
+    if archivo is None:
+        return JsonResponse({"ok": False, "errores": ["Elija un archivo de polígono (.geojson, .kml o .zip)."]}, status=400)
+    from nucleo import archivos as nucleo_archivos, reglas as nucleo_reglas
+    from nucleo.models import Ejercicio
+
+    try:
+        nucleo_archivos.exigir_formato(archivo, [".geojson", ".json", ".kml", ".zip"], "Polígono del predio")
+        geom, origen = geometria.leer_archivo(archivo)
+        geometria.revisar_validez(geom)
+    except ValidationError as err:
+        return JsonResponse({"ok": False, "errores": _mensajes_error(err)}, status=400)
+
+    mun = Municipio.objects.select_related("delegacion").filter(pk=request.POST.get("municipio") or 0).first()
+    ubicacion = ""
+    aviso = ""
+    if mun is not None:
+        try:
+            ubicacion, aviso = geometria.validar_ubicacion_delegacion(geom, mun)
+        except ValidationError as err:
+            return JsonResponse({"ok": False, "errores": _mensajes_error(err)}, status=400)
+
+    sup_ha = geometria.superficie_ha(geom)
+    ej = Ejercicio.objects.select_related("programa").filter(pk=request.POST.get("ejercicio") or 0).first()
+    if ej is not None and ej.programa.usa_poligono:
+        mod = ej.modalidades.filter(pk=request.POST.get("modalidad") or 0).first()
+        rango = nucleo_reglas.rango_superficie(ej, mod)
+        min_ha = rango.get("minima_ha")
+        excl = bool(rango.get("minima_exclusiva"))
+        if min_ha is not None and (sup_ha <= min_ha if excl else sup_ha < min_ha):
+            num_txt = f" (ROP {rango['numeral']})" if rango.get("numeral") else ""
+            op_txt = "mayor a" if excl else "de al menos"
+            return JsonResponse({
+                "ok": False,
+                "errores": [
+                    f"La superficie del polígono ({sup_ha} ha) es menor al mínimo permitido "
+                    f"({op_txt} {min_ha} ha{num_txt})."
+                ],
+            }, status=400)
+
+    return JsonResponse({
+        "ok": True,
+        "origen": origen,
+        "superficie_ha": float(sup_ha),
+        "ubicacion": ubicacion,
+        "aviso": aviso,
+        "geojson": {
+            "type": "Feature",
+            "properties": {"superficie_ha": float(sup_ha), "ubicacion": ubicacion},
+            "geometry": json.loads(geom.geojson),
+        },
     })
 
 

@@ -10,6 +10,7 @@ urlpatterns = [
     path("registrar/antecedentes/", views.antecedentes_registro, name="antecedentes_registro"),
     path("registrar/delegacion/", views.delegacion_de_municipio, name="delegacion_municipio"),
     path("registrar/municipio/<int:pk>/geojson/", views.municipio_geojson, name="municipio_geojson"),
+    path("registrar/poligono-vista-previa/", views.poligono_vista_previa_registro, name="poligono_vista_previa_registro"),
     path("expediente/<str:folio>/", views.expediente, name="expediente"),
     path("expediente/<str:folio>/fo-pb-502/", views.fo_pb_502_pdf, name="fo_pb_502_pdf"),
     path("expediente/<str:folio>/requisito/<int:pk>/", views.revisar_requisito, name="revisar_requisito"),

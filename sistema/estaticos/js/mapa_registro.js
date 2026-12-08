@@ -60,6 +60,81 @@
 
     sel.addEventListener("change", () => dibujarMunicipio(sel.value));
     if (sel.value) dibujarMunicipio(sel.value);
+
+    // Paso 13: vista previa del polígono elegido en la sección Documentos
+    let capaPoligono = null;
+    div._dibujarPoligonoRegistro = function (geojsonFeat, textoTooltip) {
+      if (capaPoligono) {
+        mapa.removeLayer(capaPoligono);
+        capaPoligono = null;
+      }
+      if (!geojsonFeat) return;
+      capaPoligono = L.geoJSON(geojsonFeat, {
+        style: { color: "#1d5fbf", weight: 2.5, fillColor: "#1d5fbf", fillOpacity: 0.25, dashArray: "6 4" },
+      }).addTo(mapa);
+      if (textoTooltip) capaPoligono.bindTooltip(textoTooltip, { permanent: true, direction: "center" });
+      mapa.fitBounds(capaPoligono.getBounds(), { padding: [25, 25] });
+    };
+  }
+
+  function iniciarVistaPreviaPoligonoRegistro() {
+    document.querySelectorAll('input[data-poligono-registro="1"]').forEach(function (inp) {
+      if (inp.dataset.poligonoEnlazado === "1") return;
+      inp.dataset.poligonoEnlazado = "1";
+      inp.addEventListener("change", function () {
+        const salida = document.getElementById("vista-previa-poligono-registro");
+        const mapaDiv = document.getElementById("mapa-municipio-registro");
+        const archivo = inp.files && inp.files[0];
+        if (!archivo) {
+          if (salida) salida.textContent = "";
+          if (mapaDiv && mapaDiv._dibujarPoligonoRegistro) mapaDiv._dibujarPoligonoRegistro(null);
+          return;
+        }
+        const url = inp.dataset.vistaPreviaUrl;
+        if (!url) return;
+        const form = inp.closest("form");
+        const fd = new FormData();
+        fd.append("archivo", archivo);
+        const csrf = form && form.querySelector('[name="csrfmiddlewaretoken"]');
+        if (csrf) fd.append("csrfmiddlewaretoken", csrf.value);
+        ["municipio", "ejercicio", "modalidad"].forEach(function (campo) {
+          const el = form && form.querySelector('[name="' + campo + '"]');
+          if (el && el.value) fd.append(campo, el.value);
+        });
+        if (salida) {
+          salida.className = "small mt-1 text-secondary";
+          salida.textContent = "Validando polígono...";
+        }
+        fetch(url, { method: "POST", body: fd, credentials: "same-origin" })
+          .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+          .then(function (res) {
+            if (!res.ok || !res.data.ok) {
+              const errs = (res.data && res.data.errores) || ["Archivo de polígono no válido."];
+              if (salida) {
+                salida.className = "small mt-1 text-danger fw-semibold";
+                salida.textContent = errs.join(" ");
+              }
+              if (mapaDiv && mapaDiv._dibujarPoligonoRegistro) mapaDiv._dibujarPoligonoRegistro(null);
+              return;
+            }
+            const d = res.data;
+            const txt = d.superficie_ha.toFixed(2) + " ha · " + (d.aviso || ("ubicado " + d.ubicacion + " del municipio")) + " (vista previa en el mapa).";
+            if (salida) {
+              salida.className = "small mt-1 text-success fw-semibold";
+              salida.textContent = txt;
+            }
+            if (mapaDiv && mapaDiv._dibujarPoligonoRegistro) {
+              mapaDiv._dibujarPoligonoRegistro(d.geojson, d.superficie_ha.toFixed(2) + " ha (vista previa)");
+            }
+          })
+          .catch(function () {
+            if (salida) {
+              salida.className = "small mt-1 text-danger";
+              salida.textContent = "No fue posible validar la vista previa del polígono.";
+            }
+          });
+      });
+    });
   }
 
   function iniciarSelectorPrestador() {
@@ -99,6 +174,7 @@
   function boot() {
     iniciarMapaRegistro();
     iniciarSelectorPrestador();
+    iniciarVistaPreviaPoligonoRegistro();
   }
 
   document.addEventListener("DOMContentLoaded", boot);
