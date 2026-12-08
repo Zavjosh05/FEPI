@@ -270,8 +270,10 @@ def _contexto_registro(request, form, fuente_datos=None):
 
 
 def _respuesta_errores_registro_ajax(form):
-    """Devuelve los errores de validación del registro en JSON para mostrarlos sin recargar la página
-    ni perder los archivos seleccionados en el navegador (P-47)."""
+    """Devuelve los errores de validación del registro en JSON por campo ``{campo: [mensajes]}``
+    para mostrarlos en el aviso flotante con enlaces y foco al primer error sin perder archivos (P-47, Paso 15)."""
+    import re
+
     field_errors = {}
     field_labels = {}
     for nombre, errores in form.errors.items():
@@ -280,9 +282,19 @@ def _respuesta_errores_registro_ajax(form):
         field_errors[nombre] = list(errores)
         campo = form.fields.get(nombre)
         field_labels[nombre] = str(campo.label) if campo and campo.label else nombre
+    non_field = []
+    for msg in form.non_field_errors():
+        m_req = re.match(r"^([A-Z]+-REQ-\d+):\s*(.+)$", str(msg))
+        if m_req:
+            clave_req = m_req.group(1)
+            nombre_campo = f"doc_archivo_{clave_req}"
+            field_errors.setdefault(nombre_campo, []).append(m_req.group(2))
+            field_labels[nombre_campo] = f"Documento {clave_req}"
+        else:
+            non_field.append(str(msg))
     return JsonResponse({
         "ok": False,
-        "non_field_errors": list(form.non_field_errors()),
+        "non_field_errors": non_field,
         "field_errors": field_errors,
         "field_labels": field_labels,
     }, status=422)

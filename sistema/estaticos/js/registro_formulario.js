@@ -90,31 +90,47 @@
     const fieldLabels = data.field_labels && typeof data.field_labels === "object" ? data.field_labels : {};
 
     const resumen = nonField.slice();
+    let primerCampo = null;
 
-    Object.keys(fieldErrors).forEach(function (nombre) {
-      const msgs = Array.isArray(fieldErrors[nombre]) ? fieldErrors[nombre] : [String(fieldErrors[nombre])];
-      const etiqueta = fieldLabels[nombre] || nombre;
-      const campo = form.querySelector('[name="' + escaparSelector(nombre) + '"]');
-      if (campo) {
-        campo.classList.add("is-invalid");
-        let punto = campo;
-        msgs.forEach(function (m) {
-          const fb = document.createElement("div");
-          fb.className = "invalid-feedback d-block";
-          fb.dataset.errorAjax = "1";
-          fb.dataset.prueba = "error-" + nombre;
-          fb.textContent = m;
-          punto.insertAdjacentElement("afterend", fb);
-          punto = fb;
-        });
-      }
-      msgs.forEach(function (m) {
-        const texto = campo ? etiqueta + ": " + m : m;
-        if (resumen.indexOf(texto) === -1 && resumen.indexOf(m) === -1) {
-          resumen.push(texto);
-        }
+    if (window.ProbosqueAvisos && typeof window.ProbosqueAvisos.mostrarErroresFormulario === "function") {
+      const resultado = window.ProbosqueAvisos.mostrarErroresFormulario(form, {
+        non_field_errors: nonField,
+        field_errors: fieldErrors,
+        field_labels: fieldLabels,
+        nota: "Sus datos y archivos seleccionados se conservan; corrija únicamente lo indicado y vuelva a enviar.",
       });
-    });
+      primerCampo = resultado && resultado.primerCampo;
+      (resultado && resultado.items || []).forEach(function (it) {
+        if (resumen.indexOf(it.texto) === -1) resumen.push(it.texto);
+      });
+    } else {
+      Object.keys(fieldErrors).forEach(function (nombre) {
+        const msgs = Array.isArray(fieldErrors[nombre]) ? fieldErrors[nombre] : [String(fieldErrors[nombre])];
+        const etiqueta = fieldLabels[nombre] || nombre;
+        const campo = form.querySelector('[name="' + escaparSelector(nombre) + '"]');
+        if (campo) {
+          campo.classList.add("is-invalid");
+          campo.setAttribute("aria-invalid", "true");
+          if (!primerCampo) primerCampo = campo;
+          let punto = campo;
+          msgs.forEach(function (m) {
+            const fb = document.createElement("div");
+            fb.className = "invalid-feedback d-block";
+            fb.dataset.errorAjax = "1";
+            fb.dataset.prueba = "error-" + nombre;
+            fb.textContent = m;
+            punto.insertAdjacentElement("afterend", fb);
+            punto = fb;
+          });
+        }
+        msgs.forEach(function (m) {
+          const texto = campo ? etiqueta + ": " + m : m;
+          if (resumen.indexOf(texto) === -1 && resumen.indexOf(m) === -1) {
+            resumen.push(texto);
+          }
+        });
+      });
+    }
 
     marcarFilasRequisitos(form, resumen);
     mostrarAlertaSuperior(
@@ -122,6 +138,10 @@
       resumen.length ? resumen : ["Revise los datos capturados e intente de nuevo."],
       "Sus datos y archivos seleccionados se conservan; corrija únicamente lo indicado y vuelva a enviar."
     );
+    // Si hay un primer campo con error, mantener el foco en él (Paso 15)
+    if (primerCampo && window.ProbosqueAvisos && window.ProbosqueAvisos.irACampo) {
+      window.ProbosqueAvisos.irACampo(primerCampo);
+    }
   }
 
   document.addEventListener("submit", function (evt) {

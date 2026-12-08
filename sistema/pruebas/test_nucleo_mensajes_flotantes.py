@@ -1,7 +1,8 @@
-"""P-48: los avisos del sistema (mensajes de Django) salen en un contenedor flotante, en el sistema y en el portal."""
+"""P-48 y Paso 15: avisos flotantes unificados con errores por campo, enlaces y foco al primer campo con error."""
 from pathlib import Path
 
 from django.conf import settings
+from django.urls import reverse
 
 
 def test_nucleo_los_avisos_salen_en_el_contenedor_flotante(client, nueva_solicitud, contrasena):
@@ -30,3 +31,21 @@ def test_nucleo_el_contenedor_de_avisos_es_fijo_y_los_errores_no_se_ocultan_solo
     assert "position: fixed" in bloque and "z-index" in bloque
     js = (estaticos / "js" / "mensajes.js").read_text(encoding="utf-8")
     assert 'classList.contains("alert-success") || aviso.classList.contains("alert-info")' in js
+    assert "aria-invalid" in js and "aria-describedby" in js and "ProbosqueAvisos" in js
+
+
+def test_nucleo_errores_registro_ajax_devuelven_diccionario_por_campo(client, catalogos, usuarios, cc):
+    """Paso 15: el servidor devuelve errores ligados a cada campo ({campo: [mensajes]}) para el aviso flotante."""
+    client.force_login(usuarios["del_amecameca"])
+    r = client.post(
+        reverse("recepcion:registrar"),
+        {"ejercicio": cc.pk},
+        HTTP_X_REGISTRO_AJAX="1",
+    )
+    assert r.status_code == 422
+    datos = r.json()
+    assert datos["ok"] is False
+    assert isinstance(datos["field_errors"], dict)
+    assert len(datos["field_errors"]) >= 2
+    assert "nombre_predio" in datos["field_errors"]
+    assert "solicitante_nombre" in datos["field_errors"]

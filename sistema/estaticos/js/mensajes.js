@@ -1,9 +1,10 @@
-// Avisos del sistema (mensajes de Django) como notificaciones flotantes: se ven aunque la persona esté abajo en la
-// página (P-48). Los de éxito o información se ocultan solos a los 10 s (no mientras el cursor o el foco están
-// encima); los errores y advertencias se quedan hasta que se cierran. No depende de Bootstrap (el portal no lo carga).
+// Avisos del sistema (mensajes de Django) como notificaciones flotantes (P-48) y componente único de
+// errores de formulario con resumen, enlaces, aria-invalid/aria-describedby y foco al primer campo con error (Paso 15).
+// Los avisos de éxito o información se ocultan solos a los 10 s; los errores y advertencias se quedan hasta cerrarlos.
 (function () {
   "use strict";
   var ESPERA_MS = 10000;
+  var seqId = 1;
 
   function cerrar(aviso) {
     if (!aviso.parentNode) return;
@@ -15,7 +16,22 @@
     }, 200);
   }
 
+  function obtenerContenedor() {
+    var cont = document.getElementById("mensajes");
+    if (!cont) {
+      cont = document.createElement("div");
+      cont.id = "mensajes";
+      cont.setAttribute("aria-live", "polite");
+      cont.setAttribute("data-prueba", "mensajes-flotantes");
+      var main = document.querySelector("main") || document.body;
+      main.prepend(cont);
+    }
+    return cont;
+  }
+
   function preparar(aviso) {
+    if (aviso.dataset.mensajeListo === "1") return;
+    aviso.dataset.mensajeListo = "1";
     var boton = aviso.querySelector(".btn-close");
     if (!boton) {
       boton = document.createElement("button");
@@ -39,11 +55,239 @@
     programar();
   }
 
+  function abrirContenedoresOcultos(el) {
+    if (!el) return;
+    var nodo = el.parentElement;
+    while (nodo && nodo !== document.body) {
+      if (nodo.tagName === "DETAILS" && !nodo.open) {
+        nodo.open = true;
+      }
+      if (nodo.classList && nodo.classList.contains("collapse") && !nodo.classList.contains("show")) {
+        nodo.classList.add("show");
+      }
+      if (nodo.classList && nodo.classList.contains("tab-pane") && !nodo.classList.contains("active")) {
+        var tabBtn = nodo.id && document.querySelector('[data-bs-target="#' + nodo.id + '"], [href="#' + nodo.id + '"]');
+        if (tabBtn && window.bootstrap && window.bootstrap.Tab) {
+          window.bootstrap.Tab.getOrCreateInstance(tabBtn).show();
+        } else {
+          nodo.classList.add("show", "active");
+        }
+      }
+      nodo = nodo.parentElement;
+    }
+  }
+
+  function irACampo(el) {
+    if (!el) return;
+    abrirContenedoresOcultos(el);
+    var destino = el;
+    // Si es un input[type=file] oculto por archivos.js, enfocar su botón visible
+    if (el.type === "file" && el.classList.contains("d-none") && el.parentElement) {
+      var btn = el.parentElement.querySelector("button");
+      if (btn) destino = btn;
+    }
+    try {
+      destino.scrollIntoView({ behavior: "smooth", block: "center" });
+    } catch (e) {}
+    try {
+      destino.focus({ preventScroll: true });
+    } catch (e) {
+      try { destino.focus(); } catch (e2) {}
+    }
+  }
+
+  function escaparSelector(valor) {
+    if (window.CSS && typeof window.CSS.escape === "function") return window.CSS.escape(valor);
+    return String(valor).replace(/["\\]/g, "\\$&");
+  }
+
+  function etiquetaDe(form, campo, nombre, mapa) {
+    if (mapa && mapa[nombre]) return mapa[nombre];
+    if (campo && campo.id) {
+      var lbl = form.querySelector('label[for="' + escaparSelector(campo.id) + '"]');
+      if (lbl) return lbl.textContent.replace(/\s*\*\s*$/, "").trim();
+    }
+    return nombre || "Campo";
+  }
+
+  function limpiarErroresFormulario(form) {
+    if (!form) return;
+    form.querySelectorAll("[data-error-ajax='1']").forEach(function (el) { el.remove(); });
+    form.querySelectorAll(".is-invalid").forEach(function (el) {
+      el.classList.remove("is-invalid");
+      el.removeAttribute("aria-invalid");
+      if (el.dataset.ariaDescribedbyError) {
+        el.removeAttribute("aria-describedby");
+        delete el.dataset.ariaDescribedbyError;
+      }
+    });
+    var prev = document.querySelector("#mensajes [data-prueba='aviso-flotante-errores']");
+    if (prev) prev.remove();
+  }
+
+  function mostrarResumenFlotante(items, nota) {
+    var cont = obtenerContenedor();
+    var prev = cont.querySelector("[data-prueba='aviso-flotante-errores']");
+    if (prev) prev.remove();
+    if (!items.length) return null;
+
+    var aviso = document.createElement("div");
+    aviso.className = "alert alert-danger alert-dismissible fade show shadow";
+    aviso.setAttribute("role", "alert");
+    aviso.setAttribute("data-prueba", "aviso-flotante-errores");
+
+    var titulo = document.createElement("div");
+    titulo.className = "fw-semibold mb-1";
+    titulo.textContent = items.length === 1
+      ? "Hay 1 dato por corregir:"
+      : "Hay " + items.length + " datos por corregir:";
+    aviso.appendChild(titulo);
+
+    var ul = document.createElement("ul");
+    ul.className = "mb-0 ps-3 small";
+    items.forEach(function (it) {
+      var li = document.createElement("li");
+      if (it.campo) {
+        var a = document.createElement("a");
+        a.href = "#" + (it.campo.id || "");
+        a.className = "alert-link";
+        a.textContent = it.texto;
+        a.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          irACampo(it.campo);
+        });
+        li.appendChild(a);
+      } else {
+        li.textContent = it.texto;
+      }
+      ul.appendChild(li);
+    });
+    aviso.appendChild(ul);
+
+    if (nota) {
+      var pie = document.createElement("div");
+      pie.className = "small mt-1 mb-0";
+      pie.textContent = nota;
+      aviso.appendChild(pie);
+    }
+
+    cont.prepend(aviso);
+    preparar(aviso);
+    return aviso;
+  }
+
+  function marcarCampo(campo, mensajes) {
+    if (!campo) return;
+    campo.classList.add("is-invalid");
+    campo.setAttribute("aria-invalid", "true");
+    var ids = [];
+    var punto = campo.type === "file" && campo.parentElement && campo.parentElement.classList.contains("input-group")
+      ? campo.parentElement
+      : campo;
+    mensajes.forEach(function (m) {
+      var fb = document.createElement("div");
+      fb.className = "invalid-feedback d-block";
+      fb.dataset.errorAjax = "1";
+      fb.setAttribute("role", "alert");
+      var fbId = "err-" + (campo.name || "campo") + "-" + (seqId++);
+      fb.id = fbId;
+      if (campo.name) fb.dataset.prueba = "error-" + campo.name;
+      fb.textContent = m;
+      punto.insertAdjacentElement("afterend", fb);
+      punto = fb;
+      ids.push(fbId);
+    });
+    if (ids.length) {
+      campo.setAttribute("aria-describedby", ids.join(" "));
+      campo.dataset.ariaDescribedbyError = "1";
+    }
+  }
+
+  function mostrarErroresFormulario(form, data) {
+    limpiarErroresFormulario(form);
+    var nonField = Array.isArray(data.non_field_errors) ? data.non_field_errors : [];
+    var fieldErrors = data.field_errors && typeof data.field_errors === "object" ? data.field_errors : {};
+    var fieldLabels = data.field_labels && typeof data.field_labels === "object" ? data.field_labels : {};
+
+    var items = [];
+    var primerCampo = null;
+
+    Object.keys(fieldErrors).forEach(function (nombre) {
+      var msgs = Array.isArray(fieldErrors[nombre]) ? fieldErrors[nombre] : [String(fieldErrors[nombre])];
+      var campo = form.querySelector('[name="' + escaparSelector(nombre) + '"]');
+      var etiqueta = etiquetaDe(form, campo, nombre, fieldLabels);
+      if (campo) {
+        marcarCampo(campo, msgs);
+        if (!primerCampo) primerCampo = campo;
+      }
+      msgs.forEach(function (m) {
+        items.push({ campo: campo, texto: campo ? etiqueta + ": " + m : m });
+      });
+    });
+
+    nonField.forEach(function (m) {
+      items.push({ campo: null, texto: String(m) });
+    });
+
+    mostrarResumenFlotante(items, data.nota || "");
+    if (primerCampo) irACampo(primerCampo);
+    return { items: items, primerCampo: primerCampo };
+  }
+
+  // Detecta errores renderizados por Django al cargar cualquier formulario del sistema o portal
+  function enlazarErroresServidor() {
+    var items = [];
+    var primerCampo = null;
+    document.querySelectorAll("form").forEach(function (form) {
+      form.querySelectorAll(".is-invalid, [aria-invalid='true']").forEach(function (campo) {
+        campo.classList.add("is-invalid");
+        campo.setAttribute("aria-invalid", "true");
+        if (!primerCampo) primerCampo = campo;
+        var fb = campo.parentElement && campo.parentElement.querySelector(".invalid-feedback, .text-danger");
+        var textoErr = fb ? fb.textContent.trim() : "Revise este dato.";
+        if (fb && !fb.id) {
+          fb.id = "err-srv-" + (seqId++);
+          campo.setAttribute("aria-describedby", fb.id);
+        }
+        items.push({ campo: campo, texto: etiquetaDe(form, campo, campo.name) + ": " + textoErr });
+      });
+    });
+    if (items.length) {
+      mostrarResumenFlotante(items, "");
+      if (primerCampo) irACampo(primerCampo);
+    }
+  }
+
+  // Validación en el navegador antes de enviar en formularios sin novalidate (distintos al registro AJAX)
+  document.addEventListener("submit", function (evt) {
+    var form = evt.target;
+    if (!form || form.tagName !== "FORM" || form.noValidate || form.id === "formulario-registro") return;
+    if (typeof form.checkValidity === "function" && !form.checkValidity()) {
+      evt.preventDefault();
+      var fieldErrors = {};
+      Array.prototype.forEach.call(form.elements, function (el) {
+        if (el.name && el.willValidate && !el.validity.valid) {
+          fieldErrors[el.name] = [el.validationMessage || "Dato no válido."];
+        }
+      });
+      mostrarErroresFormulario(form, { field_errors: fieldErrors, non_field_errors: [] });
+    }
+  }, true);
+
   function iniciar() {
     var cont = document.getElementById("mensajes");
-    if (!cont) return;
-    Array.prototype.forEach.call(cont.querySelectorAll(".alert"), preparar);
+    if (cont) {
+      Array.prototype.forEach.call(cont.querySelectorAll(".alert"), preparar);
+    }
+    enlazarErroresServidor();
   }
+
+  window.ProbosqueAvisos = {
+    mostrarErroresFormulario: mostrarErroresFormulario,
+    mostrarResumenFlotante: mostrarResumenFlotante,
+    limpiarErroresFormulario: limpiarErroresFormulario,
+    irACampo: irACampo,
+  };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
   else iniciar();
