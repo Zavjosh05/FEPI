@@ -1187,6 +1187,8 @@ def expedientes_visibles(usuario):
         return qs
     if usuario.es_solo_tecnico:
         return qs.filter(visitas_campo__tecnico__usuario=usuario).distinct()
+    if usuario.es_solo_verificador:
+        return qs.filter(asignaciones__responsable=usuario, asignaciones__vigente=True).distinct()
     unidad = usuario.unidad
     if unidad is None:
         return qs.none()
@@ -1211,7 +1213,7 @@ def bandeja(usuario):
     """Expedientes cuyo estado le toca atender a la unidad del usuario."""
     if usuario.is_superuser and not usuario.unidad_id:
         return expedientes_visibles(usuario).filter(estado__final=False)
-    if not usuario.unidad_id:
+    if not usuario.unidad_id or usuario.es_solo_tecnico or usuario.es_solo_verificador:
         return Expediente.objects.none()
     from .extensiones import EXTRAS_BANDEJA, FILTROS_BANDEJA
 

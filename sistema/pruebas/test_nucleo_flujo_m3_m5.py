@@ -38,7 +38,11 @@ def _pasar(exp, destino, usuario, motivo=""):
 
 
 def _quien_atiende(exp, usuarios):
-    return {n for n, u in usuarios.items() if u.unidad_id and exp in bandeja(u)}
+    # Técnicos y verificadores no atienden la bandeja general (AU-10); los titulares (tit_*) comparten unidad con el operador.
+    for n, u in usuarios.items():
+        if u.es_solo_tecnico or u.es_solo_verificador:
+            assert exp not in bandeja(u), f"{n} no debe ver expedientes en la bandeja general"
+    return {n for n, u in usuarios.items() if u.unidad_id and not u.es_titular and exp in bandeja(u)}
 
 
 def test_nucleo_estados_de_m3_y_m5_cargados_con_unidad_valida():
