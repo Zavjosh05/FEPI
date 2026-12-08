@@ -18,6 +18,7 @@ def expediente_visible(request, folio):
 
 
 def contexto_dictamenes(request, exp):
+    from .. import documentos as srv_docs
     from ..juridico import cotejar
     from ..tecnico import TEXTO_SITUACION, situacion_plazo
 
@@ -27,6 +28,8 @@ def contexto_dictamenes(request, exp):
     plazo = situacion_plazo(exp)
     return {
         "tecnico": tecnico, "juridico": juridico,
+        "fundamentacion_tecnica": srv_docs.fundamentacion_tecnica(tecnico) if tecnico else None,
+        "fundamentacion_juridica": srv_docs.fundamentacion_juridica(juridico) if juridico else None,
         "resultado_combinado": resultado_combinado(exp),
         "plazo_dictamen": plazo, "texto_situacion": TEXTO_SITUACION.get(plazo["situacion"], ""),
         "cotejo": cotejar(exp) if tipo in (TipoUnidad.JURIDICA, TipoUnidad.DIRECCION) or request.user.is_superuser else None,

@@ -90,6 +90,125 @@ def _adjuntar(dictamen, clase, folio, html):
     return doc
 
 
+def fundamentacion_tecnica(dictamen):
+    """Construye la sección estructurada «Fundamentación de la factibilidad» del dictamen técnico (Paso 26 · Punto 25)."""
+    analisis = dictamen.analisis or {}
+    verif = dictamen.verificacion or []
+    incumplidos = []
+    cumplidos = []
+    for item in verif:
+        if item.get("informativo"):
+            continue
+        entrada = {
+            "clave": item.get("clave", ""),
+            "numeral": item.get("numeral", ""),
+            "texto": item.get("texto", ""),
+            "nota": item.get("nota", ""),
+        }
+        if item.get("respuesta") == "no":
+            incumplidos.append(entrada)
+        elif item.get("respuesta") == "si":
+            cumplidos.append(entrada)
+    autos = []
+    if analisis.get("usa_poligono"):
+        if analisis.get("tiene_poligono"):
+            sup_txt = f"Superficie del polígono: {analisis.get('superficie_ha', 0):.4f} ha"
+            if analisis.get("superficie_en_rango") is True:
+                sup_txt += " (dentro del rango de las ROP)"
+            elif analisis.get("superficie_en_rango") is False:
+                sup_txt += " (fuera del rango permitido por las ROP)"
+            autos.append(sup_txt + ".")
+            if analisis.get("ubicacion_municipio") == "dentro":
+                autos.append(f"Ubicación: dentro del municipio {analisis.get('municipio', '')}.")
+            elif analisis.get("aviso_municipio"):
+                autos.append(f"Ubicación: {analisis['aviso_municipio']}.")
+            traslapes = analisis.get("traslapes") or []
+            if traslapes:
+                folios_t = ", ".join(f"{t['folio']} ({t['superficie_ha']:.2f} ha)" for t in traslapes)
+                autos.append(f"Traslapes detectados: {folios_t}.")
+            else:
+                autos.append("Traslapes con otros expedientes del ejercicio: ninguno.")
+        else:
+            autos.append("Sin polígono vigente registrado.")
+        if analisis.get("visita_verificada"):
+            vi = analisis.get("visita_campo") or {}
+            autos.append(
+                f"Visita técnica de campo: verificada por {vi.get('tecnico', 'técnico asignado')}"
+                + (f" ({vi['fecha_realizada']})" if vi.get("fecha_realizada") else "")
+                + "."
+            )
+        else:
+            autos.append("Visita técnica de campo: sin visita verificada.")
+    else:
+        autos.append("Programa sin polígono ni verificación de superficie.")
+    es_factible = dictamen.resultado == "factible"
+    partes_resumen = []
+    if incumplidos:
+        det_inc = "; ".join(
+            f"{c['numeral'] or c['clave']}: {c['nota'] or c['texto'][:60]}" for c in incumplidos[:3]
+        )
+        partes_resumen.append(f"No cumple ({len(incumplidos)}): {det_inc}")
+    elif es_factible:
+        partes_resumen.append(f"Cumple {len(cumplidos)} criterio(s) verificados")
+    if dictamen.motivo:
+        partes_resumen.append(f"Motivo: {dictamen.motivo}")
+    return {
+        "es_factible": es_factible,
+        "sentido": dictamen.get_resultado_display(),
+        "incumplidos": incumplidos,
+        "cumplidos_principales": cumplidos[:6],
+        "total_cumplidos": len(cumplidos),
+        "resultados_automaticos": autos,
+        "motivo": dictamen.motivo,
+        "resumen_linea": " · ".join(partes_resumen),
+    }
+
+
+def fundamentacion_juridica(dictamen):
+    """Construye la sección estructurada «Fundamentación de la procedencia» del dictamen jurídico (Paso 26 · Punto 25)."""
+    docs = dictamen.documentacion or []
+    invalidos = [
+        {"clave": d.get("clave", ""), "texto": d.get("texto", ""), "observacion": d.get("observacion", "")}
+        for d in docs
+        if d.get("aplica") is not False and not d.get("valido")
+    ]
+    validos_n = sum(1 for d in docs if d.get("aplica") is not False and d.get("valido"))
+    prop = getattr(dictamen, "propiedad", None)
+    if prop is not None:
+        if prop.acreditada:
+            prop_txt = f"Propiedad o legal posesión acreditada ({prop.nombre_documento})."
+        else:
+            prop_txt = "Propiedad o legal posesión no acreditada: " + "; ".join(prop.motivos or ["revisar documentación"]) + "."
+    else:
+        prop_txt = "Sin revisión de propiedad requerida."
+    bloqueantes = [
+        c for c in (dictamen.cotejo or [])
+        if c.get("bloqueante", True) and not c.get("homonimia_descartada")
+    ]
+    es_procedente = dictamen.resultado == "procedente"
+    partes_resumen = []
+    if invalidos:
+        partes_resumen.append("Documentos no válidos: " + ", ".join(d["clave"] for d in invalidos[:4]))
+    if prop is not None and not prop.acreditada:
+        partes_resumen.append(prop_txt)
+    if bloqueantes:
+        partes_resumen.append(f"Coincidencia en catálogo ({len(bloqueantes)}): {bloqueantes[0].get('catalogo', '')}")
+    if es_procedente and not partes_resumen:
+        partes_resumen.append(f"{validos_n} documento(s) legal(es) válido(s); sin coincidencias en catálogos")
+    if dictamen.motivo:
+        partes_resumen.append(f"Motivo: {dictamen.motivo}")
+    return {
+        "es_procedente": es_procedente,
+        "sentido": dictamen.get_resultado_display(),
+        "documentos_invalidos": invalidos,
+        "documentos_validos_n": validos_n,
+        "propiedad_resumen": prop_txt,
+        "cotejo_bloqueantes": bloqueantes,
+        "motivo": dictamen.motivo,
+        "resumen_linea": " · ".join(partes_resumen),
+    }
+
+
 def html_tecnico(dictamen, folio, plazo=None):
     analisis = dictamen.analisis or {}
     poligono = None
@@ -100,6 +219,7 @@ def html_tecnico(dictamen, folio, plazo=None):
         "analisis": analisis, "verificacion": dictamen.verificacion, "plazo": plazo, "poligono": poligono,
         "ubicacion_texto": dict(UbicacionMunicipio.choices).get(analisis.get("ubicacion_municipio"), "—"),
         "croquis": croquis_svg(poligono.geom) if poligono is not None else "",
+        "fundamentacion": fundamentacion_tecnica(dictamen),
     })
     return render_to_string("dictamen/pdf/dictamen_tecnico.html", contexto)
 
@@ -114,6 +234,7 @@ def html_juridico(dictamen, folio):
     contexto.update({
         "documentacion": dictamen.documentacion, "propiedad": getattr(dictamen, "propiedad", None),
         "fundamento_propiedad": "Fundamento: " + datos_dictamen()["propiedad"]["fundamento"] + ".",
+        "fundamentacion": fundamentacion_juridica(dictamen),
     })
     return render_to_string("dictamen/pdf/dictamen_juridico.html", contexto)
 

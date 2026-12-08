@@ -13,6 +13,18 @@
   {% if tecnico %}
   <div class="small"><strong>Motivo:</strong> {{ tecnico.motivo }}</div>
   <div class="small">Superficie factible: {{ tecnico.superficie_factible_ha|default:"—" }} ha · {{ tecnico.usuario }} · {{ tecnico.fecha_hora|date:"d/m/Y H:i" }}</div>
+  {% if fundamentacion_tecnica %}
+  <div class="border rounded bg-light p-2 mt-2 small" data-prueba="fundamentacion-tecnica">
+    <div class="fw-semibold mb-1">Fundamentación de la factibilidad</div>
+    <ul class="mb-0 ps-3">
+      {% for auto in fundamentacion_tecnica.resultados_automaticos %}<li>{{ auto }}</li>{% endfor %}
+      {% for inc in fundamentacion_tecnica.incumplidos %}<li class="text-danger">No cumple ({{ inc.numeral|default:inc.clave }}): {{ inc.texto|truncatechars:100 }}{% if inc.nota %} — {{ inc.nota }}{% endif %}</li>{% endfor %}
+      {% if not fundamentacion_tecnica.incumplidos and fundamentacion_tecnica.cumplidos_principales %}
+      <li class="text-success">Cumple {{ fundamentacion_tecnica.total_cumplidos }} criterio(s) verificado(s).</li>
+      {% endif %}
+    </ul>
+  </div>
+  {% endif %}
   {% if tecnico.documento %}<a class="btn btn-outline-primary btn-sm mt-2" data-prueba="documento-tecnico" href="{% url 'nucleo:documento' tecnico.documento.pk %}" target="_blank">Documento del dictamen técnico {{ tecnico.folio }} (PDF)</a>{% endif %}
   {% if tecnico.analisis.traslapes %}<div class="small text-danger">Traslapes: {% for t in tecnico.analisis.traslapes %}{{ t.folio }} ({{ t.superficie_ha|floatformat:2 }} ha){% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
   {% elif puede_dictaminar_tecnico %}

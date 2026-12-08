@@ -13,8 +13,17 @@ from .sesiones import _sesion
 
 
 def contexto_sesion(request, sesion):
-    resoluciones = list(sesion.resoluciones.select_related("expediente__predio", "expediente__solicitante",
-                                                           "expediente__dictamen_tecnico"))
+    from .. import documentos as srv_docs
+
+    resoluciones = list(sesion.resoluciones.select_related(
+        "expediente__predio", "expediente__solicitante",
+        "expediente__dictamen_tecnico", "expediente__dictamen_juridico",
+    ))
+    for r in resoluciones:
+        dt = getattr(r.expediente, "dictamen_tecnico", None)
+        dj = getattr(r.expediente, "dictamen_juridico", None)
+        r.fundamentacion_tecnica = srv_docs.fundamentacion_tecnica(dt)["resumen_linea"] if dt else ""
+        r.fundamentacion_juridica = srv_docs.fundamentacion_juridica(dj)["resumen_linea"] if dj else ""
     return {
         "plantilla_tipo": "dictamen/aprobacion/_listados.html",
         "listados": [(valor, etiqueta, [x for x in resoluciones if x.resultado == valor])

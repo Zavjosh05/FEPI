@@ -35,6 +35,14 @@
   <tbody>{% for c in dictamen.cotejo %}<tr><td>{{ c.catalogo }}</td><td>{{ c.nombre }}{% if c.rol %} ({{ c.rol }}){% endif %}</td><td>{{ c.coincide_por }}</td><td>{{ c.motivo }}{% if c.homonimia_descartada %}<div class="nota"><strong>Homonimia descartada:</strong> {{ c.justificacion_descarte }}</div>{% endif %}</td><td>{{ c.fundamento }}</td></tr>{% endfor %}</tbody>
 </table>
 {% else %}<p>Sin coincidencias del titular en el Listado de Personas Beneficiarias Incumplidas ni del predio en los predios con procedimiento o sanción.</p>{% endif %}
+{% if fundamentacion %}
+<p><strong>Fundamentación de la procedencia ({{ fundamentacion.sentido }}):</strong></p>
+<ul>
+  <li>Documentos legales válidos: {{ fundamentacion.documentos_validos_n }}{% if fundamentacion.documentos_invalidos %}; <span class="no">no válidos: {% for di in fundamentacion.documentos_invalidos %}{{ di.clave }}{% if di.observacion %} ({{ di.observacion }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}.</li>
+  <li>{{ fundamentacion.propiedad_resumen }}</li>
+  {% if fundamentacion.cotejo_bloqueantes %}<li class="no">Coincidencias bloqueantes en catálogos: {% for cb in fundamentacion.cotejo_bloqueantes %}{{ cb.catalogo }} ({{ cb.nombre }}){% if not forloop.last %}; {% endif %}{% endfor %}.</li>{% else %}<li>Sin coincidencias bloqueantes en el Listado de Incumplidas ni predios sancionados.</li>{% endif %}
+</ul>
+{% endif %}
 
 <h2>V. Dictamen</h2>
 <div class="resultado {% if dictamen.resultado != 'procedente' %}negativo{% endif %}">

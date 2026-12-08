@@ -733,14 +733,18 @@ def listado_preliminar(ejercicio, expedientes):
         tecnico = getattr(exp, "dictamen_tecnico", None)
         juridico = getattr(exp, "dictamen_juridico", None)
         resultado, texto = resultado_combinado(exp)
+        fund_t = documentos.fundamentacion_tecnica(tecnico)["resumen_linea"] if tecnico else ""
+        fund_j = documentos.fundamentacion_juridica(juridico)["resumen_linea"] if juridico else ""
         filas.append({
             "expediente": exp, "folio": exp.folio, "predio": exp.predio.nombre, "municipio": exp.predio.municipio.nombre,
             "solicitante": exp.solicitante.nombre, "delegacion": exp.delegacion.nombre,
             "superficie_ha": tecnico.superficie_factible_ha if tecnico else None,
             "tecnico": tecnico.get_resultado_display() if tecnico else "Pendiente",
             "motivo_tecnico": tecnico.motivo if tecnico else "",
+            "fundamentacion_tecnica": fund_t,
             "juridico": juridico.get_resultado_display() if juridico else "Pendiente",
             "motivo_juridico": juridico.motivo if juridico else "",
+            "fundamentacion_juridica": fund_j,
             "resultado": resultado, "resultado_texto": {"factible": "Factible", "no_factible": "No factible",
                                                         "pendiente": "Pendiente"}[resultado],
             "estado": exp.estado.nombre,
@@ -750,8 +754,11 @@ def listado_preliminar(ejercicio, expedientes):
 
 COLUMNAS_CSV = [("folio", "Folio"), ("predio", "Predio"), ("municipio", "Municipio"), ("solicitante", "Persona solicitante"),
                 ("delegacion", "Delegación"), ("superficie_ha", "Superficie factible (ha)"),
-                ("tecnico", "Dictamen técnico"), ("motivo_tecnico", "Motivo técnico"), ("juridico", "Dictamen jurídico"),
-                ("motivo_juridico", "Motivo jurídico"), ("resultado_texto", "Resultado preliminar"), ("estado", "Estado")]
+                ("tecnico", "Dictamen técnico"), ("motivo_tecnico", "Motivo técnico"),
+                ("fundamentacion_tecnica", "Fundamentación técnica"),
+                ("juridico", "Dictamen jurídico"), ("motivo_juridico", "Motivo jurídico"),
+                ("fundamentacion_juridica", "Fundamentación jurídica"),
+                ("resultado_texto", "Resultado preliminar"), ("estado", "Estado")]
 
 
 def listado_csv(filas):

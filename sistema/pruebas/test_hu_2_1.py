@@ -385,3 +385,38 @@ def test_hu_2_1_informativo_no_se_captura(validada, client, contrasena):
     assert 'name="v-priorizacion-12"' not in tabla
     assert 'data-prueba="consulta-criterios-informativos"' in html
     assert "Regla de asignación sin cobertura presupuestal" in html.split("consulta-criterios-informativos")[1]
+
+
+# ----------------------------------------------------------------------------- Paso 26 (Punto 25): fundamentación de factibilidad
+def test_hu_2_1_pdf_trae_fundamentacion(validada, usuarios, client, contrasena, cc):
+    """El dictamen técnico (factible y no factible) y el jurídico incluyen la sección estructurada
+    «Fundamentación de la factibilidad / procedencia» en el PDF, la pantalla, el listado preliminar y el Comité."""
+    from dictamen import documentos
+
+    exp_no = validada(nombre="Predio Incendio 2026")
+    dt_no = tecnico.dictaminar(
+        usuarios["dir_drff"], exp_no, "no_factible", "Afectado por incendio forestal reciente.",
+        {"inelegible-6": {"respuesta": "no", "nota": "Incendio febrero 2026"}},
+    )
+    html_pdf_no = documentos.html_tecnico(dt_no, dt_no.folio)
+    assert "Fundamentación de la factibilidad (No factible)" in html_pdf_no
+    assert "Incendio febrero 2026" in html_pdf_no
+    assert "Visita técnica de campo" in html_pdf_no
+
+    exp_ok = validada(nombre="Predio Factible Fundado", municipio="Ozumba")
+    dt_ok = tecnico.dictaminar(usuarios["dir_drff"], exp_ok, "factible", "Cobertura y polígono conformes.")
+    dj_ok = juridico.dictaminar(usuarios["juridica"], exp_ok, "procedente", "Propiedad y documentos en regla.",
+                                propiedad=propiedad_en_regla(exp_ok))
+    html_pdf_ok = documentos.html_tecnico(dt_ok, dt_ok.folio)
+    assert "Fundamentación de la factibilidad (Factible)" in html_pdf_ok
+    html_pdf_jur = documentos.html_juridico(dj_ok, dj_ok.folio)
+    assert "Fundamentación de la procedencia (Procedente)" in html_pdf_jur
+
+    client.login(username="dir_drff", password=contrasena)
+    html_exp = client.get(f"/recepcion/expediente/{exp_ok.folio}/?pestana=dictamenes").content.decode()
+    assert 'data-prueba="fundamentacion-tecnica"' in html_exp
+    assert 'data-prueba="fundamentacion-juridica"' in html_exp
+
+    html_listado = client.get(f"/dictamen/listado/?ejercicio={cc.pk}").content.decode()
+    assert 'data-prueba="fund-listado-tecnico"' in html_listado
+    assert "Incendio febrero 2026" in html_listado

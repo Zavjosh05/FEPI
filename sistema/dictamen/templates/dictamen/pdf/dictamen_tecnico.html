@@ -30,8 +30,19 @@
 </table>
 <p class="nota">Los criterios de priorización de las reglas no se califican aquí: ordenan las solicitudes factibles en la propuesta de listados al Comité.</p>
 
-<h2>IV. Plazo de dictaminación</h2>
+<h2>IV. Plazo de dictaminación y fundamentación de la factibilidad</h2>
 <p>{% if dictamen.fecha_limite %}{% if plazo %}{% if plazo.cantidad %}{{ plazo.texto_plazo }} {% endif %}({{ plazo.fundamento }}). {% endif %}Fecha límite: <strong>{{ dictamen.fecha_limite|date:"d/m/Y" }}</strong>. El dictamen se emite <strong>{% if dictamen.dentro_de_plazo %}dentro{% else %}fuera{% endif %} del plazo</strong>.{% else %}Las reglas del programa no fijan plazo de dictaminación.{% endif %}</p>
+{% if fundamentacion %}
+<p><strong>Fundamentación de la factibilidad ({{ fundamentacion.sentido }}):</strong></p>
+<ul>
+  {% for auto in fundamentacion.resultados_automaticos %}<li>{{ auto }}</li>{% endfor %}
+  {% if fundamentacion.incumplidos %}
+    {% for inc in fundamentacion.incumplidos %}<li class="no">No cumple ({{ inc.numeral|default:inc.clave }}): {{ inc.texto|truncatechars:140 }}{% if inc.nota %} — {{ inc.nota }}{% endif %}</li>{% endfor %}
+  {% elif fundamentacion.cumplidos_principales %}
+    <li>Criterios cumplidos principales ({{ fundamentacion.total_cumplidos }} en total): {% for c in fundamentacion.cumplidos_principales %}{{ c.numeral|default:c.clave }}{% if not forloop.last %}, {% endif %}{% endfor %}.</li>
+  {% endif %}
+</ul>
+{% endif %}
 
 <h2>V. Dictamen</h2>
 <div class="resultado {% if dictamen.resultado != 'factible' %}negativo{% endif %}">

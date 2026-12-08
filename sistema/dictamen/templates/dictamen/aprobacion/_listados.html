@@ -31,7 +31,9 @@
       <td>{{ r.expediente.solicitante.nombre }}<div class="text-secondary">{{ r.expediente.predio.nombre }}</div>
         {% if r.motivo_ajuste %}<div class="text-warning-emphasis">Constancia: {{ r.motivo_ajuste }} (propuesta: {{ r.get_resultado_propuesto_display }}{% if r.orden_propuesto %}, lugar {{ r.orden_propuesto }}{% endif %})</div>{% endif %}</td>
       <td>{{ r.expediente.dictamen_tecnico.superficie_factible_ha|default:"—" }} ha{% if r.monto %}<div>{{ r.monto|moneda }}</div>{% endif %}</td>
-      <td>{% for c in r.criterios %}<div class="text-secondary">{{ c|truncatechars:50 }}</div>{% empty %}—{% endfor %}</td>
+      <td>{% for c in r.criterios %}<div class="text-secondary">{{ c|truncatechars:50 }}</div>{% empty %}—{% endfor %}
+        {% if r.fundamentacion_tecnica %}<div class="text-secondary mt-1" data-prueba="fundamentacion-comite"><strong>Técnico:</strong> {{ r.fundamentacion_tecnica|truncatechars:120 }}</div>{% endif %}
+        {% if r.fundamentacion_juridica %}<div class="text-secondary"><strong>Jurídico:</strong> {{ r.fundamentacion_juridica|truncatechars:120 }}</div>{% endif %}</td>
       {% if es_st and sesion.estado != "celebrada" %}
       <td>{% if valor != "no_factible" %}
         <form method="post" action="{% url 'dictamen:sesion_ajustar' sesion.pk r.pk %}" class="d-flex flex-wrap gap-1">
