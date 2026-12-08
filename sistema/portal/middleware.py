@@ -3,7 +3,7 @@
 from django.http import HttpResponseForbidden
 from django.shortcuts import redirect
 
-PERMITIDAS = ("/portal/", "/static/", "/contrato/resultados/", "/padron/", "/salud/")
+PERMITIDAS = ("/portal/", "/static/", "/contrato/resultados/", "/padron/", "/convocatorias/", "/historico/", "/salud/")
 
 
 class SoloPortalMiddleware:

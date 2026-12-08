@@ -257,8 +257,8 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-01 | Paso 01 (HU-8.4): Usuarios, departamentos, roles y permisos (CRUD) | Hecho | `15167a6` |
 | MO-02 | Paso 02 (HU-8.3): Programas y convocatorias (CRUD escalable) | Hecho | `2aa1cf7` |
 | MO-03 | Paso 03 (Punto 12): Un solo folio: el de solicitud | Hecho | `ad5ef13` |
-| MO-04 | Paso 04 (Punto 6): Delegación que corresponde al municipio (cerrar lo que falta) | Hecho | este commit |
-| MO-05 | Paso 05 (HU-8.1): Convocatorias vigentes, reglas y formatos antes de iniciar sesión | Pendiente | — |
+| MO-04 | Paso 04 (Punto 6): Delegación que corresponde al municipio (cerrar lo que falta) | Hecho | `602f115` |
+| MO-05 | Paso 05 (HU-8.1): Convocatorias vigentes, reglas y formatos antes de iniciar sesión | Hecho | este commit |
 | MO-06 | Paso 06 (HU-8.2): Histórico de programas, resultados y estadísticas (con dummy 2026) | Pendiente | — |
 | MO-07 | Paso 07 (Punto 2): Datos y validaciones para seguimiento de años anteriores | Pendiente | — |
 | MO-08 | Paso 08 (Punto 5): Número interior opcional | Pendiente | — |

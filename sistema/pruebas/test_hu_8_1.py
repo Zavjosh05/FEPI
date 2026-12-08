@@ -1,0 +1,79 @@
+"""Pruebas de HU-8.1 · Convocatorias vigentes, reglas y formatos antes de iniciar sesión (Paso 05)."""
+from datetime import datetime
+import re
+
+import pytest
+from django.urls import reverse
+
+from convocatorias.models import Convocatoria, DocumentoConvocatoria
+from nucleo import reloj
+
+
+@pytest.mark.django_db
+def test_hu_8_1_se_ve_sin_sesion_y_vigentes_antes_que_historico(client, catalogos):
+    r_raiz = client.get("/")
+    assert r_raiz.status_code == 200
+    html = r_raiz.content.decode()
+    assert "Convocatorias vigentes" in html
+    assert 'data-prueba="enlace-entrar"' in html
+    # Todas las 6 convocatorias están visibles
+    for clave in ("CC", "MFS", "PS", "RHF", "PSA", "PEG"):
+        assert f'data-prueba="tarjeta-convocatoria-{clave}"' in html
+    # Convocatorias vigentes aparecen ANTES que el bloque secundario del histórico
+    pos_vigentes = html.index('data-prueba="seccion-convocatorias-vigentes"')
+    pos_historico = html.index('data-prueba="bloque-historico-secundario"')
+    assert pos_vigentes < pos_historico
+
+
+@pytest.mark.django_db
+def test_hu_8_1_estado_cambia_con_reloj_simulado(client, catalogos):
+    with reloj.en(datetime(2026, 12, 10, 12, 0)):
+        html_abierta = client.get(reverse("convocatorias:lista")).content.decode()
+        assert "Recepción abierta hasta el 20/12/2026" in html_abierta
+        assert "Fecha de demostración" in html_abierta
+
+    with reloj.en(datetime(2026, 12, 22, 12, 0)):
+        html_cerrada = client.get(reverse("convocatorias:lista")).content.decode()
+        assert "Recepción abierta hasta el 20/12/2026" not in html_cerrada
+        assert "Cerrada" in html_cerrada
+
+
+@pytest.mark.django_db
+def test_hu_8_1_selector_tipo_persona_filtra_documentos_sin_js(client, catalogos):
+    url = reverse("convocatorias:ficha", args=["CC"])
+
+    # Persona física sin representante: casillas 5, 6, 7 y 8 desactivadas
+    html_fisica = client.get(url, {"perfil": "fisica"}).content.decode()
+    assert 'data-casilla="1" data-activa="1"' in html_fisica
+    assert 'data-casilla="4" data-activa="1"' in html_fisica
+    assert 'data-casilla="5" data-activa="0"' in html_fisica
+    assert 'data-casilla="6" data-activa="0"' in html_fisica
+    assert 'data-casilla="7" data-activa="0"' in html_fisica
+    assert 'data-casilla="8" data-activa="0"' in html_fisica
+
+    # Núcleo agrario con representante legal: casillas 5, 6 y 8 activas; casilla 7 desactivada
+    html_nucleo = client.get(url, {"perfil": "nucleo_agrario", "rep": "1"}).content.decode()
+    assert 'data-casilla="5" data-activa="1"' in html_nucleo
+    assert 'data-casilla="6" data-activa="1"' in html_nucleo
+    assert 'data-casilla="8" data-activa="1"' in html_nucleo
+    assert 'data-casilla="7" data-activa="0"' in html_nucleo
+
+
+@pytest.mark.django_db
+def test_hu_8_1_enlaces_legibles_no_disponible_y_buscador_delegacion(client, catalogos):
+    html_lista = client.get(reverse("convocatorias:lista"), {"municipio": "Amecameca"}).content.decode()
+    assert "Delegación Regional Forestal Amecameca" in html_lista
+    assert "722 878 9914" in html_lista
+
+    # Marcar un documento como no disponible -> la ficha muestra el aviso sin enlace roto
+    conv_cc = Convocatoria.objects.get(programa__clave="CC", anio=2026)
+    doc = conv_cc.documentos.first()
+    doc.disponible = False
+    doc.save(update_fields=["disponible"])
+
+    html_ficha = client.get(reverse("convocatorias:ficha", args=["CC"])).content.decode()
+    assert "No disponible temporalmente" in html_ficha
+    # Todo enlace <a> tiene texto legible (no vacío)
+    for enlace in re.findall(r"<a\b[^>]*>(.*?)</a>", html_ficha, flags=re.S):
+        texto = re.sub(r"<[^>]+>", "", enlace).strip()
+        assert texto != ""

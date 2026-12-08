@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block titulo %}{{ convocatoria.titulo }}{% endblock %}
+{% block contenido %}
+<nav aria-label="Ruta de navegación" class="mb-2 small">
+  <a href="{% url 'convocatorias:lista' %}">Convocatorias vigentes</a> / <span>{{ convocatoria.programa.clave }} {{ convocatoria.anio }}</span>
+</nav>
+
+<div class="p-4 rounded-3 border bg-white shadow-sm mb-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <span class="badge text-bg-success">{{ convocatoria.programa.clave }} · {{ convocatoria.anio }}</span>
+      <span class="badge text-bg-{{ estado.color }}" data-prueba="estado-ficha">{{ estado.etiqueta }}</span>
+      {% if convocatoria.fechas_demostracion %}
+      <span class="badge text-bg-warning text-dark">Fecha de demostración</span>
+      {% endif %}
+    </div>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'convocatorias:lista' %}">Todas las convocatorias</a>
+  </div>
+  <h1 class="h3 mb-2">{{ convocatoria.titulo }}</h1>
+  <p class="mb-0 text-body-secondary">{{ convocatoria.resumen }}</p>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <section class="card card-body mb-3" aria-labelledby="sec-que-apoya">
+      <h2 id="sec-que-apoya" class="h5">1. ¿Qué apoya y cuánto?</h2>
+      <div class="small" style="white-space:pre-line;">{{ convocatoria.que_apoya|default:"Consulte las Reglas de Operación oficiales." }}</div>
+    </section>
+
+    <section class="card card-body mb-3" aria-labelledby="sec-quien-puede">
+      <h2 id="sec-quien-puede" class="h5">2. ¿Quién puede solicitar?</h2>
+      <div class="small" style="white-space:pre-line;">{{ convocatoria.quien_puede|default:"Consulte las Reglas de Operación oficiales." }}</div>
+    </section>
+
+    <section class="card card-body mb-3" aria-labelledby="sec-quien-no">
+      <h2 id="sec-quien-no" class="h5">3. ¿Quién no puede solicitar?</h2>
+      <div class="small mb-2" style="white-space:pre-line;">{{ convocatoria.quien_no_puede|default:"Consulte los supuestos de inelegibilidad en las Reglas de Operación." }}</div>
+      {% if listado_incumplidos_url %}
+      <a class="btn btn-outline-danger btn-sm" href="{{ listado_incumplidos_url }}" target="_blank" rel="noopener">Consultar Listado de Personas Beneficiarias Incumplidas (PDF)</a>
+      {% endif %}
+    </section>
+
+    <section class="card card-body mb-3" id="documentos-entregar" aria-labelledby="sec-entregar">
+      <h2 id="sec-entregar" class="h5">4. ¿Qué tengo que entregar?</h2>
+      <p class="small text-muted mb-2">Estructura oficial: <strong>{{ formato_nombre }}</strong>. Seleccione su perfil para filtrar los documentos que aplican a su caso:</p>
+      <form method="get" action="#documentos-entregar" class="row g-2 align-items-end mb-3 p-2 bg-light rounded border" data-prueba="selector-perfil-documentos">
+        <div class="col-md-5">
+          <label class="form-label small mb-1" for="sel-perfil">Soy:</label>
+          <select class="form-select form-select-sm" id="sel-perfil" name="perfil">
+            <option value="fisica" {% if perfil == "fisica" %}selected{% endif %}>Persona física</option>
+            <option value="nucleo_agrario" {% if perfil == "nucleo_agrario" %}selected{% endif %}>Núcleo agrario (ejido o comunidad)</option>
+            <option value="juridica_colectiva" {% if perfil == "juridica_colectiva" %}selected{% endif %}>Persona jurídico colectiva (sociedad)</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <div class="form-check mb-1">
+            <input class="form-check-input" type="checkbox" id="chk-rep" name="rep" value="1" {% if rep_legal %}checked{% endif %}>
+            <label class="form-check-label small" for="chk-rep">Tengo representante legal</label>
+          </div>
+        </div>
+        <div class="col-md-3 d-grid">
+          <button class="btn btn-success btn-sm" type="submit">Filtrar lista</button>
+        </div>
+      </form>
+
+      <ul class="list-group list-group-flush small mb-3" data-prueba="lista-casillas-formato">
+        {% for cas in casillas %}
+        <li class="list-group-item px-0 d-flex justify-content-between align-items-start gap-2 {% if not cas.activa %}text-muted bg-light{% endif %}" data-casilla="{{ cas.numero }}" data-activa="{% if cas.activa %}1{% else %}0{% endif %}">
+          <div>
+            <span class="badge {% if cas.activa %}text-bg-success{% else %}text-bg-secondary{% endif %} me-1">{{ cas.numero }}</span>
+            <span>{{ cas.titulo }}</span>
+            {% if cas.opcional and cas.activa %}<span class="badge text-bg-info ms-1">Opcional</span>{% endif %}
+            {% if not cas.activa and cas.razon_desactivada %}<div class="small fst-italic mt-1">No aplica: {{ cas.razon_desactivada }}</div>{% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+
+      {% if generados_sistema %}
+      <div class="small text-muted border-top pt-2">
+        <strong>Documentos que genera el sistema al registrar:</strong>
+        {% for g in generados_sistema %}{{ g.nombre }}{% if not forloop.last %}; {% endif %}{% endfor %}.
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="card card-body mb-3" aria-labelledby="sec-respetar">
+      <h2 id="sec-respetar" class="h5">5. ¿Qué debo respetar?</h2>
+      {% if convocatoria.superficie_texto %}
+      <div class="small mb-2"><strong>Superficie:</strong> {{ convocatoria.superficie_texto }}</div>
+      {% endif %}
+      <div class="small mb-2" style="white-space:pre-line;">{{ convocatoria.obligaciones }}</div>
+      <div class="alert alert-light border small mb-0">
+        <strong>El trámite es gratuito.</strong> Este programa es público, ajeno a cualquier partido político. Queda prohibido el uso para fines distintos a los establecidos en el programa.
+      </div>
+    </section>
+
+    <section class="card card-body mb-3" aria-labelledby="sec-donde">
+      <h2 id="sec-donde" class="h5">6. ¿Dónde y cuándo?</h2>
+      <ul class="small mb-2">
+        {% if convocatoria.fecha_publicacion %}<li><strong>Publicación:</strong> {{ convocatoria.fecha_publicacion|date:"d/m/Y" }}</li>{% endif %}
+        {% if convocatoria.apertura_recepcion %}<li><strong>Apertura de recepción:</strong> {{ convocatoria.apertura_recepcion|date:"d/m/Y" }}</li>{% endif %}
+        {% if convocatoria.cierre_recepcion %}<li><strong>Cierre de recepción:</strong> {{ convocatoria.cierre_recepcion|date:"d/m/Y" }}{% if convocatoria.fechas_demostracion %} <span class="badge text-bg-warning text-dark">fecha de demostración</span>{% endif %}</li>{% endif %}
+        {% if convocatoria.fecha_resultados %}<li><strong>Publicación de resultados:</strong> {{ convocatoria.fecha_resultados|date:"d/m/Y" }}</li>{% endif %}
+      </ul>
+      <p class="small mb-2">{{ convocatoria.donde_entrega }}</p>
+      <p class="small text-muted mb-0">{{ convocatoria.contacto }}</p>
+    </section>
+
+    {% for b in bloques_normales %}
+    <section class="card card-body mb-3">
+      <h2 class="h5">{{ b.titulo }}</h2>
+      <div class="small">{{ b.contenido_html }}</div>
+    </section>
+    {% endfor %}
+
+    {% if faqs %}
+    <section class="card card-body mb-3" aria-labelledby="sec-faq">
+      <h2 id="sec-faq" class="h5">Preguntas frecuentes</h2>
+      {% for f in faqs %}
+      <details class="mb-2 border-bottom pb-2">
+        <summary class="fw-semibold small" style="cursor:pointer;">{{ f.titulo }}</summary>
+        <div class="small mt-1">{{ f.contenido_html }}</div>
+      </details>
+      {% endfor %}
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-4">
+    <aside class="card card-body mb-3" aria-labelledby="sec-docs-oficiales">
+      <h2 id="sec-docs-oficiales" class="h6">Documentos oficiales</h2>
+      <ul class="list-group list-group-flush small">
+        {% for d in convocatoria.documentos.all %}
+        <li class="list-group-item px-0">
+          <div class="fw-semibold">{{ d.titulo }}</div>
+          <div class="text-muted">{{ d.get_tipo_display }}{% if d.formato_archivo %} · {{ d.formato_archivo }}{% endif %}{% if d.tamano_texto %} · {{ d.tamano_texto }}{% endif %}</div>
+          {% if d.disponible and d.enlace %}
+          <a class="btn btn-outline-success btn-sm mt-1" href="{{ d.enlace }}" target="_blank" rel="noopener">Abrir {{ d.formato_archivo|default:"documento" }}</a>
+          {% else %}
+          <span class="badge text-bg-secondary mt-1" data-prueba="documento-no-disponible">No disponible temporalmente</span>
+          {% endif %}
+        </li>
+        {% empty %}
+        <li class="list-group-item px-0 text-muted">Sin documentos enlazados.</li>
+        {% endfor %}
+      </ul>
+    </aside>
+
+    {% if convocatoria.campos_extra.all %}
+    <aside class="card card-body mb-3">
+      <h2 class="h6">Información adicional</h2>
+      <dl class="small mb-0">
+        {% for ce in convocatoria.campos_extra.all %}
+        <dt>{{ ce.etiqueta }}</dt>
+        <dd class="text-muted">{{ ce.valor }}</dd>
+        {% endfor %}
+      </dl>
+    </aside>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

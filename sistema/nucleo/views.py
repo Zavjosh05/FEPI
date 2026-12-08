@@ -82,7 +82,9 @@ def inicio(request):
             return redirect("nucleo:campo_inicio")
         if getattr(request.user, "es_solo_verificador", False):
             return redirect("nucleo:verificacion_inicio")
-    return redirect("nucleo:bandeja")
+        return redirect("nucleo:bandeja")
+    from convocatorias.views import portada_convocatorias
+    return portada_convocatorias(request)
 
 
 @login_required
