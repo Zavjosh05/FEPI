@@ -1,0 +1,13 @@
+{
+  "programa": "RHF",
+  "procede": {
+    "caso": "Preservación de reforestaciones establecidas en 2024 con superficie y PTRFI sin cambios.",
+    "regla": "ROP RHF refrendo simplificado con PTRFI y superficie sin cambios.",
+    "resultado_esperado": "Procede refrendo simplificado."
+  },
+  "no_procede": {
+    "caso": "Solicitud de preservación con superficie distinta a la del PTRFI anterior.",
+    "regla": "ROP RHF refrendo exige conservar superficie del PTRFI previo.",
+    "resultado_esperado": "No procede refrendo simplificado por cambio de superficie."
+  }
+}

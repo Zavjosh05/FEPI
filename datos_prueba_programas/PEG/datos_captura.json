@@ -2,6 +2,34 @@
  "programa": "PEG",
  "nombre": "Programa Estatal de Guardabosques (PEG)",
  "usuario_ventanilla": "del_amecameca",
+ "usuarios_nuevos": {
+  "tecnico": "— (no aplica)",
+  "verificador": "— (no aplica)",
+  "titular": "tit_amecameca"
+ },
+ "faltante_tramo7": {
+  "clave": "PEG-REQ-04",
+  "descripcion": "Casilla 2 · Acta de asamblea vigente del órgano de representación"
+ },
+ "pruebas_negativas": {
+  "delegacion_ajena": "del_toluca",
+  "superficie_bajo_minimo": null,
+  "superficie_numeral": "No aplica (PEG no maneja superficie ni polígono)",
+  "curp_digito_erroneo": "SARM850415HMCNZR00",
+  "texto_largo_archivo": "pruebas_negativas/texto_largo.txt"
+ },
+ "antecedentes": {
+  "procede": {
+   "caso": "Ratificación de Guardabosque con escrito del órgano de representación vigente (8.1.2 k).",
+   "regla": "ROP PEG 8.1.2 k) (ratificación con órgano vigente).",
+   "resultado_esperado": "Procede ratificación del Guardabosque."
+  },
+  "no_procede": {
+   "caso": "El órgano de representación cambió o venció antes de la recepción (8.1.1.2 / 8.2).",
+   "regla": "ROP PEG 8.1.1.2 y 8.2.",
+   "resultado_esperado": "No procede ratificación y un órgano vencido bloquea el registro."
+  }
+ },
  "registro": [
   {
    "seccion": "1. Programa, tipo de persona y modalidad",
@@ -317,20 +345,8 @@
    ]
   },
   {
-   "seccion": "6. Documentación del programa (Apartado IV · Revisión y carga al registrar)",
+   "seccion": "6. Documentación por anexar (Solicitud Única del Programa Estatal de Guardabosques (PEG))",
    "campos": [
-    {
-     "name": "doc_estado_PEG-REQ-01",
-     "etiqueta": "Estatus PEG-REQ-01",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_archivo_PEG-REQ-01",
-     "etiqueta": "Archivo PEG-REQ-01",
-     "mostrar": "01_registro/01_PEG-REQ-01.pdf",
-     "enviar": "01_registro/01_PEG-REQ-01.pdf"
-    },
     {
      "name": "doc_estado_PEG-REQ-02",
      "etiqueta": "Estatus PEG-REQ-02",
@@ -340,7 +356,7 @@
     {
      "name": "doc_archivo_PEG-REQ-02",
      "etiqueta": "Archivo PEG-REQ-02",
-     "mostrar": "No se sube (queda en 01_registro/02_PEG-REQ-02_opcional.pdf por si quieres probarlo)",
+     "mostrar": "No se sube (queda en 01_registro/01_casilla_1_PEG-REQ-02_opcional.pdf por si quieres probarlo)",
      "enviar": null
     },
     {
@@ -352,8 +368,8 @@
     {
      "name": "doc_archivo_PEG-REQ-03",
      "etiqueta": "Archivo PEG-REQ-03",
-     "mostrar": "01_registro/03_PEG-REQ-03.pdf",
-     "enviar": "01_registro/03_PEG-REQ-03.pdf"
+     "mostrar": "01_registro/02_casilla_2_PEG-REQ-03.pdf",
+     "enviar": "01_registro/02_casilla_2_PEG-REQ-03.pdf"
     },
     {
      "name": "doc_estado_PEG-REQ-04",
@@ -364,20 +380,8 @@
     {
      "name": "doc_archivo_PEG-REQ-04",
      "etiqueta": "Archivo PEG-REQ-04",
-     "mostrar": "01_registro/04_PEG-REQ-04.pdf",
-     "enviar": "01_registro/04_PEG-REQ-04.pdf"
-    },
-    {
-     "name": "doc_estado_PEG-REQ-05",
-     "etiqueta": "Estatus PEG-REQ-05",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_archivo_PEG-REQ-05",
-     "etiqueta": "Archivo PEG-REQ-05",
-     "mostrar": "01_registro/05_PEG-REQ-05.pdf",
-     "enviar": "01_registro/05_PEG-REQ-05.pdf"
+     "mostrar": "01_registro/03_casilla_3_PEG-REQ-04.pdf",
+     "enviar": "01_registro/03_casilla_3_PEG-REQ-04.pdf"
     },
     {
      "name": "doc_estado_PEG-REQ-06",
@@ -388,8 +392,8 @@
     {
      "name": "doc_archivo_PEG-REQ-06",
      "etiqueta": "Archivo PEG-REQ-06",
-     "mostrar": "01_registro/06_PEG-REQ-06.pdf",
-     "enviar": "01_registro/06_PEG-REQ-06.pdf"
+     "mostrar": "01_registro/04_casilla_3_PEG-REQ-06.pdf",
+     "enviar": "01_registro/04_casilla_3_PEG-REQ-06.pdf"
     },
     {
      "name": "doc_estado_PEG-REQ-07",
@@ -400,8 +404,26 @@
     {
      "name": "doc_archivo_PEG-REQ-07",
      "etiqueta": "Archivo PEG-REQ-07",
-     "mostrar": "01_registro/07_PEG-REQ-07.pdf",
-     "enviar": "01_registro/07_PEG-REQ-07.pdf"
+     "mostrar": "01_registro/05_casilla_5_PEG-REQ-07.pdf",
+     "enviar": "01_registro/05_casilla_5_PEG-REQ-07.pdf"
+    },
+    {
+     "name": "doc_estado_PEG-REQ-12",
+     "etiqueta": "Estatus PEG-REQ-12",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PEG-REQ-12",
+     "etiqueta": "Archivo PEG-REQ-12",
+     "mostrar": "01_registro/06_casilla_5_PEG-REQ-12.pdf",
+     "enviar": "01_registro/06_casilla_5_PEG-REQ-12.pdf"
+    },
+    {
+     "name": "doc_fecha_PEG-REQ-12",
+     "etiqueta": "Fecha de expedición",
+     "mostrar": "Fecha de hoy (el documento no puede tener más de 3 meses)",
+     "enviar": "{hoy}"
     },
     {
      "name": "doc_estado_PEG-REQ-08",
@@ -412,26 +434,14 @@
     {
      "name": "doc_archivo_PEG-REQ-08",
      "etiqueta": "Archivo PEG-REQ-08",
-     "mostrar": "01_registro/08_PEG-REQ-08.pdf",
-     "enviar": "01_registro/08_PEG-REQ-08.pdf"
+     "mostrar": "01_registro/07_casilla_6_PEG-REQ-08.pdf",
+     "enviar": "01_registro/07_casilla_6_PEG-REQ-08.pdf"
     },
     {
      "name": "doc_fecha_PEG-REQ-08",
      "etiqueta": "Fecha de expedición",
      "mostrar": "Fecha de hoy (el documento no puede tener más de 3 meses)",
      "enviar": "{hoy}"
-    },
-    {
-     "name": "doc_estado_PEG-REQ-09",
-     "etiqueta": "Estatus PEG-REQ-09",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_archivo_PEG-REQ-09",
-     "etiqueta": "Archivo PEG-REQ-09",
-     "mostrar": "No se sube (queda en 01_registro/09_PEG-REQ-09_opcional.pdf por si quieres probarlo)",
-     "enviar": null
     },
     {
      "name": "doc_estado_PEG-REQ-10",
@@ -442,8 +452,8 @@
     {
      "name": "doc_archivo_PEG-REQ-10",
      "etiqueta": "Archivo PEG-REQ-10",
-     "mostrar": "01_registro/10_PEG-REQ-10.pdf",
-     "enviar": "01_registro/10_PEG-REQ-10.pdf"
+     "mostrar": "01_registro/08_casilla_6_PEG-REQ-10.pdf",
+     "enviar": "01_registro/08_casilla_6_PEG-REQ-10.pdf"
     },
     {
      "name": "doc_fecha_PEG-REQ-10",
@@ -460,44 +470,8 @@
     {
      "name": "doc_archivo_PEG-REQ-11",
      "etiqueta": "Archivo PEG-REQ-11",
-     "mostrar": "01_registro/11_PEG-REQ-11.pdf",
-     "enviar": "01_registro/11_PEG-REQ-11.pdf"
-    },
-    {
-     "name": "doc_estado_PEG-REQ-12",
-     "etiqueta": "Estatus PEG-REQ-12",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_archivo_PEG-REQ-12",
-     "etiqueta": "Archivo PEG-REQ-12",
-     "mostrar": "01_registro/12_PEG-REQ-12.pdf",
-     "enviar": "01_registro/12_PEG-REQ-12.pdf"
-    },
-    {
-     "name": "doc_fecha_PEG-REQ-12",
-     "etiqueta": "Fecha de expedición",
-     "mostrar": "Fecha de hoy (el documento no puede tener más de 3 meses)",
-     "enviar": "{hoy}"
-    },
-    {
-     "name": "doc_estado_PEG-REQ-13",
-     "etiqueta": "Estatus PEG-REQ-13",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_estado_PEG-REQ-14",
-     "etiqueta": "Estatus PEG-REQ-14",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_archivo_PEG-REQ-14",
-     "etiqueta": "Archivo PEG-REQ-14",
-     "mostrar": "No se sube (queda en 01_registro/13_PEG-REQ-14_opcional.pdf por si quieres probarlo)",
-     "enviar": null
+     "mostrar": "01_registro/09_casilla_7_PEG-REQ-11.pdf",
+     "enviar": "01_registro/09_casilla_7_PEG-REQ-11.pdf"
     },
     {
      "name": "doc_estado_PEG-REQ-15",
@@ -508,8 +482,8 @@
     {
      "name": "doc_archivo_PEG-REQ-15",
      "etiqueta": "Archivo PEG-REQ-15",
-     "mostrar": "01_registro/14_PEG-REQ-15.pdf",
-     "enviar": "01_registro/14_PEG-REQ-15.pdf"
+     "mostrar": "01_registro/10_casilla_7_PEG-REQ-15.pdf",
+     "enviar": "01_registro/10_casilla_7_PEG-REQ-15.pdf"
     },
     {
      "name": "doc_estado_PEG-REQ-16",
@@ -520,8 +494,8 @@
     {
      "name": "doc_archivo_PEG-REQ-16",
      "etiqueta": "Archivo PEG-REQ-16",
-     "mostrar": "01_registro/15_PEG-REQ-16.pdf",
-     "enviar": "01_registro/15_PEG-REQ-16.pdf"
+     "mostrar": "01_registro/11_casilla_7_PEG-REQ-16.pdf",
+     "enviar": "01_registro/11_casilla_7_PEG-REQ-16.pdf"
     },
     {
      "name": "doc_estado_PEG-REQ-17",
@@ -532,25 +506,13 @@
     {
      "name": "doc_archivo_PEG-REQ-17",
      "etiqueta": "Archivo PEG-REQ-17",
-     "mostrar": "No se sube (queda en 01_registro/16_PEG-REQ-17_opcional.jpg por si quieres probarlo)",
-     "enviar": null
-    },
-    {
-     "name": "doc_estado_PEG-REQ-18",
-     "etiqueta": "Estatus PEG-REQ-18",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_archivo_PEG-REQ-18",
-     "etiqueta": "Archivo PEG-REQ-18",
-     "mostrar": "No se sube (queda en 01_registro/17_PEG-REQ-18_opcional.pdf por si quieres probarlo)",
+     "mostrar": "No se sube (queda en 01_registro/12_casilla_8_PEG-REQ-17_opcional.jpg por si quieres probarlo)",
      "enviar": null
     }
    ]
   },
   {
-   "seccion": "7. Declaratoria oficial y firma electrónica (e.firma) del acuse de recepción",
+   "seccion": "7. Declaratoria oficial, cita de visita técnica y firma electrónica (e.firma)",
    "campos": [
     {
      "name": "declaratoria_aceptada",

@@ -1,0 +1,13 @@
+{
+  "programa": "PEG",
+  "procede": {
+    "caso": "Ratificación de Guardabosque con escrito del órgano de representación vigente (8.1.2 k).",
+    "regla": "ROP PEG 8.1.2 k) (ratificación con órgano vigente).",
+    "resultado_esperado": "Procede ratificación del Guardabosque."
+  },
+  "no_procede": {
+    "caso": "El órgano de representación cambió o venció antes de la recepción (8.1.1.2 / 8.2).",
+    "regla": "ROP PEG 8.1.1.2 y 8.2.",
+    "resultado_esperado": "No procede ratificación y un órgano vencido bloquea el registro."
+  }
+}

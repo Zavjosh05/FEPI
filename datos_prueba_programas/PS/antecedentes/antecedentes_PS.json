@@ -1,0 +1,13 @@
+{
+  "programa": "PS",
+  "procede": {
+    "caso": "Concepto II · Mantenimiento de plantación comercial apoyada en 2024 (dentro de 3 años).",
+    "regla": "ROP PS 7.2 Concepto II / 8.1.1.2 fr. IX.",
+    "resultado_esperado": "Procede mantenimiento de plantación apoyada en 2024."
+  },
+  "no_procede": {
+    "caso": "Plantación apoyada en 2022 que rebasa el límite de 3 años de seguimiento.",
+    "regla": "ROP PS 7.2 Concepto II (máximo 3 años).",
+    "resultado_esperado": "No procede mantenimiento por rebasar 3 años."
+  }
+}

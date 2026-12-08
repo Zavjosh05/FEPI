@@ -2,6 +2,34 @@
  "programa": "CC",
  "nombre": "Capturando Carbono",
  "usuario_ventanilla": "del_amecameca",
+ "usuarios_nuevos": {
+  "tecnico": "tec_amecameca",
+  "verificador": "ver_amecameca",
+  "titular": "tit_amecameca"
+ },
+ "faltante_tramo7": {
+  "clave": "CC-REQ-10",
+  "descripcion": "Casilla 4 · Documento que acredita propiedad o legal posesión"
+ },
+ "pruebas_negativas": {
+  "delegacion_ajena": "del_toluca",
+  "superficie_bajo_minimo": 0.8,
+  "superficie_numeral": "ROP CC 8.1.1.1 (mínimo 1 ha)",
+  "curp_digito_erroneo": "MESC840620HMCNDR00",
+  "texto_largo_archivo": "pruebas_negativas/texto_largo.txt"
+ },
+ "antecedentes": {
+  "procede": {
+   "caso": "Refrendo de beneficiaria 2025 que concluyó sus actividades con documentación legal de 2024 (<= 3 años).",
+   "regla": "ROP CC 8.1.1.2 / refrendo vigente; documentación de 2024 obra en PROBOSQUE.",
+   "resultado_esperado": "Procede refrendo y conserva documentos legales vigentes en PROBOSQUE."
+  },
+  "no_procede": {
+   "caso": "Beneficiaria 2025 con incumplimiento registrado o con documentación legal de 2022 (> 3 años).",
+   "regla": "ROP CC 8.1.1.3 / vigencia documental máxima de 3 años.",
+   "resultado_esperado": "No procede el refrendo o exige renovar documentación vencida."
+  }
+ },
  "registro": [
   {
    "seccion": "1. Programa, tipo de persona y modalidad",
@@ -48,10 +76,46 @@
      "enviar": "propietario"
     },
     {
-     "name": "grupo_prioritario",
-     "etiqueta": "I.4 ¿Forma parte de algún grupo prioritario?",
-     "mostrar": "Ninguno",
-     "enviar": "ninguno"
+     "name": "grupos_prioritarios",
+     "etiqueta": "Ninguno",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Grupos de mujeres y/o pueblos indígenas",
+     "mostrar": "Marcar (Grupos de mujeres y/o pueblos indígenas)",
+     "enviar": "mujeres_indigenas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Comunidad y/o grupo de personas que se autorreconocen como afromexicanas",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Personas con enfermedades crónico degenerativas",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Repatriadas",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial",
+     "mostrar": "Marcar (Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial)",
+     "enviar": "mujeres_cuidadoras"
     },
     {
      "name": "calidad_juridica_otro",
@@ -247,14 +311,8 @@
     {
      "name": "f502_dom_num_int",
      "etiqueta": "Núm. interior",
-     "mostrar": "Dejar vacío (se marca la casilla «Sin …»)",
+     "mostrar": "Dejar vacío (opcional; FO-PB-502 imprime «S/N»)",
      "enviar": null
-    },
-    {
-     "name": "f502_sin_num_int",
-     "etiqueta": "No tiene",
-     "mostrar": "Marcar",
-     "enviar": "on"
     },
     {
      "name": "f502_dom_colonia",
@@ -389,56 +447,8 @@
    ]
   },
   {
-   "seccion": "6. Documentación del programa (Apartado IV · Revisión y carga al registrar)",
+   "seccion": "6. Documentación por anexar (FO-PB-501-A · Sección IV. Documentos que anexa)",
    "campos": [
-    {
-     "name": "doc_estado_CC-REQ-01",
-     "etiqueta": "Estatus CC-REQ-01",
-     "mostrar": "Cumple",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_estado_CC-REQ-02",
-     "etiqueta": "Estatus CC-REQ-02",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_archivo_CC-REQ-02",
-     "etiqueta": "Archivo CC-REQ-02",
-     "mostrar": "01_registro/01_CC-REQ-02.pdf",
-     "enviar": "01_registro/01_CC-REQ-02.pdf"
-    },
-    {
-     "name": "doc_estado_CC-REQ-03",
-     "etiqueta": "Estatus CC-REQ-03",
-     "mostrar": "Cumple",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_estado_CC-REQ-04",
-     "etiqueta": "Estatus CC-REQ-04",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_archivo_CC-REQ-04",
-     "etiqueta": "Archivo CC-REQ-04",
-     "mostrar": "No se sube (queda en 01_registro/02_CC-REQ-04_opcional.pdf por si quieres probarlo)",
-     "enviar": null
-    },
-    {
-     "name": "doc_estado_CC-REQ-05",
-     "etiqueta": "Estatus CC-REQ-05",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_archivo_CC-REQ-05",
-     "etiqueta": "Archivo CC-REQ-05",
-     "mostrar": "01_registro/03_CC-REQ-05.pdf",
-     "enviar": "01_registro/03_CC-REQ-05.pdf"
-    },
     {
      "name": "doc_estado_CC-REQ-06",
      "etiqueta": "Estatus CC-REQ-06",
@@ -448,8 +458,8 @@
     {
      "name": "doc_archivo_CC-REQ-06",
      "etiqueta": "Archivo CC-REQ-06",
-     "mostrar": "01_registro/04_CC-REQ-06.pdf",
-     "enviar": "01_registro/04_CC-REQ-06.pdf"
+     "mostrar": "01_registro/01_casilla_1_CC-REQ-06.pdf",
+     "enviar": "01_registro/01_casilla_1_CC-REQ-06.pdf"
     },
     {
      "name": "doc_estado_CC-REQ-07",
@@ -460,7 +470,7 @@
     {
      "name": "doc_archivo_CC-REQ-07",
      "etiqueta": "Archivo CC-REQ-07",
-     "mostrar": "No se sube (queda en 01_registro/05_CC-REQ-07_opcional.pdf por si quieres probarlo)",
+     "mostrar": "No se sube (queda en 01_registro/02_casilla_1_CC-REQ-07_opcional.pdf por si quieres probarlo)",
      "enviar": null
     },
     {
@@ -478,8 +488,8 @@
     {
      "name": "doc_archivo_CC-REQ-08",
      "etiqueta": "Archivo CC-REQ-08",
-     "mostrar": "01_registro/06_CC-REQ-08.pdf",
-     "enviar": "01_registro/06_CC-REQ-08.pdf"
+     "mostrar": "01_registro/03_casilla_2_CC-REQ-08.pdf",
+     "enviar": "01_registro/03_casilla_2_CC-REQ-08.pdf"
     },
     {
      "name": "doc_estado_CC-REQ-10",
@@ -490,8 +500,50 @@
     {
      "name": "doc_archivo_CC-REQ-10",
      "etiqueta": "Archivo CC-REQ-10",
-     "mostrar": "01_registro/07_CC-REQ-10.pdf",
-     "enviar": "01_registro/07_CC-REQ-10.pdf"
+     "mostrar": "01_registro/04_casilla_4_CC-REQ-10.pdf",
+     "enviar": "01_registro/04_casilla_4_CC-REQ-10.pdf"
+    },
+    {
+     "name": "poligono_predio_archivo",
+     "etiqueta": "Polígono del predio",
+     "mostrar": "Opcional en ventanilla (o sube 02_visita_tecnica/poligono_valido_amecameca.geojson para vista previa)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_CC-REQ-13",
+     "etiqueta": "Estatus CC-REQ-13",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-13",
+     "etiqueta": "Archivo CC-REQ-13",
+     "mostrar": "01_registro/05_CC-REQ-13.pdf",
+     "enviar": "01_registro/05_CC-REQ-13.pdf"
+    },
+    {
+     "name": "doc_estado_CC-REQ-21",
+     "etiqueta": "Estatus CC-REQ-21",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-21",
+     "etiqueta": "Archivo CC-REQ-21",
+     "mostrar": "01_registro/06_CC-REQ-21.pdf",
+     "enviar": "01_registro/06_CC-REQ-21.pdf"
+    },
+    {
+     "name": "doc_estado_CC-REQ-04",
+     "etiqueta": "Estatus CC-REQ-04",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-04",
+     "etiqueta": "Archivo CC-REQ-04",
+     "mostrar": "No se sube (queda en 01_registro/07_CC-REQ-04_opcional.pdf por si quieres probarlo)",
+     "enviar": null
     },
     {
      "name": "doc_estado_CC-REQ-11",
@@ -518,18 +570,6 @@
      "enviar": null
     },
     {
-     "name": "doc_estado_CC-REQ-13",
-     "etiqueta": "Estatus CC-REQ-13",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_archivo_CC-REQ-13",
-     "etiqueta": "Archivo CC-REQ-13",
-     "mostrar": "01_registro/10_CC-REQ-13.pdf",
-     "enviar": "01_registro/10_CC-REQ-13.pdf"
-    },
-    {
      "name": "doc_estado_CC-REQ-14",
      "etiqueta": "Estatus CC-REQ-14",
      "mostrar": "No aplica",
@@ -538,74 +578,32 @@
     {
      "name": "doc_archivo_CC-REQ-14",
      "etiqueta": "Archivo CC-REQ-14",
-     "mostrar": "No se sube (queda en 01_registro/11_CC-REQ-14_opcional.pdf por si quieres probarlo)",
-     "enviar": null
-    },
-    {
-     "name": "doc_estado_CC-REQ-20",
-     "etiqueta": "Estatus CC-REQ-20",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_archivo_CC-REQ-20",
-     "etiqueta": "Archivo CC-REQ-20",
-     "mostrar": "01_registro/12_CC-REQ-20.pdf",
-     "enviar": "01_registro/12_CC-REQ-20.pdf"
-    },
-    {
-     "name": "doc_estado_CC-REQ-21",
-     "etiqueta": "Estatus CC-REQ-21",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_archivo_CC-REQ-21",
-     "etiqueta": "Archivo CC-REQ-21",
-     "mostrar": "01_registro/13_CC-REQ-21.pdf",
-     "enviar": "01_registro/13_CC-REQ-21.pdf"
-    },
-    {
-     "name": "doc_estado_CC-REQ-23",
-     "etiqueta": "Estatus CC-REQ-23",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_archivo_CC-REQ-23",
-     "etiqueta": "Archivo CC-REQ-23",
-     "mostrar": "No se sube (queda en 01_registro/14_CC-REQ-23_opcional.pdf por si quieres probarlo)",
-     "enviar": null
-    },
-    {
-     "name": "doc_estado_CC-REQ-24",
-     "etiqueta": "Estatus CC-REQ-24",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_archivo_CC-REQ-24",
-     "etiqueta": "Archivo CC-REQ-24",
-     "mostrar": "No se sube (queda en 01_registro/15_CC-REQ-24_opcional.pdf por si quieres probarlo)",
-     "enviar": null
-    },
-    {
-     "name": "doc_estado_CC-REQ-25",
-     "etiqueta": "Estatus CC-REQ-25",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_archivo_CC-REQ-25",
-     "etiqueta": "Archivo CC-REQ-25",
-     "mostrar": "No se sube (queda en 01_registro/16_CC-REQ-25_opcional.pdf por si quieres probarlo)",
+     "mostrar": "No se sube (queda en 01_registro/10_CC-REQ-14_opcional.pdf por si quieres probarlo)",
      "enviar": null
     }
    ]
   },
   {
-   "seccion": "7. Declaratoria oficial y firma electrónica (e.firma) del acuse de recepción",
+   "seccion": "7. Declaratoria oficial, cita de visita técnica y firma electrónica (e.firma)",
    "campos": [
+    {
+     "name": "visita_tecnico",
+     "etiqueta": "Técnico de campo",
+     "mostrar": "Opcional: Ing. Carlos Alberto Morales Reyes (Delegación Amecameca — CC NO usa RFN)",
+     "enviar": null
+    },
+    {
+     "name": "visita_fecha",
+     "etiqueta": "Fecha de visita",
+     "mostrar": "Opcional: fecha de cita de visita (si queda vacía el acuse imprime «Fecha por confirmar»)",
+     "enviar": null
+    },
+    {
+     "name": "visita_lugar",
+     "etiqueta": "Lugar de reunión",
+     "mostrar": "Opcional: Cabecera municipal de Amecameca",
+     "enviar": null
+    },
     {
      "name": "declaratoria_aceptada",
      "etiqueta": "DECLARATORIA DE NO LITIGIO NI CONDICIONANTE (FO-PB-501-A) (FO-PB-501-A (Versión 15, revisión 29-ene-2026)): (texto completo en la pantalla)",

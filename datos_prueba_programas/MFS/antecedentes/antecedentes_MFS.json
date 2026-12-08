@@ -1,0 +1,13 @@
+{
+  "programa": "MFS",
+  "procede": {
+    "caso": "Mantenimiento de certificación FSC (concepto 13) con certificado forestal previo vigente.",
+    "regla": "ROP MFS 7.2 concepto 13 (mantenimiento FSC).",
+    "resultado_esperado": "Procede solicitud de mantenimiento FSC."
+  },
+  "no_procede": {
+    "caso": "MFS no tiene refrendo; núcleo agrario que ya recibió ETF 3 en 2025 solicita nuevamente el mismo concepto.",
+    "regla": "ROP MFS 8.1.1.3 inciso c) (inelegible para el mismo concepto ya apoyado).",
+    "resultado_esperado": "Bloqueo de inelegibilidad citando numeral 8.1.1.3 c)."
+  }
+}

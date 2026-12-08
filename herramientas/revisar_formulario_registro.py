@@ -67,7 +67,7 @@ class _Lector(HTMLParser):
                 return
             campo = {"k": "campo", "name": nombre, "id": a.get("id"), "tipo": tipo, "requerido": "required" in a,
                      "aria": a.get("aria-label"), "etiqueta_previa": self.ultima_etiqueta, "opciones": [],
-                     "accept": a.get("accept"), "placeholder": a.get("placeholder")}
+                     "accept": a.get("accept"), "placeholder": a.get("placeholder"), "value": a.get("value")}
             if self.requisito is not None and nombre.startswith("doc_"):
                 campo["requisito"] = self.requisito["clave"]
             self.items.append(campo)
@@ -126,6 +126,8 @@ def _leer_formulario(html):
                     campo["opciones"] = [{"v": o["v"], "t": o["t"]} for o in it["opciones"]]
             if it.get("requisito"):
                 campo["requisito"] = it["requisito"]
+            if it.get("value") and it["tipo"] in ("checkbox", "radio"):
+                campo["value"] = it["value"]
             secciones[-1]["campos"].append(campo)
     return secciones
 
@@ -203,6 +205,9 @@ def validar():
                 datos[nombre] = _opcion_por_texto(html, nombre, valor)
             elif valor == "{hoy}":
                 datos[nombre] = date.today().isoformat()
+            elif nombre in datos:
+                prev = datos[nombre]
+                datos[nombre] = (prev + [valor]) if isinstance(prev, list) else [prev, valor]
             else:
                 datos[nombre] = valor
         antes = Expediente.objects.count()

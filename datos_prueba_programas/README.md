@@ -27,13 +27,25 @@ En cada carpeta de programa:
 
 | Carpeta o archivo | Qué hay |
 | --- | --- |
-| `GUIA_DE_LLENADO_<CLAVE>.pdf` | Los pasos en orden: registro campo por campo como aparece en la pantalla, ubicación y visita, dictamen, Comité y el resto del trámite con los expedientes de la demostración |
-| `01_registro/` | Documentos de la sección 6 del registro, numerados en el orden de la pantalla (`_opcional` si el requisito es condicional) |
-| `02_ubicacion/`, `03_visita_tecnica/` | Terreno declarado, polígono del predio (GeoJSON, KML y Shapefile) y resultado de la visita técnica (no en PEG) |
-| `NN_<etapa>/` | Archivos de la parte 2 de la guía, con el número de carpeta en el orden del trámite |
-| `complementarios/` | Documentos de etapas posteriores que la guía no pide en un paso fijo |
-| `pruebas_negativas/` | Archivos que el sistema debe rechazar o señalar |
-| `datos_captura.json` | Los mismos valores del registro, en el orden de la pantalla, para capturar a mano o automatizar |
+| `GUIA_DE_LLENADO_<CLAVE>.pdf` | El caso completo en 15 tramos: convocatoria pública, registro con errores y faltante, visita en `/campo/`, validación, autorización de titular, dictámenes, cola del Comité, ejecución/verificación/reportes, expediente ZIP y antecedentes |
+| `00_convocatoria/` | Referencia de la ficha pública de la convocatoria 2026 del programa |
+| `01_registro/` | Documentos de la sección IV del formato, numerados como sus casillas (`_opcional` si es condicional) |
+| `01_registro/faltante/` | Documento obligatorio que se entrega en el Tramo 8 tras el aviso de faltantes |
+| `02_visita_tecnica/` | Tabla de coordenadas WGS84/UTM 14N, fotos, polígono en GeoJSON/KML/Shapefile y constancia esperada (no en PEG) |
+| `NN_<etapa>/` | Archivos de etapas posteriores en el orden del trámite |
+| `complementarios/` | Documentos adicionales para seguir con tu propio folio |
+| `antecedentes/` | Casos de seguimiento de años anteriores (procede y no procede, 2023–2025) |
+| `pruebas_negativas/` | Archivos inválidos: extensión prohibida, `documento_vacio.pdf`, `pdf_falso.pdf`, `foto_sin_coordenadas.jpg`, `texto_largo.txt` (10 000 car.), `poligono_otra_delegacion.geojson` y variantes geométricas |
+| `datos_captura.json` | Valores del registro en el orden de la pantalla, usuarios nuevos, variantes negativas (`superficie_bajo_minimo`, `curp_digito_erroneo`) y antecedentes |
+
+## Usuarios nuevos de demostración (contraseña `Probosque2026`)
+
+| Rol | Usuarios | Pantalla principal |
+| --- | --- | --- |
+| Técnico de campo | `tec_amecameca`, `tec_valle` | `/campo/` (solo sus visitas asignadas) |
+| Verificador en campo | `ver_amecameca`, `ver_valle` | `/verificacion/` (solo sus verificaciones asignadas) |
+| Titular de unidad | `tit_amecameca`, `tit_valle`, `tit_toluca`, `tit_drff`, `tit_dpf` | `/bandeja/` (asignación y autorización de correcciones) |
+| Administrador | `admin` | `/administracion/usuarios/`, `/administracion/programas/`, `/administracion/convocatorias/` |
 
 El orden de los campos sale del formulario que pinta el sistema (`herramientas/formulario_registro.json`) y cada guía
 se comprueba registrando una solicitud con sus valores y archivos (`herramientas/revisar_formulario_registro.py`).

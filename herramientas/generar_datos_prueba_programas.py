@@ -186,6 +186,257 @@ def escribir_shapefile_zip(ruta, anillo_lonlat):
     ruta.write_bytes(buf.getvalue())
 
 
+def escribir_geojson_multiparte(ruta, anillos, nombre):
+    fc = {
+        "type": "FeatureCollection",
+        "features": [{
+            "type": "Feature",
+            "properties": {"nombre": nombre},
+            "geometry": {"type": "MultiPolygon", "coordinates": [[a] for a in anillos]},
+        }],
+    }
+    ruta.write_text(json.dumps(fc, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def puntos_visita_csv(anillo, predio, municipio):
+    """Genera tabla CSV con los vértices WGS84 (y referencia UTM 14N aproximada) para la visita técnica."""
+    lineas = ["vertice,predio,municipio,latitud_wgs84,longitud_wgs84,referencia_utm_14n"]
+    for idx, (lon, lat) in enumerate(anillo[:-1], 1):
+        # Conversión aproximada UTM zona 14N (meridiano central -99°) solo como referencia legible de campo
+        este = round(500000.0 + (lon + 99.0) * 111320.0 * math.cos(math.radians(lat)), 1)
+        norte = round(lat * 110700.0, 1)
+        lineas.append(f"V{idx},{predio},{municipio},{lat:.6f},{lon:.6f},\"14N E:{este} N:{norte}\"")
+    return ("\n".join(lineas) + "\n").encode("utf-8")
+
+
+def _curp_error_dv(curp: str) -> str:
+    if not curp or len(curp) != 18 or not curp[-1].isdigit():
+        return "XXXX800101HMCXXX09"
+    return curp[:-1] + str((int(curp[-1]) + 1) % 10)
+
+
+def _mapa_casillas_formato():
+    """Devuelve {clave_programa: {clave_requisito: numero_casilla}} desde sistema/datos/formatos_documentos.json."""
+    ruta_fd = SISTEMA / "datos" / "formatos_documentos.json"
+    if not ruta_fd.exists():
+        return {}
+    fd = json.loads(ruta_fd.read_text(encoding="utf-8"))
+    salida = {}
+    for fv in fd.get("formatos", {}).values():
+        for cas in fv.get("casillas", []):
+            num = str(cas.get("numero", "")).strip().replace(" ", "").replace(")", "")
+            for prog, rcs in (cas.get("requisitos") or {}).items():
+                for rc in rcs:
+                    salida.setdefault(prog, {})[rc] = num
+    return salida
+
+
+# Metadatos nuevos del Paso 31 (§6.2, §6.3 y §6.4 de TAREA_AUDITORIA_MEJORAS.md)
+DATOS_PASO_31 = {
+    "CC": {
+        "usuarios_nuevos": {"tecnico": "tec_amecameca", "verificador": "ver_amecameca", "titular": "tit_amecameca"},
+        "grupos_prioritarios": ["mujeres_indigenas", "mujeres_cuidadoras"],
+        "faltante_tramo7": ("CC-REQ-10", "Casilla 4 · Documento que acredita propiedad o legal posesión"),
+        "delegacion_ajena": "del_toluca",
+        "municipio_otra_delegacion": "Toluca",
+        "superficie_bajo_minimo": 0.8,
+        "superficie_numeral": "ROP CC 8.1.1.1 (mínimo 1 ha)",
+        "antecedentes": {
+            "procede": {
+                "caso": "Refrendo de beneficiaria 2025 que concluyó sus actividades con documentación legal de 2024 (<= 3 años).",
+                "regla": "ROP CC 8.1.1.2 / refrendo vigente; documentación de 2024 obra en PROBOSQUE.",
+                "resultado_esperado": "Procede refrendo y conserva documentos legales vigentes en PROBOSQUE.",
+            },
+            "no_procede": {
+                "caso": "Beneficiaria 2025 con incumplimiento registrado o con documentación legal de 2022 (> 3 años).",
+                "regla": "ROP CC 8.1.1.3 / vigencia documental máxima de 3 años.",
+                "resultado_esperado": "No procede el refrendo o exige renovar documentación vencida.",
+            },
+        },
+        "tramos_propios": {
+            2: "Entra con `del_toluca` e intenta registrar el predio de Amecameca → leyenda de Delegación Amecameca y bloqueo.",
+            3: "Captura `0.8` ha (mínimo 1 ha, ROP CC 8.1.1.1) → error inmediato y foco en superficie.",
+            6: "Marca 2 grupos del catálogo de 7 del FO-PB-501-A (`mujeres_indigenas` y `mujeres_cuidadoras`) y deja número interior vacío → FO-PB-502 imprime «S/N».",
+            7: "Omite la casilla 4 (propiedad o posesión, `CC-REQ-10`) → Aviso de faltantes con 5 días hábiles, sin acuse.",
+            8: "Entrega el archivo de `01_registro/faltante/` → Acuse de recepción con cita de visita y un solo folio.",
+            12: "Marca preferencias de CC (reforestación y refrendo) como cumple / no cumple / no aplica.",
+            14: "FO-PB-520-B estándar, 1ª ministración (70 %), verificación por `ver_amecameca`, Informe Final FO-PB-509-A por portal (1er envío devuelto con comentario y corregido), 2ª ministración (30 %).",
+            15: "Expediente ZIP con índice, estadísticas reales y antecedentes 2025 (procede con docs 2024; no procede incumplida o docs 2022).",
+        },
+    },
+    "MFS": {
+        "usuarios_nuevos": {"tecnico": "tec_amecameca", "verificador": "ver_amecameca", "titular": "tit_amecameca"},
+        "grupos_prioritarios": ["mujeres_cuidadoras_menores", "mujeres_privadas_libertad"],
+        "faltante_tramo7": ("MFS-REQ-17", "Casilla 8 · Shapefile (.zip) del predio (obligatorio en ETF)"),
+        "delegacion_ajena": "del_toluca",
+        "municipio_otra_delegacion": "Toluca",
+        "superficie_bajo_minimo": 90.0,
+        "superficie_numeral": "ROP MFS 7.2 A ETF 3 (rango > 95 a 250 ha)",
+        "antecedentes": {
+            "procede": {
+                "caso": "Mantenimiento de certificación FSC (concepto 13) con certificado forestal previo vigente.",
+                "regla": "ROP MFS 7.2 concepto 13 (mantenimiento FSC).",
+                "resultado_esperado": "Procede solicitud de mantenimiento FSC.",
+            },
+            "no_procede": {
+                "caso": "MFS no tiene refrendo; núcleo agrario que ya recibió ETF 3 en 2025 solicita nuevamente el mismo concepto.",
+                "regla": "ROP MFS 8.1.1.3 inciso c) (inelegible para el mismo concepto ya apoyado).",
+                "resultado_esperado": "Bloqueo de inelegibilidad citando numeral 8.1.1.3 c).",
+            },
+        },
+        "tramos_propios": {
+            2: "Entra con `del_toluca` e intenta registrar en Amecameca → leyenda de Delegación Amecameca y bloqueo.",
+            3: "Captura `90` ha para ETF 3 (rango > 95 a 250 ha) → error aunque supere el mínimo general de 7 ha.",
+            6: "Marca «Mujeres cuidadoras» y «Mujeres privadas de su libertad» como casillas separadas del catálogo de 8 del FO-PB-501-B.",
+            7: "Omite el Shapefile obligatorio de ETF (`MFS-REQ-17`, casilla 8) → Aviso de faltantes (5 días hábiles), sin acuse.",
+            8: "Entrega el Shapefile `.zip` desde `01_registro/faltante/` → Acuse de recepción con cita de visita.",
+            12: "Criterios de puntaje MFS (cuadros A/B, 8.1.1.3 a) con marcador del valor esperado.",
+            14: "Bitácora/entregable ETF (8.1.7 m) con 1er envío devuelto con comentario y corregido; ministraciones 70 % y 30 %.",
+            15: "MFS no tiene refrendo (bloqueo 8.1.1.3 c para mismo ETF 3 de 2025) y caso procedente de mantenimiento FSC (concepto 13).",
+        },
+    },
+    "PS": {
+        "usuarios_nuevos": {"tecnico": "tec_amecameca", "verificador": "ver_amecameca", "titular": "tit_amecameca"},
+        "grupos_prioritarios": ["mujeres_indigenas", "repatriadas"],
+        "faltante_tramo7": ("PS-REQ-06", "Casilla 1 · Identificación oficial vigente"),
+        "delegacion_ajena": "del_toluca",
+        "municipio_otra_delegacion": "Toluca",
+        "superficie_bajo_minimo": 0.7,
+        "superficie_numeral": "ROP PS 7.2 Concepto I (mínimo 1 ha; mantenimiento admite 0.5 ha)",
+        "antecedentes": {
+            "procede": {
+                "caso": "Concepto II · Mantenimiento de plantación comercial apoyada en 2024 (dentro de 3 años).",
+                "regla": "ROP PS 7.2 Concepto II / 8.1.1.2 fr. IX.",
+                "resultado_esperado": "Procede mantenimiento de plantación apoyada en 2024.",
+            },
+            "no_procede": {
+                "caso": "Plantación apoyada en 2022 que rebasa el límite de 3 años de seguimiento.",
+                "regla": "ROP PS 7.2 Concepto II (máximo 3 años).",
+                "resultado_esperado": "No procede mantenimiento por rebasar 3 años.",
+            },
+        },
+        "tramos_propios": {
+            2: "Entra con `del_toluca` e intenta registrar el predio de Tlalmanalco → leyenda de Delegación Amecameca y bloqueo.",
+            3: "Captura `0.7` ha en Concepto I → error porque Concepto I exige 1 ha (aunque Concepto II admite 0.5 ha).",
+            4: "Prueba variante con 1 ha y `pruebas_negativas/poligono_1ha_tres_partes.geojson` → rechazo (máximo 2 polígonos para <= 1 ha, 7.2 criterio general 2).",
+            7: "Omite la identificación oficial (`PS-REQ-06`, casilla 1) → Aviso de faltantes, sin acuse.",
+            14: "Vale de planta y salida en `vivero`; verificación por `ver_amecameca` con 3.6 de 4 ha (90 %) y ajuste proporcional (mínimo 70 %, 7.2 criterio general 10).",
+            15: "Procede Concepto II sobre plantación 2024; no procede plantación 2022 (> 3 años).",
+        },
+    },
+    "RHF": {
+        "usuarios_nuevos": {"tecnico": "tec_amecameca", "verificador": "ver_amecameca", "titular": "tit_amecameca"},
+        "grupos_prioritarios": ["mujeres_indigenas", "repatriadas"],
+        "faltante_tramo7": ("RHF-REQ-17", "Casilla 5 · Acta de asamblea de incorporación (separada de casilla 6)"),
+        "delegacion_ajena": "del_toluca",
+        "municipio_otra_delegacion": "Toluca",
+        "superficie_bajo_minimo": 0.4,
+        "superficie_numeral": "ROP RHF 8.1.1.1 (mínimo 0.5 ha)",
+        "antecedentes": {
+            "procede": {
+                "caso": "Preservación de reforestaciones establecidas en 2024 con superficie y PTRFI sin cambios.",
+                "regla": "ROP RHF refrendo simplificado con PTRFI y superficie sin cambios.",
+                "resultado_esperado": "Procede refrendo simplificado.",
+            },
+            "no_procede": {
+                "caso": "Solicitud de preservación con superficie distinta a la del PTRFI anterior.",
+                "regla": "ROP RHF refrendo exige conservar superficie del PTRFI previo.",
+                "resultado_esperado": "No procede refrendo simplificado por cambio de superficie.",
+            },
+        },
+        "tramos_propios": {
+            2: "Entra con `del_toluca` e intenta registrar en Amecameca → leyenda y bloqueo.",
+            3: "Captura `0.4` ha (mínimo 0.5 ha, ROP RHF 8.1.1.1) → error inmediato.",
+            4: "Sube `pruebas_negativas/poligono_parte_02ha.geojson` (una parte de 0.20 ha) → rechazo (cada polígono >= 0.25 ha, 8.1.1.1 c).",
+            7: "Omite el acta de incorporación (`RHF-REQ-17`, casilla 5), manteniendo separada el acta de elección (casilla 6).",
+            9: "El técnico registra observación de cobertura arbórea > 49 % en una fracción y el dictamen lo señala (8.1.1.1 a).",
+            14: "Vale de planta (15 días hábiles), salida en `vivero` y verificación por `ver_amecameca` con ajuste mínimo de 70 %.",
+            15: "Procede preservación 2024 con igual PTRFI/superficie; no procede con superficie distinta.",
+        },
+    },
+    "PSA": {
+        "usuarios_nuevos": {"tecnico": "tec_valle", "verificador": "ver_valle", "titular": "tit_valle"},
+        "grupos_prioritarios": ["mujeres_indigenas", "mujeres_cuidadoras"],
+        "faltante_tramo7": ("PSA-REQ-13", "Casilla 6 · Acta de elección del órgano de representación"),
+        "delegacion_ajena": "del_amecameca",
+        "municipio_otra_delegacion": "Amecameca",
+        "superficie_bajo_minimo": 15.0,
+        "superficie_numeral": "ROP PSAHEM 8.1.1.1 (mínimo 20 ha; máximo 400 ha o 450 ha con FSC)",
+        "antecedentes": {
+            "procede": {
+                "caso": "Refrendo con el mismo polígono apoyado en 2025; caso adicional: fondos concurrentes CONAFOR con año de convenio.",
+                "regla": "ROP PSAHEM refrendo mismo polígono y fondos concurrentes CONAFOR.",
+                "resultado_esperado": "Procede refrendo conservando polígono 2025.",
+            },
+            "no_procede": {
+                "caso": "Intento de refrendo con polígono distinto al apoyado en 2025.",
+                "regla": "ROP PSAHEM refrendo exige mismo polígono.",
+                "resultado_esperado": "No procede refrendo por cambio de polígono.",
+            },
+        },
+        "tramos_propios": {
+            2: "Entra con `del_amecameca` e intenta registrar en Valle de Bravo → leyenda de Delegación Valle de Bravo y bloqueo.",
+            3: "Prueba `15` ha (mínimo 20 ha → error), `420` ha sin FSC (máximo 400 ha → error) y `420` ha con certificado FSC casilla 11 (máximo 450 ha → se acepta).",
+            7: "Omite el acta de elección del órgano de representación (`PSA-REQ-13`, casilla 6) → Aviso de faltantes, sin acuse.",
+            12: "Criterios de selección PSAHEM con puntaje numérico y marcador del valor esperado.",
+            13: "Cola del Comité Técnico FIPASAHEM respeta estrictamente el orden por puntaje ROP.",
+            14: "Revisión satelital preliminar, pago por cheque (`comite` remite, `fiduciaria` emite, `del_valle` entrega) e informe final con comprobación de gastos (8.1.7 fr. XVII).",
+            15: "Procede refrendo con mismo polígono 2025 (y variante CONAFOR); no procede con polígono distinto.",
+        },
+    },
+    "PEG": {
+        "usuarios_nuevos": {"tecnico": "— (no aplica)", "verificador": "— (no aplica)", "titular": "tit_amecameca"},
+        "grupos_prioritarios": [],
+        "faltante_tramo7": ("PEG-REQ-04", "Casilla 2 · Acta de asamblea vigente del órgano de representación"),
+        "delegacion_ajena": "del_toluca",
+        "municipio_otra_delegacion": "Toluca",
+        "superficie_bajo_minimo": None,
+        "superficie_numeral": "No aplica (PEG no maneja superficie ni polígono)",
+        "antecedentes": {
+            "procede": {
+                "caso": "Ratificación de Guardabosque con escrito del órgano de representación vigente (8.1.2 k).",
+                "regla": "ROP PEG 8.1.2 k) (ratificación con órgano vigente).",
+                "resultado_esperado": "Procede ratificación del Guardabosque.",
+            },
+            "no_procede": {
+                "caso": "El órgano de representación cambió o venció antes de la recepción (8.1.1.2 / 8.2).",
+                "regla": "ROP PEG 8.1.1.2 y 8.2.",
+                "resultado_esperado": "No procede ratificación y un órgano vencido bloquea el registro.",
+            },
+        },
+        "tramos_propios": {
+            2: "Entra con `del_toluca` e intenta registrar en Amecameca → leyenda de Delegación Amecameca y bloqueo.",
+            3: "No aplica en PEG (sin superficie). Prueba variante negativa: órgano de representación vencido (`2022-01-01` a `2025-01-01`, ROP 8.1.1.2) → bloquea el registro.",
+            4: "No aplica polígono en PEG; prueba archivo con extensión `.txt`, `documento_vacio.pdf`, `pdf_falso.pdf` y fotografía distinta a `.jpg` 160×200 px.",
+            7: "Omite el acta del órgano de representación (`PEG-REQ-04`) → Aviso de faltantes, sin acuse.",
+            9: "No aplica en PEG (sin visita técnica de campo ni polígono; pasa directo de recepción completa a envío a `dir_dpf`).",
+            12: "Criterios de selección PEG (8.1.2 a–i) con puntaje y cálculo automático de mujer/joven.",
+            13: "Programación y sesión de aprobación del CASPEG.",
+            14: "Reportes mensuales por portal (`/portal/envios/<folio>/reporte/`) desde el mes de firma (quinto día hábil siguiente, formato estándar), un reporte devuelto con comentario y corregido, 1 mes sin reporte → señalamiento de suspensión (8.1.9.1), 3 meses seguidos → propuesta de cancelación (8.1.9.2 f), evaluación de `dir_dpf` y validación CASPEG.",
+            15: "Procede ratificación con órgano vigente (8.1.2 k); no procede si el órgano cambió (8.2).",
+        },
+    },
+}
+
+ESQUELETO_15_TRAMOS = [
+    (1, "Ficha pública de la convocatoria e histórico, sin sesión", "Sin sesión", "`/` y `/historico/`", "Convocatoria 2026 resaltada, enlaces oficiales activos, histórico secundario, muestra 2026 marcada."),
+    (2, "Registro en una Delegación que no corresponde", "Delegación ajena", "`/recepcion/registrar/`", "Leyenda con nombre, dirección, teléfono y horario de la Delegación correcta y bloqueo del formulario."),
+    (3, "Registro con superficie bajo el mínimo (o vigencia vencida en PEG)", "Ventanilla", "`/recepcion/registrar/`", "Error inmediato con el mínimo y su numeral ROP, aviso flotante y foco en el campo."),
+    (4, "Archivo de formato equivocado / vacío / falso y polígono inválido", "Ventanilla", "`/recepcion/registrar/`", "Rechazo junto al campo; todos los demás datos y archivos seleccionados se conservan intactos."),
+    (5, "CURP con dígito verificador erróneo; después la CURP correcta", "Ventanilla", "`/recepcion/registrar/`", "Error en dígito verificador; con la correcta, sugerencias de fecha, sexo y entidad sin sobrescribir."),
+    (6, "Varios grupos prioritarios y sin número interior", "Ventanilla", "`/recepcion/registrar/`", "Se aceptan varios grupos («Ninguno» excluyente) y número interior vacío; el FO-PB-502 imprime «S/N»."),
+    (7, "Registro con un archivo obligatorio faltante (decisión R-1)", "Ventanilla", "`/recepcion/registrar/`", "Aviso de faltantes con plazo de 5 días hábiles y envío por correo; sin acuse de recepción."),
+    (8, "Entrega del archivo faltante desde `01_registro/faltante/`", "Ventanilla", "Pestaña «Requisitos»", "Emisión automática del acuse de recepción con cita de visita técnica y un solo folio visible (sin `PRED-`)."),
+    (9, "Visita técnica desde la vista móvil del técnico (`/campo/`)", "`tec_<delegación>`", "`/campo/`", "Puntos WGS84/UTM 14N, fotos, polígono en GeoJSON/KML/SHP vigente y Constancia de visita técnica PDF (no en PEG)."),
+    (10, "Validación de la Dirección con un documento rechazado", "Dirección", "Pantalla «Validar»", "Comentario obligatorio en el rechazado; sin campo de comentario en aprobados; notificación solo del rechazo."),
+    (11, "Solicitud y autorización de corrección de etapa cerrada (HU-8.9)", "Operador y `tit_<unidad>`", "Expediente y Bandeja", "Etapa cerrada bloqueada; titular rechaza una vez con motivo y autoriza la segunda abriendo solo esa etapa."),
+    (12, "Dictamen técnico y dictamen jurídico", "Dirección y `juridica`", "Pestaña «Dictámenes»", "Lista filtrada al perfil, tres tipos de criterio (puntaje/preferencia/informativo) y fundamentación en pantalla y PDF."),
+    (13, "Programación en sesiones del Comité y sesión de aprobación (HU-8.10)", "`comite`", "`/dictamen/sesiones/programacion/`", "Puntuación desglosada, capacidad, reparto equitativo sin invertir prioridad ROP y acta de aprobación."),
+    (14, "Contrato, pagos, verificación (`/verificacion/`) y reportes (HU-8.11)", "Delegación, `ver_*`, Dirección, Portal", "M3, M4 y M5", "Ejecución, verificación o reportes mensuales por portal, monitoreo con semáforo y notificaciones acotadas."),
+    (15, "Expediente digital completo (ZIP), cierre, estadísticas y antecedentes", "Dirección y Ventanilla", "Ícono «Expediente», `/historico/` y Registro", "ZIP con índice PDF, cifras reales en `/historico/` reemplazando dummy 2026 y validación de antecedentes."),
+]
+
+
 CASOS = {
     "CC": {
         "nombre": "Capturando Carbono",
@@ -748,8 +999,8 @@ PRESTADOR_RFN = {  # din_prestador_selector: catálogo RFN (sistema/datos/tecnic
             "domicilio": "Av. Hidalgo 214, Col. Centro, Amecameca, Estado de México, C.P. 56900",
             "telefono": "5979781234", "correo": "raul.ortega@example.com"},
 }
-SELECTS_DE_LA_BASE = {"ejercicio", "tipo_persona", "modalidad", "municipio", "din_prestador_selector"}
-SIN_DATO = {"f502_red_social": "f502_sin_red_social", "f502_dom_num_int": "f502_sin_num_int",
+SELECTS_DE_LA_BASE = {"ejercicio", "tipo_persona", "modalidad", "municipio", "din_prestador_selector", "visita_tecnico"}
+SIN_DATO = {"f502_red_social": "f502_sin_red_social",
             "f502_segundo_apellido": "f502_sin_segundo_apellido", "f502_telefono_fijo": "f502_sin_telefono_fijo"}
 
 
@@ -840,16 +1091,20 @@ def _ext_requisito(rc):
     return {"PEG-REQ-17": ".jpg", "MFS-REQ-17": ".zip"}.get(rc, ".pdf")
 
 
-def archivos_registro(secciones):
-    """[(clave del requisito, nombre del archivo, obligatorio)] en el orden en que el formulario pide los archivos."""
+def archivos_registro(secciones, clave=None):
+    """[(clave del requisito, nombre del archivo, obligatorio)] en el orden en que el formulario pide los archivos,
+    con el número e inciso de casilla de la sección IV del formato del programa (§6.1)."""
     obligatorio = {r["clave"]: r["obligatorio"] for s in secciones for r in s["requisitos"]}
+    casillas = _mapa_casillas_formato().get(clave, {}) if clave else {}
     salida = []
     for s in secciones:
         for c in s["campos"]:
             if c["name"].startswith("doc_archivo_") and not c["name"].startswith("doc_archivo_pb_"):
                 rc = c["requisito"]
                 n = len(salida) + 1
-                salida.append((rc, f"{n:02d}_{rc}{'' if obligatorio[rc] else '_opcional'}{_ext_requisito(rc)}", obligatorio[rc]))
+                cas = casillas.get(rc)
+                pref = f"{n:02d}_casilla_{cas}_" if cas else f"{n:02d}_"
+                salida.append((rc, f"{pref}{rc}{'' if obligatorio[rc] else '_opcional'}{_ext_requisito(rc)}", obligatorio[rc]))
     return salida
 
 
@@ -859,8 +1114,10 @@ def llenado_registro(clave, info, secciones):
     ``mostrar`` es lo que la guía dice que se capture; ``enviar`` es el valor que manda el formulario (lo usa
     ``revisar_formulario_registro.py`` para comprobar la guía contra el registro real)."""
     valores = valores_registro(clave, info)
+    extra31 = DATOS_PASO_31[clave]
+    grupos_elegidos = set(extra31.get("grupos_prioritarios", []))
     obligatorio = {r["clave"]: r["obligatorio"] for s in secciones for r in s["requisitos"]}
-    archivo_de = {rc: f"01_registro/{nombre}" for rc, nombre, _ in archivos_registro(secciones)}
+    archivo_de = {rc: f"01_registro/{nombre}" for rc, nombre, _ in archivos_registro(secciones, clave)}
     estado_de = {}
     pasos = []
     for s in secciones:
@@ -874,7 +1131,25 @@ def llenado_registro(clave, info, secciones):
             if len(etiqueta) > 140:  # la declaratoria: basta su título
                 etiqueta = etiqueta.split(":")[0].strip() + ": (texto completo en la pantalla)"
             paso = {"seccion": s["titulo"], "name": nombre, "etiqueta": etiqueta, "obligatorio": c["obligatorio"]}
-            if nombre.startswith("doc_estado_"):
+            if nombre == "grupos_prioritarios" and tipo == "checkbox":
+                val_cb = c.get("value") or ""
+                if val_cb in grupos_elegidos:
+                    paso.update(enviar=val_cb, mostrar=f"Marcar ({etiqueta})")
+                else:
+                    paso.update(enviar=None, mostrar="Sin marcar")
+            elif nombre == "f502_dom_num_int":
+                paso.update(enviar=None, opcional=True, mostrar="Dejar vacío (opcional; FO-PB-502 imprime «S/N»)")
+            elif nombre == "poligono_predio_archivo":
+                mun = info["municipio"].lower().replace(" ", "_")
+                paso.update(enviar=None, opcional=True,
+                            mostrar=f"Opcional en ventanilla (o sube 02_visita_tecnica/poligono_valido_{mun}.geojson para vista previa)")
+            elif nombre in ("visita_tecnico", "visita_fecha", "visita_lugar"):
+                paso.update(enviar=None, opcional=True, mostrar={
+                    "visita_tecnico": f"Opcional: {info['tecnico_sugerido'][:80]}",
+                    "visita_fecha": "Opcional: fecha de cita de visita (si queda vacía el acuse imprime «Fecha por confirmar»)",
+                    "visita_lugar": f"Opcional: Cabecera municipal de {info['municipio']}",
+                }[nombre])
+            elif nombre.startswith("doc_estado_"):
                 rc = nombre.removeprefix("doc_estado_")
                 opciones = [o["v"] for o in c["opciones"]]
                 estado = "entregado" if obligatorio[rc] or "no_aplica" not in opciones else "no_aplica"
@@ -991,24 +1266,38 @@ def _tabla(encabezados, renglones, clases=None, anchos=None):
 
 
 def plan_de_carpetas(clave, info, secciones):
-    """Carpetas del programa en el orden en que se usan: [(carpeta, para qué, [(archivo, descripción)])] y el mapa
-    nombre de archivo → ruta nueva (para reescribir las referencias de ``FLUJO_DEMO``)."""
+    """Carpetas del programa en el orden en que se usan (Paso 31 · §6.1):
+    00_convocatoria/, 01_registro/ (+ 01_registro/faltante/), 02_visita_tecnica/ (salvo PEG),
+    NN_<etapa>/, complementarios/, antecedentes/ y pruebas_negativas/."""
     import re
 
     mun = info["municipio"].lower().replace(" ", "_")
-    carpetas = [("01_registro", "Paso 1 · Registro de la solicitud: documentos de la sección 6, en el orden de la pantalla",
-                 [(nombre, f"{rc}{'' if oblig else ' (condicional u opcional)'}") for rc, nombre, oblig in archivos_registro(secciones)])]
+    extra31 = DATOS_PASO_31[clave]
+    rc_falt, desc_falt = extra31["faltante_tramo7"]
+    reg_docs = archivos_registro(secciones, clave)
+    nombre_falt = next((n for rc, n, _ in reg_docs if rc == rc_falt), f"faltante_{rc_falt}.pdf")
+
+    carpetas = [
+        ("00_convocatoria", "Tramo 1 · Ficha pública de la convocatoria 2026 y enlaces oficiales",
+         [(f"ficha_convocatoria_{clave}.pdf", f"Referencia de la ficha pública de {clave} (/convocatorias/{clave}/)")]),
+        ("01_registro", "Tramos 2–7 · Documentos de la sección IV del formato, numerados como las casillas",
+         [(nombre, f"{rc}{'' if oblig else ' (condicional u opcional)'}") for rc, nombre, oblig in reg_docs]),
+        ("01_registro/faltante", "Tramo 8 · Documento obligatorio que se entrega después del aviso de faltantes",
+         [(f"entrega_faltante_{nombre_falt}", f"{desc_falt} ({rc_falt})")]),
+    ]
     if info["usa_poligono"]:
-        carpetas += [
-            ("02_ubicacion", "Paso 2 · Pestaña «Ubicación»: archivo del terreno declarado (y el polígono del predio en los tres formatos que lee el sistema)",
-             [(f"terreno_declarado_{mun}.geojson", "Terreno declarado (se sube en «Archivo del terreno declarado»)"),
+        carpetas.append(
+            ("02_visita_tecnica", "Tramo 9 · Visita técnica desde /campo/: puntos, fotos, polígonos (GeoJSON/KML/SHP) y constancia",
+             [(f"puntos_visita_tecnica_{mun}.csv", "Tabla de vértices WGS84 y UTM 14N para captura en /campo/"),
+              ("foto_evidencia_campo.jpg", "Foto de evidencia de la visita técnica de campo"),
+              (f"terreno_declarado_{mun}.geojson", "Polígono del terreno declarado (para cargar en Documentos / vista previa)"),
               (f"poligono_valido_{mun}.geojson", "Polígono del predio en GeoJSON"),
               (f"poligono_valido_{mun}.kml", "El mismo polígono en KML"),
-              (f"poligono_valido_{mun}.zip", "El mismo polígono en Shapefile (.zip)")]),
-            ("03_visita_tecnica", "Paso 4 · Resultado de la visita técnica de campo",
-             [(f"minuta_visita_tecnica_{clave}.pdf", "Minuta de la visita técnica"),
-              (f"poligono_tecnico_coincide_{mun}.geojson", "Polígono levantado en campo (coincide: unos 4 % menos de superficie)")]),
-        ]
+              (f"poligono_valido_{mun}.zip", "El mismo polígono en Shapefile (.zip)"),
+              (f"poligono_tecnico_coincide_{mun}.geojson", "Polígono levantado en campo (coincide: unos 4 % menos)"),
+              (f"constancia_visita_esperada_{clave}.pdf", "Referencia de la Constancia de visita técnica de campo"),
+              (f"minuta_visita_tecnica_{clave}.pdf", "Minuta de la visita técnica de campo (soporte adicional)")]),
+        )
     descripcion = dict(info["docs_etapas_posteriores"])
     usados = {}
     for i, (etapa, *_resto) in enumerate(FLUJO_DEMO[clave], 1):
@@ -1018,20 +1307,37 @@ def plan_de_carpetas(clave, info, secciones):
     por_paso = {}
     for archivo, (i, etapa) in usados.items():
         por_paso.setdefault((i, etapa), []).append(archivo)
+    secuencia_num = 3 if info["usa_poligono"] else 2
     for (i, etapa), archivos in sorted(por_paso.items()):
-        carpetas.append((f"{len(carpetas) + 1:02d}_{_slug(etapa)}", f"Parte 2, paso {i} · {etapa}",
+        carpetas.append((f"{secuencia_num:02d}_{_slug(etapa)}", f"Etapa posterior · {etapa}",
                          [(a, descripcion.get(a, a)) for a in archivos]))
+        secuencia_num += 1
     sobrantes = [(a, d) for a, d in info["docs_etapas_posteriores"] if a not in usados]
     if sobrantes:
-        carpetas.append(("complementarios", "Documentos de etapas posteriores que esta guía no pide en un paso fijo "
-                         "(sirven si sigues el trámite con tu propio folio)", sobrantes))
-    negativos = [("archivo_extension_no_permitida.txt", "Extensión que el sistema no admite")]
+        carpetas.append(("complementarios", "Documentos de etapas posteriores para seguir con tu propio folio", sobrantes))
+    carpetas.append(("antecedentes", "Tramo 15 · Casos de seguimiento de años anteriores (procede y no procede)",
+                     [(f"antecedentes_{clave}.json", "Datos estructurados de los casos procede y no procede"),
+                      (f"guia_antecedentes_{clave}.pdf", "Resumen de comprobación de antecedentes 2023–2025")]))
+    negativos = [
+        ("archivo_extension_no_permitida.txt", "Extensión que el sistema no admite"),
+        ("documento_vacio.pdf", "PDF de 0 bytes (debe rechazarse)"),
+        ("pdf_falso.pdf", "Texto plano con extensión .pdf (debe rechazarse por firma mágica)"),
+        ("foto_sin_coordenadas.jpg", "Foto JPEG sin EXIF GPS (se acepta en campo marcando «sin coordenadas»)"),
+        ("texto_largo.txt", "Texto de 10 000 caracteres para campo de texto (error de longitud, nunca 500)"),
+    ]
     if info["usa_poligono"]:
-        negativos += [("poligono_fuera_municipio_toluca.geojson", "Polígono fuera del municipio del predio"),
-                      ("poligono_invalido_autocruce.geojson", "Polígono con autocruce (geometría inválida)"),
-                      (f"poligono_tecnico_con_diferencias_{mun}.geojson", "Visita con diferencias (unos 25 % menos, supera el umbral de 10 %)"),
-                      (f"poligono_cambio_lugar_{mun}.geojson", "Polígono desplazado unos 700 m (cambio de lugar)")]
-    carpetas.append(("pruebas_negativas", "Archivos para comprobar que el sistema rechaza o señala lo indebido", negativos))
+        negativos += [
+            ("poligono_otra_delegacion.geojson", f"Polígono ubicado en otra Delegación ({extra31['municipio_otra_delegacion']}: bloqueo por jurisdicción)"),
+            ("poligono_fuera_municipio_toluca.geojson", "Polígono fuera del municipio del predio"),
+            ("poligono_invalido_autocruce.geojson", "Polígono con autocruce (geometría inválida)"),
+            (f"poligono_tecnico_con_diferencias_{mun}.geojson", "Visita con diferencias (~25 % menos, supera umbral de 10 %)"),
+            (f"poligono_cambio_lugar_{mun}.geojson", "Polígono desplazado ~700 m (cambio de lugar)"),
+        ]
+        if clave == "PS":
+            negativos.append(("poligono_1ha_tres_partes.geojson", "1 ha dividida en 3 polígonos (máximo 2 para <= 1 ha, ROP 7.2 crit. 2)"))
+        if clave == "RHF":
+            negativos.append(("poligono_parte_02ha.geojson", "Polígono con una parte de 0.20 ha (mínimo 0.25 ha por parte, ROP 8.1.1.1 c)"))
+    carpetas.append(("pruebas_negativas", "Archivos que el sistema debe rechazar o señalar (§6.3)", negativos))
     ruta = {a: f"{carpeta}/{a}" for carpeta, _, archivos in carpetas for a, _ in archivos}
     return carpetas, ruta
 
@@ -1053,24 +1359,33 @@ def html_guia(clave, info, secciones, carpetas, ruta):
     mun = info["municipio"].lower().replace(" ", "_")
     comite_txt = "CASPEG" if peg else ("Comité Técnico (FIPASAHEM)" if clave == "PSA" else "Comité del programa")
     anticipacion = "5 días hábiles (1 día si es extraordinaria)" if peg else "3 días hábiles (24 horas si es extraordinaria)"
+    extra31 = DATOS_PASO_31[clave]
+    u_nuevos = extra31["usuarios_nuevos"]
     h = [f"<h1>Guía de llenado · {e(clave)} ({e(info['nombre'])})</h1>",
-         f"<div class='sub'>Formato {e(info['formato'])} · ventanilla <code>{deleg}</code> · Instancia Ejecutora <code>{direc}</code> · "
-         f"municipio del predio {e(info['municipio'])}</div>",
-         "<div class='caja'><strong>Cómo usar esta guía.</strong> Sigue los pasos en orden. Cada carpeta de este programa lleva el "
-         "número del paso en que se usa, y los archivos del registro van numerados en el orden en que los pide la pantalla. "
-         "Las tablas del registro siguen la pantalla de arriba abajo: captura cada campo con el valor de la columna «Qué capturar».</div>",
+         f"<div class='sub'>Formato {e(info['formato'])} · ventanilla <code>{deleg}</code> · titular <code>{e(u_nuevos['titular'])}</code> · "
+         f"técnico <code>{e(u_nuevos['tecnico'])}</code> · verificador <code>{e(u_nuevos['verificador'])}</code> · "
+         f"Instancia Ejecutora <code>{direc}</code> · municipio {e(info['municipio'])}</div>",
+         "<div class='caja'><strong>Cómo usar esta guía (flujo completo de 15 tramos).</strong> Este caso recorre toda la funcionalidad del programa, "
+         "incluidos los caminos de error (otra Delegación, superficie bajo el mínimo, archivos inválidos, CURP errónea y documento obligatorio faltante). "
+         "Cada carpeta lleva el número del paso y los documentos de <code>01_registro/</code> van numerados como las casillas de la sección IV del formato.</div>",
          "<h2>Antes de empezar</h2><ol>",
          "<li>Levanta el sistema desde <code>sistema/</code> (en Windows, con <code>wsl</code> delante): <code>docker compose down -v</code> y luego "
-         "<code>docker compose up --build</code>. Así la demostración se carga con la fecha de hoy y los expedientes de la parte 2 quedan "
-         "en el estado que dice esta guía.</li>",
-         "<li>Entra en <strong>http://localhost:8080/entrar/</strong>. Todos los usuarios usan la contraseña de demostración "
-         "<strong>Probosque2026</strong> (solo para pruebas locales). Cambia de usuario con <strong>Salir</strong>.</li>",
-         "<li>Después de cada paso compara el estado de la cabecera del expediente con la columna «Estado esperado».</li></ol>",
-         "<h2>Carpetas de este programa</h2>",
-         _tabla(["Carpeta", "Para qué se usa", "Archivos"],
-                [(f"<code>{c}/</code>", e(para), "<br>".join(f"<code>{e(a)}</code>" for a, _ in archivos)) for c, para, archivos in carpetas]),
-         "<p>La firma electrónica de prueba (<code>.cer</code>, <code>.key</code>, contraseña <strong>Probosque2026</strong>) está en "
-         "<code>../firma_electronica/</code>, común a los seis programas.</p>"]
+         "<code>docker compose up --build</code>.</li>",
+         "<li>Sin iniciar sesión abre <strong>http://localhost:8080/</strong> (convocatorias vigentes) y <strong>/historico/</strong>. Luego entra en "
+         "<strong>http://localhost:8080/entrar/</strong> con la contraseña de demostración <strong>Probosque2026</strong> (solo pruebas locales).</li>",
+         "<li>Revisa en todo momento que solo sea visible el <strong>folio de solicitud</strong> (nunca <code>PRED-</code>) y que el ícono «Expediente» reúna todos los documentos.</li></ol>",
+         "<h2>Flujo completo en 15 tramos (con errores y variantes propias de " + e(clave) + ")</h2>"]
+    tramos_rows = []
+    for num, titulo_t, rol_t, donde_t, esperado_t in ESQUELETO_15_TRAMOS:
+        nota_p = extra31["tramos_propios"].get(num)
+        det = _en_linea(esperado_t) + (f"<br><strong>En {e(clave)}:</strong> {_en_linea(nota_p)}" if nota_p else "")
+        tramos_rows.append([str(num), f"<strong>{e(titulo_t)}</strong>", _en_linea(rol_t), _en_linea(donde_t), det])
+    h.append(_tabla(["#", "Tramo", "Usuario", "Pantalla", "Qué hacer y resultado esperado"], tramos_rows, {0: "n"}, ["4%", "22%", "13%", "15%", "46%"]))
+    h += ["<h2>Carpetas de este programa</h2>",
+          _tabla(["Carpeta", "Para qué se usa", "Archivos"],
+                 [(f"<code>{c}/</code>", e(para), "<br>".join(f"<code>{e(a)}</code>" for a, _ in archivos)) for c, para, archivos in carpetas]),
+          "<p>La firma electrónica de prueba (<code>.cer</code>, <code>.key</code>, contraseña <strong>Probosque2026</strong>) está en "
+          "<code>../firma_electronica/</code>, común a los seis programas.</p>"]
 
     # Paso 1: registro en el orden de la pantalla
     h.append(f"<h2>Paso 1 · Registro de la solicitud (<code>{deleg}</code> → Bandeja → «Registrar solicitud»)</h2>")
@@ -1099,7 +1414,11 @@ def html_guia(clave, info, secciones, carpetas, ruta):
                 h.append("<p>Cada renglón: elige el estatus y, si dice «Entregado», sube el archivo indicado de "
                          "<code>01_registro/</code>. Los requisitos sin archivo («Cumple») se comprueban con lo capturado.</p>")
         if p["seccion"].startswith("6."):
-            rc = p["requisito"]
+            rc = p.get("requisito")
+            if not rc:
+                n += 1
+                renglones.append([str(n), f"<strong>{e(p['etiqueta'])}</strong>", ("Opcional", "vacio"), e(p["mostrar"])])
+                continue
             d = docs.setdefault(rc, {"estatus": "", "archivo": []})
             if p["name"].startswith("doc_estado_"):
                 n += 1
@@ -1182,31 +1501,38 @@ def html_guia(clave, info, secciones, carpetas, ruta):
         renglones.append([str(i), e(etapa), f"<code>{e(usuario)}</code>", exp, _en_linea(_reescribir_rutas(que, ruta)), e(estado)])
     h.append(_tabla(["#", "Etapa", "Quién", "Expediente", "Qué hacer", "Estado esperado"], renglones, {0: "n"}))
 
-    # Pruebas negativas
+    # Pruebas negativas ampliadas (§6.3)
+    curp_base = info["solicitante"].get("curp") or info["solicitante"].get("guardabosque", {}).get("curp") or ""
     neg = [
-        "En el registro, sube <code>pruebas_negativas/archivo_extension_no_permitida.txt</code> en cualquier requisito → rechaza la extensión.",
-        "Cambia la fecha de nacimiento, el sexo o el último dígito de la CURP → el sistema marca la inconsistencia.",
-        "Envía a la Dirección con un requisito sin revisar o faltante → el botón no se habilita.",
-        "En la validación, marca un faltante sin observación → el sistema pide la observación.",
-        "Dictamen jurídico procedente con un documento legal «No válido» → el sistema lo impide.",
-        "Registrar el acta sin marcar el quórum → el sistema lo impide.",
+        f"Sube <code>pruebas_negativas/archivo_extension_no_permitida.txt</code>, <code>documento_vacio.pdf</code> (0 bytes) o <code>pdf_falso.pdf</code> → el sistema rechaza el archivo y conserva los demás datos.",
+        f"Captura la CURP con dígito verificador erróneo (<code>{e(_curp_error_dv(curp_base))}</code>) → error de CURP; al poner la correcta ofrece sugerencias de fecha, sexo y entidad sin sobrescribir.",
+        "Pega el contenido de <code>pruebas_negativas/texto_largo.txt</code> (10 000 caracteres) en un campo de texto → error de longitud, nunca error 500.",
+        f"Intenta registrar entrando con <code>{e(extra31['delegacion_ajena'])}</code> para {e(info['municipio'])} → leyenda con la Delegación correcta y bloqueo inmediato.",
+        "Envía a la Dirección con un requisito faltante o sin constancia de visita (salvo PEG) → el botón no se habilita.",
+        "En validación, marca un faltante sin comentario → comentario obligatorio; en aprobados el campo de comentario no aparece.",
+        "Intenta editar requisitos o polígono en una etapa cerrada sin autorización de <code>" + e(u_nuevos["titular"]) + "</code> → bloqueo (HU-8.9).",
+        "Dictamen jurídico procedente con documento legal «No válido» o acta sin quórum → el sistema lo impide.",
     ]
+    if extra31["superficie_bajo_minimo"] is not None:
+        neg.insert(0, f"Captura superficie <code>{extra31['superficie_bajo_minimo']}</code> ha → error inmediato con el mínimo y su numeral ({e(extra31['superficie_numeral'])}).")
     if poligono:
         neg += [
-            "Intenta el dictamen técnico antes de registrar la visita verificada → el sistema lo impide.",
-            f"Registra la visita como «Verificado con diferencias» con <code>pruebas_negativas/poligono_tecnico_con_diferencias_{mun}.geojson</code> "
-            "→ la diferencia (unos 25 %) supera el umbral de 10 % y el dictamen técnico lo señala.",
-            "Registra una visita como «No verificado» sin motivo → el sistema pide el motivo; con motivo, el dictamen técnico no puede ser factible.",
-            "Como polígono sube <code>pruebas_negativas/poligono_fuera_municipio_toluca.geojson</code> o "
-            "<code>pruebas_negativas/poligono_invalido_autocruce.geojson</code> → se rechaza.",
-            f"Sube <code>pruebas_negativas/poligono_cambio_lugar_{mun}.geojson</code> como polígono nuevo → el sistema lo trata como cambio de lugar.",
-            ("En «Asignar técnico» revisa que también aparezcan los prestadores con RFN vigente del programa." if info["usa_rfn"]
-             else "En «Asignar técnico» revisa que solo aparezca personal de la propia Delegación (este programa no admite prestadores con RFN)."),
+            "Sube <code>pruebas_negativas/poligono_otra_delegacion.geojson</code>, <code>poligono_fuera_municipio_toluca.geojson</code> o <code>poligono_invalido_autocruce.geojson</code> → rechazo por jurisdicción o geometría.",
+            "Sube <code>pruebas_negativas/foto_sin_coordenadas.jpg</code> desde <code>/campo/</code> → se acepta pero la Constancia de visita marca «sin coordenadas».",
+            "Intenta el dictamen técnico antes de la visita verificada → el sistema lo impide.",
+            f"Registra una visita «Verificado con diferencias» con <code>pruebas_negativas/poligono_tecnico_con_diferencias_{mun}.geojson</code> (~25 % menos) → supera umbral 10 % y el dictamen lo señala.",
+            f"Sube <code>pruebas_negativas/poligono_cambio_lugar_{mun}.geojson</code> → se trata como cambio de lugar.",
         ]
+        if clave == "PS":
+            neg.append("Variante 1 ha con <code>pruebas_negativas/poligono_1ha_tres_partes.geojson</code> → rechazo (máximo 2 polígonos para <= 1 ha).")
+        if clave == "RHF":
+            neg.append("Sube <code>pruebas_negativas/poligono_parte_02ha.geojson</code> → rechazo (parte de 0.20 ha < mínimo 0.25 ha).")
     if peg:
-        neg += ["Omite el Tesorero(a) del Comisariado o su CURP → el sistema bloquea el registro.",
-                "En <code>PEG-REQ-17</code> sube un PDF o una foto que no sea de 160 × 200 px → solo admite el <code>.jpg</code> de 160 × 200 px.",
-                "Registra sin correo de contacto con un faltante → en PEG el correo es obligatorio para el aviso."]
+        neg += [
+            "Captura vigencia del órgano de representación vencida (2022-01-01 a 2025-01-01) → bloquea el registro (ROP 8.1.1.2).",
+            "Omite el Tesorero(a) del Comisariado o su CURP → el sistema bloquea el registro.",
+            "En <code>PEG-REQ-17</code> sube un PDF o una foto distinta de 160 × 200 px → solo admite <code>.jpg</code> 160 × 200 px.",
+        ]
     h.append("<h2>Pruebas negativas</h2><ol>" + "".join(f"<li>{t}</li>" for t in neg) + "</ol>")
     h.append("<h3>Firma electrónica (e.firma) de prueba</h3><ul>"
              "<li>Contraseña errónea → el sistema rechaza la firma.</li>"
@@ -1226,8 +1552,25 @@ def html_guia(clave, info, secciones, carpetas, ruta):
 
 
 def datos_captura(clave, info, secciones):
-    """``datos_captura.json``: el registro en el orden de la pantalla (para capturar a mano o automatizar)."""
-    salida = {"programa": clave, "nombre": info["nombre"], "usuario_ventanilla": info["usuario_ventanilla"], "registro": []}
+    """``datos_captura.json``: el registro en el orden de la pantalla, más variantes negativas y antecedentes (§6.1 y §6.3)."""
+    extra31 = DATOS_PASO_31[clave]
+    curp_base = info["solicitante"].get("curp") or info["solicitante"].get("guardabosque", {}).get("curp") or ""
+    salida = {
+        "programa": clave,
+        "nombre": info["nombre"],
+        "usuario_ventanilla": info["usuario_ventanilla"],
+        "usuarios_nuevos": extra31["usuarios_nuevos"],
+        "faltante_tramo7": {"clave": extra31["faltante_tramo7"][0], "descripcion": extra31["faltante_tramo7"][1]},
+        "pruebas_negativas": {
+            "delegacion_ajena": extra31["delegacion_ajena"],
+            "superficie_bajo_minimo": extra31["superficie_bajo_minimo"],
+            "superficie_numeral": extra31["superficie_numeral"],
+            "curp_digito_erroneo": _curp_error_dv(curp_base),
+            "texto_largo_archivo": "pruebas_negativas/texto_largo.txt",
+        },
+        "antecedentes": extra31["antecedentes"],
+        "registro": [],
+    }
     for p in llenado_registro(clave, info, secciones):
         if not salida["registro"] or salida["registro"][-1]["seccion"] != p["seccion"]:
             salida["registro"].append({"seccion": p["seccion"], "campos": []})
@@ -1358,6 +1701,7 @@ def generar_efirma_x509_prueba(efirma_dir: Path):
 def _contenido_archivos(clave, info, reglas):
     """Bytes de cada archivo del programa, por nombre (las carpetas las decide ``plan_de_carpetas``)."""
     texto_req = {r["clave"]: r for r in reglas.get("requisitos", [])}
+    extra31 = DATOS_PASO_31[clave]
     archivos = {}
 
     def pdf_requisito(rc):
@@ -1370,16 +1714,53 @@ def _contenido_archivos(clave, info, reglas):
             "Documento digitalizado de prueba para validacion en ventanilla.",
         ])
 
+    # 00_convocatoria
+    archivos[f"ficha_convocatoria_{clave}.pdf"] = pdf_simple(
+        f"Ficha de Convocatoria 2026 - {clave} ({info['nombre']})",
+        [
+            f"Ruta publica: http://localhost:8080/convocatorias/{clave}/",
+            f"Historico publico: http://localhost:8080/historico/",
+            f"Formato de solicitud: {info['formato']}",
+            f"Delegacion del caso: {info['usuario_ventanilla']} ({info['municipio']})",
+            "Comprueba antes de iniciar sesion que la convocatoria 2026 aparece resaltada,",
+            "con enlaces oficiales activos y estadisticas 2026 marcadas como muestra.",
+        ],
+    )
+
+    # antecedentes
+    archivos[f"antecedentes_{clave}.json"] = (
+        json.dumps({"programa": clave, **extra31["antecedentes"]}, indent=2, ensure_ascii=False) + "\n"
+    ).encode("utf-8")
+    archivos[f"guia_antecedentes_{clave}.pdf"] = pdf_simple(
+        f"Seguimiento de anios anteriores (2023-2025) - {clave}",
+        [
+            f"PROCEDE: {extra31['antecedentes']['procede']['caso'][:95]}",
+            f"  Regla: {extra31['antecedentes']['procede']['regla'][:95]}",
+            f"  Esperado: {extra31['antecedentes']['procede']['resultado_esperado'][:95]}",
+            f"NO PROCEDE: {extra31['antecedentes']['no_procede']['caso'][:95]}",
+            f"  Regla: {extra31['antecedentes']['no_procede']['regla'][:95]}",
+            f"  Esperado: {extra31['antecedentes']['no_procede']['resultado_esperado'][:95]}",
+        ],
+    )
+
     for fname, desc in info["docs_etapas_posteriores"]:
         archivos[fname] = pdf_simple(desc, [f"Programa: {clave} - {info['nombre']}",
                                             f"Predio / Nucleo: {info['predio']} ({info['municipio']})",
                                             "Archivo de prueba para recorrido completo del tramite."])
+
+    # Pruebas negativas comunes (§6.3)
     archivos["archivo_extension_no_permitida.txt"] = (
         f"Este archivo .txt debe ser rechazado por el sistema al intentar subirlo en {clave}.\n").encode("utf-8")
+    archivos["documento_vacio.pdf"] = b""
+    archivos["pdf_falso.pdf"] = b"Esto es texto plano con extension .pdf y sin encabezado %PDF-; debe rechazarse.\n"
+    archivos["foto_sin_coordenadas.jpg"] = jpg_160x200()
+    archivos["texto_largo.txt"] = (("Prueba de longitud maxima para validar que no hay error 500. " * 200)[:10000]).encode("utf-8")
+
     if info["usa_poligono"]:
         mun = info["municipio"].lower().replace(" ", "_")
         cx, cy = centro_municipio(info["municipio"])
         tol = centro_municipio("Toluca")
+        otra_del = centro_municipio(extra31["municipio_otra_delegacion"])
         ok = cuadro_lonlat(cx, cy, info["superficie_ha"])
         geo = {
             f"poligono_valido_{mun}.geojson": (ok, info["predio"]),
@@ -1390,13 +1771,44 @@ def _contenido_archivos(clave, info, reglas):
                 cuadro_lonlat(cx, cy, info["superficie_ha"] * 0.75, dx_m=40, dy_m=-30), f"{info['predio']} (levantado en campo, con diferencias)"),
             f"poligono_cambio_lugar_{mun}.geojson": (
                 cuadro_lonlat(cx, cy, info["superficie_ha"], dx_m=700, dy_m=300), f"{info['predio']} (cambio)"),
+            "poligono_otra_delegacion.geojson": (
+                cuadro_lonlat(otra_del[0], otra_del[1], info["superficie_ha"]),
+                f"Poligono en {extra31['municipio_otra_delegacion']} (otra Delegacion)",
+            ),
             "poligono_fuera_municipio_toluca.geojson": (cuadro_lonlat(tol[0], tol[1], info["superficie_ha"]), "Poligono fuera de municipio"),
             "poligono_invalido_autocruce.geojson": ([ok[0], ok[2], ok[1], ok[3], ok[0]], "Poligono invalido"),
         }
         for fname, (anillo, nombre) in geo.items():
             archivos[fname] = ("geojson", anillo, nombre)
+        if clave == "PS":
+            # 1 ha dividida en 3 polígonos (~0.33 ha c/u): supera el límite de 2 polígonos para <= 1 ha (ROP 7.2 crit. 2)
+            partes_ps = [
+                cuadro_lonlat(cx, cy, 0.34, dx_m=-120, dy_m=0),
+                cuadro_lonlat(cx, cy, 0.33, dx_m=0, dy_m=0),
+                cuadro_lonlat(cx, cy, 0.33, dx_m=120, dy_m=0),
+            ]
+            archivos["poligono_1ha_tres_partes.geojson"] = ("geojson_multi", partes_ps, "PS 1 ha en 3 partes (excede max 2)")
+        if clave == "RHF":
+            # Polígono principal + parte de 0.20 ha (< 0.25 ha mínimo por polígono, ROP 8.1.1.1 c)
+            partes_rhf = [
+                cuadro_lonlat(cx, cy, 2.0, dx_m=-200, dy_m=0),
+                cuadro_lonlat(cx, cy, 0.20, dx_m=200, dy_m=0),
+            ]
+            archivos["poligono_parte_02ha.geojson"] = ("geojson_multi", partes_rhf, "RHF con parte de 0.20 ha (< 0.25 ha)")
         archivos[f"poligono_valido_{mun}.kml"] = ("kml", ok, info["predio"])
         archivos[f"poligono_valido_{mun}.zip"] = ("shp", ok, None)
+        archivos[f"puntos_visita_tecnica_{mun}.csv"] = puntos_visita_csv(ok, info["predio"], info["municipio"])
+        archivos["foto_evidencia_campo.jpg"] = jpg_160x200()
+        archivos[f"constancia_visita_esperada_{clave}.pdf"] = pdf_simple(
+            f"Constancia de visita tecnica esperada - {clave}",
+            [
+                f"Programa: {clave} - {info['nombre']}",
+                f"Predio: {info['predio']} ({info['municipio']})",
+                f"Tecnico asignado: {extra31['usuarios_nuevos']['tecnico']} ({info['tecnico_sugerido'][:70]})",
+                "Debe incluir encabezado estandar, folio de solicitud, tabla de vertices WGS84/UTM 14N,",
+                "superficie levantada y fotos de evidencia (marcando 'sin coordenadas' si falta EXIF GPS).",
+            ],
+        )
         archivos[f"minuta_visita_tecnica_{clave}.pdf"] = pdf_simple(f"Minuta de la visita tecnica de campo - {clave}", [
             f"Programa: {clave} - {info['nombre']}",
             f"Predio / Nucleo: {info['predio']} ({info['municipio']})",
@@ -1411,7 +1823,9 @@ def _escribir(ruta, contenido):
     ruta.parent.mkdir(parents=True, exist_ok=True)
     if isinstance(contenido, tuple):
         tipo, anillo, nombre = contenido
-        {"geojson": lambda: escribir_geojson(ruta, anillo, nombre), "kml": lambda: escribir_kml(ruta, anillo, nombre),
+        {"geojson": lambda: escribir_geojson(ruta, anillo, nombre),
+         "geojson_multi": lambda: escribir_geojson_multiparte(ruta, anillo, nombre),
+         "kml": lambda: escribir_kml(ruta, anillo, nombre),
          "shp": lambda: escribir_shapefile_zip(ruta, anillo)}[tipo]()
     else:
         ruta.write_bytes(contenido)
@@ -1456,7 +1870,7 @@ def generar(renovar_efirma=False):
         secciones = formulario[clave]
         reglas = json.loads((SISTEMA / "reglas" / f"{clave}.json").read_text(encoding="utf-8"))
         contenidos, pdf_requisito = _contenido_archivos(clave, info, reglas)
-        for rc, nombre, _ in archivos_registro(secciones):
+        for rc, nombre, _ in archivos_registro(secciones, clave):
             if rc == "PEG-REQ-17":
                 contenidos[nombre] = jpg_160x200()
             elif rc == "MFS-REQ-17":
@@ -1464,6 +1878,12 @@ def generar(renovar_efirma=False):
                 contenidos[nombre] = ("shp", cuadro_lonlat(cx, cy, info["superficie_ha"]), None)
             else:
                 contenidos[nombre] = pdf_requisito(rc)
+        rc_falt, _ = DATOS_PASO_31[clave]["faltante_tramo7"]
+        nombre_falt = next((n for rc, n, _ in archivos_registro(secciones, clave) if rc == rc_falt), f"faltante_{rc_falt}.pdf")
+        if nombre_falt in contenidos:
+            contenidos[f"entrega_faltante_{nombre_falt}"] = contenidos[nombre_falt]
+        else:
+            contenidos[f"entrega_faltante_{nombre_falt}"] = pdf_requisito(rc_falt)
         carpetas, ruta = plan_de_carpetas(clave, info, secciones)
         for archivo, destino in ruta.items():
             _escribir(pdir / destino, contenidos[archivo])
@@ -1485,13 +1905,25 @@ def generar(renovar_efirma=False):
         "",
         "| Carpeta o archivo | Qué hay |",
         "| --- | --- |",
-        "| `GUIA_DE_LLENADO_<CLAVE>.pdf` | Los pasos en orden: registro campo por campo como aparece en la pantalla, ubicación y visita, dictamen, Comité y el resto del trámite con los expedientes de la demostración |",
-        "| `01_registro/` | Documentos de la sección 6 del registro, numerados en el orden de la pantalla (`_opcional` si el requisito es condicional) |",
-        "| `02_ubicacion/`, `03_visita_tecnica/` | Terreno declarado, polígono del predio (GeoJSON, KML y Shapefile) y resultado de la visita técnica (no en PEG) |",
-        "| `NN_<etapa>/` | Archivos de la parte 2 de la guía, con el número de carpeta en el orden del trámite |",
-        "| `complementarios/` | Documentos de etapas posteriores que la guía no pide en un paso fijo |",
-        "| `pruebas_negativas/` | Archivos que el sistema debe rechazar o señalar |",
-        "| `datos_captura.json` | Los mismos valores del registro, en el orden de la pantalla, para capturar a mano o automatizar |",
+        "| `GUIA_DE_LLENADO_<CLAVE>.pdf` | El caso completo en 15 tramos: convocatoria pública, registro con errores y faltante, visita en `/campo/`, validación, autorización de titular, dictámenes, cola del Comité, ejecución/verificación/reportes, expediente ZIP y antecedentes |",
+        "| `00_convocatoria/` | Referencia de la ficha pública de la convocatoria 2026 del programa |",
+        "| `01_registro/` | Documentos de la sección IV del formato, numerados como sus casillas (`_opcional` si es condicional) |",
+        "| `01_registro/faltante/` | Documento obligatorio que se entrega en el Tramo 8 tras el aviso de faltantes |",
+        "| `02_visita_tecnica/` | Tabla de coordenadas WGS84/UTM 14N, fotos, polígono en GeoJSON/KML/Shapefile y constancia esperada (no en PEG) |",
+        "| `NN_<etapa>/` | Archivos de etapas posteriores en el orden del trámite |",
+        "| `complementarios/` | Documentos adicionales para seguir con tu propio folio |",
+        "| `antecedentes/` | Casos de seguimiento de años anteriores (procede y no procede, 2023–2025) |",
+        "| `pruebas_negativas/` | Archivos inválidos: extensión prohibida, `documento_vacio.pdf`, `pdf_falso.pdf`, `foto_sin_coordenadas.jpg`, `texto_largo.txt` (10 000 car.), `poligono_otra_delegacion.geojson` y variantes geométricas |",
+        "| `datos_captura.json` | Valores del registro en el orden de la pantalla, usuarios nuevos, variantes negativas (`superficie_bajo_minimo`, `curp_digito_erroneo`) y antecedentes |",
+        "",
+        "## Usuarios nuevos de demostración (contraseña `Probosque2026`)",
+        "",
+        "| Rol | Usuarios | Pantalla principal |",
+        "| --- | --- | --- |",
+        "| Técnico de campo | `tec_amecameca`, `tec_valle` | `/campo/` (solo sus visitas asignadas) |",
+        "| Verificador en campo | `ver_amecameca`, `ver_valle` | `/verificacion/` (solo sus verificaciones asignadas) |",
+        "| Titular de unidad | `tit_amecameca`, `tit_valle`, `tit_toluca`, `tit_drff`, `tit_dpf` | `/bandeja/` (asignación y autorización de correcciones) |",
+        "| Administrador | `admin` | `/administracion/usuarios/`, `/administracion/programas/`, `/administracion/convocatorias/` |",
         "",
         "El orden de los campos sale del formulario que pinta el sistema (`herramientas/formulario_registro.json`) y cada guía",
         "se comprueba registrando una solicitud con sus valores y archivos (`herramientas/revisar_formulario_registro.py`).",

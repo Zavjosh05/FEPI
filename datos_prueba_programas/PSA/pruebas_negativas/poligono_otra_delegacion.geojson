@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Poligono en Amecameca (otra Delegacion)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -98.746886,
+              19.118148
+            ],
+            [
+              -98.740163,
+              19.118148
+            ],
+            [
+              -98.740163,
+              19.124536
+            ],
+            [
+              -98.746886,
+              19.124536
+            ],
+            [
+              -98.746886,
+              19.118148
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

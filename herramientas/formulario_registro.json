@@ -112,40 +112,53 @@
      ]
     },
     {
-     "name": "grupo_prioritario",
-     "etiqueta": "I.4 ¿Forma parte de algún grupo prioritario?",
-     "tipo": "select",
+     "name": "grupos_prioritarios",
+     "etiqueta": "Ninguno",
+     "tipo": "checkbox",
      "obligatorio": false,
-     "opciones": [
-      {
-       "v": "ninguno",
-       "t": "Ninguno"
-      },
-      {
-       "v": "mujeres_indigenas",
-       "t": "Grupos de mujeres y/o pueblos indígenas"
-      },
-      {
-       "v": "afromexicanas",
-       "t": "Comunidad y/o grupo de personas que se autorreconocen como afromexicanas"
-      },
-      {
-       "v": "enfermedades_cronicas",
-       "t": "Personas con enfermedades crónico degenerativas"
-      },
-      {
-       "v": "victimas_genero",
-       "t": "Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género"
-      },
-      {
-       "v": "repatriadas",
-       "t": "Repatriadas"
-      },
-      {
-       "v": "mujeres_cuidadoras",
-       "t": "Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial"
-      }
-     ]
+     "value": "ninguno"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Grupos de mujeres y/o pueblos indígenas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "mujeres_indigenas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Comunidad y/o grupo de personas que se autorreconocen como afromexicanas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "afromexicanas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Personas con enfermedades crónico degenerativas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "enfermedades_cronicas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "victimas_genero"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Repatriadas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "repatriadas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "mujeres_cuidadoras"
     },
     {
      "name": "calidad_juridica_otro",
@@ -585,12 +598,6 @@
      "name": "f502_dom_num_int",
      "etiqueta": "Núm. interior",
      "tipo": "text",
-     "obligatorio": true
-    },
-    {
-     "name": "f502_sin_num_int",
-     "etiqueta": "No tiene",
-     "tipo": "checkbox",
      "obligatorio": false
     },
     {
@@ -750,156 +757,8 @@
    "requisitos": []
   },
   {
-   "titulo": "6. Documentación del programa (Apartado IV · Revisión y carga al registrar)",
+   "titulo": "6. Documentación por anexar (FO-PB-501-A · Sección IV. Documentos que anexa)",
    "campos": [
-    {
-     "name": "doc_estado_CC-REQ-01",
-     "etiqueta": "Estatus CC-REQ-01",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Cumple"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "CC-REQ-01"
-    },
-    {
-     "name": "doc_obs_CC-REQ-01",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "CC-REQ-01"
-    },
-    {
-     "name": "doc_estado_CC-REQ-02",
-     "etiqueta": "Estatus CC-REQ-02",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "CC-REQ-02"
-    },
-    {
-     "name": "doc_archivo_CC-REQ-02",
-     "etiqueta": "Archivo CC-REQ-02",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "CC-REQ-02"
-    },
-    {
-     "name": "doc_obs_CC-REQ-02",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "CC-REQ-02"
-    },
-    {
-     "name": "doc_estado_CC-REQ-03",
-     "etiqueta": "Estatus CC-REQ-03",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Cumple"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "CC-REQ-03"
-    },
-    {
-     "name": "doc_obs_CC-REQ-03",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "CC-REQ-03"
-    },
-    {
-     "name": "doc_estado_CC-REQ-04",
-     "etiqueta": "Estatus CC-REQ-04",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
-      }
-     ],
-     "requisito": "CC-REQ-04"
-    },
-    {
-     "name": "doc_archivo_CC-REQ-04",
-     "etiqueta": "Archivo CC-REQ-04",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "CC-REQ-04"
-    },
-    {
-     "name": "doc_obs_CC-REQ-04",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "CC-REQ-04"
-    },
-    {
-     "name": "doc_estado_CC-REQ-05",
-     "etiqueta": "Estatus CC-REQ-05",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "CC-REQ-05"
-    },
-    {
-     "name": "doc_archivo_CC-REQ-05",
-     "etiqueta": "Archivo CC-REQ-05",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "CC-REQ-05"
-    },
-    {
-     "name": "doc_obs_CC-REQ-05",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "CC-REQ-05"
-    },
     {
      "name": "doc_estado_CC-REQ-06",
      "etiqueta": "Estatus CC-REQ-06",
@@ -927,7 +786,7 @@
     },
     {
      "name": "doc_obs_CC-REQ-06",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "CC-REQ-06"
@@ -970,7 +829,7 @@
     },
     {
      "name": "doc_obs_CC-REQ-07",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "CC-REQ-07"
@@ -1002,7 +861,7 @@
     },
     {
      "name": "doc_obs_CC-REQ-08",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "CC-REQ-08"
@@ -1034,82 +893,17 @@
     },
     {
      "name": "doc_obs_CC-REQ-10",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "CC-REQ-10"
     },
     {
-     "name": "doc_estado_CC-REQ-11",
-     "etiqueta": "Estatus CC-REQ-11",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
-      }
-     ],
-     "requisito": "CC-REQ-11"
-    },
-    {
-     "name": "doc_archivo_CC-REQ-11",
-     "etiqueta": "Archivo CC-REQ-11",
+     "name": "poligono_predio_archivo",
+     "etiqueta": "Polígono del predio",
      "tipo": "file",
      "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "CC-REQ-11"
-    },
-    {
-     "name": "doc_obs_CC-REQ-11",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "CC-REQ-11"
-    },
-    {
-     "name": "doc_estado_CC-REQ-12",
-     "etiqueta": "Estatus CC-REQ-12",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
-      }
-     ],
-     "requisito": "CC-REQ-12"
-    },
-    {
-     "name": "doc_archivo_CC-REQ-12",
-     "etiqueta": "Archivo CC-REQ-12",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "CC-REQ-12"
-    },
-    {
-     "name": "doc_obs_CC-REQ-12",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "CC-REQ-12"
+     "admite": ".geojson,.json,.kml,.zip"
     },
     {
      "name": "doc_estado_CC-REQ-13",
@@ -1144,74 +938,6 @@
      "requisito": "CC-REQ-13"
     },
     {
-     "name": "doc_estado_CC-REQ-14",
-     "etiqueta": "Estatus CC-REQ-14",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
-      }
-     ],
-     "requisito": "CC-REQ-14"
-    },
-    {
-     "name": "doc_archivo_CC-REQ-14",
-     "etiqueta": "Archivo CC-REQ-14",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "CC-REQ-14"
-    },
-    {
-     "name": "doc_obs_CC-REQ-14",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "CC-REQ-14"
-    },
-    {
-     "name": "doc_estado_CC-REQ-20",
-     "etiqueta": "Estatus CC-REQ-20",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "CC-REQ-20"
-    },
-    {
-     "name": "doc_archivo_CC-REQ-20",
-     "etiqueta": "Archivo CC-REQ-20",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "CC-REQ-20"
-    },
-    {
-     "name": "doc_obs_CC-REQ-20",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "CC-REQ-20"
-    },
-    {
      "name": "doc_estado_CC-REQ-21",
      "etiqueta": "Estatus CC-REQ-21",
      "tipo": "select",
@@ -1244,135 +970,151 @@
      "requisito": "CC-REQ-21"
     },
     {
-     "name": "doc_estado_CC-REQ-23",
-     "etiqueta": "Estatus CC-REQ-23",
+     "name": "doc_estado_CC-REQ-04",
+     "etiqueta": "Estatus CC-REQ-04",
      "tipo": "select",
      "obligatorio": false,
      "opciones": [
+      {
+       "v": "no_aplica",
+       "t": "No aplica"
+      },
       {
        "v": "entregado",
        "t": "Entregado"
       },
       {
        "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "t": "Faltante"
       }
      ],
-     "requisito": "CC-REQ-23"
+     "requisito": "CC-REQ-04"
     },
     {
-     "name": "doc_archivo_CC-REQ-23",
-     "etiqueta": "Archivo CC-REQ-23",
+     "name": "doc_archivo_CC-REQ-04",
+     "etiqueta": "Archivo CC-REQ-04",
      "tipo": "file",
      "obligatorio": false,
      "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "CC-REQ-23"
+     "requisito": "CC-REQ-04"
     },
     {
-     "name": "doc_obs_CC-REQ-23",
-     "etiqueta": "Observaciones (opcional)",
+     "name": "doc_obs_CC-REQ-04",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
-     "requisito": "CC-REQ-23"
+     "requisito": "CC-REQ-04"
     },
     {
-     "name": "doc_estado_CC-REQ-24",
-     "etiqueta": "Estatus CC-REQ-24",
+     "name": "doc_estado_CC-REQ-11",
+     "etiqueta": "Estatus CC-REQ-11",
      "tipo": "select",
      "obligatorio": false,
      "opciones": [
+      {
+       "v": "no_aplica",
+       "t": "No aplica"
+      },
       {
        "v": "entregado",
        "t": "Entregado"
       },
       {
        "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "t": "Faltante"
       }
      ],
-     "requisito": "CC-REQ-24"
+     "requisito": "CC-REQ-11"
     },
     {
-     "name": "doc_archivo_CC-REQ-24",
-     "etiqueta": "Archivo CC-REQ-24",
+     "name": "doc_archivo_CC-REQ-11",
+     "etiqueta": "Archivo CC-REQ-11",
      "tipo": "file",
      "obligatorio": false,
      "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "CC-REQ-24"
+     "requisito": "CC-REQ-11"
     },
     {
-     "name": "doc_obs_CC-REQ-24",
-     "etiqueta": "Observaciones (opcional)",
+     "name": "doc_obs_CC-REQ-11",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
-     "requisito": "CC-REQ-24"
+     "requisito": "CC-REQ-11"
     },
     {
-     "name": "doc_estado_CC-REQ-25",
-     "etiqueta": "Estatus CC-REQ-25",
+     "name": "doc_estado_CC-REQ-12",
+     "etiqueta": "Estatus CC-REQ-12",
      "tipo": "select",
      "obligatorio": false,
      "opciones": [
+      {
+       "v": "no_aplica",
+       "t": "No aplica"
+      },
       {
        "v": "entregado",
        "t": "Entregado"
       },
       {
        "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "t": "Faltante"
       }
      ],
-     "requisito": "CC-REQ-25"
+     "requisito": "CC-REQ-12"
     },
     {
-     "name": "doc_archivo_CC-REQ-25",
-     "etiqueta": "Archivo CC-REQ-25",
+     "name": "doc_archivo_CC-REQ-12",
+     "etiqueta": "Archivo CC-REQ-12",
      "tipo": "file",
      "obligatorio": false,
      "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "CC-REQ-25"
+     "requisito": "CC-REQ-12"
     },
     {
-     "name": "doc_obs_CC-REQ-25",
-     "etiqueta": "Observaciones (opcional)",
+     "name": "doc_obs_CC-REQ-12",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
-     "requisito": "CC-REQ-25"
+     "requisito": "CC-REQ-12"
+    },
+    {
+     "name": "doc_estado_CC-REQ-14",
+     "etiqueta": "Estatus CC-REQ-14",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "no_aplica",
+       "t": "No aplica"
+      },
+      {
+       "v": "entregado",
+       "t": "Entregado"
+      },
+      {
+       "v": "faltante",
+       "t": "Faltante"
+      }
+     ],
+     "requisito": "CC-REQ-14"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-14",
+     "etiqueta": "Archivo CC-REQ-14",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".pdf,.jpg,.jpeg,.png",
+     "requisito": "CC-REQ-14"
+    },
+    {
+     "name": "doc_obs_CC-REQ-14",
+     "etiqueta": "Motivo del faltante (obligatorio)",
+     "tipo": "text",
+     "obligatorio": false,
+     "requisito": "CC-REQ-14"
     }
    ],
    "requisitos": [
-    {
-     "clave": "CC-REQ-01",
-     "obligatorio": true
-    },
-    {
-     "clave": "CC-REQ-02",
-     "obligatorio": true
-    },
-    {
-     "clave": "CC-REQ-03",
-     "obligatorio": true
-    },
-    {
-     "clave": "CC-REQ-04",
-     "obligatorio": false
-    },
-    {
-     "clave": "CC-REQ-05",
-     "obligatorio": true
-    },
     {
      "clave": "CC-REQ-06",
      "obligatorio": true
@@ -1390,6 +1132,18 @@
      "obligatorio": true
     },
     {
+     "clave": "CC-REQ-13",
+     "obligatorio": true
+    },
+    {
+     "clave": "CC-REQ-21",
+     "obligatorio": true
+    },
+    {
+     "clave": "CC-REQ-04",
+     "obligatorio": false
+    },
+    {
      "clave": "CC-REQ-11",
      "obligatorio": false
     },
@@ -1398,38 +1152,50 @@
      "obligatorio": false
     },
     {
-     "clave": "CC-REQ-13",
-     "obligatorio": true
-    },
-    {
      "clave": "CC-REQ-14",
-     "obligatorio": false
-    },
-    {
-     "clave": "CC-REQ-20",
-     "obligatorio": true
-    },
-    {
-     "clave": "CC-REQ-21",
-     "obligatorio": true
-    },
-    {
-     "clave": "CC-REQ-23",
-     "obligatorio": false
-    },
-    {
-     "clave": "CC-REQ-24",
-     "obligatorio": false
-    },
-    {
-     "clave": "CC-REQ-25",
      "obligatorio": false
     }
    ]
   },
   {
-   "titulo": "7. Declaratoria oficial y firma electrónica (e.firma) del acuse de recepción",
+   "titulo": "7. Declaratoria oficial, cita de visita técnica y firma electrónica (e.firma)",
    "campos": [
+    {
+     "name": "visita_tecnico",
+     "etiqueta": "Técnico de campo",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "",
+       "t": "— Fecha por confirmar (cola de asignación) —"
+      },
+      {
+       "v": "1",
+       "t": "Ing. Carlos Alberto Morales Reyes"
+      },
+      {
+       "v": "3",
+       "t": "Ing. Luis Fernando Aguilar Soto"
+      },
+      {
+       "v": "2",
+       "t": "Ing. Patricia Hernández Gómez"
+      }
+     ]
+    },
+    {
+     "name": "visita_fecha",
+     "etiqueta": "Fecha de visita",
+     "tipo": "date",
+     "obligatorio": false
+    },
+    {
+     "name": "visita_lugar",
+     "etiqueta": "Lugar de reunión",
+     "tipo": "text",
+     "obligatorio": false
+    },
     {
      "name": "declaratoria_aceptada",
      "etiqueta": "DECLARATORIA DE NO LITIGIO NI CONDICIONANTE (FO-PB-501-A) (FO-PB-501-A (Versión 15, revisión 29-ene-2026)): Bajo protesta de decir verdad, manifiesto que el predio descrito en esta solicitud, no presenta problemas de litigio de cualquier índole, ni gravamen, así mismo manifiesto que la documentación que se presenta no es apócrifa o falsa, ni se cuenta con problemas de representación, ni conflictos sociales, además de no tener como condicionante por parte de las autoridades en materia forestal, la restauración de la superficie que se propone, derivado de autorizaciones de aprovechamiento forestal, de cambio de uso del suelo o de cualquier otro tipo, así como pago por servicios ambientales por concepto de captura de carbono de otras dependencias gubernamentales o no gubernamentales.",
@@ -1601,44 +1367,60 @@
      ]
     },
     {
-     "name": "grupo_prioritario",
-     "etiqueta": "I.4 ¿Forma parte de algún grupo prioritario?",
-     "tipo": "select",
+     "name": "grupos_prioritarios",
+     "etiqueta": "Ninguno",
+     "tipo": "checkbox",
      "obligatorio": false,
-     "opciones": [
-      {
-       "v": "ninguno",
-       "t": "Ninguno"
-      },
-      {
-       "v": "mujeres_indigenas",
-       "t": "Grupos de mujeres y/o grupos indígenas"
-      },
-      {
-       "v": "enfermedades_cronicas",
-       "t": "Con enfermedades crónico degenerativas"
-      },
-      {
-       "v": "victimas_delito",
-       "t": "Víctimas u ofendidas del delito"
-      },
-      {
-       "v": "repatriadas",
-       "t": "Repatriadas"
-      },
-      {
-       "v": "mujeres_cuidadoras_menores",
-       "t": "Mujeres cuidadoras de hijas e hijos menores de edad"
-      },
-      {
-       "v": "mujeres_privadas_libertad",
-       "t": "Mujeres privadas de su libertad por resolución judicial"
-      },
-      {
-       "v": "afromexicanas",
-       "t": "Comunidad y/o grupo de personas que se autoreconozcan como afromexicanos"
-      }
-     ]
+     "value": "ninguno"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Grupos de mujeres y/o grupos indígenas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "mujeres_indigenas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Con enfermedades crónico degenerativas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "enfermedades_cronicas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Víctimas u ofendidas del delito",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "victimas_delito"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Repatriadas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "repatriadas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Mujeres cuidadoras de hijas e hijos menores de edad",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "mujeres_cuidadoras_menores"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Mujeres privadas de su libertad por resolución judicial",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "mujeres_privadas_libertad"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Comunidad y/o grupo de personas que se autoreconozcan como afromexicanos",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "afromexicanas"
     },
     {
      "name": "calidad_juridica_otro",
@@ -2178,12 +1960,6 @@
      "name": "f502_dom_num_int",
      "etiqueta": "Núm. interior",
      "tipo": "text",
-     "obligatorio": true
-    },
-    {
-     "name": "f502_sin_num_int",
-     "etiqueta": "No tiene",
-     "tipo": "checkbox",
      "obligatorio": false
     },
     {
@@ -2370,144 +2146,8 @@
    "requisitos": []
   },
   {
-   "titulo": "6. Documentación del programa (Apartado IV · Revisión y carga al registrar)",
+   "titulo": "6. Documentación por anexar (FO-PB-501-B · Sección IV. Documentos que anexa (Manejo Forestal Sustentable))",
    "campos": [
-    {
-     "name": "doc_estado_MFS-REQ-01",
-     "etiqueta": "Estatus MFS-REQ-01",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Cumple"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "MFS-REQ-01"
-    },
-    {
-     "name": "doc_obs_MFS-REQ-01",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "MFS-REQ-01"
-    },
-    {
-     "name": "doc_estado_MFS-REQ-02",
-     "etiqueta": "Estatus MFS-REQ-02",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "MFS-REQ-02"
-    },
-    {
-     "name": "doc_archivo_MFS-REQ-02",
-     "etiqueta": "Archivo MFS-REQ-02",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "MFS-REQ-02"
-    },
-    {
-     "name": "doc_obs_MFS-REQ-02",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "MFS-REQ-02"
-    },
-    {
-     "name": "doc_estado_MFS-REQ-03",
-     "etiqueta": "Estatus MFS-REQ-03",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Cumple"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "MFS-REQ-03"
-    },
-    {
-     "name": "doc_obs_MFS-REQ-03",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "MFS-REQ-03"
-    },
-    {
-     "name": "doc_estado_MFS-REQ-04",
-     "etiqueta": "Estatus MFS-REQ-04",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Cumple"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "MFS-REQ-04"
-    },
-    {
-     "name": "doc_obs_MFS-REQ-04",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "MFS-REQ-04"
-    },
-    {
-     "name": "doc_estado_MFS-REQ-05",
-     "etiqueta": "Estatus MFS-REQ-05",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "MFS-REQ-05"
-    },
-    {
-     "name": "doc_archivo_MFS-REQ-05",
-     "etiqueta": "Archivo MFS-REQ-05",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "MFS-REQ-05"
-    },
-    {
-     "name": "doc_obs_MFS-REQ-05",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "MFS-REQ-05"
-    },
     {
      "name": "doc_estado_MFS-REQ-06",
      "etiqueta": "Estatus MFS-REQ-06",
@@ -2535,7 +2175,7 @@
     },
     {
      "name": "doc_obs_MFS-REQ-06",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "MFS-REQ-06"
@@ -2578,7 +2218,7 @@
     },
     {
      "name": "doc_obs_MFS-REQ-07",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "MFS-REQ-07"
@@ -2610,154 +2250,10 @@
     },
     {
      "name": "doc_obs_MFS-REQ-08",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "MFS-REQ-08"
-    },
-    {
-     "name": "doc_estado_MFS-REQ-10",
-     "etiqueta": "Estatus MFS-REQ-10",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
-      }
-     ],
-     "requisito": "MFS-REQ-10"
-    },
-    {
-     "name": "doc_archivo_MFS-REQ-10",
-     "etiqueta": "Archivo MFS-REQ-10",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "MFS-REQ-10"
-    },
-    {
-     "name": "doc_obs_MFS-REQ-10",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "MFS-REQ-10"
-    },
-    {
-     "name": "doc_estado_MFS-REQ-11",
-     "etiqueta": "Estatus MFS-REQ-11",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
-      }
-     ],
-     "requisito": "MFS-REQ-11"
-    },
-    {
-     "name": "doc_archivo_MFS-REQ-11",
-     "etiqueta": "Archivo MFS-REQ-11",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "MFS-REQ-11"
-    },
-    {
-     "name": "doc_obs_MFS-REQ-11",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "MFS-REQ-11"
-    },
-    {
-     "name": "doc_estado_MFS-REQ-12",
-     "etiqueta": "Estatus MFS-REQ-12",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
-      }
-     ],
-     "requisito": "MFS-REQ-12"
-    },
-    {
-     "name": "doc_archivo_MFS-REQ-12",
-     "etiqueta": "Archivo MFS-REQ-12",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "MFS-REQ-12"
-    },
-    {
-     "name": "doc_obs_MFS-REQ-12",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "MFS-REQ-12"
-    },
-    {
-     "name": "doc_estado_MFS-REQ-13",
-     "etiqueta": "Estatus MFS-REQ-13",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
-      }
-     ],
-     "requisito": "MFS-REQ-13"
-    },
-    {
-     "name": "doc_archivo_MFS-REQ-13",
-     "etiqueta": "Archivo MFS-REQ-13",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "MFS-REQ-13"
-    },
-    {
-     "name": "doc_obs_MFS-REQ-13",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "MFS-REQ-13"
     },
     {
      "name": "doc_estado_MFS-REQ-14",
@@ -2786,7 +2282,7 @@
     },
     {
      "name": "doc_obs_MFS-REQ-14",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "MFS-REQ-14"
@@ -2818,7 +2314,7 @@
     },
     {
      "name": "doc_obs_MFS-REQ-15",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "MFS-REQ-15"
@@ -2850,7 +2346,7 @@
     },
     {
      "name": "doc_obs_MFS-REQ-16",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "MFS-REQ-16"
@@ -2882,7 +2378,7 @@
     },
     {
      "name": "doc_obs_MFS-REQ-17",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "MFS-REQ-17"
@@ -2894,16 +2390,16 @@
      "obligatorio": false,
      "opciones": [
       {
+       "v": "no_aplica",
+       "t": "No aplica"
+      },
+      {
        "v": "entregado",
        "t": "Entregado"
       },
       {
        "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "t": "Faltante"
       }
      ],
      "requisito": "MFS-REQ-29"
@@ -2918,7 +2414,7 @@
     },
     {
      "name": "doc_obs_MFS-REQ-29",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "MFS-REQ-29"
@@ -2930,16 +2426,16 @@
      "obligatorio": false,
      "opciones": [
       {
+       "v": "no_aplica",
+       "t": "No aplica"
+      },
+      {
        "v": "entregado",
        "t": "Entregado"
       },
       {
        "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "t": "Faltante"
       }
      ],
      "requisito": "MFS-REQ-30"
@@ -2954,33 +2450,13 @@
     },
     {
      "name": "doc_obs_MFS-REQ-30",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "MFS-REQ-30"
     }
    ],
    "requisitos": [
-    {
-     "clave": "MFS-REQ-01",
-     "obligatorio": true
-    },
-    {
-     "clave": "MFS-REQ-02",
-     "obligatorio": true
-    },
-    {
-     "clave": "MFS-REQ-03",
-     "obligatorio": true
-    },
-    {
-     "clave": "MFS-REQ-04",
-     "obligatorio": true
-    },
-    {
-     "clave": "MFS-REQ-05",
-     "obligatorio": true
-    },
     {
      "clave": "MFS-REQ-06",
      "obligatorio": true
@@ -2992,22 +2468,6 @@
     {
      "clave": "MFS-REQ-08",
      "obligatorio": true
-    },
-    {
-     "clave": "MFS-REQ-10",
-     "obligatorio": false
-    },
-    {
-     "clave": "MFS-REQ-11",
-     "obligatorio": false
-    },
-    {
-     "clave": "MFS-REQ-12",
-     "obligatorio": false
-    },
-    {
-     "clave": "MFS-REQ-13",
-     "obligatorio": false
     },
     {
      "clave": "MFS-REQ-14",
@@ -3036,8 +2496,40 @@
    ]
   },
   {
-   "titulo": "7. Declaratoria oficial y firma electrónica (e.firma) del acuse de recepción",
+   "titulo": "7. Declaratoria oficial, cita de visita técnica y firma electrónica (e.firma)",
    "campos": [
+    {
+     "name": "visita_tecnico",
+     "etiqueta": "Técnico de campo",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "",
+       "t": "— Fecha por confirmar (cola de asignación) —"
+      },
+      {
+       "v": "1",
+       "t": "Ing. Carlos Alberto Morales Reyes"
+      },
+      {
+       "v": "3",
+       "t": "Ing. Luis Fernando Aguilar Soto"
+      }
+     ]
+    },
+    {
+     "name": "visita_fecha",
+     "etiqueta": "Fecha de visita",
+     "tipo": "date",
+     "obligatorio": false
+    },
+    {
+     "name": "visita_lugar",
+     "etiqueta": "Lugar de reunión",
+     "tipo": "text",
+     "obligatorio": false
+    },
     {
      "name": "declaratoria_aceptada",
      "etiqueta": "DECLARATORIA DE NO LITIGIO NI CONDICIONANTE (FO-PB-501-B) (FO-PB-501-B (Versión 6, revisión 29-ene-2026)): Bajo protesta de decir verdad, manifiesto que el predio descrito en esta solicitud, no presenta problemas de litigio de cualquier índole, ni gravamen, así mismo manifiesto que la documentación que se presenta no es apócrifa o falsa, ni se cuenta con problemas de representación, ni conflictos sociales, además de no tener como condicionante por parte de las autoridades en materia forestal, la restauración de la superficie que se propone, derivado de autorizaciones de aprovechamiento forestal, de cambio de uso del suelo o de cualquier otro tipo, así como pago por servicios ambientales por concepto de captura de carbono de otras dependencias gubernamentales o no gubernamentales.",
@@ -3187,40 +2679,53 @@
      ]
     },
     {
-     "name": "grupo_prioritario",
-     "etiqueta": "I.4 ¿Forma parte de algún grupo prioritario?",
-     "tipo": "select",
+     "name": "grupos_prioritarios",
+     "etiqueta": "Ninguno",
+     "tipo": "checkbox",
      "obligatorio": false,
-     "opciones": [
-      {
-       "v": "ninguno",
-       "t": "Ninguno"
-      },
-      {
-       "v": "mujeres_indigenas",
-       "t": "Grupos de mujeres y/o pueblos indígenas"
-      },
-      {
-       "v": "afromexicanas",
-       "t": "Comunidad y/o grupo de personas que se autorreconocen como afromexicanas"
-      },
-      {
-       "v": "enfermedades_cronicas",
-       "t": "Personas con enfermedades crónico degenerativas"
-      },
-      {
-       "v": "victimas_genero",
-       "t": "Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género"
-      },
-      {
-       "v": "repatriadas",
-       "t": "Repatriadas"
-      },
-      {
-       "v": "mujeres_cuidadoras",
-       "t": "Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial"
-      }
-     ]
+     "value": "ninguno"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Grupos de mujeres y/o pueblos indígenas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "mujeres_indigenas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Comunidad y/o grupo de personas que se autorreconocen como afromexicanas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "afromexicanas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Personas con enfermedades crónico degenerativas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "enfermedades_cronicas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "victimas_genero"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Repatriadas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "repatriadas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "mujeres_cuidadoras"
     },
     {
      "name": "calidad_juridica_otro",
@@ -3660,12 +3165,6 @@
      "name": "f502_dom_num_int",
      "etiqueta": "Núm. interior",
      "tipo": "text",
-     "obligatorio": true
-    },
-    {
-     "name": "f502_sin_num_int",
-     "etiqueta": "No tiene",
-     "tipo": "checkbox",
      "obligatorio": false
     },
     {
@@ -3889,156 +3388,8 @@
    "requisitos": []
   },
   {
-   "titulo": "6. Documentación del programa (Apartado IV · Revisión y carga al registrar)",
+   "titulo": "6. Documentación por anexar (FO-PB-501-A · Sección IV. Documentos que anexa)",
    "campos": [
-    {
-     "name": "doc_estado_PS-REQ-01",
-     "etiqueta": "Estatus PS-REQ-01",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Cumple"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "PS-REQ-01"
-    },
-    {
-     "name": "doc_obs_PS-REQ-01",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PS-REQ-01"
-    },
-    {
-     "name": "doc_estado_PS-REQ-02",
-     "etiqueta": "Estatus PS-REQ-02",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "PS-REQ-02"
-    },
-    {
-     "name": "doc_archivo_PS-REQ-02",
-     "etiqueta": "Archivo PS-REQ-02",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "PS-REQ-02"
-    },
-    {
-     "name": "doc_obs_PS-REQ-02",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PS-REQ-02"
-    },
-    {
-     "name": "doc_estado_PS-REQ-03",
-     "etiqueta": "Estatus PS-REQ-03",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Cumple"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "PS-REQ-03"
-    },
-    {
-     "name": "doc_obs_PS-REQ-03",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PS-REQ-03"
-    },
-    {
-     "name": "doc_estado_PS-REQ-04",
-     "etiqueta": "Estatus PS-REQ-04",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
-      }
-     ],
-     "requisito": "PS-REQ-04"
-    },
-    {
-     "name": "doc_archivo_PS-REQ-04",
-     "etiqueta": "Archivo PS-REQ-04",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "PS-REQ-04"
-    },
-    {
-     "name": "doc_obs_PS-REQ-04",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PS-REQ-04"
-    },
-    {
-     "name": "doc_estado_PS-REQ-05",
-     "etiqueta": "Estatus PS-REQ-05",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "PS-REQ-05"
-    },
-    {
-     "name": "doc_archivo_PS-REQ-05",
-     "etiqueta": "Archivo PS-REQ-05",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "PS-REQ-05"
-    },
-    {
-     "name": "doc_obs_PS-REQ-05",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PS-REQ-05"
-    },
     {
      "name": "doc_estado_PS-REQ-06",
      "etiqueta": "Estatus PS-REQ-06",
@@ -4066,7 +3417,7 @@
     },
     {
      "name": "doc_obs_PS-REQ-06",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "PS-REQ-06"
@@ -4109,7 +3460,7 @@
     },
     {
      "name": "doc_obs_PS-REQ-07",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "PS-REQ-07"
@@ -4141,7 +3492,7 @@
     },
     {
      "name": "doc_obs_PS-REQ-08",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "PS-REQ-08"
@@ -4173,10 +3524,53 @@
     },
     {
      "name": "doc_obs_PS-REQ-10",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "PS-REQ-10"
+    },
+    {
+     "name": "poligono_predio_archivo",
+     "etiqueta": "Polígono del predio",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".geojson,.json,.kml,.zip"
+    },
+    {
+     "name": "doc_estado_PS-REQ-04",
+     "etiqueta": "Estatus PS-REQ-04",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "no_aplica",
+       "t": "No aplica"
+      },
+      {
+       "v": "entregado",
+       "t": "Entregado"
+      },
+      {
+       "v": "faltante",
+       "t": "Faltante"
+      }
+     ],
+     "requisito": "PS-REQ-04"
+    },
+    {
+     "name": "doc_archivo_PS-REQ-04",
+     "etiqueta": "Archivo PS-REQ-04",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".pdf,.jpg,.jpeg,.png",
+     "requisito": "PS-REQ-04"
+    },
+    {
+     "name": "doc_obs_PS-REQ-04",
+     "etiqueta": "Motivo del faltante (obligatorio)",
+     "tipo": "text",
+     "obligatorio": false,
+     "requisito": "PS-REQ-04"
     },
     {
      "name": "doc_estado_PS-REQ-11",
@@ -4185,16 +3579,16 @@
      "obligatorio": false,
      "opciones": [
       {
+       "v": "no_aplica",
+       "t": "No aplica"
+      },
+      {
        "v": "entregado",
        "t": "Entregado"
       },
       {
        "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "t": "Faltante"
       }
      ],
      "requisito": "PS-REQ-11"
@@ -4209,7 +3603,7 @@
     },
     {
      "name": "doc_obs_PS-REQ-11",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "PS-REQ-11"
@@ -4221,16 +3615,16 @@
      "obligatorio": false,
      "opciones": [
       {
+       "v": "no_aplica",
+       "t": "No aplica"
+      },
+      {
        "v": "entregado",
        "t": "Entregado"
       },
       {
        "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "t": "Faltante"
       }
      ],
      "requisito": "PS-REQ-12"
@@ -4245,7 +3639,7 @@
     },
     {
      "name": "doc_obs_PS-REQ-12",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "PS-REQ-12"
@@ -4257,16 +3651,16 @@
      "obligatorio": false,
      "opciones": [
       {
+       "v": "no_aplica",
+       "t": "No aplica"
+      },
+      {
        "v": "entregado",
        "t": "Entregado"
       },
       {
        "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "t": "Faltante"
       }
      ],
      "requisito": "PS-REQ-13"
@@ -4281,173 +3675,13 @@
     },
     {
      "name": "doc_obs_PS-REQ-13",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "PS-REQ-13"
-    },
-    {
-     "name": "doc_estado_PS-REQ-19",
-     "etiqueta": "Estatus PS-REQ-19",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "PS-REQ-19"
-    },
-    {
-     "name": "doc_archivo_PS-REQ-19",
-     "etiqueta": "Archivo PS-REQ-19",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "PS-REQ-19"
-    },
-    {
-     "name": "doc_obs_PS-REQ-19",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PS-REQ-19"
-    },
-    {
-     "name": "doc_estado_PS-REQ-20",
-     "etiqueta": "Estatus PS-REQ-20",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
-      }
-     ],
-     "requisito": "PS-REQ-20"
-    },
-    {
-     "name": "doc_archivo_PS-REQ-20",
-     "etiqueta": "Archivo PS-REQ-20",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "PS-REQ-20"
-    },
-    {
-     "name": "doc_obs_PS-REQ-20",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PS-REQ-20"
-    },
-    {
-     "name": "doc_estado_PS-REQ-21",
-     "etiqueta": "Estatus PS-REQ-21",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
-      }
-     ],
-     "requisito": "PS-REQ-21"
-    },
-    {
-     "name": "doc_archivo_PS-REQ-21",
-     "etiqueta": "Archivo PS-REQ-21",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "PS-REQ-21"
-    },
-    {
-     "name": "doc_obs_PS-REQ-21",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PS-REQ-21"
-    },
-    {
-     "name": "doc_estado_PS-REQ-22",
-     "etiqueta": "Estatus PS-REQ-22",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
-      }
-     ],
-     "requisito": "PS-REQ-22"
-    },
-    {
-     "name": "doc_archivo_PS-REQ-22",
-     "etiqueta": "Archivo PS-REQ-22",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "PS-REQ-22"
-    },
-    {
-     "name": "doc_obs_PS-REQ-22",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PS-REQ-22"
     }
    ],
    "requisitos": [
-    {
-     "clave": "PS-REQ-01",
-     "obligatorio": true
-    },
-    {
-     "clave": "PS-REQ-02",
-     "obligatorio": true
-    },
-    {
-     "clave": "PS-REQ-03",
-     "obligatorio": true
-    },
-    {
-     "clave": "PS-REQ-04",
-     "obligatorio": false
-    },
-    {
-     "clave": "PS-REQ-05",
-     "obligatorio": true
-    },
     {
      "clave": "PS-REQ-06",
      "obligatorio": true
@@ -4465,6 +3699,10 @@
      "obligatorio": true
     },
     {
+     "clave": "PS-REQ-04",
+     "obligatorio": false
+    },
+    {
      "clave": "PS-REQ-11",
      "obligatorio": false
     },
@@ -4475,28 +3713,44 @@
     {
      "clave": "PS-REQ-13",
      "obligatorio": false
-    },
-    {
-     "clave": "PS-REQ-19",
-     "obligatorio": true
-    },
-    {
-     "clave": "PS-REQ-20",
-     "obligatorio": false
-    },
-    {
-     "clave": "PS-REQ-21",
-     "obligatorio": false
-    },
-    {
-     "clave": "PS-REQ-22",
-     "obligatorio": false
     }
    ]
   },
   {
-   "titulo": "7. Declaratoria oficial y firma electrónica (e.firma) del acuse de recepción",
+   "titulo": "7. Declaratoria oficial, cita de visita técnica y firma electrónica (e.firma)",
    "campos": [
+    {
+     "name": "visita_tecnico",
+     "etiqueta": "Técnico de campo",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "",
+       "t": "— Fecha por confirmar (cola de asignación) —"
+      },
+      {
+       "v": "1",
+       "t": "Ing. Carlos Alberto Morales Reyes"
+      },
+      {
+       "v": "2",
+       "t": "Ing. Patricia Hernández Gómez"
+      }
+     ]
+    },
+    {
+     "name": "visita_fecha",
+     "etiqueta": "Fecha de visita",
+     "tipo": "date",
+     "obligatorio": false
+    },
+    {
+     "name": "visita_lugar",
+     "etiqueta": "Lugar de reunión",
+     "tipo": "text",
+     "obligatorio": false
+    },
     {
      "name": "declaratoria_aceptada",
      "etiqueta": "DECLARATORIA DE NO LITIGIO NI CONDICIONANTE (FO-PB-501-A) (FO-PB-501-A (Versión 15, revisión 29-ene-2026)): Bajo protesta de decir verdad, manifiesto que el predio descrito en esta solicitud, no presenta problemas de litigio de cualquier índole, ni gravamen, así mismo manifiesto que la documentación que se presenta no es apócrifa o falsa, ni se cuenta con problemas de representación, ni conflictos sociales, además de no tener como condicionante por parte de las autoridades en materia forestal, la restauración de la superficie que se propone, derivado de autorizaciones de aprovechamiento forestal, de cambio de uso del suelo o de cualquier otro tipo, así como pago por servicios ambientales por concepto de captura de carbono de otras dependencias gubernamentales o no gubernamentales.",
@@ -4641,40 +3895,53 @@
      ]
     },
     {
-     "name": "grupo_prioritario",
-     "etiqueta": "I.4 ¿Forma parte de algún grupo prioritario?",
-     "tipo": "select",
+     "name": "grupos_prioritarios",
+     "etiqueta": "Ninguno",
+     "tipo": "checkbox",
      "obligatorio": false,
-     "opciones": [
-      {
-       "v": "ninguno",
-       "t": "Ninguno"
-      },
-      {
-       "v": "mujeres_indigenas",
-       "t": "Grupos de mujeres y/o pueblos indígenas"
-      },
-      {
-       "v": "afromexicanas",
-       "t": "Comunidad y/o grupo de personas que se autorreconocen como afromexicanas"
-      },
-      {
-       "v": "enfermedades_cronicas",
-       "t": "Personas con enfermedades crónico degenerativas"
-      },
-      {
-       "v": "victimas_genero",
-       "t": "Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género"
-      },
-      {
-       "v": "repatriadas",
-       "t": "Repatriadas"
-      },
-      {
-       "v": "mujeres_cuidadoras",
-       "t": "Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial"
-      }
-     ]
+     "value": "ninguno"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Grupos de mujeres y/o pueblos indígenas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "mujeres_indigenas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Comunidad y/o grupo de personas que se autorreconocen como afromexicanas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "afromexicanas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Personas con enfermedades crónico degenerativas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "enfermedades_cronicas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "victimas_genero"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Repatriadas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "repatriadas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "mujeres_cuidadoras"
     },
     {
      "name": "calidad_juridica_otro",
@@ -5210,12 +4477,6 @@
      "name": "f502_dom_num_int",
      "etiqueta": "Núm. interior",
      "tipo": "text",
-     "obligatorio": true
-    },
-    {
-     "name": "f502_sin_num_int",
-     "etiqueta": "No tiene",
-     "tipo": "checkbox",
      "obligatorio": false
     },
     {
@@ -5401,120 +4662,8 @@
    "requisitos": []
   },
   {
-   "titulo": "6. Documentación del programa (Apartado IV · Revisión y carga al registrar)",
+   "titulo": "6. Documentación por anexar (FO-PB-501-A · Sección IV. Documentos que anexa)",
    "campos": [
-    {
-     "name": "doc_estado_RHF-REQ-01",
-     "etiqueta": "Estatus RHF-REQ-01",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Cumple"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "RHF-REQ-01"
-    },
-    {
-     "name": "doc_obs_RHF-REQ-01",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "RHF-REQ-01"
-    },
-    {
-     "name": "doc_estado_RHF-REQ-02",
-     "etiqueta": "Estatus RHF-REQ-02",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "RHF-REQ-02"
-    },
-    {
-     "name": "doc_archivo_RHF-REQ-02",
-     "etiqueta": "Archivo RHF-REQ-02",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "RHF-REQ-02"
-    },
-    {
-     "name": "doc_obs_RHF-REQ-02",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "RHF-REQ-02"
-    },
-    {
-     "name": "doc_estado_RHF-REQ-03",
-     "etiqueta": "Estatus RHF-REQ-03",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Cumple"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "RHF-REQ-03"
-    },
-    {
-     "name": "doc_obs_RHF-REQ-03",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "RHF-REQ-03"
-    },
-    {
-     "name": "doc_estado_RHF-REQ-05",
-     "etiqueta": "Estatus RHF-REQ-05",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "RHF-REQ-05"
-    },
-    {
-     "name": "doc_archivo_RHF-REQ-05",
-     "etiqueta": "Archivo RHF-REQ-05",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "RHF-REQ-05"
-    },
-    {
-     "name": "doc_obs_RHF-REQ-05",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "RHF-REQ-05"
-    },
     {
      "name": "doc_estado_RHF-REQ-06",
      "etiqueta": "Estatus RHF-REQ-06",
@@ -5542,7 +4691,7 @@
     },
     {
      "name": "doc_obs_RHF-REQ-06",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "RHF-REQ-06"
@@ -5585,7 +4734,7 @@
     },
     {
      "name": "doc_obs_RHF-REQ-07",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "RHF-REQ-07"
@@ -5617,7 +4766,7 @@
     },
     {
      "name": "doc_obs_RHF-REQ-08",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "RHF-REQ-08"
@@ -5649,106 +4798,10 @@
     },
     {
      "name": "doc_obs_RHF-REQ-09",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "RHF-REQ-09"
-    },
-    {
-     "name": "doc_estado_RHF-REQ-14",
-     "etiqueta": "Estatus RHF-REQ-14",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Cumple"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
-      }
-     ],
-     "requisito": "RHF-REQ-14"
-    },
-    {
-     "name": "doc_obs_RHF-REQ-14",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "RHF-REQ-14"
-    },
-    {
-     "name": "doc_estado_RHF-REQ-15",
-     "etiqueta": "Estatus RHF-REQ-15",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "RHF-REQ-15"
-    },
-    {
-     "name": "doc_archivo_RHF-REQ-15",
-     "etiqueta": "Archivo RHF-REQ-15",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "RHF-REQ-15"
-    },
-    {
-     "name": "doc_obs_RHF-REQ-15",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "RHF-REQ-15"
-    },
-    {
-     "name": "doc_estado_RHF-REQ-16",
-     "etiqueta": "Estatus RHF-REQ-16",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
-      }
-     ],
-     "requisito": "RHF-REQ-16"
-    },
-    {
-     "name": "doc_archivo_RHF-REQ-16",
-     "etiqueta": "Archivo RHF-REQ-16",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "RHF-REQ-16"
-    },
-    {
-     "name": "doc_obs_RHF-REQ-16",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "RHF-REQ-16"
     },
     {
      "name": "doc_estado_RHF-REQ-17",
@@ -5777,14 +4830,14 @@
     },
     {
      "name": "doc_obs_RHF-REQ-17",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "RHF-REQ-17"
     },
     {
-     "name": "doc_estado_RHF-REQ-18",
-     "etiqueta": "Estatus RHF-REQ-18",
+     "name": "doc_estado_RHF-REQ-15",
+     "etiqueta": "Estatus RHF-REQ-15",
      "tipo": "select",
      "obligatorio": false,
      "opciones": [
@@ -5795,28 +4848,24 @@
       {
        "v": "faltante",
        "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
       }
      ],
-     "requisito": "RHF-REQ-18"
+     "requisito": "RHF-REQ-15"
     },
     {
-     "name": "doc_archivo_RHF-REQ-18",
-     "etiqueta": "Archivo RHF-REQ-18",
+     "name": "doc_archivo_RHF-REQ-15",
+     "etiqueta": "Archivo RHF-REQ-15",
      "tipo": "file",
      "obligatorio": false,
      "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "RHF-REQ-18"
+     "requisito": "RHF-REQ-15"
     },
     {
-     "name": "doc_obs_RHF-REQ-18",
-     "etiqueta": "Observaciones (opcional)",
+     "name": "doc_obs_RHF-REQ-15",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
-     "requisito": "RHF-REQ-18"
+     "requisito": "RHF-REQ-15"
     },
     {
      "name": "doc_estado_RHF-REQ-23",
@@ -5849,250 +4898,89 @@
     },
     {
      "name": "doc_obs_RHF-REQ-23",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "RHF-REQ-23"
     },
     {
-     "name": "doc_estado_RHF-REQ-24",
-     "etiqueta": "Estatus RHF-REQ-24",
+     "name": "poligono_predio_archivo",
+     "etiqueta": "Polígono del predio",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".geojson,.json,.kml,.zip"
+    },
+    {
+     "name": "doc_estado_RHF-REQ-16",
+     "etiqueta": "Estatus RHF-REQ-16",
      "tipo": "select",
      "obligatorio": false,
      "opciones": [
+      {
+       "v": "no_aplica",
+       "t": "No aplica"
+      },
       {
        "v": "entregado",
        "t": "Entregado"
       },
       {
        "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
+       "t": "Faltante"
       }
      ],
-     "requisito": "RHF-REQ-24"
+     "requisito": "RHF-REQ-16"
     },
     {
-     "name": "doc_archivo_RHF-REQ-24",
-     "etiqueta": "Archivo RHF-REQ-24",
+     "name": "doc_archivo_RHF-REQ-16",
+     "etiqueta": "Archivo RHF-REQ-16",
      "tipo": "file",
      "obligatorio": false,
      "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "RHF-REQ-24"
+     "requisito": "RHF-REQ-16"
     },
     {
-     "name": "doc_obs_RHF-REQ-24",
-     "etiqueta": "Observaciones (opcional)",
+     "name": "doc_obs_RHF-REQ-16",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
-     "requisito": "RHF-REQ-24"
+     "requisito": "RHF-REQ-16"
     },
     {
-     "name": "doc_estado_RHF-REQ-25",
-     "etiqueta": "Estatus RHF-REQ-25",
+     "name": "doc_estado_RHF-REQ-18",
+     "etiqueta": "Estatus RHF-REQ-18",
      "tipo": "select",
      "obligatorio": false,
      "opciones": [
-      {
-       "v": "entregado",
-       "t": "Cumple"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
       {
        "v": "no_aplica",
        "t": "No aplica"
-      }
-     ],
-     "requisito": "RHF-REQ-25"
-    },
-    {
-     "name": "doc_obs_RHF-REQ-25",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "RHF-REQ-25"
-    },
-    {
-     "name": "doc_estado_RHF-REQ-26",
-     "etiqueta": "Estatus RHF-REQ-26",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
+      },
       {
        "v": "entregado",
        "t": "Entregado"
       },
       {
        "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "t": "Faltante"
       }
      ],
-     "requisito": "RHF-REQ-26"
+     "requisito": "RHF-REQ-18"
     },
     {
-     "name": "doc_archivo_RHF-REQ-26",
-     "etiqueta": "Archivo RHF-REQ-26",
+     "name": "doc_archivo_RHF-REQ-18",
+     "etiqueta": "Archivo RHF-REQ-18",
      "tipo": "file",
      "obligatorio": false,
      "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "RHF-REQ-26"
+     "requisito": "RHF-REQ-18"
     },
     {
-     "name": "doc_obs_RHF-REQ-26",
-     "etiqueta": "Observaciones (opcional)",
+     "name": "doc_obs_RHF-REQ-18",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
-     "requisito": "RHF-REQ-26"
-    },
-    {
-     "name": "doc_estado_RHF-REQ-27",
-     "etiqueta": "Estatus RHF-REQ-27",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
-      }
-     ],
-     "requisito": "RHF-REQ-27"
-    },
-    {
-     "name": "doc_archivo_RHF-REQ-27",
-     "etiqueta": "Archivo RHF-REQ-27",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "RHF-REQ-27"
-    },
-    {
-     "name": "doc_obs_RHF-REQ-27",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "RHF-REQ-27"
-    },
-    {
-     "name": "doc_estado_RHF-REQ-28",
-     "etiqueta": "Estatus RHF-REQ-28",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
-      }
-     ],
-     "requisito": "RHF-REQ-28"
-    },
-    {
-     "name": "doc_archivo_RHF-REQ-28",
-     "etiqueta": "Archivo RHF-REQ-28",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "RHF-REQ-28"
-    },
-    {
-     "name": "doc_obs_RHF-REQ-28",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "RHF-REQ-28"
-    },
-    {
-     "name": "doc_estado_RHF-REQ-29",
-     "etiqueta": "Estatus RHF-REQ-29",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
-      }
-     ],
-     "requisito": "RHF-REQ-29"
-    },
-    {
-     "name": "doc_archivo_RHF-REQ-29",
-     "etiqueta": "Archivo RHF-REQ-29",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "RHF-REQ-29"
-    },
-    {
-     "name": "doc_obs_RHF-REQ-29",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "RHF-REQ-29"
-    },
-    {
-     "name": "doc_estado_RHF-REQ-30",
-     "etiqueta": "Estatus RHF-REQ-30",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
-      }
-     ],
-     "requisito": "RHF-REQ-30"
-    },
-    {
-     "name": "doc_archivo_RHF-REQ-30",
-     "etiqueta": "Archivo RHF-REQ-30",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "RHF-REQ-30"
-    },
-    {
-     "name": "doc_obs_RHF-REQ-30",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "RHF-REQ-30"
+     "requisito": "RHF-REQ-18"
     },
     {
      "name": "doc_estado_RHF-REQ-32",
@@ -6101,16 +4989,16 @@
      "obligatorio": false,
      "opciones": [
       {
+       "v": "no_aplica",
+       "t": "No aplica"
+      },
+      {
        "v": "entregado",
        "t": "Entregado"
       },
       {
        "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "t": "Faltante"
       }
      ],
      "requisito": "RHF-REQ-32"
@@ -6125,29 +5013,13 @@
     },
     {
      "name": "doc_obs_RHF-REQ-32",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "RHF-REQ-32"
     }
    ],
    "requisitos": [
-    {
-     "clave": "RHF-REQ-01",
-     "obligatorio": true
-    },
-    {
-     "clave": "RHF-REQ-02",
-     "obligatorio": true
-    },
-    {
-     "clave": "RHF-REQ-03",
-     "obligatorio": true
-    },
-    {
-     "clave": "RHF-REQ-05",
-     "obligatorio": true
-    },
     {
      "clave": "RHF-REQ-06",
      "obligatorio": true
@@ -6165,55 +5037,23 @@
      "obligatorio": true
     },
     {
-     "clave": "RHF-REQ-14",
-     "obligatorio": false
+     "clave": "RHF-REQ-17",
+     "obligatorio": true
     },
     {
      "clave": "RHF-REQ-15",
      "obligatorio": true
     },
     {
-     "clave": "RHF-REQ-16",
-     "obligatorio": false
-    },
-    {
-     "clave": "RHF-REQ-17",
-     "obligatorio": true
-    },
-    {
-     "clave": "RHF-REQ-18",
-     "obligatorio": false
-    },
-    {
      "clave": "RHF-REQ-23",
      "obligatorio": false
     },
     {
-     "clave": "RHF-REQ-24",
-     "obligatorio": true
-    },
-    {
-     "clave": "RHF-REQ-25",
+     "clave": "RHF-REQ-16",
      "obligatorio": false
     },
     {
-     "clave": "RHF-REQ-26",
-     "obligatorio": false
-    },
-    {
-     "clave": "RHF-REQ-27",
-     "obligatorio": false
-    },
-    {
-     "clave": "RHF-REQ-28",
-     "obligatorio": false
-    },
-    {
-     "clave": "RHF-REQ-29",
-     "obligatorio": false
-    },
-    {
-     "clave": "RHF-REQ-30",
+     "clave": "RHF-REQ-18",
      "obligatorio": false
     },
     {
@@ -6223,8 +5063,44 @@
    ]
   },
   {
-   "titulo": "7. Declaratoria oficial y firma electrónica (e.firma) del acuse de recepción",
+   "titulo": "7. Declaratoria oficial, cita de visita técnica y firma electrónica (e.firma)",
    "campos": [
+    {
+     "name": "visita_tecnico",
+     "etiqueta": "Técnico de campo",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "",
+       "t": "— Fecha por confirmar (cola de asignación) —"
+      },
+      {
+       "v": "1",
+       "t": "Ing. Carlos Alberto Morales Reyes"
+      },
+      {
+       "v": "3",
+       "t": "Ing. Luis Fernando Aguilar Soto"
+      },
+      {
+       "v": "2",
+       "t": "Ing. Patricia Hernández Gómez"
+      }
+     ]
+    },
+    {
+     "name": "visita_fecha",
+     "etiqueta": "Fecha de visita",
+     "tipo": "date",
+     "obligatorio": false
+    },
+    {
+     "name": "visita_lugar",
+     "etiqueta": "Lugar de reunión",
+     "tipo": "text",
+     "obligatorio": false
+    },
     {
      "name": "declaratoria_aceptada",
      "etiqueta": "DECLARATORIA DE NO LITIGIO NI CONDICIONANTE (FO-PB-501-A) (FO-PB-501-A (Versión 15, revisión 29-ene-2026)): Bajo protesta de decir verdad, manifiesto que el predio descrito en esta solicitud, no presenta problemas de litigio de cualquier índole, ni gravamen, así mismo manifiesto que la documentación que se presenta no es apócrifa o falsa, ni se cuenta con problemas de representación, ni conflictos sociales, además de no tener como condicionante por parte de las autoridades en materia forestal, la restauración de la superficie que se propone, derivado de autorizaciones de aprovechamiento forestal, de cambio de uso del suelo o de cualquier otro tipo, así como pago por servicios ambientales por concepto de captura de carbono de otras dependencias gubernamentales o no gubernamentales.",
@@ -6369,40 +5245,53 @@
      ]
     },
     {
-     "name": "grupo_prioritario",
-     "etiqueta": "I.4 ¿Forma parte de algún grupo prioritario?",
-     "tipo": "select",
+     "name": "grupos_prioritarios",
+     "etiqueta": "Ninguno",
+     "tipo": "checkbox",
      "obligatorio": false,
-     "opciones": [
-      {
-       "v": "ninguno",
-       "t": "Ninguno"
-      },
-      {
-       "v": "mujeres_indigenas",
-       "t": "Grupos de mujeres y/o pueblos indígenas"
-      },
-      {
-       "v": "afromexicanas",
-       "t": "Comunidad y/o grupo de personas que se autorreconocen como afromexicanas"
-      },
-      {
-       "v": "enfermedades_cronicas",
-       "t": "Personas con enfermedades crónico degenerativas"
-      },
-      {
-       "v": "victimas_genero",
-       "t": "Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género"
-      },
-      {
-       "v": "repatriadas",
-       "t": "Repatriadas"
-      },
-      {
-       "v": "mujeres_cuidadoras",
-       "t": "Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial"
-      }
-     ]
+     "value": "ninguno"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Grupos de mujeres y/o pueblos indígenas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "mujeres_indigenas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Comunidad y/o grupo de personas que se autorreconocen como afromexicanas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "afromexicanas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Personas con enfermedades crónico degenerativas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "enfermedades_cronicas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "victimas_genero"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Repatriadas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "repatriadas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "mujeres_cuidadoras"
     },
     {
      "name": "calidad_juridica_otro",
@@ -6938,12 +5827,6 @@
      "name": "f502_dom_num_int",
      "etiqueta": "Núm. interior",
      "tipo": "text",
-     "obligatorio": true
-    },
-    {
-     "name": "f502_sin_num_int",
-     "etiqueta": "No tiene",
-     "tipo": "checkbox",
      "obligatorio": false
     },
     {
@@ -7154,120 +6037,8 @@
    "requisitos": []
   },
   {
-   "titulo": "6. Documentación del programa (Apartado IV · Revisión y carga al registrar)",
+   "titulo": "6. Documentación por anexar (FO-PB-501-A · Sección IV. Documentos que anexa)",
    "campos": [
-    {
-     "name": "doc_estado_PSA-REQ-01",
-     "etiqueta": "Estatus PSA-REQ-01",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Cumple"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "PSA-REQ-01"
-    },
-    {
-     "name": "doc_obs_PSA-REQ-01",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PSA-REQ-01"
-    },
-    {
-     "name": "doc_estado_PSA-REQ-02",
-     "etiqueta": "Estatus PSA-REQ-02",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "PSA-REQ-02"
-    },
-    {
-     "name": "doc_archivo_PSA-REQ-02",
-     "etiqueta": "Archivo PSA-REQ-02",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "PSA-REQ-02"
-    },
-    {
-     "name": "doc_obs_PSA-REQ-02",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PSA-REQ-02"
-    },
-    {
-     "name": "doc_estado_PSA-REQ-03",
-     "etiqueta": "Estatus PSA-REQ-03",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Cumple"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "PSA-REQ-03"
-    },
-    {
-     "name": "doc_obs_PSA-REQ-03",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PSA-REQ-03"
-    },
-    {
-     "name": "doc_estado_PSA-REQ-05",
-     "etiqueta": "Estatus PSA-REQ-05",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "PSA-REQ-05"
-    },
-    {
-     "name": "doc_archivo_PSA-REQ-05",
-     "etiqueta": "Archivo PSA-REQ-05",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "PSA-REQ-05"
-    },
-    {
-     "name": "doc_obs_PSA-REQ-05",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PSA-REQ-05"
-    },
     {
      "name": "doc_estado_PSA-REQ-06",
      "etiqueta": "Estatus PSA-REQ-06",
@@ -7295,7 +6066,7 @@
     },
     {
      "name": "doc_obs_PSA-REQ-06",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "PSA-REQ-06"
@@ -7338,7 +6109,7 @@
     },
     {
      "name": "doc_obs_PSA-REQ-07",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "PSA-REQ-07"
@@ -7370,7 +6141,7 @@
     },
     {
      "name": "doc_obs_PSA-REQ-08",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "PSA-REQ-08"
@@ -7402,74 +6173,10 @@
     },
     {
      "name": "doc_obs_PSA-REQ-09",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "PSA-REQ-09"
-    },
-    {
-     "name": "doc_estado_PSA-REQ-12",
-     "etiqueta": "Estatus PSA-REQ-12",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "PSA-REQ-12"
-    },
-    {
-     "name": "doc_archivo_PSA-REQ-12",
-     "etiqueta": "Archivo PSA-REQ-12",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png,.geojson,.kml,.zip",
-     "requisito": "PSA-REQ-12"
-    },
-    {
-     "name": "doc_obs_PSA-REQ-12",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PSA-REQ-12"
-    },
-    {
-     "name": "doc_estado_PSA-REQ-13",
-     "etiqueta": "Estatus PSA-REQ-13",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "PSA-REQ-13"
-    },
-    {
-     "name": "doc_archivo_PSA-REQ-13",
-     "etiqueta": "Archivo PSA-REQ-13",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "PSA-REQ-13"
-    },
-    {
-     "name": "doc_obs_PSA-REQ-13",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PSA-REQ-13"
     },
     {
      "name": "doc_estado_PSA-REQ-14",
@@ -7498,10 +6205,42 @@
     },
     {
      "name": "doc_obs_PSA-REQ-14",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "PSA-REQ-14"
+    },
+    {
+     "name": "doc_estado_PSA-REQ-13",
+     "etiqueta": "Estatus PSA-REQ-13",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "entregado",
+       "t": "Entregado"
+      },
+      {
+       "v": "faltante",
+       "t": "Faltante (aviso 5 días hábiles)"
+      }
+     ],
+     "requisito": "PSA-REQ-13"
+    },
+    {
+     "name": "doc_archivo_PSA-REQ-13",
+     "etiqueta": "Archivo PSA-REQ-13",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".pdf,.jpg,.jpeg,.png",
+     "requisito": "PSA-REQ-13"
+    },
+    {
+     "name": "doc_obs_PSA-REQ-13",
+     "etiqueta": "Motivo del faltante (obligatorio)",
+     "tipo": "text",
+     "obligatorio": false,
+     "requisito": "PSA-REQ-13"
     },
     {
      "name": "doc_estado_PSA-REQ-17",
@@ -7534,29 +6273,52 @@
     },
     {
      "name": "doc_obs_PSA-REQ-17",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "PSA-REQ-17"
+    },
+    {
+     "name": "poligono_predio_archivo",
+     "etiqueta": "Polígono del predio",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".geojson,.json,.kml,.zip"
+    },
+    {
+     "name": "doc_estado_PSA-REQ-12",
+     "etiqueta": "Estatus PSA-REQ-12",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "entregado",
+       "t": "Entregado"
+      },
+      {
+       "v": "faltante",
+       "t": "Faltante (aviso 5 días hábiles)"
+      }
+     ],
+     "requisito": "PSA-REQ-12"
+    },
+    {
+     "name": "doc_archivo_PSA-REQ-12",
+     "etiqueta": "Archivo PSA-REQ-12",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".pdf,.jpg,.jpeg,.png,.geojson,.kml,.zip",
+     "requisito": "PSA-REQ-12"
+    },
+    {
+     "name": "doc_obs_PSA-REQ-12",
+     "etiqueta": "Observaciones (opcional)",
+     "tipo": "text",
+     "obligatorio": false,
+     "requisito": "PSA-REQ-12"
     }
    ],
    "requisitos": [
-    {
-     "clave": "PSA-REQ-01",
-     "obligatorio": true
-    },
-    {
-     "clave": "PSA-REQ-02",
-     "obligatorio": true
-    },
-    {
-     "clave": "PSA-REQ-03",
-     "obligatorio": true
-    },
-    {
-     "clave": "PSA-REQ-05",
-     "obligatorio": true
-    },
     {
      "clave": "PSA-REQ-06",
      "obligatorio": true
@@ -7574,7 +6336,7 @@
      "obligatorio": true
     },
     {
-     "clave": "PSA-REQ-12",
+     "clave": "PSA-REQ-14",
      "obligatorio": true
     },
     {
@@ -7582,18 +6344,50 @@
      "obligatorio": true
     },
     {
-     "clave": "PSA-REQ-14",
-     "obligatorio": true
-    },
-    {
      "clave": "PSA-REQ-17",
      "obligatorio": false
+    },
+    {
+     "clave": "PSA-REQ-12",
+     "obligatorio": true
     }
    ]
   },
   {
-   "titulo": "7. Declaratoria oficial y firma electrónica (e.firma) del acuse de recepción",
+   "titulo": "7. Declaratoria oficial, cita de visita técnica y firma electrónica (e.firma)",
    "campos": [
+    {
+     "name": "visita_tecnico",
+     "etiqueta": "Técnico de campo",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "",
+       "t": "— Fecha por confirmar (cola de asignación) —"
+      },
+      {
+       "v": "6",
+       "t": "Ing. Roberto Carlos Castañeda López"
+      },
+      {
+       "v": "7",
+       "t": "Ing. Verónica Estrada Salazar"
+      }
+     ]
+    },
+    {
+     "name": "visita_fecha",
+     "etiqueta": "Fecha de visita",
+     "tipo": "date",
+     "obligatorio": false
+    },
+    {
+     "name": "visita_lugar",
+     "etiqueta": "Lugar de reunión",
+     "tipo": "text",
+     "obligatorio": false
+    },
     {
      "name": "declaratoria_aceptada",
      "etiqueta": "DECLARATORIA DE NO LITIGIO NI CONDICIONANTE (FO-PB-501-A) (FO-PB-501-A (Versión 15, revisión 29-ene-2026)): Bajo protesta de decir verdad, manifiesto que el predio descrito en esta solicitud, no presenta problemas de litigio de cualquier índole, ni gravamen, así mismo manifiesto que la documentación que se presenta no es apócrifa o falsa, ni se cuenta con problemas de representación, ni conflictos sociales, además de no tener como condicionante por parte de las autoridades en materia forestal, la restauración de la superficie que se propone, derivado de autorizaciones de aprovechamiento forestal, de cambio de uso del suelo o de cualquier otro tipo, así como pago por servicios ambientales por concepto de captura de carbono de otras dependencias gubernamentales o no gubernamentales.",
@@ -8139,40 +6933,8 @@
    "requisitos": []
   },
   {
-   "titulo": "6. Documentación del programa (Apartado IV · Revisión y carga al registrar)",
+   "titulo": "6. Documentación por anexar (Solicitud Única del Programa Estatal de Guardabosques (PEG))",
    "campos": [
-    {
-     "name": "doc_estado_PEG-REQ-01",
-     "etiqueta": "Estatus PEG-REQ-01",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "PEG-REQ-01"
-    },
-    {
-     "name": "doc_archivo_PEG-REQ-01",
-     "etiqueta": "Archivo PEG-REQ-01",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "PEG-REQ-01"
-    },
-    {
-     "name": "doc_obs_PEG-REQ-01",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PEG-REQ-01"
-    },
     {
      "name": "doc_estado_PEG-REQ-02",
      "etiqueta": "Estatus PEG-REQ-02",
@@ -8204,7 +6966,7 @@
     },
     {
      "name": "doc_obs_PEG-REQ-02",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "PEG-REQ-02"
@@ -8236,7 +6998,7 @@
     },
     {
      "name": "doc_obs_PEG-REQ-03",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "PEG-REQ-03"
@@ -8268,42 +7030,10 @@
     },
     {
      "name": "doc_obs_PEG-REQ-04",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "PEG-REQ-04"
-    },
-    {
-     "name": "doc_estado_PEG-REQ-05",
-     "etiqueta": "Estatus PEG-REQ-05",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "PEG-REQ-05"
-    },
-    {
-     "name": "doc_archivo_PEG-REQ-05",
-     "etiqueta": "Archivo PEG-REQ-05",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "PEG-REQ-05"
-    },
-    {
-     "name": "doc_obs_PEG-REQ-05",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PEG-REQ-05"
     },
     {
      "name": "doc_estado_PEG-REQ-06",
@@ -8332,7 +7062,7 @@
     },
     {
      "name": "doc_obs_PEG-REQ-06",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "PEG-REQ-06"
@@ -8364,156 +7094,10 @@
     },
     {
      "name": "doc_obs_PEG-REQ-07",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "PEG-REQ-07"
-    },
-    {
-     "name": "doc_estado_PEG-REQ-08",
-     "etiqueta": "Estatus PEG-REQ-08",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "PEG-REQ-08"
-    },
-    {
-     "name": "doc_archivo_PEG-REQ-08",
-     "etiqueta": "Archivo PEG-REQ-08",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "PEG-REQ-08"
-    },
-    {
-     "name": "doc_fecha_PEG-REQ-08",
-     "etiqueta": "Fecha de expedición",
-     "tipo": "date",
-     "obligatorio": true,
-     "requisito": "PEG-REQ-08"
-    },
-    {
-     "name": "doc_obs_PEG-REQ-08",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PEG-REQ-08"
-    },
-    {
-     "name": "doc_estado_PEG-REQ-09",
-     "etiqueta": "Estatus PEG-REQ-09",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
-      }
-     ],
-     "requisito": "PEG-REQ-09"
-    },
-    {
-     "name": "doc_archivo_PEG-REQ-09",
-     "etiqueta": "Archivo PEG-REQ-09",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "PEG-REQ-09"
-    },
-    {
-     "name": "doc_obs_PEG-REQ-09",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PEG-REQ-09"
-    },
-    {
-     "name": "doc_estado_PEG-REQ-10",
-     "etiqueta": "Estatus PEG-REQ-10",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "PEG-REQ-10"
-    },
-    {
-     "name": "doc_archivo_PEG-REQ-10",
-     "etiqueta": "Archivo PEG-REQ-10",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "PEG-REQ-10"
-    },
-    {
-     "name": "doc_fecha_PEG-REQ-10",
-     "etiqueta": "Fecha de expedición",
-     "tipo": "date",
-     "obligatorio": true,
-     "requisito": "PEG-REQ-10"
-    },
-    {
-     "name": "doc_obs_PEG-REQ-10",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PEG-REQ-10"
-    },
-    {
-     "name": "doc_estado_PEG-REQ-11",
-     "etiqueta": "Estatus PEG-REQ-11",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      }
-     ],
-     "requisito": "PEG-REQ-11"
-    },
-    {
-     "name": "doc_archivo_PEG-REQ-11",
-     "etiqueta": "Archivo PEG-REQ-11",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "PEG-REQ-11"
-    },
-    {
-     "name": "doc_obs_PEG-REQ-11",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PEG-REQ-11"
     },
     {
      "name": "doc_estado_PEG-REQ-12",
@@ -8549,42 +7133,14 @@
     },
     {
      "name": "doc_obs_PEG-REQ-12",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "PEG-REQ-12"
     },
     {
-     "name": "doc_estado_PEG-REQ-13",
-     "etiqueta": "Estatus PEG-REQ-13",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Cumple"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
-      }
-     ],
-     "requisito": "PEG-REQ-13"
-    },
-    {
-     "name": "doc_obs_PEG-REQ-13",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PEG-REQ-13"
-    },
-    {
-     "name": "doc_estado_PEG-REQ-14",
-     "etiqueta": "Estatus PEG-REQ-14",
+     "name": "doc_estado_PEG-REQ-08",
+     "etiqueta": "Estatus PEG-REQ-08",
      "tipo": "select",
      "obligatorio": false,
      "opciones": [
@@ -8595,28 +7151,102 @@
       {
        "v": "faltante",
        "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
       }
      ],
-     "requisito": "PEG-REQ-14"
+     "requisito": "PEG-REQ-08"
     },
     {
-     "name": "doc_archivo_PEG-REQ-14",
-     "etiqueta": "Archivo PEG-REQ-14",
+     "name": "doc_archivo_PEG-REQ-08",
+     "etiqueta": "Archivo PEG-REQ-08",
      "tipo": "file",
      "obligatorio": false,
      "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "PEG-REQ-14"
+     "requisito": "PEG-REQ-08"
     },
     {
-     "name": "doc_obs_PEG-REQ-14",
-     "etiqueta": "Observaciones (opcional)",
+     "name": "doc_fecha_PEG-REQ-08",
+     "etiqueta": "Fecha de expedición",
+     "tipo": "date",
+     "obligatorio": true,
+     "requisito": "PEG-REQ-08"
+    },
+    {
+     "name": "doc_obs_PEG-REQ-08",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
-     "requisito": "PEG-REQ-14"
+     "requisito": "PEG-REQ-08"
+    },
+    {
+     "name": "doc_estado_PEG-REQ-10",
+     "etiqueta": "Estatus PEG-REQ-10",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "entregado",
+       "t": "Entregado"
+      },
+      {
+       "v": "faltante",
+       "t": "Faltante (aviso 5 días hábiles)"
+      }
+     ],
+     "requisito": "PEG-REQ-10"
+    },
+    {
+     "name": "doc_archivo_PEG-REQ-10",
+     "etiqueta": "Archivo PEG-REQ-10",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".pdf,.jpg,.jpeg,.png",
+     "requisito": "PEG-REQ-10"
+    },
+    {
+     "name": "doc_fecha_PEG-REQ-10",
+     "etiqueta": "Fecha de expedición",
+     "tipo": "date",
+     "obligatorio": true,
+     "requisito": "PEG-REQ-10"
+    },
+    {
+     "name": "doc_obs_PEG-REQ-10",
+     "etiqueta": "Motivo del faltante (obligatorio)",
+     "tipo": "text",
+     "obligatorio": false,
+     "requisito": "PEG-REQ-10"
+    },
+    {
+     "name": "doc_estado_PEG-REQ-11",
+     "etiqueta": "Estatus PEG-REQ-11",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "entregado",
+       "t": "Entregado"
+      },
+      {
+       "v": "faltante",
+       "t": "Faltante (aviso 5 días hábiles)"
+      }
+     ],
+     "requisito": "PEG-REQ-11"
+    },
+    {
+     "name": "doc_archivo_PEG-REQ-11",
+     "etiqueta": "Archivo PEG-REQ-11",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".pdf,.jpg,.jpeg,.png",
+     "requisito": "PEG-REQ-11"
+    },
+    {
+     "name": "doc_obs_PEG-REQ-11",
+     "etiqueta": "Motivo del faltante (obligatorio)",
+     "tipo": "text",
+     "obligatorio": false,
+     "requisito": "PEG-REQ-11"
     },
     {
      "name": "doc_estado_PEG-REQ-15",
@@ -8645,7 +7275,7 @@
     },
     {
      "name": "doc_obs_PEG-REQ-15",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "PEG-REQ-15"
@@ -8677,7 +7307,7 @@
     },
     {
      "name": "doc_obs_PEG-REQ-16",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "PEG-REQ-16"
@@ -8713,53 +7343,13 @@
     },
     {
      "name": "doc_obs_PEG-REQ-17",
-     "etiqueta": "Observaciones (opcional)",
+     "etiqueta": "Motivo del faltante (obligatorio)",
      "tipo": "text",
      "obligatorio": false,
      "requisito": "PEG-REQ-17"
-    },
-    {
-     "name": "doc_estado_PEG-REQ-18",
-     "etiqueta": "Estatus PEG-REQ-18",
-     "tipo": "select",
-     "obligatorio": false,
-     "opciones": [
-      {
-       "v": "entregado",
-       "t": "Entregado"
-      },
-      {
-       "v": "faltante",
-       "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
-      }
-     ],
-     "requisito": "PEG-REQ-18"
-    },
-    {
-     "name": "doc_archivo_PEG-REQ-18",
-     "etiqueta": "Archivo PEG-REQ-18",
-     "tipo": "file",
-     "obligatorio": false,
-     "admite": ".pdf,.jpg,.jpeg,.png",
-     "requisito": "PEG-REQ-18"
-    },
-    {
-     "name": "doc_obs_PEG-REQ-18",
-     "etiqueta": "Observaciones (opcional)",
-     "tipo": "text",
-     "obligatorio": false,
-     "requisito": "PEG-REQ-18"
     }
    ],
    "requisitos": [
-    {
-     "clave": "PEG-REQ-01",
-     "obligatorio": true
-    },
     {
      "clave": "PEG-REQ-02",
      "obligatorio": false
@@ -8773,10 +7363,6 @@
      "obligatorio": true
     },
     {
-     "clave": "PEG-REQ-05",
-     "obligatorio": true
-    },
-    {
      "clave": "PEG-REQ-06",
      "obligatorio": true
     },
@@ -8785,12 +7371,12 @@
      "obligatorio": true
     },
     {
-     "clave": "PEG-REQ-08",
+     "clave": "PEG-REQ-12",
      "obligatorio": true
     },
     {
-     "clave": "PEG-REQ-09",
-     "obligatorio": false
+     "clave": "PEG-REQ-08",
+     "obligatorio": true
     },
     {
      "clave": "PEG-REQ-10",
@@ -8799,18 +7385,6 @@
     {
      "clave": "PEG-REQ-11",
      "obligatorio": true
-    },
-    {
-     "clave": "PEG-REQ-12",
-     "obligatorio": true
-    },
-    {
-     "clave": "PEG-REQ-13",
-     "obligatorio": false
-    },
-    {
-     "clave": "PEG-REQ-14",
-     "obligatorio": false
     },
     {
      "clave": "PEG-REQ-15",
@@ -8823,15 +7397,11 @@
     {
      "clave": "PEG-REQ-17",
      "obligatorio": false
-    },
-    {
-     "clave": "PEG-REQ-18",
-     "obligatorio": false
     }
    ]
   },
   {
-   "titulo": "7. Declaratoria oficial y firma electrónica (e.firma) del acuse de recepción",
+   "titulo": "7. Declaratoria oficial, cita de visita técnica y firma electrónica (e.firma)",
    "campos": [
     {
      "name": "declaratoria_aceptada",

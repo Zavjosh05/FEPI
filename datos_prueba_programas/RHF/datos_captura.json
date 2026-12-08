@@ -2,6 +2,34 @@
  "programa": "RHF",
  "nombre": "Restauración Hidrológico-Forestal",
  "usuario_ventanilla": "del_amecameca",
+ "usuarios_nuevos": {
+  "tecnico": "tec_amecameca",
+  "verificador": "ver_amecameca",
+  "titular": "tit_amecameca"
+ },
+ "faltante_tramo7": {
+  "clave": "RHF-REQ-17",
+  "descripcion": "Casilla 5 · Acta de asamblea de incorporación (separada de casilla 6)"
+ },
+ "pruebas_negativas": {
+  "delegacion_ajena": "del_toluca",
+  "superficie_bajo_minimo": 0.4,
+  "superficie_numeral": "ROP RHF 8.1.1.1 (mínimo 0.5 ha)",
+  "curp_digito_erroneo": "CAHM720918HMCSRN00",
+  "texto_largo_archivo": "pruebas_negativas/texto_largo.txt"
+ },
+ "antecedentes": {
+  "procede": {
+   "caso": "Preservación de reforestaciones establecidas en 2024 con superficie y PTRFI sin cambios.",
+   "regla": "ROP RHF refrendo simplificado con PTRFI y superficie sin cambios.",
+   "resultado_esperado": "Procede refrendo simplificado."
+  },
+  "no_procede": {
+   "caso": "Solicitud de preservación con superficie distinta a la del PTRFI anterior.",
+   "regla": "ROP RHF refrendo exige conservar superficie del PTRFI previo.",
+   "resultado_esperado": "No procede refrendo simplificado por cambio de superficie."
+  }
+ },
  "registro": [
   {
    "seccion": "1. Programa, tipo de persona y modalidad",
@@ -48,10 +76,46 @@
      "enviar": "nucleo_agrario"
     },
     {
-     "name": "grupo_prioritario",
-     "etiqueta": "I.4 ¿Forma parte de algún grupo prioritario?",
-     "mostrar": "Ninguno",
-     "enviar": "ninguno"
+     "name": "grupos_prioritarios",
+     "etiqueta": "Ninguno",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Grupos de mujeres y/o pueblos indígenas",
+     "mostrar": "Marcar (Grupos de mujeres y/o pueblos indígenas)",
+     "enviar": "mujeres_indigenas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Comunidad y/o grupo de personas que se autorreconocen como afromexicanas",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Personas con enfermedades crónico degenerativas",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Repatriadas",
+     "mostrar": "Marcar (Repatriadas)",
+     "enviar": "repatriadas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial",
+     "mostrar": "Sin marcar",
+     "enviar": null
     },
     {
      "name": "calidad_juridica_otro",
@@ -325,14 +389,8 @@
     {
      "name": "f502_dom_num_int",
      "etiqueta": "Núm. interior",
-     "mostrar": "Dejar vacío (se marca la casilla «Sin …»)",
+     "mostrar": "Dejar vacío (opcional; FO-PB-502 imprime «S/N»)",
      "enviar": null
-    },
-    {
-     "name": "f502_sin_num_int",
-     "etiqueta": "No tiene",
-     "mostrar": "Marcar",
-     "enviar": "on"
     },
     {
      "name": "f502_dom_colonia",
@@ -479,44 +537,8 @@
    ]
   },
   {
-   "seccion": "6. Documentación del programa (Apartado IV · Revisión y carga al registrar)",
+   "seccion": "6. Documentación por anexar (FO-PB-501-A · Sección IV. Documentos que anexa)",
    "campos": [
-    {
-     "name": "doc_estado_RHF-REQ-01",
-     "etiqueta": "Estatus RHF-REQ-01",
-     "mostrar": "Cumple",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_estado_RHF-REQ-02",
-     "etiqueta": "Estatus RHF-REQ-02",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_archivo_RHF-REQ-02",
-     "etiqueta": "Archivo RHF-REQ-02",
-     "mostrar": "01_registro/01_RHF-REQ-02.pdf",
-     "enviar": "01_registro/01_RHF-REQ-02.pdf"
-    },
-    {
-     "name": "doc_estado_RHF-REQ-03",
-     "etiqueta": "Estatus RHF-REQ-03",
-     "mostrar": "Cumple",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_estado_RHF-REQ-05",
-     "etiqueta": "Estatus RHF-REQ-05",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_archivo_RHF-REQ-05",
-     "etiqueta": "Archivo RHF-REQ-05",
-     "mostrar": "01_registro/02_RHF-REQ-05.pdf",
-     "enviar": "01_registro/02_RHF-REQ-05.pdf"
-    },
     {
      "name": "doc_estado_RHF-REQ-06",
      "etiqueta": "Estatus RHF-REQ-06",
@@ -526,8 +548,8 @@
     {
      "name": "doc_archivo_RHF-REQ-06",
      "etiqueta": "Archivo RHF-REQ-06",
-     "mostrar": "01_registro/03_RHF-REQ-06.pdf",
-     "enviar": "01_registro/03_RHF-REQ-06.pdf"
+     "mostrar": "01_registro/01_casilla_1_RHF-REQ-06.pdf",
+     "enviar": "01_registro/01_casilla_1_RHF-REQ-06.pdf"
     },
     {
      "name": "doc_estado_RHF-REQ-07",
@@ -538,7 +560,7 @@
     {
      "name": "doc_archivo_RHF-REQ-07",
      "etiqueta": "Archivo RHF-REQ-07",
-     "mostrar": "No se sube (queda en 01_registro/04_RHF-REQ-07_opcional.pdf por si quieres probarlo)",
+     "mostrar": "No se sube (queda en 01_registro/02_casilla_1_RHF-REQ-07_opcional.pdf por si quieres probarlo)",
      "enviar": null
     },
     {
@@ -556,8 +578,8 @@
     {
      "name": "doc_archivo_RHF-REQ-08",
      "etiqueta": "Archivo RHF-REQ-08",
-     "mostrar": "01_registro/05_RHF-REQ-08.pdf",
-     "enviar": "01_registro/05_RHF-REQ-08.pdf"
+     "mostrar": "01_registro/03_casilla_2_RHF-REQ-08.pdf",
+     "enviar": "01_registro/03_casilla_2_RHF-REQ-08.pdf"
     },
     {
      "name": "doc_estado_RHF-REQ-09",
@@ -568,14 +590,20 @@
     {
      "name": "doc_archivo_RHF-REQ-09",
      "etiqueta": "Archivo RHF-REQ-09",
-     "mostrar": "01_registro/06_RHF-REQ-09.pdf",
-     "enviar": "01_registro/06_RHF-REQ-09.pdf"
+     "mostrar": "01_registro/04_casilla_4_RHF-REQ-09.pdf",
+     "enviar": "01_registro/04_casilla_4_RHF-REQ-09.pdf"
     },
     {
-     "name": "doc_estado_RHF-REQ-14",
-     "etiqueta": "Estatus RHF-REQ-14",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
+     "name": "doc_estado_RHF-REQ-17",
+     "etiqueta": "Estatus RHF-REQ-17",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_RHF-REQ-17",
+     "etiqueta": "Archivo RHF-REQ-17",
+     "mostrar": "01_registro/05_casilla_5_RHF-REQ-17.pdf",
+     "enviar": "01_registro/05_casilla_5_RHF-REQ-17.pdf"
     },
     {
      "name": "doc_estado_RHF-REQ-15",
@@ -586,8 +614,26 @@
     {
      "name": "doc_archivo_RHF-REQ-15",
      "etiqueta": "Archivo RHF-REQ-15",
-     "mostrar": "01_registro/07_RHF-REQ-15.pdf",
-     "enviar": "01_registro/07_RHF-REQ-15.pdf"
+     "mostrar": "01_registro/06_casilla_6_RHF-REQ-15.pdf",
+     "enviar": "01_registro/06_casilla_6_RHF-REQ-15.pdf"
+    },
+    {
+     "name": "doc_estado_RHF-REQ-23",
+     "etiqueta": "Estatus RHF-REQ-23",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_RHF-REQ-23",
+     "etiqueta": "Archivo RHF-REQ-23",
+     "mostrar": "No se sube (queda en 01_registro/07_casilla_9_RHF-REQ-23_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "poligono_predio_archivo",
+     "etiqueta": "Polígono del predio",
+     "mostrar": "Opcional en ventanilla (o sube 02_visita_tecnica/poligono_valido_amecameca.geojson para vista previa)",
+     "enviar": null
     },
     {
      "name": "doc_estado_RHF-REQ-16",
@@ -602,18 +648,6 @@
      "enviar": null
     },
     {
-     "name": "doc_estado_RHF-REQ-17",
-     "etiqueta": "Estatus RHF-REQ-17",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_archivo_RHF-REQ-17",
-     "etiqueta": "Archivo RHF-REQ-17",
-     "mostrar": "01_registro/09_RHF-REQ-17.pdf",
-     "enviar": "01_registro/09_RHF-REQ-17.pdf"
-    },
-    {
      "name": "doc_estado_RHF-REQ-18",
      "etiqueta": "Estatus RHF-REQ-18",
      "mostrar": "No aplica",
@@ -622,97 +656,7 @@
     {
      "name": "doc_archivo_RHF-REQ-18",
      "etiqueta": "Archivo RHF-REQ-18",
-     "mostrar": "No se sube (queda en 01_registro/10_RHF-REQ-18_opcional.pdf por si quieres probarlo)",
-     "enviar": null
-    },
-    {
-     "name": "doc_estado_RHF-REQ-23",
-     "etiqueta": "Estatus RHF-REQ-23",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_archivo_RHF-REQ-23",
-     "etiqueta": "Archivo RHF-REQ-23",
-     "mostrar": "No se sube (queda en 01_registro/11_RHF-REQ-23_opcional.pdf por si quieres probarlo)",
-     "enviar": null
-    },
-    {
-     "name": "doc_estado_RHF-REQ-24",
-     "etiqueta": "Estatus RHF-REQ-24",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_archivo_RHF-REQ-24",
-     "etiqueta": "Archivo RHF-REQ-24",
-     "mostrar": "01_registro/12_RHF-REQ-24.pdf",
-     "enviar": "01_registro/12_RHF-REQ-24.pdf"
-    },
-    {
-     "name": "doc_estado_RHF-REQ-25",
-     "etiqueta": "Estatus RHF-REQ-25",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_estado_RHF-REQ-26",
-     "etiqueta": "Estatus RHF-REQ-26",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_archivo_RHF-REQ-26",
-     "etiqueta": "Archivo RHF-REQ-26",
-     "mostrar": "No se sube (queda en 01_registro/13_RHF-REQ-26_opcional.pdf por si quieres probarlo)",
-     "enviar": null
-    },
-    {
-     "name": "doc_estado_RHF-REQ-27",
-     "etiqueta": "Estatus RHF-REQ-27",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_archivo_RHF-REQ-27",
-     "etiqueta": "Archivo RHF-REQ-27",
-     "mostrar": "No se sube (queda en 01_registro/14_RHF-REQ-27_opcional.pdf por si quieres probarlo)",
-     "enviar": null
-    },
-    {
-     "name": "doc_estado_RHF-REQ-28",
-     "etiqueta": "Estatus RHF-REQ-28",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_archivo_RHF-REQ-28",
-     "etiqueta": "Archivo RHF-REQ-28",
-     "mostrar": "No se sube (queda en 01_registro/15_RHF-REQ-28_opcional.pdf por si quieres probarlo)",
-     "enviar": null
-    },
-    {
-     "name": "doc_estado_RHF-REQ-29",
-     "etiqueta": "Estatus RHF-REQ-29",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_archivo_RHF-REQ-29",
-     "etiqueta": "Archivo RHF-REQ-29",
-     "mostrar": "No se sube (queda en 01_registro/16_RHF-REQ-29_opcional.pdf por si quieres probarlo)",
-     "enviar": null
-    },
-    {
-     "name": "doc_estado_RHF-REQ-30",
-     "etiqueta": "Estatus RHF-REQ-30",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_archivo_RHF-REQ-30",
-     "etiqueta": "Archivo RHF-REQ-30",
-     "mostrar": "No se sube (queda en 01_registro/17_RHF-REQ-30_opcional.pdf por si quieres probarlo)",
+     "mostrar": "No se sube (queda en 01_registro/09_RHF-REQ-18_opcional.pdf por si quieres probarlo)",
      "enviar": null
     },
     {
@@ -724,14 +668,32 @@
     {
      "name": "doc_archivo_RHF-REQ-32",
      "etiqueta": "Archivo RHF-REQ-32",
-     "mostrar": "No se sube (queda en 01_registro/18_RHF-REQ-32_opcional.pdf por si quieres probarlo)",
+     "mostrar": "No se sube (queda en 01_registro/10_RHF-REQ-32_opcional.pdf por si quieres probarlo)",
      "enviar": null
     }
    ]
   },
   {
-   "seccion": "7. Declaratoria oficial y firma electrónica (e.firma) del acuse de recepción",
+   "seccion": "7. Declaratoria oficial, cita de visita técnica y firma electrónica (e.firma)",
    "campos": [
+    {
+     "name": "visita_tecnico",
+     "etiqueta": "Técnico de campo",
+     "mostrar": "Opcional: Ing. Luis Fernando Aguilar Soto (Delegación) o Prestador RFN (PTRFI)",
+     "enviar": null
+    },
+    {
+     "name": "visita_fecha",
+     "etiqueta": "Fecha de visita",
+     "mostrar": "Opcional: fecha de cita de visita (si queda vacía el acuse imprime «Fecha por confirmar»)",
+     "enviar": null
+    },
+    {
+     "name": "visita_lugar",
+     "etiqueta": "Lugar de reunión",
+     "mostrar": "Opcional: Cabecera municipal de Amecameca",
+     "enviar": null
+    },
     {
      "name": "declaratoria_aceptada",
      "etiqueta": "DECLARATORIA DE NO LITIGIO NI CONDICIONANTE (FO-PB-501-A) (FO-PB-501-A (Versión 15, revisión 29-ene-2026)): (texto completo en la pantalla)",

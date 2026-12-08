@@ -2,6 +2,34 @@
  "programa": "PS",
  "nombre": "Plantaciones Sustentables",
  "usuario_ventanilla": "del_amecameca",
+ "usuarios_nuevos": {
+  "tecnico": "tec_amecameca",
+  "verificador": "ver_amecameca",
+  "titular": "tit_amecameca"
+ },
+ "faltante_tramo7": {
+  "clave": "PS-REQ-06",
+  "descripcion": "Casilla 1 · Identificación oficial vigente"
+ },
+ "pruebas_negativas": {
+  "delegacion_ajena": "del_toluca",
+  "superficie_bajo_minimo": 0.7,
+  "superficie_numeral": "ROP PS 7.2 Concepto I (mínimo 1 ha; mantenimiento admite 0.5 ha)",
+  "curp_digito_erroneo": "RAFM881105MMCLRN05",
+  "texto_largo_archivo": "pruebas_negativas/texto_largo.txt"
+ },
+ "antecedentes": {
+  "procede": {
+   "caso": "Concepto II · Mantenimiento de plantación comercial apoyada en 2024 (dentro de 3 años).",
+   "regla": "ROP PS 7.2 Concepto II / 8.1.1.2 fr. IX.",
+   "resultado_esperado": "Procede mantenimiento de plantación apoyada en 2024."
+  },
+  "no_procede": {
+   "caso": "Plantación apoyada en 2022 que rebasa el límite de 3 años de seguimiento.",
+   "regla": "ROP PS 7.2 Concepto II (máximo 3 años).",
+   "resultado_esperado": "No procede mantenimiento por rebasar 3 años."
+  }
+ },
  "registro": [
   {
    "seccion": "1. Programa, tipo de persona y modalidad",
@@ -48,10 +76,46 @@
      "enviar": "propietario"
     },
     {
-     "name": "grupo_prioritario",
-     "etiqueta": "I.4 ¿Forma parte de algún grupo prioritario?",
-     "mostrar": "Ninguno",
-     "enviar": "ninguno"
+     "name": "grupos_prioritarios",
+     "etiqueta": "Ninguno",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Grupos de mujeres y/o pueblos indígenas",
+     "mostrar": "Marcar (Grupos de mujeres y/o pueblos indígenas)",
+     "enviar": "mujeres_indigenas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Comunidad y/o grupo de personas que se autorreconocen como afromexicanas",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Personas con enfermedades crónico degenerativas",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Repatriadas",
+     "mostrar": "Marcar (Repatriadas)",
+     "enviar": "repatriadas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial",
+     "mostrar": "Sin marcar",
+     "enviar": null
     },
     {
      "name": "calidad_juridica_otro",
@@ -247,14 +311,8 @@
     {
      "name": "f502_dom_num_int",
      "etiqueta": "Núm. interior",
-     "mostrar": "Dejar vacío (se marca la casilla «Sin …»)",
+     "mostrar": "Dejar vacío (opcional; FO-PB-502 imprime «S/N»)",
      "enviar": null
-    },
-    {
-     "name": "f502_sin_num_int",
-     "etiqueta": "No tiene",
-     "mostrar": "Marcar",
-     "enviar": "on"
     },
     {
      "name": "f502_dom_colonia",
@@ -443,56 +501,8 @@
    ]
   },
   {
-   "seccion": "6. Documentación del programa (Apartado IV · Revisión y carga al registrar)",
+   "seccion": "6. Documentación por anexar (FO-PB-501-A · Sección IV. Documentos que anexa)",
    "campos": [
-    {
-     "name": "doc_estado_PS-REQ-01",
-     "etiqueta": "Estatus PS-REQ-01",
-     "mostrar": "Cumple",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_estado_PS-REQ-02",
-     "etiqueta": "Estatus PS-REQ-02",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_archivo_PS-REQ-02",
-     "etiqueta": "Archivo PS-REQ-02",
-     "mostrar": "01_registro/01_PS-REQ-02.pdf",
-     "enviar": "01_registro/01_PS-REQ-02.pdf"
-    },
-    {
-     "name": "doc_estado_PS-REQ-03",
-     "etiqueta": "Estatus PS-REQ-03",
-     "mostrar": "Cumple",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_estado_PS-REQ-04",
-     "etiqueta": "Estatus PS-REQ-04",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_archivo_PS-REQ-04",
-     "etiqueta": "Archivo PS-REQ-04",
-     "mostrar": "No se sube (queda en 01_registro/02_PS-REQ-04_opcional.pdf por si quieres probarlo)",
-     "enviar": null
-    },
-    {
-     "name": "doc_estado_PS-REQ-05",
-     "etiqueta": "Estatus PS-REQ-05",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_archivo_PS-REQ-05",
-     "etiqueta": "Archivo PS-REQ-05",
-     "mostrar": "01_registro/03_PS-REQ-05.pdf",
-     "enviar": "01_registro/03_PS-REQ-05.pdf"
-    },
     {
      "name": "doc_estado_PS-REQ-06",
      "etiqueta": "Estatus PS-REQ-06",
@@ -502,8 +512,8 @@
     {
      "name": "doc_archivo_PS-REQ-06",
      "etiqueta": "Archivo PS-REQ-06",
-     "mostrar": "01_registro/04_PS-REQ-06.pdf",
-     "enviar": "01_registro/04_PS-REQ-06.pdf"
+     "mostrar": "01_registro/01_casilla_1_PS-REQ-06.pdf",
+     "enviar": "01_registro/01_casilla_1_PS-REQ-06.pdf"
     },
     {
      "name": "doc_estado_PS-REQ-07",
@@ -514,7 +524,7 @@
     {
      "name": "doc_archivo_PS-REQ-07",
      "etiqueta": "Archivo PS-REQ-07",
-     "mostrar": "No se sube (queda en 01_registro/05_PS-REQ-07_opcional.pdf por si quieres probarlo)",
+     "mostrar": "No se sube (queda en 01_registro/02_casilla_1_PS-REQ-07_opcional.pdf por si quieres probarlo)",
      "enviar": null
     },
     {
@@ -532,8 +542,8 @@
     {
      "name": "doc_archivo_PS-REQ-08",
      "etiqueta": "Archivo PS-REQ-08",
-     "mostrar": "01_registro/06_PS-REQ-08.pdf",
-     "enviar": "01_registro/06_PS-REQ-08.pdf"
+     "mostrar": "01_registro/03_casilla_2_PS-REQ-08.pdf",
+     "enviar": "01_registro/03_casilla_2_PS-REQ-08.pdf"
     },
     {
      "name": "doc_estado_PS-REQ-10",
@@ -544,8 +554,26 @@
     {
      "name": "doc_archivo_PS-REQ-10",
      "etiqueta": "Archivo PS-REQ-10",
-     "mostrar": "01_registro/07_PS-REQ-10.pdf",
-     "enviar": "01_registro/07_PS-REQ-10.pdf"
+     "mostrar": "01_registro/04_casilla_4_PS-REQ-10.pdf",
+     "enviar": "01_registro/04_casilla_4_PS-REQ-10.pdf"
+    },
+    {
+     "name": "poligono_predio_archivo",
+     "etiqueta": "Polígono del predio",
+     "mostrar": "Opcional en ventanilla (o sube 02_visita_tecnica/poligono_valido_tlalmanalco.geojson para vista previa)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_PS-REQ-04",
+     "etiqueta": "Estatus PS-REQ-04",
+     "mostrar": "No aplica",
+     "enviar": "no_aplica"
+    },
+    {
+     "name": "doc_archivo_PS-REQ-04",
+     "etiqueta": "Archivo PS-REQ-04",
+     "mostrar": "No se sube (queda en 01_registro/05_PS-REQ-04_opcional.pdf por si quieres probarlo)",
+     "enviar": null
     },
     {
      "name": "doc_estado_PS-REQ-11",
@@ -556,7 +584,7 @@
     {
      "name": "doc_archivo_PS-REQ-11",
      "etiqueta": "Archivo PS-REQ-11",
-     "mostrar": "No se sube (queda en 01_registro/08_PS-REQ-11_opcional.pdf por si quieres probarlo)",
+     "mostrar": "No se sube (queda en 01_registro/06_PS-REQ-11_opcional.pdf por si quieres probarlo)",
      "enviar": null
     },
     {
@@ -568,7 +596,7 @@
     {
      "name": "doc_archivo_PS-REQ-12",
      "etiqueta": "Archivo PS-REQ-12",
-     "mostrar": "No se sube (queda en 01_registro/09_PS-REQ-12_opcional.pdf por si quieres probarlo)",
+     "mostrar": "No se sube (queda en 01_registro/07_PS-REQ-12_opcional.pdf por si quieres probarlo)",
      "enviar": null
     },
     {
@@ -580,62 +608,32 @@
     {
      "name": "doc_archivo_PS-REQ-13",
      "etiqueta": "Archivo PS-REQ-13",
-     "mostrar": "No se sube (queda en 01_registro/10_PS-REQ-13_opcional.pdf por si quieres probarlo)",
-     "enviar": null
-    },
-    {
-     "name": "doc_estado_PS-REQ-19",
-     "etiqueta": "Estatus PS-REQ-19",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_archivo_PS-REQ-19",
-     "etiqueta": "Archivo PS-REQ-19",
-     "mostrar": "01_registro/11_PS-REQ-19.pdf",
-     "enviar": "01_registro/11_PS-REQ-19.pdf"
-    },
-    {
-     "name": "doc_estado_PS-REQ-20",
-     "etiqueta": "Estatus PS-REQ-20",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_archivo_PS-REQ-20",
-     "etiqueta": "Archivo PS-REQ-20",
-     "mostrar": "No se sube (queda en 01_registro/12_PS-REQ-20_opcional.pdf por si quieres probarlo)",
-     "enviar": null
-    },
-    {
-     "name": "doc_estado_PS-REQ-21",
-     "etiqueta": "Estatus PS-REQ-21",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_archivo_PS-REQ-21",
-     "etiqueta": "Archivo PS-REQ-21",
-     "mostrar": "No se sube (queda en 01_registro/13_PS-REQ-21_opcional.pdf por si quieres probarlo)",
-     "enviar": null
-    },
-    {
-     "name": "doc_estado_PS-REQ-22",
-     "etiqueta": "Estatus PS-REQ-22",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_archivo_PS-REQ-22",
-     "etiqueta": "Archivo PS-REQ-22",
-     "mostrar": "No se sube (queda en 01_registro/14_PS-REQ-22_opcional.pdf por si quieres probarlo)",
+     "mostrar": "No se sube (queda en 01_registro/08_PS-REQ-13_opcional.pdf por si quieres probarlo)",
      "enviar": null
     }
    ]
   },
   {
-   "seccion": "7. Declaratoria oficial y firma electrónica (e.firma) del acuse de recepción",
+   "seccion": "7. Declaratoria oficial, cita de visita técnica y firma electrónica (e.firma)",
    "campos": [
+    {
+     "name": "visita_tecnico",
+     "etiqueta": "Técnico de campo",
+     "mostrar": "Opcional: Ing. Patricia Hernández Gómez (Delegación Amecameca — PS NO usa RFN)",
+     "enviar": null
+    },
+    {
+     "name": "visita_fecha",
+     "etiqueta": "Fecha de visita",
+     "mostrar": "Opcional: fecha de cita de visita (si queda vacía el acuse imprime «Fecha por confirmar»)",
+     "enviar": null
+    },
+    {
+     "name": "visita_lugar",
+     "etiqueta": "Lugar de reunión",
+     "mostrar": "Opcional: Cabecera municipal de Tlalmanalco",
+     "enviar": null
+    },
     {
      "name": "declaratoria_aceptada",
      "etiqueta": "DECLARATORIA DE NO LITIGIO NI CONDICIONANTE (FO-PB-501-A) (FO-PB-501-A (Versión 15, revisión 29-ene-2026)): (texto completo en la pantalla)",

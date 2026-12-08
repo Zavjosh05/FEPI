@@ -2,6 +2,34 @@
  "programa": "MFS",
  "nombre": "Manejo Forestal Sustentable",
  "usuario_ventanilla": "del_amecameca",
+ "usuarios_nuevos": {
+  "tecnico": "tec_amecameca",
+  "verificador": "ver_amecameca",
+  "titular": "tit_amecameca"
+ },
+ "faltante_tramo7": {
+  "clave": "MFS-REQ-17",
+  "descripcion": "Casilla 8 · Shapefile (.zip) del predio (obligatorio en ETF)"
+ },
+ "pruebas_negativas": {
+  "delegacion_ajena": "del_toluca",
+  "superficie_bajo_minimo": 90.0,
+  "superficie_numeral": "ROP MFS 7.2 A ETF 3 (rango > 95 a 250 ha)",
+  "curp_digito_erroneo": "MACR780315HMCRTN02",
+  "texto_largo_archivo": "pruebas_negativas/texto_largo.txt"
+ },
+ "antecedentes": {
+  "procede": {
+   "caso": "Mantenimiento de certificación FSC (concepto 13) con certificado forestal previo vigente.",
+   "regla": "ROP MFS 7.2 concepto 13 (mantenimiento FSC).",
+   "resultado_esperado": "Procede solicitud de mantenimiento FSC."
+  },
+  "no_procede": {
+   "caso": "MFS no tiene refrendo; núcleo agrario que ya recibió ETF 3 en 2025 solicita nuevamente el mismo concepto.",
+   "regla": "ROP MFS 8.1.1.3 inciso c) (inelegible para el mismo concepto ya apoyado).",
+   "resultado_esperado": "Bloqueo de inelegibilidad citando numeral 8.1.1.3 c)."
+  }
+ },
  "registro": [
   {
    "seccion": "1. Programa, tipo de persona y modalidad",
@@ -42,10 +70,52 @@
      "enviar": "nucleo_agrario"
     },
     {
-     "name": "grupo_prioritario",
-     "etiqueta": "I.4 ¿Forma parte de algún grupo prioritario?",
-     "mostrar": "Ninguno",
-     "enviar": "ninguno"
+     "name": "grupos_prioritarios",
+     "etiqueta": "Ninguno",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Grupos de mujeres y/o grupos indígenas",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Con enfermedades crónico degenerativas",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Víctimas u ofendidas del delito",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Repatriadas",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Mujeres cuidadoras de hijas e hijos menores de edad",
+     "mostrar": "Marcar (Mujeres cuidadoras de hijas e hijos menores de edad)",
+     "enviar": "mujeres_cuidadoras_menores"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Mujeres privadas de su libertad por resolución judicial",
+     "mostrar": "Marcar (Mujeres privadas de su libertad por resolución judicial)",
+     "enviar": "mujeres_privadas_libertad"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Comunidad y/o grupo de personas que se autoreconozcan como afromexicanos",
+     "mostrar": "Sin marcar",
+     "enviar": null
     },
     {
      "name": "calidad_juridica_otro",
@@ -319,14 +389,8 @@
     {
      "name": "f502_dom_num_int",
      "etiqueta": "Núm. interior",
-     "mostrar": "Dejar vacío (se marca la casilla «Sin …»)",
+     "mostrar": "Dejar vacío (opcional; FO-PB-502 imprime «S/N»)",
      "enviar": null
-    },
-    {
-     "name": "f502_sin_num_int",
-     "etiqueta": "No tiene",
-     "mostrar": "Marcar",
-     "enviar": "on"
     },
     {
      "name": "f502_dom_colonia",
@@ -497,50 +561,8 @@
    ]
   },
   {
-   "seccion": "6. Documentación del programa (Apartado IV · Revisión y carga al registrar)",
+   "seccion": "6. Documentación por anexar (FO-PB-501-B · Sección IV. Documentos que anexa (Manejo Forestal Sustentable))",
    "campos": [
-    {
-     "name": "doc_estado_MFS-REQ-01",
-     "etiqueta": "Estatus MFS-REQ-01",
-     "mostrar": "Cumple",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_estado_MFS-REQ-02",
-     "etiqueta": "Estatus MFS-REQ-02",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_archivo_MFS-REQ-02",
-     "etiqueta": "Archivo MFS-REQ-02",
-     "mostrar": "01_registro/01_MFS-REQ-02.pdf",
-     "enviar": "01_registro/01_MFS-REQ-02.pdf"
-    },
-    {
-     "name": "doc_estado_MFS-REQ-03",
-     "etiqueta": "Estatus MFS-REQ-03",
-     "mostrar": "Cumple",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_estado_MFS-REQ-04",
-     "etiqueta": "Estatus MFS-REQ-04",
-     "mostrar": "Cumple",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_estado_MFS-REQ-05",
-     "etiqueta": "Estatus MFS-REQ-05",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_archivo_MFS-REQ-05",
-     "etiqueta": "Archivo MFS-REQ-05",
-     "mostrar": "01_registro/02_MFS-REQ-05.pdf",
-     "enviar": "01_registro/02_MFS-REQ-05.pdf"
-    },
     {
      "name": "doc_estado_MFS-REQ-06",
      "etiqueta": "Estatus MFS-REQ-06",
@@ -550,8 +572,8 @@
     {
      "name": "doc_archivo_MFS-REQ-06",
      "etiqueta": "Archivo MFS-REQ-06",
-     "mostrar": "01_registro/03_MFS-REQ-06.pdf",
-     "enviar": "01_registro/03_MFS-REQ-06.pdf"
+     "mostrar": "01_registro/01_casilla_1_MFS-REQ-06.pdf",
+     "enviar": "01_registro/01_casilla_1_MFS-REQ-06.pdf"
     },
     {
      "name": "doc_estado_MFS-REQ-07",
@@ -562,7 +584,7 @@
     {
      "name": "doc_archivo_MFS-REQ-07",
      "etiqueta": "Archivo MFS-REQ-07",
-     "mostrar": "No se sube (queda en 01_registro/04_MFS-REQ-07_opcional.pdf por si quieres probarlo)",
+     "mostrar": "No se sube (queda en 01_registro/02_casilla_1_MFS-REQ-07_opcional.pdf por si quieres probarlo)",
      "enviar": null
     },
     {
@@ -580,56 +602,8 @@
     {
      "name": "doc_archivo_MFS-REQ-08",
      "etiqueta": "Archivo MFS-REQ-08",
-     "mostrar": "01_registro/05_MFS-REQ-08.pdf",
-     "enviar": "01_registro/05_MFS-REQ-08.pdf"
-    },
-    {
-     "name": "doc_estado_MFS-REQ-10",
-     "etiqueta": "Estatus MFS-REQ-10",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_archivo_MFS-REQ-10",
-     "etiqueta": "Archivo MFS-REQ-10",
-     "mostrar": "No se sube (queda en 01_registro/06_MFS-REQ-10_opcional.pdf por si quieres probarlo)",
-     "enviar": null
-    },
-    {
-     "name": "doc_estado_MFS-REQ-11",
-     "etiqueta": "Estatus MFS-REQ-11",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_archivo_MFS-REQ-11",
-     "etiqueta": "Archivo MFS-REQ-11",
-     "mostrar": "No se sube (queda en 01_registro/07_MFS-REQ-11_opcional.pdf por si quieres probarlo)",
-     "enviar": null
-    },
-    {
-     "name": "doc_estado_MFS-REQ-12",
-     "etiqueta": "Estatus MFS-REQ-12",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_archivo_MFS-REQ-12",
-     "etiqueta": "Archivo MFS-REQ-12",
-     "mostrar": "No se sube (queda en 01_registro/08_MFS-REQ-12_opcional.pdf por si quieres probarlo)",
-     "enviar": null
-    },
-    {
-     "name": "doc_estado_MFS-REQ-13",
-     "etiqueta": "Estatus MFS-REQ-13",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
-    },
-    {
-     "name": "doc_archivo_MFS-REQ-13",
-     "etiqueta": "Archivo MFS-REQ-13",
-     "mostrar": "No se sube (queda en 01_registro/09_MFS-REQ-13_opcional.pdf por si quieres probarlo)",
-     "enviar": null
+     "mostrar": "01_registro/03_casilla_2_MFS-REQ-08.pdf",
+     "enviar": "01_registro/03_casilla_2_MFS-REQ-08.pdf"
     },
     {
      "name": "doc_estado_MFS-REQ-14",
@@ -640,8 +614,8 @@
     {
      "name": "doc_archivo_MFS-REQ-14",
      "etiqueta": "Archivo MFS-REQ-14",
-     "mostrar": "01_registro/10_MFS-REQ-14.pdf",
-     "enviar": "01_registro/10_MFS-REQ-14.pdf"
+     "mostrar": "01_registro/04_casilla_3_MFS-REQ-14.pdf",
+     "enviar": "01_registro/04_casilla_3_MFS-REQ-14.pdf"
     },
     {
      "name": "doc_estado_MFS-REQ-15",
@@ -652,8 +626,8 @@
     {
      "name": "doc_archivo_MFS-REQ-15",
      "etiqueta": "Archivo MFS-REQ-15",
-     "mostrar": "01_registro/11_MFS-REQ-15.pdf",
-     "enviar": "01_registro/11_MFS-REQ-15.pdf"
+     "mostrar": "01_registro/05_casilla_4_MFS-REQ-15.pdf",
+     "enviar": "01_registro/05_casilla_4_MFS-REQ-15.pdf"
     },
     {
      "name": "doc_estado_MFS-REQ-16",
@@ -664,8 +638,8 @@
     {
      "name": "doc_archivo_MFS-REQ-16",
      "etiqueta": "Archivo MFS-REQ-16",
-     "mostrar": "01_registro/12_MFS-REQ-16.pdf",
-     "enviar": "01_registro/12_MFS-REQ-16.pdf"
+     "mostrar": "01_registro/06_casilla_5_MFS-REQ-16.pdf",
+     "enviar": "01_registro/06_casilla_5_MFS-REQ-16.pdf"
     },
     {
      "name": "doc_estado_MFS-REQ-17",
@@ -676,8 +650,8 @@
     {
      "name": "doc_archivo_MFS-REQ-17",
      "etiqueta": "Archivo MFS-REQ-17",
-     "mostrar": "01_registro/13_MFS-REQ-17.zip",
-     "enviar": "01_registro/13_MFS-REQ-17.zip"
+     "mostrar": "01_registro/07_casilla_8_MFS-REQ-17.zip",
+     "enviar": "01_registro/07_casilla_8_MFS-REQ-17.zip"
     },
     {
      "name": "doc_estado_MFS-REQ-29",
@@ -688,7 +662,7 @@
     {
      "name": "doc_archivo_MFS-REQ-29",
      "etiqueta": "Archivo MFS-REQ-29",
-     "mostrar": "No se sube (queda en 01_registro/14_MFS-REQ-29_opcional.pdf por si quieres probarlo)",
+     "mostrar": "No se sube (queda en 01_registro/08_MFS-REQ-29_opcional.pdf por si quieres probarlo)",
      "enviar": null
     },
     {
@@ -700,14 +674,32 @@
     {
      "name": "doc_archivo_MFS-REQ-30",
      "etiqueta": "Archivo MFS-REQ-30",
-     "mostrar": "No se sube (queda en 01_registro/15_MFS-REQ-30_opcional.pdf por si quieres probarlo)",
+     "mostrar": "No se sube (queda en 01_registro/09_MFS-REQ-30_opcional.pdf por si quieres probarlo)",
      "enviar": null
     }
    ]
   },
   {
-   "seccion": "7. Declaratoria oficial y firma electrónica (e.firma) del acuse de recepción",
+   "seccion": "7. Declaratoria oficial, cita de visita técnica y firma electrónica (e.firma)",
    "campos": [
+    {
+     "name": "visita_tecnico",
+     "etiqueta": "Técnico de campo",
+     "mostrar": "Opcional: Ing. Raúl Antonio Ortega Villalobos (RFN-L3-PF-V2-0145-2021) o técnico de Delega",
+     "enviar": null
+    },
+    {
+     "name": "visita_fecha",
+     "etiqueta": "Fecha de visita",
+     "mostrar": "Opcional: fecha de cita de visita (si queda vacía el acuse imprime «Fecha por confirmar»)",
+     "enviar": null
+    },
+    {
+     "name": "visita_lugar",
+     "etiqueta": "Lugar de reunión",
+     "mostrar": "Opcional: Cabecera municipal de Amecameca",
+     "enviar": null
+    },
     {
      "name": "declaratoria_aceptada",
      "etiqueta": "DECLARATORIA DE NO LITIGIO NI CONDICIONANTE (FO-PB-501-B) (FO-PB-501-B (Versión 6, revisión 29-ene-2026)): (texto completo en la pantalla)",

@@ -2,6 +2,34 @@
  "programa": "PSA",
  "nombre": "Pago por Servicios Ambientales Hidrológicos (PSAHEM)",
  "usuario_ventanilla": "del_valle",
+ "usuarios_nuevos": {
+  "tecnico": "tec_valle",
+  "verificador": "ver_valle",
+  "titular": "tit_valle"
+ },
+ "faltante_tramo7": {
+  "clave": "PSA-REQ-13",
+  "descripcion": "Casilla 6 · Acta de elección del órgano de representación"
+ },
+ "pruebas_negativas": {
+  "delegacion_ajena": "del_amecameca",
+  "superficie_bajo_minimo": 15.0,
+  "superficie_numeral": "ROP PSAHEM 8.1.1.1 (mínimo 20 ha; máximo 400 ha o 450 ha con FSC)",
+  "curp_digito_erroneo": "DOPE760812HMCMRN01",
+  "texto_largo_archivo": "pruebas_negativas/texto_largo.txt"
+ },
+ "antecedentes": {
+  "procede": {
+   "caso": "Refrendo con el mismo polígono apoyado en 2025; caso adicional: fondos concurrentes CONAFOR con año de convenio.",
+   "regla": "ROP PSAHEM refrendo mismo polígono y fondos concurrentes CONAFOR.",
+   "resultado_esperado": "Procede refrendo conservando polígono 2025."
+  },
+  "no_procede": {
+   "caso": "Intento de refrendo con polígono distinto al apoyado en 2025.",
+   "regla": "ROP PSAHEM refrendo exige mismo polígono.",
+   "resultado_esperado": "No procede refrendo por cambio de polígono."
+  }
+ },
  "registro": [
   {
    "seccion": "1. Programa, tipo de persona y modalidad",
@@ -48,10 +76,46 @@
      "enviar": "nucleo_agrario"
     },
     {
-     "name": "grupo_prioritario",
-     "etiqueta": "I.4 ¿Forma parte de algún grupo prioritario?",
-     "mostrar": "Ninguno",
-     "enviar": "ninguno"
+     "name": "grupos_prioritarios",
+     "etiqueta": "Ninguno",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Grupos de mujeres y/o pueblos indígenas",
+     "mostrar": "Marcar (Grupos de mujeres y/o pueblos indígenas)",
+     "enviar": "mujeres_indigenas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Comunidad y/o grupo de personas que se autorreconocen como afromexicanas",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Personas con enfermedades crónico degenerativas",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Repatriadas",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial",
+     "mostrar": "Marcar (Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial)",
+     "enviar": "mujeres_cuidadoras"
     },
     {
      "name": "calidad_juridica_otro",
@@ -325,14 +389,8 @@
     {
      "name": "f502_dom_num_int",
      "etiqueta": "Núm. interior",
-     "mostrar": "Dejar vacío (se marca la casilla «Sin …»)",
+     "mostrar": "Dejar vacío (opcional; FO-PB-502 imprime «S/N»)",
      "enviar": null
-    },
-    {
-     "name": "f502_sin_num_int",
-     "etiqueta": "No tiene",
-     "mostrar": "Marcar",
-     "enviar": "on"
     },
     {
      "name": "f502_dom_colonia",
@@ -497,44 +555,8 @@
    ]
   },
   {
-   "seccion": "6. Documentación del programa (Apartado IV · Revisión y carga al registrar)",
+   "seccion": "6. Documentación por anexar (FO-PB-501-A · Sección IV. Documentos que anexa)",
    "campos": [
-    {
-     "name": "doc_estado_PSA-REQ-01",
-     "etiqueta": "Estatus PSA-REQ-01",
-     "mostrar": "Cumple",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_estado_PSA-REQ-02",
-     "etiqueta": "Estatus PSA-REQ-02",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_archivo_PSA-REQ-02",
-     "etiqueta": "Archivo PSA-REQ-02",
-     "mostrar": "01_registro/01_PSA-REQ-02.pdf",
-     "enviar": "01_registro/01_PSA-REQ-02.pdf"
-    },
-    {
-     "name": "doc_estado_PSA-REQ-03",
-     "etiqueta": "Estatus PSA-REQ-03",
-     "mostrar": "Cumple",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_estado_PSA-REQ-05",
-     "etiqueta": "Estatus PSA-REQ-05",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_archivo_PSA-REQ-05",
-     "etiqueta": "Archivo PSA-REQ-05",
-     "mostrar": "01_registro/02_PSA-REQ-05.pdf",
-     "enviar": "01_registro/02_PSA-REQ-05.pdf"
-    },
     {
      "name": "doc_estado_PSA-REQ-06",
      "etiqueta": "Estatus PSA-REQ-06",
@@ -544,8 +566,8 @@
     {
      "name": "doc_archivo_PSA-REQ-06",
      "etiqueta": "Archivo PSA-REQ-06",
-     "mostrar": "01_registro/03_PSA-REQ-06.pdf",
-     "enviar": "01_registro/03_PSA-REQ-06.pdf"
+     "mostrar": "01_registro/01_casilla_1_PSA-REQ-06.pdf",
+     "enviar": "01_registro/01_casilla_1_PSA-REQ-06.pdf"
     },
     {
      "name": "doc_estado_PSA-REQ-07",
@@ -556,7 +578,7 @@
     {
      "name": "doc_archivo_PSA-REQ-07",
      "etiqueta": "Archivo PSA-REQ-07",
-     "mostrar": "No se sube (queda en 01_registro/04_PSA-REQ-07_opcional.pdf por si quieres probarlo)",
+     "mostrar": "No se sube (queda en 01_registro/02_casilla_1_PSA-REQ-07_opcional.pdf por si quieres probarlo)",
      "enviar": null
     },
     {
@@ -574,8 +596,8 @@
     {
      "name": "doc_archivo_PSA-REQ-08",
      "etiqueta": "Archivo PSA-REQ-08",
-     "mostrar": "01_registro/05_PSA-REQ-08.pdf",
-     "enviar": "01_registro/05_PSA-REQ-08.pdf"
+     "mostrar": "01_registro/03_casilla_2_PSA-REQ-08.pdf",
+     "enviar": "01_registro/03_casilla_2_PSA-REQ-08.pdf"
     },
     {
      "name": "doc_estado_PSA-REQ-09",
@@ -586,32 +608,8 @@
     {
      "name": "doc_archivo_PSA-REQ-09",
      "etiqueta": "Archivo PSA-REQ-09",
-     "mostrar": "01_registro/06_PSA-REQ-09.pdf",
-     "enviar": "01_registro/06_PSA-REQ-09.pdf"
-    },
-    {
-     "name": "doc_estado_PSA-REQ-12",
-     "etiqueta": "Estatus PSA-REQ-12",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_archivo_PSA-REQ-12",
-     "etiqueta": "Archivo PSA-REQ-12",
-     "mostrar": "01_registro/07_PSA-REQ-12.pdf",
-     "enviar": "01_registro/07_PSA-REQ-12.pdf"
-    },
-    {
-     "name": "doc_estado_PSA-REQ-13",
-     "etiqueta": "Estatus PSA-REQ-13",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
-    },
-    {
-     "name": "doc_archivo_PSA-REQ-13",
-     "etiqueta": "Archivo PSA-REQ-13",
-     "mostrar": "01_registro/08_PSA-REQ-13.pdf",
-     "enviar": "01_registro/08_PSA-REQ-13.pdf"
+     "mostrar": "01_registro/04_casilla_4_PSA-REQ-09.pdf",
+     "enviar": "01_registro/04_casilla_4_PSA-REQ-09.pdf"
     },
     {
      "name": "doc_estado_PSA-REQ-14",
@@ -622,8 +620,20 @@
     {
      "name": "doc_archivo_PSA-REQ-14",
      "etiqueta": "Archivo PSA-REQ-14",
-     "mostrar": "01_registro/09_PSA-REQ-14.pdf",
-     "enviar": "01_registro/09_PSA-REQ-14.pdf"
+     "mostrar": "01_registro/05_casilla_5_PSA-REQ-14.pdf",
+     "enviar": "01_registro/05_casilla_5_PSA-REQ-14.pdf"
+    },
+    {
+     "name": "doc_estado_PSA-REQ-13",
+     "etiqueta": "Estatus PSA-REQ-13",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PSA-REQ-13",
+     "etiqueta": "Archivo PSA-REQ-13",
+     "mostrar": "01_registro/06_casilla_6_PSA-REQ-13.pdf",
+     "enviar": "01_registro/06_casilla_6_PSA-REQ-13.pdf"
     },
     {
      "name": "doc_estado_PSA-REQ-17",
@@ -634,14 +644,50 @@
     {
      "name": "doc_archivo_PSA-REQ-17",
      "etiqueta": "Archivo PSA-REQ-17",
-     "mostrar": "No se sube (queda en 01_registro/10_PSA-REQ-17_opcional.pdf por si quieres probarlo)",
+     "mostrar": "No se sube (queda en 01_registro/07_casilla_11_PSA-REQ-17_opcional.pdf por si quieres probarlo)",
      "enviar": null
+    },
+    {
+     "name": "poligono_predio_archivo",
+     "etiqueta": "Polígono del predio",
+     "mostrar": "Opcional en ventanilla (o sube 02_visita_tecnica/poligono_valido_valle_de_bravo.geojson para vista previa)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_PSA-REQ-12",
+     "etiqueta": "Estatus PSA-REQ-12",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_PSA-REQ-12",
+     "etiqueta": "Archivo PSA-REQ-12",
+     "mostrar": "01_registro/08_PSA-REQ-12.pdf",
+     "enviar": "01_registro/08_PSA-REQ-12.pdf"
     }
    ]
   },
   {
-   "seccion": "7. Declaratoria oficial y firma electrónica (e.firma) del acuse de recepción",
+   "seccion": "7. Declaratoria oficial, cita de visita técnica y firma electrónica (e.firma)",
    "campos": [
+    {
+     "name": "visita_tecnico",
+     "etiqueta": "Técnico de campo",
+     "mostrar": "Opcional: Ing. Verónica Estrada Salazar (Delegación Valle de Bravo) o Asesor Técnico RFN",
+     "enviar": null
+    },
+    {
+     "name": "visita_fecha",
+     "etiqueta": "Fecha de visita",
+     "mostrar": "Opcional: fecha de cita de visita (si queda vacía el acuse imprime «Fecha por confirmar»)",
+     "enviar": null
+    },
+    {
+     "name": "visita_lugar",
+     "etiqueta": "Lugar de reunión",
+     "mostrar": "Opcional: Cabecera municipal de Valle de Bravo",
+     "enviar": null
+    },
     {
      "name": "declaratoria_aceptada",
      "etiqueta": "DECLARATORIA DE NO LITIGIO NI CONDICIONANTE (FO-PB-501-A) (FO-PB-501-A (Versión 15, revisión 29-ene-2026)): (texto completo en la pantalla)",
