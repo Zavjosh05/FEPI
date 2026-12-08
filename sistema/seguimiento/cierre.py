@@ -511,6 +511,8 @@ def enviar_informe(usuario, ejercicio, momento=None):
         informe.acuse_informe, informe.huella = acuse, hashlib.sha256(contenido).hexdigest()
         informe.archivo.save(f"informe_anual_{ejercicio.programa.clave}_{ejercicio.anio}.pdf", ContentFile(contenido), save=False)
         informe.save()
+        from convocatorias.estadisticas import actualizar_resultado_ejercicio_al_cierre
+        actualizar_resultado_ejercicio_al_cierre(ejercicio, usuario=usuario, total_cierre=total)
     return informe
 
 

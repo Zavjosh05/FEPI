@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block titulo %}Histórico de programas y estadísticas{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h3 mb-1">Histórico de programas y estadísticas</h1>
+    <p class="small text-muted mb-0">Cifras consolidadas anónimas por año y programa, correspondencia con denominaciones anteriores y enlaces a documentos oficiales.</p>
+  </div>
+  <a class="btn btn-success btn-sm" href="{% url 'convocatorias:lista' %}">Ir a convocatorias vigentes</a>
+</div>
+
+{% if hay_dummy %}
+<div class="alert alert-warning" role="alert" data-prueba="aviso-dummy-2026">
+  <strong>Datos de muestra: se reemplazan al cerrar el ejercicio 2026.</strong>
+  Las estadísticas marcadas como muestra para 2026 son ficticias y se sustituyen automáticamente por las cifras reales al ejecutar el cierre del ejercicio. Los listados reales de 2026 se consultan en los enlaces oficiales.
+</div>
+{% endif %}
+
+<form method="get" class="card card-body mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-5">
+      <label class="form-label small mb-1" for="h-prog">Programa</label>
+      <select class="form-select form-select-sm" id="h-prog" name="programa">
+        <option value="">Todos los programas</option>
+        {% for p in programas %}
+        <option value="{{ p.clave }}" {% if filtros.programa == p.clave %}selected{% endif %}>{{ p.clave }} · {{ p.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small mb-1" for="h-anio">Año</label>
+      <select class="form-select form-select-sm" id="h-anio" name="anio">
+        <option value="">Todos los años</option>
+        {% for a in anios %}
+        <option value="{{ a }}" {% if filtros.anio == a|stringformat:"s" %}selected{% endif %}>{{ a }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 d-grid">
+      <button class="btn btn-outline-success btn-sm" type="submit">Filtrar histórico</button>
+    </div>
+  </div>
+</form>
+
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0 small">
+      <thead class="table-light">
+        <tr>
+          <th>Año</th>
+          <th>Programa (y nombre histórico)</th>
+          <th class="text-end">Beneficiarias</th>
+          <th style="min-width:120px;">Gráfica</th>
+          <th class="text-end">Superficie (ha)</th>
+          <th class="text-end">Monto ejercido</th>
+          <th>Fuente y documentos</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in filas %}
+        {% with r=f.resultado %}
+        <tr data-prueba="fila-historico-{{ r.programa.clave }}-{{ r.anio }}">
+          <td class="dato-mono fw-semibold">
+            {{ r.anio }}
+            {% if r.es_demostracion %}<div><span class="badge text-bg-warning text-dark">Muestra 2026</span></div>{% endif %}
+          </td>
+          <td>
+            <div class="fw-semibold">{{ r.programa.clave }} · {{ r.programa.nombre }}</div>
+            {% if r.nombre_historico and r.nombre_historico != r.programa.nombre %}
+            <div class="text-muted">Nombre en {{ r.anio }}: <strong>{{ r.nombre_historico }}</strong></div>
+            {% endif %}
+            {% if r.personas_solicitantes is not None %}
+            <div class="text-muted">Solicitantes: {{ r.personas_solicitantes }} · No factibles: {{ r.solicitudes_no_factibles|default:0 }} · Lista espera: {{ r.lista_espera|default:0 }} · Incumplidas: {{ r.incumplidas|default:0 }}</div>
+            {% endif %}
+          </td>
+          <td class="text-end dato-mono">
+            {% if r.personas_beneficiarias is not None %}{{ r.personas_beneficiarias }}{% else %}<span class="text-muted">sin dato publicado</span>{% endif %}
+          </td>
+          <td>
+            {% if r.personas_beneficiarias is not None %}
+            <div class="progress" style="height:12px;" aria-label="{{ r.personas_beneficiarias }} personas beneficiarias">
+              <div class="progress-bar {% if r.es_demostracion %}bg-warning{% else %}bg-success{% endif %}" style="width:{{ f.pct_barra }}%"></div>
+            </div>
+            {% else %}
+            <span class="text-muted">—</span>
+            {% endif %}
+          </td>
+          <td class="text-end dato-mono">
+            {% if r.superficie_apoyada_ha is not None %}{{ r.superficie_apoyada_ha|floatformat:2 }} ha{% else %}<span class="text-muted">sin dato publicado</span>{% endif %}
+          </td>
+          <td class="text-end dato-mono">
+            {% if r.monto_ejercido is not None %}${{ r.monto_ejercido|floatformat:2 }}{% else %}<span class="text-muted">sin dato publicado</span>{% endif %}
+          </td>
+          <td>
+            <div>{{ r.fuente|default:"PROBOSQUE" }}</div>
+            {% if r.url_fuente %}<a href="{{ r.url_fuente }}" target="_blank" rel="noopener">Fuente oficial ↗</a>{% endif %}
+            {% if f.documentos %}
+            <div class="mt-1">
+              {% for d in f.documentos %}
+              {% if d.enlace %}<a class="badge text-bg-light border text-decoration-none me-1" href="{{ d.enlace }}" target="_blank" rel="noopener">{{ d.get_tipo_display }}</a>{% endif %}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </td>
+        </tr>
+        {% endwith %}
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-muted py-4">Sin registros históricos para ese filtro.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

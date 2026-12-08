@@ -1,5 +1,6 @@
 """Carga idempotente de las convocatorias 2026 de los seis programas (HU-8.3 / HU-8.1)."""
 from datetime import date
+from decimal import Decimal
 import json
 
 from django.conf import settings
@@ -7,7 +8,7 @@ from django.conf import settings
 from nucleo.models import Ejercicio, Programa
 
 from . import servicios
-from .models import BloqueConvocatoria, Convocatoria, DocumentoConvocatoria, ProgramaHistorico
+from .models import BloqueConvocatoria, Convocatoria, DocumentoConvocatoria, ProgramaHistorico, ResultadoEjercicio
 
 
 def cargar_convocatorias_demo():
@@ -92,4 +93,64 @@ def cargar_convocatorias_demo():
                     es_faq=True,
                     orden=idx,
                 )
+
+    cargar_historico_y_dummy()
     return 0
+
+
+def cargar_historico_y_dummy():
+    """Carga el histórico agregado 2016-2025 y el dummy de cierre 2026 (solo si 2026 no está cerrado aún)."""
+    ruta = settings.DATOS_DIR / "historico_programas.json"
+    if not ruta.exists():
+        return
+    with open(ruta, encoding="utf-8") as f:
+        data = json.load(f)
+
+    for item in data.get("historico", []):
+        prog = Programa.objects.filter(clave=item["programa"]).first()
+        if prog is None:
+            continue
+        anio = int(item["anio"])
+        ResultadoEjercicio.objects.get_or_create(
+            programa=prog,
+            anio=anio,
+            es_demostracion=False,
+            defaults={
+                "nombre_historico": item.get("nombre_historico", prog.nombre),
+                "fuente": item.get("fuente", ""),
+                "url_fuente": item.get("url_fuente", ""),
+                "personas_beneficiarias": item.get("personas_beneficiarias"),
+                "superficie_apoyada_ha": Decimal(str(item["superficie_apoyada_ha"])) if item.get("superficie_apoyada_ha") is not None else None,
+                "monto_ejercido": Decimal(str(item["monto_ejercido"])) if item.get("monto_ejercido") is not None else None,
+                "notas": item.get("notas", ""),
+            },
+        )
+
+    for item in data.get("dummy_2026", []):
+        prog = Programa.objects.filter(clave=item["programa"]).first()
+        if prog is None:
+            continue
+        if ResultadoEjercicio.objects.filter(programa=prog, anio=2026, es_demostracion=False).exists():
+            continue
+        ResultadoEjercicio.objects.get_or_create(
+            programa=prog,
+            anio=2026,
+            es_demostracion=True,
+            defaults={
+                "nombre_historico": prog.nombre,
+                "fuente": "Datos de muestra: se reemplazan al cerrar el ejercicio 2026",
+                "personas_solicitantes": item.get("personas_solicitantes"),
+                "personas_beneficiarias": item.get("personas_beneficiarias"),
+                "hombres": item.get("hombres"),
+                "mujeres": item.get("mujeres"),
+                "nucleos_agrarios": item.get("nucleos_agrarios"),
+                "grupos_prioritarios": item.get("grupos_prioritarios"),
+                "superficie_apoyada_ha": Decimal(str(item["superficie_apoyada_ha"])) if item.get("superficie_apoyada_ha") is not None else None,
+                "monto_ejercido": Decimal(str(item["monto_ejercido"])) if item.get("monto_ejercido") is not None else None,
+                "municipios_atendidos": item.get("municipios_atendidos"),
+                "solicitudes_no_factibles": item.get("solicitudes_no_factibles"),
+                "lista_espera": item.get("lista_espera"),
+                "incumplidas": item.get("incumplidas"),
+                "notas": "Datos de muestra para demostración; se eliminan automáticamente al cerrar el ejercicio 2026.",
+            },
+        )

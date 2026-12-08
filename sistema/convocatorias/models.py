@@ -3,6 +3,7 @@ import html
 import re
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 from django.utils.safestring import mark_safe
@@ -254,3 +255,61 @@ class CampoExtra(models.Model):
 
     def __str__(self):
         return f"{self.etiqueta}: {self.valor[:40]}"
+
+
+class ResultadoEjercicio(models.Model):
+    """Estadísticas consolidadas por programa y año (HU-8.2, Paso 06, DEC-9).
+
+    Los datos de muestra (``es_demostracion=True``) solo se permiten para el ejercicio 2026 y se borran
+    automáticamente al cerrar el ejercicio 2026 (HU-6.3), reemplazados por las cifras reales del sistema.
+    """
+
+    programa = models.ForeignKey(Programa, on_delete=models.PROTECT, related_name="resultados_ejercicio")
+    anio = models.PositiveIntegerField()
+    nombre_historico = models.CharField(
+        max_length=250, blank=True,
+        help_text="Nombre que tenía el programa en ese año (ej. PROCARBONO, PRORRIM).",
+    )
+    fuente = models.CharField(max_length=350, blank=True)
+    url_fuente = models.URLField(max_length=500, blank=True)
+    es_demostracion = models.BooleanField(
+        default=False,
+        help_text="Solo permitido para 2026: muestra la leyenda «Datos de muestra» y se borra al cerrar 2026.",
+    )
+    personas_solicitantes = models.PositiveIntegerField(null=True, blank=True)
+    personas_beneficiarias = models.PositiveIntegerField(null=True, blank=True)
+    hombres = models.PositiveIntegerField(null=True, blank=True)
+    mujeres = models.PositiveIntegerField(null=True, blank=True)
+    nucleos_agrarios = models.PositiveIntegerField(null=True, blank=True)
+    grupos_prioritarios = models.PositiveIntegerField(null=True, blank=True)
+    superficie_apoyada_ha = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    monto_ejercido = models.DecimalField(max_digits=16, decimal_places=2, null=True, blank=True)
+    municipios_atendidos = models.PositiveIntegerField(null=True, blank=True)
+    solicitudes_no_factibles = models.PositiveIntegerField(null=True, blank=True)
+    lista_espera = models.PositiveIntegerField(null=True, blank=True)
+    incumplidas = models.PositiveIntegerField(null=True, blank=True)
+    reintegros_monto = models.DecimalField(max_digits=16, decimal_places=2, null=True, blank=True)
+    notas = models.TextField(blank=True)
+    actualizado_en = models.DateTimeField(auto_now=True)
+    history = HistoricalRecords()
+
+    class Meta:
+        unique_together = [("programa", "anio", "es_demostracion")]
+        ordering = ["-anio", "programa__clave"]
+        verbose_name = "resultado de ejercicio"
+        verbose_name_plural = "resultados de ejercicios"
+
+    def __str__(self):
+        marca = " (muestra)" if self.es_demostracion else ""
+        return f"{self.programa.clave} {self.anio}{marca}"
+
+    def clean(self):
+        super().clean()
+        if self.es_demostracion and self.anio != 2026:
+            raise ValidationError(
+                "Los datos de muestra (dummy) solo están permitidos para el ejercicio 2026 (DEC-9)."
+            )
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)

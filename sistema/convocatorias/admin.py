@@ -49,3 +49,10 @@ class BloqueConvocatoriaAdmin(SimpleHistoryAdmin):
 @admin.register(models.CampoExtra)
 class CampoExtraAdmin(SimpleHistoryAdmin):
     list_display = ["convocatoria", "clave", "etiqueta", "tipo", "orden"]
+
+
+@admin.register(models.ResultadoEjercicio)
+class ResultadoEjercicioAdmin(SimpleHistoryAdmin):
+    list_display = ["programa", "anio", "es_demostracion", "personas_beneficiarias", "superficie_apoyada_ha", "monto_ejercido"]
+    list_filter = ["anio", "es_demostracion", "programa"]
+    search_fields = ["programa__clave", "nombre_historico", "fuente"]
