@@ -365,6 +365,15 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
     procesados_docs = {}
     poligono_en_registro = None
     if datos.exigir_documentos or datos.documentos_registro:
+        from convocatorias.documentos_formato import clasificar_requisitos_registro
+
+        clas_docs = clasificar_requisitos_registro(
+            datos.ejercicio.programa.clave,
+            tipo_persona=datos.tipo_persona,
+            con_representante_legal=datos.con_representante_legal,
+            modalidad=datos.modalidad,
+            es_refrendo=datos.es_refrendo,
+        )
         errores_docs = []
         minima_refrendo = _fecha_minima_refrendo_para(datos.ejercicio, hoy) if datos.es_refrendo else None
         for req in reqs:
@@ -374,10 +383,42 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
             en_archivo = bool(entrada.get("en_archivo_probosque"))
             fecha_doc = entrada.get("fecha_documento")
             obs_req = (entrada.get("observaciones") or "").strip()
+
+            # Casillas desactivadas para el perfil (Paso 12): no se piden ni se guardan aunque llegue un archivo.
+            if req.clave in clas_docs["desactivados"]:
+                procesados_docs[req.clave] = {
+                    "estado": EstadoRevision.NO_APLICA, "archivo": None, "en_archivo_probosque": False,
+                    "fecha_documento": None, "observaciones": "",
+                }
+                continue
+
+            # Documentos que genera el sistema o condiciones sin archivo (Paso 12): se dan por cumplidos
+            # automáticamente salvo que se marquen explícitamente como faltantes.
+            es_auto_sistema = (
+                req.clave in clas_docs["generados_sistema"]
+                or req.clave in clas_docs["sin_archivo"]
+                or not req.requiere_documento
+            )
+            if es_auto_sistema:
+                if estado_req == EstadoRevision.FALTANTE:
+                    procesados_docs[req.clave] = {
+                        "estado": EstadoRevision.FALTANTE, "archivo": None, "en_archivo_probosque": False,
+                        "fecha_documento": None,
+                        "observaciones": obs_req or "Pendiente de complementar en ventanilla.",
+                    }
+                else:
+                    procesados_docs[req.clave] = {
+                        "estado": EstadoRevision.ENTREGADO, "archivo": archivo, "en_archivo_probosque": False,
+                        "fecha_documento": None, "observaciones": obs_req,
+                    }
+                continue
+
             obligatorio = formularios_dinamicos.es_requisito_obligatorio_en_registro(
                 datos.ejercicio, req, con_representante_legal=datos.con_representante_legal,
                 es_refrendo=datos.es_refrendo,
             )
+            if req.clave in clas_docs["opcionales"]:
+                obligatorio = False
             if estado_req == EstadoRevision.FALTANTE:
                 procesados_docs[req.clave] = {
                     "estado": EstadoRevision.FALTANTE, "archivo": None, "en_archivo_probosque": False,
@@ -388,19 +429,15 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
             if not estado_req:
                 if archivo is not None or en_archivo:
                     estado_req = EstadoRevision.ENTREGADO
-                elif not obligatorio and req.es_condicional:
+                elif not obligatorio:
                     estado_req = EstadoRevision.NO_APLICA
-                elif not req.requiere_documento and not datos.exigir_documentos:
-                    estado_req = EstadoRevision.ENTREGADO
-                elif obligatorio:
+                else:
                     errores_docs.append(
                         f"{req.clave}: falta adjuntar el documento obligatorio ({req.titulo}) o marcarlo como «Faltante»."
                     )
                     continue
-                else:
-                    estado_req = EstadoRevision.NO_APLICA
             if estado_req == EstadoRevision.NO_APLICA:
-                if obligatorio or not req.es_condicional:
+                if obligatorio:
                     errores_docs.append(f"{req.clave}: es obligatorio para este programa y no puede marcarse «No aplica».")
                     continue
                 procesados_docs[req.clave] = {
@@ -795,11 +832,20 @@ def problemas_para_enviar(expediente, *, ignorar_acuse_recepcion=False):
     revisiones = list(expediente.revisiones.select_related("requisito"))
     if not revisiones:
         problemas.append("El expediente no tiene requisitos que revisar.")
+    from convocatorias.documentos_formato import claves_generadas_sistema, claves_sin_archivo_registro
+
+    cl_prog = expediente.ejercicio.programa.clave
+    claves_auto = claves_generadas_sistema(cl_prog) | claves_sin_archivo_registro(cl_prog)
     pendientes = [r.requisito.clave for r in revisiones if r.estado == EstadoRevision.PENDIENTE]
     faltantes = [r.requisito.clave for r in revisiones if r.estado == EstadoRevision.FALTANTE]
-    sin_archivo = [r.requisito.clave for r in revisiones
-                   if r.estado == EstadoRevision.ENTREGADO and not r.documento_id and not r.en_archivo_probosque
-                   and r.requisito.requiere_documento]
+    sin_archivo = [
+        r.requisito.clave for r in revisiones
+        if r.estado == EstadoRevision.ENTREGADO
+        and not r.documento_id
+        and not r.en_archivo_probosque
+        and r.requisito.requiere_documento
+        and r.requisito.clave not in claves_auto
+    ]
     if pendientes:
         problemas.append("Requisitos sin revisar: " + ", ".join(pendientes))
     if faltantes:

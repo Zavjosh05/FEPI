@@ -88,31 +88,120 @@ def _contexto_registro(request, form, fuente_datos=None):
     con_rep = fuente.get("con_representante_legal") in ("on", "true", "1", True)
     campos_predio, secciones = ([], [])
     requisitos_items = []
+    casillas_formato = []
+    requisitos_adicionales_oblig = []
+    requisitos_adicionales_opc = []
+    nombre_formato_docs = cfg.get("formato", "FO-PB-501-A")
+    titulo_formato_docs = ""
+    documentos_generados_sistema = []
     if ej and tp:
+        from convocatorias.documentos_formato import (
+            claves_generadas_sistema,
+            claves_sin_archivo_registro,
+            evaluar_casillas_formato,
+        )
+        from . import antecedentes as srv_ant
+
         campos_predio, secciones = formularios_dinamicos.campos_dinamicos_para(ej, modalidad=mod, es_refrendo=es_refrendo)
-        reqs_rep = set(cfg.get("requisitos_representante_legal", []))
-        for req in servicios.requisitos_aplicables(ej, tp, mod):
-            # Si un requisito es exclusivo de representante legal y no se marcó representante legal, no se muestra en UI
-            if req.clave in reqs_rep and req.es_condicional and not con_rep:
-                continue
+        reqs_aplicables = list(servicios.requisitos_aplicables(ej, tp, mod))
+        reqs_por_clave = {r.clave: r for r in reqs_aplicables}
+        cl_prog = ej.programa.clave
+        nombre_formato_docs, titulo_formato_docs, casillas_eval, documentos_generados_sistema = (
+            evaluar_casillas_formato(
+                cl_prog,
+                tipo_persona=tp,
+                con_representante_legal=con_rep,
+                modalidad=mod,
+                es_refrendo=es_refrendo,
+            )
+        )
+        claves_gen = claves_generadas_sistema(cl_prog)
+        claves_sin_arch = claves_sin_archivo_registro(cl_prog)
+
+        # En refrendo, buscar documentos legales vigentes en PROBOSQUE (Paso 07 + Paso 12)
+        docs_en_probosque = {}
+        if es_refrendo:
+            curp_q = (fuente.get("curp") or "").strip().upper()
+            nombre_pred_q = (fuente.get("nombre_predio") or "").strip()
+            pred_pk = fuente.get("predio_existente")
+            pred_obj = Predio.objects.filter(pk=pred_pk).first() if pred_pk else None
+            mun_pk = fuente.get("municipio")
+            mun_obj = Municipio.objects.filter(pk=mun_pk).first() if mun_pk else None
+            ants = srv_ant.buscar_antecedentes(
+                ej.programa,
+                predio=pred_obj,
+                curp=curp_q,
+                nombre_predio=nombre_pred_q,
+                municipio=mun_obj,
+                anio_actual=ej.anio,
+            )
+            if ants:
+                docs_en_probosque = srv_ant.documentos_en_probosque_vigentes(ej, ants)
+
+        def _item_requisito(req, *, opcional_casilla=False):
             exts, desc_ext, _ = formularios_dinamicos.extensiones_para_requisito(ej, req)
             oblig = formularios_dinamicos.es_requisito_obligatorio_en_registro(
                 ej, req, con_representante_legal=con_rep, es_refrendo=es_refrendo,
             )
+            if opcional_casilla:
+                oblig = False
             tiene_vig = formularios_dinamicos.requisito_tiene_vigencia(ej, req)
-            requisitos_items.append({
+            prev_pb = docs_en_probosque.get(req.clave)
+            en_arch_default = bool(prev_pb) and (f"doc_estado_{req.clave}" not in fuente)
+            fecha_prev_default = prev_pb["fecha_documento"].isoformat() if (prev_pb and prev_pb.get("fecha_documento")) else ""
+            return {
                 "req": req,
                 "obligatorio": oblig,
                 "tiene_vigencia": tiene_vig,
                 "accept": ",".join(exts),
                 "extensiones_texto": ", ".join(exts),
                 "descripcion_ext": desc_ext,
-                "permite_archivo_probosque": es_refrendo and req.aplica_en_refrendo is False,
-                "estado_previo": fuente.get(f"doc_estado_{req.clave}", "entregado" if oblig else "no_aplica"),
+                "permite_archivo_probosque": es_refrendo and (req.aplica_en_refrendo is False or bool(prev_pb)),
+                "doc_anterior_probosque": prev_pb,
+                "estado_previo": fuente.get(f"doc_estado_{req.clave}", "entregado" if (oblig or prev_pb) else "no_aplica"),
                 "obs_previo": fuente.get(f"doc_obs_{req.clave}", ""),
-                "en_archivo_previo": fuente.get(f"doc_archivo_pb_{req.clave}") in ("on", "true", "1"),
-                "fecha_doc_previo": fuente.get(f"doc_fecha_{req.clave}", ""),
+                "en_archivo_previo": (
+                    fuente.get(f"doc_archivo_pb_{req.clave}") in ("on", "true", "1")
+                    if f"doc_estado_{req.clave}" in fuente
+                    else en_arch_default
+                ),
+                "fecha_doc_previo": fuente.get(f"doc_fecha_{req.clave}", fecha_prev_default),
+            }
+
+        claves_en_casillas = set()
+        for cas in casillas_eval:
+            items_cas = []
+            if cas["activa"]:
+                for rk in cas["requisitos"]:
+                    claves_en_casillas.add(rk)
+                    req_obj = reqs_por_clave.get(rk)
+                    if req_obj is None:
+                        continue
+                    it = _item_requisito(req_obj, opcional_casilla=cas["opcional"])
+                    items_cas.append(it)
+                    requisitos_items.append(it)
+            else:
+                claves_en_casillas.update(cas["requisitos"])
+            casillas_formato.append({
+                **cas,
+                "items": items_cas,
             })
+
+        # Requisitos documentales del programa fuera de las casillas de la sección IV
+        for req in reqs_aplicables:
+            if (
+                req.clave in claves_en_casillas
+                or req.clave in claves_gen
+                or req.clave in claves_sin_arch
+                or not req.requiere_documento
+            ):
+                continue
+            it = _item_requisito(req)
+            requisitos_items.append(it)
+            if it["obligatorio"]:
+                requisitos_adicionales_oblig.append(it)
+            else:
+                requisitos_adicionales_opc.append(it)
     prestadores = []
     if ej and formularios_dinamicos.usa_rfn(ej):
         for t in Tecnico.objects.filter(activo=True, vigente=True, tipo=TipoTecnico.PRESTADOR, programas=ej.programa):
@@ -156,6 +245,12 @@ def _contexto_registro(request, form, fuente_datos=None):
         "campos_predio": campos_predio,
         "secciones_programa": secciones,
         "requisitos_registro": requisitos_items,
+        "casillas_formato": casillas_formato,
+        "requisitos_adicionales_oblig": requisitos_adicionales_oblig,
+        "requisitos_adicionales_opc": requisitos_adicionales_opc,
+        "nombre_formato_docs": nombre_formato_docs,
+        "titulo_formato_docs": titulo_formato_docs,
+        "documentos_generados_sistema": documentos_generados_sistema,
         "prestadores_rfn": prestadores,
         "prestadores_rfn_json": json.dumps(prestadores, ensure_ascii=False),
         "datos_din": datos_din,

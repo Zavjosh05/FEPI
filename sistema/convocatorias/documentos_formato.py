@@ -21,6 +21,23 @@ def formato_de_programa(clave_programa):
     return "FO-PB-501-A", tabla["formatos"]["FO-PB-501-A"]
 
 
+def claves_generadas_sistema(clave_programa):
+    """Conjunto de claves de requisito que genera automáticamente el sistema (FO-PB-501, FO-PB-502, declaratoria)."""
+    clave = (clave_programa or "").upper()
+    tabla = tabla_formatos_documentos()
+    res = set()
+    for g in tabla.get("documentos_generados_sistema", []):
+        res.update((g.get("requisitos") or {}).get(clave, []))
+    return res
+
+
+def claves_sin_archivo_registro(clave_programa):
+    """Conjunto de claves que no se piden como archivo en el registro (condiciones o etapas posteriores)."""
+    clave = (clave_programa or "").upper()
+    tabla = tabla_formatos_documentos()
+    return set((tabla.get("requisitos_sin_archivo_registro") or {}).get(clave, []))
+
+
 def grupo_concepto_mfs(modalidad_clave_o_nombre):
     texto = (modalidad_clave_o_nombre or "").lower()
     if not texto:
@@ -39,9 +56,14 @@ def grupo_concepto_mfs(modalidad_clave_o_nombre):
 
 
 def evaluar_casillas_formato(
-    clave_programa, *, tipo_persona="fisica", con_representante_legal=False, modalidad="",
+    clave_programa,
+    *,
+    tipo_persona="fisica",
+    con_representante_legal=False,
+    modalidad="",
+    es_refrendo=False,
 ):
-    """Devuelve ``(nombre_formato, casillas_evaluadas, generados_sistema)``.
+    """Devuelve ``(nombre_formato, titulo_formato, casillas_evaluadas, generados_sistema)``.
 
     Cada casilla conserva su número e inciso original del formato oficial y trae ``activa`` (bool) y
     ``razon_desactivada`` (str) cuando no aplica al perfil elegido. Las casillas marcadas como
@@ -50,15 +72,18 @@ def evaluar_casillas_formato(
     clave = (clave_programa or "").upper()
     nombre_fmt, cfg = formato_de_programa(clave)
     tabla = tabla_formatos_documentos()
-    tp = (tipo_persona or "fisica").lower()
+    tp = (getattr(tipo_persona, "clave", tipo_persona) or "fisica").lower()
     if "nucleo" in tp or "ejido" in tp or "comunidad" in tp:
         tp_norm = "nucleo_agrario"
-    elif "juridic" in tp or "moral" in tp or "sociedad" in tp:
+    elif "juridic" in tp or "moral" in tp or "sociedad" in tp or "institucion" in tp or "dependencia" in tp:
         tp_norm = "juridica_colectiva"
     else:
         tp_norm = "fisica"
 
-    grupo_mfs = grupo_concepto_mfs(modalidad) if clave == "MFS" else ""
+    mod_txt = ""
+    if modalidad:
+        mod_txt = f"{getattr(modalidad, 'clave', '')} {getattr(modalidad, 'nombre', modalidad)}".strip()
+    grupo_mfs = grupo_concepto_mfs(mod_txt) if clave == "MFS" else ""
 
     casillas = []
     for raw in cfg.get("casillas", []):
@@ -73,6 +98,9 @@ def evaluar_casillas_formato(
         elif raw.get("solo_representante") and not con_representante_legal:
             activa = False
             razon = raw.get("razon_inactiva") or "Solo cuando se solicita mediante representante legal"
+        elif raw.get("solo_refrendo") and not es_refrendo:
+            activa = False
+            razon = raw.get("razon_inactiva") or "Solo aplica en refrendo o ratificación"
         else:
             tipos = raw.get("tipos_persona") or ["todos"]
             if "todos" not in tipos and tp_norm not in tipos:
@@ -84,6 +112,7 @@ def evaluar_casillas_formato(
 
         casillas.append({
             "numero": raw["numero"],
+            "etiqueta": raw.get("etiqueta") or raw["numero"],
             "titulo": raw["titulo"],
             "opcional": bool(raw.get("opcional")),
             "es_poligono": bool(raw.get("es_poligono")),
@@ -98,3 +127,40 @@ def evaluar_casillas_formato(
         if clave in g.get("programas", [])
     ]
     return nombre_fmt, cfg.get("nombre", nombre_fmt), casillas, generados
+
+
+def clasificar_requisitos_registro(
+    clave_programa,
+    *,
+    tipo_persona="fisica",
+    con_representante_legal=False,
+    modalidad="",
+    es_refrendo=False,
+):
+    """Clasifica las claves de requisito para la validación del servidor en el registro (Paso 12)."""
+    _, _, casillas, _ = evaluar_casillas_formato(
+        clave_programa,
+        tipo_persona=tipo_persona,
+        con_representante_legal=con_representante_legal,
+        modalidad=modalidad,
+        es_refrendo=es_refrendo,
+    )
+    activos = set()
+    opcionales = set()
+    desactivados = set()
+    for c in casillas:
+        if c["activa"]:
+            activos.update(c["requisitos"])
+            if c["opcional"]:
+                opcionales.update(c["requisitos"])
+        else:
+            desactivados.update(c["requisitos"])
+    # Si un requisito figura en una casilla activa y otra inactiva, prevalece la activa.
+    desactivados -= activos
+    return {
+        "generados_sistema": claves_generadas_sistema(clave_programa),
+        "sin_archivo": claves_sin_archivo_registro(clave_programa),
+        "activos": activos,
+        "opcionales": opcionales,
+        "desactivados": desactivados,
+    }

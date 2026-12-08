@@ -1,10 +1,51 @@
 {
   "nota": "Tabla oficial de casillas de la sección IV de los formatos FO-PB-501-A (11 casillas), FO-PB-501-B (13 casillas con incisos) y Solicitud Única del PEG (Pasos 05 y 12). Conserva la numeración e incisos exactos sin juntar casillas separadas. Los documentos generados por el sistema (FO-PB-501, FO-PB-502 y declaratoria) van aparte.",
   "documentos_generados_sistema": [
-    {"clave": "FO-PB-501", "nombre": "Solicitud Única (FO-PB-501-A / FO-PB-501-B / Solicitud PEG)", "programas": ["CC", "MFS", "PS", "RHF", "PSA", "PEG"]},
-    {"clave": "FO-PB-502", "nombre": "Registro de Información de la Persona Solicitante y/o Beneficiaria (FO-PB-502)", "programas": ["CC", "MFS", "PS", "RHF", "PSA"]},
-    {"clave": "DECLARATORIA", "nombre": "Declaratoria bajo protesta de decir verdad y de no litigio", "programas": ["CC", "MFS", "PS", "RHF", "PSA", "PEG"]}
+    {
+      "clave": "FO-PB-501",
+      "nombre": "Solicitud Única (FO-PB-501-A / FO-PB-501-B / Solicitud PEG)",
+      "programas": ["CC", "MFS", "PS", "RHF", "PSA", "PEG"],
+      "requisitos": {
+        "CC": ["CC-REQ-02"],
+        "PS": ["PS-REQ-02"],
+        "RHF": ["RHF-REQ-02"],
+        "PSA": ["PSA-REQ-02"],
+        "MFS": ["MFS-REQ-02"],
+        "PEG": ["PEG-REQ-01"]
+      }
+    },
+    {
+      "clave": "FO-PB-502",
+      "nombre": "Registro de Información de la Persona Solicitante y/o Beneficiaria (FO-PB-502)",
+      "programas": ["CC", "MFS", "PS", "RHF", "PSA"],
+      "requisitos": {
+        "CC": ["CC-REQ-05"],
+        "PS": ["PS-REQ-05"],
+        "RHF": ["RHF-REQ-05"],
+        "PSA": ["PSA-REQ-05"],
+        "MFS": ["MFS-REQ-05"]
+      }
+    },
+    {
+      "clave": "DECLARATORIA",
+      "nombre": "Declaratoria bajo protesta de decir verdad y de no litigio",
+      "programas": ["CC", "MFS", "PS", "RHF", "PSA", "PEG"],
+      "requisitos": {
+        "CC": ["CC-REQ-20"],
+        "PS": ["PS-REQ-19"],
+        "RHF": ["RHF-REQ-24"],
+        "PEG": ["PEG-REQ-05"]
+      }
+    }
   ],
+  "requisitos_sin_archivo_registro": {
+    "CC": ["CC-REQ-01", "CC-REQ-03", "CC-REQ-23", "CC-REQ-24", "CC-REQ-25", "CC-REQ-26"],
+    "PS": ["PS-REQ-01", "PS-REQ-03", "PS-REQ-20", "PS-REQ-21", "PS-REQ-22", "PS-REQ-23"],
+    "RHF": ["RHF-REQ-01", "RHF-REQ-03", "RHF-REQ-14", "RHF-REQ-25", "RHF-REQ-26", "RHF-REQ-27", "RHF-REQ-28", "RHF-REQ-29", "RHF-REQ-30", "RHF-REQ-31"],
+    "PSA": ["PSA-REQ-01", "PSA-REQ-03"],
+    "MFS": ["MFS-REQ-01", "MFS-REQ-03", "MFS-REQ-04", "MFS-REQ-10", "MFS-REQ-11", "MFS-REQ-12", "MFS-REQ-13"],
+    "PEG": ["PEG-REQ-09", "PEG-REQ-13", "PEG-REQ-14"]
+  },
   "formatos": {
     "FO-PB-501-A": {
       "nombre": "FO-PB-501-A · Sección IV. Documentos que anexa",
@@ -12,110 +53,168 @@
       "casillas": [
         {
           "numero": "1",
+          "etiqueta": "1",
           "titulo": "Identificación oficial vigente (y comprobante de domicilio si la identificación no lo contiene)",
           "tipos_persona": ["todos"],
           "solo_representante": false,
           "opcional": false,
           "razon_inactiva": "",
-          "requisitos": {"CC": ["CC-REQ-05", "CC-REQ-07"], "PS": ["PS-REQ-05", "PS-REQ-07"], "RHF": ["RHF-REQ-05", "RHF-REQ-07"], "PSA": ["PSA-REQ-05", "PSA-REQ-07"]}
+          "requisitos": {
+            "CC": ["CC-REQ-06", "CC-REQ-07"],
+            "PS": ["PS-REQ-06", "PS-REQ-07"],
+            "RHF": ["RHF-REQ-06", "RHF-REQ-07"],
+            "PSA": ["PSA-REQ-06", "PSA-REQ-07"]
+          }
         },
         {
           "numero": "2",
+          "etiqueta": "2",
           "titulo": "Clave Única de Registro de Población (CURP)",
           "tipos_persona": ["todos"],
           "solo_representante": false,
           "opcional": false,
           "razon_inactiva": "",
-          "requisitos": {"CC": ["CC-REQ-04"], "PS": ["PS-REQ-04"], "RHF": ["RHF-REQ-04"], "PSA": ["PSA-REQ-04"]}
+          "requisitos": {
+            "CC": ["CC-REQ-08"],
+            "PS": ["PS-REQ-08"],
+            "RHF": ["RHF-REQ-08"],
+            "PSA": ["PSA-REQ-08"]
+          }
         },
         {
           "numero": "3",
-          "titulo": "Formato FO-PB-502 (si se entrega firmado externamente; también lo genera el sistema)",
+          "etiqueta": "3",
+          "titulo": "Formato FO-PB-502 (lo genera automáticamente el sistema con los datos capturados)",
           "tipos_persona": ["todos"],
           "solo_representante": false,
           "generado_sistema": true,
           "opcional": true,
           "razon_inactiva": "Lo genera automáticamente el sistema con los datos capturados",
-          "requisitos": {"CC": ["CC-REQ-08"], "PS": ["PS-REQ-08"], "RHF": ["RHF-REQ-08"], "PSA": ["PSA-REQ-08"]}
+          "requisitos": {
+            "CC": ["CC-REQ-05"],
+            "PS": ["PS-REQ-05"],
+            "RHF": ["RHF-REQ-05"],
+            "PSA": ["PSA-REQ-05"]
+          }
         },
         {
           "numero": "4",
+          "etiqueta": "4",
           "titulo": "Documento que acredite la propiedad o legal posesión del predio",
           "tipos_persona": ["todos"],
           "solo_representante": false,
           "opcional": false,
           "es_documento_legal": true,
           "razon_inactiva": "",
-          "requisitos": {"CC": ["CC-REQ-10"], "PS": ["PS-REQ-10"], "RHF": ["RHF-REQ-10"], "PSA": ["PSA-REQ-10"]}
+          "requisitos": {
+            "CC": ["CC-REQ-09", "CC-REQ-10"],
+            "PS": ["PS-REQ-09", "PS-REQ-10"],
+            "RHF": ["RHF-REQ-09", "RHF-REQ-10"],
+            "PSA": ["PSA-REQ-09", "PSA-REQ-10"]
+          }
         },
         {
           "numero": "5",
+          "etiqueta": "5",
           "titulo": "Ejidos y comunidades: acta de asamblea de incorporación al programa",
           "tipos_persona": ["nucleo_agrario"],
           "solo_representante": false,
           "opcional": false,
           "es_documento_legal": true,
           "razon_inactiva": "Solo para núcleos agrarios (ejidos y comunidades)",
-          "requisitos": {"CC": ["CC-REQ-14"], "PS": ["PS-REQ-15"], "RHF": ["RHF-REQ-15"], "PSA": ["PSA-REQ-14"]}
+          "requisitos": {
+            "CC": ["CC-REQ-16"],
+            "PS": ["PS-REQ-16"],
+            "RHF": ["RHF-REQ-17"],
+            "PSA": ["PSA-REQ-14"]
+          }
         },
         {
           "numero": "6",
+          "etiqueta": "6",
           "titulo": "Ejidos y comunidades: acta de elección de órganos de representación vigente o credenciales del RAN",
           "tipos_persona": ["nucleo_agrario"],
           "solo_representante": false,
           "opcional": false,
           "es_documento_legal": true,
           "razon_inactiva": "Solo para núcleos agrarios (ejidos y comunidades)",
-          "requisitos": {"CC": ["CC-REQ-15"], "PS": ["PS-REQ-16"], "RHF": ["RHF-REQ-16"], "PSA": ["PSA-REQ-15"]}
+          "requisitos": {
+            "CC": ["CC-REQ-15"],
+            "PS": ["PS-REQ-15"],
+            "RHF": ["RHF-REQ-15"],
+            "PSA": ["PSA-REQ-13"]
+          }
         },
         {
           "numero": "7",
+          "etiqueta": "7",
           "titulo": "Personas jurídicas colectivas: documento que acredite su legal constitución",
           "tipos_persona": ["juridica_colectiva"],
           "solo_representante": false,
           "opcional": false,
           "es_documento_legal": true,
           "razon_inactiva": "Solo para personas jurídico colectivas (sociedades)",
-          "requisitos": {"CC": ["CC-REQ-11"], "PS": ["PS-REQ-11"], "RHF": ["RHF-REQ-11"], "PSA": ["PSA-REQ-11"]}
+          "requisitos": {
+            "CC": ["CC-REQ-18"],
+            "PS": ["PS-REQ-18"],
+            "RHF": ["RHF-REQ-21"],
+            "PSA": ["PSA-REQ-16"]
+          }
         },
         {
           "numero": "8",
+          "etiqueta": "8",
           "titulo": "Representante legal: poder notarial o documento que acredite la representación e identificación oficial",
           "tipos_persona": ["todos"],
           "solo_representante": true,
           "opcional": false,
           "razon_inactiva": "Solo cuando se solicita mediante representante legal",
-          "requisitos": {"CC": ["CC-REQ-06", "CC-REQ-12"], "PS": ["PS-REQ-06", "PS-REQ-12"], "RHF": ["RHF-REQ-06", "RHF-REQ-12"], "PSA": ["PSA-REQ-06", "PSA-REQ-12"]}
+          "requisitos": {
+            "CC": ["CC-REQ-17"],
+            "PS": ["PS-REQ-17"],
+            "RHF": ["RHF-REQ-19"],
+            "PSA": ["PSA-REQ-15"]
+          }
         },
         {
           "numero": "9",
+          "etiqueta": "9",
           "titulo": "Proyecto Técnico de Restauración Forestal Integral (PTRFI)",
           "tipos_persona": ["todos"],
           "solo_representante": false,
           "programas": ["RHF"],
           "opcional": false,
           "razon_inactiva": "Solo para Restauración Hidrológico-Forestal (RHF)",
-          "requisitos": {"RHF": ["RHF-REQ-13"]}
+          "requisitos": {
+            "RHF": ["RHF-REQ-22", "RHF-REQ-23"]
+          }
         },
         {
           "numero": "10",
+          "etiqueta": "10",
           "titulo": "Registro de plantación forestal comercial o constancia de trámite",
           "tipos_persona": ["todos"],
           "solo_representante": false,
           "programas": ["CC", "PS"],
           "opcional": true,
           "razon_inactiva": "Solo para Capturando Carbono (plantaciones) y mantenimiento de navideñas en PS",
-          "requisitos": {"CC": ["CC-REQ-16"], "PS": ["PS-REQ-14"]}
+          "requisitos": {
+            "CC": ["CC-REQ-19"],
+            "PS": ["PS-REQ-14"]
+          }
         },
         {
           "numero": "11",
+          "etiqueta": "11",
           "titulo": "Certificado vigente de manejo forestal sustentable (FSC / equivalente)",
           "tipos_persona": ["todos"],
           "solo_representante": false,
           "programas": ["PSA"],
           "opcional": true,
-          "razon_inactiva": "Opcional, solo para PSAHEM (amplía tope en Cuenca Alta a 450 ha)",
-          "requisitos": {"PSA": ["PSA-REQ-17"]}
+          "razon_inactiva": "Solo para PSAHEM (opcional; amplía tope en Cuenca Alta a 450 ha)",
+          "requisitos": {
+            "PSA": ["PSA-REQ-17"]
+          }
         }
       ]
     },
@@ -123,33 +222,258 @@
       "nombre": "FO-PB-501-B · Sección IV. Documentos que anexa (Manejo Forestal Sustentable)",
       "programas": ["MFS"],
       "casillas": [
-        {"numero": "1", "titulo": "Identificación oficial vigente (y comprobante de domicilio si no lo incluye)", "tipos_persona": ["todos"], "solo_representante": false, "opcional": false, "razon_inactiva": "", "requisitos": {"MFS": ["MFS-REQ-05", "MFS-REQ-07"]}},
-        {"numero": "2", "titulo": "Clave Única de Registro de Población (CURP)", "tipos_persona": ["todos"], "solo_representante": false, "opcional": false, "razon_inactiva": "", "requisitos": {"MFS": ["MFS-REQ-04"]}},
-        {"numero": "3", "titulo": "Documento que acredite la propiedad o legal posesión del predio", "tipos_persona": ["todos"], "solo_representante": false, "opcional": false, "es_documento_legal": true, "razon_inactiva": "", "requisitos": {"MFS": ["MFS-REQ-10"]}},
-        {"numero": "4", "titulo": "Núcleos agrarios: acta de elección de órganos de representación vigente o credenciales del RAN", "tipos_persona": ["nucleo_agrario"], "solo_representante": false, "opcional": false, "es_documento_legal": true, "razon_inactiva": "Solo para núcleos agrarios (ejidos y comunidades)", "requisitos": {"MFS": ["MFS-REQ-15"]}},
-        {"numero": "5", "titulo": "Núcleos agrarios: acta de asamblea de incorporación al programa", "tipos_persona": ["nucleo_agrario"], "solo_representante": false, "opcional": false, "es_documento_legal": true, "razon_inactiva": "Solo para núcleos agrarios (ejidos y comunidades)", "requisitos": {"MFS": ["MFS-REQ-14"]}},
-        {"numero": "6", "titulo": "Personas jurídico colectivas: acta constitutiva / legal constitución", "tipos_persona": ["juridica_colectiva"], "solo_representante": false, "opcional": false, "es_documento_legal": true, "razon_inactiva": "Solo para personas jurídico colectivas", "requisitos": {"MFS": ["MFS-REQ-11"]}},
-        {"numero": "7", "titulo": "Representante legal: acreditación de personalidad e identificación oficial", "tipos_persona": ["todos"], "solo_representante": true, "opcional": false, "razon_inactiva": "Solo cuando se solicita mediante representante legal", "requisitos": {"MFS": ["MFS-REQ-06", "MFS-REQ-12"]}},
-        {"numero": "8", "titulo": "Estudios Técnicos Forestales (ETF): archivo del polígono del predio en formato shapefile (.zip)", "tipos_persona": ["todos"], "solo_representante": false, "concepto_grupo": "etf", "opcional": false, "es_poligono": true, "razon_inactiva": "Solo para modalidades de Estudios Técnicos Forestales (ETF)", "requisitos": {"MFS": ["MFS-REQ-17"]}},
-        {"numero": "9", "titulo": "Certificación FSC grupal: oficio de autorización vigente (PMF o DTU)", "tipos_persona": ["todos"], "solo_representante": false, "concepto_grupo": "fsc_grupal", "opcional": false, "razon_inactiva": "Solo para certificación FSC grupal", "requisitos": {"MFS": ["MFS-REQ-19"]}},
-        {"numero": "10a", "titulo": "10 a) Cadena de custodia: autorización del centro de almacenamiento/transformación o código de identificación forestal", "tipos_persona": ["todos"], "solo_representante": false, "concepto_grupo": "cadena_custodia", "opcional": false, "razon_inactiva": "Solo para certificación de cadena de custodia", "requisitos": {"MFS": ["MFS-REQ-20"]}},
-        {"numero": "10b", "titulo": "10 b) Cadena de custodia: carta de abastecimiento de materia prima forestal", "tipos_persona": ["todos"], "solo_representante": false, "concepto_grupo": "cadena_custodia", "opcional": false, "razon_inactiva": "Solo para certificación de cadena de custodia", "requisitos": {"MFS": ["MFS-REQ-21"]}},
-        {"numero": "10c", "titulo": "10 c) Cadena de custodia: croquis de localización de la industria o centro", "tipos_persona": ["todos"], "solo_representante": false, "concepto_grupo": "cadena_custodia", "opcional": false, "razon_inactiva": "Solo para certificación de cadena de custodia", "requisitos": {"MFS": ["MFS-REQ-22"]}},
-        {"numero": "11a", "titulo": "11 a) Mantenimiento FSC grupal: certificado FSC grupal previo", "tipos_persona": ["todos"], "solo_representante": false, "concepto_grupo": "mantenimiento_fsc_grupal", "opcional": false, "razon_inactiva": "Solo para mantenimiento de certificación FSC grupal", "requisitos": {"MFS": ["MFS-REQ-23"]}},
-        {"numero": "12a", "titulo": "12 a) Mantenimiento cadena de custodia: certificado previo de cadena de custodia", "tipos_persona": ["todos"], "solo_representante": false, "concepto_grupo": "mantenimiento_cadena", "opcional": false, "razon_inactiva": "Solo para mantenimiento de certificación de cadena de custodia", "requisitos": {"MFS": ["MFS-REQ-24"]}},
-        {"numero": "13a", "titulo": "13 a) Declaración de servicios ecosistémicos: certificado FSC vigente del predio", "tipos_persona": ["todos"], "solo_representante": false, "concepto_grupo": "servicios_ecosistemicos", "opcional": false, "razon_inactiva": "Solo para declaración de servicios ecosistémicos", "requisitos": {"MFS": ["MFS-REQ-25"]}}
+        {
+          "numero": "1",
+          "etiqueta": "1",
+          "titulo": "Identificación oficial vigente (y comprobante de domicilio si no lo incluye)",
+          "tipos_persona": ["todos"],
+          "solo_representante": false,
+          "opcional": false,
+          "razon_inactiva": "",
+          "requisitos": {"MFS": ["MFS-REQ-06", "MFS-REQ-07"]}
+        },
+        {
+          "numero": "2",
+          "etiqueta": "2",
+          "titulo": "Clave Única de Registro de Población (CURP)",
+          "tipos_persona": ["todos"],
+          "solo_representante": false,
+          "opcional": false,
+          "razon_inactiva": "",
+          "requisitos": {"MFS": ["MFS-REQ-08"]}
+        },
+        {
+          "numero": "3",
+          "etiqueta": "3",
+          "titulo": "Documento que acredite la propiedad o legal posesión del predio",
+          "tipos_persona": ["todos"],
+          "solo_representante": false,
+          "opcional": false,
+          "es_documento_legal": true,
+          "razon_inactiva": "",
+          "requisitos": {"MFS": ["MFS-REQ-14", "MFS-REQ-18"]}
+        },
+        {
+          "numero": "4",
+          "etiqueta": "4",
+          "titulo": "Núcleos agrarios: acta de elección de órganos de representación vigente o credenciales del RAN",
+          "tipos_persona": ["nucleo_agrario"],
+          "solo_representante": false,
+          "opcional": false,
+          "es_documento_legal": true,
+          "razon_inactiva": "Solo para núcleos agrarios (ejidos y comunidades)",
+          "requisitos": {"MFS": ["MFS-REQ-15"]}
+        },
+        {
+          "numero": "5",
+          "etiqueta": "5",
+          "titulo": "Núcleos agrarios: acta de asamblea de incorporación al programa",
+          "tipos_persona": ["nucleo_agrario"],
+          "solo_representante": false,
+          "opcional": false,
+          "es_documento_legal": true,
+          "razon_inactiva": "Solo para núcleos agrarios (ejidos y comunidades)",
+          "requisitos": {"MFS": ["MFS-REQ-16"]}
+        },
+        {
+          "numero": "6",
+          "etiqueta": "6",
+          "titulo": "Personas jurídico colectivas: acta constitutiva / legal constitución",
+          "tipos_persona": ["juridica_colectiva"],
+          "solo_representante": false,
+          "opcional": false,
+          "es_documento_legal": true,
+          "razon_inactiva": "Solo para personas jurídico colectivas",
+          "requisitos": {"MFS": ["MFS-REQ-28"]}
+        },
+        {
+          "numero": "7",
+          "etiqueta": "7",
+          "titulo": "Representante legal: acreditación de personalidad e identificación oficial",
+          "tipos_persona": ["todos"],
+          "solo_representante": true,
+          "opcional": false,
+          "razon_inactiva": "Solo cuando se solicita mediante representante legal",
+          "requisitos": {"MFS": ["MFS-REQ-19"]}
+        },
+        {
+          "numero": "8",
+          "etiqueta": "8",
+          "titulo": "Estudios Técnicos Forestales (ETF): archivo del polígono del predio en formato shapefile (.zip)",
+          "tipos_persona": ["todos"],
+          "solo_representante": false,
+          "concepto_grupo": "etf",
+          "opcional": false,
+          "es_poligono": true,
+          "razon_inactiva": "Solo para modalidades de Estudios Técnicos Forestales (ETF)",
+          "requisitos": {"MFS": ["MFS-REQ-17"]}
+        },
+        {
+          "numero": "9",
+          "etiqueta": "9",
+          "titulo": "Certificación FSC grupal: oficio de autorización vigente (PMF o DTU)",
+          "tipos_persona": ["todos"],
+          "solo_representante": false,
+          "concepto_grupo": "fsc_grupal",
+          "opcional": false,
+          "razon_inactiva": "Solo para certificación FSC grupal",
+          "requisitos": {"MFS": ["MFS-REQ-20", "MFS-REQ-21"]}
+        },
+        {
+          "numero": "10a",
+          "etiqueta": "10 a)",
+          "titulo": "Cadena de custodia: autorización del centro de almacenamiento/transformación o código de identificación forestal",
+          "tipos_persona": ["todos"],
+          "solo_representante": false,
+          "concepto_grupo": "cadena_custodia",
+          "opcional": false,
+          "razon_inactiva": "Solo para certificación de cadena de custodia",
+          "requisitos": {"MFS": ["MFS-REQ-22"]}
+        },
+        {
+          "numero": "10b",
+          "etiqueta": "10 b)",
+          "titulo": "Cadena de custodia: carta de abastecimiento de materia prima forestal",
+          "tipos_persona": ["todos"],
+          "solo_representante": false,
+          "concepto_grupo": "cadena_custodia",
+          "opcional": false,
+          "razon_inactiva": "Solo para certificación de cadena de custodia",
+          "requisitos": {"MFS": ["MFS-REQ-23"]}
+        },
+        {
+          "numero": "10c",
+          "etiqueta": "10 c)",
+          "titulo": "Cadena de custodia: croquis de localización de la industria o centro",
+          "tipos_persona": ["todos"],
+          "solo_representante": false,
+          "concepto_grupo": "cadena_custodia",
+          "opcional": false,
+          "razon_inactiva": "Solo para certificación de cadena de custodia",
+          "requisitos": {"MFS": ["MFS-REQ-24"]}
+        },
+        {
+          "numero": "11a",
+          "etiqueta": "11 a)",
+          "titulo": "Mantenimiento FSC grupal: copia del certificado de manejo forestal previo",
+          "tipos_persona": ["todos"],
+          "solo_representante": false,
+          "concepto_grupo": "mantenimiento_fsc_grupal",
+          "opcional": false,
+          "razon_inactiva": "Solo para mantenimiento de certificación FSC grupal",
+          "requisitos": {"MFS": ["MFS-REQ-25"]}
+        },
+        {
+          "numero": "12a",
+          "etiqueta": "12 a)",
+          "titulo": "Mantenimiento cadena de custodia: copia del certificado previo de cadena de custodia",
+          "tipos_persona": ["todos"],
+          "solo_representante": false,
+          "concepto_grupo": "mantenimiento_cadena",
+          "opcional": false,
+          "razon_inactiva": "Solo para mantenimiento de certificación de cadena de custodia",
+          "requisitos": {"MFS": ["MFS-REQ-26"]}
+        },
+        {
+          "numero": "13a",
+          "etiqueta": "13 a)",
+          "titulo": "Declaración de servicios ecosistémicos: copia del certificado internacional FSC del predio",
+          "tipos_persona": ["todos"],
+          "solo_representante": false,
+          "concepto_grupo": "servicios_ecosistemicos",
+          "opcional": false,
+          "razon_inactiva": "Solo para declaración de servicios ecosistémicos",
+          "requisitos": {"MFS": ["MFS-REQ-27"]}
+        }
       ]
     },
     "SOLICITUD-PEG": {
       "nombre": "Solicitud Única del Programa Estatal de Guardabosques (PEG)",
       "programas": ["PEG"],
       "casillas": [
-        {"numero": "1", "titulo": "Acta de asamblea vigente de elección del órgano de representación del núcleo agrario o credenciales del RAN", "tipos_persona": ["nucleo_agrario", "todos"], "solo_representante": false, "opcional": false, "razon_inactiva": "", "requisitos": {"PEG": ["PEG-REQ-04"]}},
-        {"numero": "2", "titulo": "Acta de asamblea de designación o escrito de ratificación del Guardabosque", "tipos_persona": ["nucleo_agrario", "todos"], "solo_representante": false, "opcional": false, "razon_inactiva": "", "requisitos": {"PEG": ["PEG-REQ-05"]}},
-        {"numero": "3", "titulo": "Identificación oficial vigente de los integrantes del órgano de representación y del Guardabosque", "tipos_persona": ["nucleo_agrario", "todos"], "solo_representante": false, "opcional": false, "razon_inactiva": "", "requisitos": {"PEG": ["PEG-REQ-06", "PEG-REQ-12"]}},
-        {"numero": "4", "titulo": "CURP del Guardabosque designado", "tipos_persona": ["nucleo_agrario", "todos"], "solo_representante": false, "opcional": false, "razon_inactiva": "", "requisitos": {"PEG": ["PEG-REQ-11"]}},
-        {"numero": "5", "titulo": "Comprobante de domicilio del Guardabosque", "tipos_persona": ["nucleo_agrario", "todos"], "solo_representante": false, "opcional": false, "razon_inactiva": "", "requisitos": {"PEG": ["PEG-REQ-13"]}},
-        {"numero": "6", "titulo": "Fotografía reciente del Guardabosque en formato JPG (160 × 200 px)", "tipos_persona": ["nucleo_agrario", "todos"], "solo_representante": false, "opcional": false, "razon_inactiva": "", "requisitos": {"PEG": ["PEG-REQ-17"]}}
+        {
+          "numero": "1",
+          "etiqueta": "1",
+          "titulo": "Acreditación de la legal propiedad o posesión del terreno forestal del núcleo agrario",
+          "tipos_persona": ["nucleo_agrario", "todos"],
+          "solo_representante": false,
+          "opcional": false,
+          "es_documento_legal": true,
+          "razon_inactiva": "",
+          "requisitos": {"PEG": ["PEG-REQ-02"]}
+        },
+        {
+          "numero": "2",
+          "etiqueta": "2",
+          "titulo": "Acta de asamblea vigente inscrita ante el RAN (elección de órganos y designación)",
+          "tipos_persona": ["nucleo_agrario", "todos"],
+          "solo_representante": false,
+          "opcional": false,
+          "es_documento_legal": true,
+          "razon_inactiva": "",
+          "requisitos": {"PEG": ["PEG-REQ-03"]}
+        },
+        {
+          "numero": "3",
+          "etiqueta": "3",
+          "titulo": "Carta del Comisariado y Carta Compromiso de Protección de Afluentes",
+          "tipos_persona": ["nucleo_agrario", "todos"],
+          "solo_representante": false,
+          "opcional": false,
+          "razon_inactiva": "",
+          "requisitos": {"PEG": ["PEG-REQ-04", "PEG-REQ-06"]}
+        },
+        {
+          "numero": "4",
+          "etiqueta": "4",
+          "titulo": "Escrito de ratificación como Guardabosque (solo ratificación de año anterior)",
+          "tipos_persona": ["nucleo_agrario", "todos"],
+          "solo_representante": false,
+          "solo_refrendo": true,
+          "opcional": true,
+          "razon_inactiva": "Solo cuando se solicita ratificación de Guardabosque del ejercicio anterior",
+          "requisitos": {"PEG": ["PEG-REQ-18"]}
+        },
+        {
+          "numero": "5",
+          "etiqueta": "5",
+          "titulo": "Certificado parcelario / acreditación y comprobante de domicilio del Guardabosque",
+          "tipos_persona": ["nucleo_agrario", "todos"],
+          "solo_representante": false,
+          "opcional": false,
+          "razon_inactiva": "",
+          "requisitos": {"PEG": ["PEG-REQ-07", "PEG-REQ-12"]}
+        },
+        {
+          "numero": "6",
+          "etiqueta": "6",
+          "titulo": "Informe de no antecedentes penales (FGJEM) y certificado médico vigente (≤ 90 días)",
+          "tipos_persona": ["nucleo_agrario", "todos"],
+          "solo_representante": false,
+          "opcional": false,
+          "razon_inactiva": "",
+          "requisitos": {"PEG": ["PEG-REQ-08", "PEG-REQ-10"]}
+        },
+        {
+          "numero": "7",
+          "etiqueta": "7",
+          "titulo": "Acta de nacimiento certificada, CURP e identificación oficial vigente del Guardabosque",
+          "tipos_persona": ["nucleo_agrario", "todos"],
+          "solo_representante": false,
+          "opcional": false,
+          "razon_inactiva": "",
+          "requisitos": {"PEG": ["PEG-REQ-11", "PEG-REQ-15", "PEG-REQ-16"]}
+        },
+        {
+          "numero": "8",
+          "etiqueta": "8",
+          "titulo": "Fotografía reciente del Guardabosque en formato JPG (160 × 200 px)",
+          "tipos_persona": ["nucleo_agrario", "todos"],
+          "solo_representante": false,
+          "opcional": false,
+          "razon_inactiva": "",
+          "requisitos": {"PEG": ["PEG-REQ-17"]}
+        }
       ]
     }
   }

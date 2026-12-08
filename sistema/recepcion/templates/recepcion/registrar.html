@@ -536,74 +536,166 @@
   </div>
   {% endfor %}
 
-  <!-- SECCIÓN 6: DOCUMENTACIÓN DEL PROGRAMA (REVISIÓN Y CARGA EN VENTANILLA · HU-1.1 y HU-1.2) -->
+  <!-- SECCIÓN 6: DOCUMENTACIÓN DEL PROGRAMA (ESTRUCTURA OFICIAL DE FORMATOS A Y B · PASO 12) -->
   <div class="tarjeta mb-3" data-prueba="bloque-documentos-registro">
-    <div class="titulo-seccion">6. Documentación del programa (Apartado IV · Revisión y carga al registrar)</div>
+    <div class="titulo-seccion">6. Documentación por anexar ({{ titulo_formato_docs|default:"Apartado IV" }})</div>
     <div class="alert alert-info py-2 small mb-3">
-      <strong>Regla de ventanilla (R-1):</strong> con todos los documentos obligatorios adjuntos en formato permitido se registra la solicitud y se emite el <strong>acuse de recepción</strong>. Si falta algún requisito obligatorio, márquelo como <strong>«Faltante»</strong> (con motivo): se registra la solicitud con folio <strong>sin emitir acuse de recepción</strong>, se genera el <strong>Aviso de documentación faltante</strong> con plazo de 5 días hábiles (sin rebasar el cierre de la Convocatoria) y se envía por correo electrónico; el acuse de recepción se emite al completar los faltantes en la pestaña «Requisitos».
+      <strong>Regla de ventanilla (R-1):</strong> aquí solo se suben los documentos que entrega la persona solicitante, con la numeración exacta del formato <strong>{{ nombre_formato_docs }}</strong>. Las casillas que no aplican al perfil capturado aparecen desactivadas en gris para conservar la numeración oficial. Con todos los documentos obligatorios adjuntos se emite el <strong>acuse de recepción</strong>; si falta alguno, márquelo como <strong>«Faltante»</strong> (plazo de 5 días hábiles sin rebasar el cierre de la Convocatoria).
     </div>
+
+    {% if documentos_generados_sistema %}
+    <div class="border rounded p-2 px-3 bg-light mb-3" data-prueba="documentos-generados-sistema">
+      <div class="small fw-semibold mb-1" style="color:#1f5130">Documentos que genera el sistema (no se suben aquí)</div>
+      <ul class="small mb-0 ps-3 text-secondary">
+        {% for doc_gen in documentos_generados_sistema %}
+        <li><strong>{{ doc_gen.clave }}</strong> — {{ doc_gen.nombre }} <span class="badge text-bg-light border">Generado automáticamente con lo capturado</span></li>
+        {% endfor %}
+      </ul>
+      <div class="form-text mt-1">Se generan con los datos del formulario y quedan disponibles para verse, descargarse y firmarse en la sección 7 y en el expediente.</div>
+    </div>
+    {% endif %}
+
     <div class="table-responsive">
-      <table class="table table-sm align-middle" id="tabla-documentos-registro">
+      <table class="table table-sm align-middle" id="tabla-documentos-registro" data-formato="{{ nombre_formato_docs }}">
         <thead class="table-light">
           <tr>
-            <th>Clave</th>
-            <th>Requisito y formatos admitidos</th>
+            <th style="width:5.5rem">Casilla</th>
+            <th>Documento y formatos admitidos</th>
             <th style="min-width:11rem">Estatus</th>
             <th style="min-width:16rem">Archivo digitalizado / Vigencia</th>
           </tr>
         </thead>
         <tbody>
-        {% for item in requisitos_registro %}{% with req=item.req %}
-        <tr class="{% if item.obligatorio %}req-obligatorio{% endif %}" data-req-clave="{{ req.clave }}">
+        {% for cas in casillas_formato %}
+          {% if cas.activa and cas.items %}
+            {% for item in cas.items %}{% with req=item.req %}
+            <tr class="{% if item.obligatorio %}req-obligatorio{% endif %}" data-req-clave="{{ req.clave }}" data-casilla-numero="{{ cas.numero }}" data-casilla-activa="1">
+              <td class="small fw-semibold text-nowrap">
+                <div>{{ cas.etiqueta }}</div>
+                <div class="text-secondary fw-normal" style="font-size:.75rem">{{ req.clave }}</div>
+              </td>
+              <td class="small">
+                <div class="fw-semibold">{{ cas.titulo }}</div>
+                <div class="text-secondary">{{ req.texto }}</div>
+                <div class="text-secondary mt-1">
+                  {% if item.obligatorio %}<span class="badge text-bg-success">Obligatorio</span>{% else %}<span class="badge text-bg-secondary">Opcional</span>{% endif %}
+                  {% if req.es_documento_legal %}<span class="badge text-bg-light border">Documento legal</span>{% endif %}
+                  {% if item.tiene_vigencia %}<span class="badge text-bg-warning">Vigencia regulada</span>{% endif %}
+                  {% if req.formato %} · Formato: <strong>{{ req.formato }}</strong>{% endif %}
+                  · Admitidos: <code>{{ item.extensiones_texto }}</code>
+                </div>
+              </td>
+              <td>
+                <select name="doc_estado_{{ req.clave }}" class="form-select form-select-sm" aria-label="Estatus {{ req.clave }}">
+                  <option value="entregado" {% if item.estado_previo == "entregado" %}selected{% endif %}>Entregado</option>
+                  <option value="faltante" {% if item.estado_previo == "faltante" %}selected{% endif %}>Faltante (aviso 5 días hábiles)</option>
+                  {% if not item.obligatorio %}
+                  <option value="no_aplica" {% if item.estado_previo == "no_aplica" %}selected{% endif %}>No aplica</option>
+                  {% endif %}
+                </select>
+              </td>
+              <td>
+                <input type="file" name="doc_archivo_{{ req.clave }}" accept="{{ item.accept }}" class="form-control form-control-sm mb-1" aria-label="Archivo {{ req.clave }}">
+                {% if item.tiene_vigencia %}
+                <div class="d-flex flex-wrap align-items-center gap-1 small mt-1">
+                  <label class="mb-0 text-secondary" for="fdoc_reg_{{ req.clave }}">Fecha de expedición *:</label>
+                  <input type="date" name="doc_fecha_{{ req.clave }}" id="fdoc_reg_{{ req.clave }}" class="form-control form-control-sm w-auto" value="{{ item.fecha_doc_previo }}">
+                </div>
+                {% elif item.permite_archivo_probosque %}
+                <div class="d-flex flex-wrap align-items-center gap-1 small mt-1">
+                  <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" name="doc_archivo_pb_{{ req.clave }}" id="pb_{{ req.clave }}" {% if item.en_archivo_previo %}checked{% endif %}>
+                    <label class="form-check-label" for="pb_{{ req.clave }}">Obra en PROBOSQUE (refrendo), fecha:</label>
+                  </div>
+                  <input type="date" name="doc_fecha_{{ req.clave }}" class="form-control form-control-sm w-auto" value="{{ item.fecha_doc_previo }}">
+                  {% if item.doc_anterior_probosque %}
+                  <div class="w-100 small text-success">
+                    Cumplido con expediente anterior <strong>{{ item.doc_anterior_probosque.folio }}</strong> ({{ item.doc_anterior_probosque.anio }}){% if item.doc_anterior_probosque.documento_id %} · <a href="{% url 'nucleo:documento' item.doc_anterior_probosque.documento_id %}" target="_blank" rel="noopener">Ver documento anterior</a>{% endif %}.
+                  </div>
+                  {% endif %}
+                </div>
+                {% endif %}
+                <input type="text" name="doc_obs_{{ req.clave }}" class="form-control form-control-sm mt-1" placeholder="Observaciones (opcional)" value="{{ item.obs_previo }}">
+              </td>
+            </tr>
+            {% endwith %}{% endfor %}
+          {% elif not cas.activa %}
+            <tr class="table-secondary text-muted" data-casilla-numero="{{ cas.numero }}" data-casilla-activa="0" aria-disabled="true">
+              <td class="small fw-semibold text-nowrap">{{ cas.etiqueta }}</td>
+              <td class="small" colspan="2">
+                <div>{{ cas.titulo }}</div>
+                <div class="mt-1"><span class="badge text-bg-light border text-secondary">No aplica a este perfil</span> <span class="small">{{ cas.razon_desactivada }}</span></div>
+              </td>
+              <td class="small text-secondary">Casilla desactivada para el perfil seleccionado.</td>
+            </tr>
+          {% endif %}
+        {% empty %}
+        <tr><td colspan="4" class="text-secondary small">Elija el programa y tipo de persona para cargar las casillas de documentos.</td></tr>
+        {% endfor %}
+
+        {% if requisitos_adicionales_oblig %}
+        <tr class="table-light">
+          <td colspan="4" class="small fw-semibold text-secondary">Documentos adicionales del programa requeridos por las Reglas de Operación</td>
+        </tr>
+        {% for item in requisitos_adicionales_oblig %}{% with req=item.req %}
+        <tr class="req-obligatorio" data-req-clave="{{ req.clave }}" data-casilla-activa="1">
           <td class="small fw-semibold text-nowrap">{{ req.clave }}</td>
           <td class="small">
             <div>{{ req.texto }}</div>
             <div class="text-secondary mt-1">
-              {% if item.obligatorio %}<span class="badge text-bg-success">Obligatorio</span>{% else %}<span class="badge text-bg-secondary">Condicional / Opcional</span>{% endif %}
-              {% if req.es_documento_legal %}<span class="badge text-bg-light border">Documento legal</span>{% endif %}
-              {% if item.tiene_vigencia %}<span class="badge text-bg-warning">Vigencia regulada</span>{% endif %}
+              <span class="badge text-bg-success">Obligatorio</span>
               {% if req.formato %} · Formato: <strong>{{ req.formato }}</strong>{% endif %}
-              {% if req.requiere_documento %} · Admitidos: <code>{{ item.extensiones_texto }}</code>{% else %} · <span class="badge text-bg-light border">Condición sin archivo</span>{% endif %}
+              · Admitidos: <code>{{ item.extensiones_texto }}</code>
             </div>
           </td>
           <td>
             <select name="doc_estado_{{ req.clave }}" class="form-select form-select-sm" aria-label="Estatus {{ req.clave }}">
-              <option value="entregado" {% if item.estado_previo == "entregado" %}selected{% endif %}>{% if req.requiere_documento %}Entregado{% else %}Cumple{% endif %}</option>
+              <option value="entregado" {% if item.estado_previo == "entregado" %}selected{% endif %}>Entregado</option>
               <option value="faltante" {% if item.estado_previo == "faltante" %}selected{% endif %}>Faltante (aviso 5 días hábiles)</option>
-              {% if not item.obligatorio and req.es_condicional %}
-              <option value="no_aplica" {% if item.estado_previo == "no_aplica" %}selected{% endif %}>No aplica</option>
-              {% endif %}
             </select>
           </td>
           <td>
-            {% if req.requiere_documento %}
             <input type="file" name="doc_archivo_{{ req.clave }}" accept="{{ item.accept }}" class="form-control form-control-sm mb-1" aria-label="Archivo {{ req.clave }}">
-            {% if item.tiene_vigencia %}
-            <div class="d-flex flex-wrap align-items-center gap-1 small mt-1">
-              <label class="mb-0 text-secondary" for="fdoc_reg_{{ req.clave }}">Fecha de expedición *:</label>
-              <input type="date" name="doc_fecha_{{ req.clave }}" id="fdoc_reg_{{ req.clave }}" class="form-control form-control-sm w-auto" value="{{ item.fecha_doc_previo }}">
-            </div>
-            {% elif item.permite_archivo_probosque %}
-            <div class="d-flex flex-wrap align-items-center gap-1 small mt-1">
-              <div class="form-check mb-0">
-                <input class="form-check-input" type="checkbox" name="doc_archivo_pb_{{ req.clave }}" id="pb_{{ req.clave }}" {% if item.en_archivo_previo %}checked{% endif %}>
-                <label class="form-check-label" for="pb_{{ req.clave }}">Obra en PROBOSQUE (refrendo), fecha:</label>
-              </div>
-              <input type="date" name="doc_fecha_{{ req.clave }}" class="form-control form-control-sm w-auto" value="{{ item.fecha_doc_previo }}">
-            </div>
-            {% endif %}
-            {% else %}
-            <span class="small text-secondary">Se verifica contra los datos capturados (no requiere archivo aparte).</span>
-            {% endif %}
             <input type="text" name="doc_obs_{{ req.clave }}" class="form-control form-control-sm mt-1" placeholder="Observaciones (opcional)" value="{{ item.obs_previo }}">
           </td>
         </tr>
-        {% endwith %}{% empty %}
-        <tr><td colspan="4" class="text-secondary small">Elija el programa y tipo de persona para cargar la lista de requisitos.</td></tr>
-        {% endfor %}
+        {% endwith %}{% endfor %}
+        {% endif %}
         </tbody>
       </table>
     </div>
+
+    {% if requisitos_adicionales_opc %}
+    <details class="mt-2">
+      <summary class="small text-secondary">Otros documentos opcionales o condicionales del programa ({{ requisitos_adicionales_opc|length }})</summary>
+      <div class="table-responsive mt-2">
+        <table class="table table-sm align-middle mb-0">
+          <tbody>
+          {% for item in requisitos_adicionales_opc %}{% with req=item.req %}
+          <tr data-req-clave="{{ req.clave }}">
+            <td class="small fw-semibold text-nowrap">{{ req.clave }}</td>
+            <td class="small">
+              <div>{{ req.texto }}</div>
+              <div class="text-secondary"><span class="badge text-bg-secondary">Opcional</span> · Admitidos: <code>{{ item.extensiones_texto }}</code></div>
+            </td>
+            <td style="min-width:10rem">
+              <select name="doc_estado_{{ req.clave }}" class="form-select form-select-sm" aria-label="Estatus {{ req.clave }}">
+                <option value="no_aplica" {% if item.estado_previo == "no_aplica" %}selected{% endif %}>No aplica</option>
+                <option value="entregado" {% if item.estado_previo == "entregado" %}selected{% endif %}>Entregado</option>
+                <option value="faltante" {% if item.estado_previo == "faltante" %}selected{% endif %}>Faltante</option>
+              </select>
+            </td>
+            <td style="min-width:15rem">
+              <input type="file" name="doc_archivo_{{ req.clave }}" accept="{{ item.accept }}" class="form-control form-control-sm mb-1" aria-label="Archivo {{ req.clave }}">
+              <input type="text" name="doc_obs_{{ req.clave }}" class="form-control form-control-sm" placeholder="Observaciones (opcional)" value="{{ item.obs_previo }}">
+            </td>
+          </tr>
+          {% endwith %}{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+    {% endif %}
   </div>
 
   <!-- SECCIÓN 7: DECLARATORIA OFICIAL Y FIRMA ELECTRÓNICA (e.firma) DEL ACUSE -->
