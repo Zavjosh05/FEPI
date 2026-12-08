@@ -226,6 +226,8 @@
     if (el.classList && el.classList.contains("is-invalid")) {
       el.classList.remove("is-invalid");
     }
+    // La superficie se vuelve a revisar contra el rango del programa: si sigue fuera, conserva su marca (AU-15).
+    if (el.name === "superficie_solicitada_ha") validarSuperficieInmediata(el);
     const fila = el.closest("tr[data-req-clave]");
     if (fila) fila.classList.remove("table-danger");
   });

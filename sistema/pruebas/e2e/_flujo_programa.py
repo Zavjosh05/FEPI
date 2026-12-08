@@ -14,6 +14,8 @@ from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
 from playwright.sync_api import expect
@@ -193,20 +195,32 @@ def ejecutar_flujo_programa(page, live_server, entrar, tmp_path, spec):
     if spec.get("superficie_bajo_minimo") is not None:
         sup_input = page.locator("#id_superficie_solicitada_ha")
         expect(sup_input).to_be_visible()
+        error_sup = page.locator("#error-superficie-inmediato")
         sup_input.fill(str(spec["superficie_bajo_minimo"]))
         sup_input.blur()
-        # Comprobar atributos min/step y rechazo si se intenta enviar
         assert sup_input.get_attribute("min") is not None
+        expect(error_sup).to_contain_text("menor al mínimo")
+        expect(sup_input).to_have_class(re.compile(r"\bis-invalid\b"))
+        if spec.get("superficie_sobre_maximo") is not None:
+            sup_input.fill(str(spec["superficie_sobre_maximo"]))
+            sup_input.blur()
+            expect(error_sup).to_contain_text("supera el máximo")
         sup_input.fill(str(spec["superficie_ha"]))
+        sup_input.blur()
+        expect(error_sup).to_have_text("")
+        expect(sup_input).not_to_have_class(re.compile(r"\bis-invalid\b"))
 
     # Tramo 5: CURP con dígito verificador erróneo -> luego CURP válida
     curp_valida = _curp_con_dv(spec["curp_base17"])
     curp_erronea = curp_valida[:-1] + str((int(curp_valida[-1]) + 1) % 10)
     if page.locator("#id_curp").count():
+        panel_curp = page.locator("#id_curp ~ [data-curp-panel='1']")
         page.fill("#id_curp", curp_erronea)
         page.locator("#id_curp").blur()
+        expect(panel_curp).to_contain_text("dígito verificador de la CURP es incorrecto")
         page.fill("#id_curp", curp_valida)
         page.locator("#id_curp").blur()
+        expect(panel_curp).to_contain_text("Sugerencia CURP")
 
     # Tramo 6: varios grupos prioritarios y sin número interior (FO-PB-502 imprime S/N)
     grupos = spec.get("grupos_prioritarios") or []
@@ -368,6 +382,16 @@ def ejecutar_flujo_programa(page, live_server, entrar, tmp_path, spec):
     fila_f = page.locator(f"tbody.req-fila[data-clave={rc_faltante}]")
     fila_f.locator("button:has-text('Revisar')").click()
     form_f = fila_f.locator("form")
+    pdf_falso = tmp_path / "pdf_falso.pdf"
+    pdf_falso.write_bytes(b"Esto no es un PDF: es texto con extension .pdf\n")
+    form_f.locator("select[name=estado]").select_option("entregado")
+    form_f.locator("input[name=archivo]").set_input_files(str(pdf_falso))
+    form_f.locator("button:has-text('Guardar')").click()
+    expect(fila_f.locator("[data-prueba=error-req]")).to_be_visible()
+    expect(fila_f.locator("[data-prueba=estado-req]")).not_to_have_text("Entregado")
+    exp.refresh_from_db()
+    assert not exp.acuses.filter(tipo="recepcion").exists()
+    form_f = fila_f.locator("form")
     form_f.locator("select[name=estado]").select_option("entregado")
     archivo_f = str(shp_zip) if rc_faltante == "MFS-REQ-17" else str(doc_pdf)
     form_f.locator("input[name=archivo]").set_input_files(archivo_f)
@@ -460,11 +484,8 @@ def ejecutar_flujo_programa(page, live_server, entrar, tmp_path, spec):
 
     # === TRAMO 11: Corrección de etapa cerrada (bloqueo -> rechazo titular -> autorización titular) ===
     rev_ej = exp.revisiones.first()
-    try:
+    with pytest.raises(ValidationError, match="etapa está cerrada"):
         recepcion.revisar_requisito(u_del, rev_ej, EstadoRevision.ENTREGADO, archivo=SimpleUploadedFile("x.pdf", doc_pdf.read_bytes()))
-        raise AssertionError("Debió bloquear la edición de requisitos en etapa cerrada")
-    except Exception:
-        pass
     sol1 = srv_corr.solicitar_correccion(
         u_del, exp, EtapaCorreccion.REQUISITOS, "Documento escaneado", "Corrección menor sin soporte suficiente.",
     )

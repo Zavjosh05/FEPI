@@ -24,6 +24,7 @@ def test_flujo_completo_psa(datos_e2e, page, live_server, entrar, tmp_path):
         "calidad_juridica": "nucleo_agrario",
         "superficie_ha": 50.0,
         "superficie_bajo_minimo": 15.0,
+        "superficie_sobre_maximo": 420.0,  # Cuenca Alta sin FSC: máximo 400 ha (7.1.1)
         "solicitante_nombre": "Ejido Monte Alto Valle de Bravo",
         "curp_base17": "DOPE760812HMCMRN0",
         "rfc": "EMA800520EF5",
