@@ -1,0 +1,148 @@
+{
+  "nota": "Convocatorias 2026 de los seis programas de PROBOSQUE con enlaces oficiales del sitio público (sección 11 del plan) y fechas de demostración abiertas hasta el 20-dic-2026 (DEC-8, D-76). No modifica sistema/reglas/*.json.",
+  "prefijo_oficial": "https://probosque.edomex.gob.mx/sites/probosque.edomex.gob.mx/files/files/",
+  "listado_incumplidos_url": "https://probosque.edomex.gob.mx/sites/probosque.edomex.gob.mx/files/files/convocatorias/2026/ListBeneficIncumplidos20261026.pdf",
+  "contacto_general": "Protectora de Bosques del Estado de México (PROBOSQUE). Rancho Guadalupe S/N, Conjunto SEDAGRO, Metepec, Estado de México. El trámite es gratuito.",
+  "nombres_historicos": [
+    {"programa": "CC", "nombre": "PROCARBONO", "anios": "2016-2023", "nota": "Antecedente de apoyo para captura de carbono en bosques del Estado de México."},
+    {"programa": "MFS", "nombre": "PRORRIM", "anios": "2016-2022", "nota": "Programa de apoyo al manejo forestal sustentable y estudios técnicos."},
+    {"programa": "RHF", "nombre": "Reforestando EDOMÉX", "anios": "2016-2021", "nota": "Programa estatal de reforestación y restauración forestal."},
+    {"programa": "RHF", "nombre": "Restauración Ecológica de Ecosistemas Forestales", "anios": "2022-2023", "nota": "Denominación previa de Restauración Hidrológico-Forestal."},
+    {"programa": "PS", "nombre": "Plantaciones Forestales Comerciales – Reconversión Productiva", "anios": "2016-2023", "nota": "Antecedente de Plantaciones Sustentables."}
+  ],
+  "convocatorias": [
+    {
+      "programa": "CC",
+      "anio": 2026,
+      "titulo": "Convocatoria 2026 · Capturando Carbono",
+      "estado": "publicada",
+      "abre_recepcion": true,
+      "fecha_publicacion": "2026-01-27",
+      "apertura_recepcion": "2026-01-28",
+      "cierre_recepcion": "2026-12-20",
+      "fechas_demostracion": true,
+      "donde_entrega": "En la Delegación Regional Forestal que corresponde al municipio del predio (9 Delegaciones Regionales Forestales). No se reciben solicitudes en oficinas centrales ni en otra Delegación.",
+      "documentos": [
+        {"tipo": "convocatoria", "titulo": "Convocatoria General de Programas Forestales 2026", "ruta": "convocatorias/2026/Convocatoria2026.pdf", "formato": "PDF", "orden": 1},
+        {"tipo": "rop", "titulo": "Reglas de Operación 2026 · Capturando Carbono", "ruta": "convocatorias/2026/CaptCarbono/ROCapturandoCarbono2026.pdf", "formato": "PDF", "orden": 2},
+        {"tipo": "formato", "titulo": "Solicitud Única FO-PB-501-A (2026)", "ruta": "convocatorias/2026/FO-PB-501ASolicitudUnica2026-3.docx", "formato": "DOCX", "orden": 3},
+        {"tipo": "formato", "titulo": "Registro de Información FO-PB-502 (2026)", "ruta": "convocatorias/2026/FO-PB-502RegInfoDelSolicYOBenef2026.docx", "formato": "DOCX", "orden": 4},
+        {"tipo": "listado", "titulo": "Listado de Personas Beneficiarias Incumplidas (26-oct-2026)", "ruta": "convocatorias/2026/ListBeneficIncumplidos20261026.pdf", "formato": "PDF", "orden": 5}
+      ],
+      "faqs": [
+        {"titulo": "¿El trámite tiene algún costo?", "contenido_md": "No. Todos los trámites de los programas de PROBOSQUE son **totalmente gratuitos** y se realizan directamente en la Delegación Regional Forestal correspondiente."},
+        {"titulo": "¿Necesito contratar un asesor externo con RFN para Capturando Carbono?", "contenido_md": "No. En Capturando Carbono no se requiere prestador externo con RFN; el levantamiento del polígono lo realiza el personal técnico de la Delegación durante la visita de campo."}
+      ]
+    },
+    {
+      "programa": "MFS",
+      "anio": 2026,
+      "titulo": "Convocatoria 2026 · Manejo Forestal Sustentable",
+      "estado": "publicada",
+      "abre_recepcion": true,
+      "fecha_publicacion": "2026-01-27",
+      "apertura_recepcion": "2026-01-28",
+      "cierre_recepcion": "2026-12-20",
+      "fechas_demostracion": true,
+      "donde_entrega": "En la Delegación Regional Forestal que corresponde al municipio del predio. En estudios técnicos forestales (ETF) interviene un prestador con Registro Forestal Nacional (RFN) vigente.",
+      "documentos": [
+        {"tipo": "convocatoria", "titulo": "Convocatoria General de Programas Forestales 2026", "ruta": "convocatorias/2026/Convocatoria2026.pdf", "formato": "PDF", "orden": 1},
+        {"tipo": "rop", "titulo": "Reglas de Operación 2026 · Manejo Forestal Sustentable", "ruta": "convocatorias/2026/MFS/ROManejoFtalSustentable2026.pdf", "formato": "PDF", "orden": 2},
+        {"tipo": "formato", "titulo": "Solicitud Única FO-PB-501-B (2026)", "ruta": "convocatorias/2026/FO-PB-501BSolicitudUnica2026-3.docx", "formato": "DOCX", "orden": 3},
+        {"tipo": "formato", "titulo": "Registro de Información FO-PB-502 (2026)", "ruta": "convocatorias/2026/FO-PB-502RegInfoDelSolicYOBenef2026.docx", "formato": "DOCX", "orden": 4},
+        {"tipo": "listado", "titulo": "Listado de Personas Beneficiarias Incumplidas (26-oct-2026)", "ruta": "convocatorias/2026/ListBeneficIncumplidos20261026.pdf", "formato": "PDF", "orden": 5}
+      ],
+      "faqs": [
+        {"titulo": "¿Existe refrendo en Manejo Forestal Sustentable?", "contenido_md": "No hay refrendo en MFS: toda solicitud es nueva y quien ya fue beneficiario del mismo concepto es inelegible (ROP 8.1.1.3 c). Solo existe mantenimiento de certificación FSC con certificado previo."}
+      ]
+    },
+    {
+      "programa": "PS",
+      "anio": 2026,
+      "titulo": "Convocatoria 2026 · Plantaciones Sustentables",
+      "estado": "publicada",
+      "abre_recepcion": true,
+      "fecha_publicacion": "2026-01-27",
+      "apertura_recepcion": "2026-01-28",
+      "cierre_recepcion": "2026-12-20",
+      "fechas_demostracion": true,
+      "donde_entrega": "En la Delegación Regional Forestal que corresponde al municipio del predio.",
+      "documentos": [
+        {"tipo": "convocatoria", "titulo": "Convocatoria General de Programas Forestales 2026", "ruta": "convocatorias/2026/Convocatoria2026.pdf", "formato": "PDF", "orden": 1},
+        {"tipo": "rop", "titulo": "Reglas de Operación 2026 · Plantaciones Sustentables", "ruta": "convocatorias/2026/PlanSust/ROPlantacionesSustentables2026.pdf", "formato": "PDF", "orden": 2},
+        {"tipo": "formato", "titulo": "Solicitud Única FO-PB-501-A (2026)", "ruta": "convocatorias/2026/FO-PB-501ASolicitudUnica2026-3.docx", "formato": "DOCX", "orden": 3},
+        {"tipo": "formato", "titulo": "Registro de Información FO-PB-502 (2026)", "ruta": "convocatorias/2026/FO-PB-502RegInfoDelSolicYOBenef2026.docx", "formato": "DOCX", "orden": 4},
+        {"tipo": "listado", "titulo": "Listado de Personas Beneficiarias Incumplidas (26-oct-2026)", "ruta": "convocatorias/2026/ListBeneficIncumplidos20261026.pdf", "formato": "PDF", "orden": 5}
+      ],
+      "faqs": [
+        {"titulo": "¿Cuál es la superficie mínima para Plantaciones Sustentables?", "contenido_md": "Para nuevas plantaciones (Concepto I) el mínimo es **1 hectárea**; para mantenimiento (Conceptos II y III) el mínimo es **0.5 hectáreas**, con un máximo general de 150 ha."}
+      ]
+    },
+    {
+      "programa": "RHF",
+      "anio": 2026,
+      "titulo": "Convocatoria 2026 · Restauración Hidrológico-Forestal",
+      "estado": "publicada",
+      "abre_recepcion": true,
+      "fecha_publicacion": "2026-01-27",
+      "apertura_recepcion": "2026-01-28",
+      "cierre_recepcion": "2026-12-20",
+      "fechas_demostracion": true,
+      "donde_entrega": "En la Delegación Regional Forestal que corresponde al municipio del predio.",
+      "documentos": [
+        {"tipo": "convocatoria", "titulo": "Convocatoria General de Programas Forestales 2026", "ruta": "convocatorias/2026/Convocatoria2026.pdf", "formato": "PDF", "orden": 1},
+        {"tipo": "rop", "titulo": "Reglas de Operación 2026 · Restauración Hidrológico-Forestal", "ruta": "convocatorias/2026/RestHidrologicoFtal/RORestHidrolgico-Ftal2026.pdf", "formato": "PDF", "orden": 2},
+        {"tipo": "guia", "titulo": "Guía del Proyecto Técnico de Restauración Forestal Integral (PTRFI)", "ruta": "convocatorias/2026/RestHidrologicoFtal/ProyTecRestFtalIntegral2026.pdf", "formato": "PDF", "orden": 3},
+        {"tipo": "formato", "titulo": "Solicitud Única FO-PB-501-A (2026)", "ruta": "convocatorias/2026/FO-PB-501ASolicitudUnica2026-3.docx", "formato": "DOCX", "orden": 4},
+        {"tipo": "formato", "titulo": "Registro de Información FO-PB-502 (2026)", "ruta": "convocatorias/2026/FO-PB-502RegInfoDelSolicYOBenef2026.docx", "formato": "DOCX", "orden": 5},
+        {"tipo": "listado", "titulo": "Listado de Personas Beneficiarias Incumplidas (26-oct-2026)", "ruta": "convocatorias/2026/ListBeneficIncumplidos20261026.pdf", "formato": "PDF", "orden": 6}
+      ],
+      "faqs": [
+        {"titulo": "¿Cuándo se necesita el Proyecto Técnico de RFI (PTRFI)?", "contenido_md": "El PTRFI (casilla 9 de FO-PB-501-A) aplica para la modalidad de Restauración Forestal Integral. En preservación de reforestaciones con superficie y PTRFI sin cambios aplica el refrendo simplificado."}
+      ]
+    },
+    {
+      "programa": "PSA",
+      "anio": 2026,
+      "titulo": "Convocatoria 2026 · Pago por Servicios Ambientales Hidrológicos (PSAHEM)",
+      "estado": "publicada",
+      "abre_recepcion": true,
+      "fecha_publicacion": "2026-01-27",
+      "apertura_recepcion": "2026-01-28",
+      "cierre_recepcion": "2026-12-20",
+      "fechas_demostracion": true,
+      "donde_entrega": "En la Delegación Regional Forestal que corresponde al municipio del predio.",
+      "documentos": [
+        {"tipo": "convocatoria", "titulo": "Convocatoria General de Programas Forestales 2026", "ruta": "convocatorias/2026/Convocatoria2026.pdf", "formato": "PDF", "orden": 1},
+        {"tipo": "rop", "titulo": "Reglas de Operación 2026 · PSAHEM", "ruta": "convocatorias/2026/PASAHEM/ROServiciosAmbHidrologicos2026.pdf", "formato": "PDF", "orden": 2},
+        {"tipo": "formato", "titulo": "Solicitud Única FO-PB-501-A (2026)", "ruta": "convocatorias/2026/FO-PB-501ASolicitudUnica2026-3.docx", "formato": "DOCX", "orden": 3},
+        {"tipo": "formato", "titulo": "Registro de Información FO-PB-502 (2026)", "ruta": "convocatorias/2026/FO-PB-502RegInfoDelSolicYOBenef2026.docx", "formato": "DOCX", "orden": 4},
+        {"tipo": "listado", "titulo": "Listado de Personas Beneficiarias Incumplidas (26-oct-2026)", "ruta": "convocatorias/2026/ListBeneficIncumplidos20261026.pdf", "formato": "PDF", "orden": 5}
+      ],
+      "faqs": [
+        {"titulo": "¿Cuál es la superficie máxima con certificado FSC?", "contenido_md": "En Cuenca Alta el máximo ordinario es **400 ha** y sube hasta **450 ha** cuando se cuenta con certificado vigente de manejo forestal sustentable (FSC). En Cuenca Media y Baja el máximo es 300 ha."}
+      ]
+    },
+    {
+      "programa": "PEG",
+      "anio": 2026,
+      "titulo": "Convocatoria 2026 · Programa Estatal de Guardabosques (PEG)",
+      "estado": "publicada",
+      "abre_recepcion": true,
+      "fecha_publicacion": "2026-03-01",
+      "apertura_recepcion": "2026-03-02",
+      "cierre_recepcion": "2026-12-20",
+      "fechas_demostracion": true,
+      "donde_entrega": "En la Delegación Regional Forestal que corresponde al municipio del núcleo agrario solicitante.",
+      "documentos": [
+        {"tipo": "convocatoria", "titulo": "Convocatoria 2026 · Programa Estatal de Guardabosques", "ruta": "convocatorias/2026/Guardabosques/ConvocaProgramaEstatalGuardabosques202603.pdf", "formato": "PDF", "orden": 1},
+        {"tipo": "rop", "titulo": "Reglas de Operación 2026 · Programa Estatal de Guardabosques", "ruta": "convocatorias/2026/Guardabosques/ReglasOperacionGuardabosques202603.pdf", "formato": "PDF", "orden": 2},
+        {"tipo": "formato", "titulo": "Solicitud Única del Programa Estatal de Guardabosques (2026)", "ruta": "convocatorias/2026/Guardabosques/SolUnicaGuardabosques202603.docx", "formato": "DOCX", "orden": 3},
+        {"tipo": "listado", "titulo": "Listado de Personas Beneficiarias Incumplidas (26-oct-2026)", "ruta": "convocatorias/2026/ListBeneficIncumplidos20261026.pdf", "formato": "PDF", "orden": 4}
+      ],
+      "faqs": [
+        {"titulo": "¿El Programa Estatal de Guardabosques requiere polígono o visita técnica?", "contenido_md": "No. Guardabosques se solicita por núcleo agrario con su órgano de representación vigente y no requiere superficie, polígono ni formato FO-PB-502."}
+      ]
+    }
+  ]
+}

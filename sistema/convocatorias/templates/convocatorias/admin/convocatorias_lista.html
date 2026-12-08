@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block titulo %}Convocatorias{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h4 mb-0">Administración de convocatorias</h1>
+    <p class="text-muted small mb-0">Alta, edición escalable con bloques libres, prellenado desde reglas, publicación y duplicado anual.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'admin_convocatorias:programas' %}">Programas</a>
+    <a class="btn btn-success btn-sm" href="{% url 'admin_convocatorias:convocatoria_nueva' %}">Nueva convocatoria</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Año</th>
+          <th>Programa</th>
+          <th>Título</th>
+          <th>Recepción</th>
+          <th>Estado</th>
+          <th class="text-end">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in convocatorias %}
+        <tr>
+          <td class="dato-mono">{{ c.anio }}</td>
+          <td class="dato-mono fw-semibold">{{ c.programa.clave }}</td>
+          <td>{{ c.titulo }}</td>
+          <td class="small">
+            {% if c.apertura_recepcion and c.cierre_recepcion %}
+            {{ c.apertura_recepcion|date:"d/m/Y" }} – {{ c.cierre_recepcion|date:"d/m/Y" }}
+            {% if c.fechas_demostracion %}<span class="badge text-bg-warning">fecha de demostración</span>{% endif %}
+            {% else %}—{% endif %}
+          </td>
+          <td><span class="badge text-bg-light border">{{ c.get_estado_display }}</span></td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'admin_convocatorias:convocatoria_vista_previa' c.pk %}">Vista previa</a>
+            <a class="btn btn-outline-primary btn-sm" href="{% url 'admin_convocatorias:convocatoria_editar' c.pk %}">Editar</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-4">Sin convocatorias registradas.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

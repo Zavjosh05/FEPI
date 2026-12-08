@@ -53,10 +53,13 @@
         {% endif %}
         {% if user.es_administrador %}
         <li class="nav-item dropdown">
-          <button class="nav-link dropdown-toggle text-nowrap {% if request.resolver_match.app_name == 'administracion' %}active{% endif %}" type="button" data-bs-toggle="dropdown" aria-expanded="false" data-menu-grupo="Administración">Administración</button>
+          <button class="nav-link dropdown-toggle text-nowrap {% if request.resolver_match.app_name == 'administracion' or request.resolver_match.app_name == 'admin_convocatorias' %}active{% endif %}" type="button" data-bs-toggle="dropdown" aria-expanded="false" data-menu-grupo="Administración">Administración</button>
           <ul class="dropdown-menu">
             <li><a class="dropdown-item" href="{% url 'administracion:usuarios' %}">Usuarios y roles</a></li>
             <li><a class="dropdown-item" href="{% url 'administracion:departamentos' %}">Departamentos y Delegaciones</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="{% url 'admin_convocatorias:programas' %}">Programas</a></li>
+            <li><a class="dropdown-item" href="{% url 'admin_convocatorias:convocatorias' %}">Convocatorias</a></li>
           </ul>
         </li>
         {% endif %}

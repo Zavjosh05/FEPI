@@ -292,6 +292,8 @@ class Programa(models.Model):
     nombre = models.CharField(max_length=200)
     usa_poligono = models.BooleanField(default=True, help_text="Guardabosques (PEG) no usa polígono.")
     descripcion = models.TextField(blank=True)
+    activo = models.BooleanField(default=True, help_text="Los programas con ejercicios no se borran: solo se desactivan.")
+    history = HistoricalRecords()
 
     class Meta:
         ordering = ["clave"]

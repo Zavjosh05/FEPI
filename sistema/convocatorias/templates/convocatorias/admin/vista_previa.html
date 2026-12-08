@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulo %}Vista previa · {{ convocatoria.titulo }}{% endblock %}
+{% block contenido %}
+<div class="alert alert-info d-flex justify-content-between align-items-center">
+  <span><strong>Vista previa de administración</strong> · Estado calculado: {{ estado_info.etiqueta }}</span>
+  <a class="btn btn-sm btn-outline-dark" href="{% url 'admin_convocatorias:convocatoria_editar' convocatoria.pk %}">Volver a edición</a>
+</div>
+<div class="card card-body">
+  <h1 class="h4">{{ convocatoria.titulo }}</h1>
+  <p>{{ convocatoria.resumen }}</p>
+  <h2 class="h6 mt-3">¿Qué apoya y cuánto?</h2>
+  <pre class="small mb-2" style="white-space:pre-wrap;font-family:inherit;">{{ convocatoria.que_apoya }}</pre>
+  <h2 class="h6 mt-3">¿Quién puede solicitar?</h2>
+  <pre class="small mb-2" style="white-space:pre-wrap;font-family:inherit;">{{ convocatoria.quien_puede }}</pre>
+  <h2 class="h6 mt-3">¿Quién no puede?</h2>
+  <pre class="small mb-2" style="white-space:pre-wrap;font-family:inherit;">{{ convocatoria.quien_no_puede }}</pre>
+  {% for b in convocatoria.bloques.all %}
+  <h2 class="h6 mt-3">{{ b.titulo }}</h2>
+  <div>{{ b.contenido_html }}</div>
+  {% endfor %}
+</div>
+{% endblock %}

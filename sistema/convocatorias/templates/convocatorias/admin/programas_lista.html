@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block titulo %}Programas{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h4 mb-0">Catálogo de programas</h1>
+    <p class="text-muted small mb-0">Programas vigentes e históricos. Los programas con ejercicios registrados se desactivan y no se borran.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'admin_convocatorias:convocatorias' %}">Convocatorias</a>
+    <a class="btn btn-success btn-sm" href="{% url 'admin_convocatorias:programa_nuevo' %}">Nuevo programa</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Clave</th>
+          <th>Nombre</th>
+          <th>Nombres históricos</th>
+          <th class="text-center">Polígono</th>
+          <th class="text-center">Ejercicios</th>
+          <th class="text-center">Convocatorias</th>
+          <th>Estado</th>
+          <th class="text-end">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in programas %}
+        <tr class="{% if not p.activo %}table-secondary text-muted{% endif %}">
+          <td class="dato-mono fw-semibold">{{ p.clave }}</td>
+          <td>{{ p.nombre }}</td>
+          <td class="small">
+            {% for nh in p.nombres_historicos.all %}
+            <div>{{ nh.nombre }}{% if nh.anios %} ({{ nh.anios }}){% endif %}</div>
+            {% empty %}—{% endfor %}
+          </td>
+          <td class="text-center">{% if p.usa_poligono %}Sí{% else %}No{% endif %}</td>
+          <td class="text-center">{{ p.total_ejercicios }}</td>
+          <td class="text-center">{{ p.total_convocatorias }}</td>
+          <td>{% if p.activo %}<span class="badge text-bg-success">Activo</span>{% else %}<span class="badge text-bg-secondary">Inactivo</span>{% endif %}</td>
+          <td class="text-end"><a class="btn btn-outline-primary btn-sm" href="{% url 'admin_convocatorias:programa_editar' p.pk %}">Editar</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

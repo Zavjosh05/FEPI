@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block titulo %}{% if modo == 'nuevo' %}Nueva convocatoria{% else %}{{ convocatoria.titulo }}{% endif %}{% endblock %}
+{% block contenido %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <div>
+    <h1 class="h4 mb-0">{% if modo == 'nuevo' %}Nueva convocatoria{% else %}{{ convocatoria.titulo }}{% endif %}</h1>
+    {% if modo == 'editar' %}<p class="text-muted small mb-0">{{ convocatoria.programa.clave }} {{ convocatoria.anio }} · Estado: {{ convocatoria.get_estado_display }}</p>{% endif %}
+  </div>
+  <div class="d-flex gap-2">
+    {% if modo == 'editar' %}
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'admin_convocatorias:convocatoria_vista_previa' convocatoria.pk %}">Vista previa</a>
+    {% endif %}
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'admin_convocatorias:convocatorias' %}">Volver</a>
+  </div>
+</div>
+
+<form method="post" class="card card-body mb-3">
+  {% csrf_token %}
+  <div class="row g-3">
+    <div class="col-md-4">
+      <label class="form-label" for="id_programa">Programa *</label>
+      <select class="form-select" id="id_programa" name="programa" {% if modo == 'editar' %}disabled{% endif %}>
+        {% for p in programas %}
+        <option value="{{ p.pk }}" {% if convocatoria and convocatoria.programa_id == p.pk %}selected{% elif datos.programa == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.clave }} · {{ p.nombre }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label" for="id_anio">Año *</label>
+      <input class="form-control" id="id_anio" name="anio" type="number" required value="{{ convocatoria.anio|default:datos.anio|default:2026 }}">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label" for="id_estado">Estado</label>
+      <select class="form-select" id="id_estado" name="estado">
+        {% for c, et in estados %}
+        <option value="{{ c }}" {% if convocatoria and convocatoria.estado == c %}selected{% endif %}>{{ et }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 d-flex align-items-end">
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="checkbox" id="id_abre_recepcion" name="abre_recepcion" value="1" {% if modo == 'nuevo' or convocatoria.abre_recepcion %}checked{% endif %}>
+        <label class="form-check-label small" for="id_abre_recepcion">Abrir recepción en el sistema</label>
+      </div>
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="id_titulo">Título visible *</label>
+      <input class="form-control" id="id_titulo" name="titulo" required maxlength="250" value="{{ convocatoria.titulo|default:datos.titulo|default:'' }}">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small" for="id_fpub">Fecha publicación</label>
+      <input class="form-control form-control-sm" id="id_fpub" name="fecha_publicacion" type="date" value="{% if convocatoria.fecha_publicacion %}{{ convocatoria.fecha_publicacion|date:'Y-m-d' }}{% elif datos.fecha_publicacion %}{{ datos.fecha_publicacion|date:'Y-m-d' }}{% endif %}">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small" for="id_fap">Apertura recepción</label>
+      <input class="form-control form-control-sm" id="id_fap" name="apertura_recepcion" type="date" value="{% if convocatoria.apertura_recepcion %}{{ convocatoria.apertura_recepcion|date:'Y-m-d' }}{% elif datos.apertura_recepcion %}{{ datos.apertura_recepcion|date:'Y-m-d' }}{% endif %}">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small" for="id_fcie">Cierre recepción</label>
+      <input class="form-control form-control-sm" id="id_fcie" name="cierre_recepcion" type="date" value="{% if convocatoria.cierre_recepcion %}{{ convocatoria.cierre_recepcion|date:'Y-m-d' }}{% elif datos.cierre_recepcion %}{{ datos.cierre_recepcion|date:'Y-m-d' }}{% endif %}">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small" for="id_fres">Publicación resultados</label>
+      <input class="form-control form-control-sm" id="id_fres" name="fecha_resultados" type="date" value="{% if convocatoria.fecha_resultados %}{{ convocatoria.fecha_resultados|date:'Y-m-d' }}{% elif datos.fecha_resultados %}{{ datos.fecha_resultados|date:'Y-m-d' }}{% endif %}">
+    </div>
+    <div class="col-12">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="id_fdemo" name="fechas_demostracion" value="1" {% if convocatoria.fechas_demostracion %}checked{% endif %}>
+        <label class="form-check-label small" for="id_fdemo">Marcar fechas como «fecha de demostración» (no corresponden al cierre oficial de las ROP)</label>
+      </div>
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="id_resumen">Resumen en lenguaje claro</label>
+      <textarea class="form-control" id="id_resumen" name="resumen" rows="2">{{ convocatoria.resumen|default:datos.resumen|default:'' }}</textarea>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="id_puede">¿Quién puede solicitar?</label>
+      <textarea class="form-control" id="id_puede" name="quien_puede" rows="4">{{ convocatoria.quien_puede|default:datos.quien_puede|default:'' }}</textarea>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="id_no_puede">¿Quién no puede solicitar? (inelegibles)</label>
+      <textarea class="form-control" id="id_no_puede" name="quien_no_puede" rows="4">{{ convocatoria.quien_no_puede|default:datos.quien_no_puede|default:'' }}</textarea>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="id_apoya">¿Qué apoya y cuánto?</label>
+      <textarea class="form-control" id="id_apoya" name="que_apoya" rows="4">{{ convocatoria.que_apoya|default:datos.que_apoya|default:'' }}</textarea>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="id_sup">Superficie mínima y máxima</label>
+      <textarea class="form-control" id="id_sup" name="superficie_texto" rows="4">{{ convocatoria.superficie_texto|default:datos.superficie_texto|default:'' }}</textarea>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="id_oblig">¿Qué debo respetar? (obligaciones)</label>
+      <textarea class="form-control" id="id_oblig" name="obligaciones" rows="3">{{ convocatoria.obligaciones|default:datos.obligaciones|default:'' }}</textarea>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="id_donde">¿Dónde se entrega?</label>
+      <textarea class="form-control" id="id_donde" name="donde_entrega" rows="3">{{ convocatoria.donde_entrega|default:datos.donde_entrega|default:'' }}</textarea>
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="id_contacto">Contacto</label>
+      <input class="form-control" id="id_contacto" name="contacto" value="{{ convocatoria.contacto|default:datos.contacto|default:'' }}">
+    </div>
+  </div>
+  <div class="mt-3 d-flex flex-wrap justify-content-between gap-2">
+    <div>
+      {% if modo == 'editar' %}
+      <button class="btn btn-outline-primary btn-sm" type="submit" name="_accion" value="prellenar">Prellenar desde las reglas</button>
+      {% endif %}
+    </div>
+    <button class="btn btn-success" type="submit" name="_accion" value="guardar">Guardar convocatoria</button>
+  </div>
+</form>
+
+{% if modo == 'editar' %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-6">
+    <div class="card card-body h-100">
+      <h2 class="h6">Documentos oficiales ({{ convocatoria.documentos.count }})</h2>
+      <ul class="list-group list-group-flush mb-3 small">
+        {% for d in convocatoria.documentos.all %}
+        <li class="list-group-item px-0 d-flex justify-content-between">
+          <span><strong>{{ d.get_tipo_display }}:</strong> {{ d.titulo }}</span>
+          <span class="badge text-bg-light border">{{ d.formato_archivo|default:"Enlace" }}</span>
+        </li>
+        {% empty %}<li class="list-group-item px-0 text-muted">Sin documentos.</li>{% endfor %}
+      </ul>
+      <form method="post" enctype="multipart/form-data" class="border-top pt-2">
+        {% csrf_token %}
+        <input type="hidden" name="_accion" value="agregar_documento">
+        <div class="row g-2">
+          <div class="col-md-5">
+            <select class="form-select form-select-sm" name="doc_tipo">
+              {% for c, et in tipos_doc %}<option value="{{ c }}">{{ et }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-md-7"><input class="form-control form-control-sm" name="doc_titulo" placeholder="Título visible" required></div>
+          <div class="col-md-8"><input class="form-control form-control-sm" name="doc_url" type="url" placeholder="https://probosque.edomex.gob.mx/..."></div>
+          <div class="col-md-4"><input class="form-control form-control-sm" name="doc_formato" placeholder="PDF / DOCX"></div>
+          <div class="col-12"><button class="btn btn-outline-primary btn-sm" type="submit">Agregar documento</button></div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card card-body h-100">
+      <h2 class="h6">Bloques libres y preguntas frecuentes ({{ convocatoria.bloques.count }})</h2>
+      <ul class="list-group list-group-flush mb-3 small">
+        {% for b in convocatoria.bloques.all %}
+        <li class="list-group-item px-0">
+          <div class="fw-semibold">{{ b.titulo }} {% if b.es_faq %}<span class="badge text-bg-info">FAQ</span>{% endif %}</div>
+          <div class="text-muted">{{ b.contenido_md|truncatechars:120 }}</div>
+        </li>
+        {% empty %}<li class="list-group-item px-0 text-muted">Sin bloques libres.</li>{% endfor %}
+      </ul>
+      <form method="post" class="border-top pt-2">
+        {% csrf_token %}
+        <input type="hidden" name="_accion" value="agregar_bloque">
+        <input class="form-control form-control-sm mb-2" name="bloque_titulo" placeholder="Título de sección o pregunta" required>
+        <textarea class="form-control form-control-sm mb-2" name="bloque_contenido" rows="2" placeholder="Contenido en Markdown sencillo" required></textarea>
+        <div class="d-flex justify-content-between align-items-center">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="id_bfaq" name="bloque_es_faq" value="1">
+            <label class="form-check-label small" for="id_bfaq">Es pregunta frecuente</label>
+          </div>
+          <button class="btn btn-outline-primary btn-sm" type="submit">Agregar bloque</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="card card-body mb-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div class="d-flex flex-wrap gap-2">
+      <form method="post" action="{% url 'admin_convocatorias:convocatoria_estado' convocatoria.pk 'publicada' %}">{% csrf_token %}<button class="btn btn-success btn-sm" type="submit">Publicar</button></form>
+      <form method="post" action="{% url 'admin_convocatorias:convocatoria_estado' convocatoria.pk 'cerrada' %}">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm" type="submit">Cerrar</button></form>
+      <form method="post" action="{% url 'admin_convocatorias:convocatoria_duplicar' convocatoria.pk %}">{% csrf_token %}<button class="btn btn-outline-primary btn-sm" type="submit">Duplicar al año siguiente</button></form>
+    </div>
+    <form method="post" action="{% url 'admin_convocatorias:convocatoria_eliminar' convocatoria.pk %}" onsubmit="return confirm('Si tiene solicitudes solo se archivará. ¿Continuar?');">
+      {% csrf_token %}
+      <button class="btn btn-outline-danger btn-sm" type="submit">Eliminar o archivar</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

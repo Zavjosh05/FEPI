@@ -7,6 +7,7 @@ admin.site.index_title = "Catálogos y reglas"
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("administracion/", include("convocatorias.urls_admin")),
     path("administracion/", include("nucleo.urls_admin")),
     path("recepcion/", include("recepcion.urls")),
     path("dictamen/", include("dictamen.urls")),

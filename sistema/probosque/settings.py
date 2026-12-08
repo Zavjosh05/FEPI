@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "ejecucion",
     "seguimiento",
     "portal",
+    "convocatorias",
 ]
 
 MIDDLEWARE = [

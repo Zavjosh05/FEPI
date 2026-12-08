@@ -254,8 +254,8 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-00b | Versión 2 del plan: decisiones del equipo aplicadas (`D-69` a `D-77`), Paso 27 reescrito como programación de sesiones, insumos cubiertos con formatos estándar | Hecho | este commit |
 | MO-00c | Tarea de auditoría con el flujo de prueba nuevo por programa ([TAREA_AUDITORIA_MEJORAS.pdf](TAREA_AUDITORIA_MEJORAS.pdf), `W-47`) | Hecho | `03c3ffa` |
 | MO-00d | Paso 00: preparación del tablero y Parte D de preguntas al cliente (`PREGUNTAS_PENDIENTES_PROBOSQUE.md`, `W-48`) | Hecho | `7aee20d` |
-| MO-01 | Paso 01 (HU-8.4): Usuarios, departamentos, roles y permisos (CRUD) | Hecho | este commit |
-| MO-02 | Paso 02 (HU-8.3): Programas y convocatorias (CRUD escalable) | Pendiente | — |
+| MO-01 | Paso 01 (HU-8.4): Usuarios, departamentos, roles y permisos (CRUD) | Hecho | `15167a6` |
+| MO-02 | Paso 02 (HU-8.3): Programas y convocatorias (CRUD escalable) | Hecho | este commit |
 | MO-03 | Paso 03 (Punto 12): Un solo folio: el de solicitud | Pendiente | — |
 | MO-04 | Paso 04 (Punto 6): Delegación que corresponde al municipio (cerrar lo que falta) | Pendiente | — |
 | MO-05 | Paso 05 (HU-8.1): Convocatorias vigentes, reglas y formatos antes de iniciar sesión | Pendiente | — |
