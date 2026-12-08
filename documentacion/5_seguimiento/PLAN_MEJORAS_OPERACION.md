@@ -1,7 +1,7 @@
 # Plan de trabajo · Convocatorias públicas, registro y operación de campo
 
 **Sistema de programas de PROBOSQUE · rama `mejoras-operacion` (sale de `integracion-procesos-3fn`, commit `ac5682c`) ·
-8 de diciembre de 2026 · bitácora `W-46`**
+8 de diciembre de 2026 · bitácora `W-46` · versión 2: decisiones del equipo aplicadas (`D-69` a `D-77`)**
 
 Este documento **solo planea**. No hay nada implementado todavía. Cada paso dice qué se pidió, qué tiene hoy el
 sistema (revisado en el código y en las Reglas de Operación 2026), qué dicen las reglas, qué hay que hacer, en qué
@@ -58,7 +58,7 @@ Las peticiones nuevas se agrupan en un módulo nuevo, **M8 · Convocatorias, adm
 | HU-8.7 Verificación de cumplimiento en campo (verificador) | 13 | Personal verificador |
 | HU-8.8 Expediente digital y documentos con formato | 17 | Todas las unidades |
 | HU-8.9 Autorización para corregir un paso anterior | 24 | Titular de unidad |
-| HU-8.10 Reparto y cola de revisión del Comité | 27 | Secretaría Técnica e integrantes del Comité |
+| HU-8.10 Programación de expedientes en las sesiones del Comité | 27 | Secretaría Técnica del Comité |
 | HU-8.11 Reportes periódicos de la persona beneficiaria | 28 | Persona beneficiaria; Delegación |
 
 Los demás puntos cambian historias existentes: HU-1.1 (puntos 3, 4, 5, 7, 8, 9, 10, 11, 14), HU-1.2/1.4 (23),
@@ -102,7 +102,7 @@ HU-1.3 (13, 14, 16), HU-2.1 (21, 22, 25, 26), HU-2.3 (27), HU-4.1/4.3 (28), HU-4
 | 24 | 21 | Dictamen técnico dinámico según el perfil del expediente | 17 | L |
 | 25 | 22, 26 | Criterios de priorización: informativos, con puntaje o fuera | 24 | M |
 | 26 | 25 | Por qué es o no factible en el dictamen | 24, 25 | S |
-| 27 | 27 | Reparto equitativo, cola ponderada y tiempo límite del Comité | 01, 25 | L |
+| 27 | 27 | Cola ponderada que asigna cada expediente a una sesión del Comité, con tiempo límite | 01, 25 | L |
 | **Fase 6** | | **Seguimiento y notificaciones** | | |
 | 28 | 28 | Reportes periódicos de la persona beneficiaria y su monitoreo | 03, 21 | L |
 | 29 | 20 | Notificar solo cuando algo está mal | 17–28 | M |
@@ -123,45 +123,48 @@ cualquier paso de la fase 4; 06 con la fase 3. Los pasos que tocan `registrar.ht
 ### 3.1 Qué hacer
 
 1. Registrar el paso en el tablero de `AGENTS.md` con la rama `mejoras-operacion`.
-2. Agregar a la bitácora los renglones de las decisiones de la sección 3.3 con estado «Por decidir» (prefijo `D` o `R`
-   según corresponda) y a `PREGUNTAS_PENDIENTES_PROBOSQUE.md` una parte D con las preguntas al cliente.
-3. Pedir a Joshua los insumos de la sección 3.2. **Los pasos marcados con un insumo no se cierran sin él**: se
-   construyen con un formato estándar y se marcan «supuesto» hasta tenerlo.
+2. Las decisiones de la sección 3.3 ya están tomadas y anotadas en la bitácora (`D-69` a `D-77`). Agregar a
+   `PREGUNTAS_PENDIENTES_PROBOSQUE.md` una parte D con las preguntas al cliente que quedan (sección 3.2 y DEC-1).
+3. **Los insumos de la sección 3.2 no están disponibles** (confirmado por el equipo el 8-dic-2026). Ningún paso espera
+   por ellos: se construye con el formato estándar o el supuesto que indica la tabla, configurable, y se marca como
+   supuesto en la bitácora. Si PROBOSQUE los entrega después, se reemplazan sin cambiar el flujo.
 
-### 3.2 Insumos que faltan en el repositorio
+### 3.2 Insumos que no están disponibles y cómo se cubren
 
-Revisado el repositorio y el sitio público de PROBOSQUE (sección 9). Las ROP 2026 (`sistema/especificacion/ROP_PROBOSQUE_2026_texto.txt`)
-traen el texto de FO-PB-501-A, FO-PB-501-B y FO-PB-502, pero **no** los siguientes:
+Revisado el repositorio y el sitio público de PROBOSQUE (sección 11). Las ROP 2026 (`sistema/especificacion/ROP_PROBOSQUE_2026_texto.txt`)
+traen el texto de FO-PB-501-A, FO-PB-501-B y FO-PB-502, pero **no** los siguientes. El equipo confirmó que no los tiene,
+así que cada uno se cubre como dice la última columna (supuesto configurable y pregunta al cliente):
 
-| # | Insumo | Para qué paso | Dónde se buscó |
-| --- | --- | --- | --- |
-| I-1 | **FO-PB-520-B** «Propuesta de actividades que permitan mantener o incrementar los almacenes de carbono» (CC), oficial | 20, 21 | ROP (solo se menciona, línea 4094); sitio de PROBOSQUE (no está publicado) |
-| I-2 | **FO-PB-509-A** «Informe Final de Actividades», oficial | 21, 28 | Igual que I-1 |
-| I-3 | **Formato preestablecido del reporte mensual del Guardabosque** (PEG, ROP 8.1.7 l) y su calendario de entrega | 28 | ROP PEG; sitio (no está) |
-| I-4 | Formatos internos de PROBOSQUE, si existen: minuta o constancia de visita técnica, Diagnóstico Técnico (RHF, MFS, PS), acta de verificación en campo, acta de entrega de planta | 19, 20, 21 | No aparecen en las ROP ni en el sitio |
-| I-5 | Quién es el «superior» que autoriza corregir un paso anterior en cada unidad (titular de la Delegación, de la Dirección, de la Unidad Jurídica…) | 23 | Organigrama no está en el repositorio |
-| I-6 | Integrantes reales (cargos, no nombres) del Comité de cada programa y del CASPEG que revisan expedientes antes de la sesión | 27 | ROP (sección del Comité: lista cargos, no el reparto) |
-| I-7 | Cifras consolidadas por año (personas beneficiarias, superficie, monto) si PROBOSQUE las tiene; si no, se calculan de los listados públicos | 06 | El sitio solo publica listados en PDF, sin cifras |
+| # | Insumo | Para qué paso | Dónde se buscó | Cómo se cubre |
+| --- | --- | --- | --- | --- |
+| I-1 | **FO-PB-520-B** «Propuesta de actividades que permitan mantener o incrementar los almacenes de carbono» (CC) | 20, 21 | ROP (solo se menciona, línea 4094); sitio de PROBOSQUE (no está publicado) | Formato estándar con la clave FO-PB-520-B y la leyenda «versión del sistema»: actividades comprometidas, superficie, calendario y firmas, con los campos que piden las ROP de CC |
+| I-2 | **FO-PB-509-A** «Informe Final de Actividades» | 21, 28 | Igual que I-1 | Formato estándar con la clave FO-PB-509-A y la misma leyenda: actividades realizadas contra lo comprometido, evidencias, firmas de la persona beneficiaria y del personal comisionado (ROP CC, línea 4094) |
+| I-3 | Formato del reporte mensual del Guardabosque (PEG, ROP 8.1.7 l) y su calendario | 28 | ROP PEG; sitio (no está) | Formulario estándar con las actividades de 8.1.7 g, h, j y m; calendario supuesto: un reporte por mes calendario desde el mes de la firma, con fecha límite configurable (por omisión, el quinto día hábil del mes siguiente) |
+| I-4 | Formatos internos de visita técnica, Diagnóstico Técnico, verificación en campo y entrega de planta | 19, 20, 21 | No aparecen en las ROP ni en el sitio | Formatos estándar del Paso 21 (constancia de visita, acta de verificación, minuta) |
+| I-5 | Organigrama: quién es el superior que autoriza correcciones | 23 | No está en el repositorio | DEC-7: el titular de la unidad que hizo el paso |
+| I-6 | Integrantes del Comité de cada programa | 27 | ROP: solo cargos | Ya no hace falta: con DEC-6 el Paso 27 programa sesiones, no reparte entre integrantes |
+| I-7 | Cifras consolidadas por año | 06 | El sitio solo publica listados en PDF | Se calculan de los listados públicos; donde no se pueda, «sin dato publicado» |
 
 No hacen falta como insumo (son públicos y se enlazan): las ROP 2026 por programa, la Convocatoria 2026, la
 convocatoria y ROP del PEG, FO-PB-501-A, FO-PB-501-B, FO-PB-502 y la Solicitud Única del PEG en DOCX, y los listados
-de resultados de 2016 a 2026 (sección 9).
+de resultados de 2016 a 2026 (sección 11).
 
-### 3.3 Decisiones que hay que tomar antes de construir
+### 3.3 Decisiones tomadas
 
-Cada una choca con algo de las ROP o deja dos caminos. Se propone una respuesta; Joshua confirma.
+Cada una chocaba con algo de las ROP o dejaba dos caminos. El equipo respondió el 8-dic-2026; la última columna dice
+lo que quedó y su renglón en la bitácora. Las que se apartan de las ROP se anotan también como pregunta al cliente.
 
-| # | Tema | Conflicto | Propuesta |
+| # | Tema | Conflicto | Decisión |
 | --- | --- | --- | --- |
-| DEC-1 | Folio único (Punto 12) | Las ROP dicen que quien ya solicitó otro programa «conservará el folio ya asignado al expediente existente» (PSAHEM, línea 1729; RHF, 3019; CC, 4408; PS, 5640) y FO-PB-501-A pide «Folios de Refrendo / Mantenimiento (2023, 2024, 2025)» | Un solo folio visible: el de solicitud. La relación entre solicitudes del mismo predio se guarda internamente (sin mostrar `PRED-…`) y los folios de solicitudes anteriores se muestran como «Folios anteriores» donde el formato los pide. Preguntar a PROBOSQUE si «conservar el folio» significa reutilizar el número |
-| DEC-2 | Número interior opcional (Punto 5) | FO-PB-502 dice «Es obligatorio el llenado de todos los campos» | Campo opcional; si va vacío, el FO-PB-502 generado imprime «S/N». Así el formato queda lleno |
-| DEC-3 | Notificar solo si algo está mal (Punto 20) | Las ROP obligan a notificar resultados, cita a firma y pagos (p. ej., «La notificación de los pagos se realizará a través de las Delegaciones», línea 2293) | Se quitan los avisos de «todo bien» que no exige ninguna regla; se conservan los que las ROP exigen aunque sean positivos |
-| DEC-4 | Polígono en documentos (Punto 14) | En CC, PS y RHF el polígono lo levanta la Delegación en la visita (ROP; `formularios_programas.json → nota_rfn`); en MFS lo entrega el prestador (FO-PB-501-B, punto 8, shapefile) | En documentos se sube el archivo que la persona trae (polígono si lo tiene, o plano/croquis); el polígono oficial lo fija la constancia de visita del técnico (Paso 19). Para MFS-ETF el shapefile es obligatorio en documentos |
-| DEC-5 | Criterios informativos (Puntos 22 y 26) | El punto 22 dice que los informativos no piden nada; el 26, que llevan «cumple / no cumple / no aplica» | Tres tipos: (a) con puntaje (PSAHEM, PEG, MFS): número con marcador del valor esperado; (b) preferencia que sí ordena al Comité (CC, PS, RHF): cumple / no cumple / no aplica; (c) informativo que no se usa para nada: se quita de la captura y queda solo como texto de consulta |
-| DEC-6 | Comité (Punto 27) | Las ROP hacen al Comité un órgano colegiado que resuelve en sesión; no prevén repartir expedientes entre integrantes | Reparto y cola como **revisión previa** a la sesión (supuesto configurable); la resolución sigue siendo el acta de la sesión |
-| DEC-7 | Autorización del superior (Punto 24) | Las ROP no lo prevén | Supuesto interno: el titular de la unidad que hizo el paso autoriza; queda en la trazabilidad |
-| DEC-8 | Convocatorias «activas» hoy | Al 8-dic-2026 la recepción de 2026 ya cerró | La página muestra el estado real por fechas (abierta, cerrada, resultados publicados). En demostración se usa el reloj simulado (`nucleo.reloj`) para verla abierta |
-| DEC-9 | Dummy 2026 (Punto 1) | PROBOSQUE ya publicó listados 2026 | El dummy solo cubre las **estadísticas de cierre** de 2026 (se borra solo al cerrar el ejercicio); los listados reales 2026 se enlazan |
+| DEC-1 | Folio único (Punto 12) | Las ROP dicen que quien ya solicitó otro programa «conservará el folio ya asignado al expediente existente» (PSAHEM, línea 1729; RHF, 3019; CC, 4408; PS, 5640) y FO-PB-501-A pide «Folios de Refrendo / Mantenimiento (2023, 2024, 2025)» | Un solo folio visible: el de solicitud. La relación entre solicitudes del mismo predio se guarda internamente (sin mostrar `PRED-…`) y los folios de solicitudes anteriores se muestran como «Folios anteriores» donde el formato los pide. Preguntar a PROBOSQUE si «conservar el folio» significa reutilizar el número. **Aceptada (`D-69`)** |
+| DEC-2 | Número interior opcional (Punto 5) | FO-PB-502 dice «Es obligatorio el llenado de todos los campos» | Campo opcional; si va vacío, el FO-PB-502 generado imprime «S/N». Así el formato queda lleno. **Aceptada (`D-70`)** |
+| DEC-3 | Notificar solo si algo está mal (Punto 20) | Las ROP obligan a notificar resultados, cita a firma y pagos (p. ej., «La notificación de los pagos se realizará a través de las Delegaciones», línea 2293) | Se quitan los avisos de «todo bien» que no exige ninguna regla; se conservan los que las ROP exigen aunque sean positivos. **Aceptada (`D-71`)** |
+| DEC-4 | Polígono en documentos (Punto 14) | En CC, PS y RHF el polígono lo levanta la Delegación en la visita (ROP; `formularios_programas.json → nota_rfn`); en MFS lo entrega el prestador (FO-PB-501-B, punto 8, shapefile) | En documentos se sube el archivo que la persona trae (polígono si lo tiene, o plano/croquis); el polígono oficial lo fija la constancia de visita del técnico (Paso 19). Para MFS-ETF el shapefile es obligatorio en documentos. **Aceptada (`D-72`)** |
+| DEC-5 | Criterios informativos (Puntos 22 y 26) | El punto 22 dice que los informativos no piden nada; el 26, que llevan «cumple / no cumple / no aplica» | Tres tipos: (a) con puntaje (PSAHEM, PEG, MFS): número con marcador del valor esperado; (b) preferencia que sí ordena al Comité (CC, PS, RHF): cumple / no cumple / no aplica; (c) informativo que no se usa para nada: se quita de la captura y queda solo como texto de consulta. **Por decidir (`D-73`)**: el equipo no respondió; el Paso 25 no empieza sin respuesta |
+| DEC-6 | Comité (Punto 27) | Las ROP hacen al Comité un órgano colegiado que resuelve en sesión; no prevén colas ni reparto | **Aceptada con aclaración del equipo (`D-74`)**: el mecanismo decide **a qué sesión va cada expediente**, según su importancia (puntaje y preferencias de las ROP), su antigüedad, la importancia del programa y su tamaño, con tiempo límite; no reparte expedientes entre integrantes. El diseño queda a criterio de quien planea (Paso 27). La resolución sigue siendo el acta de la sesión |
+| DEC-7 | Autorización del superior (Punto 24) | Las ROP no lo prevén | Supuesto interno: el titular de la unidad que hizo el paso autoriza; queda en la trazabilidad. **Aceptada (`D-75`)** |
+| DEC-8 | Convocatorias «activas» hoy | Al 8-dic-2026 la recepción de 2026 ya cerró | **Cambiada por el equipo (`D-76`)**: en los datos de demostración, la recepción de las convocatorias 2026 se extiende **hasta el 20 de diciembre de 2026**, con la marca «fecha de demostración» (no es la fecha de las ROP). Baja prioridad: no se invierte más esfuerzo que cargar esas fechas. La página sigue mostrando el estado según las fechas |
+| DEC-9 | Dummy 2026 (Punto 1) | PROBOSQUE ya publicó listados 2026 | El dummy solo cubre las **estadísticas de cierre** de 2026 (se borra solo al cerrar el ejercicio); los listados reales 2026 se enlazan. **Aceptada (`D-77`)** |
 
 ---
 
@@ -178,9 +181,10 @@ unidad (todas las personas de una Delegación hacen lo mismo) ni pantalla propia
 técnicos (`Tecnico`, línea 127; `datos/tecnicos.json`) son un catálogo **sin cuenta**.
 
 **Qué hacer.**
+
 1. Modelo de **rol dentro de la unidad** (`RolUsuario` o grupos adicionales de Django): `operador` (lo de hoy),
    `titular` (autoriza correcciones, Paso 23; reparte trabajo, Paso 18), `tecnico_campo` (Paso 19),
-   `verificador` (Paso 20), `integrante_comite` (Paso 27), `administrador`. Un usuario puede tener varios.
+   `verificador` (Paso 20), `administrador`. Un usuario puede tener varios.
 2. Ligar `Tecnico` con `Usuario` (FK opcional `usuario`) para que el técnico entre al sistema y vea solo lo suyo.
 3. Pantalla `/administracion/usuarios/` (no el admin de Django): lista con filtros (unidad, rol, activo), alta,
    edición, **desactivar** (nunca borrar: la trazabilidad protege los registros con `PROTECT`), cambio de unidad con
@@ -192,7 +196,7 @@ técnicos (`Tecnico`, línea 127; `datos/tecnicos.json`) son un catálogo **sin 
 6. Solo `administrador` entra a `/administracion/`. Todo cambio de usuario queda en la trazabilidad (quién, cuándo,
    antes y después).
 7. Usuarios de demostración nuevos: `tec_amecameca` (técnico), `ver_amecameca` (verificador), `tit_amecameca`
-   (titular), `comite_1`, `comite_2`, `comite_3` (integrantes), y actualizar la tabla de `sistema/README.md`.
+   (titular), y actualizar la tabla de `sistema/README.md`.
 
 **Archivos.** `nucleo/models.py`, migración de `nucleo`, `nucleo/permisos.py` (nuevo), `nucleo/views_admin.py` o app
 nueva `administracion/`, plantillas, `datos/permisos.json`, `nucleo/demo.py`, `sistema/README.md`,
@@ -201,7 +205,7 @@ nueva `administracion/`, plantillas, `datos/permisos.json`, `nucleo/demo.py`, `s
 **Pruebas.** `test_hu_8_4.py`: alta, edición, desactivación, no se puede borrar un usuario con historial, una persona
 sin rol `administrador` recibe 403, trazabilidad con valores anteriores y nuevos, el técnico solo ve sus visitas.
 
-**Terminado cuando** el administrador puede dar de alta un técnico y un integrante del Comité desde la interfaz y esas
+**Terminado cuando** el administrador puede dar de alta un técnico y un verificador desde la interfaz y esas
 cuentas entran con su vista propia.
 
 ### Paso 02 · Punto 19 (primera parte) · Programas y convocatorias (HU-8.3)
@@ -213,9 +217,10 @@ modificar y eliminar, escalable y no limitado a los datos que hoy se piden. Solo
 desde `reglas/<CLAVE>.json` (`datos`) y tiene `fecha_inicio`, `fecha_fin` y `vigencia_supuesta`. No hay entidad
 «convocatoria» ni documentos públicos asociados. Los programas históricos tenían otros nombres (PROCARBONO,
 PRORRIM, Reforestando EDOMÉX, Restauración Ecológica de Ecosistemas Forestales, Plantaciones Forestales Comerciales –
-Reconversión Productiva; sección 9).
+Reconversión Productiva; sección 11).
 
 **Qué hacer.**
+
 1. Modelos nuevos (app `convocatorias/`):
    - `ProgramaHistorico` o campo `nombres_anteriores` en `Programa` (nombre, años) para ligar PROCARBONO → CC, etc.
    - `Convocatoria`: programa, ejercicio, título, estado (`borrador`, `publicada`, `cerrada`, `resultados`,
@@ -235,7 +240,7 @@ Reconversión Productiva; sección 9).
    ejercicios solo se desactiva. Confirmación explícita y trazabilidad.
 5. Un programa nuevo sin `reglas/<CLAVE>.json` puede publicar su convocatoria informativa, pero **no** abrir la
    recepción en el sistema hasta tener reglas cargadas (validación con mensaje claro).
-6. Cargar en la demostración las convocatorias 2026 de los seis programas con los enlaces de la sección 9.
+6. Cargar en la demostración las convocatorias 2026 de los seis programas con los enlaces de la sección 11.
 
 **Archivos.** App nueva `convocatorias/` (modelos, admin, vistas, plantillas, `demo.py`), `probosque/settings.py`,
 `probosque/urls.py`, `nucleo/management/commands/cargar_demo.py`, `datos/convocatorias_2026.json` (nuevo, enlaces).
@@ -256,6 +261,7 @@ documento, no del trámite.
 FO-PB-501-A pide también «Folios de Refrendo / Mantenimiento (2023, 2024, 2025)». Ver DEC-1.
 
 **Qué hacer.**
+
 1. Quitar `predio.folio` de **todas** las pantallas, PDF y del portal; en su lugar, nombre y municipio del predio.
 2. El folio de solicitud es el único que se pide para consultar (portal, búsqueda de la bandeja, acuses).
 3. Mantener `Predio` como entidad interna (liga solicitudes del mismo predio y alimenta el Paso 07); el campo
@@ -281,6 +287,7 @@ solicitudes en oficinas centrales del Organismo o en una Delegación Regional Fo
 otras oficinas receptoras.
 
 **Qué falta.**
+
 1. Que la leyenda aparezca **al elegir el municipio**, antes de capturar nada más, con nombre, dirección y teléfono
    de la Delegación que corresponde (los datos están en las ROP: agregarlos a `catalogos.json` con su línea), y que el
    resto del formulario quede deshabilitado si no corresponde.
@@ -302,9 +309,10 @@ otras oficinas receptoras.
 **Lo que ya se revisó.** La pantalla de entrada (`nucleo/templates/nucleo/entrar.html`) solo enlaza el portal de
 seguimiento, los resultados (`/contrato/resultados/`) y el padrón (`/padron/`). El sitio de PROBOSQUE organiza las
 convocatorias por año en una sola página larga, con documentos PDF/DOCX de nombres técnicos que no coinciden con su
-título, nombres de programa que cambian de un año a otro y sin fechas de apertura y cierre visibles (sección 9).
+título, nombres de programa que cambian de un año a otro y sin fechas de apertura y cierre visibles (sección 11).
 
 **Qué hacer.**
+
 1. Página pública `/` (o `/convocatorias/`) antes de iniciar sesión, con **las convocatorias resaltadas arriba**
    (tarjetas grandes por programa con su estado: «Recepción abierta hasta el …», «Cerrada», «Resultados
    publicados») y el botón «Iniciar sesión» en la cabecera. El histórico es un enlace visible pero secundario.
@@ -326,6 +334,11 @@ título, nombres de programa que cambian de un año a otro y sin fechas de apert
    JavaScript para leer.
 5. Revisar con un script (`herramientas/verificar_enlaces_convocatorias.py`) que cada enlace oficial responde 200; si
    uno cambia, la página lo marca «no disponible» en lugar de romperse.
+6. **Fechas de demostración (DEC-8, `D-76`, baja prioridad):** `datos/convocatorias_2026.json` carga las seis
+   convocatorias 2026 con la recepción abierta **hasta el 20-dic-2026** y la marca «fecha de demostración». La
+   ventanilla lee la misma fecha (una sola fuente: `Convocatoria.cierre_recepcion`), para que la página y el registro
+   digan lo mismo. Si mover el periodo de la ventanilla rompe pruebas que dependen del calendario de 2026, la fecha de
+   demostración se aplica solo a la página pública y se anota en la bitácora. No se cambia `reglas/*.json`.
 
 **Pruebas.** `test_hu_8_1.py`: se ve sin sesión, las convocatorias vigentes aparecen antes que el histórico, el
 estado cambia con el reloj simulado, el selector de tipo de persona filtra documentos, todo enlace tiene texto
@@ -335,19 +348,20 @@ legible. Recorrido de navegador `e2e/test_recorrido_hu_8_1.py` en escritorio y m
 
 **Lo que ya se revisó.** PROBOSQUE publica convocatorias, ROP y **listados** (beneficiarias, no factibles, lista de
 espera, sin recurso, incumplidas) de 2016 a 2026, pero **ninguna cifra consolidada** (número de personas,
-hectáreas, montos) en las páginas revisadas (sección 9). El sistema ya genera un padrón público al cierre
+hectáreas, montos) en las páginas revisadas (sección 11). El sistema ya genera un padrón público al cierre
 (`/padron/`, HU-6.3) y el informe anual del cierre del ejercicio.
 
 **Qué hacer.**
+
 1. Modelo `ResultadoEjercicio` (programa, año, fuente, `es_demostracion`, personas solicitantes, personas
    beneficiarias, hombres, mujeres, núcleos agrarios, grupos prioritarios, superficie apoyada (ha), monto ejercido,
    municipios atendidos, solicitudes no factibles, lista de espera, incumplidas, notas) y documentos ligados
    (`DocumentoConvocatoria` de tipo listado).
 2. **Carga del histórico 2016-2025**: script `herramientas/extraer_historico_probosque.py` que descarga los listados
-   oficiales de la sección 9 **a una carpeta temporal fuera del repositorio**, cuenta renglones, suma hectáreas y montos
+   oficiales de la sección 11 **a una carpeta temporal fuera del repositorio**, cuenta renglones, suma hectáreas y montos
    cuando el PDF los trae, y escribe solo las **cifras agregadas** con su fuente en `sistema/datos/historico_programas.json`.
-   Donde no se pueda extraer, se anota «sin dato publicado». No se versionan nombres de personas. Si llega I-7, sus
-   cifras ganan y se anota la fuente.
+   Donde no se pueda extraer, se anota «sin dato publicado». No se versionan nombres de personas. Si algún día llegan
+   cifras oficiales (I-7), ganan y se anota la fuente.
 3. Página `/historico/`: por año y programa (con el nombre que tenía entonces y a qué programa actual corresponde),
    cifras, gráficas sencillas (barras por año; usar la guía de visualización del proyecto) y enlaces a convocatoria,
    ROP, formatos y listados de ese año.
@@ -379,6 +393,7 @@ reglas si se puede o no.
 | PEG | Sí, ratificación | Escrito de ratificación firmado por el órgano de representación vigente; lo aprueba el CASPEG (8.1.2 k; 9.4.3 b); si cambia el órgano, deja de ser Guardabosque (8.2) |
 
 **Qué hacer.**
+
 1. Datos de demostración de **2023, 2024 y 2025** (ejercicios cerrados) con solicitudes beneficiarias y su estado
    final: concluidas, con incumplimiento, canceladas, con documentación legal de distintas fechas. Uno por cada caso
    de la tabla y uno de cada caso negativo (incumplió; documentación de más de 3 años; polígono distinto en PSAHEM;
@@ -420,10 +435,12 @@ línea 567 y 630). Los catálogos son distintos por formato y **así deben queda
   pueblos indígenas; comunidad o grupo afromexicano; enfermedades crónico degenerativas; víctimas u ofendidas en
   delitos investigados o juzgados con perspectiva de género; repatriadas; mujeres cuidadoras de hijas e hijos menores
   de edad de mujeres privadas de su libertad por resolución judicial; ninguno.
+
 - FO-PB-501-B (MFS; `grupos_prioritarios_501_b`, 8 opciones): separa «mujeres cuidadoras de hijas e hijos menores de
   edad» y «mujeres privadas de su libertad por resolución judicial».
 
 **Qué hacer.**
+
 1. Guardar `grupos_prioritarios` como lista; migración que convierte el valor único actual en lista de uno.
 2. Interfaz moderna: casillas en forma de **chips** o tarjetas seleccionables (Bootstrap ya está en `vendor/`), con
    el texto exacto del formato; «Ninguno» es excluyente (al marcarlo se desmarcan los demás y viceversa).
@@ -441,6 +458,7 @@ entidad de nacimiento (posiciones 12-13, «NE» = nacido en el extranjero) y el 
 letras iniciales permiten **comprobar** (no deducir) los apellidos y el nombre capturados.
 
 **Qué hacer.**
+
 1. `nucleo/curp.py`: validación de formato y dígito verificador, extracción y comprobación de iniciales (con las reglas
    de nombres compuestos, «MARIA»/«JOSE», preposiciones y palabras altisonantes que RENAPO sustituye por X).
 2. Al salir del campo CURP (solicitante, comisariado, segunda persona beneficiaria, representante), proponer como
@@ -461,6 +479,7 @@ Cuenca Alta, 450 con FSC; 300 Cuenca Media y Baja); MFS 7 ha (10 ha según la fr
 modalidad ETF: más de 7 a 95, más de 95 a 250, más de 250); PEG no usa superficie. Falta en la interfaz.
 
 **Qué hacer.**
+
 1. En el campo de superficie, `min`, `max` y `step` dinámicos según programa, concepto y condiciones (FSC), y el texto
    «Mínimo X ha (ROP numeral)» debajo; se actualiza al cambiar el concepto.
 2. Error inmediato y bloqueo del envío si es menor al mínimo (el servidor sigue siendo la validación que manda).
@@ -484,6 +503,7 @@ La sección IV de los formatos (texto en las ROP desde la línea 12057 para el 5
   elección vigente o credenciales del RAN; 7 Personas jurídicas colectivas: legal constitución; 8 Representante
   legal; 9 Proyecto Técnico de RFI (RHF); 10 Registro de plantación o trámite (CC y mantenimiento de navideñas); 11
   Certificado de manejo forestal (PSAHEM). Nota: 1 a 8 para todos.
+
 - **FO-PB-501-B** (13 casillas, con incisos): 1 Identificación; 2 CURP; 3 Propiedad o posesión; 4 Núcleos agrarios:
   acta de elección o credenciales RAN; 5 Núcleos agrarios: acta de incorporación; 6 Jurídico colectivas; 7
   Representante legal; 8 ETF: polígono en shapefile; 9 FSC grupal: oficio de autorización (PMF o DTU); 10 Cadena de
@@ -492,6 +512,7 @@ La sección IV de los formatos (texto en las ROP desde la línea 12057 para el 5
   Declaración de servicios ecosistémicos: a) certificado FSC del predio.
 
 **Qué hacer.**
+
 1. Tabla de correspondencia `datos/formatos_documentos.json`: cada casilla de la sección IV (con su número e inciso
    **tal cual**, sin juntar las que están separadas aunque sean redundantes, p. ej. 5 y 6 del 501-A, o 10 a), b), c)
    del 501-B) → requisito(s) de `reglas/<CLAVE>.json` → condición de activación (tipo de persona, representante legal,
@@ -519,6 +540,7 @@ La sección IV de los formatos (texto en las ROP desde la línea 12057 para el 5
 «Ubicación» (HU-1.3), aparte de los documentos. Ver DEC-4.
 
 **Qué hacer.**
+
 1. En «Documentos», una casilla «Polígono del predio» (obligatoria en MFS-ETF por la casilla 8 del 501-B; opcional en
    los demás, donde lo fija la visita técnica) con la misma validación de `geometria.py` (formato, geometría válida,
    reglas geométricas, superficie mínima, municipio y Delegación) y vista previa en el mapa.
@@ -531,6 +553,7 @@ La sección IV de los formatos (texto en las ROP desde la línea 12057 para el 5
 ### Paso 14 · Punto 10 · Visor de archivos (HU-1.1)
 
 **Qué hacer.**
+
 1. Botón «Ver» en cada archivo cargado (antes y después de enviar) que abre un **modal**: PDF con el visor del
    navegador (`<iframe>` a la URL protegida de `nucleo:documento`, que ya pasa por permiso y `X-Accel-Redirect`);
    imágenes con zoom y giro; polígonos en mapa Leaflet con su tabla de coordenadas.
@@ -548,6 +571,7 @@ recibe 403 en la URL del archivo.
 (`_respuesta_errores_registro_ajax`), no siempre ligados a su campo.
 
 **Qué hacer.**
+
 1. Que el servidor devuelva los errores **por campo** (`{campo: [mensajes]}`) además de los generales.
 2. Un componente único: aviso flotante con el resumen («Hay 3 datos por corregir») y la lista de errores como
    enlaces; al cargar, **desplaza y enfoca el primer campo con error**, lo marca con `is-invalid` y su mensaje debajo, y
@@ -561,6 +585,7 @@ recibe 403 en la URL del archivo.
 ### Paso 16 · Punto 8 · Todas las validaciones, nada truena
 
 **Qué hacer.**
+
 1. Inventario en `documentacion/5_seguimiento/VALIDACIONES.md`: cada campo de cada formulario con su formato del
    documento oficial (FO-PB-501-A/B, 502, PEG), tipo, longitud, obligatoriedad, condición y numeral. Ejemplos: CURP 18
    con dígito verificador; RFC 12/13; código postal 5 dígitos y del Estado de México cuando aplica; teléfono 10
@@ -598,6 +623,7 @@ encadenan acuse y cita de visita**.
 | 5 | Sigue el trámite: validación de la Dirección, dictámenes, Comité… | Como hoy | — |
 
 **Qué hacer.**
+
 1. `datos/flujo_tramite.json`: estados `visita_programada` y `visita_realizada` (o subestados de `recibida`) con sus
    transiciones; la Delegación solo envía a la Dirección con constancia de visita «verificada» (hoy
    `exigir_visita_verificada: antes_de_dictamen`: moverlo a «antes de enviar», configurable).
@@ -611,6 +637,7 @@ encadenan acuse y cita de visita**.
 ### Paso 18 · Punto 18 · Asignación de expedientes y filtros (HU-8.5)
 
 **Qué hacer.**
+
 1. Modelo `Asignacion`: expediente, etapa (recepción, visita, validación, dictamen técnico, dictamen jurídico,
    verificación, revisión de reportes…), unidad, persona responsable, asignada por, fecha, vigente, motivo de
    reasignación. Un expediente tiene una asignación vigente por etapa.
@@ -637,6 +664,7 @@ obligación de «acudir a la visita técnica» en PSAHEM, línea 2011, y en RHF,
 puede intervenir un prestador o asesor externo con RFN (`formularios_programas.json → nota_rfn`).
 
 **Qué hacer.**
+
 1. Vista `/campo/` para el rol `tecnico_campo`, pensada para teléfono: lista «Mis visitas» (fecha, lugar de reunión,
    predio, municipio, programa, distancia), y por visita solo: datos de contacto necesarios, superficie solicitada,
    polígono o croquis presentado, municipio, requisitos técnicos del programa (Paso 24) y lo que debe entregar.
@@ -667,6 +695,7 @@ caso fortuito, segunda ministración proporcional), con formatos de prueba en
 `datos_prueba_programas/PS|RHF/complementarios/formato_verificacion_campo_*.pdf`.
 
 **Qué hacer.**
+
 1. Vista `/verificacion/` para el rol `verificador`: solo sus verificaciones asignadas (Paso 18), con lo comprometido
    por la persona beneficiaria (FO-PB-520-B en CC, PTRFI en RHF, concepto y superficie en PS, Bitácora o entregables
    en MFS, actividades del contrato) y lo que debe entregar.
@@ -684,7 +713,7 @@ caso fortuito, segunda ministración proporcional), con formatos de prueba en
 polígono, dictamen, sesión, formalización, oficio de pago, comprobante de cuenta, otro; `nucleo/models.py`, línea
 668), repartidos en pestañas. Documentos que hoy emite el sistema: acuses, aviso de faltantes, dictamen técnico y
 jurídico, acta, contrato, vale de planta, oficio de solicitud de pago, requerimiento de reintegro, informe anual. Los
-formatos oficiales que faltan son I-1 a I-4.
+formatos oficiales que faltan son I-1 a I-4 y no están disponibles: se usan los estándar.
 
 **Inventario de constancias por etapa** (revisado contra la mecánica operativa de las ROP; ✓ existe, ✗ falta):
 
@@ -707,6 +736,7 @@ formatos oficiales que faltan son I-1 a I-4.
 | Seguimiento | Requerimiento de reintegro, cancelación | ✓ |
 
 **Qué hacer.**
+
 1. Ícono **«Expediente»** (carpeta) en el encabezado de cada expediente, visible para todos los roles con acceso y
    para la persona beneficiaria en el portal (solo lo suyo): árbol por etapa con **todo** lo adjuntado y generado
    (fecha, quién, tipo, versión), visor del Paso 14, descarga del expediente completo en ZIP con índice en PDF.
@@ -717,9 +747,9 @@ formatos oficiales que faltan son I-1 a I-4.
    formato si es oficial, folio de solicitud, fecha y hora local, número de página, y pie con el folio del documento y
    su verificación (los acuses ya tienen verificación). Reemplazar los encabezados actuales para que todos se vean
    iguales.
-4. Formato estándar para minutas y reportes **mientras lleguen los oficiales** (I-1 a I-4): datos generales, asistentes,
-   asuntos, acuerdos, compromisos con responsable y fecha, firmas. Al llegar el oficial se reemplaza y se anota en la
-   bitácora.
+4. Formato estándar para minutas, reportes, FO-PB-520-B y FO-PB-509-A (I-1 a I-4 no están disponibles): datos
+   generales, asistentes, asuntos, acuerdos, compromisos con responsable y fecha, firmas, y la leyenda «versión del
+   sistema» en los que llevan clave oficial. Si PROBOSQUE entrega el oficial, se reemplaza y se anota en la bitácora.
 5. Los documentos que suben las personas también llevan una hoja de identificación al ver o descargar el
    expediente completo (qué requisito cumplen y de qué casilla del formato).
 
@@ -742,10 +772,11 @@ nueva (Pasos 20 y 28).
 ### Paso 23 · Punto 24 · No modificar un paso anterior sin autorización (HU-8.9)
 
 **Qué hacer.**
+
 1. Cada etapa cerrada queda **bloqueada** (hoy el bloqueo depende del estado: `ESTADOS_EDITABLES_DELEGACION`,
    `recepcion/servicios.py`, línea 32; generalizarlo a todas las etapas).
 2. Botón «Solicitar corrección» en la etapa bloqueada: qué se quiere cambiar y por qué. La solicitud llega al
-   **titular** de la unidad responsable de esa etapa (DEC-7, I-5), que autoriza o rechaza con motivo.
+   **titular** de la unidad responsable de esa etapa (DEC-7, `D-75`), que autoriza o rechaza con motivo.
 3. La autorización abre **solo** esa etapa por un tiempo o hasta guardar; los pasos posteriores que dependen de ella
    se marcan «por revisar» (p. ej., si cambia la superficie, el dictamen técnico se debe reconfirmar).
 4. Todo queda en la trazabilidad con valores anteriores y nuevos.
@@ -765,6 +796,7 @@ sin importar el perfil (en PSAHEM son 15 + 14 + 21). En las reglas solo MFS trae
 demás no tienen a qué modalidad, tipo de persona o condición aplican.
 
 **Qué hacer.**
+
 1. Archivo `datos/aplicabilidad_criterios.json` (interpretación del sistema, no se toca `reglas/`): por programa y por
    criterio (identificado por su numeral y línea), a qué aplica: `modalidades`, `tipos_persona`, `condiciones`
    (refrendo, representante legal, FSC, fondos concurrentes, cuenca, ANP…), y si lo comprueba el sistema
@@ -785,7 +817,8 @@ demás no tienen a qué modalidad, tipo de persona o condición aplican.
 ROP); CC ordena por reforestaciones y refrendos; PS, RHF y MFS por fecha y hora de registro, porque sus ROP no traen
 tabla de puntos (aunque MFS sí trae 58 criterios de selección, 52 con `puntaje`: revisar si se usan).
 
-**Qué hacer (DEC-5).**
+**Qué hacer (DEC-5, `D-73`: por decidir; no empezar sin la respuesta del equipo).**
+
 1. Clasificar cada criterio en `aplicabilidad_criterios.json` como `puntaje`, `preferencia` o `informativo`.
 2. `puntaje`: campo numérico con **marcador del valor esperado** (`placeholder="0, 5 o 10 puntos"` según las opciones
    de la tabla) y validación actual (`validar_puntos_criterio`).
@@ -808,26 +841,62 @@ expediente del Comité. Lo mismo para el dictamen jurídico.
 
 **Pruebas.** `test_hu_2_1_pdf_trae_fundamentacion`.
 
-### Paso 27 · Punto 27 · Reparto, cola ponderada y tiempo límite del Comité (HU-8.10)
+### Paso 27 · Punto 27 · Programación de expedientes en las sesiones del Comité (HU-8.10)
 
-**Lo que ya se revisó.** Hoy hay una sola cuenta de Secretaría Técnica (`comite`) que prepara la sesión, propone el
-orden (priorización) y registra el acta. Los Comités están en `reglas/catalogos.json → comites` (integrantes por
-cargo). Ver DEC-6.
+**Qué se pidió y cómo se aclaró (DEC-6, `D-74`).** Un mecanismo que decida **a qué sesión del Comité va cada
+expediente**, según su importancia, su antigüedad, la importancia del programa y su tamaño, con tiempo límite, para que
+la carga se reparta equitativamente entre las sesiones. No se reparten expedientes entre integrantes.
 
-**Qué hacer.**
-1. Integrantes del Comité con cuenta (rol `integrante_comite`, Paso 01) por programa y ejercicio.
-2. **Cola de atención** de expedientes dictaminados, ordenada por **prioridad ponderada**: puntaje (PSAHEM, PEG),
-   preferencias (Paso 25) con pesos configurables en `datos/dictamen.json → ponderacion` (por omisión, los de las ROP),
-   y antigüedad; con desempate por fecha y hora de registro (como hoy).
-3. **Reparto**: automático equitativo (por número de expedientes y por suma de superficie o complejidad) o manual por la
-   Secretaría Técnica; cada integrante ve solo los suyos con su **fecha límite** (días hábiles configurables antes de
-   la sesión); al vencer, el expediente vuelve a la cola o se reasigna y se avisa a la Secretaría.
-4. Cada integrante registra su revisión previa (de acuerdo / con observaciones). La Secretaría ve el avance y lleva a la
-   sesión el listado con la opinión de cada revisión. **El acta sigue siendo la resolución** (HU-2.3).
-5. Indicadores: pendientes por integrante, vencidos, tiempo promedio.
+**Lo que ya se revisó.** Hoy una sesión de aprobación toma **todos** los expedientes «dictaminada» del ejercicio
+(`dictamen/aprobacion.py → candidatas`, línea 53) y los ordena por priorización (`clave_orden`: puntaje en PSAHEM y
+PEG; reforestaciones y refrendos en CC; fecha y hora de registro en PS, RHF y MFS; `datos/dictamen.json →
+priorizacion`). La sesión la crea la Secretaría Técnica (`dictamen/sesiones.py → crear_sesion`) con la anticipación de
+las ROP (tres días hábiles para ordinarias en CC; cinco en el CASPEG). Cada programa tiene su propio órgano
+(`reglas/catalogos.json → comites`: Comité de cada programa, Comité Técnico del FIPASAHEM, CASPEG).
 
-**Pruebas.** `test_hu_8_10.py`: reparto equitativo, orden por ponderación con desempate, vencimiento que regresa a la
-cola, el acta no cambia de reglas.
+**Restricción de las ROP que manda sobre todo lo demás.** Cuando el recurso no alcanza, los apoyos se asignan en orden de
+prioridad (puntaje o preferencia de las ROP). Si un expediente de mayor prioridad se deja para una sesión posterior,
+podría quedarse sin recurso frente a uno de menor prioridad aprobado antes. Por eso, **dentro de un mismo programa y
+ejercicio, ningún expediente se programa en una sesión anterior a la de otro ya dictaminado con mayor prioridad
+según las ROP**. La ponderación decide el reparto entre sesiones, nunca invierte el orden que fijan las reglas.
+
+**Diseño.**
+
+1. **Puntuación de programación** (0 a 100), configurable en `datos/dictamen.json → programacion_sesiones` (pesos por
+   omisión entre paréntesis; el administrador los cambia sin tocar código):
+   - Importancia según las ROP (40): puntaje normalizado en PSAHEM y PEG; preferencias cumplidas en CC, PS y RHF (Paso
+     25); en MFS, lo que resuelva DEC-5.
+   - Urgencia por antigüedad y plazo (30): días hábiles desde que quedó dictaminado y cercanía a la fecha límite del
+     programa (plazo de dictaminación o de publicación de resultados de `reglas/<CLAVE>.json → plazos`). Un expediente
+     a 5 días hábiles o menos de su límite sube al máximo.
+   - Importancia del programa (15): tabla por programa y ejercicio que fija el administrador (por omisión, igual para
+     todos).
+   - Tamaño (15): superficie o monto solicitado, normalizado dentro del programa.
+   - Desempate: fecha y hora de registro (como hoy).
+2. **Sesiones con capacidad.** Al crear una sesión, la Secretaría Técnica indica cuántos expedientes caben (por omisión,
+   configurable por programa) y el recurso disponible.
+3. **Asignación automática.** «Programar expedientes» llena las sesiones abiertas del programa, de la más próxima a la
+   más lejana, con la cola ordenada por la puntuación y respetando la restricción de las ROP y la capacidad. Reparto
+   equitativo: si hay varias sesiones antes del límite, se equilibra el número de expedientes (o la superficie) entre
+   ellas. La Secretaría puede mover un expediente a otra sesión con motivo, siempre que no rompa la restricción; queda
+   en la trazabilidad.
+4. **Tiempo límite.** Cada expediente tiene su fecha límite de sesión (el plazo de las ROP del programa). Si no cabe en
+   ninguna sesión antes de su límite, el sistema avisa a la Secretaría Técnica en el panel «Por vencer» para que
+   convoque una sesión extraordinaria (sin cambiar estados, como los avisos de hoy, P-08).
+5. **Lo que no cambia.** La sesión de aprobación sigue armando sus listados con `proponer_listados`, pero solo con los
+   expedientes programados en ella; el acta sigue siendo la resolución (HU-2.3) y el ajuste del Comité sigue con su
+   constancia.
+6. **Vista** «Programación de sesiones»: cola con la puntuación desglosada (para que se vea por qué va primero),
+   sesiones con su ocupación y su recurso, y expedientes en riesgo de vencer.
+
+**Archivos.** `dictamen/aprobacion.py` (`candidatas` filtra por la sesión), `dictamen/sesiones.py`, módulo nuevo
+`dictamen/programacion.py`, modelo `ProgramacionSesion` (expediente, sesión, puntuación y su desglose, quién y cuándo,
+motivo si se movió a mano), `datos/dictamen.json`, plantillas de `dictamen/`.
+
+**Pruebas.** `test_hu_8_10.py`: la puntuación sigue los pesos configurados; un expediente con mayor prioridad de las ROP
+nunca queda en una sesión posterior a otro de menor prioridad del mismo programa; la capacidad se respeta y el reparto
+entre sesiones es equilibrado; el que no cabe antes de su límite genera aviso; mover a mano con motivo queda en la
+trazabilidad; la sesión solo propone listados con sus expedientes programados.
 
 ---
 
@@ -838,13 +907,14 @@ cola, el acta no cambia de reglas.
 **Lo que ya se revisó (ROP y sistema).** Solo **PEG** pide reportes **mensuales** (8.1.7 l, «en formato
 preestablecido», en la Delegación; 7.2.1; suspensión temporal por no entregarlos, 8.1.9.1; cancelación por no
 presentar tres informes de manera continua, línea 8838; revisión mensual a partir de la firma, línea 9537). Las ROP no
-publican el calendario ni el formato (I-3; `reglas/PEG.json → periodos_reportes` lo marca derivado). Otros entregables:
+publican el calendario ni el formato (I-3, no disponible; `reglas/PEG.json → periodos_reportes` lo marca derivado). Otros entregables:
 PSAHEM, informe final con comprobación de gastos (8.1.7 fr. XVII); CC, Informe Final FO-PB-509-A y FO-PB-520-B; MFS,
 Bitácora (8.1.7 m); PS y RHF, aviso de término y verificación. El sistema ya recibe reportes por el portal y en
 ventanilla (HU-4.1), los revisa la Delegación y los evalúa la Dirección de Protección Forestal con validación del
 CASPEG (HU-4.3).
 
 **Qué hacer.**
+
 1. Motor genérico de **obligaciones periódicas** configurado por programa en `datos/ejecucion.json`
    (`obligaciones_periodicas`): tipo (reporte mensual, informe final, bitácora, aviso), periodicidad (mensual,
    trimestral, única), desde qué hito (firma del contrato), fecha límite de cada periodo, formato (plantilla de
@@ -858,7 +928,8 @@ CASPEG (HU-4.3).
    revisar, devoluciones (comentario solo al devolver, Paso 22), y avisos automáticos: un mes sin reporte →
    señalamiento de suspensión temporal (8.1.9.1); tres seguidos → propuesta de cancelación (HU-6.2), siempre como
    propuesta que decide la unidad.
-4. El formato del reporte es estándar (Paso 21) hasta tener I-3.
+4. El formato del reporte es estándar (Paso 21) y el calendario es el supuesto de la sección 3.2 (un reporte por mes
+   desde el mes de la firma; fecha límite configurable, por omisión el quinto día hábil del mes siguiente).
 
 **Pruebas.** `test_hu_8_11.py`: periodos generados desde la firma, captura y corrección en el portal, devolución con
 comentario, tres faltas seguidas generan propuesta de cancelación; ampliar `test_hu_4_1.py` y `test_hu_4_3.py`.
@@ -871,6 +942,7 @@ cancelación, requerimiento, prórroga. Hay además el correo del aviso de falta
 completar.
 
 **Qué hacer (DEC-3).**
+
 1. Tabla `datos/notificaciones.json`: cada evento con `negativo` o `positivo` y, si es positivo, el numeral de las ROP
    que obliga a notificarlo. Solo se notifica lo negativo y lo positivo obligatorio (resultados, cita a firma, aviso
    de pago o cheque).
@@ -892,6 +964,7 @@ trámite × quién lo hace × qué captura. Candidatos ya identificados:
 - Revisión de requisitos de la Delegación duplicada con la de la Dirección cuando el registro ya exige documentos
   completos (R-1): conservar la validación de la Dirección (HU-1.4, la piden las ROP) y reducir la de la Delegación a
   la integración en ventanilla.
+
 - Captura de minuta de visita como archivo libre (la sustituye la constancia generada).
 - Avisos y notificaciones positivas (Paso 29).
 - Puntaje o criterios que nadie usa (Paso 25).
@@ -923,7 +996,7 @@ histórico) y anotarla en la bitácora como decisión.
    8. Validación de la Dirección con un documento rechazado y comentario; reintento (Paso 22).
    9. Solicitar corrección de un paso anterior: rechazo y luego autorización (Paso 23).
    10. Dictamen técnico con su lista según el perfil y fundamentación; jurídico (Pasos 24-26).
-   11. Reparto en el Comité, cola y sesión (Paso 27).
+   11. Programación en sesiones del Comité: cola ponderada, un expediente que no cabe antes de su límite y sesión (Paso 27).
    12. Contrato, pagos, verificación de cumplimiento con fotos (Paso 20), reportes (PEG mensuales con uno devuelto y
        uno vencido; informe final en CC y PSAHEM) (Paso 28).
    13. Solo llegan notificaciones de lo que está mal y las obligatorias (Paso 29).
