@@ -596,3 +596,90 @@ def verificar_acuse(request, folio):
         "codigo_verificacion": firma_electronica.codigo_verificacion(acuse),
         "vista_minima": vista_minima,
     })
+
+
+@login_required
+def solicitar_correccion_vista(request, folio):
+    """POST: solicita autorización al titular de la unidad responsable para corregir una etapa cerrada (HU-8.9)."""
+    from django.http import HttpResponseNotAllowed
+    from . import correcciones as srv_corr
+    from .models import Expediente
+
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+    exp = get_object_or_404(Expediente, folio=folio)
+    etapa = (request.POST.get("etapa") or "").strip()
+    que_cambiar = request.POST.get("que_cambiar", "")
+    motivo = request.POST.get("motivo", "")
+    pestana = (request.POST.get("pestana") or "requisitos").strip()
+    try:
+        sol = srv_corr.solicitar_correccion(request.user, exp, etapa, que_cambiar, motivo)
+    except (ValidationError, PermissionDenied) as exc:
+        msgs = exc.messages if hasattr(exc, "messages") else [str(exc)]
+        for m in msgs:
+            messages.error(request, m)
+    else:
+        messages.success(
+            request,
+            f"Solicitud de corrección en «{sol.get_etapa_display()}» enviada al titular de "
+            f"{sol.unidad_responsable.nombre}.",
+        )
+    return redirect(reverse("recepcion:expediente", args=[exp.folio]) + f"?pestana={pestana}")
+
+
+@login_required
+def resolver_correccion_vista(request, pk):
+    """POST: el titular de la unidad responsable autoriza o rechaza (con motivo) una corrección (HU-8.9)."""
+    from django.http import HttpResponseNotAllowed
+    from . import correcciones as srv_corr
+    from .models import SolicitudCorreccion
+
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+    sol = get_object_or_404(SolicitudCorreccion.objects.select_related("expediente", "unidad_responsable"), pk=pk)
+    decision = (request.POST.get("decision") or "").strip()
+    motivo = request.POST.get("motivo_resolucion", "")
+    try:
+        if decision not in ("autorizar", "rechazar"):
+            raise ValidationError("Elija autorizar o rechazar.")
+        srv_corr.resolver_correccion(request.user, sol, aprobar=(decision == "autorizar"), motivo=motivo)
+    except (ValidationError, PermissionDenied) as exc:
+        msgs = exc.messages if hasattr(exc, "messages") else [str(exc)]
+        for m in msgs:
+            messages.error(request, m)
+    else:
+        if decision == "autorizar":
+            messages.success(
+                request,
+                f"Corrección autorizada para {sol.expediente.folio} ({sol.get_etapa_display()}).",
+            )
+        else:
+            messages.info(
+                request,
+                f"Solicitud de corrección rechazada para {sol.expediente.folio} ({sol.get_etapa_display()}).",
+            )
+    return redirect(request.POST.get("next") or "nucleo:bandeja")
+
+
+@login_required
+def reconfirmar_paso_vista(request, folio):
+    """POST: reconfirma un paso dependiente marcado «por revisar» tras una corrección anterior (HU-8.9)."""
+    from django.http import HttpResponseNotAllowed
+    from . import correcciones as srv_corr
+    from .models import Expediente
+
+    if request.method != "POST":
+        return HttpResponseNotAllowed(["POST"])
+    exp = get_object_or_404(Expediente, folio=folio)
+    etapa = (request.POST.get("etapa") or "").strip()
+    nota = request.POST.get("nota", "")
+    pestana = (request.POST.get("pestana") or "solicitud").strip()
+    try:
+        srv_corr.reconfirmar_paso(request.user, exp, etapa, nota=nota)
+    except (ValidationError, PermissionDenied) as exc:
+        msgs = exc.messages if hasattr(exc, "messages") else [str(exc)]
+        for m in msgs:
+            messages.error(request, m)
+    else:
+        messages.success(request, "Paso posterior reconfirmado.")
+    return redirect(reverse("recepcion:expediente", args=[exp.folio]) + f"?pestana={pestana}")

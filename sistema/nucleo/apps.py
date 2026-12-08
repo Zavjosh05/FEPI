@@ -42,10 +42,12 @@ class NucleoConfig(AppConfig):
     verbose_name = "Núcleo común"
 
     def ready(self):
-        from . import avisos, extensiones, trazabilidad
+        from . import avisos, correcciones, extensiones, trazabilidad
 
         if avisos.panel_por_vencer not in extensiones.PANELES_BANDEJA:
             extensiones.PANELES_BANDEJA.insert(0, avisos.panel_por_vencer)
+        if correcciones.panel_correcciones_pendientes not in extensiones.PANELES_BANDEJA:
+            extensiones.PANELES_BANDEJA.insert(1, correcciones.panel_correcciones_pendientes)
         if avisos.revisar not in extensiones.REVISIONES_PLAZO:
             extensiones.REVISIONES_PLAZO.append(avisos.revisar)
 

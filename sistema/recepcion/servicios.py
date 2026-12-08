@@ -821,8 +821,17 @@ def revisar_requisito(usuario, revision, estado, archivo=None, en_archivo_probos
     exp = revision.expediente
     _exigir_unidad(usuario, TipoUnidad.DELEGACION)
     _exigir_acceso(usuario, exp)
+    from nucleo import correcciones as srv_corr
+    from nucleo.models import EtapaCorreccion
+
+    con_autorizacion = False
     if exp.estado.clave not in ESTADOS_EDITABLES_DELEGACION:
-        raise ValidationError(f"El expediente está «{exp.estado}»; ya no se pueden cambiar los requisitos.")
+        if srv_corr.autorizacion_vigente(exp, EtapaCorreccion.REQUISITOS) is None:
+            raise ValidationError(
+                f"El expediente está «{exp.estado}»; esta etapa está cerrada y requiere autorización del titular "
+                f"de la unidad para corregir los requisitos."
+            )
+        con_autorizacion = True
     if estado not in EstadoRevision.values or estado == EstadoRevision.PENDIENTE:
         raise ValidationError("Elija entregado, faltante o no aplica.")
     if estado == EstadoRevision.NO_APLICA and not revision.requisito.es_condicional:
@@ -874,6 +883,11 @@ def revisar_requisito(usuario, revision, estado, archivo=None, en_archivo_probos
                          f"{revision.requisito.clave}: {revision.get_estado_display()}"
                          + (" (documentación en archivo de PROBOSQUE)" if revision.en_archivo_probosque else ""),
                          datos={"requisito": revision.requisito.clave, "estado": estado})
+        if con_autorizacion:
+            srv_corr.consumir_autorizacion(
+                usuario, exp, EtapaCorreccion.REQUISITOS,
+                descripcion_cambio=f"requisito {revision.requisito.clave}",
+            )
         # R-1: si la solicitud se registró con faltantes (sin acuse de recepción) y ya se completó
         # toda la documentación obligatoria dentro del plazo de 5 días hábiles, emitir el acuse de recepción.
         if (exp.estado.clave == "recibida"
@@ -1036,8 +1050,17 @@ def registrar_poligono(usuario, expediente, geom, origen, levantado_por, respons
     _exigir_acceso(usuario, expediente)
     if not expediente.programa.usa_poligono:
         raise ValidationError(f"El programa {expediente.programa.nombre} no usa polígono.")
+    from nucleo import correcciones as srv_corr
+    from nucleo.models import EtapaCorreccion
+
+    con_autorizacion_pol = False
     if expediente.estado.clave not in ESTADOS_POLIGONO:
-        raise ValidationError(f"El expediente está «{expediente.estado}»; no se puede cambiar el polígono.")
+        if srv_corr.autorizacion_vigente(expediente, EtapaCorreccion.UBICACION) is None:
+            raise ValidationError(
+                f"El expediente está «{expediente.estado}»; la etapa de ubicación está cerrada y requiere "
+                f"autorización del titular de la unidad para modificar el polígono."
+            )
+        con_autorizacion_pol = True
     if origen not in OrigenPoligono.values:
         raise ValidationError("Origen del polígono no reconocido.")
     if levantado_por == "prestador" and not formularios_dinamicos.permite_prestador_externo(expediente.ejercicio):
@@ -1114,6 +1137,11 @@ def registrar_poligono(usuario, expediente, geom, origen, levantado_por, respons
         Evento.registrar(expediente, usuario, "poligono", texto + ".",
                          datos={"poligono": pol.pk, "ubicacion": ubicacion, "aviso": aviso,
                                 "tecnico": tecnico.clave if tecnico else ""})
+        if con_autorizacion_pol:
+            srv_corr.consumir_autorizacion(
+                usuario, expediente, EtapaCorreccion.UBICACION,
+                descripcion_cambio=f"polígono {pol.superficie_ha} ha",
+            )
     return pol
 
 

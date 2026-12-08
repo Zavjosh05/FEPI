@@ -57,6 +57,58 @@
   {% endfor %}
 </ul>
 {% if aviso_pestana_bloqueada %}<div class="alert alert-warning small my-2" role="alert" data-prueba="aviso-pestana-bloqueada">{{ aviso_pestana_bloqueada }}</div>{% endif %}
+{% if pasos_por_revisar %}
+<div class="alert alert-warning small my-2" role="alert" data-prueba="aviso-pasos-por-revisar">
+  <div class="fw-semibold mb-1">Pasos posteriores marcados «por revisar» tras una corrección anterior:</div>
+  <ul class="mb-0 ps-3">
+    {% for pr in pasos_por_revisar %}
+    <li class="d-flex flex-wrap align-items-center gap-2 mb-1">
+      <span><strong>{{ pr.etiqueta }}</strong> (por cambio en {{ pr.origen_etapa }}).</span>
+      <form method="post" action="{% url 'nucleo:reconfirmar_paso' exp.folio %}" class="d-inline">
+        {% csrf_token %}
+        <input type="hidden" name="etapa" value="{{ pr.etapa }}">
+        <input type="hidden" name="pestana" value="{{ pestana }}">
+        <button class="btn btn-sm btn-outline-dark py-0 px-2" type="submit">Marcar reconfirmado</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% if etapa_correccion_cerrada %}
+<div class="tarjeta border-secondary-subtle my-2 py-2 px-3 small" data-prueba="barra-correccion-etapa">
+  {% if autorizacion_correccion_activa %}
+  <div class="text-success fw-semibold">
+    Etapa reabierta por autorización superior ({{ autorizacion_correccion_activa.resuelta_por }}) hasta {{ autorizacion_correccion_activa.vigente_hasta|date:"d/m/Y H:i" }} h. Al guardar la corrección se volverá a cerrar automáticamente.
+  </div>
+  {% elif solicitud_correccion_pendiente %}
+  <div class="text-warning-emphasis">
+    Solicitud de corrección pendiente de autorización por el titular de <strong>{{ solicitud_correccion_pendiente.unidad_responsable.nombre }}</strong>: «{{ solicitud_correccion_pendiente.que_cambiar }}».
+  </div>
+  {% else %}
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span class="text-secondary">Esta etapa está cerrada. Para corregir algún dato o documento requiere autorización del titular de la unidad responsable.</span>
+    <button class="btn btn-sm btn-outline-warning" type="button" data-bs-toggle="collapse" data-bs-target="#form-solicitar-correccion" data-prueba="btn-solicitar-correccion">Solicitar corrección</button>
+  </div>
+  <div class="collapse mt-2" id="form-solicitar-correccion">
+    <form method="post" action="{% url 'nucleo:solicitar_correccion' exp.folio %}" class="row g-2">
+      {% csrf_token %}
+      <input type="hidden" name="etapa" value="{{ etapa_correccion_actual }}">
+      <input type="hidden" name="pestana" value="{{ pestana }}">
+      <div class="col-12 col-md-5">
+        <input type="text" name="que_cambiar" class="form-control form-control-sm" placeholder="Qué necesita cambiar *" required maxlength="400">
+      </div>
+      <div class="col-12 col-md-5">
+        <input type="text" name="motivo" class="form-control form-control-sm" placeholder="Motivo de la corrección *" required maxlength="400">
+      </div>
+      <div class="col-12 col-md-2 d-grid">
+        <button class="btn btn-sm btn-warning" type="submit">Enviar solicitud</button>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
 <div class="panel-pestana">
   {% if pestana == "solicitud" %}{% include "recepcion/pestanas/solicitud.html" %}
   {% elif pestana == "requisitos" %}{% include "recepcion/pestanas/requisitos.html" %}

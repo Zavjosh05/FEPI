@@ -622,6 +622,18 @@ def _pagina_expediente(request, exp, pestana, form_poligono=None, errores_poligo
             {"clave": c, "nombre": n, "abre_en": bloqueadas[c].nombre if c in bloqueadas else ""} for c, n in pestanas
         ],
     })
+    from nucleo import correcciones as srv_corr
+
+    etapa_pestana = srv_corr.PESTANA_A_ETAPA.get(pestana)
+    contexto["etapa_correccion_actual"] = etapa_pestana
+    contexto["etapa_correccion_cerrada"] = bool(etapa_pestana and srv_corr.etapa_cerrada(exp, etapa_pestana))
+    contexto["autorizacion_correccion_activa"] = (
+        srv_corr.autorizacion_vigente(exp, etapa_pestana) if etapa_pestana else None
+    )
+    contexto["solicitud_correccion_pendiente"] = (
+        srv_corr.solicitud_pendiente(exp, etapa_pestana) if etapa_pestana else None
+    )
+    contexto["pasos_por_revisar"] = srv_corr.pasos_por_revisar_de(exp)
     if pestana == "ubicacion":
         contexto["form_poligono"] = form_poligono or PoligonoForm(expediente=exp)
         contexto["errores_poligono"] = errores_poligono or []
@@ -661,15 +673,25 @@ def contexto_expediente(request, exp):
     es_delegacion = usuario.tipo_unidad == TipoUnidad.DELEGACION
     es_direccion = usuario.tipo_unidad == TipoUnidad.DIRECCION
     revisiones = list(exp.revisiones.select_related("requisito", "documento"))
+    from nucleo import correcciones as srv_corr
+    from nucleo.models import EtapaCorreccion
+
+    puede_req_normal = es_delegacion and exp.estado.clave in servicios.ESTADOS_EDITABLES_DELEGACION
+    puede_req_autoriz = es_delegacion and srv_corr.autorizacion_vigente(exp, EtapaCorreccion.REQUISITOS) is not None
+    puede_pol_normal = es_delegacion and exp.estado.clave in servicios.ESTADOS_POLIGONO and exp.programa.usa_poligono
+    puede_pol_autoriz = (
+        es_delegacion and exp.programa.usa_poligono
+        and srv_corr.autorizacion_vigente(exp, EtapaCorreccion.UBICACION) is not None
+    )
     return {
         "exp": exp,
         "revisiones": revisiones,
         "resumen": {e: sum(1 for r in revisiones if r.estado == e) for e in EstadoRevision.values},
         "problemas_envio": servicios.problemas_para_enviar(exp),
-        "puede_editar_requisitos": es_delegacion and exp.estado.clave in servicios.ESTADOS_EDITABLES_DELEGACION,
+        "puede_editar_requisitos": puede_req_normal or puede_req_autoriz,
         "puede_enviar": es_delegacion and exp.transiciones_posibles(usuario).filter(destino__clave="enviada_direccion").exists(),
         "puede_validar": es_direccion and exp.transiciones_posibles(usuario).filter(destino__clave="validada").exists(),
-        "puede_poligono": es_delegacion and exp.estado.clave in servicios.ESTADOS_POLIGONO and exp.programa.usa_poligono,
+        "puede_poligono": puede_pol_normal or puede_pol_autoriz,
         "transiciones_motivo": [t for t in exp.transiciones_posibles(usuario) if t.requiere_motivo],
         "poligonos": list(exp.poligonos.select_related("registrado_por", "prestador")),
         "validaciones": list(exp.validaciones.prefetch_related("faltantes__requisito",

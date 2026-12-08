@@ -1,0 +1,42 @@
+<div class="tarjeta border-warning mb-3" data-prueba="panel-correcciones-pendientes">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="titulo-seccion mb-0">Solicitudes de corrección por autorizar ({{ panel.total_correcciones }})</div>
+    <span class="badge text-bg-warning">Requiere autorización superior</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0 small">
+      <thead class="table-light">
+        <tr>
+          <th>Folio</th>
+          <th>Etapa cerrada</th>
+          <th>Solicita / Motivo</th>
+          <th style="min-width:19rem">Resolución</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sol in panel.solicitudes_correccion %}
+        <tr data-correccion-id="{{ sol.pk }}">
+          <td class="text-nowrap">
+            <a class="fw-semibold" href="{% url 'recepcion:expediente' sol.expediente.folio %}">{{ sol.expediente.folio }}</a>
+            <div class="text-secondary">{{ sol.expediente.predio.nombre }}</div>
+          </td>
+          <td class="text-nowrap"><span class="badge text-bg-light border">{{ sol.get_etapa_display }}</span></td>
+          <td>
+            <div><strong>Qué cambiar:</strong> {{ sol.que_cambiar }}</div>
+            <div class="text-secondary"><strong>Motivo:</strong> {{ sol.motivo }} · <em>{{ sol.solicitante }}</em> ({{ sol.solicitada_en|date:"d/m/Y H:i" }} h)</div>
+          </td>
+          <td>
+            <form method="post" action="{% url 'nucleo:resolver_correccion' sol.pk %}" class="d-flex flex-wrap gap-1 align-items-center">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <input type="text" name="motivo_resolucion" class="form-control form-control-sm" style="max-width:12rem" placeholder="Motivo (obligatorio al rechazar)" maxlength="400">
+              <button class="btn btn-sm btn-success" type="submit" name="decision" value="autorizar">Autorizar</button>
+              <button class="btn btn-sm btn-outline-danger" type="submit" name="decision" value="rechazar">Rechazar</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>

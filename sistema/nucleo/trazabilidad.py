@@ -134,8 +134,8 @@ def historial_expediente(expediente):
 
 
 def fuentes_nucleo(expediente):
-    """Registros del núcleo: el expediente, su predio, la persona solicitante, los documentos y las notificaciones."""
-    from .models import Documento, Expediente, Notificacion, Persona, Predio
+    """Registros del núcleo: el expediente, su predio, la persona solicitante, los documentos, notificaciones y correcciones."""
+    from .models import Asignacion, Documento, Expediente, Notificacion, Persona, Predio, SolicitudCorreccion
 
     return [
         ("Expediente", Expediente.history.filter(id=expediente.pk)),
@@ -143,4 +143,6 @@ def fuentes_nucleo(expediente):
         ("Persona solicitante", Persona.history.filter(id=expediente.solicitante_id)),
         ("Documento", Documento.history.filter(expediente_id=expediente.pk)),
         ("Notificación", Notificacion.history.filter(expediente_id=expediente.pk)),
+        ("Asignación", Asignacion.history.filter(expediente_id=expediente.pk)),
+        ("Solicitud de corrección", SolicitudCorreccion.history.filter(expediente_id=expediente.pk)),
     ]

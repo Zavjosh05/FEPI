@@ -1090,6 +1090,68 @@ class Asignacion(models.Model):
         return f"{self.expediente.folio} · {self.get_etapa_display()} → {self.responsable} ({estado_txt})"
 
 
+class EtapaCorreccion(models.TextChoices):
+    """Etapas del trámite que pueden cerrarse y requerir autorización superior para corregirse (HU-8.9)."""
+
+    REQUISITOS = "requisitos", "Requisitos y documentos"
+    UBICACION = "ubicacion", "Ubicación y polígono"
+    VALIDACION = "validacion", "Validación de la Dirección"
+    DICTAMEN_TECNICO = "dictamen_tecnico", "Dictamen técnico"
+    DICTAMEN_JURIDICO = "dictamen_juridico", "Dictamen jurídico"
+    CONTRATO = "contrato", "Contrato"
+    VERIFICACION = "verificacion", "Verificación en campo"
+
+
+class EstadoCorreccion(models.TextChoices):
+    PENDIENTE = "pendiente", "Pendiente de autorización"
+    AUTORIZADA = "autorizada", "Autorizada (abierta para corrección)"
+    RECHAZADA = "rechazada", "Rechazada"
+    USADA = "usada", "Aplicada y cerrada"
+    VENCIDA = "vencida", "Vencida sin aplicar"
+
+
+class SolicitudCorreccion(models.Model):
+    """HU-8.9 (Paso 23 · DEC-7): solicitud para corregir una etapa ya cerrada del expediente.
+    Llega al titular de la unidad responsable de esa etapa; si autoriza, abre SOLO esa etapa
+    hasta guardar o vencer, y marca los pasos posteriores dependientes como «por revisar»."""
+
+    expediente = models.ForeignKey(Expediente, on_delete=models.CASCADE, related_name="solicitudes_correccion")
+    etapa = models.CharField(max_length=30, choices=EtapaCorreccion.choices)
+    unidad_responsable = models.ForeignKey(Unidad, on_delete=models.PROTECT, related_name="solicitudes_correccion")
+    solicitante = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="correcciones_solicitadas",
+    )
+    solicitada_en = models.DateTimeField(default=timezone.now)
+    que_cambiar = models.TextField(help_text="Descripción concreta de lo que se necesita corregir.")
+    motivo = models.TextField(help_text="Justificación de la corrección.")
+    estado = models.CharField(
+        max_length=20, choices=EstadoCorreccion.choices, default=EstadoCorreccion.PENDIENTE,
+    )
+    resuelta_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="correcciones_resueltas",
+    )
+    resuelta_en = models.DateTimeField(null=True, blank=True)
+    motivo_resolucion = models.TextField(blank=True)
+    vigente_hasta = models.DateTimeField(null=True, blank=True)
+    aplicada_en = models.DateTimeField(null=True, blank=True)
+    aplicada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+",
+    )
+    pasos_por_revisar = models.JSONField(
+        default=list, blank=True,
+        help_text="Etapas posteriores dependientes marcadas como «por revisar» tras aplicar la corrección.",
+    )
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ["-solicitada_en", "-id"]
+        verbose_name = "solicitud de corrección"
+        verbose_name_plural = "solicitudes de corrección"
+
+    def __str__(self):
+        return f"{self.expediente.folio} · {self.get_etapa_display()} ({self.get_estado_display()})"
+
+
 # ----------------------------------------------------------------------------- permisos por unidad
 def expedientes_visibles(usuario):
     """Expedientes que ve el usuario: una Delegación solo los suyos; una Dirección los de sus programas."""
