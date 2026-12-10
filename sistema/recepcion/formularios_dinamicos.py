@@ -120,6 +120,32 @@ def config_programa(ejercicio_o_clave):
     return base
 
 
+def campos_seccion_2_para(ejercicio_o_clave, tipo_persona=None):
+    """Configuración única de visibilidad, obligatoriedad y etiqueta de la sección 2 (A-01).
+
+    Lee ``campos_seccion_2`` de ``datos/formularios_programas.json`` (por omisión, por tipo de persona
+    y sobrescritura del programa) para que la plantilla y la validación del servidor usen la misma fuente.
+    """
+    datos = datos_formularios()
+    base_s2 = (datos.get("por_omision") or {}).get("campos_seccion_2") or {}
+    clave = clave_programa(ejercicio_o_clave)
+    prog_s2 = ((datos.get("programas") or {}).get(clave) or {}).get("campos_seccion_2") or {}
+    tp_clave = getattr(tipo_persona, "clave", tipo_persona) or ""
+
+    res = {}
+    for k, v in (base_s2.get("por_omision") or {}).items():
+        res[k] = dict(v)
+    if tp_clave:
+        for k, v in ((base_s2.get("por_tipo_persona") or {}).get(tp_clave) or {}).items():
+            res.setdefault(k, {}).update(v)
+    for k, v in (prog_s2.get("por_omision") or {}).items():
+        res.setdefault(k, {}).update(v)
+    if tp_clave:
+        for k, v in ((prog_s2.get("por_tipo_persona") or {}).get(tp_clave) or {}).items():
+            res.setdefault(k, {}).update(v)
+    return res
+
+
 def grupos_prioritarios_para(ejercicio_o_clave):
     """Catálogo de grupos prioritarios exacto del formato del programa (FO-PB-501-A: 7; FO-PB-501-B: 8)."""
     cfg = config_programa(ejercicio_o_clave)
@@ -520,7 +546,6 @@ def extraer_datos_post(post_data, ejercicio, modalidad=None, es_refrendo=False):
     fo_pb_502 = {
         "primer_apellido": g("f502_primer_apellido"),
         "segundo_apellido": g("f502_segundo_apellido"),
-        "sin_segundo_apellido": b("f502_sin_segundo_apellido"),
         "nombres": g("f502_nombres"),
         "fecha_nacimiento": g("f502_fecha_nacimiento"),
         "sexo": g("f502_sexo").upper(),
@@ -531,11 +556,9 @@ def extraer_datos_post(post_data, ejercicio, modalidad=None, es_refrendo=False):
         "nacionalidad": g("f502_nacionalidad"),
         "entidad_nacimiento": g("f502_entidad_nacimiento"),
         "telefono_fijo": g("f502_telefono_fijo"),
-        "sin_telefono_fijo": b("f502_sin_telefono_fijo"),
         "telefono_celular": g("f502_telefono_celular"),
         "correo": g("f502_correo") or g("correo"),
         "red_social": g("f502_red_social"),
-        "sin_red_social": b("f502_sin_red_social"),
         "dom_calle": g("f502_dom_calle"),
         "dom_num_ext": g("f502_dom_num_ext"),
         "dom_num_int": g("f502_dom_num_int"),
@@ -707,6 +730,7 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
         errores.extend(validar_curp(seg["curp"]))
 
     # 3. FO-PB-502 completo (M-01) y consistencia cruzada CURP / RFC / nombre / entidad / CP / teléfonos (M-02)
+    campos_s2 = campos_seccion_2_para(ejercicio, tipo_persona)
     f502 = datos_solicitud.get("fo_pb_502") or {}
     if es_peg:
         curp_objetivo = beneficiaria_curp
@@ -745,15 +769,8 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
         for clave_f, etiqueta_f in obligatorios_502:
             if not (f502.get(clave_f) or "").strip():
                 errores.append(f"Falta completar: {etiqueta_f}.")
-        # Campos que pueden no existir: requieren valor O casilla explícita «No tiene»
-        # (Número interior es opcional desde DEC-2/Paso 08; en FO-PB-502 imprime «S/N» si va vacío.)
-        for campo_opt, check_opt, etiq_opt in [
-            ("segundo_apellido", "sin_segundo_apellido", "Segundo apellido en FO-PB-502 (o marque «No tiene»)"),
-            ("telefono_fijo", "sin_telefono_fijo", "Teléfono fijo en FO-PB-502 (o marque «No tiene»)"),
-            ("red_social", "sin_red_social", "Red social en FO-PB-502 (o marque «No tiene»)"),
-        ]:
-            if not (f502.get(campo_opt) or "").strip() and not f502.get(check_opt):
-                errores.append(f"Falta completar: {etiq_opt}.")
+        # Segundo apellido, teléfono fijo, red social y número interior son opcionales (A-01 / DEC-2):
+        # si van vacíos no requieren casilla «No tiene» y el FO-PB-502 imprime igual.
         num_int = (f502.get("dom_num_int") or "").strip()
         if num_int:
             if len(num_int) > 30:
@@ -763,7 +780,7 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
         if not f502.get("aviso_privacidad_aceptado"):
             errores.append("Debe confirmar la aceptación del Aviso de Privacidad del formato FO-PB-502.")
     elif estricto and es_peg:
-        # En PEG no aplica FO-PB-502 (M-09), pero sí los datos básicos del Guardabosque y un correo para avisos (R-1)
+        # En PEG no aplica FO-PB-502 (M-09), pero sí los datos básicos del Guardabosque y el correo obligatorio (A-01, R-1)
         for clave_f, etiqueta_f in [
             ("fecha_nacimiento", "Fecha de nacimiento del Guardabosque"),
             ("sexo", "Sexo (H/M) del Guardabosque"),
@@ -772,11 +789,12 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
         ]:
             if not (f502.get(clave_f) or "").strip():
                 errores.append(f"Falta completar: {etiqueta_f}.")
-        correo_peg = (correo or f502.get("correo") or "").strip()
-        if not correo_peg:
-            errores.append("Capture un correo electrónico de contacto para el envío de avisos en Guardabosques (PEG).")
-        elif not RE_CORREO.match(correo_peg):
-            errores.append("El correo electrónico de contacto capturado en PEG no tiene un formato válido.")
+    if estricto and campos_s2.get("correo", {}).get("obligatorio"):
+        correo_oblig = (correo or f502.get("correo") or "").strip()
+        if not correo_oblig:
+            errores.append("Capture un correo electrónico de contacto para el envío de avisos.")
+        elif not RE_CORREO.match(correo_oblig):
+            errores.append("El correo electrónico de contacto no tiene un formato válido.")
 
     if correo and not RE_CORREO.match(correo.strip()):
         errores.append("El correo electrónico de contacto no tiene un formato válido.")
@@ -826,7 +844,10 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
             exigir_mayor_edad=es_peg,
             fecha_referencia=hoy,
         ))
-    elif estricto and (es_fisica or es_peg):
+    elif estricto and (
+        campos_s2.get("curp", {}).get("obligatorio")
+        or campos_s2.get("beneficiaria_curp", {}).get("obligatorio")
+    ):
         etiqueta = "del Guardabosque" if es_peg else "de la persona solicitante"
         errores.append(f"Capture la CURP actualizada {etiqueta}.")
     if rfc:

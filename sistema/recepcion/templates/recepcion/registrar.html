@@ -16,6 +16,7 @@
 
 <form method="post" enctype="multipart/form-data" novalidate id="formulario-registro">
   {% csrf_token %}
+  <div class="small text-secondary mb-2" data-prueba="leyenda-obligatorios"><span class="text-danger fw-semibold">*</span> Dato obligatorio</div>
   <div id="errores-registro-contenedor" aria-live="polite">
     {% if form.non_field_errors %}
     <div class="alert alert-danger" data-prueba="error-registro" role="alert">
@@ -63,7 +64,7 @@
         </select>
       </div>
       <div class="col-md-8 mb-2">
-        <span class="form-label small d-block">I.4 ¿Forma parte de algún grupo prioritario? (puede elegir varios; «Ninguno» es excluyente)</span>
+        <span class="form-label small d-block">I.4 ¿Forma parte de algún grupo prioritario? (puede elegir varios; «Ninguno» es excluyente) *</span>
         <input type="hidden" name="_grupos_enviados" value="1">
         <div class="d-flex flex-wrap gap-2" data-prueba="chips-grupos-prioritarios">
           {% for g in grupos_prioritarios %}
@@ -82,12 +83,24 @@
     </div>
 
     <div class="row g-2">
+      {% if campos_seccion_2.solicitante_nombre.visible|default_if_none:True %}
       <div class="col-md-6">{% include "recepcion/_campo.html" with campo=form.solicitante_nombre %}</div>
+      {% endif %}
+      {% if campos_seccion_2.curp.visible %}
       <div class="col-md-3">{% include "recepcion/_campo.html" with campo=form.curp %}</div>
+      {% endif %}
+      {% if campos_seccion_2.rfc.visible|default_if_none:True %}
       <div class="col-md-3">{% include "recepcion/_campo.html" with campo=form.rfc %}</div>
+      {% endif %}
+      {% if campos_seccion_2.telefono.visible|default_if_none:True %}
       <div class="col-md-4">{% include "recepcion/_campo.html" with campo=form.telefono %}</div>
+      {% endif %}
+      {% if campos_seccion_2.correo.visible|default_if_none:True %}
       <div class="col-md-4">{% include "recepcion/_campo.html" with campo=form.correo %}</div>
+      {% endif %}
+      {% if campos_seccion_2.representante.visible %}
       <div class="col-md-4">{% include "recepcion/_campo.html" with campo=form.representante %}</div>
+      {% endif %}
       {% if con_rep_actual or es_juridica %}
       <div class="col-md-4 mb-2">
         <label class="form-label small" for="id_representante_curp">CURP del representante legal *</label>
@@ -216,7 +229,7 @@
   {% if cfg_programa.requiere_fo_pb_502 %}
   <div class="tarjeta mb-3" data-prueba="bloque-fo-pb-502">
     <div class="titulo-seccion">3. Registro de Información de la persona solicitante y/o beneficiaria (Anexo 2 · FO-PB-502 v14)</div>
-    <div class="small text-secondary mb-2">Es obligatorio el llenado de todos los campos del formato FO-PB-502 (corroborados contra identificación oficial y comprobante de domicilio). En campos que puedan no existir, marque «No tiene».</div>
+    <div class="small text-secondary mb-2">Los campos marcados con * son obligatorios (corroborados contra identificación oficial y comprobante de domicilio). Si no cuenta con segundo apellido, número interior, teléfono fijo o red social, déjelos vacíos.</div>
     <div class="row g-2">
       <div class="col-md-4">
         <label class="form-label small">Nombre(s) *</label>
@@ -227,12 +240,8 @@
         <input type="text" name="f502_primer_apellido" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.primer_apellido }}">
       </div>
       <div class="col-md-4">
-        <label class="form-label small">Segundo apellido *</label>
-        <input type="text" name="f502_segundo_apellido" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.segundo_apellido }}">
-        <div class="form-check small mt-1">
-          <input class="form-check-input" type="checkbox" name="f502_sin_segundo_apellido" id="id_f502_sin_ap2" {% if datos_din.fo_pb_502.sin_segundo_apellido %}checked{% endif %}>
-          <label class="form-check-label" for="id_f502_sin_ap2">No tiene segundo apellido</label>
-        </div>
+        <label class="form-label small" for="id_f502_segundo_apellido">Segundo apellido</label>
+        <input type="text" id="id_f502_segundo_apellido" name="f502_segundo_apellido" class="form-control form-control-sm" placeholder="Opcional" value="{{ datos_din.fo_pb_502.segundo_apellido }}">
       </div>
       <div class="col-md-3">
         <label class="form-label small">Fecha de nacimiento *</label>
@@ -292,12 +301,8 @@
         </select>
       </div>
       <div class="col-md-3">
-        <label class="form-label small">Teléfono fijo (10 dígitos) *</label>
-        <input type="text" name="f502_telefono_fijo" class="form-control form-control-sm" maxlength="14" value="{{ datos_din.fo_pb_502.telefono_fijo }}">
-        <div class="form-check small mt-1">
-          <input class="form-check-input" type="checkbox" name="f502_sin_telefono_fijo" id="id_f502_sin_telfijo" {% if datos_din.fo_pb_502.sin_telefono_fijo %}checked{% endif %}>
-          <label class="form-check-label" for="id_f502_sin_telfijo">No tiene teléfono fijo</label>
-        </div>
+        <label class="form-label small" for="id_f502_telefono_fijo">Teléfono fijo (10 dígitos)</label>
+        <input type="text" id="id_f502_telefono_fijo" name="f502_telefono_fijo" class="form-control form-control-sm" maxlength="14" placeholder="Opcional" value="{{ datos_din.fo_pb_502.telefono_fijo }}">
       </div>
       <div class="col-md-3">
         <label class="form-label small">Teléfono celular (10 dígitos) *</label>
@@ -308,15 +313,11 @@
         <input type="email" name="f502_correo" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.correo }}">
       </div>
       <div class="col-md-3">
-        <label class="form-label small">Cuenta de red social *</label>
-        <input type="text" name="f502_red_social" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.red_social }}">
-        <div class="form-check small mt-1">
-          <input class="form-check-input" type="checkbox" name="f502_sin_red_social" id="id_f502_sin_red" {% if datos_din.fo_pb_502.sin_red_social %}checked{% endif %}>
-          <label class="form-check-label" for="id_f502_sin_red">No tiene red social</label>
-        </div>
+        <label class="form-label small" for="id_f502_red_social">Cuenta de red social</label>
+        <input type="text" id="id_f502_red_social" name="f502_red_social" class="form-control form-control-sm" placeholder="Opcional" value="{{ datos_din.fo_pb_502.red_social }}">
       </div>
     </div>
-    <div class="fw-semibold small mt-3 mb-1">Domicilio (FO-PB-502 · Todos los campos obligatorios)</div>
+    <div class="fw-semibold small mt-3 mb-1">Domicilio (FO-PB-502)</div>
     <div class="row g-2">
       <div class="col-md-4">
         <label class="form-label small">Calle *</label>
@@ -421,7 +422,7 @@
       <div class="col-12 col-lg-7">
         {% include "recepcion/_campo.html" with campo=form.folio_predio %}
         <div class="mb-3">
-          <label class="form-label" for="{{ form.municipio.id_for_label }}">{{ form.municipio.label }}</label>
+          <label class="form-label" for="{{ form.municipio.id_for_label }}">{{ form.municipio.label }}{% if form.municipio.field.required %} *{% endif %}</label>
           <select name="municipio" id="{{ form.municipio.id_for_label }}" class="form-select {% if form.municipio.errors %}is-invalid{% endif %}"
                   hx-get="{% url 'recepcion:delegacion_municipio' %}" hx-target="#delegacion-municipio" hx-trigger="change">
             <option value="">— Elija el municipio —</option>

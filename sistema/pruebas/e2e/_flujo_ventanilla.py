@@ -200,6 +200,9 @@ def ejecutar_tramos_ventanilla(page, entrar, tmp_path, spec, ctx):
     if grupos and page.locator("input[name=grupos_prioritarios][value='ninguno']").count():
         expect(page.locator("input[name=grupos_prioritarios][value='ninguno']")).not_to_be_checked()
     assert page.locator("#id_f502_sin_numint").count() == 0  # Paso 08: eliminada
+    assert page.locator("#id_f502_sin_ap2").count() == 0  # A-01: eliminada
+    assert page.locator("#id_f502_sin_telfijo").count() == 0  # A-01: eliminada
+    assert page.locator("#id_f502_sin_red").count() == 0  # A-01: eliminada
 
     # Rellenar datos generales, FO-PB-502 y campos propios del programa
     if page.locator("select[name=calidad_juridica]").count() and spec.get("calidad_juridica"):
@@ -243,10 +246,8 @@ def ejecutar_tramos_ventanilla(page, entrar, tmp_path, spec, ctx):
         page.select_option("select[name=f502_entidad_nacimiento]", "MC")
         page.select_option("select[name=f502_tipo_identificacion]", "INE")
         page.fill("input[name=f502_folio_identificacion]", "INE-2026-001")
-        page.check("#id_f502_sin_telfijo")
         page.fill("input[name=f502_telefono_celular]", spec["telefono"])
         page.fill("input[name=f502_correo]", spec["correo"])
-        page.check("#id_f502_sin_red")
         page.fill("input[name=f502_dom_calle]", "Av. Hidalgo")
         page.fill("input[name=f502_dom_num_ext]", "45")
         # Dejar f502_dom_num_int vacío (Tramo 6)

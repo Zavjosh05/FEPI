@@ -239,6 +239,7 @@ def _contexto_registro(request, form, fuente_datos=None):
             c["valor"] = (datos_din.get("programa_extra") or {}).get(c["clave"], "")
     return {
         "form": form,
+        "campos_seccion_2": getattr(form, "campos_seccion_2", {}),
         "delegacion": request.user.unidad,
         "cfg_programa": cfg,
         "rango_superficie": rango_sup,

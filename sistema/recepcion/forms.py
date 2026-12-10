@@ -80,16 +80,43 @@ class RegistroSolicitudForm(Bs, forms.Form):
             self.fields["ejercicio"].initial = ejercicio.pk
             if ejercicio.periodo_texto:
                 self.fields["ejercicio"].help_text = f"El programa recibe solicitudes {ejercicio.periodo_texto}."
-            self.fields["tipo_persona"].queryset = reglas.tipos_persona_seleccionables(ejercicio)
+            qs_tp = reglas.tipos_persona_seleccionables(ejercicio)
+            self.fields["tipo_persona"].queryset = qs_tp
+            tp_actual = None
+            val_tp = self.data.get("tipo_persona") if self.is_bound else self.initial.get("tipo_persona")
+            if val_tp:
+                try:
+                    tp_actual = self.fields["tipo_persona"].to_python(val_tp)
+                except ValidationError:
+                    tp_actual = None
+            self.tipo_persona_actual = tp_actual or qs_tp.first()
             self.beneficiaria = reglas.persona_beneficiaria_distinta(ejercicio)
             if self.beneficiaria:
                 self.fields["beneficiaria_nombre"].label = f"Nombre: {self.beneficiaria['etiqueta']}"
-            self.fields["modalidad"].queryset = ejercicio.modalidades.filter(vigente=True, seleccionable=True)
+            qs_mod = ejercicio.modalidades.filter(vigente=True, seleccionable=True)
+            self.fields["modalidad"].queryset = qs_mod
+            self.fields["modalidad"].required = qs_mod.exists()
             if not self.config_programa.get("permite_refrendo", True):
                 self.fields["es_refrendo"].initial = False
+            self.campos_seccion_2 = formularios_dinamicos.campos_seccion_2_para(ejercicio, self.tipo_persona_actual)
+            folio_prev = (self.data.get("folio_predio") or "").strip() if self.is_bound else ""
+            for clave_s2, meta_s2 in self.campos_seccion_2.items():
+                if clave_s2 not in self.fields:
+                    continue
+                if meta_s2.get("etiqueta"):
+                    self.fields[clave_s2].label = meta_s2["etiqueta"]
+                es_oblig = bool(meta_s2.get("visible", True) and meta_s2.get("obligatorio", False))
+                if clave_s2 == "solicitante_nombre" and folio_prev:
+                    es_oblig = False
+                self.fields[clave_s2].required = es_oblig
+            self.fields["nombre_predio"].required = not bool(folio_prev)
+            self.fields["superficie_solicitada_ha"].required = bool(self.config_programa.get("usa_superficie", True))
+            self.fields["localidad"].required = ejercicio.programa.clave != "PEG"
         else:
             self.ejercicio_actual = None
+            self.tipo_persona_actual = None
             self.config_programa = {}
+            self.campos_seccion_2 = {}
         self.fields["municipio"].label_from_instance = lambda m: (
             f"{m.nombre} — {m.delegacion.nombre.replace('Delegación Regional Forestal', 'DRF')}" if m.delegacion
             else m.nombre)
@@ -102,6 +129,12 @@ class RegistroSolicitudForm(Bs, forms.Form):
 
     def clean(self):
         datos = super().clean()
+        ej, tp = datos.get("ejercicio"), datos.get("tipo_persona")
+        if ej and tp:
+            campos_s2 = formularios_dinamicos.campos_seccion_2_para(ej, tp)
+            for clave_s2, meta_s2 in campos_s2.items():
+                if clave_s2 in datos and not meta_s2.get("visible", True):
+                    datos[clave_s2] = ""
         folio = datos.get("folio_predio", "").strip()
         if folio:
             predio = Predio.objects.filter(folio__iexact=folio).first()
@@ -110,16 +143,16 @@ class RegistroSolicitudForm(Bs, forms.Form):
             datos["predio_existente"] = predio
         else:
             datos["predio_existente"] = None
-            if not datos.get("nombre_predio"):
+            if not datos.get("nombre_predio") and "nombre_predio" not in self.errors:
                 self.add_error("nombre_predio", "Escriba el nombre del predio.")
-            if not datos.get("solicitante_nombre"):
-                self.add_error("solicitante_nombre", "Escriba el nombre de la persona solicitante.")
-        ej, tp = datos.get("ejercicio"), datos.get("tipo_persona")
+            if not datos.get("solicitante_nombre") and "solicitante_nombre" not in self.errors:
+                et = self.campos_seccion_2.get("solicitante_nombre", {}).get("etiqueta", "la persona solicitante")
+                self.add_error("solicitante_nombre", f"Escriba: {et}.")
         if ej and tp and tp.ejercicio_id != ej.pk:
             self.add_error("tipo_persona", "El tipo de persona no corresponde al programa.")
-        if ej and ej.modalidades.filter(vigente=True, seleccionable=True).exists() and not datos.get("modalidad"):
+        if ej and ej.modalidades.filter(vigente=True, seleccionable=True).exists() and not datos.get("modalidad") and "modalidad" not in self.errors:
             self.add_error("modalidad", "Elija la modalidad.")
-        if self.beneficiaria and self.beneficiaria.get("obligatoria") and not datos.get("beneficiaria_nombre"):
+        if self.beneficiaria and self.beneficiaria.get("obligatoria") and not datos.get("beneficiaria_nombre") and "beneficiaria_nombre" not in self.errors:
             self.add_error("beneficiaria_nombre", f"Escriba el nombre: {self.beneficiaria['etiqueta']}.")
         return datos
 
