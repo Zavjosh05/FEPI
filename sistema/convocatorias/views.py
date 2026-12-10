@@ -8,6 +8,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 
 from nucleo import acuses
+from nucleo.catalogos import leer_json
 from nucleo.models import Municipio, TipoUnidad, Unidad
 from recepcion import formularios_dinamicos
 
@@ -186,6 +187,105 @@ def solicitud_unica_informativa_pdf(request, clave):
 
 PERFILES_FICHA = ("fisica", "nucleo_agrario", "juridica_colectiva")
 
+_APARTADOS_CRITERIOS_MFS = {
+    "todos": "Criterios generales",
+    "etf": "Estudios Técnicos Forestales (ETF)",
+    "fsc_certificacion_manejo_grupal": "Certificación FSC · Manejo forestal grupal",
+    "fsc_certificacion_cadena_custodia": "Certificación FSC · Cadena de custodia",
+    "fsc_mantenimiento_manejo_grupal": "Mantenimiento FSC · Manejo forestal grupal",
+    "fsc_mantenimiento_cadena_custodia": "Mantenimiento FSC · Cadena de custodia",
+    "fsc_declaracion_servicios_ecosistemicos": "Declaración de servicios ecosistémicos (FSC)",
+}
+_PROGRAMAS_DESEMPATE_FECHA = {"CC", "PS", "RHF"}
+
+
+def _formatear_puntaje_criterio(criterio):
+    """Convierte el campo ``puntaje`` de reglas/<CLAVE>.json a texto legible."""
+    p = criterio.get("puntaje")
+    if p is None:
+        return ""
+    if isinstance(p, dict):
+        partes = []
+        if "si" in p:
+            partes.append(f"Sí: {p['si']} pts")
+        if "no" in p:
+            partes.append(f"No: {p['no']} pts")
+        for k, v in p.items():
+            if k not in ("si", "no"):
+                partes.append(f"{k}: {v} pts")
+        return " · ".join(partes)
+    if criterio.get("opciones"):
+        return f"Hasta {p} pts"
+    return f"{p} pts"
+
+
+def _criterios_priorizacion_de(clave_programa):
+    """Lee ``criterios_seleccion`` directo desde ``sistema/reglas/<CLAVE>.json`` (T-05, regla 6)."""
+    clave = (clave_programa or "").upper()
+    ruta = settings.REGLAS_DIR / f"{clave}.json"
+    if not ruta.exists():
+        return {
+            "tiene_reglas": False,
+            "criterios": [],
+            "grupos": [],
+            "total": 0,
+            "tiene_puntaje": False,
+            "nota_desempate": "",
+        }
+    reglas = leer_json(ruta)
+    crudos = reglas.get("criterios_seleccion") or []
+    items = []
+    for c in crudos:
+        puntaje_txt = _formatear_puntaje_criterio(c)
+        opciones = [
+            {"texto": o.get("opcion", ""), "puntos": o.get("puntos")}
+            for o in (c.get("opciones") or [])
+            if isinstance(o, dict) and o.get("opcion")
+        ]
+        items.append({
+            "texto": c.get("texto", ""),
+            "numeral": c.get("numeral", ""),
+            "puntaje_texto": puntaje_txt,
+            "tiene_puntaje": bool(puntaje_txt),
+            "opciones": opciones,
+            "concepto": c.get("concepto") or "",
+        })
+
+    grupos = []
+    if len(items) > 25 and any(it["concepto"] for it in items):
+        por_apartado = {}
+        for it in items:
+            key = it["concepto"] or "todos"
+            por_apartado.setdefault(key, []).append(it)
+        for key, lista in por_apartado.items():
+            grupos.append({
+                "clave": key,
+                "titulo": _APARTADOS_CRITERIOS_MFS.get(key, key.replace("_", " ").capitalize()),
+                "items": lista,
+                "con_puntaje": sum(1 for x in lista if x["tiene_puntaje"]),
+            })
+
+    tiene_puntaje = any(it["tiene_puntaje"] for it in items)
+    if clave in _PROGRAMAS_DESEMPATE_FECHA or not tiene_puntaje:
+        nota_desempate = (
+            "Sin tabla de puntos en las reglas: en caso de empate se atiende el orden de fecha y hora de registro "
+            "de la solicitud, conforme a las Reglas de Operación."
+        )
+    else:
+        nota_desempate = (
+            "Las solicitudes factibles se ordenan de mayor a menor puntaje conforme a las Reglas de Operación; "
+            "en caso de empate se atiende el orden de registro."
+        )
+
+    return {
+        "tiene_reglas": True,
+        "criterios": items,
+        "grupos": grupos,
+        "total": len(items),
+        "tiene_puntaje": tiene_puntaje,
+        "nota_desempate": nota_desempate,
+    }
+
 
 def _casillas_con_combinaciones(clave_programa, *, perfil, rep_legal, modalidad=""):
     """Evalúa las casillas del formato para el perfil actual y las seis combinaciones perfil×representante (T-03)."""
@@ -272,6 +372,7 @@ def ficha_convocatoria(request, clave, anio=None):
         "casillas": casillas,
         "num_no_aplican": num_no_aplican,
         "generados_sistema": generados,
+        "criterios_priorizacion": _criterios_priorizacion_de(conv.programa.clave),
         "delegaciones": delegaciones,
         "municipio_q": municipio_q,
         "coincidencias_mun": coincidencias_mun,

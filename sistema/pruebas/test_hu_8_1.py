@@ -183,3 +183,55 @@ def test_hu_8_1_solicitud_unica_informativa_en_pdf(client, catalogos):
     html_peg = client.get(reverse("convocatorias:ficha", args=["PEG"])).content.decode()
     assert 'data-prueba="btn-solicitud-unica-pdf"' not in html_peg
     assert client.get(reverse("convocatorias:solicitud_unica_pdf", args=["PEG"])).status_code == 404
+
+
+@pytest.mark.django_db
+def test_hu_8_1_la_ficha_muestra_los_criterios_de_priorizacion(client, catalogos, usuarios):
+    from django.conf import settings
+    from nucleo.catalogos import leer_json
+    from convocatorias import servicios as conv_servicios
+    from convocatorias.models import EstadoConvocatoria
+
+    for clave in ("CC", "MFS", "PS", "RHF", "PSA", "PEG"):
+        reglas = leer_json(settings.REGLAS_DIR / f"{clave}.json")
+        criterios = reglas["criterios_seleccion"]
+        html = client.get(reverse("convocatorias:ficha", args=[clave])).content.decode()
+
+        assert "5. ¿Cómo se eligen las solicitudes?" in html
+        assert "6. ¿Qué debo respetar?" in html
+        assert "7. ¿Dónde y cuándo?" in html
+        assert html.count('data-prueba="criterio-priorizacion"') == len(criterios), (
+            f"{clave}: número de criterios distinto a reglas/{clave}.json"
+        )
+        # Al menos el primer numeral oficial aparece tal cual en la ficha
+        primer_numeral = criterios[0]["numeral"]
+        assert f"ROP {primer_numeral}" in html
+
+        if clave in ("MFS", "PEG", "PSA"):
+            assert "pts" in html
+        if clave == "MFS":
+            assert "<details" in html and 'data-prueba="grupo-criterios-etf"' in html
+        if clave in ("CC", "PS", "RHF"):
+            assert "fecha y hora de registro" in html
+
+    # Caso sin reglas cargadas (convocatoria informativa como PRAI en la guía del CRUD)
+    prai = conv_servicios.guardar_programa(
+        usuarios["admin"],
+        clave="PRAI",
+        nombre="Programa de Restauración de Áreas Incendiadas",
+        usa_poligono=False,
+        descripcion="Programa ficticio informativo.",
+    )
+    conv_servicios.guardar_convocatoria(
+        usuarios["admin"],
+        programa=prai,
+        anio=2026,
+        titulo="Convocatoria 2026 · PRAI",
+        estado=EstadoConvocatoria.PUBLICADA,
+        abre_recepcion=False,
+    )
+    resp_prai = client.get(reverse("convocatorias:ficha", args=["PRAI"]))
+    assert resp_prai.status_code == 200
+    html_prai = resp_prai.content.decode()
+    assert "5. ¿Cómo se eligen las solicitudes?" in html_prai
+    assert "Consulte las Reglas de Operación del programa." in html_prai

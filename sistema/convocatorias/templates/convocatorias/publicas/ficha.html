@@ -104,8 +104,60 @@
       {% endif %}
     </section>
 
+    <section class="card card-body mb-3" id="criterios-priorizacion" aria-labelledby="sec-criterios" data-prueba="seccion-criterios-priorizacion">
+      <h2 id="sec-criterios" class="h5">5. ¿Cómo se eligen las solicitudes?</h2>
+      {% if not criterios_priorizacion.tiene_reglas %}
+      <p class="small text-muted mb-0" data-prueba="criterios-sin-reglas">Consulte las Reglas de Operación del programa.</p>
+      {% elif criterios_priorizacion.grupos %}
+      <p class="small text-muted mb-2">
+        Criterios de selección y priorización de las Reglas de Operación ({{ criterios_priorizacion.total }} criterios en {{ criterios_priorizacion.grupos|length }} apartados). Abra el apartado que corresponde a su modalidad:
+      </p>
+      {% for g in criterios_priorizacion.grupos %}
+      <details class="border rounded p-2 mb-2 bg-light" data-prueba="grupo-criterios-{{ g.clave }}">
+        <summary class="fw-semibold small" style="cursor:pointer;">
+          {{ g.titulo }}
+          <span class="badge text-bg-secondary ms-1">{{ g.items|length }} criterios</span>
+          {% if g.con_puntaje %}<span class="badge text-bg-success ms-1">Con puntaje</span>{% endif %}
+        </summary>
+        <ul class="list-group list-group-flush small mt-2">
+          {% for crit in g.items %}
+          <li class="list-group-item px-1 bg-transparent" data-prueba="criterio-priorizacion">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+              <span>{{ crit.texto }}</span>
+              {% if crit.puntaje_texto %}<span class="badge text-bg-success text-nowrap">{{ crit.puntaje_texto }}</span>{% endif %}
+            </div>
+            {% if crit.numeral %}<div class="text-muted mt-1" style="font-size:.82em;">ROP {{ crit.numeral }}</div>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% endfor %}
+      <p class="small text-muted border-top pt-2 mb-0" data-prueba="nota-desempate-criterios">{{ criterios_priorizacion.nota_desempate }}</p>
+      {% else %}
+      <ul class="list-group list-group-flush small mb-2">
+        {% for crit in criterios_priorizacion.criterios %}
+        <li class="list-group-item px-0" data-prueba="criterio-priorizacion">
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+            <span>{{ crit.texto }}</span>
+            {% if crit.puntaje_texto %}<span class="badge text-bg-success text-nowrap">{{ crit.puntaje_texto }}</span>{% endif %}
+          </div>
+          {% if crit.opciones %}
+          <ul class="small text-muted mb-1 mt-1">
+            {% for op in crit.opciones %}
+            <li>{{ op.texto }}: <strong>{{ op.puntos }} pts</strong></li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+          {% if crit.numeral %}<div class="text-muted mt-1" style="font-size:.82em;">ROP {{ crit.numeral }}</div>{% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="small text-muted border-top pt-2 mb-0" data-prueba="nota-desempate-criterios">{{ criterios_priorizacion.nota_desempate }}</p>
+      {% endif %}
+    </section>
+
     <section class="card card-body mb-3" aria-labelledby="sec-respetar">
-      <h2 id="sec-respetar" class="h5">5. ¿Qué debo respetar?</h2>
+      <h2 id="sec-respetar" class="h5">6. ¿Qué debo respetar?</h2>
       {% if convocatoria.superficie_texto %}
       <div class="small mb-2"><strong>Superficie:</strong> {{ convocatoria.superficie_texto }}</div>
       {% endif %}
@@ -116,7 +168,7 @@
     </section>
 
     <section class="card card-body mb-3" aria-labelledby="sec-donde">
-      <h2 id="sec-donde" class="h5">6. ¿Dónde y cuándo?</h2>
+      <h2 id="sec-donde" class="h5">7. ¿Dónde y cuándo?</h2>
       <ul class="small mb-2">
         {% if convocatoria.fecha_publicacion %}<li><strong>Publicación:</strong> {{ convocatoria.fecha_publicacion|date:"d/m/Y" }}</li>{% endif %}
         {% if convocatoria.apertura_recepcion %}<li><strong>Apertura de recepción:</strong> {{ convocatoria.apertura_recepcion|date:"d/m/Y" }}</li>{% endif %}
