@@ -1,0 +1,259 @@
+{% extends "documentos/_base_pdf.html" %}
+{% block titulo_html %}Solicitud Única {{ formato_clave }} · {{ programa.clave }} (Solo informativo){% endblock %}
+{% block estilos_extra %}
+  @page {
+    size: letter;
+    margin: 2.1cm 1.8cm 2.2cm 1.8cm;
+    @top-center {
+      content: "SOLO INFORMATIVO · Este formato no se llena ni se entrega";
+      font-family: "DejaVu Sans", sans-serif;
+      font-size: 7.5pt;
+      font-weight: bold;
+      color: #8a5200;
+    }
+    @bottom-center {
+      content: "Solo informativo · {{ formato_clave }} ({{ programa.clave }} {{ anio }}) · página " counter(page) " de " counter(pages);
+      font-family: "DejaVu Sans", sans-serif;
+      font-size: 7.5pt;
+      color: #555;
+    }
+  }
+  .marca-agua {
+    position: fixed;
+    top: 40%;
+    left: 6%;
+    width: 88%;
+    text-align: center;
+    font-size: 40pt;
+    font-weight: bold;
+    color: rgba(154, 91, 0, 0.11);
+    transform: rotate(-32deg);
+    letter-spacing: 3px;
+    z-index: 0;
+  }
+  .cuerpo-informativo { position: relative; z-index: 1; }
+  .aviso-informativo {
+    margin: 0 0 12px 0;
+    padding: 8px 10px;
+    border: 1.5px solid #9a5b00;
+    border-left: 5px solid #9a5b00;
+    background: #fff8eb;
+    color: #5e3800;
+    font-size: 8.5pt;
+    line-height: 1.4;
+  }
+  .aviso-informativo strong { color: #7a4600; }
+  .etiqueta-blanco {
+    display: inline-block;
+    padding: 2px 6px;
+    border: 1px solid #9a5b00;
+    color: #7a4600;
+    font-size: 7.5pt;
+    font-weight: bold;
+    letter-spacing: .4px;
+  }
+  .tabla-campos { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 8.5pt; }
+  .tabla-campos th, .tabla-campos td { padding: 4px 6px; border: 1px solid #d5dcd7; vertical-align: top; }
+  .tabla-campos th { width: 38%; background: #f4f7f5; color: #2b3a30; font-weight: bold; }
+  .campo-blanco { min-height: 13px; color: #666; }
+  .casilla-cuadro {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border: 1px solid #444;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .lista-opciones { margin: 2px 0; padding: 0; list-style: none; }
+  .lista-opciones li { display: inline-block; margin-right: 12px; margin-bottom: 3px; }
+  .declaratoria {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border: 1px solid #cfd8d1;
+    background: #fafafa;
+    font-size: 8pt;
+    line-height: 1.45;
+    text-align: justify;
+    page-break-inside: avoid;
+  }
+  h2 { page-break-after: avoid; break-after: avoid; }
+  .subtitulo-sec { font-size: 8pt; color: #555; margin: 2px 0 6px 0; }
+{% endblock %}
+
+{% block bloque_folio %}
+  <span class="etiqueta-blanco">SOLO INFORMATIVO</span>
+  <div style="margin-top:3px; color:#555;">Formato en blanco · Sin folio</div>
+  <div style="color:#555;">Ejercicio {{ anio }}</div>
+{% endblock %}
+
+{% block cuerpo %}
+<div class="marca-agua" aria-hidden="true">SOLO INFORMATIVO</div>
+<div class="cuerpo-informativo">
+  <div class="aviso-informativo">
+    <strong>{{ leyenda_informativa }}</strong>
+  </div>
+
+  <h2>I. Datos de la persona solicitante ({{ formato_clave }})</h2>
+  <table class="tabla-campos">
+    <tr>
+      <th>Tipo de persona</th>
+      <td>
+        <ul class="lista-opciones">
+          <li><span class="casilla-cuadro"></span>Persona física</li>
+          <li><span class="casilla-cuadro"></span>Núcleo agrario (ejido o comunidad)</li>
+          <li><span class="casilla-cuadro"></span>Persona jurídico colectiva (sociedad)</li>
+        </ul>
+      </td>
+    </tr>
+    <tr>
+      <th>Calidad jurídica</th>
+      <td>
+        <ul class="lista-opciones">
+          {% for c in calidades_juridicas %}
+          <li><span class="casilla-cuadro"></span>{{ c.etiqueta }}</li>
+          {% endfor %}
+        </ul>
+      </td>
+    </tr>
+    <tr><th>Nombre completo o denominación / razón social</th><td class="campo-blanco"></td></tr>
+    <tr><th>CURP (persona física) / RFC</th><td class="campo-blanco"></td></tr>
+    <tr><th>Teléfono de contacto (10 dígitos) y correo electrónico</th><td class="campo-blanco"></td></tr>
+    <tr>
+      <th>Grupo(s) prioritario(s) al que pertenece</th>
+      <td>
+        <ul class="lista-opciones">
+          {% for g in grupos_prioritarios %}
+          <li><span class="casilla-cuadro"></span>{{ g.etiqueta }}</li>
+          {% endfor %}
+        </ul>
+      </td>
+    </tr>
+    {% if cfg_prog.permite_representante_legal %}
+    <tr>
+      <th>Representante legal (si aplica)</th>
+      <td class="campo-blanco">Nombre completo, CURP y RFC:</td>
+    </tr>
+    {% endif %}
+    {% if cfg_prog.requiere_comisariado_en_nucleo %}
+    <tr>
+      <th>I.3 Órgano de Representación (núcleos agrarios)</th>
+      <td class="campo-blanco">
+        Presidente(a) (nombre y CURP): ___________________________<br>
+        Secretario(a) (nombre y CURP): ___________________________<br>
+        Tesorero(a) (nombre y CURP): _____________________________
+      </td>
+    </tr>
+    {% endif %}
+    {% if cfg_prog.requiere_segunda_beneficiaria %}
+    <tr>
+      <th>Segunda persona beneficiaria</th>
+      <td class="campo-blanco">Nombre completo, CURP, teléfono y parentesco o cargo:</td>
+    </tr>
+    {% endif %}
+  </table>
+
+  <h2>II. Datos del predio</h2>
+  <table class="tabla-campos">
+    <tr><th>Nombre del predio</th><td class="campo-blanco"></td></tr>
+    <tr><th>Municipio y Delegación Regional Forestal</th><td class="campo-blanco"></td></tr>
+    <tr><th>Localidad / Ejido / Comunidad / Paraje</th><td class="campo-blanco"></td></tr>
+    {% if cfg_prog.usa_superficie %}
+    <tr><th>Superficie total solicitada (hectáreas)</th><td class="campo-blanco"></td></tr>
+    {% endif %}
+    {% if cfg_prog.permite_refrendo %}
+    <tr>
+      <th>Tipo de trámite</th>
+      <td>
+        <ul class="lista-opciones">
+          <li><span class="casilla-cuadro"></span>Nuevo ingreso</li>
+          <li><span class="casilla-cuadro"></span>Refrendo / mantenimiento (indicar folio de año anterior)</li>
+        </ul>
+      </td>
+    </tr>
+    {% endif %}
+    {% for cp in campos_predio %}
+    <tr>
+      <th>{{ cp.etiqueta }}</th>
+      <td class="campo-blanco">
+        {% if cp.opciones %}
+        <ul class="lista-opciones">
+          {% for val, etiq in cp.opciones %}
+          <li><span class="casilla-cuadro"></span>{{ etiq }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+
+  <h2>III. Programa, modalidad y datos específicos · {{ programa.nombre }}</h2>
+  {% if modalidades %}
+  <table class="tabla-campos">
+    <tr>
+      <th>Modalidad / concepto a solicitar</th>
+      <td>
+        {% for m in modalidades %}
+        <div style="margin-bottom:2px;"><span class="casilla-cuadro"></span>{{ m.nombre }}</div>
+        {% endfor %}
+      </td>
+    </tr>
+  </table>
+  {% endif %}
+  {% for sec in secciones_especificas %}
+  <p class="subtitulo-sec"><strong>{{ sec.titulo }}</strong>{% if sec.descripcion %} — {{ sec.descripcion }}{% endif %}</p>
+  <table class="tabla-campos">
+    {% for campo in sec.campos %}
+    <tr>
+      <th>{{ campo.etiqueta }}</th>
+      <td class="campo-blanco">
+        {% if campo.opciones %}
+        <ul class="lista-opciones">
+          {% for opt in campo.opciones %}
+          <li><span class="casilla-cuadro"></span>{{ opt.1|default:opt }}</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endfor %}
+
+  <h2>IV. Documentos que anexa ({{ formato_clave }})</h2>
+  <p class="subtitulo-sec">Marque y prepare únicamente los documentos que aplican a su perfil y modalidad (estructura oficial de la sección IV de {{ formato_clave }}).</p>
+  <table class="tabla-campos detalle">
+    <thead>
+      <tr>
+        <th style="width:9%;">No.</th>
+        <th style="width:65%;">Documento</th>
+        <th style="width:26%;">Aplica a</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for cas in casillas_formato %}
+      <tr>
+        <td><span class="casilla-cuadro"></span><strong>{{ cas.numero }}</strong></td>
+        <td>{{ cas.titulo }}</td>
+        <td>{{ cas.alcance }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>V. {{ cfg_prog.declaratoria_titulo }}</h2>
+  <div class="declaratoria">
+    <div style="font-weight:bold; margin-bottom:4px;">{{ cfg_prog.declaratoria_version }}</div>
+    {{ cfg_prog.declaratoria_texto }}
+  </div>
+
+  <table class="firmas">
+    <tr>
+      <td><span>Nombre y firma de la persona solicitante o representante legal<br><em>(No firmar este ejemplar informativo)</em></span></td>
+      <td><span>Recepción en Delegación Regional Forestal<br><em>(Solo referencia informativa)</em></span></td>
+    </tr>
+  </table>
+</div>
+{% endblock %}
+
+{% block pie_documento %}Solo informativo · {{ formato_clave }} ({{ programa.clave }} {{ anio }}) · Este formato no se llena ni se entrega; sirve únicamente como guía de datos y documentos antes de acudir a la Delegación Regional Forestal.{% endblock %}

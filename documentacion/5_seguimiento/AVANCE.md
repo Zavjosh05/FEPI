@@ -290,4 +290,5 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-34 | Flujo de prueba del CRUD de programas y convocatorias (HU-8.3): guía en PDF, recorrido automático y correcciones `AU-17` a `AU-19` (`G-13`, `P-64` a `P-66`) | Hecho | commit del flujo del CRUD |
 | MO-35 | Ajustes interfaz pública `W-50` · T-01: el logo de PROBOSQUE lleva a `/entrar/` sin sesión y a `/` con sesión (`D-110`) | Hecho | `a30d9c0` |
 | MO-36 | Ajustes interfaz pública `W-50` · T-02: quitar etiqueta «Reglas de Operación» de la barra en `/entrar/` (`D-111`) | Hecho | `8a8e2e3` |
-| MO-37 | Ajustes interfaz pública `W-50` · T-03: filtro instantáneo y animado de documentos en la ficha de convocatoria (`D-112`) | Hecho | este commit |
+| MO-37 | Ajustes interfaz pública `W-50` · T-03: filtro instantáneo y animado de documentos en la ficha de convocatoria (`D-112`) | Hecho | `e651582` |
+| MO-38 | Ajustes interfaz pública `W-50` · T-04: Solicitud Única A y B en PDF informativo desde la ficha (`D-113`) | Hecho | este commit |

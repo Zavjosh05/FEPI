@@ -129,3 +129,57 @@ def test_hu_8_1_ficha_trae_data_aplica_para_cc_mfs_y_peg(client, catalogos):
             assert atributo in html and aplica_attr in html, (
                 f"{clave} casilla {c['numero']}: esperaba {aplica_attr}"
             )
+
+
+@pytest.mark.django_db
+def test_hu_8_1_solicitud_unica_informativa_en_pdf(client, catalogos):
+    from convocatorias.views import LEYENDA_SOLICITUD_UNICA_INFORMATIVA
+    from pruebas.conftest import pdf_real_forzado
+
+    esperados = {
+        "CC": "FO-PB-501-A",
+        "PS": "FO-PB-501-A",
+        "RHF": "FO-PB-501-A",
+        "PSA": "FO-PB-501-A",
+        "MFS": "FO-PB-501-B",
+    }
+    for clave, fmt in esperados.items():
+        # El botón y la leyenda aparecen en la ficha sin sesión
+        html_ficha = client.get(reverse("convocatorias:ficha", args=[clave])).content.decode()
+        url_pdf = reverse("convocatorias:solicitud_unica_pdf", args=[clave])
+        assert 'data-prueba="btn-solicitud-unica-pdf"' in html_ficha
+        assert url_pdf in html_ficha
+        assert LEYENDA_SOLICITUD_UNICA_INFORMATIVA in html_ficha
+
+        # El PDF responde sin sesión, es application/pdf y empieza con %PDF-
+        resp = client.get(url_pdf)
+        assert resp.status_code == 200
+        assert resp["Content-Type"].startswith("application/pdf")
+        assert resp.content.startswith(b"%PDF-")
+
+        if pdf_real_forzado():
+            import pypdfium2 as pdfium
+
+            doc = pdfium.PdfDocument(resp.content)
+            assert len(doc) >= 1
+            textos_pagina = []
+            for idx in range(len(doc)):
+                tp = doc[idx].get_textpage()
+                txt = tp.get_text_bounded()
+                textos_pagina.append(txt)
+                assert "solo informativo" in txt.lower(), f"{clave} pág. {idx + 1} sin marca 'Solo informativo'"
+            texto_total = " ".join(" ".join(textos_pagina).split())
+            assert fmt in texto_total
+            assert LEYENDA_SOLICITUD_UNICA_INFORMATIVA in texto_total
+            # Sin datos personales ni folios reales
+            assert f"{clave}-2026-" not in texto_total
+            doc.close()
+        else:
+            crudo = resp.content.decode("latin-1", errors="ignore")
+            assert fmt in crudo
+            assert "Solo informativo" in crudo
+
+    # Para PEG no se muestra el botón y la ruta del PDF informativo devuelve 404
+    html_peg = client.get(reverse("convocatorias:ficha", args=["PEG"])).content.decode()
+    assert 'data-prueba="btn-solicitud-unica-pdf"' not in html_peg
+    assert client.get(reverse("convocatorias:solicitud_unica_pdf", args=["PEG"])).status_code == 404

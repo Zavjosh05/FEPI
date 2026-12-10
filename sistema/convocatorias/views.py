@@ -2,13 +2,23 @@
 import json
 
 from django.conf import settings
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, render
+from django.template.loader import render_to_string
 from django.utils import timezone
 
+from nucleo import acuses
 from nucleo.models import Municipio, TipoUnidad, Unidad
+from recepcion import formularios_dinamicos
 
 from . import demo as conv_demo, documentos_formato
 from .models import Convocatoria, EstadoConvocatoria
+
+FORMATOS_SOLICITUD_INFORMATIVA = ("FO-PB-501-A", "FO-PB-501-B")
+LEYENDA_SOLICITUD_UNICA_INFORMATIVA = (
+    "Solo informativo. Este formato no se llena ni se entrega: la Delegación Regional Forestal "
+    "captura estos datos en el sistema al recibir su solicitud. Úselo para saber qué datos y documentos llevar."
+)
 
 
 def _listado_incumplidos_url():
@@ -76,6 +86,102 @@ def portada_convocatorias(request):
         "coincidencias_mun": coincidencias_mun,
         "listado_incumplidos_url": _listado_incumplidos_url(),
     })
+
+
+def solicitud_unica_informativa_pdf(request, clave):
+    """Genera el PDF en blanco (solo informativo) de FO-PB-501-A o FO-PB-501-B sin requerir sesión (T-04)."""
+    _asegurar_convocatorias()
+    qs = (
+        Convocatoria.objects.filter(
+            programa__clave__iexact=clave,
+            programa__activo=True,
+            estado__in=(EstadoConvocatoria.PUBLICADA, EstadoConvocatoria.CERRADA, EstadoConvocatoria.RESULTADOS),
+        )
+        .select_related("programa", "ejercicio")
+    )
+    conv = qs.order_by("-anio").first()
+    if conv is None:
+        raise Http404("Convocatoria no encontrada.")
+
+    clave_prog = conv.programa.clave.upper()
+    fmt_clave, cfg_fmt = documentos_formato.formato_de_programa(clave_prog)
+    if fmt_clave not in FORMATOS_SOLICITUD_INFORMATIVA:
+        raise Http404("Este programa no utiliza el formato Solicitud Única FO-PB-501-A o FO-PB-501-B.")
+
+    cfg_prog = formularios_dinamicos.config_programa(clave_prog)
+    catalogos = formularios_dinamicos.catalogos_generales()
+    grupos = catalogos.get(cfg_prog.get("catalogo_grupos", "grupos_prioritarios"), [])
+    calidades = catalogos.get("calidades_juridicas", [])
+
+    modalidades = []
+    if conv.ejercicio_id:
+        modalidades = list(conv.ejercicio.modalidades.filter(vigente=True).order_by("id"))
+
+    # Casillas de la sección IV de datos/formatos_documentos.json que corresponden a este programa
+    casillas_formato = []
+    for raw in cfg_fmt.get("casillas", []):
+        progs_casilla = raw.get("programas")
+        if progs_casilla and clave_prog not in progs_casilla:
+            continue
+        tipos = raw.get("tipos_persona") or ["todos"]
+        if raw.get("generado_sistema"):
+            alcance = "Generado por el sistema al registrar"
+        elif raw.get("solo_representante"):
+            alcance = "Solo si solicita mediante representante legal"
+        elif raw.get("solo_refrendo"):
+            alcance = "Solo en refrendo o mantenimiento"
+        elif "todos" in tipos:
+            alcance = "Opcional" if raw.get("opcional") else "Todos los perfiles"
+        else:
+            etiquetas_tp = {
+                "fisica": "Persona física",
+                "nucleo_agrario": "Núcleo agrario",
+                "juridica_colectiva": "Persona jurídico colectiva",
+            }
+            alcance = ", ".join(etiquetas_tp.get(t, t) for t in tipos)
+        casillas_formato.append({
+            "numero": raw["numero"],
+            "titulo": raw["titulo"],
+            "alcance": alcance,
+            "generado_sistema": bool(raw.get("generado_sistema")),
+        })
+
+    secciones_especificas = []
+    for sec in cfg_prog.get("secciones", []):
+        campos_limpios = [
+            c for c in sec.get("campos", [])
+            if c.get("tipo") != "tecnico_rfn"
+        ]
+        secciones_especificas.append({
+            "titulo": sec.get("titulo", ""),
+            "descripcion": sec.get("descripcion", ""),
+            "campos": campos_limpios,
+        })
+
+    html = render_to_string("convocatorias/pdf/solicitud_unica_informativa.html", {
+        "titulo_doc": f"Solicitud Única · {fmt_clave}",
+        "clave_formato": fmt_clave,
+        "version_sistema": True,
+        "unidad_emisora": f"{conv.programa.clave} · {conv.programa.nombre} ({conv.anio})",
+        "pie_pagina": f"Solo informativo · {fmt_clave} ({conv.programa.clave} {conv.anio})",
+        "convocatoria": conv,
+        "programa": conv.programa,
+        "anio": conv.anio,
+        "formato_clave": fmt_clave,
+        "formato_titulo": cfg_fmt.get("nombre", fmt_clave),
+        "leyenda_informativa": LEYENDA_SOLICITUD_UNICA_INFORMATIVA,
+        "cfg_prog": cfg_prog,
+        "grupos_prioritarios": grupos,
+        "calidades_juridicas": calidades,
+        "campos_predio": cfg_prog.get("campos_predio", []),
+        "modalidades": modalidades,
+        "secciones_especificas": secciones_especificas,
+        "casillas_formato": casillas_formato,
+    })
+    pdf = acuses._pdf(html)
+    resp = HttpResponse(pdf, content_type="application/pdf")
+    resp["Content-Disposition"] = f'inline; filename="Solicitud_Unica_{fmt_clave}_{clave_prog}_informativo.pdf"'
+    return resp
 
 
 PERFILES_FICHA = ("fisica", "nucleo_agrario", "juridica_colectiva")
@@ -161,6 +267,8 @@ def ficha_convocatoria(request, clave, anio=None):
         "concepto": concepto,
         "formato_clave": fmt_clave,
         "formato_nombre": fmt_nombre,
+        "tiene_solicitud_unica_pdf": fmt_clave in FORMATOS_SOLICITUD_INFORMATIVA,
+        "leyenda_solicitud_informativa": LEYENDA_SOLICITUD_UNICA_INFORMATIVA,
         "casillas": casillas,
         "num_no_aplican": num_no_aplican,
         "generados_sistema": generados,
@@ -171,3 +279,99 @@ def ficha_convocatoria(request, clave, anio=None):
         "faqs": faqs,
         "listado_incumplidos_url": _listado_incumplidos_url(),
     })
+
+
+def solicitud_unica_informativa_pdf(request, clave):
+    """Genera el PDF en blanco (solo informativo) de FO-PB-501-A o FO-PB-501-B sin requerir sesión (T-04)."""
+    _asegurar_convocatorias()
+    qs = (
+        Convocatoria.objects.filter(
+            programa__clave__iexact=clave,
+            programa__activo=True,
+            estado__in=(EstadoConvocatoria.PUBLICADA, EstadoConvocatoria.CERRADA, EstadoConvocatoria.RESULTADOS),
+        )
+        .select_related("programa", "ejercicio")
+    )
+    conv = qs.order_by("-anio").first()
+    if conv is None:
+        raise Http404("Convocatoria no encontrada.")
+
+    clave_prog = conv.programa.clave.upper()
+    fmt_clave, cfg_fmt = documentos_formato.formato_de_programa(clave_prog)
+    if fmt_clave not in FORMATOS_SOLICITUD_INFORMATIVA:
+        raise Http404("Este programa no utiliza el formato Solicitud Única FO-PB-501-A o FO-PB-501-B.")
+
+    cfg_prog = formularios_dinamicos.config_programa(clave_prog)
+    catalogos = formularios_dinamicos.catalogos_generales()
+    grupos = catalogos.get(cfg_prog.get("catalogo_grupos", "grupos_prioritarios"), [])
+    calidades = catalogos.get("calidades_juridicas", [])
+
+    modalidades = []
+    if conv.ejercicio_id:
+        modalidades = list(conv.ejercicio.modalidades.filter(vigente=True).order_by("id"))
+
+    # Casillas de la sección IV de datos/formatos_documentos.json que corresponden a este programa
+    casillas_formato = []
+    for raw in cfg_fmt.get("casillas", []):
+        progs_casilla = raw.get("programas")
+        if progs_casilla and clave_prog not in progs_casilla:
+            continue
+        tipos = raw.get("tipos_persona") or ["todos"]
+        if raw.get("generado_sistema"):
+            alcance = "Generado por el sistema al registrar"
+        elif raw.get("solo_representante"):
+            alcance = "Solo si solicita mediante representante legal"
+        elif raw.get("solo_refrendo"):
+            alcance = "Solo en refrendo o mantenimiento"
+        elif "todos" in tipos:
+            alcance = "Opcional" if raw.get("opcional") else "Todos los perfiles"
+        else:
+            etiquetas_tp = {
+                "fisica": "Persona física",
+                "nucleo_agrario": "Núcleo agrario",
+                "juridica_colectiva": "Persona jurídico colectiva",
+            }
+            alcance = ", ".join(etiquetas_tp.get(t, t) for t in tipos)
+        casillas_formato.append({
+            "numero": raw["numero"],
+            "titulo": raw["titulo"],
+            "alcance": alcance,
+            "generado_sistema": bool(raw.get("generado_sistema")),
+        })
+
+    secciones_especificas = []
+    for sec in cfg_prog.get("secciones", []):
+        campos_limpios = [
+            c for c in sec.get("campos", [])
+            if c.get("tipo") != "tecnico_rfn"
+        ]
+        secciones_especificas.append({
+            "titulo": sec.get("titulo", ""),
+            "descripcion": sec.get("descripcion", ""),
+            "campos": campos_limpios,
+        })
+
+    html = render_to_string("convocatorias/pdf/solicitud_unica_informativa.html", {
+        "titulo_doc": f"Solicitud Única · {fmt_clave}",
+        "clave_formato": fmt_clave,
+        "version_sistema": True,
+        "unidad_emisora": f"{conv.programa.clave} · {conv.programa.nombre} ({conv.anio})",
+        "pie_pagina": f"Solo informativo · {fmt_clave} ({conv.programa.clave} {conv.anio})",
+        "convocatoria": conv,
+        "programa": conv.programa,
+        "anio": conv.anio,
+        "formato_clave": fmt_clave,
+        "formato_titulo": cfg_fmt.get("nombre", fmt_clave),
+        "leyenda_informativa": LEYENDA_SOLICITUD_UNICA_INFORMATIVA,
+        "cfg_prog": cfg_prog,
+        "grupos_prioritarios": grupos,
+        "calidades_juridicas": calidades,
+        "campos_predio": cfg_prog.get("campos_predio", []),
+        "modalidades": modalidades,
+        "secciones_especificas": secciones_especificas,
+        "casillas_formato": casillas_formato,
+    })
+    pdf = acuses._pdf(html)
+    resp = HttpResponse(pdf, content_type="application/pdf")
+    resp["Content-Disposition"] = f'inline; filename="Solicitud_Unica_{fmt_clave}_{clave_prog}_informativo.pdf"'
+    return resp
