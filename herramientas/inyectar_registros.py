@@ -7,8 +7,9 @@ de recepción y el estado inicial del trámite, igual que si se hubiera capturad
 
 Variables de entorno:
 
-- ``PROGRAMAS``: claves separadas por espacios (por omisión ``CC PS``).
-- ``CANTIDAD``: solicitudes por programa, de 1 a 3 (por omisión 3).
+- ``PROGRAMAS``: claves separadas por espacios, cada una con su cantidad si se quiere (``CLAVE:N``, de 1 a 3). Por
+  omisión ``CC:3 PS:3 PEG:1``: tres de Capturando Carbono, tres de Plantaciones Sustentables y una de Guardabosques.
+- ``CANTIDAD``: cantidad para las claves que no la traen (por omisión 3).
 - ``SIMULAR=1``: hace todo y lo deshace al final (para probar sin dejar nada en la base). Los PDF sí se escriben
   en ``ARCHIVOS_RAIZ``: para simular sin tocar el volumen, agregar ``-e ARCHIVOS_RAIZ=/tmp/simulacion``.
 
@@ -44,6 +45,12 @@ PERSONAS = {
         ("Fernando", "Gómez", "Luna", "1977-10-30", "H", "GOLF771030HMCMNR0", "Predio La Joya"),
         ("Adriana", "Cruz", "Peña", "1990-07-11", "M", "CUPA900711MMCRXD0", "Rancho Los Encinos"),
     ],
+    # PEG: la persona es el Guardabosque y el «predio» es el núcleo agrario que lo propone (con su Comisariado).
+    "PEG": [
+        ("Ezequiel", "Galicia", "Romero", "1991-02-26", "H", "GARE910226HMCLMZ0", "Ejido Santa Isabel Chalma"),
+        ("Josefina", "Valencia", "Soto", "1984-09-12", "M", "VASJ840912MMCLTS0", "Ejido San Diego Huehuecalco"),
+        ("Rubén", "Aguilar", "Medina", "1979-11-04", "H", "AUMR791104HMCGDB0", "Ejido San Pedro Nexapa"),
+    ],
 }
 
 
@@ -61,6 +68,15 @@ def _caso(gen, clave, i):
     info = copy.deepcopy(gen.CASOS[clave])
     s = info["solicitante"]
     curp = gen.curp_con_dv(curp17)
+    if "guardabosque" in s:  # PEG
+        g = s["guardabosque"]
+        g.update({"nombre_completo": f"{nombres} {ap1} {ap2}", "nombres": nombres, "primer_apellido": ap1,
+                  "segundo_apellido": ap2, "curp": curp, "fecha_nacimiento": nacimiento, "sexo": sexo,
+                  "folio_identificacion": f"IDMEX{curp[4:10]}{i:02d}", "telefono": f"59797{90 + i:02d}{20 + i:03d}",
+                  "correo": f"guardabosque.{ap1.lower()}@example.com".translate(str.maketrans("áéíóúñ", "aeioun"))})
+        s["nombre"] = info["predio"] = predio
+        info["localidad"] = predio.removeprefix("Ejido ")
+        return info
     nombre = f"{nombres} {ap1} {ap2}"
     correo = f"{nombres.split()[0].lower()}.{ap1.lower()}@example.com".translate(str.maketrans("áéíóúñ", "aeioun"))
     telefono = f"59797{80 + i:02d}{10 + i:03d}"
@@ -83,18 +99,21 @@ def inyectar():
     rev = _modulo("revisar_formulario_registro")
     gen = _modulo("generar_datos_prueba_programas")
     formulario = __import__("json").loads(rev.SALIDA_JSON.read_text(encoding="utf-8"))
-    programas = os.environ.get("PROGRAMAS", "CC PS").split()
-    cantidad = int(os.environ.get("CANTIDAD", "3"))
-    simular = os.environ.get("SIMULAR") == "1"
-    for clave in programas:
+    por_omision = int(os.environ.get("CANTIDAD", "3"))
+    programas = []
+    for parte in os.environ.get("PROGRAMAS", "CC:3 PS:3 PEG:1").split():
+        clave, _, n = parte.partition(":")
+        clave, n = clave.upper(), int(n or por_omision)
         if clave not in PERSONAS:
             sys.exit(f"{clave}: no hay personas de prueba para ese programa (hay {', '.join(PERSONAS)}).")
-    if not 1 <= cantidad <= 3:
-        sys.exit("CANTIDAD va de 1 a 3.")
+        if not 1 <= n <= len(PERSONAS[clave]):
+            sys.exit(f"{clave}: la cantidad va de 1 a {len(PERSONAS[clave])}.")
+        programas.append((clave, n))
+    simular = os.environ.get("SIMULAR") == "1"
 
     hechos, fallas = [], 0
     with transaction.atomic():
-        for clave in programas:
+        for clave, cantidad in programas:
             for i in range(cantidad):
                 info = _caso(gen, clave, i)
                 cliente, ejercicio, tipo_persona, modalidad = rev._caso(clave, info)
@@ -121,7 +140,8 @@ def inyectar():
                 nuevo = Expediente.objects.filter(pk__gt=antes).order_by("-pk").first()
                 if r.status_code == 302 and nuevo is not None and nuevo.acuses.filter(tipo="recepcion").exists():
                     hechos.append(nuevo)
-                    print(f"{clave}: {nuevo.folio} · {info['solicitante']['nombre']} · {info['predio']} · "
+                    persona = info["solicitante"].get("guardabosque", {}).get("nombre_completo") or info["solicitante"]["nombre"]
+                    print(f"{clave}: {nuevo.folio} · {persona} · {info['predio']} · "
                           f"{nuevo.fecha_recepcion:%Y-%m-%d} · {nuevo.estado}")
                 else:
                     fallas += 1
