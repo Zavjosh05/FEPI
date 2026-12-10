@@ -307,10 +307,11 @@ def test_sprint_1_una_solicitud_recorre_todo_por_la_interfaz(datos_e2e, page, li
     for radio in page.locator("input[type=radio][name^=doc_][value=si]").all():
         radio.check(force=True)
     page.select_option("#id_tipo_documento", "escritura")
-    page.fill("#id_numero_documento", "Escritura 4521")
+    # B-09: la revisión de la propiedad va en el renglón de su documento; el titular sale del expediente
+    expect(page.locator("tr[data-prueba=propiedad]")).to_be_visible()
     page.fill("#id_superficie_documento_ha", "8")
     page.check("#id_titular_coincide_0")
-    page.check("#id_sin_conflicto_0")
+    expect(page.locator("#id_hay_conflicto")).not_to_be_checked()
     page.check("#id_resultado_0")
     page.fill("#id_motivo", "Documentación legal vigente")
     page.click("button:has-text('Registrar dictamen jurídico')")
