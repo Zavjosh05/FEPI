@@ -19,6 +19,12 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 > Cada programa de `datos_prueba_programas/` trae su guía de llenado en PDF y sus archivos en el orden de llenado (G-11).
 > **8-dic-2026:** rama `mejoras-operacion` completa (Pasos 00 a 31, `W-46`, `W-47`, `D-108`), auditada y subida a `origin/mejoras-operacion`: 28/28 puntos en «Cumple», 12 hallazgos (`AU-01`–`AU-12`) resueltos, batería diurna **880 rápidas + 56 Playwright E2E + migraciones** 100 % en verde, 6 flujos completos por programa y documentación/persistencia/propuesta actualizadas ([AUDITORIA_MEJORAS_OPERACION.pdf](AUDITORIA_MEJORAS_OPERACION.pdf)). **Siguiente paso:** revisión de Joshua para autorizar la fusión de `mejoras-operacion` en `main` (y alineación de `prototipos`) y llevar la Parte D (`D-1`–`D-8`) de `PREGUNTAS_PENDIENTES_PROBOSQUE.pdf` al cliente.
 > **8-dic-2026, tarde:** segunda auditoría, independiente, de `mejoras-operacion` (`W-49`): cuatro hallazgos más (`AU-13` a `AU-16`, `P-60` a `P-63`); se corrigieron las sugerencias de la CURP, se endurecieron los seis flujos por programa y se arregló el borde de error de la superficie. Batería final diurna **880 rápidas + 57 recorridos + migraciones (937/937)**. Siguen por decidir la fusión a `main`/`prototipos` y las preguntas de la Parte D a PROBOSQUE.
+> **10-dic-2026:** Parte B de la revisión del 10-dic (`W-51`, `B-01` a `B-12`) hecha y subida a
+> `origin/mejoras-operacion` (`311921e` a `88d10cd`; decisiones `D-131` a `D-145`, problemas `P-86` a `P-88`).
+> Joshua confirmó o cambió los supuestos de B (`D-145`). La Parte A está hecha y las dos partes quedaron unidas
+> (`W-52`); falta la batería completa sobre la unión (M-19) y el resto del Cierre (`C-01` a `C-05`: quitar las rutas
+> que quedaron sin uso, especificación, guías de llenado con un solo folio de principio a fin y sus recorridos
+> automáticos, datos de prueba regenerados). Los renglones de la Parte B ya están en la bitácora y en este archivo.
 
 ## Cómo retomar un trabajo interrumpido
 
@@ -297,3 +303,11 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-41 | Ajustes interfaz pública `W-50` · T-06: encabezados centrados, barra de proporción legible y formato de moneda en `/historico/` (`D-115`) | Hecho | `03f9851` |
 | MO-42 | Cierre `W-50`: manual de usuario (sección 10), capturas públicas (`07_` y `08_`), batería completa (**949/949** tras repetir en serie las 14 afectadas por carga/orden) y migraciones limpias | Hecho | `5806ead`, `27b8c1e` |
 | MO-43 | Plan de tareas de la revisión del 10-dic (`W-51`, `TAREAS_REVISION_10_DIC.pdf`): 33 anotaciones en Paso 0, Parte A (`A-01`–`A-13`), Parte B (`B-01`–`B-12`) y Cierre (`C-01`–`C-05`), con fallas `P-68`–`P-75`; falta confirmar `S-1`–`S-12` | Propuesto | este commit |
+| MO-44 | Revisión 10-dic · Parte B (`W-51`): `B-01`–`B-02` polígono de la persona y corrección con motivo en `/campo/` (`D-131`, `D-132`) | Hecho | `311921e` |
+| MO-45 | Revisión 10-dic · Parte B: `B-03`–`B-04` «Ubicación» de consulta y visita cerrada con mapa y archivos (`D-133`, `D-134`, `P-86`) | Hecho | `0514cf9` |
+| MO-46 | Revisión 10-dic · Parte B: `B-05` cola de asignación para técnicos, verificadores, Dirección y Jurídica (`D-135`, `D-136`) | Hecho | `ecef1f0` |
+| MO-47 | Revisión 10-dic · Parte B: `B-06`–`B-08` confirmaciones de campo, criterios automáticos con la base y dictamen sin hectáreas en PEG (`D-137` a `D-139`) | Hecho | `bd7d667` |
+| MO-48 | Revisión 10-dic · Parte B: `B-09` revisión de la propiedad por programa dentro de la tabla legal (`D-140`) | Hecho | `4c68c66` |
+| MO-49 | Revisión 10-dic · Parte B: `B-10` Comité con asistentes en lista, quórum calculado, votación fija y sesión inmediata de demostración (`D-141`, `D-142`) | Hecho | `90da25e` |
+| MO-50 | Revisión 10-dic · Parte B: `B-11` botón «Expediente digital» y `B-12` tildes y avisos (`D-143`, `D-144`) | Hecho | `2a576f5`, `88d10cd` |
+| MO-51 | Revisión 10-dic · Parte B: persistencia regenerada, decisiones de Joshua (`D-145`: cola sin tope, solo el técnico levanta el predio, criterios de campo manuales) y pruebas de bandeja deterministas (`P-88`) | Hecho | `906053a`, `3ef2937`, `25eccbb` |

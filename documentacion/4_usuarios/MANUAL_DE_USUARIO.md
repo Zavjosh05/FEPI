@@ -292,16 +292,17 @@ Si un expediente tiene faltantes señalados y la persona no los completó en pla
 
 ### 3.3 Ubicar el predio y visita técnica de campo (HU-1.3)
 
-En la pestaña **Ubicación** se gestiona el archivo del terreno declarado, la **visita técnica de campo con técnico del catálogo** y el polígono levantado en campo (los programas con polígono; **no aplica a Guardabosques**). El envío a la Dirección no exige la visita, pero **el dictamen técnico sí requiere una visita de campo verificada** (configurable en `sistema/datos/formularios_programas.json`).
+En la pestaña **Ubicación** se consulta el terreno declarado, el polígono vigente y su historial, y se **asigna la visita técnica de campo** (los programas con polígono; **no aplica a Guardabosques**). El polígono **solo lo levanta el técnico de campo** en su vista `/campo/`; la Delegación ya no lo registra en esta pestaña (`D-133`, `D-145`). El envío a la Dirección no exige la visita, pero **el dictamen técnico sí requiere una visita de campo verificada** (configurable en `sistema/datos/formularios_programas.json`).
 
-1. **Archivo del terreno declarado:** se toma automáticamente del requisito de croquis/plano/polígono cargado en el registro (`CC-REQ-13`, `PSA-REQ-12`, `MFS-REQ-17`, `RHF-REQ-22/23`) o puede cargarse como croquis/polígono de referencia en la tarjeta «Archivo del terreno declarado». Si es geográfico (`.geojson`, `.kml` o `.zip`), el mapa lo dibuja como capa **Terreno declarado**. Cuenta la **carga más reciente**: si después de la del requisito se sube otra en esta tarjeta, esa es la vigente (P-48).
-2. **Asignar técnico del catálogo:** una vez cargado el archivo del terreno, elige un técnico activo del catálogo de la propia Delegación y del programa (o prestador con RFN vigente solo en **MFS, RHF y PSAHEM**; **CC, PS y PEG no utilizan prestadores externos con RFN**), indica la **fecha programada** y el **lugar de reunión** (comprobante `FO-PB-501-A`). Las visitas asignadas aparecen en el panel **«Visitas técnicas de campo por realizar»** de la bandeja de la Delegación y pueden **reasignarse con motivo** dejando historial.
-3. **Resultado de la visita y polígono levantado:** al concluir la visita, registra la fecha real, la minuta o formato de campo, el resultado (**Verificado: coincide**, **Verificado con diferencias** o **No verificado** con motivo) y el archivo o dibujo del polígono levantado (**GeoJSON, KML o Shapefile en .zip**). Al verificar, el sistema guarda el polígono ligado a la visita y al técnico, y calcula automáticamente el **traslape** y la **diferencia porcentual de superficie** respecto al terreno declarado (mostrados también en el análisis cartográfico del dictamen técnico).
-4. El mapa resalta el **contorno del municipio** registrado para la solicitud y ofrece **vista previa** del archivo antes de guardarlo. Si ya había un polígono, se exige el motivo del cambio.
+1. **Terreno declarado:** se toma del requisito de croquis, plano o polígono cargado en el registro (`CC-REQ-13`, `PSA-REQ-12`, `MFS-REQ-17`, `RHF-REQ-22/23`). Si es geográfico (`.geojson`, `.kml` o `.zip`), el mapa lo dibuja como capa **Terreno declarado** y el técnico puede partir de él.
+2. **Asignar la visita:** en «¿Quién hará la visita?» elige **Elegir a un técnico** (un técnico activo del catálogo de la Delegación y del programa, o prestador con RFN vigente solo en **MFS, RHF y PSAHEM**) o **Publicar en la cola de técnicos**. Indica la **fecha** y el **lugar de reunión** (comprobante `FO-PB-501-A`); en la cola son una propuesta que confirma el técnico que la toma. Las visitas aparecen en el panel **«Visitas técnicas de campo por realizar»** de la bandeja y pueden **reasignarse con motivo**. Si ya hay polígono vigente, el botón dice **Pedir corrección del polígono** y pide el motivo, que queda en la constancia de la visita nueva.
+3. **Constancia y archivos:** al cerrar el técnico la visita, la pestaña muestra la constancia, el polígono levantado en GeoJSON, KML y SHP, el **traslape** y la **diferencia de superficie** respecto al terreno declarado.
+
+**Vista del técnico (`/campo/`).** El técnico ve la **cola** de visitas de su Delegación ordenada de la más cercana a la más lejana (por la distancia entre su municipio base y el del predio), con **Tomar visita**; si dos la piden a la vez, la segunda persona ve «Ya la tomó otra persona». Puede **Devolver a la cola** una visita que tomó y marcarse **No disponible**. Por ahora no hay tope de visitas abiertas por técnico (`D-145`; se fija en `sistema/datos/asignacion.json`). Dentro de la visita, el polígono se forma con **Usar el terreno declarado como base**, **Importar archivo** (GeoJSON, KML, SHP en `.zip` o CSV de puntos), las coordenadas escritas en grados o en UTM, o la ubicación del teléfono; los errores dicen qué vértice falla. La sección **Confirmaciones de campo** pide confirmar los criterios del dictamen que se ven en el predio (densidad, edad de la plantación, tipo de cobertura…); un «Sí» queda resuelto en el dictamen técnico y un «No» o «No se pudo verificar» se deja para que la Dirección lo responda (`D-145`). Al cerrar, el sistema emite la **Constancia de visita técnica** y los archivos del polígono; la visita cerrada sigue mostrando su mapa, coordenadas, fotos y archivos.
 
 ![Polígono cargado](../3_sprints/sprint_1/capturas/hu_1_3_02_poligono_cargado.png)
 
-El sistema calcula la superficie en hectáreas, **rechaza polígonos fuera del municipio o con geometría inválida**, y valida las reglas geométricas del programa (en **RHF**, mínimo `0.25 ha` por cada polígono individual; en **PS**, máximo 2 polígonos para persona física hasta 1 ha o 5 en el resto de casos). Cada cambio conserva el polígono anterior en el **Historial de polígonos**, marcado como «corrección» o «cambio de lugar» según el traslape. El historial también lista cada carga del **terreno declarado** (del requisito y de la tarjeta de Ubicación), con su fecha, quién la cargó, su superficie si es geográfica y cuál es la vigente. Si al pulsar **Registrar polígono** falta un dato (por ejemplo, el técnico o el nombre de quien lo levantó), el polígono no se registra: sale una notificación flotante, el detalle queda junto al formulario y **el dibujo se conserva en el mapa**, así que basta completar el dato y volver a registrar (P-48).
+El sistema calcula la superficie en hectáreas, **rechaza polígonos fuera del municipio o con geometría inválida**, y valida las reglas geométricas del programa (en **RHF**, mínimo `0.25 ha` por cada polígono individual; en **PS**, máximo 2 polígonos para persona física hasta 1 ha o 5 en el resto de casos). Cada cambio conserva el polígono anterior en el **Historial de polígonos**, marcado como «corrección» o «cambio de lugar» según el traslape. El historial también lista cada carga del **terreno declarado** (del requisito y de la tarjeta de Ubicación), con su fecha, quién la cargó, su superficie si es geográfica y cuál es la vigente. Si al cerrar la visita falta un dato, el polígono no se registra: sale una notificación flotante, el detalle queda junto al campo y **el dibujo se conserva en el mapa**.
 
 ### 3.4 Dirección: validar el expediente
 
@@ -352,7 +353,7 @@ Usuario de ejemplo: `dir_drff`. En la pestaña **Dictámenes**, pulsa **Elaborar
 
 - **Análisis cartográfico**: el mapa con el polígono vigente, los de otros expedientes que se traslapan y el contorno del municipio; la superficie, si está dentro del rango del programa (1 a 200 ha en Capturando Carbono; en PSAHEM Cuenca Alta hasta 450 ha cuando acredita certificación FSC con tarifa de \$3,600/ha o \$1,700/ha en Bosque de Agua), si cae dentro del municipio y los traslapes con otras solicitudes del mismo ejercicio, en hectáreas. Una falla cartográfica (fuera del municipio, fuera de rango o traslape) **impide el dictamen factible**.
 - **Plazo de dictaminación**: en Capturando Carbono, la fecha límite de la Convocatoria (30 de junio de 2026); en PEG, 45 días hábiles desde la recepción. Dice si va en plazo, por vencer o vencido.
-- **Lista de verificación y puntajes de selección**: criterios del programa (**Cumple**, **No cumple** o **No aplica**, con nota). En **PSAHEM** se capturan los puntos de priorización validados contra las tablas de las ROP y en **PEG** se calcula el puntaje acumulado de los criterios 8.1.2 (con `g)` mujer e `i)` joven automáticos). Un criterio que no se cumple impide el dictamen factible.
+- **Lista de verificación y puntajes de selección**: criterios del programa (**Cumple**, **No cumple** o **No aplica**, con nota). En **PSAHEM** se capturan los puntos de priorización validados contra las tablas de las ROP y en **PEG** se calcula el puntaje acumulado de los criterios 8.1.2 (con `g)` mujer e `i)` joven automáticos). Un criterio que no se cumple impide el dictamen factible. Los criterios que se pueden saber con la base de datos se resuelven solos, con su nota (`D-138`); los que el técnico confirmó con «Sí» en campo también, y los demás se responden a mano.
 - **Resultado**: **Factible** (con la superficie factible en hectáreas, que no puede superar el menor límite entre la solicitada, el polígono vigente y el tope del programa) o **No factible** (con su motivo).
 
 Pulsa **Registrar dictamen técnico**. El sistema **expide el documento «Dictamen técnico»** en PDF, con folio propio
@@ -389,16 +390,17 @@ El sistema **coteja automáticamente** a la persona titular, al **Guardabosque**
 - Si hay coincidencia por **CURP** (o por predio sancionado), la coincidencia es **bloqueante** e impide el dictamen procedente.
 - Si hay coincidencia únicamente por **nombre** (sin CURP coincidente), se muestra como **aviso de posible homonimia**: para dictaminar procedente es obligatorio marcar expresamente la casilla **«Descarto la homonimia»** en esa coincidencia y capturar la **justificación del descarte** (ambos quedan guardados en el expediente y en el PDF del dictamen).
 
-La pantalla tiene tres pasos:
+La pantalla tiene dos secciones:
 
 1. **Documentación legal**: marca cada documento legal del expediente como **Válido** o **No válido**; si no es válido,
    escribe por qué. Los que no aplican no se revisan.
-2. **Propiedad o legal posesión del predio** (CC 8.1.1.2 fr. VII): el documento con el que se acredita (escritura,
-   certificado parcelario, carpeta básica o PHINA del núcleo agrario, constancia de posesión, contrato de usufructo o
-   arrendamiento…), su número y fecha, a nombre de quién está y si coincide con el titular, la **superficie que ampara**
-   (se compara con la del polígono vigente), la **vigencia** (obligatoria en constancias de posesión y contratos) y si
-   hay **evidencia de conflicto** de propiedad, posesión o representación.
-3. **Resultado**: **Procedente** o **No procedente** con su motivo.
+
+   **Propiedad o legal posesión del predio**: va en el mismo renglón del documento con el que se acredita, con el
+   fundamento del programa (`D-140`). El **tipo de documento** viene precargado según el requisito; se responde
+   **¿Está a nombre del titular?**, la **superficie que ampara** (se compara con la del polígono vigente; en PEG no se
+   pide), la **vigencia** y la fecha (solo en constancias de posesión y contratos) y si hay **conflicto** de propiedad,
+   posesión o representación. Las observaciones son opcionales.
+2. **Resultado**: **Procedente** o **No procedente** con su motivo.
 
 El sistema **no permite el dictamen procedente** si un documento legal no es válido, si no se acredita la propiedad o
 legal posesión, o si hay coincidencias en los catálogos. Al registrarlo **expide el documento «Dictamen jurídico»** en
@@ -422,14 +424,23 @@ Ejemplo del documento (Las Trojes, `CC-2026-VAL-0011`), en sus dos páginas:
 Usuario de ejemplo: `comite`. En el menú, **Dictamen y Comité → Sesiones del Comité**.
 
 1. **Nueva sesión de aprobación**: programa y ejercicio, carácter (ordinaria o extraordinaria), fecha y hora, lugar o
-   plataforma digital y orden del día (un punto por renglón). Pulsa **Crear sesión**.
-2. **Agregar documento**: al menos uno (por ejemplo, el listado preliminar y los dictámenes).
+   plataforma digital y orden del día (un punto por renglón). Pulsa **Crear sesión**. Con la demostración activa
+   aparece la casilla **Sesión inmediata (solo demostración)**: la sesión se celebra en ese momento, el sistema arma los
+   listados, genera los documentos y envía la convocatoria, y la sesión y el acta quedan marcadas como **Sesión
+   demostrativa** porque no cumplen la anticipación de las reglas (`D-142`).
+2. **Agregar documento**: al menos uno. **Generar orden del día y listado propuesto** crea los dos en PDF.
 3. **Enviar convocatoria a los integrantes**: el sistema exige la anticipación de las reglas (en CC, 3 días hábiles
    antes de la sesión, 24 horas si es extraordinaria; en PEG, 5 días hábiles o 1 día) y genera el acuse con la
    fecha, la hora, el orden del día y los integrantes del Comité (en PEG, los del CASPEG).
 4. **Generar propuesta** de listados: ordena las solicitudes factibles según los criterios de priorización del programa (en **PSAHEM** y **PEG**, por **puntaje acumulado** de mayor a menor; en CC y demás, reforestaciones primero, luego refrendos y fecha/hora de registro) y asigna hasta donde alcance el **presupuesto disponible** indicado (si no se captura presupuesto, pide confirmación expresa para aprobar sin límite). Las demás van a la lista de espera con su lugar y las no factibles a su propia lista.
 5. Si el Comité decide otra cosa, **Ajustar** mueve una solicitud de lista o de lugar, con un motivo obligatorio que queda en el acta. Una no factible no puede pasar a las listas de apoyo.
-6. **Registrar acta con los listados aprobados**: exige confirmar el **quórum** (casilla sin premarcar), registrar la lista de **asistentes** y el resultado de la **votación**; genera el acta en PDF con la Lista de Personas Beneficiarias, la Lista de espera, la Lista de solicitudes No factibles y la autorización de publicación, y mueve cada expediente a «Aprobada», «Lista de espera» o «No factible». **Cerrar la sesión (acta registrada)** deja la sesión como celebrada.
+6. **Registrar acta con los listados aprobados**: los **asistentes** se eligen de la lista de integrantes del Comité
+   (**Agregar a todos** los marca de una vez) y el sistema calcula el **quórum**: la mitad más uno de quienes votan
+   (Presidencia y Vocales; la Secretaría Técnica asiste sin voto), con la Presidencia y la Secretaría Técnica presentes
+   y la Contraloría cuando la regla del programa lo pide. En PSAHEM, cuyas reglas no traen integrantes, los asistentes
+   se escriben y el quórum se confirma con una casilla. La **votación** es **Aprobado por unanimidad**, **Aprobado por
+   mayoría** (con los votos a favor, en contra y abstenciones) o **No aprobado**; con «No aprobado» las solicitudes
+   siguen dictaminadas para otra sesión (`D-141`). El acta genera el acta en PDF con la Lista de Personas Beneficiarias, la Lista de espera, la Lista de solicitudes No factibles y la autorización de publicación, y mueve cada expediente a «Aprobada», «Lista de espera» o «No factible». **Cerrar la sesión (acta registrada)** deja la sesión como celebrada.
 
 ![Listados propuestos](../3_sprints/sprint_1/capturas/hu_2_3_04_listados_propuestos.png)
 
@@ -1052,7 +1063,8 @@ Cada acuse generado cuenta con dos vistas adicionales a su PDF oficial:
 
 - **Expediente digital por etapas y descarga ZIP (`/expediente/<folio>/digital/`):** reúne todos los documentos vigentes e históricos del expediente agrupados por etapa (recepción, visita técnica, dictamen, Comité, contrato, pagos, verificación y cierre) y permite descargar un paquete **ZIP** que incluye un **índice en PDF** con folios y huellas SHA-256. Todos los documentos emitidos por el sistema (acuses, dictámenes, constancias, actas y minutas) comparten una plantilla institucional uniforme.
 - **Asignación de trabajo e interfaces móviles de campo (`/campo/` y `/verificacion/`):** el titular de Delegación (`tit_*`) asigna expedientes manual o automáticamente (reparto equitativo por carga activa) a técnicos de campo (`tec_*`) y verificadores (`ver_*`). Cada cuenta de campo únicamente ve sus expedientes asignados en su vista móvil dedicada (375 px en adelante):
-  - El **técnico de campo** captura coordenadas GPS, archivo de polígono (`GeoJSON`, `KML` o `Shapefile .zip`) y fotografías, cierra la visita y genera la **Constancia de visita técnica PDF**.
+  - El **técnico de campo** toma visitas de la **cola** (de la más cercana a la más lejana, sin tope por ahora), forma el polígono con el terreno declarado, un archivo importado (`GeoJSON`, `KML`, `Shapefile .zip` o CSV de puntos), coordenadas o GPS, responde las confirmaciones de campo, cierra la visita y genera la **Constancia de visita técnica PDF** (sección 3.3).
+  - Los **verificadores**, la **Dirección** y la **Unidad Jurídica** también pueden tomar trabajo de su cola; la toma es con bloqueo, así que nadie toma dos veces lo mismo (`D-135`, `D-136`).
   - El **verificador de cumplimiento** registra hallazgos, fotografías y grado de cumplimiento y emite el **Acta de verificación en campo PDF**.
 - **Bloqueo de etapas cerradas y autorización de correcciones:** una vez que el expediente se envía a la Dirección, la edición directa en recepción queda bloqueada. Para rectificar un dato o documento se registra una **solicitud de corrección** con motivo; solo el titular de la unidad responsable (`tit_*`) puede aprobarla o rechazarla, dejando registro completo en bitácora y trazabilidad.
 - **Programación ponderada de sesiones del Comité (`/dictamen/sesiones/programacion/`):** ordena expedientes dictaminados en sesiones abiertas considerando prioridad de las ROP, proximidad de vencimiento de plazos y reglas de cada programa, permitiendo mover expedientes entre sesiones con motivo obligatorio.

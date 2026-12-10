@@ -198,14 +198,33 @@ def escribir_geojson_multiparte(ruta, anillos, nombre):
     ruta.write_text(json.dumps(fc, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
+def utm_14n(lat, lon):
+    """(este, norte) en UTM zona 14N (WGS84, EPSG:32614) con la proyección transversa de Mercator completa
+    (Snyder, 1987). P-87: la fórmula lineal anterior se desviaba unos 2.4 km en el norte."""
+    a, f, k0, lon0 = 6378137.0, 1 / 298.257223563, 0.9996, math.radians(-99.0)
+    e2 = f * (2 - f)
+    ep2 = e2 / (1 - e2)
+    fi, la = math.radians(lat), math.radians(lon)
+    n = a / math.sqrt(1 - e2 * math.sin(fi) ** 2)
+    t = math.tan(fi) ** 2
+    c = ep2 * math.cos(fi) ** 2
+    aa = math.cos(fi) * (la - lon0)
+    m = a * ((1 - e2 / 4 - 3 * e2 ** 2 / 64 - 5 * e2 ** 3 / 256) * fi
+             - (3 * e2 / 8 + 3 * e2 ** 2 / 32 + 45 * e2 ** 3 / 1024) * math.sin(2 * fi)
+             + (15 * e2 ** 2 / 256 + 45 * e2 ** 3 / 1024) * math.sin(4 * fi)
+             - (35 * e2 ** 3 / 3072) * math.sin(6 * fi))
+    este = 500000.0 + k0 * n * (aa + (1 - t + c) * aa ** 3 / 6 + (5 - 18 * t + t ** 2 + 72 * c - 58 * ep2) * aa ** 5 / 120)
+    norte = k0 * (m + n * math.tan(fi) * (aa ** 2 / 2 + (5 - t + 9 * c + 4 * c ** 2) * aa ** 4 / 24
+                                          + (61 - 58 * t + t ** 2 + 600 * c - 330 * ep2) * aa ** 6 / 720))
+    return este, norte
+
+
 def puntos_visita_csv(anillo, predio, municipio):
-    """Genera tabla CSV con los vértices WGS84 (y referencia UTM 14N aproximada) para la visita técnica."""
+    """Genera tabla CSV con los vértices WGS84 y su referencia UTM 14N para la visita técnica."""
     lineas = ["vertice,predio,municipio,latitud_wgs84,longitud_wgs84,referencia_utm_14n"]
     for idx, (lon, lat) in enumerate(anillo[:-1], 1):
-        # Conversión aproximada UTM zona 14N (meridiano central -99°) solo como referencia legible de campo
-        este = round(500000.0 + (lon + 99.0) * 111320.0 * math.cos(math.radians(lat)), 1)
-        norte = round(lat * 110700.0, 1)
-        lineas.append(f"V{idx},{predio},{municipio},{lat:.6f},{lon:.6f},\"14N E:{este} N:{norte}\"")
+        este, norte = utm_14n(lat, lon)
+        lineas.append(f"V{idx},{predio},{municipio},{lat:.6f},{lon:.6f},\"14N E:{este:.1f} N:{norte:.1f}\"")
     return ("\n".join(lineas) + "\n").encode("utf-8")
 
 
@@ -949,7 +968,7 @@ PARTICULARIDADES = {
         "Único programa con prórroga por causa externa (adendum).",
     ],
     "PS": [
-        "Formatos FO-PB-501-A y FO-PB-502; no hay requisito de croquis: el terreno declarado se sube en la tarjeta de «Ubicación».",
+        "Formatos FO-PB-501-A y FO-PB-502; no hay requisito de croquis: PEG no usa polígono ni visita de campo.",
         "Persona física: hasta 2 polígonos si es de hasta 1 ha; 5 en los demás casos. No admite prestadores externos con RFN.",
         "Vale de Planta con vigencia de 30 días naturales; sin reposición. La notificación incluye la cita a firma.",
         "Verificación con sobrevivencia; segunda ministración proporcional a lo verificado.",
@@ -1471,18 +1490,21 @@ def html_guia(clave, info, secciones, carpetas, ruta):
     renglones = []
     k = 2
     if poligono:
+        # W-51 (B-03 a B-06, D-145): la visita y el polígono solo los registra el técnico en /campo/; «Ubicación» es de
+        # consulta y asignación. El polígono que entrega la persona en el registro se agrega a la guía en C-03.
+        tec_usuario = "tec_amecameca" if deleg == "del_amecameca" else ("tec_valle" if deleg == "del_valle" else "tec_<delegación>")
         renglones += [
-            [str(k), f"<code>{deleg}</code>", "Pestaña «Ubicación» → tarjeta «Archivo del terreno declarado»",
-             f"Sube <code>{ruta[f'terreno_declarado_{mun}.geojson']}</code>", "Solicitud recibida (terreno declarado cargado)"],
-            [str(k + 1), f"<code>{deleg}</code>", "Pestaña «Ubicación» → «Asignar técnico»",
-             f"Elige del catálogo: {e(info['tecnico_sugerido'])}. Fecha programada y lugar de reunión. La visita aparece en el "
-             "panel «Visitas técnicas de campo por realizar» de la bandeja", "Solicitud recibida (visita asignada)"],
-            [str(k + 2), f"<code>{deleg}</code>", "Pestaña «Ubicación» → resultado de la visita",
-             f"Fecha real, minuta <code>{ruta[f'minuta_visita_tecnica_{clave}.pdf']}</code>, resultado <strong>Verificado: coincide</strong> "
-             f"y polígono <code>{ruta[f'poligono_tecnico_coincide_{mun}.geojson']}</code>",
-             "Solicitud recibida; la tarjeta muestra traslape y diferencia de superficie (unos 4 %, umbral 10 %)"],
+            [str(k), f"<code>{deleg}</code>", "Pestaña «Ubicación» → «Asignar técnico del catálogo para visita de campo»",
+             f"Elige «Elegir a un técnico» ({e(info['tecnico_sugerido'])}) o «Publicar en la cola de técnicos». Fecha "
+             "propuesta y lugar de reunión", "Solicitud recibida (visita asignada o en la cola)"],
+            [str(k + 1), f"<code>{tec_usuario}</code>", "<code>/campo/</code>",
+             "Si la visita está en la cola, «Tomar visita» (la lista va de la más cercana a la más lejana). Abre la visita; "
+             f"en el mapa, «Importar archivo» con <code>{ruta[f'puntos_visita_tecnica_{mun}.csv']}</code> (o «Usar el terreno "
+             "declarado como base», si la persona lo entregó). En «Confirmaciones de campo» responde «Sí» con la densidad, la "
+             "edad o el tipo de cobertura que se piden; resultado <strong>Verificado: coincide</strong> y «Cerrar visita»",
+             "Visita realizada: constancia, GeoJSON, KML y SHP en la visita; el polígono queda vigente"],
         ]
-        k += 3
+        k += 2
     renglones += [
         [str(k), f"<code>{deleg}</code>", "Pestaña «Requisitos»", "«Enviar expediente digital a la Dirección»", "En revisión de la Dirección"],
         [str(k + 1), f"<code>{direc}</code>", "Pestaña «Validación» → «Abrir pantalla de validación»",
@@ -1496,20 +1518,26 @@ def html_guia(clave, info, secciones, carpetas, ruta):
          f"«Factible» con su superficie{' (no mayor que la del polígono levantado)' if poligono else ''}. Abre el PDF <code>DT-…</code>",
          "Validado · en dictamen (falta el jurídico)"],
         [str(k + 5), "<code>juridica</code>", "Pestaña «Dictámenes» → «Elaborar dictamen jurídico»",
-         "Documentación legal válida, propiedad o legal posesión y cotejo con el Listado de Incumplidas; resultado «Procedente». Abre el PDF <code>DJ-…</code>",
+         "Marca válidos los documentos legales; en el renglón del documento de propiedad, «Tipo de documento» (viene "
+         "precargado), «¿Está a nombre del titular?» Sí"
+         + (" y la superficie que ampara" if poligono else " (PEG no pide hectáreas)")
+         + "; sin conflicto y cotejo sin coincidencias; resultado «Procedente». Abre el PDF <code>DJ-…</code>",
          "Dictaminada"],
-        [str(k + 6), "<code>comite</code>", "Menú «Dictamen y Comité» → «Sesiones del Comité»",
-         f"«Nueva sesión de aprobación» del {comite_txt} (con {anticipacion} de anticipación como mínimo), «Agregar documento», "
-         "«Enviar convocatoria» y «Generar propuesta» de listados", "Dictaminada (en la propuesta de listados)"],
-        [str(k + 7), "<code>comite</code>", "La misma sesión, después de su fecha y hora",
-         "«Registrar acta con los listados aprobados» (quórum, asistentes y votación)", "Aprobada (persona beneficiaria)"],
+        [str(k + 6), "<code>comite</code>", "Menú «Dictamen y Comité» → «Sesiones del Comité» → «Nueva sesión»",
+         f"Sesión de aprobación del {comite_txt} con la casilla «Sesión inmediata (solo demostración)»: el sistema arma los "
+         "listados, genera el orden del día y el listado propuesto y envía la convocatoria en ese momento. Sin la casilla, "
+         f"la convocatoria exige {anticipacion} de anticipación",
+         "Dictaminada (en la propuesta de listados); la sesión dice «Sesión demostrativa»"],
+        [str(k + 7), "<code>comite</code>", "La misma sesión → «Acta de la sesión»",
+         "«Agregar a todos» en la lista de asistentes (el quórum se calcula con ella), «Aprobado por unanimidad», "
+         "autoriza la publicación y «Registrar acta con los listados aprobados»", "Aprobada (persona beneficiaria)"],
     ]
     h.append("<h2>Pasos 2 en adelante · Recepción, dictamen y Comité con tu folio</h2>")
     h.append(_tabla(["#", "Quién", "Dónde", "Qué hacer", "Estado esperado"], renglones, {0: "n"}))
-    h.append(f"<div class='aviso'><strong>Por qué la parte 2 usa la demostración.</strong> El acta solo se registra después de "
-             f"la sesión, y la convocatoria exige {anticipacion} de anticipación; los plazos de firma y de pago también corren con "
-             "la fecha real. Para no esperar, la parte 2 sigue el trámite con expedientes que la demostración deja en cada etapa. "
-             "Si esperas a la fecha de la sesión, puedes seguir con tu propio folio en el mismo orden.</div>")
+    h.append("<div class='aviso'><strong>Por qué la parte 2 usa la demostración.</strong> Con la sesión inmediata tu folio "
+             "llega a «Aprobada» sin esperar, pero los plazos de firma y de pago corren con la fecha real. Para no esperar, la "
+             "parte 2 sigue el trámite con expedientes que la demostración deja en cada etapa; puedes seguir con tu propio "
+             "folio en el mismo orden.</div>")
 
     # Parte 2
     h.append("<h2>Parte 2 · Del Comité al cierre con expedientes de la demostración</h2>"
