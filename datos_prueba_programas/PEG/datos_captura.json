@@ -1099,7 +1099,8 @@
     }
    ],
    "boton": "Registrar el pago",
-   "resultado": "Ministración 1 «Pagada»."
+   "resultado": "Ministración 1 «Pagada».",
+   "fin": "Aquí termina la guía de PEG (D-147). Las ministraciones 2 a 4 se pagan con los reportes mensuales de los meses siguientes, que se validan conforme avanza el ejercicio; el expediente no llega al cierre en una sola sesión de prueba."
   }
  ]
 }

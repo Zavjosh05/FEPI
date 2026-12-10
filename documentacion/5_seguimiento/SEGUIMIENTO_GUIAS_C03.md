@@ -2,7 +2,7 @@
 
 Traspaso para quien continúe. Rama `mejoras-operacion`. Pidió el responsable del proyecto: guías de prueba **detalladas**
 que sigan **un mismo folio** desde el registro hasta el cierre, pantalla por pantalla y campo por campo, con un
-recorrido automático que las siga al pie de la letra. Orden de prioridad: **CC, PEG, CRUD (revisar) y PS**. Estado al 10-dic: CC, CRUD y PS hechos; PEG hasta la ministración 1, por decidir. Se acepta un
+recorrido automático que las siga al pie de la letra. Orden de prioridad: **CC, PEG, CRUD (revisar) y PS**. Estado al 10-dic: las cuatro hechas (PEG termina en la ministración 1, `D-147`). Se acepta un
 **modo piloto** que se salte los filtros de fechas para poder recorrer todo el proceso.
 
 ## 1. Cómo está armado
@@ -58,17 +58,14 @@ la validación del CASPEG es un acuerdo `validacion_reportes` de una sesión de 
 ## 3. Qué falta, en orden
 
 1. ~~**CC.**~~ Hecho y subido (`177cfc6`, `G-15`).
-3. **PEG — hecho hasta la ministración 1** (`G-16`). `_operacion_peg(info)` en el generador y
+3. ~~**PEG.**~~ Hecho hasta la ministración 1 (`G-16`, `D-147`). `_operacion_peg(info)` en el generador y
    `sistema/pruebas/e2e/test_guia_peg.py` (modo piloto encendido con `settings.PILOTO_SIN_FECHAS = True`) pasan del
    registro al pago de la ministración 1: envío sin visita, dictámenes sin superficie, Comité inmediato, publicación,
    notificación, modelo de contrato, contrato, firma con credencial del Guardabosque, comprobante de la cuenta en la
    pestaña «Pagos» (PEG paga por depósito, sin oficio), primer reporte por el portal, revisión de la Delegación,
    evaluación y envío al CASPEG, validación en una sesión inmediata de seguimiento y ministración 1 pagada.
-   **Pendiente de PEG:** la firma cae en diciembre de 2026 y `reportes.periodos(exp)` tiene un solo periodo, así que las
-   ministraciones 2 a 4 (`meses_por_ministracion` `{1:1, 2:2, 3:2, 4:resto}`) no tienen periodos que evaluar y el
-   expediente no llega al cierre. Decidir con el responsable si la guía de PEG termina en la ministración 1 (con el
-   acuse de depósito `complementarios/acuse_deposito_ministracion_1_PEG.pdf`) o si el modo piloto debe abrir más
-   periodos. Revisar también a ojo el PDF `datos_prueba_programas/PEG/GUIA_DE_LLENADO_PEG.pdf`.
+   **Decidido (`D-147`):** la guía de PEG termina en la ministración 1; las ministraciones 2 a 4 dependen de los
+   reportes de los meses siguientes. La guía lo dice al final.
 4. ~~**CRUD.**~~ Revisada (`G-18`): coincide con las pantallas salvo el tramo 3 (el historial de cambios se guarda pero no
    se ve en ninguna pantalla); texto corregido y PDF regenerado.
 5. ~~**PS.**~~ Hecho (`G-17`): `_operacion_ps(info)` en el generador y `sistema/pruebas/e2e/test_guia_ps.py` pasan del

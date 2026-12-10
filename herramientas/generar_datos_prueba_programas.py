@@ -1853,7 +1853,10 @@ def _operacion_peg(info):
              _c("referencia", "Referencia", "SPEI-PEG-2026-0001"),
              _c("fecha_pago", "Fecha del pago", "{hoy}"),
          ],
-         "boton": "Registrar el pago", "resultado": "Ministración 1 «Pagada»."},
+         "boton": "Registrar el pago", "resultado": "Ministración 1 «Pagada».",
+         "fin": ("Aquí termina la guía de PEG (D-147). Las ministraciones 2 a 4 se pagan con los reportes mensuales de los "
+                 "meses siguientes, que se validan conforme avanza el ejercicio; el expediente no llega al cierre en una sola "
+                 "sesión de prueba.")},
     ]
 
 
@@ -1866,7 +1869,8 @@ def _html_operacion(op, ruta):
     import html as _html
 
     e = _html.escape
-    h = ["<h2>Pasos 2 en adelante · El mismo folio hasta el cierre</h2>",
+    hasta = "el cierre" if op and op[-1]["id"] == "cierre" else "la ministración 1"
+    h = [f"<h2>Pasos 2 en adelante · El mismo folio hasta {hasta}</h2>",
          "<p>Todo se hace con <strong>el folio que te dio el registro</strong>. Cada paso dice quién entra, a qué pantalla va, "
          "qué captura en cada campo y qué debe ver al terminar. Entre un paso y otro sal con «Salir» y entra con el usuario "
          "siguiente. El Comité usa la <strong>sesión inmediata</strong> de la demostración, así que nada espera a una fecha.</p>"]
@@ -1883,6 +1887,8 @@ def _html_operacion(op, ruta):
                 renglones.append([e(c["campo"]), "Sí" if c["obligatorio"] else "Opcional", valor])
             h.append(_tabla(["Campo", "Obligatorio", "Qué capturar o subir"], renglones))
         h.append(f"<p><strong>Botón:</strong> «{e(p['boton'])}» → <strong>Debe pasar:</strong> {e(p['resultado'])}</p>")
+        if p.get("fin"):
+            h.append(f"<p><strong>Fin de la guía.</strong> {e(p['fin'])}</p>")
     return "\n".join(h)
 
 
