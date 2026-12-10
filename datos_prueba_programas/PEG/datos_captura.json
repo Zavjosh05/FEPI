@@ -65,15 +65,9 @@
    "campos": [
     {
      "name": "solicitante_nombre",
-     "etiqueta": "Nombre de la persona solicitante o razón social",
+     "etiqueta": "Nombre del ejido o comunidad",
      "mostrar": "Ejido San Juan Grande",
      "enviar": "Ejido San Juan Grande"
-    },
-    {
-     "name": "curp",
-     "etiqueta": "CURP",
-     "mostrar": "Dejar vacío",
-     "enviar": null
     },
     {
      "name": "rfc",
@@ -92,12 +86,6 @@
      "etiqueta": "Correo electrónico",
      "mostrar": "guardabosque.sanjuangrande@example.com",
      "enviar": "guardabosque.sanjuangrande@example.com"
-    },
-    {
-     "name": "representante",
-     "etiqueta": "Representante legal o comisariado",
-     "mostrar": "Francisco Javier Nava Ortiz",
-     "enviar": "Francisco Javier Nava Ortiz"
     },
     {
      "name": "com_presidente_nombre",
@@ -173,7 +161,7 @@
     },
     {
      "name": "beneficiaria_nombre",
-     "etiqueta": "Nombre: Guardabosque designado por la Asamblea",
+     "etiqueta": "Guardabosque designado — Nombre de la persona beneficiaria",
      "mostrar": "Margarito Sánchez Ruiz",
      "enviar": "Margarito Sánchez Ruiz"
     },
@@ -225,8 +213,14 @@
      "enviar": "Calle Bosque 10"
     },
     {
-     "name": "f502_dom_colonia",
+     "name": "f502_dom_colonia_select",
      "etiqueta": "Colonia o localidad de residencia",
+     "mostrar": "Otra (escribir)",
+     "enviar": "__otra__"
+    },
+    {
+     "name": "f502_dom_colonia",
+     "etiqueta": "Escriba la colonia o localidad",
      "mostrar": "San Juan Grande",
      "enviar": "San Juan Grande"
     }
@@ -236,16 +230,16 @@
    "seccion": "4. Datos generales del predio y ubicación municipal (SOLICITUD-PEG · Apartado II)",
    "campos": [
     {
-     "name": "folio_predio",
-     "etiqueta": "Folio de predio ya registrado (opcional)",
-     "mostrar": "Dejar vacío",
-     "enviar": null
-    },
-    {
      "name": "municipio",
      "etiqueta": "Municipio del predio",
      "mostrar": "Amecameca",
      "enviar": "Amecameca"
+    },
+    {
+     "name": "q",
+     "etiqueta": "Consultar qué Delegación atiende otro municipio",
+     "mostrar": "Dejar vacío",
+     "enviar": null
     },
     {
      "name": "nombre_predio",
@@ -331,14 +325,20 @@
      "enviar": null
     },
     {
+     "name": "din_peg_registrar_cobeneficiaria",
+     "etiqueta": "Se registra persona cobeneficiaria (8.1.6 h)",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
      "name": "din_peg_cobeneficiaria_nombre",
-     "etiqueta": "Persona cobeneficiaria (opcional, 8.1.6 h: gestiona apoyo en caso de enfermedad grave)",
+     "etiqueta": "Nombre de la persona cobeneficiaria (8.1.6 h: gestiona apoyo en caso de enfermedad grave)",
      "mostrar": "Dejar vacío",
      "enviar": null
     },
     {
      "name": "din_peg_cobeneficiaria_curp",
-     "etiqueta": "CURP de la persona cobeneficiaria (opcional; se valida si se captura)",
+     "etiqueta": "CURP de la persona cobeneficiaria (se valida si se captura)",
      "mostrar": "Dejar vacío",
      "enviar": null
     }
@@ -350,14 +350,20 @@
     {
      "name": "doc_estado_PEG-REQ-02",
      "etiqueta": "Estatus PEG-REQ-02",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
+     "mostrar": "Entregado",
+     "enviar": "entregado"
     },
     {
      "name": "doc_archivo_PEG-REQ-02",
      "etiqueta": "Archivo PEG-REQ-02",
-     "mostrar": "No se sube (queda en 01_registro/01_casilla_1_PEG-REQ-02_opcional.pdf por si quieres probarlo)",
-     "enviar": null
+     "mostrar": "01_registro/01_casilla_1_PEG-REQ-02.pdf",
+     "enviar": "01_registro/01_casilla_1_PEG-REQ-02.pdf"
+    },
+    {
+     "name": "doc_fecha_PEG-REQ-02",
+     "etiqueta": "Obra en PROBOSQUE, fecha",
+     "mostrar": "Fecha de hoy (el documento no puede tener más de 3 meses)",
+     "enviar": "{hoy}"
     },
     {
      "name": "doc_estado_PEG-REQ-03",
@@ -500,14 +506,14 @@
     {
      "name": "doc_estado_PEG-REQ-17",
      "etiqueta": "Estatus PEG-REQ-17",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
+     "mostrar": "Entregado",
+     "enviar": "entregado"
     },
     {
      "name": "doc_archivo_PEG-REQ-17",
      "etiqueta": "Archivo PEG-REQ-17",
-     "mostrar": "No se sube (queda en 01_registro/12_casilla_8_PEG-REQ-17_opcional.jpg por si quieres probarlo)",
-     "enviar": null
+     "mostrar": "01_registro/12_casilla_8_PEG-REQ-17.jpg",
+     "enviar": "01_registro/12_casilla_8_PEG-REQ-17.jpg"
     }
    ]
   },

@@ -125,15 +125,9 @@
     },
     {
      "name": "solicitante_nombre",
-     "etiqueta": "Nombre de la persona solicitante o razón social",
+     "etiqueta": "Nombre del ejido o comunidad",
      "mostrar": "Ejido Monte Alto Valle de Bravo",
      "enviar": "Ejido Monte Alto Valle de Bravo"
-    },
-    {
-     "name": "curp",
-     "etiqueta": "CURP",
-     "mostrar": "Dejar vacío",
-     "enviar": null
     },
     {
      "name": "rfc",
@@ -152,12 +146,6 @@
      "etiqueta": "Correo electrónico",
      "mostrar": "ejido.montealto@example.com",
      "enviar": "ejido.montealto@example.com"
-    },
-    {
-     "name": "representante",
-     "etiqueta": "Representante legal o comisariado",
-     "mostrar": "Ernesto Domínguez Peralta",
-     "enviar": "Ernesto Domínguez Peralta"
     },
     {
      "name": "com_presidente_nombre",
@@ -285,12 +273,6 @@
      "enviar": "Peralta"
     },
     {
-     "name": "f502_sin_segundo_apellido",
-     "etiqueta": "No tiene segundo apellido",
-     "mostrar": "Sin marcar",
-     "enviar": null
-    },
-    {
      "name": "f502_fecha_nacimiento",
      "etiqueta": "Fecha de nacimiento",
      "mostrar": "12/08/1976",
@@ -345,12 +327,6 @@
      "enviar": "7262625070"
     },
     {
-     "name": "f502_sin_telefono_fijo",
-     "etiqueta": "No tiene teléfono fijo",
-     "mostrar": "Sin marcar",
-     "enviar": null
-    },
-    {
      "name": "f502_telefono_celular",
      "etiqueta": "Teléfono celular (10 dígitos)",
      "mostrar": "7225678901",
@@ -365,14 +341,26 @@
     {
      "name": "f502_red_social",
      "etiqueta": "Cuenta de red social",
-     "mostrar": "Dejar vacío (se marca la casilla «Sin …»)",
+     "mostrar": "Dejar vacío",
      "enviar": null
     },
     {
-     "name": "f502_sin_red_social",
-     "etiqueta": "No tiene red social",
-     "mostrar": "Marcar",
-     "enviar": "on"
+     "name": "f502_dom_cp",
+     "etiqueta": "Código postal (50000-57999)",
+     "mostrar": "51200",
+     "enviar": "51200"
+    },
+    {
+     "name": "f502_dom_colonia_select",
+     "etiqueta": "Colonia o localidad",
+     "mostrar": "Avándaro",
+     "enviar": "Avándaro"
+    },
+    {
+     "name": "f502_dom_colonia",
+     "etiqueta": "Escriba la colonia o localidad",
+     "mostrar": "Dejar vacío",
+     "enviar": null
     },
     {
      "name": "f502_dom_calle",
@@ -391,12 +379,6 @@
      "etiqueta": "Núm. interior",
      "mostrar": "Dejar vacío (opcional; FO-PB-502 imprime «S/N»)",
      "enviar": null
-    },
-    {
-     "name": "f502_dom_colonia",
-     "etiqueta": "Colonia",
-     "mostrar": "Avándaro",
-     "enviar": "Avándaro"
     },
     {
      "name": "f502_dom_entre_calle",
@@ -435,12 +417,6 @@
      "enviar": "Estado de México"
     },
     {
-     "name": "f502_dom_cp",
-     "etiqueta": "Código postal (50000-57999)",
-     "mostrar": "51200",
-     "enviar": "51200"
-    },
-    {
      "name": "f502_aviso_privacidad",
      "etiqueta": "Aviso de Privacidad (FO-PB-502 v14): (texto completo en la pantalla)",
      "mostrar": "Marcar",
@@ -452,16 +428,16 @@
    "seccion": "4. Datos generales del predio y ubicación municipal (FO-PB-501-A · Apartado II)",
    "campos": [
     {
-     "name": "folio_predio",
-     "etiqueta": "Folio de predio ya registrado (opcional)",
-     "mostrar": "Dejar vacío",
-     "enviar": null
-    },
-    {
      "name": "municipio",
      "etiqueta": "Municipio del predio",
      "mostrar": "Valle de Bravo",
      "enviar": "Valle de Bravo"
+    },
+    {
+     "name": "q",
+     "etiqueta": "Consultar qué Delegación atiende otro municipio",
+     "mostrar": "Dejar vacío",
+     "enviar": null
     },
     {
      "name": "nombre_predio",
@@ -518,7 +494,7 @@
     },
     {
      "name": "din_psa_anio_convenio",
-     "etiqueta": "Año de convenio PSA-CONAFOR (si aplica)",
+     "etiqueta": "Año de convenio PSA-CONAFOR",
      "mostrar": "Dejar vacío",
      "enviar": null
     },
@@ -572,20 +548,20 @@
     {
      "name": "doc_estado_PSA-REQ-07",
      "etiqueta": "Estatus PSA-REQ-07",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
+     "mostrar": "Entregado",
+     "enviar": "entregado"
     },
     {
      "name": "doc_archivo_PSA-REQ-07",
      "etiqueta": "Archivo PSA-REQ-07",
-     "mostrar": "No se sube (queda en 01_registro/02_casilla_1_PSA-REQ-07_opcional.pdf por si quieres probarlo)",
-     "enviar": null
+     "mostrar": "01_registro/02_casilla_1_PSA-REQ-07_opcional.pdf",
+     "enviar": "01_registro/02_casilla_1_PSA-REQ-07_opcional.pdf"
     },
     {
      "name": "doc_fecha_PSA-REQ-07",
      "etiqueta": "Fecha de expedición",
-     "mostrar": "",
-     "enviar": null
+     "mostrar": "Fecha de hoy (el documento no puede tener más de 3 meses)",
+     "enviar": "{hoy}"
     },
     {
      "name": "doc_estado_PSA-REQ-08",
@@ -638,14 +614,14 @@
     {
      "name": "doc_estado_PSA-REQ-17",
      "etiqueta": "Estatus PSA-REQ-17",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
+     "mostrar": "Entregado",
+     "enviar": "entregado"
     },
     {
      "name": "doc_archivo_PSA-REQ-17",
      "etiqueta": "Archivo PSA-REQ-17",
-     "mostrar": "No se sube (queda en 01_registro/07_casilla_11_PSA-REQ-17_opcional.pdf por si quieres probarlo)",
-     "enviar": null
+     "mostrar": "01_registro/07_casilla_11_PSA-REQ-17_opcional.pdf",
+     "enviar": "01_registro/07_casilla_11_PSA-REQ-17_opcional.pdf"
     },
     {
      "name": "poligono_predio_archivo",

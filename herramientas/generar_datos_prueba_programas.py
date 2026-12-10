@@ -273,7 +273,7 @@ DATOS_PASO_31 = {
             },
         },
         "tramos_propios": {
-            2: "Entra con `del_toluca` e intenta registrar el predio de Amecameca → leyenda de Delegación Amecameca y bloqueo.",
+            2: "Entra con `del_toluca`: Amecameca no aparece en «Municipio»; en «¿El predio está en otro municipio?» escribe Amecameca → Delegación Amecameca con dirección, teléfono y horario.",
             3: "Captura `0.8` ha (mínimo 1 ha, ROP CC 8.1.1.1) → error inmediato y foco en superficie.",
             6: "Marca 2 grupos del catálogo de 7 del FO-PB-501-A (`mujeres_indigenas` y `mujeres_cuidadoras`) y deja número interior vacío → FO-PB-502 imprime «S/N».",
             7: "Omite la casilla 4 (propiedad o posesión, `CC-REQ-10`) → Aviso de faltantes con 5 días hábiles, sin acuse.",
@@ -304,7 +304,7 @@ DATOS_PASO_31 = {
             },
         },
         "tramos_propios": {
-            2: "Entra con `del_toluca` e intenta registrar en Amecameca → leyenda de Delegación Amecameca y bloqueo.",
+            2: "Entra con `del_toluca`: Amecameca no aparece en «Municipio»; en «¿El predio está en otro municipio?» escribe Amecameca → Delegación Amecameca con dirección, teléfono y horario.",
             3: "Captura `90` ha para ETF 3 (rango > 95 a 250 ha) → error aunque supere el mínimo general de 7 ha.",
             6: "Marca «Mujeres cuidadoras» y «Mujeres privadas de su libertad» como casillas separadas del catálogo de 8 del FO-PB-501-B.",
             7: "Omite el Shapefile obligatorio de ETF (`MFS-REQ-17`, casilla 8) → Aviso de faltantes (5 días hábiles), sin acuse.",
@@ -335,7 +335,7 @@ DATOS_PASO_31 = {
             },
         },
         "tramos_propios": {
-            2: "Entra con `del_toluca` e intenta registrar el predio de Tlalmanalco → leyenda de Delegación Amecameca y bloqueo.",
+            2: "Entra con `del_toluca`: Tlalmanalco no aparece en «Municipio»; en «¿El predio está en otro municipio?» escribe Tlalmanalco → Delegación Amecameca con dirección, teléfono y horario.",
             3: "Captura `0.7` ha en Concepto I → error porque Concepto I exige 1 ha (aunque Concepto II admite 0.5 ha).",
             4: "Prueba variante con 1 ha y `pruebas_negativas/poligono_1ha_tres_partes.geojson` → rechazo (máximo 2 polígonos para <= 1 ha, 7.2 criterio general 2).",
             7: "Omite la identificación oficial (`PS-REQ-06`, casilla 1) → Aviso de faltantes, sin acuse.",
@@ -364,7 +364,7 @@ DATOS_PASO_31 = {
             },
         },
         "tramos_propios": {
-            2: "Entra con `del_toluca` e intenta registrar en Amecameca → leyenda y bloqueo.",
+            2: "Entra con `del_toluca`: Amecameca no aparece en «Municipio»; en «¿El predio está en otro municipio?» escribe Amecameca → Delegación Amecameca con dirección, teléfono y horario.",
             3: "Captura `0.4` ha (mínimo 0.5 ha, ROP RHF 8.1.1.1) → error inmediato.",
             4: "Sube `pruebas_negativas/poligono_parte_02ha.geojson` (una parte de 0.20 ha) → rechazo (cada polígono >= 0.25 ha, 8.1.1.1 c).",
             7: "Omite el acta de incorporación (`RHF-REQ-17`, casilla 5), manteniendo separada el acta de elección (casilla 6).",
@@ -394,7 +394,7 @@ DATOS_PASO_31 = {
             },
         },
         "tramos_propios": {
-            2: "Entra con `del_amecameca` e intenta registrar en Valle de Bravo → leyenda de Delegación Valle de Bravo y bloqueo.",
+            2: "Entra con `del_amecameca`: Valle de Bravo no aparece en «Municipio»; en «¿El predio está en otro municipio?» escribe Valle de Bravo → Delegación Valle de Bravo con dirección, teléfono y horario.",
             3: "Prueba `15` ha (mínimo 20 ha → error), `420` ha sin FSC (máximo 400 ha → error) y `420` ha con certificado FSC casilla 11 (máximo 450 ha → se acepta).",
             7: "Omite el acta de elección del órgano de representación (`PSA-REQ-13`, casilla 6) → Aviso de faltantes, sin acuse.",
             12: "Criterios de selección PSAHEM con puntaje numérico y marcador del valor esperado.",
@@ -424,7 +424,7 @@ DATOS_PASO_31 = {
             },
         },
         "tramos_propios": {
-            2: "Entra con `del_toluca` e intenta registrar en Amecameca → leyenda de Delegación Amecameca y bloqueo.",
+            2: "Entra con `del_toluca`: Amecameca no aparece en «Municipio»; en «¿El predio está en otro municipio?» escribe Amecameca → Delegación Amecameca con dirección, teléfono y horario.",
             3: "No aplica en PEG (sin superficie). Prueba variante negativa: órgano de representación vencido (`2022-01-01` a `2025-01-01`, ROP 8.1.1.2) → bloquea el registro.",
             4: "No aplica polígono en PEG; prueba archivo con extensión `.txt`, `documento_vacio.pdf`, `pdf_falso.pdf` y fotografía distinta a `.jpg` 160×200 px.",
             7: "Omite el acta del órgano de representación (`PEG-REQ-04`) → Aviso de faltantes, sin acuse.",
@@ -439,7 +439,7 @@ DATOS_PASO_31 = {
 
 ESQUELETO_15_TRAMOS = [
     (1, "Ficha pública de la convocatoria e histórico, sin sesión", "Sin sesión", "`/` y `/historico/`", "Convocatoria 2026 resaltada, enlaces oficiales activos, histórico secundario, muestra 2026 marcada."),
-    (2, "Registro en una Delegación que no corresponde", "Delegación ajena", "`/recepcion/registrar/`", "Leyenda con nombre, dirección, teléfono y horario de la Delegación correcta y bloqueo del formulario."),
+    (2, "Registro en una Delegación que no corresponde", "Delegación ajena", "`/recepcion/registrar/`", "El municipio no aparece en la lista de la ventanilla; el buscador «¿El predio está en otro municipio?» da el nombre, la dirección, el teléfono y el horario de la Delegación correcta, sin permitir registrar."),
     (3, "Registro con superficie bajo el mínimo (o vigencia vencida en PEG)", "Ventanilla", "`/recepcion/registrar/`", "Error inmediato junto al campo con el mínimo (o máximo) y su numeral ROP; el campo sigue en rojo al salir de él y el error se quita al capturar una superficie dentro del rango. Al intentar registrar: aviso flotante y foco en el campo."),
     (4, "Archivo de formato equivocado / vacío / falso y polígono inválido", "Ventanilla", "`/recepcion/registrar/`", "Rechazo junto al campo; todos los demás datos y archivos seleccionados se conservan intactos."),
     (5, "CURP con dígito verificador erróneo; después la CURP correcta", "Ventanilla", "`/recepcion/registrar/`", "Al salir del campo: «El dígito verificador de la CURP es incorrecto». Con la correcta: sugerencia de fecha, sexo y entidad; «Usar sugerencia» llena solo lo vacío del FO-PB-502 (la entidad, por su clave: «Estado de México (MC)»). Si el nombre del FO-PB-502 no corresponde a la CURP (prueba primero otro nombre), aviso no bloqueante de iniciales que desaparece al corregir el nombre."),
@@ -479,7 +479,7 @@ CASOS = {
             "folio_identificacion": "IDMEX84062001", "telefono": "5979781020",
             "correo": "carlos.mendoza@example.com",
             "calidad_juridica": "propietario",
-            "domicilio": {"calle": "Av. Hidalgo", "num_ext": "45", "colonia": "Centro", "cp": "56900"},
+            "domicilio": {"calle": "Av. Hidalgo", "num_ext": "45", "colonia": "Amecameca Centro", "cp": "56900"},
             "fo_pb_502": {
                 "f502_telefono_fijo": "5979781020", "f502_celular": "5512345678",
                 "f502_correo": "carlos.mendoza@example.com",
@@ -1018,7 +1018,11 @@ PRESTADOR_RFN = {  # din_prestador_selector: catálogo RFN (sistema/datos/tecnic
             "domicilio": "Av. Hidalgo 214, Col. Centro, Amecameca, Estado de México, C.P. 56900",
             "telefono": "5979781234", "correo": "raul.ortega@example.com"},
 }
-SELECTS_DE_LA_BASE = {"ejercicio", "tipo_persona", "modalidad", "municipio", "din_prestador_selector", "visita_tecnico"}
+SELECTS_DE_LA_BASE = {"ejercicio", "tipo_persona", "modalidad", "municipio", "din_prestador_selector", "visita_tecnico",
+                      "f502_dom_colonia_select"}  # la colonia sale del código postal (A-03)
+# Técnico del catálogo ligado a cada cuenta de campo de la demostración (nucleo/demo.py). La visita se asigna a él para
+# que la vea la cuenta con que se sigue la guía.
+TECNICO_DE_CUENTA = {"tec_amecameca": "Ing. Carlos Alberto Morales Reyes", "tec_valle": "Ing. Roberto Carlos Castañeda López"}
 SIN_DATO = {"f502_red_social": "f502_sin_red_social",
             "f502_segundo_apellido": "f502_sin_segundo_apellido", "f502_telefono_fijo": "f502_sin_telefono_fijo"}
 
@@ -1070,7 +1074,7 @@ def valores_registro(clave, info):
             "f502_telefono_fijo": f502.get("f502_telefono_fijo"), "f502_telefono_celular": f502.get("f502_celular"),
             "f502_correo": f502.get("f502_correo"), "f502_sin_red_social": True,
             "f502_dom_calle": dom.get("calle"), "f502_dom_num_ext": dom.get("num_ext"), "f502_sin_num_int": True,
-            "f502_dom_colonia": dom.get("colonia"), "f502_dom_entre_calle": "Benito Juárez", "f502_dom_y_calle": "Morelos",
+            **_colonia_registro(dom), "f502_dom_entre_calle": "Benito Juárez", "f502_dom_y_calle": "Morelos",
             "f502_dom_referencia": "Frente a la plaza principal", "f502_dom_localidad": info["localidad"],
             "f502_dom_municipio": info["municipio"], "f502_dom_entidad": "Estado de México", "f502_dom_cp": dom.get("cp"),
             "f502_aviso_privacidad": True,
@@ -1094,6 +1098,17 @@ def valores_registro(clave, info):
                   "din_psf_rfn_numero": psf["numero"], "din_psf_rfn_anio": psf["anio"], "din_psf_domicilio": psf["domicilio"],
                   "din_psf_telefono": psf["telefono"], "din_psf_correo": psf["correo"]})
     return {k: x for k, x in v.items() if x not in (None, "")}
+
+
+def _colonia_registro(dom):
+    """A-03 (W-51): la colonia es una lista que se llena con el código postal (catálogo SEPOMEX local). Si la colonia del
+    caso está en la lista del CP se elige; si no, «Otra (escribir)» y se escribe."""
+    ruta = SISTEMA / "datos" / "asentamientos_edomex.json"
+    codigos = json.loads(ruta.read_text(encoding="utf-8")).get("codigos", {}) if ruta.exists() else {}
+    colonia = dom.get("colonia")
+    if colonia and colonia in (codigos.get(str(dom.get("cp")), {}).get("colonias") or []):
+        return {"f502_dom_colonia_select": colonia, "f502_dom_colonia": None}
+    return {"f502_dom_colonia_select": "__otra__", "f502_dom_colonia": colonia}
 
 
 def _texto_opcion(campo, valor):
@@ -1400,7 +1415,7 @@ def html_guia(clave, info, secciones, carpetas, ruta):
         det = _en_linea(esperado_t) + (f"<br><strong>En {e(clave)}:</strong> {_en_linea(nota_p)}" if nota_p else "")
         tramos_rows.append([str(num), f"<strong>{e(titulo_t)}</strong>", _en_linea(rol_t), _en_linea(donde_t), det])
     h.append(_tabla(["#", "Tramo", "Usuario", "Pantalla", "Qué hacer y resultado esperado"], tramos_rows, {0: "n"}, ["4%", "22%", "13%", "15%", "46%"]))
-    revisa_auto = ["la Delegación ajena bloqueada (tramo 2)"]
+    revisa_auto = ["que la Delegación ajena no ve el municipio y el buscador da la correcta (tramo 2)"]
     if info.get("usa_poligono"):
         revisa_auto.append("el error inmediato de superficie" + (" y el máximo de 400 ha sin FSC" if clave == "PSA" else "") + " (tramo 3)")
     revisa_auto.append("el aviso de la CURP con dígito erróneo (tramo 5)")
@@ -1427,6 +1442,9 @@ def html_guia(clave, info, secciones, carpetas, ruta):
 
     # Paso 1: registro en el orden de la pantalla
     h.append(f"<h2>Paso 1 · Registro de la solicitud (<code>{deleg}</code> → Bandeja → «Registrar solicitud»)</h2>")
+    if clave == "PEG":  # C-03, punto 8 (A-09): la Solicitud Única la genera el sistema
+        h.append("<div class='aviso'><strong>PEG-REQ-01 (Solicitud Única) no se sube:</strong> la genera el sistema con los "
+                 "datos del registro y aparece en «Requisitos» como documento generado.</div>")
     reqs_texto = {}
     reglas = json.loads((SISTEMA / "reglas" / f"{clave}.json").read_text(encoding="utf-8"))
     for r in reglas.get("requisitos", []):
@@ -1495,7 +1513,8 @@ def html_guia(clave, info, secciones, carpetas, ruta):
         tec_usuario = "tec_amecameca" if deleg == "del_amecameca" else ("tec_valle" if deleg == "del_valle" else "tec_<delegación>")
         renglones += [
             [str(k), f"<code>{deleg}</code>", "Pestaña «Ubicación» → «Asignar técnico del catálogo para visita de campo»",
-             f"Elige «Elegir a un técnico» ({e(info['tecnico_sugerido'])}) o «Publicar en la cola de técnicos». Fecha "
+             f"Elige «Elegir a un técnico» y en la lista {e(TECNICO_DE_CUENTA.get(tec_usuario, info['tecnico_sugerido']))} (es el que "
+             f"entra con <code>{tec_usuario}</code>), o «Publicar en la cola de técnicos». Fecha "
              "propuesta y lugar de reunión", "Solicitud recibida (visita asignada o en la cola)"],
             [str(k + 1), f"<code>{tec_usuario}</code>", "<code>/campo/</code>",
              "Si la visita está en la cola, «Tomar visita» (la lista va de la más cercana a la más lejana). Abre la visita; "
@@ -1515,7 +1534,8 @@ def html_guia(clave, info, secciones, carpetas, ruta):
         [str(k + 3), f"<code>{direc}</code>", "Pantalla de validación", "Sin faltantes: «Validar expediente»", "Validado · en dictamen"],
         [str(k + 4), f"<code>{direc}</code>", "Pestaña «Dictámenes» → «Elaborar dictamen técnico»",
          f"Lista de verificación{' y puntos de priorización' if clave == 'PSA' else (' y puntaje 8.1.2' if peg else '')}; resultado "
-         f"«Factible» con su superficie{' (no mayor que la del polígono levantado)' if poligono else ''}. Abre el PDF <code>DT-…</code>",
+         + ("«Factible» (PEG no pide superficie)" if peg else f"«Factible» con su superficie{' (no mayor que la del polígono levantado)' if poligono else ''}")
+         + ". Abre el PDF <code>DT-…</code>",
          "Validado · en dictamen (falta el jurídico)"],
         [str(k + 5), "<code>juridica</code>", "Pestaña «Dictámenes» → «Elaborar dictamen jurídico»",
          "Marca válidos los documentos legales; en el renglón del documento de propiedad, «Tipo de documento» (viene "
@@ -1554,7 +1574,7 @@ def html_guia(clave, info, secciones, carpetas, ruta):
         f"Sube <code>pruebas_negativas/archivo_extension_no_permitida.txt</code>, <code>documento_vacio.pdf</code> (0 bytes) o <code>pdf_falso.pdf</code> → el sistema rechaza el archivo y conserva los demás datos.",
         f"Captura la CURP con dígito verificador erróneo (<code>{e(_curp_error_dv(curp_base))}</code>) → error de CURP; al poner la correcta ofrece sugerencias de fecha, sexo y entidad sin sobrescribir.",
         "Pega el contenido de <code>pruebas_negativas/texto_largo.txt</code> (10 000 caracteres) en un campo de texto → error de longitud, nunca error 500.",
-        f"Intenta registrar entrando con <code>{e(extra31['delegacion_ajena'])}</code> para {e(info['municipio'])} → leyenda con la Delegación correcta y bloqueo inmediato.",
+        f"Intenta registrar entrando con <code>{e(extra31['delegacion_ajena'])}</code> para {e(info['municipio'])} → el municipio no aparece en la lista y el buscador «¿El predio está en otro municipio?» da la Delegación correcta.",
         "Envía a la Dirección con un requisito faltante o sin constancia de visita (salvo PEG) → el botón no se habilita.",
         "En validación, marca un faltante sin comentario → comentario obligatorio; en aprobados el campo de comentario no aparece.",
         "Intenta editar requisitos o polígono en una etapa cerrada sin autorización de <code>" + e(u_nuevos["titular"]) + "</code> → bloqueo (HU-8.9).",

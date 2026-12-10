@@ -22,7 +22,7 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 > **10-dic-2026:** Parte B de la revisión del 10-dic (`W-51`, `B-01` a `B-12`) hecha y subida a
 > `origin/mejoras-operacion` (`311921e` a `88d10cd`; decisiones `D-131` a `D-145`, problemas `P-86` a `P-88`).
 > Joshua confirmó o cambió los supuestos de B (`D-145`). La Parte A está hecha y las dos partes quedaron unidas
-> (`W-52`); falta la batería completa sobre la unión (M-19) y el resto del Cierre (`C-01` a `C-05`: quitar las rutas
+> (`W-52`); la batería completa sobre la unión pasó (975 + 65) y los datos de prueba están regenerados (`G-14`). Falta el resto del Cierre (`C-01` a `C-05`: quitar las rutas
 > que quedaron sin uso, especificación, guías de llenado con un solo folio de principio a fin y sus recorridos
 > automáticos, datos de prueba regenerados). Los renglones de la Parte B ya están en la bitácora y en este archivo.
 
@@ -311,3 +311,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-49 | Revisión 10-dic · Parte B: `B-10` Comité con asistentes en lista, quórum calculado, votación fija y sesión inmediata de demostración (`D-141`, `D-142`) | Hecho | `90da25e` |
 | MO-50 | Revisión 10-dic · Parte B: `B-11` botón «Expediente digital» y `B-12` tildes y avisos (`D-143`, `D-144`) | Hecho | `2a576f5`, `88d10cd` |
 | MO-51 | Revisión 10-dic · Parte B: persistencia regenerada, decisiones de Joshua (`D-145`: cola sin tope, solo el técnico levanta el predio, criterios de campo manuales) y pruebas de bandeja deterministas (`P-88`) | Hecho | `906053a`, `3ef2937`, `25eccbb` |
+| MO-52 | Revisión 10-dic: batería completa sobre la unión de A y B (975 rápidas + 65 navegador) y datos de prueba regenerados con el formulario de la Parte A, 6/6 en `MODO=validar` (`G-14`) | Hecho | commit de los datos |

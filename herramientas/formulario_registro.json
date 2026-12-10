@@ -7,7 +7,7 @@
      "name": "ejercicio",
      "etiqueta": "Programa y ejercicio",
      "tipo": "select",
-     "obligatorio": false,
+     "obligatorio": true,
      "opciones": [
       {
        "t": "Capturando Carbono 2026"
@@ -56,7 +56,7 @@
      "name": "modalidad",
      "etiqueta": "Modalidad (tipo de superficie)",
      "tipo": "select",
-     "obligatorio": false,
+     "obligatorio": true,
      "opciones": [
       {
        "t": "Plantación forestal comercial maderable"
@@ -168,15 +168,15 @@
     },
     {
      "name": "solicitante_nombre",
-     "etiqueta": "Nombre de la persona solicitante o razón social",
+     "etiqueta": "Nombre de la persona solicitante",
      "tipo": "text",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "curp",
      "etiqueta": "CURP",
      "tipo": "text",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "rfc",
@@ -198,7 +198,7 @@
     },
     {
      "name": "representante",
-     "etiqueta": "Representante legal o comisariado",
+     "etiqueta": "Representante legal",
      "tipo": "text",
      "obligatorio": false
     },
@@ -248,12 +248,6 @@
      "name": "f502_segundo_apellido",
      "etiqueta": "Segundo apellido",
      "tipo": "text",
-     "obligatorio": true
-    },
-    {
-     "name": "f502_sin_segundo_apellido",
-     "etiqueta": "No tiene segundo apellido",
-     "tipo": "checkbox",
      "obligatorio": false
     },
     {
@@ -550,12 +544,6 @@
      "name": "f502_telefono_fijo",
      "etiqueta": "Teléfono fijo (10 dígitos)",
      "tipo": "text",
-     "obligatorio": true
-    },
-    {
-     "name": "f502_sin_telefono_fijo",
-     "etiqueta": "No tiene teléfono fijo",
-     "tipo": "checkbox",
      "obligatorio": false
     },
     {
@@ -574,12 +562,34 @@
      "name": "f502_red_social",
      "etiqueta": "Cuenta de red social",
      "tipo": "text",
+     "obligatorio": false
+    },
+    {
+     "name": "f502_dom_cp",
+     "etiqueta": "Código postal (50000-57999)",
+     "tipo": "text",
      "obligatorio": true
     },
     {
-     "name": "f502_sin_red_social",
-     "etiqueta": "No tiene red social",
-     "tipo": "checkbox",
+     "name": "f502_dom_colonia_select",
+     "etiqueta": "Colonia o localidad",
+     "tipo": "select",
+     "obligatorio": true,
+     "opciones": [
+      {
+       "v": "",
+       "t": "— Capture el código postal —"
+      },
+      {
+       "v": "__otra__",
+       "t": "Otra (escribir)"
+      }
+     ]
+    },
+    {
+     "name": "f502_dom_colonia",
+     "etiqueta": "Escriba la colonia o localidad",
+     "tipo": "text",
      "obligatorio": false
     },
     {
@@ -599,12 +609,6 @@
      "etiqueta": "Núm. interior",
      "tipo": "text",
      "obligatorio": false
-    },
-    {
-     "name": "f502_dom_colonia",
-     "etiqueta": "Colonia",
-     "tipo": "text",
-     "obligatorio": true
     },
     {
      "name": "f502_dom_entre_calle",
@@ -643,12 +647,6 @@
      "obligatorio": true
     },
     {
-     "name": "f502_dom_cp",
-     "etiqueta": "Código postal (50000-57999)",
-     "tipo": "text",
-     "obligatorio": true
-    },
-    {
      "name": "f502_aviso_privacidad",
      "etiqueta": "Aviso de Privacidad (FO-PB-502 v14): La persona solicitante/beneficiaria otorga su consentimiento para el tratamiento de sus datos personales por PROBOSQUE y autoriza el correo electrónico capturado para oír y recibir todo tipo de notificaciones.",
      "tipo": "checkbox",
@@ -661,35 +659,78 @@
    "titulo": "4. Datos generales del predio y ubicación municipal (FO-PB-501-A · Apartado II)",
    "campos": [
     {
-     "name": "folio_predio",
-     "etiqueta": "Folio de predio ya registrado (opcional)",
-     "tipo": "text",
-     "obligatorio": false
-    },
-    {
      "name": "municipio",
      "etiqueta": "Municipio del predio",
      "tipo": "select",
-     "obligatorio": false,
-     "opciones": []
+     "obligatorio": true,
+     "opciones": [
+      {
+       "t": "Amecameca"
+      },
+      {
+       "t": "Atlautla"
+      },
+      {
+       "t": "Ayapango"
+      },
+      {
+       "t": "Chalco"
+      },
+      {
+       "t": "Cocotitlán"
+      },
+      {
+       "t": "Ecatzingo"
+      },
+      {
+       "t": "Ixtapaluca"
+      },
+      {
+       "t": "Juchitepec"
+      },
+      {
+       "t": "Ozumba"
+      },
+      {
+       "t": "Temamatla"
+      },
+      {
+       "t": "Tenango del Aire"
+      },
+      {
+       "t": "Tepetlixpa"
+      },
+      {
+       "t": "Tlalmanalco"
+      },
+      {
+       "t": "Valle de Chalco Solidaridad"
+      }
+     ]
+    },
+    {
+     "name": "q",
+     "etiqueta": "Consultar qué Delegación atiende otro municipio",
+     "tipo": "search",
+     "obligatorio": false
     },
     {
      "name": "nombre_predio",
      "etiqueta": "Nombre del predio",
      "tipo": "text",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "superficie_solicitada_ha",
      "etiqueta": "Superficie solicitada (ha)",
      "tipo": "number",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "localidad",
      "etiqueta": "Localidad o paraje",
      "tipo": "text",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "din_pmf_vigente",
@@ -725,7 +766,7 @@
     },
     {
      "name": "din_tipo_certificado",
-     "etiqueta": "Tipo de certificado (si aplica)",
+     "etiqueta": "Tipo de certificado",
      "tipo": "text",
      "obligatorio": false
     },
@@ -798,16 +839,16 @@
      "obligatorio": false,
      "opciones": [
       {
+       "v": "",
+       "t": "Opcional (sin archivo)"
+      },
+      {
        "v": "entregado",
        "t": "Entregado"
       },
       {
        "v": "faltante",
        "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
       }
      ],
      "requisito": "CC-REQ-07"
@@ -976,8 +1017,8 @@
      "obligatorio": false,
      "opciones": [
       {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "v": "",
+       "t": "Opcional (sin archivo)"
       },
       {
        "v": "entregado",
@@ -1012,8 +1053,8 @@
      "obligatorio": false,
      "opciones": [
       {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "v": "",
+       "t": "Opcional (sin archivo)"
       },
       {
        "v": "entregado",
@@ -1048,8 +1089,8 @@
      "obligatorio": false,
      "opciones": [
       {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "v": "",
+       "t": "Opcional (sin archivo)"
       },
       {
        "v": "entregado",
@@ -1084,8 +1125,8 @@
      "obligatorio": false,
      "opciones": [
       {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "v": "",
+       "t": "Opcional (sin archivo)"
       },
       {
        "v": "entregado",
@@ -1246,7 +1287,7 @@
      "name": "ejercicio",
      "etiqueta": "Programa y ejercicio",
      "tipo": "select",
-     "obligatorio": false,
+     "obligatorio": true,
      "opciones": [
       {
        "t": "Capturando Carbono 2026"
@@ -1289,7 +1330,7 @@
      "name": "modalidad",
      "etiqueta": "Modalidad (tipo de superficie)",
      "tipo": "select",
-     "obligatorio": false,
+     "obligatorio": true,
      "opciones": [
       {
        "t": "ETF 1. Programa de Manejo Forestal Maderable (predios o conjunto de predios mayores a 250 ha)"
@@ -1430,15 +1471,9 @@
     },
     {
      "name": "solicitante_nombre",
-     "etiqueta": "Nombre de la persona solicitante o razón social",
+     "etiqueta": "Nombre del ejido o comunidad",
      "tipo": "text",
-     "obligatorio": false
-    },
-    {
-     "name": "curp",
-     "etiqueta": "CURP",
-     "tipo": "text",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "rfc",
@@ -1456,12 +1491,6 @@
      "name": "correo",
      "etiqueta": "Correo electrónico",
      "tipo": "email",
-     "obligatorio": false
-    },
-    {
-     "name": "representante",
-     "etiqueta": "Representante legal o comisariado",
-     "tipo": "text",
      "obligatorio": false
     },
     {
@@ -1610,12 +1639,6 @@
      "name": "f502_segundo_apellido",
      "etiqueta": "Segundo apellido",
      "tipo": "text",
-     "obligatorio": true
-    },
-    {
-     "name": "f502_sin_segundo_apellido",
-     "etiqueta": "No tiene segundo apellido",
-     "tipo": "checkbox",
      "obligatorio": false
     },
     {
@@ -1912,12 +1935,6 @@
      "name": "f502_telefono_fijo",
      "etiqueta": "Teléfono fijo (10 dígitos)",
      "tipo": "text",
-     "obligatorio": true
-    },
-    {
-     "name": "f502_sin_telefono_fijo",
-     "etiqueta": "No tiene teléfono fijo",
-     "tipo": "checkbox",
      "obligatorio": false
     },
     {
@@ -1936,12 +1953,34 @@
      "name": "f502_red_social",
      "etiqueta": "Cuenta de red social",
      "tipo": "text",
+     "obligatorio": false
+    },
+    {
+     "name": "f502_dom_cp",
+     "etiqueta": "Código postal (50000-57999)",
+     "tipo": "text",
      "obligatorio": true
     },
     {
-     "name": "f502_sin_red_social",
-     "etiqueta": "No tiene red social",
-     "tipo": "checkbox",
+     "name": "f502_dom_colonia_select",
+     "etiqueta": "Colonia o localidad",
+     "tipo": "select",
+     "obligatorio": true,
+     "opciones": [
+      {
+       "v": "",
+       "t": "— Capture el código postal —"
+      },
+      {
+       "v": "__otra__",
+       "t": "Otra (escribir)"
+      }
+     ]
+    },
+    {
+     "name": "f502_dom_colonia",
+     "etiqueta": "Escriba la colonia o localidad",
+     "tipo": "text",
      "obligatorio": false
     },
     {
@@ -1961,12 +2000,6 @@
      "etiqueta": "Núm. interior",
      "tipo": "text",
      "obligatorio": false
-    },
-    {
-     "name": "f502_dom_colonia",
-     "etiqueta": "Colonia",
-     "tipo": "text",
-     "obligatorio": true
     },
     {
      "name": "f502_dom_entre_calle",
@@ -2005,12 +2038,6 @@
      "obligatorio": true
     },
     {
-     "name": "f502_dom_cp",
-     "etiqueta": "Código postal (50000-57999)",
-     "tipo": "text",
-     "obligatorio": true
-    },
-    {
      "name": "f502_aviso_privacidad",
      "etiqueta": "Aviso de Privacidad (FO-PB-502 v14): La persona solicitante/beneficiaria otorga su consentimiento para el tratamiento de sus datos personales por PROBOSQUE y autoriza el correo electrónico capturado para oír y recibir todo tipo de notificaciones.",
      "tipo": "checkbox",
@@ -2023,35 +2050,78 @@
    "titulo": "4. Datos generales del predio y ubicación municipal (FO-PB-501-B · Apartado II)",
    "campos": [
     {
-     "name": "folio_predio",
-     "etiqueta": "Folio de predio ya registrado (opcional)",
-     "tipo": "text",
-     "obligatorio": false
-    },
-    {
      "name": "municipio",
      "etiqueta": "Municipio del predio",
      "tipo": "select",
-     "obligatorio": false,
-     "opciones": []
+     "obligatorio": true,
+     "opciones": [
+      {
+       "t": "Amecameca"
+      },
+      {
+       "t": "Atlautla"
+      },
+      {
+       "t": "Ayapango"
+      },
+      {
+       "t": "Chalco"
+      },
+      {
+       "t": "Cocotitlán"
+      },
+      {
+       "t": "Ecatzingo"
+      },
+      {
+       "t": "Ixtapaluca"
+      },
+      {
+       "t": "Juchitepec"
+      },
+      {
+       "t": "Ozumba"
+      },
+      {
+       "t": "Temamatla"
+      },
+      {
+       "t": "Tenango del Aire"
+      },
+      {
+       "t": "Tepetlixpa"
+      },
+      {
+       "t": "Tlalmanalco"
+      },
+      {
+       "t": "Valle de Chalco Solidaridad"
+      }
+     ]
+    },
+    {
+     "name": "q",
+     "etiqueta": "Consultar qué Delegación atiende otro municipio",
+     "tipo": "search",
+     "obligatorio": false
     },
     {
      "name": "nombre_predio",
      "etiqueta": "Nombre del predio",
      "tipo": "text",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "superficie_solicitada_ha",
      "etiqueta": "Superficie solicitada (ha)",
      "tipo": "number",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "localidad",
      "etiqueta": "Localidad o paraje",
      "tipo": "text",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "din_predios_adicionales",
@@ -2187,16 +2257,16 @@
      "obligatorio": false,
      "opciones": [
       {
+       "v": "",
+       "t": "Opcional (sin archivo)"
+      },
+      {
        "v": "entregado",
        "t": "Entregado"
       },
       {
        "v": "faltante",
        "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
       }
      ],
      "requisito": "MFS-REQ-07"
@@ -2390,8 +2460,8 @@
      "obligatorio": false,
      "opciones": [
       {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "v": "",
+       "t": "Opcional (sin archivo)"
       },
       {
        "v": "entregado",
@@ -2426,8 +2496,8 @@
      "obligatorio": false,
      "opciones": [
       {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "v": "",
+       "t": "Opcional (sin archivo)"
       },
       {
        "v": "entregado",
@@ -2580,7 +2650,7 @@
      "name": "ejercicio",
      "etiqueta": "Programa y ejercicio",
      "tipo": "select",
-     "obligatorio": false,
+     "obligatorio": true,
      "opciones": [
       {
        "t": "Capturando Carbono 2026"
@@ -2623,7 +2693,7 @@
      "name": "modalidad",
      "etiqueta": "Modalidad (tipo de superficie)",
      "tipo": "select",
-     "obligatorio": false,
+     "obligatorio": true,
      "opciones": [
       {
        "t": "Concepto I. Plantación Forestal Comercial maderable y no maderable"
@@ -2735,15 +2805,15 @@
     },
     {
      "name": "solicitante_nombre",
-     "etiqueta": "Nombre de la persona solicitante o razón social",
+     "etiqueta": "Nombre de la persona solicitante",
      "tipo": "text",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "curp",
      "etiqueta": "CURP",
      "tipo": "text",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "rfc",
@@ -2765,7 +2835,7 @@
     },
     {
      "name": "representante",
-     "etiqueta": "Representante legal o comisariado",
+     "etiqueta": "Representante legal",
      "tipo": "text",
      "obligatorio": false
     },
@@ -2815,12 +2885,6 @@
      "name": "f502_segundo_apellido",
      "etiqueta": "Segundo apellido",
      "tipo": "text",
-     "obligatorio": true
-    },
-    {
-     "name": "f502_sin_segundo_apellido",
-     "etiqueta": "No tiene segundo apellido",
-     "tipo": "checkbox",
      "obligatorio": false
     },
     {
@@ -3117,12 +3181,6 @@
      "name": "f502_telefono_fijo",
      "etiqueta": "Teléfono fijo (10 dígitos)",
      "tipo": "text",
-     "obligatorio": true
-    },
-    {
-     "name": "f502_sin_telefono_fijo",
-     "etiqueta": "No tiene teléfono fijo",
-     "tipo": "checkbox",
      "obligatorio": false
     },
     {
@@ -3141,12 +3199,34 @@
      "name": "f502_red_social",
      "etiqueta": "Cuenta de red social",
      "tipo": "text",
+     "obligatorio": false
+    },
+    {
+     "name": "f502_dom_cp",
+     "etiqueta": "Código postal (50000-57999)",
+     "tipo": "text",
      "obligatorio": true
     },
     {
-     "name": "f502_sin_red_social",
-     "etiqueta": "No tiene red social",
-     "tipo": "checkbox",
+     "name": "f502_dom_colonia_select",
+     "etiqueta": "Colonia o localidad",
+     "tipo": "select",
+     "obligatorio": true,
+     "opciones": [
+      {
+       "v": "",
+       "t": "— Capture el código postal —"
+      },
+      {
+       "v": "__otra__",
+       "t": "Otra (escribir)"
+      }
+     ]
+    },
+    {
+     "name": "f502_dom_colonia",
+     "etiqueta": "Escriba la colonia o localidad",
+     "tipo": "text",
      "obligatorio": false
     },
     {
@@ -3166,12 +3246,6 @@
      "etiqueta": "Núm. interior",
      "tipo": "text",
      "obligatorio": false
-    },
-    {
-     "name": "f502_dom_colonia",
-     "etiqueta": "Colonia",
-     "tipo": "text",
-     "obligatorio": true
     },
     {
      "name": "f502_dom_entre_calle",
@@ -3210,12 +3284,6 @@
      "obligatorio": true
     },
     {
-     "name": "f502_dom_cp",
-     "etiqueta": "Código postal (50000-57999)",
-     "tipo": "text",
-     "obligatorio": true
-    },
-    {
      "name": "f502_aviso_privacidad",
      "etiqueta": "Aviso de Privacidad (FO-PB-502 v14): La persona solicitante/beneficiaria otorga su consentimiento para el tratamiento de sus datos personales por PROBOSQUE y autoriza el correo electrónico capturado para oír y recibir todo tipo de notificaciones.",
      "tipo": "checkbox",
@@ -3228,35 +3296,78 @@
    "titulo": "4. Datos generales del predio y ubicación municipal (FO-PB-501-A · Apartado II)",
    "campos": [
     {
-     "name": "folio_predio",
-     "etiqueta": "Folio de predio ya registrado (opcional)",
-     "tipo": "text",
-     "obligatorio": false
-    },
-    {
      "name": "municipio",
      "etiqueta": "Municipio del predio",
      "tipo": "select",
-     "obligatorio": false,
-     "opciones": []
+     "obligatorio": true,
+     "opciones": [
+      {
+       "t": "Amecameca"
+      },
+      {
+       "t": "Atlautla"
+      },
+      {
+       "t": "Ayapango"
+      },
+      {
+       "t": "Chalco"
+      },
+      {
+       "t": "Cocotitlán"
+      },
+      {
+       "t": "Ecatzingo"
+      },
+      {
+       "t": "Ixtapaluca"
+      },
+      {
+       "t": "Juchitepec"
+      },
+      {
+       "t": "Ozumba"
+      },
+      {
+       "t": "Temamatla"
+      },
+      {
+       "t": "Tenango del Aire"
+      },
+      {
+       "t": "Tepetlixpa"
+      },
+      {
+       "t": "Tlalmanalco"
+      },
+      {
+       "t": "Valle de Chalco Solidaridad"
+      }
+     ]
+    },
+    {
+     "name": "q",
+     "etiqueta": "Consultar qué Delegación atiende otro municipio",
+     "tipo": "search",
+     "obligatorio": false
     },
     {
      "name": "nombre_predio",
      "etiqueta": "Nombre del predio",
      "tipo": "text",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "superficie_solicitada_ha",
      "etiqueta": "Superficie solicitada (ha)",
      "tipo": "number",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "localidad",
      "etiqueta": "Localidad o paraje",
      "tipo": "text",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "din_pmf_vigente",
@@ -3292,7 +3403,7 @@
     },
     {
      "name": "din_tipo_certificado",
-     "etiqueta": "Tipo de certificado (si aplica)",
+     "etiqueta": "Tipo de certificado",
      "tipo": "text",
      "obligatorio": false
     },
@@ -3314,7 +3425,7 @@
     },
     {
      "name": "din_otro_programa_donde",
-     "etiqueta": "¿Dónde / qué programa? (si respondió Sí)",
+     "etiqueta": "¿Dónde / qué programa?",
      "tipo": "text",
      "obligatorio": false
     },
@@ -3429,16 +3540,16 @@
      "obligatorio": false,
      "opciones": [
       {
+       "v": "",
+       "t": "Opcional (sin archivo)"
+      },
+      {
        "v": "entregado",
        "t": "Entregado"
       },
       {
        "v": "faltante",
        "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
       }
      ],
      "requisito": "PS-REQ-07"
@@ -3543,8 +3654,8 @@
      "obligatorio": false,
      "opciones": [
       {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "v": "",
+       "t": "Opcional (sin archivo)"
       },
       {
        "v": "entregado",
@@ -3579,8 +3690,8 @@
      "obligatorio": false,
      "opciones": [
       {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "v": "",
+       "t": "Opcional (sin archivo)"
       },
       {
        "v": "entregado",
@@ -3615,8 +3726,8 @@
      "obligatorio": false,
      "opciones": [
       {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "v": "",
+       "t": "Opcional (sin archivo)"
       },
       {
        "v": "entregado",
@@ -3651,8 +3762,8 @@
      "obligatorio": false,
      "opciones": [
       {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "v": "",
+       "t": "Opcional (sin archivo)"
       },
       {
        "v": "entregado",
@@ -3801,7 +3912,7 @@
      "name": "ejercicio",
      "etiqueta": "Programa y ejercicio",
      "tipo": "select",
-     "obligatorio": false,
+     "obligatorio": true,
      "opciones": [
       {
        "t": "Capturando Carbono 2026"
@@ -3844,7 +3955,7 @@
      "name": "modalidad",
      "etiqueta": "Modalidad (tipo de superficie)",
      "tipo": "select",
-     "obligatorio": false,
+     "obligatorio": true,
      "opciones": [
       {
        "t": "Restauración Forestal Integral, Modalidad uno"
@@ -3951,15 +4062,9 @@
     },
     {
      "name": "solicitante_nombre",
-     "etiqueta": "Nombre de la persona solicitante o razón social",
+     "etiqueta": "Nombre del ejido o comunidad",
      "tipo": "text",
-     "obligatorio": false
-    },
-    {
-     "name": "curp",
-     "etiqueta": "CURP",
-     "tipo": "text",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "rfc",
@@ -3977,12 +4082,6 @@
      "name": "correo",
      "etiqueta": "Correo electrónico",
      "tipo": "email",
-     "obligatorio": false
-    },
-    {
-     "name": "representante",
-     "etiqueta": "Representante legal o comisariado",
-     "tipo": "text",
      "obligatorio": false
     },
     {
@@ -4127,12 +4226,6 @@
      "name": "f502_segundo_apellido",
      "etiqueta": "Segundo apellido",
      "tipo": "text",
-     "obligatorio": true
-    },
-    {
-     "name": "f502_sin_segundo_apellido",
-     "etiqueta": "No tiene segundo apellido",
-     "tipo": "checkbox",
      "obligatorio": false
     },
     {
@@ -4429,12 +4522,6 @@
      "name": "f502_telefono_fijo",
      "etiqueta": "Teléfono fijo (10 dígitos)",
      "tipo": "text",
-     "obligatorio": true
-    },
-    {
-     "name": "f502_sin_telefono_fijo",
-     "etiqueta": "No tiene teléfono fijo",
-     "tipo": "checkbox",
      "obligatorio": false
     },
     {
@@ -4453,12 +4540,34 @@
      "name": "f502_red_social",
      "etiqueta": "Cuenta de red social",
      "tipo": "text",
+     "obligatorio": false
+    },
+    {
+     "name": "f502_dom_cp",
+     "etiqueta": "Código postal (50000-57999)",
+     "tipo": "text",
      "obligatorio": true
     },
     {
-     "name": "f502_sin_red_social",
-     "etiqueta": "No tiene red social",
-     "tipo": "checkbox",
+     "name": "f502_dom_colonia_select",
+     "etiqueta": "Colonia o localidad",
+     "tipo": "select",
+     "obligatorio": true,
+     "opciones": [
+      {
+       "v": "",
+       "t": "— Capture el código postal —"
+      },
+      {
+       "v": "__otra__",
+       "t": "Otra (escribir)"
+      }
+     ]
+    },
+    {
+     "name": "f502_dom_colonia",
+     "etiqueta": "Escriba la colonia o localidad",
+     "tipo": "text",
      "obligatorio": false
     },
     {
@@ -4478,12 +4587,6 @@
      "etiqueta": "Núm. interior",
      "tipo": "text",
      "obligatorio": false
-    },
-    {
-     "name": "f502_dom_colonia",
-     "etiqueta": "Colonia",
-     "tipo": "text",
-     "obligatorio": true
     },
     {
      "name": "f502_dom_entre_calle",
@@ -4522,12 +4625,6 @@
      "obligatorio": true
     },
     {
-     "name": "f502_dom_cp",
-     "etiqueta": "Código postal (50000-57999)",
-     "tipo": "text",
-     "obligatorio": true
-    },
-    {
      "name": "f502_aviso_privacidad",
      "etiqueta": "Aviso de Privacidad (FO-PB-502 v14): La persona solicitante/beneficiaria otorga su consentimiento para el tratamiento de sus datos personales por PROBOSQUE y autoriza el correo electrónico capturado para oír y recibir todo tipo de notificaciones.",
      "tipo": "checkbox",
@@ -4540,35 +4637,78 @@
    "titulo": "4. Datos generales del predio y ubicación municipal (FO-PB-501-A · Apartado II)",
    "campos": [
     {
-     "name": "folio_predio",
-     "etiqueta": "Folio de predio ya registrado (opcional)",
-     "tipo": "text",
-     "obligatorio": false
-    },
-    {
      "name": "municipio",
      "etiqueta": "Municipio del predio",
      "tipo": "select",
-     "obligatorio": false,
-     "opciones": []
+     "obligatorio": true,
+     "opciones": [
+      {
+       "t": "Amecameca"
+      },
+      {
+       "t": "Atlautla"
+      },
+      {
+       "t": "Ayapango"
+      },
+      {
+       "t": "Chalco"
+      },
+      {
+       "t": "Cocotitlán"
+      },
+      {
+       "t": "Ecatzingo"
+      },
+      {
+       "t": "Ixtapaluca"
+      },
+      {
+       "t": "Juchitepec"
+      },
+      {
+       "t": "Ozumba"
+      },
+      {
+       "t": "Temamatla"
+      },
+      {
+       "t": "Tenango del Aire"
+      },
+      {
+       "t": "Tepetlixpa"
+      },
+      {
+       "t": "Tlalmanalco"
+      },
+      {
+       "t": "Valle de Chalco Solidaridad"
+      }
+     ]
+    },
+    {
+     "name": "q",
+     "etiqueta": "Consultar qué Delegación atiende otro municipio",
+     "tipo": "search",
+     "obligatorio": false
     },
     {
      "name": "nombre_predio",
      "etiqueta": "Nombre del predio",
      "tipo": "text",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "superficie_solicitada_ha",
      "etiqueta": "Superficie solicitada (ha)",
      "tipo": "number",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "localidad",
      "etiqueta": "Localidad o paraje",
      "tipo": "text",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "din_pmf_vigente",
@@ -4604,7 +4744,7 @@
     },
     {
      "name": "din_tipo_certificado",
-     "etiqueta": "Tipo de certificado (si aplica)",
+     "etiqueta": "Tipo de certificado",
      "tipo": "text",
      "obligatorio": false
     },
@@ -4703,16 +4843,16 @@
      "obligatorio": false,
      "opciones": [
       {
+       "v": "",
+       "t": "Opcional (sin archivo)"
+      },
+      {
        "v": "entregado",
        "t": "Entregado"
       },
       {
        "v": "faltante",
        "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
       }
      ],
      "requisito": "RHF-REQ-07"
@@ -4874,16 +5014,16 @@
      "obligatorio": false,
      "opciones": [
       {
+       "v": "",
+       "t": "Opcional (sin archivo)"
+      },
+      {
        "v": "entregado",
        "t": "Entregado"
       },
       {
        "v": "faltante",
        "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
       }
      ],
      "requisito": "RHF-REQ-23"
@@ -4917,8 +5057,8 @@
      "obligatorio": false,
      "opciones": [
       {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "v": "",
+       "t": "Opcional (sin archivo)"
       },
       {
        "v": "entregado",
@@ -4953,8 +5093,8 @@
      "obligatorio": false,
      "opciones": [
       {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "v": "",
+       "t": "Opcional (sin archivo)"
       },
       {
        "v": "entregado",
@@ -4989,8 +5129,8 @@
      "obligatorio": false,
      "opciones": [
       {
-       "v": "no_aplica",
-       "t": "No aplica"
+       "v": "",
+       "t": "Opcional (sin archivo)"
       },
       {
        "v": "entregado",
@@ -5151,7 +5291,7 @@
      "name": "ejercicio",
      "etiqueta": "Programa y ejercicio",
      "tipo": "select",
-     "obligatorio": false,
+     "obligatorio": true,
      "opciones": [
       {
        "t": "Capturando Carbono 2026"
@@ -5200,7 +5340,7 @@
      "name": "modalidad",
      "etiqueta": "Modalidad (tipo de superficie)",
      "tipo": "select",
-     "obligatorio": false,
+     "obligatorio": true,
      "opciones": [
       {
        "t": "Cuenca Alta o área de captación hídrica (Prioridad 1)"
@@ -5301,15 +5441,9 @@
     },
     {
      "name": "solicitante_nombre",
-     "etiqueta": "Nombre de la persona solicitante o razón social",
+     "etiqueta": "Nombre del ejido o comunidad",
      "tipo": "text",
-     "obligatorio": false
-    },
-    {
-     "name": "curp",
-     "etiqueta": "CURP",
-     "tipo": "text",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "rfc",
@@ -5327,12 +5461,6 @@
      "name": "correo",
      "etiqueta": "Correo electrónico",
      "tipo": "email",
-     "obligatorio": false
-    },
-    {
-     "name": "representante",
-     "etiqueta": "Representante legal o comisariado",
-     "tipo": "text",
      "obligatorio": false
     },
     {
@@ -5477,12 +5605,6 @@
      "name": "f502_segundo_apellido",
      "etiqueta": "Segundo apellido",
      "tipo": "text",
-     "obligatorio": true
-    },
-    {
-     "name": "f502_sin_segundo_apellido",
-     "etiqueta": "No tiene segundo apellido",
-     "tipo": "checkbox",
      "obligatorio": false
     },
     {
@@ -5779,12 +5901,6 @@
      "name": "f502_telefono_fijo",
      "etiqueta": "Teléfono fijo (10 dígitos)",
      "tipo": "text",
-     "obligatorio": true
-    },
-    {
-     "name": "f502_sin_telefono_fijo",
-     "etiqueta": "No tiene teléfono fijo",
-     "tipo": "checkbox",
      "obligatorio": false
     },
     {
@@ -5803,12 +5919,34 @@
      "name": "f502_red_social",
      "etiqueta": "Cuenta de red social",
      "tipo": "text",
+     "obligatorio": false
+    },
+    {
+     "name": "f502_dom_cp",
+     "etiqueta": "Código postal (50000-57999)",
+     "tipo": "text",
      "obligatorio": true
     },
     {
-     "name": "f502_sin_red_social",
-     "etiqueta": "No tiene red social",
-     "tipo": "checkbox",
+     "name": "f502_dom_colonia_select",
+     "etiqueta": "Colonia o localidad",
+     "tipo": "select",
+     "obligatorio": true,
+     "opciones": [
+      {
+       "v": "",
+       "t": "— Capture el código postal —"
+      },
+      {
+       "v": "__otra__",
+       "t": "Otra (escribir)"
+      }
+     ]
+    },
+    {
+     "name": "f502_dom_colonia",
+     "etiqueta": "Escriba la colonia o localidad",
+     "tipo": "text",
      "obligatorio": false
     },
     {
@@ -5828,12 +5966,6 @@
      "etiqueta": "Núm. interior",
      "tipo": "text",
      "obligatorio": false
-    },
-    {
-     "name": "f502_dom_colonia",
-     "etiqueta": "Colonia",
-     "tipo": "text",
-     "obligatorio": true
     },
     {
      "name": "f502_dom_entre_calle",
@@ -5872,12 +6004,6 @@
      "obligatorio": true
     },
     {
-     "name": "f502_dom_cp",
-     "etiqueta": "Código postal (50000-57999)",
-     "tipo": "text",
-     "obligatorio": true
-    },
-    {
      "name": "f502_aviso_privacidad",
      "etiqueta": "Aviso de Privacidad (FO-PB-502 v14): La persona solicitante/beneficiaria otorga su consentimiento para el tratamiento de sus datos personales por PROBOSQUE y autoriza el correo electrónico capturado para oír y recibir todo tipo de notificaciones.",
      "tipo": "checkbox",
@@ -5890,35 +6016,63 @@
    "titulo": "4. Datos generales del predio y ubicación municipal (FO-PB-501-A · Apartado II)",
    "campos": [
     {
-     "name": "folio_predio",
-     "etiqueta": "Folio de predio ya registrado (opcional)",
-     "tipo": "text",
-     "obligatorio": false
-    },
-    {
      "name": "municipio",
      "etiqueta": "Municipio del predio",
      "tipo": "select",
-     "obligatorio": false,
-     "opciones": []
+     "obligatorio": true,
+     "opciones": [
+      {
+       "t": "Amanalco"
+      },
+      {
+       "t": "Donato Guerra"
+      },
+      {
+       "t": "Ixtapan del Oro"
+      },
+      {
+       "t": "Otzoloapan"
+      },
+      {
+       "t": "Santo Tomás"
+      },
+      {
+       "t": "Valle de Bravo"
+      },
+      {
+       "t": "Villa de Allende"
+      },
+      {
+       "t": "Villa Victoria"
+      },
+      {
+       "t": "Zacazonapan"
+      }
+     ]
+    },
+    {
+     "name": "q",
+     "etiqueta": "Consultar qué Delegación atiende otro municipio",
+     "tipo": "search",
+     "obligatorio": false
     },
     {
      "name": "nombre_predio",
      "etiqueta": "Nombre del predio",
      "tipo": "text",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "superficie_solicitada_ha",
      "etiqueta": "Superficie solicitada (ha)",
      "tipo": "number",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "localidad",
      "etiqueta": "Localidad o paraje",
      "tipo": "text",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "din_pmf_vigente",
@@ -5988,7 +6142,7 @@
     },
     {
      "name": "din_psa_anio_convenio",
-     "etiqueta": "Año de convenio PSA-CONAFOR (si aplica)",
+     "etiqueta": "Año de convenio PSA-CONAFOR",
      "tipo": "number",
      "obligatorio": false
     },
@@ -6078,16 +6232,16 @@
      "obligatorio": false,
      "opciones": [
       {
+       "v": "",
+       "t": "Opcional (sin archivo)"
+      },
+      {
        "v": "entregado",
        "t": "Entregado"
       },
       {
        "v": "faltante",
        "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
       }
      ],
      "requisito": "PSA-REQ-07"
@@ -6249,16 +6403,16 @@
      "obligatorio": false,
      "opciones": [
       {
+       "v": "",
+       "t": "Opcional (sin archivo)"
+      },
+      {
        "v": "entregado",
        "t": "Entregado"
       },
       {
        "v": "faltante",
        "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
       }
      ],
      "requisito": "PSA-REQ-17"
@@ -6438,7 +6592,7 @@
      "name": "ejercicio",
      "etiqueta": "Programa y ejercicio",
      "tipo": "select",
-     "obligatorio": false,
+     "obligatorio": true,
      "opciones": [
       {
        "t": "Capturando Carbono 2026"
@@ -6475,7 +6629,7 @@
      "name": "modalidad",
      "etiqueta": "Modalidad (tipo de superficie)",
      "tipo": "select",
-     "obligatorio": false,
+     "obligatorio": true,
      "opciones": [
       {
        "t": "Apoyo monetario individual para cada Guardabosque registrado"
@@ -6496,15 +6650,9 @@
    "campos": [
     {
      "name": "solicitante_nombre",
-     "etiqueta": "Nombre de la persona solicitante o razón social",
+     "etiqueta": "Nombre del ejido o comunidad",
      "tipo": "text",
-     "obligatorio": false
-    },
-    {
-     "name": "curp",
-     "etiqueta": "CURP",
-     "tipo": "text",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "rfc",
@@ -6522,13 +6670,7 @@
      "name": "correo",
      "etiqueta": "Correo electrónico",
      "tipo": "email",
-     "obligatorio": false
-    },
-    {
-     "name": "representante",
-     "etiqueta": "Representante legal o comisariado",
-     "tipo": "text",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "com_presidente_nombre",
@@ -6604,15 +6746,15 @@
     },
     {
      "name": "beneficiaria_nombre",
-     "etiqueta": "Nombre: Guardabosque designado por la Asamblea",
+     "etiqueta": "Nombre de la persona beneficiaria",
      "tipo": "text",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "beneficiaria_curp",
      "etiqueta": "CURP",
      "tipo": "text",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "beneficiaria_telefono",
@@ -6809,8 +6951,24 @@
      "obligatorio": true
     },
     {
-     "name": "f502_dom_colonia",
+     "name": "f502_dom_colonia_select",
      "etiqueta": "Colonia o localidad de residencia",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "",
+       "t": "— Capture el código postal —"
+      },
+      {
+       "v": "__otra__",
+       "t": "Otra (escribir)"
+      }
+     ]
+    },
+    {
+     "name": "f502_dom_colonia",
+     "etiqueta": "Escriba la colonia o localidad",
      "tipo": "text",
      "obligatorio": false
     }
@@ -6821,23 +6979,66 @@
    "titulo": "4. Datos generales del predio y ubicación municipal (SOLICITUD-PEG · Apartado II)",
    "campos": [
     {
-     "name": "folio_predio",
-     "etiqueta": "Folio de predio ya registrado (opcional)",
-     "tipo": "text",
-     "obligatorio": false
-    },
-    {
      "name": "municipio",
      "etiqueta": "Municipio del predio",
      "tipo": "select",
-     "obligatorio": false,
-     "opciones": []
+     "obligatorio": true,
+     "opciones": [
+      {
+       "t": "Amecameca"
+      },
+      {
+       "t": "Atlautla"
+      },
+      {
+       "t": "Ayapango"
+      },
+      {
+       "t": "Chalco"
+      },
+      {
+       "t": "Cocotitlán"
+      },
+      {
+       "t": "Ecatzingo"
+      },
+      {
+       "t": "Ixtapaluca"
+      },
+      {
+       "t": "Juchitepec"
+      },
+      {
+       "t": "Ozumba"
+      },
+      {
+       "t": "Temamatla"
+      },
+      {
+       "t": "Tenango del Aire"
+      },
+      {
+       "t": "Tepetlixpa"
+      },
+      {
+       "t": "Tlalmanalco"
+      },
+      {
+       "t": "Valle de Chalco Solidaridad"
+      }
+     ]
+    },
+    {
+     "name": "q",
+     "etiqueta": "Consultar qué Delegación atiende otro municipio",
+     "tipo": "search",
+     "obligatorio": false
     },
     {
      "name": "nombre_predio",
      "etiqueta": "Nombre del predio",
      "tipo": "text",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "name": "localidad",
@@ -6918,14 +7119,20 @@
      "obligatorio": false
     },
     {
+     "name": "din_peg_registrar_cobeneficiaria",
+     "etiqueta": "Se registra persona cobeneficiaria (8.1.6 h)",
+     "tipo": "checkbox",
+     "obligatorio": false
+    },
+    {
      "name": "din_peg_cobeneficiaria_nombre",
-     "etiqueta": "Persona cobeneficiaria (opcional, 8.1.6 h: gestiona apoyo en caso de enfermedad grave)",
+     "etiqueta": "Nombre de la persona cobeneficiaria (8.1.6 h: gestiona apoyo en caso de enfermedad grave)",
      "tipo": "text",
      "obligatorio": false
     },
     {
      "name": "din_peg_cobeneficiaria_curp",
-     "etiqueta": "CURP de la persona cobeneficiaria (opcional; se valida si se captura)",
+     "etiqueta": "CURP de la persona cobeneficiaria (se valida si se captura)",
      "tipo": "text",
      "obligatorio": false
     }
@@ -6948,10 +7155,6 @@
       {
        "v": "faltante",
        "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
       }
      ],
      "requisito": "PEG-REQ-02"
@@ -6962,6 +7165,20 @@
      "tipo": "file",
      "obligatorio": false,
      "admite": ".pdf,.jpg,.jpeg,.png",
+     "requisito": "PEG-REQ-02"
+    },
+    {
+     "name": "doc_archivo_pb_PEG-REQ-02",
+     "etiqueta": "Obra en PROBOSQUE, fecha",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "requisito": "PEG-REQ-02"
+    },
+    {
+     "name": "doc_fecha_PEG-REQ-02",
+     "etiqueta": "Obra en PROBOSQUE, fecha",
+     "tipo": "date",
+     "obligatorio": false,
      "requisito": "PEG-REQ-02"
     },
     {
@@ -7325,10 +7542,6 @@
       {
        "v": "faltante",
        "t": "Faltante (aviso 5 días hábiles)"
-      },
-      {
-       "v": "no_aplica",
-       "t": "No aplica"
       }
      ],
      "requisito": "PEG-REQ-17"
@@ -7352,7 +7565,7 @@
    "requisitos": [
     {
      "clave": "PEG-REQ-02",
-     "obligatorio": false
+     "obligatorio": true
     },
     {
      "clave": "PEG-REQ-03",
@@ -7396,7 +7609,7 @@
     },
     {
      "clave": "PEG-REQ-17",
-     "obligatorio": false
+     "obligatorio": true
     }
    ]
   },

@@ -22,10 +22,10 @@ pytestmark = pytest.mark.django_db
 # Mismo contenido que datos_prueba_programas/CC/02_visita_tecnica/puntos_visita_tecnica_amecameca.csv
 CSV_PUNTOS_AMECAMECA = (
     "vertice,predio,municipio,latitud_wgs84,longitud_wgs84,referencia_utm_14n\n"
-    'V1,Paraje Los Pinos de Nexapa,Amecameca,19.119914,-98.745027,"14N E:526817.8 N:2116574.5"\n'
-    'V2,Paraje Los Pinos de Nexapa,Amecameca,19.119914,-98.742021,"14N E:527134.0 N:2116574.5"\n'
-    'V3,Paraje Los Pinos de Nexapa,Amecameca,19.122770,-98.742021,"14N E:527133.5 N:2116890.6"\n'
-    'V4,Paraje Los Pinos de Nexapa,Amecameca,19.122770,-98.745027,"14N E:526817.4 N:2116890.6"\n'
+    'V1,Paraje Los Pinos de Nexapa,Amecameca,19.119914,-98.745027,"14N E:526816.7 N:2114115.3"\n'
+    'V2,Paraje Los Pinos de Nexapa,Amecameca,19.119914,-98.742021,"14N E:527132.8 N:2114115.8"\n'
+    'V3,Paraje Los Pinos de Nexapa,Amecameca,19.122770,-98.742021,"14N E:527132.4 N:2114431.8"\n'
+    'V4,Paraje Los Pinos de Nexapa,Amecameca,19.122770,-98.745027,"14N E:526816.2 N:2114431.3"\n'
 )
 
 # Mismo polígono que datos_prueba_programas/CC/02_visita_tecnica/terreno_declarado_amecameca.geojson

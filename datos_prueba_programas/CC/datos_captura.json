@@ -125,7 +125,7 @@
     },
     {
      "name": "solicitante_nombre",
-     "etiqueta": "Nombre de la persona solicitante o razón social",
+     "etiqueta": "Nombre de la persona solicitante",
      "mostrar": "Carlos Alberto Mendoza Soto",
      "enviar": "Carlos Alberto Mendoza Soto"
     },
@@ -155,7 +155,7 @@
     },
     {
      "name": "representante",
-     "etiqueta": "Representante legal o comisariado",
+     "etiqueta": "Representante legal",
      "mostrar": "Dejar vacío",
      "enviar": null
     },
@@ -205,12 +205,6 @@
      "etiqueta": "Segundo apellido",
      "mostrar": "Soto",
      "enviar": "Soto"
-    },
-    {
-     "name": "f502_sin_segundo_apellido",
-     "etiqueta": "No tiene segundo apellido",
-     "mostrar": "Sin marcar",
-     "enviar": null
     },
     {
      "name": "f502_fecha_nacimiento",
@@ -267,12 +261,6 @@
      "enviar": "5979781020"
     },
     {
-     "name": "f502_sin_telefono_fijo",
-     "etiqueta": "No tiene teléfono fijo",
-     "mostrar": "Sin marcar",
-     "enviar": null
-    },
-    {
      "name": "f502_telefono_celular",
      "etiqueta": "Teléfono celular (10 dígitos)",
      "mostrar": "5512345678",
@@ -287,14 +275,26 @@
     {
      "name": "f502_red_social",
      "etiqueta": "Cuenta de red social",
-     "mostrar": "Dejar vacío (se marca la casilla «Sin …»)",
+     "mostrar": "Dejar vacío",
      "enviar": null
     },
     {
-     "name": "f502_sin_red_social",
-     "etiqueta": "No tiene red social",
-     "mostrar": "Marcar",
-     "enviar": "on"
+     "name": "f502_dom_cp",
+     "etiqueta": "Código postal (50000-57999)",
+     "mostrar": "56900",
+     "enviar": "56900"
+    },
+    {
+     "name": "f502_dom_colonia_select",
+     "etiqueta": "Colonia o localidad",
+     "mostrar": "Amecameca Centro",
+     "enviar": "Amecameca Centro"
+    },
+    {
+     "name": "f502_dom_colonia",
+     "etiqueta": "Escriba la colonia o localidad",
+     "mostrar": "Dejar vacío",
+     "enviar": null
     },
     {
      "name": "f502_dom_calle",
@@ -313,12 +313,6 @@
      "etiqueta": "Núm. interior",
      "mostrar": "Dejar vacío (opcional; FO-PB-502 imprime «S/N»)",
      "enviar": null
-    },
-    {
-     "name": "f502_dom_colonia",
-     "etiqueta": "Colonia",
-     "mostrar": "Centro",
-     "enviar": "Centro"
     },
     {
      "name": "f502_dom_entre_calle",
@@ -357,12 +351,6 @@
      "enviar": "Estado de México"
     },
     {
-     "name": "f502_dom_cp",
-     "etiqueta": "Código postal (50000-57999)",
-     "mostrar": "56900",
-     "enviar": "56900"
-    },
-    {
      "name": "f502_aviso_privacidad",
      "etiqueta": "Aviso de Privacidad (FO-PB-502 v14): (texto completo en la pantalla)",
      "mostrar": "Marcar",
@@ -374,16 +362,16 @@
    "seccion": "4. Datos generales del predio y ubicación municipal (FO-PB-501-A · Apartado II)",
    "campos": [
     {
-     "name": "folio_predio",
-     "etiqueta": "Folio de predio ya registrado (opcional)",
-     "mostrar": "Dejar vacío",
-     "enviar": null
-    },
-    {
      "name": "municipio",
      "etiqueta": "Municipio del predio",
      "mostrar": "Amecameca",
      "enviar": "Amecameca"
+    },
+    {
+     "name": "q",
+     "etiqueta": "Consultar qué Delegación atiende otro municipio",
+     "mostrar": "Dejar vacío",
+     "enviar": null
     },
     {
      "name": "nombre_predio",
@@ -417,7 +405,7 @@
     },
     {
      "name": "din_tipo_certificado",
-     "etiqueta": "Tipo de certificado (si aplica)",
+     "etiqueta": "Tipo de certificado",
      "mostrar": "Dejar vacío",
      "enviar": null
     },
@@ -464,20 +452,20 @@
     {
      "name": "doc_estado_CC-REQ-07",
      "etiqueta": "Estatus CC-REQ-07",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
+     "mostrar": "Entregado",
+     "enviar": "entregado"
     },
     {
      "name": "doc_archivo_CC-REQ-07",
      "etiqueta": "Archivo CC-REQ-07",
-     "mostrar": "No se sube (queda en 01_registro/02_casilla_1_CC-REQ-07_opcional.pdf por si quieres probarlo)",
-     "enviar": null
+     "mostrar": "01_registro/02_casilla_1_CC-REQ-07_opcional.pdf",
+     "enviar": "01_registro/02_casilla_1_CC-REQ-07_opcional.pdf"
     },
     {
      "name": "doc_fecha_CC-REQ-07",
      "etiqueta": "Fecha de expedición",
-     "mostrar": "",
-     "enviar": null
+     "mostrar": "Fecha de hoy (el documento no puede tener más de 3 meses)",
+     "enviar": "{hoy}"
     },
     {
      "name": "doc_estado_CC-REQ-08",
@@ -536,50 +524,50 @@
     {
      "name": "doc_estado_CC-REQ-04",
      "etiqueta": "Estatus CC-REQ-04",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
+     "mostrar": "Entregado",
+     "enviar": "entregado"
     },
     {
      "name": "doc_archivo_CC-REQ-04",
      "etiqueta": "Archivo CC-REQ-04",
-     "mostrar": "No se sube (queda en 01_registro/07_CC-REQ-04_opcional.pdf por si quieres probarlo)",
-     "enviar": null
+     "mostrar": "01_registro/07_CC-REQ-04_opcional.pdf",
+     "enviar": "01_registro/07_CC-REQ-04_opcional.pdf"
     },
     {
      "name": "doc_estado_CC-REQ-11",
      "etiqueta": "Estatus CC-REQ-11",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
+     "mostrar": "Entregado",
+     "enviar": "entregado"
     },
     {
      "name": "doc_archivo_CC-REQ-11",
      "etiqueta": "Archivo CC-REQ-11",
-     "mostrar": "No se sube (queda en 01_registro/08_CC-REQ-11_opcional.pdf por si quieres probarlo)",
-     "enviar": null
+     "mostrar": "01_registro/08_CC-REQ-11_opcional.pdf",
+     "enviar": "01_registro/08_CC-REQ-11_opcional.pdf"
     },
     {
      "name": "doc_estado_CC-REQ-12",
      "etiqueta": "Estatus CC-REQ-12",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
+     "mostrar": "Entregado",
+     "enviar": "entregado"
     },
     {
      "name": "doc_archivo_CC-REQ-12",
      "etiqueta": "Archivo CC-REQ-12",
-     "mostrar": "No se sube (queda en 01_registro/09_CC-REQ-12_opcional.pdf por si quieres probarlo)",
-     "enviar": null
+     "mostrar": "01_registro/09_CC-REQ-12_opcional.pdf",
+     "enviar": "01_registro/09_CC-REQ-12_opcional.pdf"
     },
     {
      "name": "doc_estado_CC-REQ-14",
      "etiqueta": "Estatus CC-REQ-14",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
+     "mostrar": "Entregado",
+     "enviar": "entregado"
     },
     {
      "name": "doc_archivo_CC-REQ-14",
      "etiqueta": "Archivo CC-REQ-14",
-     "mostrar": "No se sube (queda en 01_registro/10_CC-REQ-14_opcional.pdf por si quieres probarlo)",
-     "enviar": null
+     "mostrar": "01_registro/10_CC-REQ-14_opcional.pdf",
+     "enviar": "01_registro/10_CC-REQ-14_opcional.pdf"
     }
    ]
   },

@@ -125,15 +125,9 @@
     },
     {
      "name": "solicitante_nombre",
-     "etiqueta": "Nombre de la persona solicitante o razón social",
+     "etiqueta": "Nombre del ejido o comunidad",
      "mostrar": "Comunidad Agraria Santiago Cuauhtenco",
      "enviar": "Comunidad Agraria Santiago Cuauhtenco"
-    },
-    {
-     "name": "curp",
-     "etiqueta": "CURP",
-     "mostrar": "Dejar vacío",
-     "enviar": null
     },
     {
      "name": "rfc",
@@ -152,12 +146,6 @@
      "etiqueta": "Correo electrónico",
      "mostrar": "comunidad.cuauhtenco@example.com",
      "enviar": "comunidad.cuauhtenco@example.com"
-    },
-    {
-     "name": "representante",
-     "etiqueta": "Representante legal o comisariado",
-     "mostrar": "Miguel Ángel Castillo Herrera",
-     "enviar": "Miguel Ángel Castillo Herrera"
     },
     {
      "name": "com_presidente_nombre",
@@ -285,12 +273,6 @@
      "enviar": "Herrera"
     },
     {
-     "name": "f502_sin_segundo_apellido",
-     "etiqueta": "No tiene segundo apellido",
-     "mostrar": "Sin marcar",
-     "enviar": null
-    },
-    {
      "name": "f502_fecha_nacimiento",
      "etiqueta": "Fecha de nacimiento",
      "mostrar": "18/09/1972",
@@ -345,12 +327,6 @@
      "enviar": "5979784060"
     },
     {
-     "name": "f502_sin_telefono_fijo",
-     "etiqueta": "No tiene teléfono fijo",
-     "mostrar": "Sin marcar",
-     "enviar": null
-    },
-    {
      "name": "f502_telefono_celular",
      "etiqueta": "Teléfono celular (10 dígitos)",
      "mostrar": "5545678901",
@@ -365,14 +341,26 @@
     {
      "name": "f502_red_social",
      "etiqueta": "Cuenta de red social",
-     "mostrar": "Dejar vacío (se marca la casilla «Sin …»)",
+     "mostrar": "Dejar vacío",
      "enviar": null
     },
     {
-     "name": "f502_sin_red_social",
-     "etiqueta": "No tiene red social",
-     "mostrar": "Marcar",
-     "enviar": "on"
+     "name": "f502_dom_cp",
+     "etiqueta": "Código postal (50000-57999)",
+     "mostrar": "56905",
+     "enviar": "56905"
+    },
+    {
+     "name": "f502_dom_colonia_select",
+     "etiqueta": "Colonia o localidad",
+     "mostrar": "Otra (escribir)",
+     "enviar": "__otra__"
+    },
+    {
+     "name": "f502_dom_colonia",
+     "etiqueta": "Escriba la colonia o localidad",
+     "mostrar": "Cuauhtenco",
+     "enviar": "Cuauhtenco"
     },
     {
      "name": "f502_dom_calle",
@@ -391,12 +379,6 @@
      "etiqueta": "Núm. interior",
      "mostrar": "Dejar vacío (opcional; FO-PB-502 imprime «S/N»)",
      "enviar": null
-    },
-    {
-     "name": "f502_dom_colonia",
-     "etiqueta": "Colonia",
-     "mostrar": "Cuauhtenco",
-     "enviar": "Cuauhtenco"
     },
     {
      "name": "f502_dom_entre_calle",
@@ -435,12 +417,6 @@
      "enviar": "Estado de México"
     },
     {
-     "name": "f502_dom_cp",
-     "etiqueta": "Código postal (50000-57999)",
-     "mostrar": "56905",
-     "enviar": "56905"
-    },
-    {
      "name": "f502_aviso_privacidad",
      "etiqueta": "Aviso de Privacidad (FO-PB-502 v14): (texto completo en la pantalla)",
      "mostrar": "Marcar",
@@ -452,16 +428,16 @@
    "seccion": "4. Datos generales del predio y ubicación municipal (FO-PB-501-A · Apartado II)",
    "campos": [
     {
-     "name": "folio_predio",
-     "etiqueta": "Folio de predio ya registrado (opcional)",
-     "mostrar": "Dejar vacío",
-     "enviar": null
-    },
-    {
      "name": "municipio",
      "etiqueta": "Municipio del predio",
      "mostrar": "Amecameca",
      "enviar": "Amecameca"
+    },
+    {
+     "name": "q",
+     "etiqueta": "Consultar qué Delegación atiende otro municipio",
+     "mostrar": "Dejar vacío",
+     "enviar": null
     },
     {
      "name": "nombre_predio",
@@ -495,7 +471,7 @@
     },
     {
      "name": "din_tipo_certificado",
-     "etiqueta": "Tipo de certificado (si aplica)",
+     "etiqueta": "Tipo de certificado",
      "mostrar": "Dejar vacío",
      "enviar": null
     },
@@ -554,20 +530,20 @@
     {
      "name": "doc_estado_RHF-REQ-07",
      "etiqueta": "Estatus RHF-REQ-07",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
+     "mostrar": "Entregado",
+     "enviar": "entregado"
     },
     {
      "name": "doc_archivo_RHF-REQ-07",
      "etiqueta": "Archivo RHF-REQ-07",
-     "mostrar": "No se sube (queda en 01_registro/02_casilla_1_RHF-REQ-07_opcional.pdf por si quieres probarlo)",
-     "enviar": null
+     "mostrar": "01_registro/02_casilla_1_RHF-REQ-07_opcional.pdf",
+     "enviar": "01_registro/02_casilla_1_RHF-REQ-07_opcional.pdf"
     },
     {
      "name": "doc_fecha_RHF-REQ-07",
      "etiqueta": "Fecha de expedición",
-     "mostrar": "",
-     "enviar": null
+     "mostrar": "Fecha de hoy (el documento no puede tener más de 3 meses)",
+     "enviar": "{hoy}"
     },
     {
      "name": "doc_estado_RHF-REQ-08",
@@ -620,14 +596,14 @@
     {
      "name": "doc_estado_RHF-REQ-23",
      "etiqueta": "Estatus RHF-REQ-23",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
+     "mostrar": "Entregado",
+     "enviar": "entregado"
     },
     {
      "name": "doc_archivo_RHF-REQ-23",
      "etiqueta": "Archivo RHF-REQ-23",
-     "mostrar": "No se sube (queda en 01_registro/07_casilla_9_RHF-REQ-23_opcional.pdf por si quieres probarlo)",
-     "enviar": null
+     "mostrar": "01_registro/07_casilla_9_RHF-REQ-23_opcional.pdf",
+     "enviar": "01_registro/07_casilla_9_RHF-REQ-23_opcional.pdf"
     },
     {
      "name": "poligono_predio_archivo",
@@ -638,38 +614,38 @@
     {
      "name": "doc_estado_RHF-REQ-16",
      "etiqueta": "Estatus RHF-REQ-16",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
+     "mostrar": "Entregado",
+     "enviar": "entregado"
     },
     {
      "name": "doc_archivo_RHF-REQ-16",
      "etiqueta": "Archivo RHF-REQ-16",
-     "mostrar": "No se sube (queda en 01_registro/08_RHF-REQ-16_opcional.pdf por si quieres probarlo)",
-     "enviar": null
+     "mostrar": "01_registro/08_RHF-REQ-16_opcional.pdf",
+     "enviar": "01_registro/08_RHF-REQ-16_opcional.pdf"
     },
     {
      "name": "doc_estado_RHF-REQ-18",
      "etiqueta": "Estatus RHF-REQ-18",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
+     "mostrar": "Entregado",
+     "enviar": "entregado"
     },
     {
      "name": "doc_archivo_RHF-REQ-18",
      "etiqueta": "Archivo RHF-REQ-18",
-     "mostrar": "No se sube (queda en 01_registro/09_RHF-REQ-18_opcional.pdf por si quieres probarlo)",
-     "enviar": null
+     "mostrar": "01_registro/09_RHF-REQ-18_opcional.pdf",
+     "enviar": "01_registro/09_RHF-REQ-18_opcional.pdf"
     },
     {
      "name": "doc_estado_RHF-REQ-32",
      "etiqueta": "Estatus RHF-REQ-32",
-     "mostrar": "No aplica",
-     "enviar": "no_aplica"
+     "mostrar": "Entregado",
+     "enviar": "entregado"
     },
     {
      "name": "doc_archivo_RHF-REQ-32",
      "etiqueta": "Archivo RHF-REQ-32",
-     "mostrar": "No se sube (queda en 01_registro/10_RHF-REQ-32_opcional.pdf por si quieres probarlo)",
-     "enviar": null
+     "mostrar": "01_registro/10_RHF-REQ-32_opcional.pdf",
+     "enviar": "01_registro/10_RHF-REQ-32_opcional.pdf"
     }
    ]
   },
