@@ -45,9 +45,15 @@ Correcciones de la guía que salieron del recorrido (ya en el generador):
   con «Guardar versión nueva» y la Jurídica la valida. Solo si no existe se usa «Crear plantilla base».
 - Verificación: documento «Minuta de verificación en campo» con `06_verificacion_en_campo/minuta_verificacion_campo_CC.pdf`.
 
-**Sin commitear** (todo es de esta tarea): `herramientas/generar_datos_prueba_programas.py`, `datos_prueba_programas/`
-(regenerado), `sistema/docker-compose.yml`, `sistema/pruebas/e2e/_guia.py`, `sistema/pruebas/e2e/test_guia_cc.py` y este
-documento.
+**CC terminada y subida** (commit `177cfc6`, `G-15`): `test_guia_cc.py` pasa del registro al cierre.
+
+**Modo piloto hecho** (`D-146`): `ejecucion/reportes.py` → `piloto_sin_fechas()` (variable `PILOTO_SIN_FECHAS`; en
+`web` sigue a `CARGAR_DEMO`, en `pruebas` apagado; `settings.PILOTO_SIN_FECHAS` en pruebas). Permite reportar un periodo
+que no ha empezado (`comprobaciones.py`), verlo en «Periodos por evaluar» y enviar su evaluación antes de que termine;
+con el periodo en curso solo se envían quienes ya reportaron. Prueba `test_hu_4_3_piloto_sin_fechas.py`.
+PEG: la ministración 1 cubre **un** periodo (`datos/ejecucion.json` → `meses_por_ministracion` `{1:1, 2:2, 3:2, 4:resto}`);
+la validación del CASPEG es un acuerdo `validacion_reportes` de una sesión de **seguimiento** (ver `_validar` en
+`pruebas/test_hu_4_3.py`): revisar si la sesión inmediata aplica también a seguimiento.
 
 ## 3. Qué falta, en orden
 
@@ -56,7 +62,7 @@ documento.
    eso, por ejemplo `pruebas/e2e/test_recorrido_hu_1_1_*`). Abrir el PDF de CC y revisar que las tablas se lean bien.
    Commit `W-51: guía de CC con un solo folio del registro al cierre (C-03, C-04)` con su renglón en `BITACORA.md`
    (siguiente `G-` libre) y en `AVANCE.md`; push a `origin/mejoras-operacion`; avisar que la guía de CC está lista.
-2. **Modo piloto de fechas (PEG).** Los reportes mensuales bloquean: `ejecucion/comprobaciones.py` (≈ línea 180, «No se
+2. ~~**Modo piloto de fechas (PEG).**~~ Hecho (`D-146`). Los reportes mensuales bloquean: `ejecucion/comprobaciones.py` (≈ línea 180, «No se
    puede reportar un periodo que todavía no empieza») y `ejecucion/reportes.py` (≈ línea 374, «… todavía no termina»).
    Propuesta: permitirlos cuando `demostracion_activa()` sea verdadero (como la sesión inmediata del Comité), con un
    aviso visible «Modo piloto» y su prueba (`test_hu_…_piloto`). Registrar la decisión en la bitácora (`D-` libre).

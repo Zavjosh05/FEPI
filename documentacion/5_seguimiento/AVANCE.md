@@ -313,3 +313,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-51 | Revisión 10-dic · Parte B: persistencia regenerada, decisiones de Joshua (`D-145`: cola sin tope, solo el técnico levanta el predio, criterios de campo manuales) y pruebas de bandeja deterministas (`P-88`) | Hecho | `906053a`, `3ef2937`, `25eccbb` |
 | MO-52 | Revisión 10-dic: batería completa sobre la unión de A y B (975 rápidas + 65 navegador) y datos de prueba regenerados con el formulario de la Parte A, 6/6 en `MODO=validar` (`G-14`) | Hecho | commit de los datos |
 | MO-53 | Revisión 10-dic: guía de CC con un solo folio del registro al cierre, tablas por pantalla y recorrido automático que la sigue (`G-15`, `C-03`/`C-04`); siguen PEG, CRUD y PS | Hecho (CC) | `test_guia_cc.py` 1/1, `MODO=validar` 6/6 |
+| MO-54 | Revisión 10-dic: modo piloto sin fechas para los reportes mensuales de PEG (`D-146`) | Hecho | `test_hu_4_3_piloto_sin_fechas.py` + HU-4.1 y HU-4.3: 38/38 |

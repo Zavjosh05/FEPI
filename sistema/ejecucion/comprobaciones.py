@@ -176,7 +176,9 @@ def registrar_envio(usuario, expediente, tipo, archivo=None, descripcion="", fec
         disponibles = {p["clave"]: p for p in periodos(expediente)}
         if periodo not in disponibles:
             raise ValidationError("Elija el periodo que reporta.")
-        if date.fromisoformat(disponibles[periodo]["inicio"]) > hoy:
+        from ejecucion.reportes import piloto_sin_fechas
+
+        if date.fromisoformat(disponibles[periodo]["inicio"]) > hoy and not piloto_sin_fechas():
             raise ValidationError("No se puede reportar un periodo que todavía no empieza.")
         nombre_periodo = disponibles[periodo].get("nombre", periodo)
         from . import reportes  # HU-4.3: un reporte devuelto para corregir se puede volver a enviar

@@ -69,6 +69,21 @@ def _fecha(texto):
     return date.fromisoformat(texto)
 
 
+def piloto_sin_fechas():
+    """Modo piloto (W-51, C-03): deja reportar un periodo de PEG que todavía no empieza y enviar su evaluación al CASPEG
+    antes de que termine, para recorrer el proceso completo en una sola sesión de prueba. Se enciende con
+    ``PILOTO_SIN_FECHAS=1`` (en ``docker-compose.yml`` sigue a ``CARGAR_DEMO`` en el servicio ``web``; apagado en
+    ``pruebas``); ``settings.PILOTO_SIN_FECHAS`` lo fija en pruebas. Nunca en producción."""
+    import os
+
+    from django.conf import settings
+
+    fijo = getattr(settings, "PILOTO_SIN_FECHAS", None)
+    if fijo is not None:
+        return bool(fijo)
+    return os.environ.get("PILOTO_SIN_FECHAS", "0") == "1"
+
+
 def periodos(expediente):
     """Periodos que debe reportar el Guardabosque: los del ejercicio desde el mes de la firma de su contrato."""
     contrato = getattr(expediente, "contrato", None)
@@ -160,7 +175,9 @@ def situacion(expediente, periodo, hoy=None):
 def historial(expediente, hoy=None):
     """Una fila por periodo que debe reportar el Guardabosque (los que ya empezaron), con su situación."""
     hoy = hoy or timezone.localdate()
-    return [situacion(expediente, p, hoy) for p in periodos(expediente) if _fecha(p["inicio"]) <= hoy]
+    piloto = piloto_sin_fechas()
+    return [situacion(expediente, p, hoy) for p in periodos(expediente)
+            if _fecha(p["inicio"]) <= hoy or (piloto and reporte_vigente(expediente, p["clave"]) is not None)]
 
 
 # ----------------------------------------------------------------------------- consultas
@@ -201,7 +218,7 @@ def tabla_del_periodo(ejercicio, clave, usuario=None, hoy=None):
     filas = []
     for exp in guardabosques(ejercicio, usuario):
         p = next((p for p in periodos(exp) if p["clave"] == clave), None)
-        if p is not None and _fecha(p["inicio"]) <= hoy:
+        if p is not None and (_fecha(p["inicio"]) <= hoy or (piloto_sin_fechas() and reporte_vigente(exp, clave) is not None)):
             filas.append({"expediente": exp, **situacion(exp, p, hoy)})
     return filas
 
@@ -232,10 +249,13 @@ def periodos_por_evaluar(usuario):
     salida = []
     for ej in ejercicios_que_evaluan(usuario):
         for p in (ej.datos or {}).get("periodos_reportes", []):
-            if not isinstance(p, dict) or _fecha(p["fin"]) >= hoy:
+            if not isinstance(p, dict):
+                continue
+            en_curso = _fecha(p["fin"]) >= hoy
+            if en_curso and not piloto_sin_fechas():
                 continue
             filas = tabla_del_periodo(ej, p["clave"], usuario, hoy)
-            sin_enviar = [f for f in filas if f["envio"] is None]
+            sin_enviar = [f for f in filas if f["envio"] is None and (not en_curso or f["reporte"] is not None)]
             if not sin_enviar:
                 continue
             pendientes = [f for f in sin_enviar if f["estado"] in (POR_REVISAR, POR_EVALUAR)]
@@ -370,11 +390,14 @@ def enviar_evaluacion(usuario, ejercicio, periodo, momento=None, expedientes=Non
         raise ValidationError("Ese no es un periodo de reportes del programa.")
     ahora = momento or timezone.now()
     hoy = timezone.localtime(ahora).date()
-    if _fecha(p["fin"]) >= hoy:
+    en_curso = _fecha(p["fin"]) >= hoy
+    if en_curso and not piloto_sin_fechas():
         raise ValidationError(f"{p['nombre']} todavía no termina: la evaluación se envía al CASPEG cuando ya se sabe quién "
                               "entregó su reporte.")
     filas = [f for f in tabla_del_periodo(ejercicio, periodo, usuario, hoy) if f["envio"] is None
-             and (expedientes is None or f["expediente"].pk in {e.pk for e in expedientes})]
+             and (expedientes is None or f["expediente"].pk in {e.pk for e in expedientes})
+             # Modo piloto con el periodo en curso: solo quienes ya reportaron (nadie queda «no entregó» antes de tiempo).
+             and (not en_curso or f["reporte"] is not None)]
     pendientes = [f for f in filas if f["estado"] in (POR_REVISAR, POR_EVALUAR)]
     if pendientes:
         folios = ", ".join(f["expediente"].folio for f in pendientes[:5]) + ("…" if len(pendientes) > 5 else "")

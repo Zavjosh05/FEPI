@@ -51,6 +51,8 @@ services:
       # W-03 / Y-01: AC de prueba solo en desarrollo/demostración; al poner CARGAR_DEMO=0 en producción se activa el aviso nucleo.W001.
       EFIRMA_AC_DIR: ${EFIRMA_AC_DIR:-/srv/ac_prueba}
       EFIRMA_PERMITIR_AC_PRUEBA: ${EFIRMA_PERMITIR_AC_PRUEBA:-${CARGAR_DEMO:-1}}
+      # C-03 (W-51): modo piloto de PEG, reportes y su evaluación sin esperar las fechas del periodo. En producción, 0.
+      PILOTO_SIN_FECHAS: ${PILOTO_SIN_FECHAS:-${CARGAR_DEMO:-1}}
       # Cambio 2 (HU-4.2): rásters locales de la Calculadora forestal en solo lectura (sin duplicar archivos).
       CALCULADORA_RESULTADOS_DIR: ${CALCULADORA_RESULTADOS_DIR:-/srv/calculadora_resultados}
     volumes:
