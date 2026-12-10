@@ -19,7 +19,18 @@ from . import documentos
 from .comun import completar_si_ya_hay_dos, datos_dictamen, exigir_acceso, exigir_programa, exigir_unidad, resultado_combinado
 from .models import DictamenTecnico, ResultadoTecnico
 
-RESPUESTAS = {"si": "Cumple", "no": "No cumple", "na": "No aplica"}
+RESPUESTAS = {"si": "Cumple", "no": "No cumple", "na": "No aplica a esta solicitud"}
+AYUDA_NO_APLICA = "Úselo solo si el criterio no corresponde al perfil de esta solicitud; anote la razón."
+TIPOS_AUTOMATICOS = ("superficie", "visita_verificada", "incumplidas", "cumplio_anteriores", "sin_otro_apoyo",
+                     "refrendo_concluyo", "grupo_prioritario")
+# B-07: estados de un expediente que recibió (o recibe) el apoyo
+ESTADOS_CON_APOYO = {
+    "aprobada", "publicada", "notificada", "contrato_elaborado", "contrato_en_delegacion", "contratada", "en_ejecucion",
+    "ministracion_solicitada", "comprobacion_enviada", "planta_entregada", "vale_entregado", "cheque_emitido",
+    "cheque_enviado", "cheque_entregado", "remitida_fiduciaria", "reporte_entregado", "reportes_evaluados",
+    "prorroga_solicitada", "pagada", "verificada", "recurso_liberado", "concluida", "ejercicio_cerrado",
+}
+NOTA_SIN_CAPA = "Sin capa geográfica en el sistema: se revisa y marca a mano."
 
 
 # ----------------------------------------------------------------------------- lista de verificación y puntaje
@@ -108,8 +119,142 @@ def _aplica_a_perfil(regla, concepto_regla, expediente, modalidad, conds_perfil)
     return True
 
 
-def evaluar_criterio_automatico(tipo_auto, expediente, analisis):
+def _filtro_misma_persona_o_predio(expediente):
+    from django.db.models import Q
+
+    q = Q(predio_id=expediente.predio_id)
+    for persona in (expediente.solicitante, expediente.persona_beneficiaria):
+        if persona is None:
+            continue
+        if (persona.curp or "").strip():
+            q |= Q(solicitante__curp__iexact=persona.curp.strip()) | Q(persona_beneficiaria__curp__iexact=persona.curp.strip())
+        if (getattr(persona, "rfc", "") or "").strip():
+            q |= Q(solicitante__rfc__iexact=persona.rfc.strip()) | Q(persona_beneficiaria__rfc__iexact=persona.rfc.strip())
+    return q
+
+
+def _auto_cumplio_anteriores(expediente):
+    """B-07 · Cumplimiento en ejercicios anteriores (misma CURP, RFC o predio, cualquier programa)."""
+    from recepcion.antecedentes import ESTADOS_CONCLUIDOS, ESTADOS_INCUMPLIMIENTO
+
+    previos = list(
+        type(expediente).objects.filter(ejercicio__anio__lt=expediente.ejercicio.anio)
+        .filter(_filtro_misma_persona_o_predio(expediente))
+        .select_related("estado", "ejercicio__programa").order_by("-ejercicio__anio", "-pk").distinct()
+    )
+    apoyados = [e for e in previos if e.estado.clave in (ESTADOS_CON_APOYO | ESTADOS_INCUMPLIMIENTO)]
+    if not apoyados:
+        return "na", "Sin antecedentes: no hay apoyos de ejercicios anteriores con la misma CURP, RFC o predio."
+    malos = [e for e in apoyados if e.estado.clave in ESTADOS_INCUMPLIMIENTO]
+    if malos:
+        return "no", "Incumplimiento en ejercicios anteriores: " + ", ".join(f"{e.folio} ({e.estado})" for e in malos) + "."
+    abiertos = [e for e in apoyados if e.estado.clave not in ESTADOS_CONCLUIDOS]
+    if abiertos:
+        return "no", "Apoyos anteriores aún sin concluir: " + ", ".join(f"{e.folio} ({e.estado})" for e in abiertos) + "."
+    return "si", "Concluyó sus apoyos anteriores: " + ", ".join(f"{e.folio} ({e.ejercicio.anio})" for e in apoyados) + "."
+
+
+def _auto_sin_otro_apoyo(expediente):
+    """B-07 · Sin otra solicitud aprobada o en ejecución en otro programa del mismo año."""
+    otros = list(
+        type(expediente).objects.filter(ejercicio__anio=expediente.ejercicio.anio, estado__clave__in=ESTADOS_CON_APOYO)
+        .exclude(pk=expediente.pk).exclude(ejercicio__programa_id=expediente.ejercicio.programa_id)
+        .filter(_filtro_misma_persona_o_predio(expediente)).select_related("ejercicio__programa").distinct()
+    )
+    if otros:
+        return "no", "Tiene otro apoyo de PROBOSQUE en el ejercicio: " + ", ".join(
+            f"{e.folio} ({e.ejercicio.programa.clave})" for e in otros) + "."
+    return "si", f"Sin otro apoyo aprobado o en ejecución de PROBOSQUE en {expediente.ejercicio.anio} (misma persona o predio)."
+
+
+def _auto_refrendo_concluyo(expediente):
+    """B-07 · El expediente anterior del refrendo concluyó sus actividades."""
+    from recepcion.antecedentes import ESTADOS_CONCLUIDOS
+
+    anterior = (
+        type(expediente).objects.filter(ejercicio__programa_id=expediente.ejercicio.programa_id,
+                                        ejercicio__anio__lt=expediente.ejercicio.anio)
+        .filter(_filtro_misma_persona_o_predio(expediente)).exclude(pk=expediente.pk)
+        .select_related("estado", "ejercicio").order_by("-ejercicio__anio", "-pk").first()
+    )
+    if anterior is None:
+        # Sin registro en el sistema (años anteriores a su uso): queda a mano; el refrendo ya se revisó al registrarlo
+        return "manual", ("Sin expediente del ejercicio anterior en el sistema (misma persona o predio): revise el "
+                          "cumplimiento con el antecedente que obra en PROBOSQUE y márquelo a mano.")
+    if anterior.estado.clave in ESTADOS_CONCLUIDOS:
+        return "si", f"El expediente anterior {anterior.folio} ({anterior.ejercicio.anio}) concluyó: «{anterior.estado}»."
+    return "no", f"El expediente anterior {anterior.folio} ({anterior.ejercicio.anio}) no concluyó: está «{anterior.estado}»."
+
+
+def _auto_grupo_prioritario(expediente, campo_registro=""):
+    """B-07 · Grupos prioritarios marcados en el registro de la solicitud."""
+    from recepcion import formularios_dinamicos
+
+    datos = expediente.datos_solicitud or {}
+    if campo_registro:
+        extra = datos.get("programa_extra") or {}
+        valor = extra.get(campo_registro, datos.get(campo_registro))
+        if valor in (True, "1", "si", "on", "true"):
+            return "si", "Marcado en el registro de la solicitud."
+        return "no", "No se marcó en el registro de la solicitud."
+    marcados = [g for g in (datos.get("grupos_prioritarios") or []) if g and g != "ninguno"]
+    if not marcados:
+        return "no", "En el registro no se marcó ningún grupo prioritario."
+    nombres = {g["clave"]: g.get("nombre") or g.get("etiqueta") or g.get("texto") or g["clave"]
+               for g in formularios_dinamicos.grupos_prioritarios_para(expediente.ejercicio)}
+    return "si", "Grupo marcado en el registro: " + "; ".join(nombres.get(g, g) for g in marcados) + "."
+
+
+def _visita_confirmaciones(expediente):
+    """B-06 · Última visita realizada del expediente (fuente de las confirmaciones de campo)."""
+    from recepcion.models import EstadoVisita, VisitaCampo
+
+    return (VisitaCampo.objects.filter(expediente=expediente, estado=EstadoVisita.REALIZADA)
+            .select_related("tecnico").order_by("-fecha_realizada", "-pk").first())
+
+
+def texto_dato_medido(visita, dato):
+    if visita is None or not dato:
+        return ""
+    if dato == "densidad_pct" and visita.densidad_pct is not None:
+        return f"densidad o cobertura medida: {visita.densidad_pct.normalize():f} %"
+    if dato == "edad_estimada_anios" and visita.edad_estimada_anios is not None:
+        return f"edad estimada: {visita.edad_estimada_anios} años"
+    if dato == "tipo_cobertura" and visita.tipo_cobertura:
+        return f"cobertura observada: {visita.get_tipo_cobertura_display().lower()}"
+    return ""
+
+
+def resolver_confirmacion_campo(item, visita):
+    """B-06 · «Cumple» si el técnico respondió «Sí» en la visita; «No cumple» con «No», «No se pudo verificar» o sin
+    respuesta. Para cambiarlo hay que pedir una visita nueva."""
+    if visita is None:
+        return "no", "No se ha confirmado en una visita de campo: el técnico lo confirma al cerrar la visita en /campo/."
+    fecha = visita.fecha_realizada.strftime("%d/%m/%Y") if visita.fecha_realizada else "sin fecha"
+    quien = visita.tecnico.nombre if visita.tecnico_id else "el técnico"
+    medido = texto_dato_medido(visita, item.get("dato"))
+    medido = f" ({medido})" if medido else ""
+    resp = (visita.confirmaciones or {}).get(item["clave"])
+    if resp == "si":
+        return "si", f"Confirmado en la visita del {fecha} por {quien}{medido}."
+    if resp == "no":
+        return "no", f"El técnico respondió «No» en la visita del {fecha} ({quien}){medido}; para cambiarlo, pida una visita nueva."
+    if resp == "no_verificado":
+        return "no", f"No se pudo verificar en la visita del {fecha} ({quien}); para cambiarlo, pida una visita nueva."
+    return "no", f"No se confirmó en la visita del {fecha} ({quien}); para resolverlo, pida una visita nueva."
+
+
+def evaluar_criterio_automatico(tipo_auto, expediente, analisis, regla=None):
     """Evalúa un criterio automático con datos reales del expediente y devuelve ``(respuesta, evidencia)``."""
+    regla = regla or {}
+    if tipo_auto == "cumplio_anteriores":
+        return _auto_cumplio_anteriores(expediente)
+    if tipo_auto == "sin_otro_apoyo":
+        return _auto_sin_otro_apoyo(expediente)
+    if tipo_auto == "refrendo_concluyo":
+        return _auto_refrendo_concluyo(expediente)
+    if tipo_auto == "grupo_prioritario":
+        return _auto_grupo_prioritario(expediente, regla.get("campo_registro", ""))
     if tipo_auto == "superficie":
         if not analisis.get("tiene_poligono"):
             return "no", "El expediente aún no tiene polígono vigente registrado."
@@ -150,7 +295,7 @@ def evaluar_criterio_automatico(tipo_auto, expediente, analisis):
     return None, ""
 
 
-def lista_verificacion(ejercicio, modalidad=None, expediente=None, analisis=None):
+def lista_verificacion(ejercicio, modalidad=None, expediente=None, analisis=None, resolver_campo=True):
     """Criterios del programa (de las reglas) filtrados dinámicamente según el perfil del expediente (Paso 24 · Punto 21).
     Sin expediente ni modalidad devuelve todos los criterios del programa; con perfil, filtra por modalidad,
     tipo de persona y condiciones, y resuelve automáticamente los criterios comprobables por el sistema."""
@@ -164,14 +309,26 @@ def lista_verificacion(ejercicio, modalidad=None, expediente=None, analisis=None
     conds_perfil = _condiciones_perfil(expediente, analisis)
     aplic_prog = cargar_aplicabilidad().get("programas", {}).get(ejercicio.programa.clave, {})
 
-    def _enriquecer_auto(item, tipo_auto):
+    visita_cache = []
+
+    def _visita():
+        if not visita_cache:
+            visita_cache.append(_visita_confirmaciones(expediente))
+        return visita_cache[0]
+
+    def _enriquecer_auto(item, tipo_auto, regla=None):
+        if (regla or {}).get("sin_capa"):
+            item["sin_capa"] = True
+            item["nota_sin_capa"] = NOTA_SIN_CAPA
         if not tipo_auto:
             return item
         item["automatico"] = True
         item["tipo_automatico"] = tipo_auto
-        if expediente is not None and tipo_auto in ("superficie", "visita_verificada", "incumplidas"):
-            resp_a, ev_a = evaluar_criterio_automatico(tipo_auto, expediente, analisis or {})
-            if resp_a in ("si", "no"):
+        if expediente is not None and tipo_auto in TIPOS_AUTOMATICOS:
+            resp_a, ev_a = evaluar_criterio_automatico(tipo_auto, expediente, analisis or {}, regla)
+            if resp_a == "manual":
+                item["nota_auto"] = ev_a
+            if resp_a in ("si", "no", "na"):
                 item["auto_resuelto"] = True
                 item["auto_respuesta"] = resp_a
                 item["auto_evidencia"] = ev_a
@@ -195,13 +352,26 @@ def lista_verificacion(ejercicio, modalidad=None, expediente=None, analisis=None
         regla = aplic_prog.get(clave) or {}
         if not _aplica_a_perfil(regla, c.get("concepto"), expediente, modalidad, conds_perfil):
             continue
-        item = {
-            "clave": clave,
-            "grupo": "Criterios técnicos de elegibilidad",
-            "texto": c["texto"],
-            "numeral": c.get("numeral", ""),
-        }
-        items.append(_enriquecer_auto(item, regla.get("automatico")))
+        # B-06: un criterio compuesto de las Reglas se parte en renglones («partir»); cada uno con su pregunta
+        for parte in (regla.get("partir") or [None]):
+            sub = {**regla, **(parte or {})}
+            item = {
+                "clave": clave + (parte.get("sufijo", "") if parte else ""),
+                "grupo": "Criterios técnicos de elegibilidad",
+                "texto": sub.get("pregunta") or c["texto"],
+                "texto_reglas": c["texto"],
+                "numeral": c.get("numeral", ""),
+            }
+            usa_visita = expediente is None or expediente.programa.usa_poligono
+            if sub.get("confirmar_en_campo") and usa_visita:
+                item.update(confirmar_en_campo=True, dato=sub.get("dato", ""), automatico=True,
+                            tipo_automatico="confirmacion_campo")
+                if expediente is not None and resolver_campo:
+                    resp_c, ev_c = resolver_confirmacion_campo(item, _visita())
+                    item.update(auto_resuelto=True, auto_respuesta=resp_c, auto_evidencia=ev_c)
+                items.append(item)
+            else:
+                items.append(_enriquecer_auto(item, sub.get("automatico"), sub))
 
     for i, c in enumerate(datos.get("inelegibles", []), 1):
         clave = f"inelegible-{i}"
@@ -215,7 +385,7 @@ def lista_verificacion(ejercicio, modalidad=None, expediente=None, analisis=None
             "numeral": c.get("numeral", ""),
             "es_inelegible": True,
         }
-        items.append(_enriquecer_auto(item, regla.get("automatico")))
+        items.append(_enriquecer_auto(item, regla.get("automatico"), regla))
 
     for i, c in enumerate(datos.get("criterios_seleccion", []), 1):
         puntaje = c.get("puntaje")
@@ -247,8 +417,29 @@ def lista_verificacion(ejercicio, modalidad=None, expediente=None, analisis=None
         }
         if clas == "puntaje":
             item_sel["marcador_puntaje"] = marcador_puntaje_criterio(item_sel)
+        if regla.get("automatico") in TIPOS_AUTOMATICOS or regla.get("sin_capa"):
+            # B-07: preferencias que resuelve la base (no se capturan) y las que no tienen capa geográfica
+            _enriquecer_auto(item_sel, regla.get("automatico") if regla.get("automatico") in TIPOS_AUTOMATICOS else None, regla)
         items.append(item_sel)
     return items
+
+
+def pide_superficie(expediente, analisis=None):
+    """B-08 · La superficie factible solo se pide si el programa usa superficie y el expediente tiene polígono."""
+    datos_sup = (expediente.ejercicio.datos or {}).get("superficie") or {}
+    if not expediente.programa.usa_poligono or datos_sup.get("aplica") is False:
+        return False
+    analisis = analisis if analisis is not None else analisis_cartografico(expediente)
+    return bool(analisis.get("tiene_poligono"))
+
+
+def criterios_confirmar_en_campo(expediente):
+    """B-06 · Criterios del expediente que el técnico confirma en la visita (sección 3 de /campo/)."""
+    if not expediente.programa.usa_poligono:
+        return []
+    return [i for i in lista_verificacion(expediente.ejercicio, expediente.modalidad, expediente=expediente,
+                                          analisis={}, resolver_campo=False)
+            if i.get("confirmar_en_campo")]
 
 
 def _formatear_lista_es(valores):
@@ -618,6 +809,8 @@ def dictaminar(usuario, expediente, resultado, motivo, verificacion=None, superf
         raise ValidationError("El dictamen técnico debe llevar su motivo.")
     verificacion = verificacion or {}
     analisis = analisis_cartografico(expediente)
+    if not pide_superficie(expediente, analisis):
+        superficie_factible_ha = None  # B-08: sin superficie en PEG o sin polígono
     # Cambio 1 (decisión 5-dic-2026): exigir visita técnica de campo verificada antes del dictamen (configurable)
     if expediente.programa.usa_poligono:
         cfg_visita = formularios_dinamicos.config_visita_campo(expediente.ejercicio)

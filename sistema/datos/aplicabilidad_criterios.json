@@ -1,13 +1,27 @@
 {
   "nota": "Interpretación del sistema sobre aplicabilidad de criterios de las ROP en el dictamen técnico (Paso 24 · Punto 21) y clasificación de criterios de selección (Paso 25 · DEC-5). No modifica sistema/reglas/*.json.",
+  "nota_campo": "B-06 (W-51): «confirmar_en_campo» marca los criterios que el técnico confirma en la visita (sección «3. Confirmaciones de campo» de /campo/) con una «pregunta» operativa; «partir» divide un criterio compuesto de las Reglas en varios renglones (clave + sufijo) y «dato» dice qué medición acompaña la respuesta. En el dictamen técnico quedan «Cumple» si el técnico respondió «Sí» y «No cumple» si respondió «No», «No se pudo verificar» o no los confirmó; el texto de las Reglas queda en el desplegable.",
+  "nota_automaticos": "B-07 (W-51): «automatico» con cumplio_anteriores, sin_otro_apoyo, refrendo_concluyo o grupo_prioritario lo resuelve el sistema con la base de datos (evidencia escrita en el dictamen; «campo_registro» toma un dato del registro en lugar del catálogo de grupos). «sin_capa» marca las preferencias que dependen de capas geográficas que el sistema no tiene: siguen a mano, con esa nota.",
   "programas": {
     "CC": {
+      "elegibilidad-2": {
+        "numeral": "8.1.1.1 (tabla)",
+        "partir": [
+          {"sufijo": "a", "confirmar_en_campo": true, "dato": "tipo_cobertura", "pregunta": "¿El predio es una plantación forestal comercial (maderable o navideña) o una reforestación, y no bosque natural?"},
+          {"sufijo": "b", "confirmar_en_campo": true, "dato": "densidad_pct", "pregunta": "¿La densidad de la plantación o reforestación alcanza el mínimo de su zona: 60 % en zonas templadas, o 50 % en zonas semiáridas y de bosque tropical caducifolio?"},
+          {"sufijo": "c", "confirmar_en_campo": true, "dato": "edad_estimada_anios", "pregunta": "¿La plantación o reforestación tiene 4 años o más?"}
+        ]
+      },
       "elegibilidad-3": {
         "modalidades": ["reforestacion"],
-        "numeral": "8.1.1.1, lineamientos generales, fr. I y III"
+        "numeral": "8.1.1.1, lineamientos generales, fr. I y III",
+        "confirmar_en_campo": true,
+        "dato": "densidad_pct",
+        "pregunta": "¿El área reforestada no es bosque natural con cobertura de 30 % o más (zonas templadas) o de 20 % o más (bosque tropical caducifolio y zonas semiáridas)?"
       },
       "elegibilidad-5": {
         "condiciones": ["refrendo"],
+        "automatico": "refrendo_concluyo",
         "numeral": "8.1.1.1, lineamientos generales, fr. X"
       },
       "inelegible-1": {
@@ -31,15 +45,15 @@
         "numeral": "8.1.1.1 (inelegibles), fr. XIV"
       },
       "priorizacion-1": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. I"},
-      "priorizacion-2": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. II"},
-      "priorizacion-3": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. III"},
+      "priorizacion-2": {"clasificacion": "preferencia", "automatico": "cumplio_anteriores", "numeral": "8.1.2, fr. II"},
+      "priorizacion-3": {"clasificacion": "preferencia", "sin_capa": true, "numeral": "8.1.2, fr. III"},
       "priorizacion-4": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. IV"},
-      "priorizacion-5": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. V"},
-      "priorizacion-6": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. VI"},
-      "priorizacion-7": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. VII"},
-      "priorizacion-8": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. VIII"},
+      "priorizacion-5": {"clasificacion": "preferencia", "sin_capa": true, "numeral": "8.1.2, fr. V"},
+      "priorizacion-6": {"clasificacion": "preferencia", "automatico": "sin_otro_apoyo", "numeral": "8.1.2, fr. VI"},
+      "priorizacion-7": {"clasificacion": "preferencia", "sin_capa": true, "numeral": "8.1.2, fr. VII"},
+      "priorizacion-8": {"clasificacion": "preferencia", "sin_capa": true, "numeral": "8.1.2, fr. VIII"},
       "priorizacion-9": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. IX"},
-      "priorizacion-10": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. X"},
+      "priorizacion-10": {"clasificacion": "preferencia", "automatico": "grupo_prioritario", "numeral": "8.1.2, fr. X"},
       "priorizacion-11": {"clasificacion": "informativo", "numeral": "8.1.2, fr. XI"},
       "priorizacion-12": {"clasificacion": "informativo", "numeral": "8.1.2 (último párrafo)"}
     },
@@ -114,7 +128,10 @@
       },
       "elegibilidad-3": {
         "modalidades": ["plantacion_forestal_comercial"],
-        "numeral": "1.1; 3 (glosario); 7.2"
+        "numeral": "1.1; 3 (glosario); 7.2",
+        "confirmar_en_campo": true,
+        "dato": "tipo_cobertura",
+        "pregunta": "¿El terreno es de uso agropecuario u otro, temporal o preferentemente forestal, que se puede reconvertir a plantación?"
       },
       "inelegible-1": {
         "automatico": "incumplidas",
@@ -129,8 +146,8 @@
         "numeral": "8.1.2 (inelegibles), fr. XII"
       },
       "priorizacion-1": {"clasificacion": "preferencia", "numeral": "8.1.2, inciso a)"},
-      "priorizacion-2": {"clasificacion": "preferencia", "numeral": "8.1.2, inciso b)"},
-      "priorizacion-3": {"clasificacion": "preferencia", "numeral": "8.1.2, inciso c)"},
+      "priorizacion-2": {"clasificacion": "preferencia", "automatico": "grupo_prioritario", "numeral": "8.1.2, inciso b)"},
+      "priorizacion-3": {"clasificacion": "preferencia", "automatico": "cumplio_anteriores", "numeral": "8.1.2, inciso c)"},
       "priorizacion-4": {"clasificacion": "preferencia", "numeral": "8.1.2, inciso d)"},
       "priorizacion-5": {"clasificacion": "preferencia", "numeral": "8.1.2, inciso e)"},
       "priorizacion-6": {
@@ -145,6 +162,12 @@
       "priorizacion-11": {"clasificacion": "informativo", "numeral": "8.1.2, fr. I y II"}
     },
     "RHF": {
+      "elegibilidad-2": {
+        "numeral": "7.2.1.2 b), 7.2.2 b), 7.2.3 b)",
+        "confirmar_en_campo": true,
+        "dato": "densidad_pct",
+        "pregunta": "¿Se midió en la visita el porcentaje de cobertura arbórea o de sobrevivencia del terreno, con el que se asigna la planta?"
+      },
       "elegibilidad-3": {
         "automatico": "visita_verificada",
         "numeral": "8.1.7, inciso b)"
@@ -181,7 +204,7 @@
       "priorizacion-10": {"clasificacion": "informativo", "numeral": "8.1.1.1, inciso j)"},
       "priorizacion-11": {"clasificacion": "informativo", "numeral": "8.1.1.1, inciso l)"},
       "priorizacion-12": {"clasificacion": "informativo", "numeral": "10.1, inciso q)"},
-      "priorizacion-13": {"clasificacion": "preferencia", "numeral": "8.1.2, incisos a) a d)"},
+      "priorizacion-13": {"clasificacion": "preferencia", "sin_capa": true, "numeral": "8.1.2, incisos a) a d)"},
       "priorizacion-14": {
         "clasificacion": "preferencia",
         "modalidades": ["bosques_de_agua", "rfi_modalidad_uno"],
@@ -198,9 +221,21 @@
         "numeral": "8.1.2, incisos i), j) y k)"
       },
       "priorizacion-17": {"clasificacion": "preferencia", "numeral": "8.1.2, incisos l) y m)"},
-      "priorizacion-18": {"clasificacion": "preferencia", "numeral": "8.1.2, inciso n)"}
+      "priorizacion-18": {"clasificacion": "preferencia", "automatico": "grupo_prioritario", "numeral": "8.1.2, inciso n)"}
     },
     "PSA": {
+      "elegibilidad-2": {
+        "numeral": "1.1; 8.1.1.1 (tabla)",
+        "confirmar_en_campo": true,
+        "dato": "densidad_pct",
+        "pregunta": "¿La cobertura arbolada del predio alcanza el mínimo de su tipo de bosque: 50 % en bosque templado, o 40 % en bosque tropical caducifolio y vegetación de zonas semiáridas?"
+      },
+      "elegibilidad-6": {
+        "numeral": "8.1.2, Lineamientos generales, fr. 6",
+        "confirmar_en_campo": true,
+        "dato": "tipo_cobertura",
+        "pregunta": "Si el predio es de bosque tropical caducifolio, ¿está cubierto con vegetación original y no es un terreno con cambio de uso del suelo repoblado con arbustos?"
+      },
       "elegibilidad-1": {
         "automatico": "visita_verificada",
         "numeral": "8.1.1.1"
@@ -238,21 +273,21 @@
       "priorizacion-11": {"clasificacion": "puntaje", "numeral": "8.1.1.1, criterio 13"},
       "priorizacion-12": {"clasificacion": "puntaje", "numeral": "8.1.1.1, criterio 14"},
       "priorizacion-14": {"clasificacion": "informativo", "numeral": "8.1.2 (primer párrafo)"},
-      "priorizacion-15": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. I"},
+      "priorizacion-15": {"clasificacion": "preferencia", "sin_capa": true, "numeral": "8.1.2, fr. I"},
       "priorizacion-16": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. II"},
-      "priorizacion-17": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. III"},
+      "priorizacion-17": {"clasificacion": "preferencia", "sin_capa": true, "numeral": "8.1.2, fr. III"},
       "priorizacion-18": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. IV"},
       "priorizacion-19": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. V"},
-      "priorizacion-20": {"clasificacion": "preferencia", "numeral": "8.1.2, fr. VI"},
+      "priorizacion-20": {"clasificacion": "preferencia", "automatico": "grupo_prioritario", "numeral": "8.1.2, fr. VI"},
       "priorizacion-21": {"clasificacion": "informativo", "numeral": "8.1.2, fr. VII"}
     },
     "PEG": {
-      "priorizacion-1": {"clasificacion": "puntaje", "numeral": "8.1.2 a)"},
-      "priorizacion-2": {"clasificacion": "puntaje", "numeral": "8.1.2 b)"},
+      "priorizacion-1": {"clasificacion": "puntaje", "automatico": "grupo_prioritario", "campo_registro": "peg_criterio_indigena", "numeral": "8.1.2 a)"},
+      "priorizacion-2": {"clasificacion": "puntaje", "automatico": "sin_otro_apoyo", "numeral": "8.1.2 b)"},
       "priorizacion-3": {"clasificacion": "puntaje", "numeral": "8.1.2 c)"},
       "priorizacion-4": {"clasificacion": "puntaje", "numeral": "8.1.2 d)"},
-      "priorizacion-5": {"clasificacion": "puntaje", "numeral": "8.1.2 e)"},
-      "priorizacion-6": {"clasificacion": "puntaje", "numeral": "8.1.2 f)"},
+      "priorizacion-5": {"clasificacion": "puntaje", "sin_capa": true, "numeral": "8.1.2 e)"},
+      "priorizacion-6": {"clasificacion": "puntaje", "sin_capa": true, "numeral": "8.1.2 f)"},
       "priorizacion-7": {"clasificacion": "puntaje", "automatico": "peg_mujer", "numeral": "8.1.2 g)"},
       "priorizacion-8": {"clasificacion": "puntaje", "numeral": "8.1.2 h)"},
       "priorizacion-9": {"clasificacion": "puntaje", "automatico": "peg_joven", "numeral": "8.1.2 i)"},

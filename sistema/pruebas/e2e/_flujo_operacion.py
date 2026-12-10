@@ -27,6 +27,7 @@ from recepcion import antecedentes as srv_ant, servicios as recepcion
 from recepcion.models import ResultadoVisita
 
 from ._flujo_ventanilla import _entrar_con_destino, _guardar_captura
+from ..ayudantes_campo import responder_en_pagina
 
 
 def ejecutar_tramo_visita_campo(ctx):
@@ -70,6 +71,7 @@ def ejecutar_tramo_visita_campo(ctx):
             "(v) => { const i = document.querySelector('input[name=vertices_json]'); if (i) i.value = v; }",
             json.dumps(vertices),
         )
+        responder_en_pagina(page)
         page.select_option("select[name=resultado]", ResultadoVisita.COINCIDE)
         if page.locator("input[name=fotos]").count():
             page.locator("input[name=fotos]").set_input_files(str(jpg_foto))

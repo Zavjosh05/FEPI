@@ -39,7 +39,8 @@ def dictaminar(request, folio):
             verificacion[i["clave"]] = entrada
         try:
             d = tecnico.dictaminar(request.user, exp, form.cleaned_data["resultado"], form.cleaned_data["motivo"],
-                                   verificacion, form.cleaned_data.get("superficie_factible_ha"),
+                                   verificacion,
+                                   form.cleaned_data.get("superficie_factible_ha") if tecnico.pide_superficie(exp, analisis) else None,
                                    exigir_revision=True)
         except (ValidationError, PermissionDenied) as e:
             for m in mensajes_error(e):
@@ -51,7 +52,8 @@ def dictaminar(request, folio):
     return render(request, "dictamen/tecnico/dictaminar.html", {
         "exp": exp, "form": form, "items": items_captura, "items_consulta": items_consulta, "analisis": analisis,
         "plazo": tecnico.situacion_plazo(exp), "texto_situacion": tecnico.TEXTO_SITUACION,
-        "respuestas": tecnico.RESPUESTAS,
+        "respuestas": tecnico.RESPUESTAS, "ayuda_no_aplica": tecnico.AYUDA_NO_APLICA,
+        "pide_superficie": tecnico.pide_superficie(exp, analisis),
     })
 
 

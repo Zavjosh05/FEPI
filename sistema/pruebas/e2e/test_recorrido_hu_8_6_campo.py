@@ -6,6 +6,7 @@ from playwright.sync_api import expect
 
 from nucleo.models import Ejercicio, Municipio, Tecnico, Usuario
 from recepcion import servicios
+from ..ayudantes_campo import responder_en_pagina
 
 pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.navegador]
 
@@ -106,12 +107,14 @@ def test_hu_8_6_recorrido_importar_csv_y_coordenada_utm(datos_e2e, page, live_se
     page.fill("#id_coord_b", "2160000")
     page.click("[data-prueba='btn-agregar-coordenada']")
     expect(filas).to_have_count(5)
+    responder_en_pagina(page)
     page.click("[data-prueba='btn-cerrar-visita']")
     expect(page.locator("[data-prueba='errores-campo']")).to_contain_text("El vértice V5")
     expect(filas).to_have_count(5)  # los vértices capturados se conservan
 
     filas.nth(4).locator("button").click()
     expect(filas).to_have_count(4)
+    responder_en_pagina(page)
     page.click("[data-prueba='btn-cerrar-visita']")
     expect(page.locator("[data-prueba='visita-cerrada']")).to_be_visible()
     visita.refresh_from_db()

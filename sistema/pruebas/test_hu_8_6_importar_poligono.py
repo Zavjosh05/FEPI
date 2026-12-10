@@ -14,6 +14,7 @@ from django.urls import reverse
 
 from nucleo.models import Tecnico
 from recepcion import campo as srv_campo, exportar_poligono, geometria, servicios
+from .ayudantes_campo import respuestas_campo
 from recepcion.models import ResultadoVisita
 
 pytestmark = pytest.mark.django_db
@@ -101,7 +102,7 @@ def test_hu_8_6_csv_de_puntos_importado_cierra_la_visita_con_la_superficie_esper
     resp = client.post(reverse("nucleo:campo_visita", args=[visita.pk]), {
         "vertices_json": json.dumps(vertices),
         "fecha_realizada": "2026-03-25",
-        "resultado": ResultadoVisita.COINCIDE,
+        "resultado": ResultadoVisita.COINCIDE, **respuestas_campo(exp),
         "observaciones": "Vértices importados del CSV de puntos.",
     })
     assert resp.status_code == 302, resp.content.decode()[:2000]
@@ -195,7 +196,7 @@ def test_hu_8_6_error_junto_al_mapa_y_vertices_conservados(client, nueva_solicit
     resp = client.post(reverse("nucleo:campo_visita", args=[visita.pk]), {
         "vertices_json": json.dumps(fuera),
         "fecha_realizada": "2026-03-25",
-        "resultado": ResultadoVisita.COINCIDE,
+        "resultado": ResultadoVisita.COINCIDE, **respuestas_campo(exp),
     })
     assert resp.status_code == 200
     html = resp.content.decode()

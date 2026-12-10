@@ -22,6 +22,7 @@ from nucleo.models import Expediente, Municipio
 from pruebas.e2e.conftest import ir_a
 from pruebas.e2e.test_recorridos import _elegir
 from pruebas.fixtures_m2 import fecha_sesion
+from ..ayudantes_campo import responder_en_pagina
 
 pytestmark = pytest.mark.navegador
 
@@ -212,6 +213,7 @@ def test_sprint_1_una_solicitud_recorre_todo_por_la_interfaz(datos_e2e, page, li
     page.set_input_files("[data-prueba=input-importar-poligono]", str(ruta))
     expect(page.locator("[data-prueba='tabla-vertices-campo'] tbody tr")).to_have_count(4)
     page.select_option("select[name=resultado]", "verificado_coincide")
+    responder_en_pagina(page)
     page.click("[data-prueba=btn-cerrar-visita]")
     expect(page.locator("[data-prueba=visita-cerrada]")).to_be_visible()
     relevo("del_amecameca")

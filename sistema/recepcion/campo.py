@@ -382,6 +382,70 @@ def construir_poligono_desde_vertices(vertices):
 
 
 @registra_usuario
+def criterios_de_campo(exp):
+    """B-06 · Criterios del expediente que se confirman en la visita (de ``aplicabilidad_criterios.json``)."""
+    from dictamen.tecnico import criterios_confirmar_en_campo
+
+    return criterios_confirmar_en_campo(exp)
+
+
+def validar_confirmaciones(exp, confirmaciones, densidad_pct=None, edad_estimada_anios=None, tipo_cobertura=None):
+    """B-06 · Cada criterio a confirmar lleva «Sí», «No» o «No se pudo verificar»; si se respondió «Sí» o «No», el dato
+    medido que lo acompaña es obligatorio. Devuelve ``(confirmaciones, densidad, edad, tipo)`` limpios."""
+    from decimal import Decimal, InvalidOperation
+
+    from .models import RespuestaCampo, TipoCobertura
+
+    criterios = criterios_de_campo(exp)
+    if not criterios:
+        return None
+    confirmaciones = confirmaciones or {}
+    errores = {}
+    limpias = {}
+    faltan = []
+    datos_pedidos = set()
+    for c in criterios:
+        r = (confirmaciones.get(c["clave"]) or "").strip()
+        if r not in RespuestaCampo.values:
+            faltan.append(c["texto"])
+            continue
+        limpias[c["clave"]] = r
+        if r in (RespuestaCampo.SI, RespuestaCampo.NO) and c.get("dato"):
+            datos_pedidos.add(c["dato"])
+    if faltan:
+        errores["confirmaciones"] = ["Responda «Sí», «No» o «No se pudo verificar» en: " + " · ".join(faltan)]
+    dens = None
+    texto_dens = str(densidad_pct or "").strip().replace(",", ".")
+    if texto_dens:
+        try:
+            dens = Decimal(texto_dens)
+        except InvalidOperation:
+            dens = None
+        if dens is None or dens < 0 or dens > 100:
+            errores["densidad_pct"] = ["Escriba la densidad o cobertura medida como un porcentaje de 0 a 100."]
+            dens = None
+    elif "densidad_pct" in datos_pedidos:
+        errores["densidad_pct"] = ["Escriba la densidad o cobertura que midió (%)."]
+    edad = None
+    texto_edad = str(edad_estimada_anios or "").strip()
+    if texto_edad:
+        if not texto_edad.isdigit() or int(texto_edad) > 300:
+            errores["edad_estimada_anios"] = ["Escriba la edad estimada en años completos."]
+        else:
+            edad = int(texto_edad)
+    elif "edad_estimada_anios" in datos_pedidos:
+        errores["edad_estimada_anios"] = ["Escriba la edad estimada de la plantación o reforestación (años)."]
+    tipo = (tipo_cobertura or "").strip()
+    if tipo and tipo not in TipoCobertura.values:
+        errores["tipo_cobertura"] = ["Elija el tipo de cobertura de la lista."]
+        tipo = ""
+    elif not tipo and "tipo_cobertura" in datos_pedidos:
+        errores["tipo_cobertura"] = ["Elija el tipo de cobertura que observó."]
+    if errores:
+        raise ValidationError(errores)
+    return limpias, dens, edad, tipo
+
+
 def cerrar_visita_campo(
     usuario,
     visita,
@@ -395,6 +459,10 @@ def cerrar_visita_campo(
     fotos_meta=None,
     motivo_correccion_tipo=None,
     motivo_correccion=None,
+    confirmaciones=None,
+    densidad_pct=None,
+    edad_estimada_anios=None,
+    tipo_cobertura=None,
 ):
     """Cierra la visita técnica desde la interfaz móvil `/campo/` (HU-8.6 · Paso 19).
 
@@ -453,6 +521,11 @@ def cerrar_visita_campo(
                     },
                 )
         return {"visita": visita, "documentos_poligono": [], "fotos": len(fotos_listas), "constancia": None}
+
+    # B-06: confirmaciones de campo (solo cuando la pantalla las envía; las llamadas internas sin ellas no las piden)
+    datos_campo = None
+    if confirmaciones is not None:
+        datos_campo = validar_confirmaciones(exp, confirmaciones, densidad_pct, edad_estimada_anios, tipo_cobertura)
 
     # B-02: si ya hay polígono vigente, la visita es una corrección y lleva su motivo (precargado si se pidió)
     motivo_tipo = motivo_det = ""
@@ -591,6 +664,11 @@ def cerrar_visita_campo(
                 "texto": d_meta.get("descripcion") or fd.nombre,
                 "estado": f"Evidencia adjunta{gps_txt}",
             })
+        if datos_campo:
+            (visita.confirmaciones, visita.densidad_pct, visita.edad_estimada_anios,
+             visita.tipo_cobertura) = datos_campo
+            visita._change_reason = "Confirmaciones de campo (B-06)"
+            visita.save(update_fields=["confirmaciones", "densidad_pct", "edad_estimada_anios", "tipo_cobertura"])
         renglones_const = [
             ("Folio de solicitud", exp.folio),
             ("Programa", str(exp.ejercicio)),
@@ -607,6 +685,18 @@ def cerrar_visita_campo(
         ]
         if motivo_tipo:
             renglones_const.append(("Corrección del polígono", texto_motivo(motivo_tipo, motivo_det)))
+        if datos_campo:
+            from .models import RespuestaCampo
+
+            etiquetas = dict(RespuestaCampo.choices)
+            for c in criterios_de_campo(exp):
+                renglones_const.append((f"Confirmación: {c['texto']}", etiquetas.get(visita.confirmaciones.get(c["clave"]), "—")))
+            if visita.densidad_pct is not None:
+                renglones_const.append(("Densidad o cobertura medida", f"{visita.densidad_pct.normalize():f} %"))
+            if visita.edad_estimada_anios is not None:
+                renglones_const.append(("Edad estimada", f"{visita.edad_estimada_anios} años"))
+            if visita.tipo_cobertura:
+                renglones_const.append(("Tipo de cobertura", visita.get_tipo_cobertura_display()))
         if visita.observaciones:
             renglones_const.append(("Observaciones de campo", visita.observaciones))
 

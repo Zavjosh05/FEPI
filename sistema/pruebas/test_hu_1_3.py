@@ -335,6 +335,9 @@ def test_hu_1_3_visita_campo_terreno_asignacion_reasignacion_diferencias_y_dicta
         observaciones="Ajuste de lindero oriente en campo",
     )
     visita2.refresh_from_db()
+    from nucleo.demo import confirmar_en_campo_demo
+
+    confirmar_en_campo_demo(visita2)  # B-06: el técnico confirma en campo los criterios del dictamen
     assert visita2.verificada is True
     assert visita2.poligono is not None and visita2.poligono.tecnico == tec_ame_2
     assert visita2.traslape_declarado_pct is not None and visita2.traslape_declarado_pct > 0

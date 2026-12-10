@@ -73,13 +73,18 @@
       <tr class="table-light"><td colspan="4" class="fw-semibold">{{ g.grouper }}</td></tr>
       {% for i in g.list %}
       <tr data-criterio="{{ i.clave }}"{% if i.auto_resuelto %} data-automatico="{{ i.auto_respuesta }}"{% endif %}>
-        <td class="req-texto">{{ i.texto|truncatechars:220 }}{% if i.auto_resuelto %} <span class="badge text-bg-light border">automático</span>{% elif i.automatico %} <span class="badge text-bg-light border">ver análisis</span>{% endif %}</td>
+        <td class="req-texto">{{ i.texto }}{% if i.confirmar_en_campo %} <span class="badge text-bg-light border" data-prueba="confirmado-en-campo">se confirma en la visita</span>{% elif i.auto_resuelto %} <span class="badge text-bg-light border">automático</span>{% elif i.automatico %} <span class="badge text-bg-light border">ver análisis</span>{% endif %}
+          {% if i.nota_auto %}<div class="text-secondary mt-1" style="font-size:.75rem" data-prueba="nota-auto">{{ i.nota_auto }}</div>{% endif %}
+          {% if i.sin_capa %}<div class="text-secondary mt-1" style="font-size:.75rem" data-prueba="sin-capa">{{ i.nota_sin_capa }}</div>{% endif %}
+          {% if i.texto_reglas and i.texto_reglas != i.texto %}<details class="mt-1" data-prueba="texto-reglas-{{ i.clave }}"><summary class="text-secondary" style="font-size:.75rem">Texto de las Reglas ({{ i.numeral }})</summary><div class="text-secondary" style="font-size:.75rem">{{ i.texto_reglas }}</div></details>{% endif %}</td>
         <td class="text-nowrap text-secondary">{{ i.numeral|truncatechars:30 }}</td>
         <td>
           {% if i.auto_resuelto %}
             <input type="hidden" name="v-{{ i.clave }}" value="{{ i.auto_respuesta }}">
             {% if i.auto_respuesta == "si" %}
-            <span class="badge text-bg-success">Cumple (automático)</span>
+            <span class="badge text-bg-success">Cumple{% if i.confirmar_en_campo %} (confirmado en la visita){% else %} (automático){% endif %}</span>
+            {% elif i.auto_respuesta == "na" %}
+            <span class="badge text-bg-secondary">Sin antecedentes (automático)</span>
             {% else %}
             <span class="badge text-bg-danger">No cumple (automático)</span>
             {% endif %}
@@ -105,7 +110,7 @@
           <div class="btn-group btn-group-sm" role="group">
             {% for valor, texto in respuestas.items %}
             <input type="radio" class="btn-check radio-criterio" name="v-{{ i.clave }}" id="v-{{ i.clave }}-{{ valor }}" value="{{ valor }}" data-nota="n-{{ i.clave }}">
-            <label class="btn btn-outline-secondary" for="v-{{ i.clave }}-{{ valor }}">{{ texto }}</label>
+            <label class="btn btn-outline-secondary" for="v-{{ i.clave }}-{{ valor }}"{% if valor == "na" %} title="{{ ayuda_no_aplica }}"{% endif %}>{{ texto }}</label>
             {% endfor %}
           </div>{% endif %}
         </td>
@@ -123,6 +128,7 @@
     </tbody>
   </table>
   </div>
+  <p class="small text-secondary" data-prueba="ayuda-no-aplica">«No aplica a esta solicitud»: {{ ayuda_no_aplica }}</p>
   {% if items_consulta %}
   <details class="border rounded p-2 mb-3 bg-light small" data-prueba="consulta-criterios-informativos">
     <summary class="fw-semibold text-secondary">Consulta: criterios informativos de las ROP ({{ items_consulta|length }}) — no requieren captura</summary>
@@ -138,7 +144,7 @@
       <label class="form-label">{{ form.resultado.label }}</label>
       {% for r in form.resultado %}<div class="form-check">{{ r.tag }} <label class="form-check-label" for="{{ r.id_for_label }}">{{ r.choice_label }}</label></div>{% endfor %}
       {% for e in form.resultado.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
-      <div class="mt-2">{% include "recepcion/_campo.html" with campo=form.superficie_factible_ha %}</div>
+      {% if pide_superficie %}<div class="mt-2" data-prueba="campo-superficie-factible">{% include "recepcion/_campo.html" with campo=form.superficie_factible_ha %}</div>{% endif %}
     </div>
     <div class="col-12 col-md-8">{% include "recepcion/_campo.html" with campo=form.motivo %}</div>
   </div>

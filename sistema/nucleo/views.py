@@ -146,7 +146,7 @@ def vista_campo_visita(request, pk):
     from recepcion import campo as srv_campo, formularios_dinamicos
     from recepcion.models import ResultadoVisita
 
-    from recepcion.models import MotivoCorreccion
+    from recepcion.models import MotivoCorreccion, RespuestaCampo, TipoCobertura
 
     visita = srv_campo.obtener_visita_tecnico(request.user, pk)
     exp = visita.expediente
@@ -158,7 +158,12 @@ def vista_campo_visita(request, pk):
         "observaciones": "",
         "motivo_correccion_tipo": visita.motivo_correccion_tipo,
         "motivo_correccion": visita.motivo_correccion,
+        "densidad_pct": "",
+        "edad_estimada_anios": "",
+        "tipo_cobertura": "",
     }
+    criterios_campo = srv_campo.criterios_de_campo(exp) if visita.estado == "asignada" else []
+    confirmaciones = {}
     errores_campo = {}
     errores_generales = []
 
@@ -166,6 +171,7 @@ def vista_campo_visita(request, pk):
         for clave in valores:
             if clave in request.POST:
                 valores[clave] = request.POST.get(clave, "")
+        confirmaciones = {c["clave"]: request.POST.get(f"conf-{c['clave']}", "") for c in criterios_campo}
         fotos = request.FILES.getlist("fotos")
         desc_foto = (request.POST.get("fotos_descripcion") or "").strip()
         fotos_meta = [{"descripcion": desc_foto} for _ in fotos]
@@ -181,6 +187,10 @@ def vista_campo_visita(request, pk):
                 fotos_meta=fotos_meta,
                 motivo_correccion_tipo=request.POST.get("motivo_correccion_tipo"),
                 motivo_correccion=request.POST.get("motivo_correccion"),
+                confirmaciones=confirmaciones if criterios_campo else None,
+                densidad_pct=request.POST.get("densidad_pct", ""),
+                edad_estimada_anios=request.POST.get("edad_estimada_anios", ""),
+                tipo_cobertura=request.POST.get("tipo_cobertura", ""),
             )
             const = res.get("constancia")
             if const:
@@ -222,7 +232,23 @@ def vista_campo_visita(request, pk):
         "errores_generales": errores_generales,
         "pide_motivo": visita.estado == "asignada" and srv_campo.requiere_motivo_correccion(visita),
         "motivos_correccion": MotivoCorreccion.choices,
+        "criterios_campo": [{**c, "respuesta": confirmaciones.get(c["clave"], "")} for c in criterios_campo],
+        "respuestas_campo": RespuestaCampo.choices,
+        "tipos_cobertura": TipoCobertura.choices,
+        "confirmaciones_cerrada": _confirmaciones_cerrada(visita),
     })
+
+
+def _confirmaciones_cerrada(visita):
+    """B-06 · Respuestas de campo de una visita cerrada, para mostrarlas en /campo/."""
+    from dictamen.tecnico import criterios_confirmar_en_campo
+    from recepcion.models import RespuestaCampo
+
+    if visita.estado == "asignada" or not visita.confirmaciones:
+        return []
+    etiquetas = dict(RespuestaCampo.choices)
+    return [{"texto": c["texto"], "respuesta": etiquetas.get(visita.confirmaciones.get(c["clave"]), "Sin respuesta")}
+            for c in criterios_confirmar_en_campo(visita.expediente)]
 
 
 @login_required

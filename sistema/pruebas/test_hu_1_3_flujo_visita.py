@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from nucleo.demo import completar_requisitos, cuadro_en_municipio
 from nucleo.models import Ejercicio, Municipio, Tecnico, TipoTecnico
 from recepcion import servicios
+from .ayudantes_campo import respuestas_campo
 from recepcion.models import EstadoVisita, ResultadoVisita
 
 pytestmark = pytest.mark.django_db
@@ -165,7 +166,7 @@ def test_hu_1_3_correccion_desde_campo_exige_motivo_junto_al_campo(client, nueva
     html = client.get(reverse("nucleo:campo_visita", args=[v2.pk])).content.decode()
     assert 'data-prueba="motivo-correccion"' in html and "Cambio de lindero" in html
     resp = client.post(reverse("nucleo:campo_visita", args=[v2.pk]), {
-        "vertices_json": vertices2, "fecha_realizada": "2026-03-27", "resultado": ResultadoVisita.COINCIDE,
+        "vertices_json": vertices2, "fecha_realizada": "2026-03-27", "resultado": ResultadoVisita.COINCIDE, **respuestas_campo(exp),
         "motivo_correccion_tipo": "otro", "motivo_correccion": "",
     })
     html = resp.content.decode()

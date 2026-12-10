@@ -216,6 +216,25 @@ def ruta_minuta_visita(instancia, nombre):
     return f"expedientes/{exp.ejercicio.anio}/{exp.folio}/visitas/{nombre}"
 
 
+class TipoCobertura(models.TextChoices):
+    """B-06 · Tipo de cobertura que el técnico observa en campo."""
+
+    PLANTACION_MADERABLE = "plantacion_maderable", "Plantación comercial maderable"
+    PLANTACION_NAVIDENA = "plantacion_navidena", "Plantación de árboles de Navidad"
+    REFORESTACION = "reforestacion", "Reforestación"
+    BOSQUE_NATURAL = "bosque_natural", "Bosque natural"
+    AGROPECUARIO = "agropecuario", "Terreno agropecuario o sin cobertura forestal"
+    OTRO = "otro", "Otro"
+
+
+class RespuestaCampo(models.TextChoices):
+    """B-06 · Respuesta del técnico a un criterio que se confirma en la visita."""
+
+    SI = "si", "Sí"
+    NO = "no", "No"
+    NO_VERIFICADO = "no_verificado", "No se pudo verificar"
+
+
 class VisitaCampo(models.Model):
     """HU-1.3 · Visita técnica de campo con técnico del catálogo para verificar el terreno declarado y levantar el polígono."""
 
@@ -232,6 +251,15 @@ class VisitaCampo(models.Model):
         default=False, help_text="B-05: la Delegación la publicó en la cola de técnicos y nadie la ha tomado.",
     )
     tomada_en = models.DateTimeField(null=True, blank=True, help_text="Fecha y hora en que un técnico la tomó de la cola.")
+    confirmaciones = models.JSONField(
+        null=True, blank=True,
+        help_text="B-06 · Respuesta del técnico a cada criterio que se confirma en campo: {clave: si | no | no_verificado}.",
+    )
+    densidad_pct = models.DecimalField(
+        "densidad o cobertura medida (%)", max_digits=5, decimal_places=2, null=True, blank=True,
+    )
+    edad_estimada_anios = models.PositiveSmallIntegerField("edad estimada (años)", null=True, blank=True)
+    tipo_cobertura = models.CharField("tipo de cobertura", max_length=30, choices=TipoCobertura.choices, blank=True)
     asignada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     asignada_en = models.DateTimeField(default=timezone.now)
     fecha_programada = models.DateField(help_text="Fecha programada de la visita técnica de campo (FO-PB-501-A).")

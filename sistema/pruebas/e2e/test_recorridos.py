@@ -8,6 +8,7 @@ from playwright.sync_api import expect
 from nucleo.demo import cargar_demo, completar_requisitos, cuadro_en_municipio
 from nucleo.models import Ejercicio, Expediente, Municipio, Usuario
 from recepcion import servicios
+from ..ayudantes_campo import responder_en_pagina
 
 
 def _solicitud(usuario="del_amecameca", municipio="Amecameca", refrendo=False, nombre="Predio La Joya"):
@@ -427,6 +428,7 @@ def test_hu_1_3_recorrido_ubicacion_del_predio(datos_e2e, page, live_server, ent
     page.wait_for_selector("#mapa-campo[data-listo='1']")
     page.click("[data-prueba=btn-usar-terreno]")
     expect(page.locator("[data-prueba='tabla-vertices-campo'] tbody tr")).to_have_count(4)
+    responder_en_pagina(page)
     page.click("[data-prueba=btn-cerrar-visita]")
     expect(page.locator("[data-prueba=visita-cerrada]")).to_be_visible()
 
@@ -453,6 +455,7 @@ def test_hu_1_3_recorrido_ubicacion_del_predio(datos_e2e, page, live_server, ent
     expect(page.locator("#id_motivo_correccion_tipo")).to_have_value("cambio_lindero")
     page.click("[data-prueba=btn-usar-terreno]")
     expect(page.locator("[data-prueba='tabla-vertices-campo'] tbody tr")).to_have_count(4)
+    responder_en_pagina(page)
     page.click("[data-prueba=btn-cerrar-visita]")
     expect(page.locator("[data-prueba=visita-cerrada]")).to_contain_text("Cambio de lindero")
 
@@ -489,6 +492,7 @@ def test_hu_1_3_cierre_rechazado_avisa_con_notificacion_flotante_y_conserva_los_
         filas.nth(1).locator("input").nth(i).dispatch_event("change")
         filas.nth(2).locator("input").nth(i).fill(v2[i])
         filas.nth(2).locator("input").nth(i).dispatch_event("change")
+    responder_en_pagina(page)
     page.click("[data-prueba=btn-cerrar-visita]")
 
     flotante = page.locator("#mensajes .alert-danger")
@@ -503,6 +507,7 @@ def test_hu_1_3_cierre_rechazado_avisa_con_notificacion_flotante_y_conserva_los_
 
     page.click("[data-prueba=btn-usar-terreno]")
     expect(page.locator("[data-prueba=errores-campo]")).to_be_hidden()  # el terreno ya reemplazó los vértices
+    responder_en_pagina(page)
     page.click("[data-prueba=btn-cerrar-visita]")
     expect(page.locator("#mensajes .alert-success")).to_contain_text("Visita cerrada")
     expect(page.locator("[data-prueba=visita-cerrada]")).to_be_visible()
