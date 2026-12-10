@@ -293,4 +293,5 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-37 | Ajustes interfaz pública `W-50` · T-03: filtro instantáneo y animado de documentos en la ficha de convocatoria (`D-112`) | Hecho | `e651582` |
 | MO-38 | Ajustes interfaz pública `W-50` · T-04: Solicitud Única A y B en PDF informativo desde la ficha (`D-113`) | Hecho | `eeff5f7` |
 | MO-39 | Ajustes interfaz pública `W-50` · T-05: criterios de priorización desde reglas en la ficha de convocatoria (`D-114`) | Hecho | `9d7dccc` |
-| MO-40 | Ajustes interfaz pública `W-50` · T-06: encabezados centrados, barra de proporción legible y formato de moneda en `/historico/` (`D-115`) | Hecho | este commit |
+| MO-40 | Ajustes interfaz pública `W-50` · T-06: encabezados centrados, barra de proporción legible y formato de moneda en `/historico/` (`D-115`) | Hecho | `03f9851` |
+| MO-41 | Cierre `W-50`: manual de usuario (sección 10), capturas públicas (`07_` y `08_`), batería completa (**949/949** tras repetir en serie las 14 afectadas por carga/orden) y migraciones limpias | Hecho | `5806ead` y este commit |
