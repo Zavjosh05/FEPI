@@ -57,18 +57,18 @@ la validación del CASPEG es un acuerdo `validacion_reportes` de una sesión de 
 
 ## 3. Qué falta, en orden
 
-1. **CC.** Correr `test_guia_cc.py` hasta verde; quitar el `print("CONFIRMACIONES…")` de diagnóstico; correr `MODO=validar`
-   (6/6) y `pruebas/test_hu_8_6_importar_poligono.py` (el registro ya no entrega opcionales: revisar que nada dependa de
-   eso, por ejemplo `pruebas/e2e/test_recorrido_hu_1_1_*`). Abrir el PDF de CC y revisar que las tablas se lean bien.
-   Commit `W-51: guía de CC con un solo folio del registro al cierre (C-03, C-04)` con su renglón en `BITACORA.md`
-   (siguiente `G-` libre) y en `AVANCE.md`; push a `origin/mejoras-operacion`; avisar que la guía de CC está lista.
-2. ~~**Modo piloto de fechas (PEG).**~~ Hecho (`D-146`). Los reportes mensuales bloquean: `ejecucion/comprobaciones.py` (≈ línea 180, «No se
-   puede reportar un periodo que todavía no empieza») y `ejecucion/reportes.py` (≈ línea 374, «… todavía no termina»).
-   Propuesta: permitirlos cuando `demostracion_activa()` sea verdadero (como la sesión inmediata del Comité), con un
-   aviso visible «Modo piloto» y su prueba (`test_hu_…_piloto`). Registrar la decisión en la bitácora (`D-` libre).
-   Consultar con el responsable antes si se prefiere otra bandera (por ejemplo `PILOTO_SIN_FECHAS=1` en `.env`).
-3. **PEG.** Agregar `operacion_de("PEG")` (sin visita de campo, sin superficie; dictamen técnico «Factible»; contrato o
-   convenio según sus Reglas; reportes mensuales con el modo piloto) y `test_guia_peg.py` copiando la forma de CC.
+1. ~~**CC.**~~ Hecho y subido (`177cfc6`, `G-15`).
+3. **PEG — hecho hasta la ministración 1** (`G-16`). `_operacion_peg(info)` en el generador y
+   `sistema/pruebas/e2e/test_guia_peg.py` (modo piloto encendido con `settings.PILOTO_SIN_FECHAS = True`) pasan del
+   registro al pago de la ministración 1: envío sin visita, dictámenes sin superficie, Comité inmediato, publicación,
+   notificación, modelo de contrato, contrato, firma con credencial del Guardabosque, comprobante de la cuenta en la
+   pestaña «Pagos» (PEG paga por depósito, sin oficio), primer reporte por el portal, revisión de la Delegación,
+   evaluación y envío al CASPEG, validación en una sesión inmediata de seguimiento y ministración 1 pagada.
+   **Pendiente de PEG:** la firma cae en diciembre de 2026 y `reportes.periodos(exp)` tiene un solo periodo, así que las
+   ministraciones 2 a 4 (`meses_por_ministracion` `{1:1, 2:2, 3:2, 4:resto}`) no tienen periodos que evaluar y el
+   expediente no llega al cierre. Decidir con el responsable si la guía de PEG termina en la ministración 1 (con el
+   acuse de depósito `complementarios/acuse_deposito_ministracion_1_PEG.pdf`) o si el modo piloto debe abrir más
+   periodos. Revisar también a ojo el PDF `datos_prueba_programas/PEG/GUIA_DE_LLENADO_PEG.pdf`.
 4. **CRUD.** `datos_prueba_programas/CRUD_PROGRAMAS/GUIA_CRUD_PROGRAMAS.md` (PDF con `herramientas/md_a_pdf.py`):
    revisar contra las pantallas actuales; su recorrido ya pasa en la batería.
 5. **PS.** `operacion_de("PS")` y `test_guia_ps.py`. Visita con `tec_amecameca` (Tlalmanalco) y CSV

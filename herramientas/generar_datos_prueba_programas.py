@@ -1402,6 +1402,8 @@ def operacion_de(clave, info):
     día en que se prueba; ``{folio}`` es el folio que dio el registro. El recorrido automático
     ``sistema/pruebas/e2e/test_guia_<clave>.py`` lee estos mismos valores de ``datos_captura.json``.
     Devuelve ``None`` para los programas cuya guía aún no se detalla así."""
+    if clave == "PEG":
+        return _operacion_peg(info)
     if clave != "CC":
         return None
     s = info["solicitante"]
@@ -1552,6 +1554,123 @@ def operacion_de(clave, info):
         {"id": "cierre", "quien": direc, "donde": "Expediente → pestaña «Seguimiento»", "campos": [],
          "boton": "Cerrar el expediente",
          "resultado": "«Expediente cerrado el …» y estado «Ejercicio cerrado». Con eso la persona aparece en el padrón (/padron/) cuando se publica."},
+    ]
+
+
+def _operacion_peg(info):
+    """C-03 · PEG con un solo folio: sin visita de campo ni superficie; tras la firma, el Guardabosque reporta su primer
+    mes por el portal, la Delegación lo revisa, la Dirección de Protección Forestal lo evalúa y lo envía al CASPEG, que lo
+    valida en una sesión inmediata de seguimiento; con eso se paga la ministración 1. Usa el modo piloto (D-146)."""
+    deleg, direc = info["usuario_ventanilla"], info["usuario_direccion"]
+    return [
+        {"id": "enviar_direccion", "quien": deleg, "donde": "Expediente de tu folio → pestaña «Requisitos»", "campos": [],
+         "boton": "Enviar expediente digital a la Dirección",
+         "resultado": "Estado «En revisión de la Dirección» (PEG no lleva visita de campo)."},
+        {"id": "validar", "quien": direc, "donde": "Bandeja → tu folio → «Validar expediente»", "campos": [],
+         "boton": "Validar expediente", "resultado": "Estado «Validado · en dictamen»."},
+        {"id": "dictamen_tecnico", "quien": direc, "donde": "Expediente → pestaña «Dictámenes» → «Elaborar dictamen técnico»",
+         "campos": [
+             _c("criterios", "Lista de verificación", "«Cumple» en los criterios que no vienen resueltos"),
+             _c("resultado", "Resultado del dictamen técnico", "Factible", nota="PEG no pide superficie"),
+             _c("motivo", "Motivo", "El núcleo agrario cumple los criterios de elegibilidad."),
+         ],
+         "boton": "Registrar dictamen técnico", "resultado": "Resumen «Factible» y PDF DT-PEG-2026-…."},
+        {"id": "dictamen_juridico", "quien": "juridica", "donde": "Expediente → pestaña «Dictámenes» → «Elaborar dictamen jurídico»",
+         "campos": [
+             _c("documentos", "¿Válido? de cada documento legal", "Sí en todos"),
+             _c("titular_coincide", "¿Está a nombre del titular?", "Sí", nota="si la pantalla lo pide"),
+             _c("resultado", "Resultado del dictamen jurídico", "Procedente"),
+             _c("motivo", "Motivo", "Documentación legal vigente."),
+         ],
+         "boton": "Registrar dictamen jurídico", "resultado": "Resumen «Procedente» y estado «Dictaminada»."},
+        {"id": "comite_sesion", "quien": "comite", "donde": "Menú «Dictamen y Comité» → «Sesiones del Comité» → «Nueva sesión de aprobación»",
+         "campos": [
+             _c("ejercicio", "Programa y ejercicio", "Guardabosques"),
+             _c("caracter", "Carácter", "Ordinaria"),
+             _c("inmediata", "Sesión inmediata (solo demostración)", "Marcar"),
+             _c("presupuesto", "Presupuesto disponible", "5000000"),
+             _c("lugar", "Lugar o plataforma digital", "Sala de juntas de PROBOSQUE, Metepec"),
+             _c("orden_del_dia", "Orden del día (un punto por renglón)", "Lista de asistencia y quórum\nAprobación de listados\nAutorización de publicación"),
+         ],
+         "boton": "Crear sesión", "resultado": "«Sesión demostrativa» con tu folio en «Personas beneficiarias»."},
+        {"id": "comite_acta", "quien": "comite", "donde": "La misma sesión → «Acta de la sesión»",
+         "campos": [
+             _c("asistentes", "Lista de asistencia", "«Agregar a todos»"),
+             _c("sentido", "Sentido de la votación", "Aprobado por unanimidad"),
+             _c("autoriza_publicacion", "Se autoriza la publicación de los listados", "Marcar"),
+         ],
+         "boton": "Registrar acta con los listados aprobados", "resultado": "«Acta registrada» y tu folio «Aprobada»."},
+        {"id": "publicacion", "quien": direc, "donde": "Bandeja → panel «Por publicar» → la sesión", "campos": [],
+         "boton": "Publicar los listados", "resultado": "Acuse AC-… de la publicación."},
+        {"id": "notificacion", "quien": deleg, "donde": "Expediente → botón «Notificar a la persona beneficiaria»",
+         "campos": [
+             _c("medio", "Medio (renglón «Resultados»)", "En persona, en la Delegación o en el predio"),
+             _c("observaciones", "Observaciones", "Se entregó en la ventanilla de la Delegación.", obligatorio=False),
+         ],
+         "boton": "Registrar notificación", "resultado": "«Notificación registrada»."},
+        {"id": "modelo_contrato", "quien": f"{direc} y juridica", "donde": "Expediente → «Elaborar el contrato»: si dice que no hay modelo validado, «Modelos de contrato»",
+         "campos": [
+             _c("programa", f"{direc}: renglón del modelo", "PEG 2026", nota="«Abrir» la plantilla base (trae la marca «BORRADOR – modelo por validar»)"),
+             _c("base_ejercicio", f"{direc}: si no hay renglón de PEG 2026, «Crear plantilla base» con", "Guardabosques", obligatorio=False),
+             _c("texto", f"{direc}: Cambiar el texto", "Borra la línea «BORRADOR – modelo por validar»", nota="«Guardar versión nueva»"),
+             _c("decision", "juridica: el mismo modelo · Decisión", "Validar"),
+             _c("observaciones", "juridica: Observaciones", "Cláusulas conformes con las Reglas de Operación."),
+         ],
+         "boton": "Registrar la revisión", "resultado": "La versión del modelo queda «Validada»."},
+        {"id": "contrato", "quien": direc, "donde": "Expediente → «Elaborar el contrato»", "campos": [],
+         "boton": "Elaborar el contrato → Enviar a la Delegación", "resultado": "Contrato «Elaborado» y acuse del envío."},
+        {"id": "firma", "quien": deleg, "donde": "Expediente → «Registrar la firma del contrato»",
+         "campos": [
+             _c("firmante_nombre", "Nombre de quien firma", "Francisco Javier Nava Ortiz", nota="presidente del comisariado"),
+             _c("verificacion", "Puntos de verificación", "Marcar todos"),
+             _c("archivo", "Contrato firmado (PDF)", "complementarios/contrato_firmado_PEG.pdf", archivo=True),
+             _c("credencial_archivo", "Credencial del Guardabosque entregada", "complementarios/credencial_guardabosque_PEG.pdf", archivo=True),
+             _c("credencial_folio", "Folio de la credencial", "CRED-PEG-2026-0001"),
+         ],
+         "boton": "Registrar la firma",
+         "resultado": "«Contrato firmado» y, en «Documentos», el acuse «Acceso al portal de personas beneficiarias» con la CURP de la cuenta y su código."},
+        {"id": "oficio_cuenta", "quien": deleg, "donde": "Expediente → pestaña «Pagos» (PEG paga por depósito: no lleva oficio)",
+         "campos": [_c("comprobante", "Comprobante de la cuenta bancaria", "complementarios/comprobante_cuenta_guardabosque_PEG.pdf", archivo=True)],
+         "boton": "Guardar el comprobante", "resultado": "«Recibido el …» en el comprobante de la cuenta."},
+        {"id": "portal_reporte", "quien": "Guardabosque (sin usuario del sistema)", "donde": "/portal/entrar/ → «Primer acceso» → tu folio",
+         "campos": [
+             _c("curp", "CURP", "La del acuse «Acceso al portal»"),
+             _c("codigo", "Código de acceso", "El del mismo acuse"),
+             _c("contrasena", "Contraseña y confirmación", "Bosque-Seguro-2026"),
+             _c("tipo", "Envío · Tipo", "Reporte mensual"),
+             _c("periodo", "Periodo que reporta", "El primero de la lista", nota="modo piloto: no hace falta esperar a que empiece"),
+             _c("archivo", "Archivo", "02_reporte_mensual_por_el_portal/reporte_mensual_junio_PEG.pdf", archivo=True),
+         ],
+         "boton": "Enviar", "resultado": "El reporte aparece en la lista de envíos."},
+        {"id": "revision_reporte", "quien": deleg, "donde": "Bandeja → panel «Reportes por revisar» → el periodo",
+         "campos": [_c("revision", "Revisión del reporte de tu folio", "Revisado")],
+         "boton": "Guardar", "resultado": "«revisado»; el renglón queda «Por evaluar»."},
+        {"id": "evaluacion", "quien": direc, "donde": "Bandeja → panel «Periodos por evaluar» → el periodo",
+         "campos": [_c("evaluacion", "Evaluación del renglón de tu folio", "Cumple", nota="«Guardar la evaluación»")],
+         "boton": "Enviar la evaluación al CASPEG",
+         "resultado": "«enviada al CASPEG»; en el modo piloto solo va tu folio (quien no ha reportado no queda «No entregó»)."},
+        {"id": "caspeg", "quien": "comite", "donde": "«Sesiones del Comité» → «Nueva sesión de seguimiento» y luego su sección de acuerdos",
+         "campos": [
+             _c("ejercicio", "Programa y ejercicio", "Guardabosques"),
+             _c("inmediata", "Sesión inmediata (solo demostración)", "Marcar"),
+             _c("lugar", "Lugar o plataforma digital", "Sala de juntas de PROBOSQUE, Metepec"),
+             _c("orden_del_dia", "Orden del día", "Lista de asistencia y quórum\nValidación de la evaluación de reportes"),
+             _c("tipo", "Acuerdo · Tipo de acuerdo", "Validación"),
+             _c("descripcion", "Acuerdo", "Se valida la evaluación de reportes del periodo."),
+             _c("expedientes", "Expedientes a los que aplica", "Tu folio"),
+             _c("periodo", "Periodo de reportes (PEG)", "La clave del periodo reportado (aaaa-mm)"),
+         ],
+         "boton": "Registrar acuerdo", "resultado": "El acuerdo aparece en la tabla de acuerdos; la evaluación queda «Validada»."},
+        {"id": "solicitud_m1", "quien": direc, "donde": "Expediente → «Solicitar la ministración 1»", "campos": [],
+         "boton": "Enviar la solicitud a Administración y Finanzas",
+         "resultado": "Soporte «Evaluación de reportes» completo y solicitud enviada."},
+        {"id": "pago_m1", "quien": "finanzas", "donde": "Expediente → «Revisar la solicitud de pago de la ministración 1»",
+         "campos": [
+             _c("aceptar", "Revisión", "«Aceptar»"),
+             _c("referencia", "Referencia", "SPEI-PEG-2026-0001"),
+             _c("fecha_pago", "Fecha del pago", "{hoy}"),
+         ],
+         "boton": "Registrar el pago", "resultado": "Ministración 1 «Pagada»."},
     ]
 
 

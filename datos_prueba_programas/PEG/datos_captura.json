@@ -559,5 +559,547 @@
    ]
   }
  ],
- "operacion": []
+ "operacion": [
+  {
+   "id": "enviar_direccion",
+   "quien": "del_amecameca",
+   "donde": "Expediente de tu folio → pestaña «Requisitos»",
+   "campos": [],
+   "boton": "Enviar expediente digital a la Dirección",
+   "resultado": "Estado «En revisión de la Dirección» (PEG no lleva visita de campo)."
+  },
+  {
+   "id": "validar",
+   "quien": "dir_dpf",
+   "donde": "Bandeja → tu folio → «Validar expediente»",
+   "campos": [],
+   "boton": "Validar expediente",
+   "resultado": "Estado «Validado · en dictamen»."
+  },
+  {
+   "id": "dictamen_tecnico",
+   "quien": "dir_dpf",
+   "donde": "Expediente → pestaña «Dictámenes» → «Elaborar dictamen técnico»",
+   "campos": [
+    {
+     "clave": "criterios",
+     "campo": "Lista de verificación",
+     "obligatorio": true,
+     "valor": "«Cumple» en los criterios que no vienen resueltos",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "resultado",
+     "campo": "Resultado del dictamen técnico",
+     "obligatorio": true,
+     "valor": "Factible",
+     "archivo": false,
+     "nota": "PEG no pide superficie"
+    },
+    {
+     "clave": "motivo",
+     "campo": "Motivo",
+     "obligatorio": true,
+     "valor": "El núcleo agrario cumple los criterios de elegibilidad.",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar dictamen técnico",
+   "resultado": "Resumen «Factible» y PDF DT-PEG-2026-…."
+  },
+  {
+   "id": "dictamen_juridico",
+   "quien": "juridica",
+   "donde": "Expediente → pestaña «Dictámenes» → «Elaborar dictamen jurídico»",
+   "campos": [
+    {
+     "clave": "documentos",
+     "campo": "¿Válido? de cada documento legal",
+     "obligatorio": true,
+     "valor": "Sí en todos",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "titular_coincide",
+     "campo": "¿Está a nombre del titular?",
+     "obligatorio": true,
+     "valor": "Sí",
+     "archivo": false,
+     "nota": "si la pantalla lo pide"
+    },
+    {
+     "clave": "resultado",
+     "campo": "Resultado del dictamen jurídico",
+     "obligatorio": true,
+     "valor": "Procedente",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "motivo",
+     "campo": "Motivo",
+     "obligatorio": true,
+     "valor": "Documentación legal vigente.",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar dictamen jurídico",
+   "resultado": "Resumen «Procedente» y estado «Dictaminada»."
+  },
+  {
+   "id": "comite_sesion",
+   "quien": "comite",
+   "donde": "Menú «Dictamen y Comité» → «Sesiones del Comité» → «Nueva sesión de aprobación»",
+   "campos": [
+    {
+     "clave": "ejercicio",
+     "campo": "Programa y ejercicio",
+     "obligatorio": true,
+     "valor": "Guardabosques",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "caracter",
+     "campo": "Carácter",
+     "obligatorio": true,
+     "valor": "Ordinaria",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "inmediata",
+     "campo": "Sesión inmediata (solo demostración)",
+     "obligatorio": true,
+     "valor": "Marcar",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "presupuesto",
+     "campo": "Presupuesto disponible",
+     "obligatorio": true,
+     "valor": "5000000",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "lugar",
+     "campo": "Lugar o plataforma digital",
+     "obligatorio": true,
+     "valor": "Sala de juntas de PROBOSQUE, Metepec",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "orden_del_dia",
+     "campo": "Orden del día (un punto por renglón)",
+     "obligatorio": true,
+     "valor": "Lista de asistencia y quórum\nAprobación de listados\nAutorización de publicación",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Crear sesión",
+   "resultado": "«Sesión demostrativa» con tu folio en «Personas beneficiarias»."
+  },
+  {
+   "id": "comite_acta",
+   "quien": "comite",
+   "donde": "La misma sesión → «Acta de la sesión»",
+   "campos": [
+    {
+     "clave": "asistentes",
+     "campo": "Lista de asistencia",
+     "obligatorio": true,
+     "valor": "«Agregar a todos»",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "sentido",
+     "campo": "Sentido de la votación",
+     "obligatorio": true,
+     "valor": "Aprobado por unanimidad",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "autoriza_publicacion",
+     "campo": "Se autoriza la publicación de los listados",
+     "obligatorio": true,
+     "valor": "Marcar",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar acta con los listados aprobados",
+   "resultado": "«Acta registrada» y tu folio «Aprobada»."
+  },
+  {
+   "id": "publicacion",
+   "quien": "dir_dpf",
+   "donde": "Bandeja → panel «Por publicar» → la sesión",
+   "campos": [],
+   "boton": "Publicar los listados",
+   "resultado": "Acuse AC-… de la publicación."
+  },
+  {
+   "id": "notificacion",
+   "quien": "del_amecameca",
+   "donde": "Expediente → botón «Notificar a la persona beneficiaria»",
+   "campos": [
+    {
+     "clave": "medio",
+     "campo": "Medio (renglón «Resultados»)",
+     "obligatorio": true,
+     "valor": "En persona, en la Delegación o en el predio",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "observaciones",
+     "campo": "Observaciones",
+     "obligatorio": false,
+     "valor": "Se entregó en la ventanilla de la Delegación.",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar notificación",
+   "resultado": "«Notificación registrada»."
+  },
+  {
+   "id": "modelo_contrato",
+   "quien": "dir_dpf y juridica",
+   "donde": "Expediente → «Elaborar el contrato»: si dice que no hay modelo validado, «Modelos de contrato»",
+   "campos": [
+    {
+     "clave": "programa",
+     "campo": "dir_dpf: renglón del modelo",
+     "obligatorio": true,
+     "valor": "PEG 2026",
+     "archivo": false,
+     "nota": "«Abrir» la plantilla base (trae la marca «BORRADOR – modelo por validar»)"
+    },
+    {
+     "clave": "base_ejercicio",
+     "campo": "dir_dpf: si no hay renglón de PEG 2026, «Crear plantilla base» con",
+     "obligatorio": false,
+     "valor": "Guardabosques",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "texto",
+     "campo": "dir_dpf: Cambiar el texto",
+     "obligatorio": true,
+     "valor": "Borra la línea «BORRADOR – modelo por validar»",
+     "archivo": false,
+     "nota": "«Guardar versión nueva»"
+    },
+    {
+     "clave": "decision",
+     "campo": "juridica: el mismo modelo · Decisión",
+     "obligatorio": true,
+     "valor": "Validar",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "observaciones",
+     "campo": "juridica: Observaciones",
+     "obligatorio": true,
+     "valor": "Cláusulas conformes con las Reglas de Operación.",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar la revisión",
+   "resultado": "La versión del modelo queda «Validada»."
+  },
+  {
+   "id": "contrato",
+   "quien": "dir_dpf",
+   "donde": "Expediente → «Elaborar el contrato»",
+   "campos": [],
+   "boton": "Elaborar el contrato → Enviar a la Delegación",
+   "resultado": "Contrato «Elaborado» y acuse del envío."
+  },
+  {
+   "id": "firma",
+   "quien": "del_amecameca",
+   "donde": "Expediente → «Registrar la firma del contrato»",
+   "campos": [
+    {
+     "clave": "firmante_nombre",
+     "campo": "Nombre de quien firma",
+     "obligatorio": true,
+     "valor": "Francisco Javier Nava Ortiz",
+     "archivo": false,
+     "nota": "presidente del comisariado"
+    },
+    {
+     "clave": "verificacion",
+     "campo": "Puntos de verificación",
+     "obligatorio": true,
+     "valor": "Marcar todos",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "archivo",
+     "campo": "Contrato firmado (PDF)",
+     "obligatorio": true,
+     "valor": "complementarios/contrato_firmado_PEG.pdf",
+     "archivo": true,
+     "nota": ""
+    },
+    {
+     "clave": "credencial_archivo",
+     "campo": "Credencial del Guardabosque entregada",
+     "obligatorio": true,
+     "valor": "complementarios/credencial_guardabosque_PEG.pdf",
+     "archivo": true,
+     "nota": ""
+    },
+    {
+     "clave": "credencial_folio",
+     "campo": "Folio de la credencial",
+     "obligatorio": true,
+     "valor": "CRED-PEG-2026-0001",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar la firma",
+   "resultado": "«Contrato firmado» y, en «Documentos», el acuse «Acceso al portal de personas beneficiarias» con la CURP de la cuenta y su código."
+  },
+  {
+   "id": "oficio_cuenta",
+   "quien": "del_amecameca",
+   "donde": "Expediente → pestaña «Pagos» (PEG paga por depósito: no lleva oficio)",
+   "campos": [
+    {
+     "clave": "comprobante",
+     "campo": "Comprobante de la cuenta bancaria",
+     "obligatorio": true,
+     "valor": "complementarios/comprobante_cuenta_guardabosque_PEG.pdf",
+     "archivo": true,
+     "nota": ""
+    }
+   ],
+   "boton": "Guardar el comprobante",
+   "resultado": "«Recibido el …» en el comprobante de la cuenta."
+  },
+  {
+   "id": "portal_reporte",
+   "quien": "Guardabosque (sin usuario del sistema)",
+   "donde": "/portal/entrar/ → «Primer acceso» → tu folio",
+   "campos": [
+    {
+     "clave": "curp",
+     "campo": "CURP",
+     "obligatorio": true,
+     "valor": "La del acuse «Acceso al portal»",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "codigo",
+     "campo": "Código de acceso",
+     "obligatorio": true,
+     "valor": "El del mismo acuse",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "contrasena",
+     "campo": "Contraseña y confirmación",
+     "obligatorio": true,
+     "valor": "Bosque-Seguro-2026",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "tipo",
+     "campo": "Envío · Tipo",
+     "obligatorio": true,
+     "valor": "Reporte mensual",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "periodo",
+     "campo": "Periodo que reporta",
+     "obligatorio": true,
+     "valor": "El primero de la lista",
+     "archivo": false,
+     "nota": "modo piloto: no hace falta esperar a que empiece"
+    },
+    {
+     "clave": "archivo",
+     "campo": "Archivo",
+     "obligatorio": true,
+     "valor": "02_reporte_mensual_por_el_portal/reporte_mensual_junio_PEG.pdf",
+     "archivo": true,
+     "nota": ""
+    }
+   ],
+   "boton": "Enviar",
+   "resultado": "El reporte aparece en la lista de envíos."
+  },
+  {
+   "id": "revision_reporte",
+   "quien": "del_amecameca",
+   "donde": "Bandeja → panel «Reportes por revisar» → el periodo",
+   "campos": [
+    {
+     "clave": "revision",
+     "campo": "Revisión del reporte de tu folio",
+     "obligatorio": true,
+     "valor": "Revisado",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Guardar",
+   "resultado": "«revisado»; el renglón queda «Por evaluar»."
+  },
+  {
+   "id": "evaluacion",
+   "quien": "dir_dpf",
+   "donde": "Bandeja → panel «Periodos por evaluar» → el periodo",
+   "campos": [
+    {
+     "clave": "evaluacion",
+     "campo": "Evaluación del renglón de tu folio",
+     "obligatorio": true,
+     "valor": "Cumple",
+     "archivo": false,
+     "nota": "«Guardar la evaluación»"
+    }
+   ],
+   "boton": "Enviar la evaluación al CASPEG",
+   "resultado": "«enviada al CASPEG»; en el modo piloto solo va tu folio (quien no ha reportado no queda «No entregó»)."
+  },
+  {
+   "id": "caspeg",
+   "quien": "comite",
+   "donde": "«Sesiones del Comité» → «Nueva sesión de seguimiento» y luego su sección de acuerdos",
+   "campos": [
+    {
+     "clave": "ejercicio",
+     "campo": "Programa y ejercicio",
+     "obligatorio": true,
+     "valor": "Guardabosques",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "inmediata",
+     "campo": "Sesión inmediata (solo demostración)",
+     "obligatorio": true,
+     "valor": "Marcar",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "lugar",
+     "campo": "Lugar o plataforma digital",
+     "obligatorio": true,
+     "valor": "Sala de juntas de PROBOSQUE, Metepec",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "orden_del_dia",
+     "campo": "Orden del día",
+     "obligatorio": true,
+     "valor": "Lista de asistencia y quórum\nValidación de la evaluación de reportes",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "tipo",
+     "campo": "Acuerdo · Tipo de acuerdo",
+     "obligatorio": true,
+     "valor": "Validación",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "descripcion",
+     "campo": "Acuerdo",
+     "obligatorio": true,
+     "valor": "Se valida la evaluación de reportes del periodo.",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "expedientes",
+     "campo": "Expedientes a los que aplica",
+     "obligatorio": true,
+     "valor": "Tu folio",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "periodo",
+     "campo": "Periodo de reportes (PEG)",
+     "obligatorio": true,
+     "valor": "La clave del periodo reportado (aaaa-mm)",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar acuerdo",
+   "resultado": "El acuerdo aparece en la tabla de acuerdos; la evaluación queda «Validada»."
+  },
+  {
+   "id": "solicitud_m1",
+   "quien": "dir_dpf",
+   "donde": "Expediente → «Solicitar la ministración 1»",
+   "campos": [],
+   "boton": "Enviar la solicitud a Administración y Finanzas",
+   "resultado": "Soporte «Evaluación de reportes» completo y solicitud enviada."
+  },
+  {
+   "id": "pago_m1",
+   "quien": "finanzas",
+   "donde": "Expediente → «Revisar la solicitud de pago de la ministración 1»",
+   "campos": [
+    {
+     "clave": "aceptar",
+     "campo": "Revisión",
+     "obligatorio": true,
+     "valor": "«Aceptar»",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "referencia",
+     "campo": "Referencia",
+     "obligatorio": true,
+     "valor": "SPEI-PEG-2026-0001",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "fecha_pago",
+     "campo": "Fecha del pago",
+     "obligatorio": true,
+     "valor": "{hoy}",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar el pago",
+   "resultado": "Ministración 1 «Pagada»."
+  }
+ ]
 }

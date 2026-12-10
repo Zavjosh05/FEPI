@@ -65,7 +65,7 @@ def pagina(request):
         sin_enviar = [f for f in filas if f["envio"] is None]
         pendientes = [f for f in sin_enviar if f["estado"] in (reportes.POR_REVISAR, reportes.POR_EVALUAR)]
         contexto.update({"filas": filas, "resumen": reportes.resumen(filas), "pendientes": pendientes, "por_enviar": len(sin_enviar),
-                         "puede_enviar": tipo == TipoUnidad.DIRECCION and contexto["periodo_terminado"] and bool(sin_enviar)
+                         "puede_enviar": tipo == TipoUnidad.DIRECCION and (contexto["periodo_terminado"] or reportes.piloto_sin_fechas()) and bool(sin_enviar)
                                          and not pendientes})
     if periodo is not None and tipo != TipoUnidad.SECRETARIA_COMITE:
         columnas = [p for p in todos if p["clave"]]
