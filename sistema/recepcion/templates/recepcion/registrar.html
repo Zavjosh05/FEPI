@@ -77,7 +77,9 @@
       </div>
       <div class="col-md-4 mb-2">
         <label class="form-label small" for="id_calidad_otro">Otro (especificar si eligió «Otro»)</label>
-        <input type="text" name="calidad_juridica_otro" id="id_calidad_otro" class="form-control" value="{{ datos_din.calidad_juridica_otro }}">
+        <input type="text" name="calidad_juridica_otro" id="id_calidad_otro" class="form-control" value="{{ datos_din.calidad_juridica_otro }}"
+               data-depende-campo="calidad_juridica" data-depende-valor="otro"
+               {% if datos_din.calidad_juridica != "otro" %}disabled{% endif %}>
       </div>
       {% endif %}
     </div>
@@ -507,9 +509,9 @@
               {% endfor %}
             </select>
             {% elif c.tipo == "date" %}
-            <input type="date" name="din_{{ c.clave }}" id="din_{{ c.clave }}" class="form-control form-control-sm" value="{{ c.valor }}">
+            <input type="date" name="din_{{ c.clave }}" id="din_{{ c.clave }}" class="form-control form-control-sm" value="{{ c.valor }}"{% if c.depende_de %} data-depende-campo="din_{{ c.depende_de.campo }}" data-depende-valor="{% if c.depende_de.valor == True %}true{% elif c.depende_de.valor == False %}false{% else %}{{ c.depende_de.valor }}{% endif %}"{% if not c.dependencia_activa %} disabled{% endif %}{% endif %}>
             {% else %}
-            <input type="text" name="din_{{ c.clave }}" id="din_{{ c.clave }}" class="form-control form-control-sm" value="{{ c.valor }}">
+            <input type="text" name="din_{{ c.clave }}" id="din_{{ c.clave }}" class="form-control form-control-sm" value="{{ c.valor }}"{% if c.depende_de %} data-depende-campo="din_{{ c.depende_de.campo }}" data-depende-valor="{% if c.depende_de.valor == True %}true{% elif c.depende_de.valor == False %}false{% else %}{{ c.depende_de.valor }}{% endif %}"{% if not c.dependencia_activa %} disabled{% endif %}{% endif %}>
             {% endif %}
           </div>
           {% endfor %}
@@ -562,7 +564,7 @@
       {% elif c.tipo == "textarea" %}
       <div class="col-12 mb-2">
         <label class="form-label small" for="din_{{ c.clave }}">{{ c.etiqueta }}{% if c.obligatorio %} *{% endif %}</label>
-        <textarea name="din_{{ c.clave }}" id="din_{{ c.clave }}" class="form-control form-control-sm" rows="2">{{ c.valor }}</textarea>
+        <textarea name="din_{{ c.clave }}" id="din_{{ c.clave }}" class="form-control form-control-sm" rows="2"{% if c.depende_de %} data-depende-campo="din_{{ c.depende_de.campo }}" data-depende-valor="{% if c.depende_de.valor == True %}true{% elif c.depende_de.valor == False %}false{% else %}{{ c.depende_de.valor }}{% endif %}"{% if not c.dependencia_activa %} disabled{% endif %}{% endif %}>{{ c.valor }}</textarea>
       </div>
       {% else %}
       <div class="col-md-4 mb-2">
@@ -571,7 +573,7 @@
                {% if c.tipo == "number" %}step="0.0001"{% endif %}
                {% if c.min != None %}min="{{ c.min }}"{% endif %}
                {% if c.max != None %}max="{{ c.max }}"{% endif %}
-               name="din_{{ c.clave }}" id="din_{{ c.clave }}" class="form-control form-control-sm" value="{{ c.valor }}">
+               name="din_{{ c.clave }}" id="din_{{ c.clave }}" class="form-control form-control-sm" value="{{ c.valor }}"{% if c.depende_de %} data-depende-campo="din_{{ c.depende_de.campo }}" data-depende-valor="{% if c.depende_de.valor == True %}true{% elif c.depende_de.valor == False %}false{% else %}{{ c.depende_de.valor }}{% endif %}"{% if not c.dependencia_activa %} disabled{% endif %}{% endif %}>
         {% if c.ayuda %}<div class="form-text">{{ c.ayuda }}</div>{% endif %}
       </div>
       {% endif %}

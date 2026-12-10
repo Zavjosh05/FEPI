@@ -476,17 +476,60 @@
     }
   }
 
+  // Campos dependientes (A-06): deshabilita y limpia los campos cuyo campo controlador no tiene el valor requerido.
+  function sincronizarCamposDependientes(form) {
+    const raiz = form || document.getElementById("formulario-registro");
+    if (!raiz) return;
+    raiz.querySelectorAll("[data-depende-campo]").forEach(function (el) {
+      const nombreCtrl = el.dataset.dependeCampo;
+      const valorReq = String(el.dataset.dependeValor || "").trim().toLowerCase();
+      const ctrl = raiz.querySelector('[name="' + escaparSelector(nombreCtrl) + '"]');
+      let activo = false;
+      if (ctrl) {
+        if (ctrl.type === "checkbox") {
+          activo = String(Boolean(ctrl.checked)) === valorReq;
+        } else {
+          activo = String(ctrl.value || "").trim().toLowerCase() === valorReq;
+        }
+      }
+      if (activo) {
+        if (el.dataset.bloqueadoPorDelegacion !== "1") {
+          el.disabled = false;
+        }
+      } else {
+        el.disabled = true;
+        if (el.type === "checkbox" || el.type === "radio") {
+          el.checked = false;
+        } else if (el.value !== "") {
+          el.value = "";
+        }
+        el.classList.remove("is-invalid");
+        const panelCurp = el.parentElement && el.parentElement.querySelector('[data-curp-panel="1"]');
+        if (panelCurp) panelCurp.textContent = "";
+      }
+    });
+  }
+
+  document.addEventListener("change", function (evt) {
+    const el = evt.target;
+    if (!el || !el.closest || !el.closest("#formulario-registro")) return;
+    sincronizarCamposDependientes(el.closest("#formulario-registro"));
+  });
+
   document.addEventListener("DOMContentLoaded", function () {
     actualizarBloqueoDelegacion();
     iniciarColoniasRegistro();
+    sincronizarCamposDependientes();
   });
   document.body.addEventListener("htmx:afterSwap", function () {
     actualizarBloqueoDelegacion();
     iniciarColoniasRegistro();
+    sincronizarCamposDependientes();
   });
   document.body.addEventListener("htmx:afterSettle", function () {
     restaurarArchivosGuardados();
     actualizarBloqueoDelegacion();
     iniciarColoniasRegistro();
+    sincronizarCamposDependientes();
   });
 })();

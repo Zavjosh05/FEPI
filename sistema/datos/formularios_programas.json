@@ -266,7 +266,7 @@
       "campos_predio": [
         {"clave": "pmf_vigente", "etiqueta": "¿El predio cuenta con PMF vigente?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
         {"clave": "predio_certificado", "etiqueta": "¿El predio cuenta con certificación?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
-        {"clave": "tipo_certificado", "etiqueta": "Tipo de certificado (si aplica)", "tipo": "text", "obligatorio": false}
+        {"clave": "tipo_certificado", "etiqueta": "Tipo de certificado", "tipo": "text", "obligatorio": false, "depende_de": {"campo": "predio_certificado", "valor": "si"}}
       ],
       "secciones": [
         {
@@ -375,9 +375,9 @@
       "campos_predio": [
         {"clave": "pmf_vigente", "etiqueta": "¿El predio cuenta con PMF vigente?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
         {"clave": "predio_certificado", "etiqueta": "¿El predio cuenta con certificación?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
-        {"clave": "tipo_certificado", "etiqueta": "Tipo de certificado (si aplica)", "tipo": "text", "obligatorio": false},
+        {"clave": "tipo_certificado", "etiqueta": "Tipo de certificado", "tipo": "text", "obligatorio": false, "depende_de": {"campo": "predio_certificado", "valor": "si"}},
         {"clave": "otro_programa_apoyo", "etiqueta": "¿El predio se encuentra beneficiado por otro programa federal, estatal o municipal con el mismo propósito?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
-        {"clave": "otro_programa_donde", "etiqueta": "¿Dónde / qué programa? (si respondió Sí)", "tipo": "text", "obligatorio": false}
+        {"clave": "otro_programa_donde", "etiqueta": "¿Dónde / qué programa?", "tipo": "text", "obligatorio": false, "depende_de": {"campo": "otro_programa_apoyo", "valor": "si"}}
       ],
       "secciones": [
         {
@@ -431,7 +431,7 @@
       "campos_predio": [
         {"clave": "pmf_vigente", "etiqueta": "¿El predio cuenta con PMF vigente?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
         {"clave": "predio_certificado", "etiqueta": "¿El predio cuenta con certificación?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
-        {"clave": "tipo_certificado", "etiqueta": "Tipo de certificado (si aplica)", "tipo": "text", "obligatorio": false}
+        {"clave": "tipo_certificado", "etiqueta": "Tipo de certificado", "tipo": "text", "obligatorio": false, "depende_de": {"campo": "predio_certificado", "valor": "si"}}
       ],
       "secciones": [
         {
@@ -482,7 +482,7 @@
       "campos_predio": [
         {"clave": "pmf_vigente", "etiqueta": "¿El predio cuenta con PMF vigente?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
         {"clave": "predio_certificado", "etiqueta": "¿El predio cuenta con certificación FSC u otra?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
-        {"clave": "tipo_certificado", "etiqueta": "Tipo de certificado (indique FSC si aplica para monto/superficie FSC)", "tipo": "text", "obligatorio": false}
+        {"clave": "tipo_certificado", "etiqueta": "Tipo de certificado (indique FSC si aplica para monto/superficie FSC)", "tipo": "text", "obligatorio": false, "depende_de": {"campo": "predio_certificado", "valor": "si"}}
       ],
       "secciones": [
         {
@@ -490,8 +490,8 @@
           "descripcion": "Indique si es beneficiario de fondos concurrentes de PSA-CONAFOR y, en su caso, el asesor técnico independiente con RFN o registro CONAFOR.",
           "campos": [
             {"clave": "psa_fondos_concurrentes", "etiqueta": "¿Es beneficiario de fondos concurrentes de PSA-CONAFOR?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
-            {"clave": "psa_anio_convenio", "etiqueta": "Año de convenio PSA-CONAFOR (si aplica)", "tipo": "integer", "obligatorio": false, "min": 2015, "max_regla": "anio_ejercicio"},
-            {"clave": "psa_superficie_conafor_ha", "etiqueta": "Superficie en convenio PSA-CONAFOR (ha)", "tipo": "number", "obligatorio": false, "min": 0},
+            {"clave": "psa_anio_convenio", "etiqueta": "Año de convenio PSA-CONAFOR", "tipo": "integer", "obligatorio": false, "min": 2015, "max_regla": "anio_ejercicio", "depende_de": {"campo": "psa_fondos_concurrentes", "valor": "si"}},
+            {"clave": "psa_superficie_conafor_ha", "etiqueta": "Superficie en convenio PSA-CONAFOR (ha)", "tipo": "number", "obligatorio": false, "min": 0, "depende_de": {"campo": "psa_fondos_concurrentes", "valor": "si"}},
             {"clave": "prestador_selector", "etiqueta": "Asesor Técnico externo con RFN / CONAFOR (dato adicional del sistema, opcional)", "tipo": "tecnico_rfn", "obligatorio": false, "dato_adicional_sistema": true},
             {"clave": "psf_nombre", "etiqueta": "Nombre del Asesor Técnico (dato adicional del sistema, opcional)", "tipo": "text", "obligatorio": false, "dato_adicional_sistema": true},
             {"clave": "psf_rfn", "etiqueta": "Clave RFN o Registro CONAFOR (dato adicional del sistema, opcional)", "tipo": "text", "obligatorio": false, "dato_adicional_sistema": true},
@@ -561,8 +561,9 @@
             {"clave": "peg_criterio_anp", "etiqueta": "8.1.2 e) Superficie forestal dentro de ANP estatal (4 pts)", "tipo": "boolean", "obligatorio": false, "puntaje": 4},
             {"clave": "peg_criterio_bosque_agua", "etiqueta": "8.1.2 f) Poligonal Bosque de Agua o cuencas Lerma/Balsas/Pánuco (5 pts)", "tipo": "boolean", "obligatorio": false, "puntaje": 5},
             {"clave": "peg_criterio_victima_genero", "etiqueta": "8.1.2 h) Víctima u ofendida en delito con perspectiva de género (5 pts)", "tipo": "boolean", "obligatorio": false, "puntaje": 5},
-            {"clave": "peg_cobeneficiaria_nombre", "etiqueta": "Persona cobeneficiaria (opcional, 8.1.6 h: gestiona apoyo en caso de enfermedad grave)", "tipo": "text", "obligatorio": false},
-            {"clave": "peg_cobeneficiaria_curp", "etiqueta": "CURP de la persona cobeneficiaria (opcional; se valida si se captura)", "tipo": "text", "obligatorio": false}
+            {"clave": "peg_registrar_cobeneficiaria", "etiqueta": "Se registra persona cobeneficiaria (8.1.6 h)", "tipo": "boolean", "obligatorio": false},
+            {"clave": "peg_cobeneficiaria_nombre", "etiqueta": "Nombre de la persona cobeneficiaria (8.1.6 h: gestiona apoyo en caso de enfermedad grave)", "tipo": "text", "obligatorio": false, "depende_de": {"campo": "peg_registrar_cobeneficiaria", "valor": true}},
+            {"clave": "peg_cobeneficiaria_curp", "etiqueta": "CURP de la persona cobeneficiaria (se valida si se captura)", "tipo": "text", "obligatorio": false, "depende_de": {"campo": "peg_registrar_cobeneficiaria", "valor": true}}
           ]
         }
       ]

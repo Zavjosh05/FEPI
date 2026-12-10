@@ -232,11 +232,15 @@ def _contexto_registro(request, form, fuente_datos=None):
             attrs_sup["min"] = str(rango_sup["minima_ha"])
         if rango_sup.get("maxima_ha") is not None:
             attrs_sup["max"] = str(rango_sup["maxima_ha"])
+    predio_vals = datos_din.get("predio_extra") or {}
     for c in campos_predio:
-        c["valor"] = (datos_din.get("predio_extra") or {}).get(c["clave"], "")
+        c["valor"] = predio_vals.get(c["clave"], "")
+        c["dependencia_activa"] = formularios_dinamicos.dependencia_activa(c, predio_vals, por_omision_si_falta=False)
+    prog_vals = datos_din.get("programa_extra") or {}
     for sec in secciones:
         for c in sec["campos"]:
-            c["valor"] = (datos_din.get("programa_extra") or {}).get(c["clave"], "")
+            c["valor"] = prog_vals.get(c["clave"], "")
+            c["dependencia_activa"] = formularios_dinamicos.dependencia_activa(c, prog_vals, por_omision_si_falta=False)
     f502_ctx = datos_din.get("fo_pb_502") or {}
     cp_actual = (f502_ctx.get("dom_cp") or "").strip()
     col_actual = (f502_ctx.get("dom_colonia") or "").strip()

@@ -532,6 +532,21 @@ def _validar_telefono(valor, etiqueta):
     return None
 
 
+def dependencia_activa(campo_cfg, valores, *, por_omision_si_falta=False):
+    """Evalúa ``depende_de: {campo, valor}`` para saber si un campo dependiente está activo (A-06)."""
+    dep = campo_cfg.get("depende_de")
+    if not dep:
+        return True
+    ctrl = dep.get("campo")
+    esperado = dep.get("valor")
+    if ctrl not in valores:
+        return por_omision_si_falta
+    actual = valores.get(ctrl)
+    if isinstance(esperado, bool):
+        return bool(actual) is esperado
+    return str(actual or "").strip().lower() == str(esperado).strip().lower()
+
+
 def extraer_datos_post(post_data, ejercicio, modalidad=None, es_refrendo=False):
     """Extrae todos los campos dinámicos y de los formatos FO-PB-501-A/B, FO-PB-502 y PEG desde request.POST."""
     cfg = config_programa(ejercicio)
@@ -607,12 +622,19 @@ def extraer_datos_post(post_data, ejercicio, modalidad=None, es_refrendo=False):
     for c in campos_predio:
         k = f"din_{c['clave']}"
         predio_extra[c["clave"]] = b(k) if c["tipo"] == "boolean" else g(k)
+    for c in campos_predio:
+        if not dependencia_activa(c, predio_extra, por_omision_si_falta=False):
+            predio_extra[c["clave"]] = False if c["tipo"] == "boolean" else ""
 
     programa_extra = {}
     for sec in secciones:
         for c in sec["campos"]:
             k = f"din_{c['clave']}"
             programa_extra[c["clave"]] = b(k) if c["tipo"] == "boolean" else g(k)
+    for sec in secciones:
+        for c in sec["campos"]:
+            if not dependencia_activa(c, programa_extra, por_omision_si_falta=False):
+                programa_extra[c["clave"]] = False if c["tipo"] == "boolean" else ""
 
     raw_grupos = post_data.getlist("grupos_prioritarios") if hasattr(post_data, "getlist") else post_data.get("grupos_prioritarios")
     if isinstance(raw_grupos, str):
@@ -624,10 +646,11 @@ def extraer_datos_post(post_data, ejercicio, modalidad=None, es_refrendo=False):
         grupos_lista = ["ninguno"]
     grupos_lista = list(dict.fromkeys(grupos_lista))
 
+    calidad_val = g("calidad_juridica")
     datos_res = {
         "formato": cfg.get("formato", "FO-PB-501-A"),
-        "calidad_juridica": g("calidad_juridica"),
-        "calidad_juridica_otro": g("calidad_juridica_otro"),
+        "calidad_juridica": calidad_val,
+        "calidad_juridica_otro": g("calidad_juridica_otro") if calidad_val == "otro" else "",
         "grupos_prioritarios": grupos_lista,
         "grupo_prioritario": grupos_lista[0] if grupos_lista else "",
         "representante_curp": g("representante_curp").upper(),
@@ -945,6 +968,8 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
     # 7. Campos dinámicos de Sección III (incluyendo RFN obligatorio en MFS ETF y límites dinámicos B-01)
     for sec in secciones:
         for c in sec["campos"]:
+            if not dependencia_activa(c, prog_extra, por_omision_si_falta=True):
+                continue
             val = prog_extra.get(c["clave"], "")
             if estricto and c.get("obligatorio") and not str(val).strip():
                 errores.append(f"Falta completar: «{c['etiqueta']}».")
@@ -970,11 +995,20 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
         if not str(prog_extra.get("psa_superficie_conafor_ha", "")).strip():
             errores.append("Indicó fondos concurrentes PSA-CONAFOR: capture la superficie en convenio (ha).")
 
-    # 9. En PEG: validar CURP de cobeneficiaria (M-02) y fijar criterios automáticos g) e i) (M-10)
+    # 9. En PEG: validar CURP de cobeneficiaria solo si está activa (A-06, M-02) y fijar criterios automáticos g) e i) (M-10)
     if es_peg:
-        cob_curp = (prog_extra.get("peg_cobeneficiaria_curp") or "").strip().upper()
-        if cob_curp:
-            errores.extend(validar_curp(cob_curp))
+        cobenef_activa = (
+            bool(prog_extra.get("peg_registrar_cobeneficiaria"))
+            if "peg_registrar_cobeneficiaria" in prog_extra
+            else True
+        )
+        if not cobenef_activa:
+            prog_extra["peg_cobeneficiaria_nombre"] = ""
+            prog_extra["peg_cobeneficiaria_curp"] = ""
+        else:
+            cob_curp = (prog_extra.get("peg_cobeneficiaria_curp") or "").strip().upper()
+            if cob_curp:
+                errores.extend(validar_curp(cob_curp))
         auto = calcular_criterios_automaticos_peg(
             curp=beneficiaria_curp, fecha_nacimiento=f502.get("fecha_nacimiento"),
             sexo=f502.get("sexo"), fecha_referencia=hoy,
