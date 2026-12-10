@@ -11,12 +11,12 @@ def test_recorrido_hu_8_1_convocatorias_escritorio_y_movil(page, live_server, ca
     assert page.locator('[data-prueba="tarjeta-convocatoria-CC"]').is_visible()
     assert page.locator('[data-prueba="enlace-entrar"]').is_visible()
 
-    # Entrar a ficha de CC y filtrar por núcleo agrario
+    # Entrar a ficha de CC y filtrar por núcleo agrario (instantáneo con JS, sin clic en «Filtrar lista»)
     page.click('[data-prueba="ver-ficha-CC"]')
-    page.wait_for_selector('[data-prueba="selector-perfil-documentos"]')
+    page.wait_for_selector('[data-prueba="selector-perfil-documentos"][data-filtro-js="1"]')
+    assert not page.locator('[data-prueba="selector-perfil-documentos"] button[type="submit"]').is_visible()
     page.select_option("#sel-perfil", "nucleo_agrario")
     page.check("#chk-rep")
-    page.click('[data-prueba="selector-perfil-documentos"] button[type="submit"]')
     page.wait_for_selector('[data-casilla="5"][data-activa="1"]')
     assert page.locator('[data-casilla="8"][data-activa="1"]').is_visible()
 

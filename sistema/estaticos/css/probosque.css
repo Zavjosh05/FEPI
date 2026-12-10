@@ -1478,3 +1478,29 @@ details.aviso-bandeja > summary:focus-visible {
 #mensajes .alert.mensaje-saliendo { opacity: 0; transform: translateX(1rem); transition: opacity .2s, transform .2s; }
 @keyframes mensaje-entra { from { opacity: 0; transform: translateX(1rem); } to { opacity: 1; transform: none; } }
 @media print { #mensajes { display: none; } }
+
+/* Filtro instantáneo y animado de documentos en la ficha de convocatoria (T-03, W-50). */
+.casilla-doc {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows 200ms ease, opacity 200ms ease, padding 200ms ease, border-color 200ms ease;
+}
+.casilla-doc-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+.casilla-doc.casilla-oculta {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border-width: 0 !important;
+  margin: 0 !important;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .casilla-doc {
+    transition: none;
+  }
+}

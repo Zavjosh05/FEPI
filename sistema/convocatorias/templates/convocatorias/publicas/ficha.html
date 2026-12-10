@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block titulo %}{{ convocatoria.titulo }}{% endblock %}
 {% block contenido %}
 <nav aria-label="Ruta de navegación" class="mb-2 small">
@@ -58,23 +59,34 @@
             <label class="form-check-label small" for="chk-rep">Tengo representante legal</label>
           </div>
         </div>
-        <div class="col-md-3 d-grid">
+        <div class="col-md-3 d-grid" data-filtro-submit-wrap>
           <button class="btn btn-success btn-sm" type="submit">Filtrar lista</button>
         </div>
       </form>
 
-      <ul class="list-group list-group-flush small mb-3" data-prueba="lista-casillas-formato">
+      <div class="visually-hidden" aria-live="polite" data-prueba="anuncio-filtro-documentos"></div>
+
+      <ul class="list-group list-group-flush small mb-2" data-prueba="lista-casillas-formato">
         {% for cas in casillas %}
-        <li class="list-group-item px-0 d-flex justify-content-between align-items-start gap-2 {% if not cas.activa %}text-muted bg-light{% endif %}" data-casilla="{{ cas.numero }}" data-activa="{% if cas.activa %}1{% else %}0{% endif %}">
-          <div>
-            <span class="badge {% if cas.activa %}text-bg-success{% else %}text-bg-secondary{% endif %} me-1">{{ cas.numero }}</span>
-            <span>{{ cas.titulo }}</span>
-            {% if cas.opcional and cas.activa %}<span class="badge text-bg-info ms-1">Opcional</span>{% endif %}
-            {% if not cas.activa and cas.razon_desactivada %}<div class="small fst-italic mt-1">No aplica: {{ cas.razon_desactivada }}</div>{% endif %}
+        <li class="list-group-item px-0 casilla-doc {% if not cas.activa %}casilla-inactiva text-muted bg-light{% endif %}" data-casilla="{{ cas.numero }}" data-activa="{% if cas.activa %}1{% else %}0{% endif %}" data-aplica="{{ cas.aplica_en }}" data-razones="{{ cas.razones_json }}">
+          <div class="casilla-doc-inner">
+            <div class="casilla-doc-cuerpo d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <span class="badge {% if cas.activa %}text-bg-success{% else %}text-bg-secondary{% endif %} me-1" data-casilla-badge>{{ cas.numero }}</span>
+                <span>{{ cas.titulo }}</span>
+                {% if cas.opcional %}<span class="badge text-bg-info ms-1 {% if not cas.activa %}d-none{% endif %}" data-casilla-opcional>Opcional</span>{% endif %}
+                <div class="small fst-italic mt-1 {% if cas.activa or not cas.razon_desactivada %}d-none{% endif %}" data-casilla-razon>{% if not cas.activa and cas.razon_desactivada %}No aplica: {{ cas.razon_desactivada }}{% endif %}</div>
+              </div>
+            </div>
           </div>
         </li>
         {% endfor %}
       </ul>
+
+      <p class="small text-muted mb-3 d-none" data-prueba="resumen-no-aplican">
+        <span data-texto-no-aplican>{% if num_no_aplican == 1 %}1 documento no aplica a su perfil{% else %}{{ num_no_aplican }} documentos no aplican a su perfil{% endif %}</span> ·
+        <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-prueba="toggle-no-aplican" aria-expanded="false">Ver cuáles</button>
+      </p>
 
       {% if generados_sistema %}
       <div class="small text-muted border-top pt-2">
@@ -160,4 +172,7 @@
     {% endif %}
   </div>
 </div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/ficha_filtro.js' %}"></script>
 {% endblock %}

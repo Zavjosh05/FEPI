@@ -104,3 +104,28 @@ def test_hu_8_1_el_logo_lleva_a_la_pagina_principal(client, catalogos, usuarios)
     resp_inicio = client.get("/")
     assert resp_inicio.status_code == 302
     assert "/bandeja/" in resp_inicio["Location"]
+
+
+@pytest.mark.django_db
+def test_hu_8_1_ficha_trae_data_aplica_para_cc_mfs_y_peg(client, catalogos):
+    from convocatorias import documentos_formato
+
+    for clave in ("CC", "MFS", "PEG"):
+        html = client.get(reverse("convocatorias:ficha", args=[clave])).content.decode()
+        # Verificar cada casilla contra el cálculo directo de documentos_formato.py
+        _, _, base_casillas, _ = documentos_formato.evaluar_casillas_formato(clave, tipo_persona="fisica")
+        for c in base_casillas:
+            esperados = []
+            for p in ("fisica", "nucleo_agrario", "juridica_colectiva"):
+                for rep_val, rep_flag in ((False, "0"), (True, "1")):
+                    _, _, ev, _ = documentos_formato.evaluar_casillas_formato(
+                        clave, tipo_persona=p, con_representante_legal=rep_val,
+                    )
+                    match = next(x for x in ev if x["numero"] == c["numero"])
+                    if match["activa"]:
+                        esperados.append(f"{p}-{rep_flag}")
+            atributo = f'data-casilla="{c["numero"]}"'
+            aplica_attr = f'data-aplica="{" ".join(esperados)}"'
+            assert atributo in html and aplica_attr in html, (
+                f"{clave} casilla {c['numero']}: esperaba {aplica_attr}"
+            )

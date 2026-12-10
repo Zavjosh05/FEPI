@@ -78,6 +78,42 @@ def portada_convocatorias(request):
     })
 
 
+PERFILES_FICHA = ("fisica", "nucleo_agrario", "juridica_colectiva")
+
+
+def _casillas_con_combinaciones(clave_programa, *, perfil, rep_legal, modalidad=""):
+    """Evalúa las casillas del formato para el perfil actual y las seis combinaciones perfil×representante (T-03)."""
+    fmt_clave, fmt_nombre, casillas, generados = documentos_formato.evaluar_casillas_formato(
+        clave_programa,
+        tipo_persona=perfil,
+        con_representante_legal=rep_legal,
+        modalidad=modalidad,
+    )
+    aplica_por_num = {c["numero"]: [] for c in casillas}
+    razones_por_num = {c["numero"]: {} for c in casillas}
+    for p in PERFILES_FICHA:
+        for rep_val, rep_flag in ((False, "0"), (True, "1")):
+            combo = f"{p}-{rep_flag}"
+            _, _, ev, _ = documentos_formato.evaluar_casillas_formato(
+                clave_programa,
+                tipo_persona=p,
+                con_representante_legal=rep_val,
+                modalidad=modalidad,
+            )
+            for c in ev:
+                num = c["numero"]
+                if c["activa"]:
+                    aplica_por_num[num].append(combo)
+                elif c["razon_desactivada"]:
+                    razones_por_num[num][combo] = c["razon_desactivada"]
+
+    for c in casillas:
+        num = c["numero"]
+        c["aplica_en"] = " ".join(aplica_por_num[num])
+        c["razones_json"] = json.dumps(razones_por_num[num], ensure_ascii=False)
+    return fmt_clave, fmt_nombre, casillas, generados
+
+
 def ficha_convocatoria(request, clave, anio=None):
     """Ficha pública de una convocatoria con selector de perfil que filtra documentos sin requerir JS."""
     _asegurar_convocatorias()
@@ -99,16 +135,19 @@ def ficha_convocatoria(request, clave, anio=None):
             conv = get_object_or_404(qs)
 
     perfil = request.GET.get("perfil", "fisica").strip() or "fisica"
+    if perfil not in PERFILES_FICHA:
+        perfil = "fisica"
     rep_legal = request.GET.get("rep", "") == "1"
     concepto = request.GET.get("concepto", "").strip()
     municipio_q = request.GET.get("municipio", "").strip()
 
-    fmt_clave, fmt_nombre, casillas, generados = documentos_formato.evaluar_casillas_formato(
+    fmt_clave, fmt_nombre, casillas, generados = _casillas_con_combinaciones(
         conv.programa.clave,
-        tipo_persona=perfil,
-        con_representante_legal=rep_legal,
+        perfil=perfil,
+        rep_legal=rep_legal,
         modalidad=concepto,
     )
+    num_no_aplican = sum(1 for c in casillas if not c["activa"])
     delegaciones, coincidencias_mun = _delegaciones_con_buscador(municipio_q)
     bloques_normales = [b for b in conv.bloques.all() if not b.es_faq]
     faqs = [b for b in conv.bloques.all() if b.es_faq]
@@ -123,6 +162,7 @@ def ficha_convocatoria(request, clave, anio=None):
         "formato_clave": fmt_clave,
         "formato_nombre": fmt_nombre,
         "casillas": casillas,
+        "num_no_aplican": num_no_aplican,
         "generados_sistema": generados,
         "delegaciones": delegaciones,
         "municipio_q": municipio_q,
