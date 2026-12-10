@@ -446,7 +446,9 @@
     <div class="titulo-seccion">4. Datos generales del predio y ubicación municipal ({{ cfg_programa.formato|default:"FO-PB-501-A" }} · Apartado II)</div>
     <div class="row g-3">
       <div class="col-12 col-lg-7">
+        {% if es_refrendo_actual and cfg_programa.permite_refrendo %}
         {% include "recepcion/_campo.html" with campo=form.folio_predio %}
+        {% endif %}
         <div class="mb-3">
           <label class="form-label" for="{{ form.municipio.id_for_label }}">{{ form.municipio.label }}{% if form.municipio.field.required %} *{% endif %}</label>
           <select name="municipio" id="{{ form.municipio.id_for_label }}" class="form-select {% if form.municipio.errors %}is-invalid{% endif %}"

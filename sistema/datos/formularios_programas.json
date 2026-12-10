@@ -266,8 +266,7 @@
       "campos_predio": [
         {"clave": "pmf_vigente", "etiqueta": "¿El predio cuenta con PMF vigente?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
         {"clave": "predio_certificado", "etiqueta": "¿El predio cuenta con certificación?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
-        {"clave": "tipo_certificado", "etiqueta": "Tipo de certificado (si aplica)", "tipo": "text", "obligatorio": false},
-        {"clave": "folios_refrendo_anteriores", "etiqueta": "Folio del expediente de refrendo anterior (2023, 2024 o 2025)", "tipo": "text", "obligatorio": true, "solo_refrendo": true}
+        {"clave": "tipo_certificado", "etiqueta": "Tipo de certificado (si aplica)", "tipo": "text", "obligatorio": false}
       ],
       "secciones": [
         {
@@ -377,7 +376,6 @@
         {"clave": "pmf_vigente", "etiqueta": "¿El predio cuenta con PMF vigente?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
         {"clave": "predio_certificado", "etiqueta": "¿El predio cuenta con certificación?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
         {"clave": "tipo_certificado", "etiqueta": "Tipo de certificado (si aplica)", "tipo": "text", "obligatorio": false},
-        {"clave": "folios_refrendo_anteriores", "etiqueta": "Folio del expediente de mantenimiento / refrendo anterior (2023, 2024 o 2025)", "tipo": "text", "obligatorio": true, "solo_refrendo": true},
         {"clave": "otro_programa_apoyo", "etiqueta": "¿El predio se encuentra beneficiado por otro programa federal, estatal o municipal con el mismo propósito?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
         {"clave": "otro_programa_donde", "etiqueta": "¿Dónde / qué programa? (si respondió Sí)", "tipo": "text", "obligatorio": false}
       ],
@@ -433,8 +431,7 @@
       "campos_predio": [
         {"clave": "pmf_vigente", "etiqueta": "¿El predio cuenta con PMF vigente?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
         {"clave": "predio_certificado", "etiqueta": "¿El predio cuenta con certificación?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
-        {"clave": "tipo_certificado", "etiqueta": "Tipo de certificado (si aplica)", "tipo": "text", "obligatorio": false},
-        {"clave": "folios_refrendo_anteriores", "etiqueta": "Folio del expediente de refrendo anterior (2023, 2024 o 2025)", "tipo": "text", "obligatorio": true, "solo_refrendo": true}
+        {"clave": "tipo_certificado", "etiqueta": "Tipo de certificado (si aplica)", "tipo": "text", "obligatorio": false}
       ],
       "secciones": [
         {
@@ -485,8 +482,7 @@
       "campos_predio": [
         {"clave": "pmf_vigente", "etiqueta": "¿El predio cuenta con PMF vigente?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
         {"clave": "predio_certificado", "etiqueta": "¿El predio cuenta con certificación FSC u otra?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
-        {"clave": "tipo_certificado", "etiqueta": "Tipo de certificado (indique FSC si aplica para monto/superficie FSC)", "tipo": "text", "obligatorio": false},
-        {"clave": "folios_refrendo_anteriores", "etiqueta": "Folio del expediente de refrendo anterior (2023, 2024 o 2025)", "tipo": "text", "obligatorio": true, "solo_refrendo": true}
+        {"clave": "tipo_certificado", "etiqueta": "Tipo de certificado (indique FSC si aplica para monto/superficie FSC)", "tipo": "text", "obligatorio": false}
       ],
       "secciones": [
         {
@@ -551,8 +547,7 @@
       "campos_predio": [
         {"clave": "vigencia_representacion_inicio", "etiqueta": "Inicio de vigencia del Órgano de Representación (Comisariado)", "tipo": "date", "obligatorio": true},
         {"clave": "vigencia_representacion_fin", "etiqueta": "Término de vigencia del Órgano de Representación (debe cubrir la fecha de recepción)", "tipo": "date", "obligatorio": true},
-        {"clave": "consejo_vigilancia_presidente", "etiqueta": "Presidente(a) del Consejo de Vigilancia (opcional)", "tipo": "text", "obligatorio": false},
-        {"clave": "folios_refrendo_anteriores", "etiqueta": "Folio de participación anterior (si es ratificación/refrendo 8.1.2 k)", "tipo": "text", "obligatorio": true, "solo_refrendo": true}
+        {"clave": "consejo_vigilancia_presidente", "etiqueta": "Presidente(a) del Consejo de Vigilancia (opcional)", "tipo": "text", "obligatorio": false}
       ],
       "secciones": [
         {

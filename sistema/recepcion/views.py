@@ -369,6 +369,10 @@ def registrar(request):
             datos_din = formularios_dinamicos.extraer_datos_post(
                 request.POST, d["ejercicio"], modalidad=d.get("modalidad"), es_refrendo=d["es_refrendo"],
             )
+            if d["es_refrendo"] and d.get("folio_predio"):
+                datos_din.setdefault("predio_extra", {})["folios_refrendo_anteriores"] = d["folio_predio"]
+            else:
+                (datos_din.get("predio_extra") or {}).pop("folios_refrendo_anteriores", None)
             docs_reg = _extraer_documentos_registro(request, d["ejercicio"], d["tipo_persona"], d.get("modalidad"))
             datos_firma = {
                 "firmante_nombre": (request.POST.get("firma_firmante_nombre") or str(request.user)).strip(),

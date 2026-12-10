@@ -169,3 +169,80 @@ def test_hu_1_1_refrendo_peg_procede_y_no_procede(con_antecedentes, client, usua
     }).content.decode()
     assert 'data-prueba="bloque-antecedentes"' in html
     assert ants[0]["folio"] in html
+
+
+@pytest.mark.django_db
+def test_hu_1_1_folio_anterior_solo_si_es_refrendo_y_unico_en_peg(con_antecedentes, client, usuarios, cc):
+    """A-04 (P-74): sin «Es refrendo» el campo no existe; con «Es refrendo» es obligatorio, único y valida el expediente."""
+    from recepcion.forms import RegistroSolicitudForm
+
+    peg = Ejercicio.objects.get(programa__clave="PEG", anio=2026)
+    client.force_login(usuarios["del_amecameca"])
+
+    # 1. Sin «Es refrendo», ni CC ni PEG muestran el campo de folio anterior
+    for ej in (cc, peg):
+        html_sin = client.get(reverse("recepcion:registrar"), {"ejercicio": ej.pk}).content.decode()
+        assert 'name="folio_predio"' not in html_sin
+        assert 'name="din_folios_refrendo_anteriores"' not in html_sin
+
+    # 2. Con «Es refrendo» marcado, aparece UN solo campo con la etiqueta correcta y asterisco *
+    for ej in (cc, peg):
+        tp = ej.tipos_persona.first()
+        html_con = client.post(reverse("recepcion:campos_registro"), {
+            "ejercicio": str(ej.pk),
+            "tipo_persona": str(tp.pk),
+            "es_refrendo": "on",
+        }).content.decode()
+        assert html_con.count('name="folio_predio"') == 1
+        assert 'name="din_folios_refrendo_anteriores"' not in html_con
+        assert "Folio de la solicitud del ejercicio anterior *" in html_con
+
+    # 3. Al desmarcar «Es refrendo», el campo desaparece y su valor se limpia
+    tp_peg = peg.tipos_persona.get(clave="nucleo_agrario")
+    html_des = client.post(reverse("recepcion:campos_registro"), {
+        "ejercicio": str(peg.pk),
+        "tipo_persona": str(tp_peg.pk),
+        "folio_predio": "PEG-2025-AME-0001",
+    }).content.decode()
+    assert 'name="folio_predio"' not in html_des
+
+    # 4. Servidor: si no es refrendo ignora folio_predio; si es refrendo lo exige y valida contra el programa
+    mun = Municipio.objects.get(nombre="Amecameca")
+    tp_cc = cc.tipos_persona.get(clave="fisica")
+    mod_cc = cc.modalidades.get(clave="reforestacion")
+    base = {
+        "ejercicio": str(cc.pk),
+        "tipo_persona": str(tp_cc.pk),
+        "modalidad": str(mod_cc.pk),
+        "municipio": str(mun.pk),
+        "nombre_predio": "Predio Refrendo Prueba",
+        "localidad": "Amecameca",
+        "superficie_solicitada_ha": "5",
+        "solicitante_nombre": "Elena Morales Pérez",
+        "curp": "MOPE850412MMCRLN01",
+    }
+
+    # Sin refrendo: ignora incluso un folio inexistente
+    f_sin = RegistroSolicitudForm({**base, "folio_predio": "NO-EXISTE-999"})
+    assert f_sin.is_valid(), f_sin.errors
+    assert f_sin.cleaned_data["folio_predio"] == ""
+    assert f_sin.cleaned_data["predio_existente"] is None
+
+    # Con refrendo y folio vacío: error en folio_predio
+    f_vacio = RegistroSolicitudForm({**base, "es_refrendo": "on", "folio_predio": ""})
+    assert not f_vacio.is_valid()
+    assert "folio_predio" in f_vacio.errors
+
+    # Con refrendo y folio inexistente o de otro programa: error en folio_predio
+    ants_peg = antecedentes.buscar_antecedentes(peg.programa, curp="SJUJ760606HMCSJN09", anio_actual=2026)
+    f_otro = RegistroSolicitudForm({**base, "es_refrendo": "on", "folio_predio": ants_peg[0]["folio"]})
+    assert not f_otro.is_valid()
+    assert "folio_predio" in f_otro.errors
+
+    # Con refrendo y folio real del mismo programa (CC): pasa y enlaza predio_existente
+    ants_cc = antecedentes.buscar_antecedentes(cc.programa, curp="MOPE850412MMCRLN01", anio_actual=2026)
+    f_ok = RegistroSolicitudForm({**base, "es_refrendo": "on", "folio_predio": ants_cc[0]["folio"]})
+    assert f_ok.is_valid(), f_ok.errors
+    assert f_ok.cleaned_data["folio_predio"] == ants_cc[0]["folio"]
+    assert f_ok.cleaned_data["predio_existente"] is not None
+

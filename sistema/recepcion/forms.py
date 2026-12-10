@@ -6,7 +6,9 @@ from django.urls import reverse
 from django.utils import timezone
 
 from nucleo import reglas
-from nucleo.models import Ejercicio, Modalidad, Municipio, Predio, Tecnico, TipoPersona, TipoPersonaGeneral, TipoTecnico
+from nucleo.models import (
+    Ejercicio, Expediente, Modalidad, Municipio, Predio, Tecnico, TipoPersona, TipoPersonaGeneral, TipoTecnico,
+)
 
 from . import formularios_dinamicos
 from .models import EstadoRevision, LevantadoPor, ResultadoVisita
@@ -37,8 +39,10 @@ class RegistroSolicitudForm(Bs, forms.Form):
                                        required=False)
     es_refrendo = forms.BooleanField(label="Es refrendo (persona beneficiaria del ejercicio anterior)", required=False)
     con_representante_legal = forms.BooleanField(label="Se solicita por medio de representante legal", required=False)
-    folio_predio = forms.CharField(label="Folio de predio ya registrado (opcional)", required=False, max_length=30,
-                                   help_text="Si el predio ya tiene expediente en PROBOSQUE, conserva su folio.")
+    folio_predio = forms.CharField(
+        label="Folio de la solicitud del ejercicio anterior", required=False, max_length=40,
+        help_text="Capture el folio de la solicitud anterior de este programa (por ejemplo, CC-2025-AME-0001).",
+    )
     municipio = forms.ModelChoiceField(label="Municipio del predio", queryset=Municipio.objects.select_related("delegacion"))
     nombre_predio = forms.CharField(label="Nombre del predio", max_length=200, required=False)
     localidad = forms.CharField(label="Localidad o paraje", max_length=200, required=False)
@@ -96,20 +100,23 @@ class RegistroSolicitudForm(Bs, forms.Form):
             qs_mod = ejercicio.modalidades.filter(vigente=True, seleccionable=True)
             self.fields["modalidad"].queryset = qs_mod
             self.fields["modalidad"].required = qs_mod.exists()
-            if not self.config_programa.get("permite_refrendo", True):
+            permite_ref = bool(self.config_programa.get("permite_refrendo", True))
+            if not permite_ref:
                 self.fields["es_refrendo"].initial = False
+            fuente_ref = self.data if self.is_bound else self.initial
+            es_ref_activo = permite_ref and (fuente_ref.get("es_refrendo") in ("on", "true", "1", True))
+            self.es_refrendo_activo = es_ref_activo
+            self.fields["folio_predio"].required = es_ref_activo
+            if not es_ref_activo and not self.is_bound:
+                self.initial["folio_predio"] = ""
             self.campos_seccion_2 = formularios_dinamicos.campos_seccion_2_para(ejercicio, self.tipo_persona_actual)
-            folio_prev = (self.data.get("folio_predio") or "").strip() if self.is_bound else ""
             for clave_s2, meta_s2 in self.campos_seccion_2.items():
                 if clave_s2 not in self.fields:
                     continue
                 if meta_s2.get("etiqueta"):
                     self.fields[clave_s2].label = meta_s2["etiqueta"]
-                es_oblig = bool(meta_s2.get("visible", True) and meta_s2.get("obligatorio", False))
-                if clave_s2 == "solicitante_nombre" and folio_prev:
-                    es_oblig = False
-                self.fields[clave_s2].required = es_oblig
-            self.fields["nombre_predio"].required = not bool(folio_prev)
+                self.fields[clave_s2].required = bool(meta_s2.get("visible", True) and meta_s2.get("obligatorio", False))
+            self.fields["nombre_predio"].required = True
             self.fields["superficie_solicitada_ha"].required = bool(self.config_programa.get("usa_superficie", True))
             self.fields["localidad"].required = ejercicio.programa.clave != "PEG"
         else:
@@ -117,6 +124,7 @@ class RegistroSolicitudForm(Bs, forms.Form):
             self.tipo_persona_actual = None
             self.config_programa = {}
             self.campos_seccion_2 = {}
+            self.es_refrendo_activo = False
         self.fields["municipio"].label_from_instance = lambda m: (
             f"{m.nombre} — {m.delegacion.nombre.replace('Delegación Regional Forestal', 'DRF')}" if m.delegacion
             else m.nombre)
@@ -135,19 +143,38 @@ class RegistroSolicitudForm(Bs, forms.Form):
             for clave_s2, meta_s2 in campos_s2.items():
                 if clave_s2 in datos and not meta_s2.get("visible", True):
                     datos[clave_s2] = ""
-        folio = datos.get("folio_predio", "").strip()
-        if folio:
-            predio = Predio.objects.filter(folio__iexact=folio).first()
-            if predio is None:
-                self.add_error("folio_predio", "No existe un predio con ese folio.")
-            datos["predio_existente"] = predio
-        else:
+        # Folio del registro anterior solo aplica si «Es refrendo» (A-04, P-74).
+        if not datos.get("es_refrendo"):
+            datos["folio_predio"] = ""
             datos["predio_existente"] = None
-            if not datos.get("nombre_predio") and "nombre_predio" not in self.errors:
-                self.add_error("nombre_predio", "Escriba el nombre del predio.")
-            if not datos.get("solicitante_nombre") and "solicitante_nombre" not in self.errors:
-                et = self.campos_seccion_2.get("solicitante_nombre", {}).get("etiqueta", "la persona solicitante")
-                self.add_error("solicitante_nombre", f"Escriba: {et}.")
+        else:
+            folio = (datos.get("folio_predio") or "").strip()
+            if not folio:
+                if "folio_predio" not in self.errors:
+                    self.add_error("folio_predio", "Capture el folio de la solicitud del ejercicio anterior.")
+                datos["predio_existente"] = None
+            elif ej is not None:
+                qs_prog = Expediente.objects.filter(ejercicio__programa=ej.programa).select_related("predio")
+                exp_prev = (
+                    qs_prog.filter(ejercicio__anio__lt=ej.anio, folio__iexact=folio).first()
+                    or qs_prog.filter(folio__iexact=folio).first()
+                )
+                if exp_prev is None:
+                    self.add_error(
+                        "folio_predio",
+                        f"No existe una solicitud anterior de {ej.programa.nombre} con el folio «{folio}».",
+                    )
+                    datos["predio_existente"] = None
+                else:
+                    datos["folio_predio"] = exp_prev.folio
+                    datos["predio_existente"] = exp_prev.predio
+            else:
+                datos["predio_existente"] = None
+        if not datos.get("nombre_predio") and "nombre_predio" not in self.errors:
+            self.add_error("nombre_predio", "Escriba el nombre del predio.")
+        if not datos.get("solicitante_nombre") and "solicitante_nombre" not in self.errors:
+            et = self.campos_seccion_2.get("solicitante_nombre", {}).get("etiqueta", "la persona solicitante")
+            self.add_error("solicitante_nombre", f"Escriba: {et}.")
         if ej and tp and tp.ejercicio_id != ej.pk:
             self.add_error("tipo_persona", "El tipo de persona no corresponde al programa.")
         if ej and ej.modalidades.filter(vigente=True, seleccionable=True).exists() and not datos.get("modalidad") and "modalidad" not in self.errors:
