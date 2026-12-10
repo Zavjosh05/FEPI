@@ -7126,7 +7126,7 @@
     },
     {
      "name": "din_peg_cobeneficiaria_nombre",
-     "etiqueta": "Nombre de la persona cobeneficiaria (8.1.6 h: gestiona apoyo en caso de enfermedad grave)",
+     "etiqueta": "Nombre de la persona cobeneficiaria",
      "tipo": "text",
      "obligatorio": false
     },
@@ -7169,14 +7169,14 @@
     },
     {
      "name": "doc_archivo_pb_PEG-REQ-02",
-     "etiqueta": "Obra en PROBOSQUE, fecha",
+     "etiqueta": "Ya obra en PROBOSQUE (no se sube). Fecha del documento",
      "tipo": "checkbox",
      "obligatorio": false,
      "requisito": "PEG-REQ-02"
     },
     {
      "name": "doc_fecha_PEG-REQ-02",
-     "etiqueta": "Obra en PROBOSQUE, fecha",
+     "etiqueta": "Fecha del documento que obra en PROBOSQUE",
      "tipo": "date",
      "obligatorio": false,
      "requisito": "PEG-REQ-02"

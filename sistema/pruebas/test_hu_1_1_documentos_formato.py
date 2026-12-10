@@ -165,7 +165,8 @@ def test_hu_1_1_peg_casilla_1_obligatoria_con_archivo_probosque_req_01_y_foto_ob
     # PEG-REQ-02 es obligatoria, ofrece «Obra en PROBOSQUE» incluso fuera de refrendo y no tiene opción No aplica
     assert 'data-req-clave="PEG-REQ-02"' in html
     assert 'name="doc_archivo_pb_PEG-REQ-02"' in html
-    assert "Obra en PROBOSQUE, fecha:" in html
+    assert "Ya obra en PROBOSQUE (no se sube). Fecha del documento:" in html
+    assert 'data-prueba="ayuda-obra-en-probosque"' in html
     assert 'class="req-obligatorio" data-req-clave="PEG-REQ-02"' in html
 
     # PEG-REQ-17 (fotografía) es obligatoria (S-11)

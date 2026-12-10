@@ -465,6 +465,9 @@
         const panelCurp = el.parentElement && el.parentElement.querySelector('[data-curp-panel="1"]');
         if (panelCurp) panelCurp.textContent = "";
       }
+      // Los que solo aplican con una casilla marcada (p. ej. la persona cobeneficiaria de PEG) ni se muestran sin ella.
+      const envoltura = el.closest("[data-ocultar-dependiente]");
+      if (envoltura) envoltura.hidden = !activo;
     });
   }
 

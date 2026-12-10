@@ -40,6 +40,7 @@
     });
     filas.forEach(function (li) { li.querySelector("input").classList.add("visually-hidden"); });
     pintar();
+    caja.dataset.listo = "1";  // P-90: los botones ya responden (las pruebas esperan esta marca antes de hacer clic)
   }
   var votos = document.querySelector("[data-votos]");
   if (votos) {

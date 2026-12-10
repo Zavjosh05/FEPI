@@ -1216,7 +1216,11 @@ def llenado_registro(clave, info, secciones):
             elif nombre.startswith("doc_fecha_"):
                 rc = nombre.removeprefix("doc_fecha_")
                 paso["requisito"] = rc
-                if estado_de.get(rc) == "entregado":
+                if "PROBOSQUE" in (c.get("etiqueta") or ""):
+                    # D-149: es la fecha de «Ya obra en PROBOSQUE»; se habilita solo con esa casilla y la guía sube el archivo.
+                    paso.update(enviar=None, mostrar="Dejar vacío (solo se usa si en lugar de subir el archivo marcas "
+                                                     "«Ya obra en PROBOSQUE»)")
+                elif estado_de.get(rc) == "entregado":
                     paso.update(enviar="{hoy}", mostrar="Fecha de hoy (el documento no puede tener más de 3 meses)")
                 else:
                     paso.update(enviar=None, mostrar="")
