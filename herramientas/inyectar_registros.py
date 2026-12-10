@@ -1,0 +1,151 @@
+"""Registra solicitudes de prueba con la fecha del día, por la misma ventanilla que usa la Delegación (pedido del 10-dic-2026).
+
+Sirve para tener expedientes recién registrados en otra máquina sin capturarlos a mano. Cada solicitud usa los
+valores y los archivos de la guía de llenado del programa (``datos_prueba_programas/<CLAVE>/``), con otra persona
+solicitante, otra CURP y otro predio, y pasa por todas las validaciones del registro: queda con su folio, su acuse
+de recepción y el estado inicial del trámite, igual que si se hubiera capturado en la pantalla.
+
+Variables de entorno:
+
+- ``PROGRAMAS``: claves separadas por espacios (por omisión ``CC PS``).
+- ``CANTIDAD``: solicitudes por programa, de 1 a 3 (por omisión 3).
+- ``SIMULAR=1``: hace todo y lo deshace al final (para probar sin dejar nada en la base). Los PDF sí se escriben
+  en ``ARCHIVOS_RAIZ``: para simular sin tocar el volumen, agregar ``-e ARCHIVOS_RAIZ=/tmp/simulacion``.
+
+Se corre con la imagen del sitio y el repositorio montado en ``/repo`` (desde ``sistema/``, con el sitio levantado)::
+
+    docker compose run --rm --no-deps -e PREPARAR_SITIO=0 -v "$(realpath ..):/repo:ro" web \\
+        python manage.py shell -c "import runpy; runpy.run_path('/repo/herramientas/inyectar_registros.py', run_name='__main__')"
+
+Los archivos van al volumen de archivos del sitio, así que se ven desde el expediente. Volver a correrlo da un error
+por persona ya registrada en el ejercicio (si el sistema lo valida) o folios nuevos: no se borra nada. Si una
+solicitud falla no se guarda ninguna (la base se deshace; sus PDF quedan sueltos en el volumen, sin expediente).
+La otra máquina necesita este repositorio actualizado (``git pull``) y el sitio levantado con su demostración.
+"""
+import copy
+import importlib.util
+import os
+import sys
+from datetime import date
+from pathlib import Path
+
+REPO = Path(os.environ.get("REPO", "/repo"))
+
+# Personas y predios de cada solicitud (la CURP lleva su dígito verificador al armarse; el RFC son sus 10 primeros
+# caracteres más homoclave). Los demás datos (municipio, superficie, modalidad, documentos) son los de la guía.
+PERSONAS = {
+    "CC": [
+        ("Andrés", "Sánchez", "Vega", "1979-08-03", "H", "SAVA790803HMCNGN0", "Paraje El Ocotal"),
+        ("Rosa Elena", "Torres", "Díaz", "1982-12-21", "M", "TODR821221MMCRZS0", "Predio Las Cruces"),
+        ("Miguel Ángel", "Castillo", "Ruiz", "1970-05-09", "H", "CARM700509HMCSZG0", "Paraje Tomacoco"),
+    ],
+    "PS": [
+        ("Patricia", "Morales", "Ortega", "1986-03-17", "M", "MOOP860317MMCRRT0", "Rancho El Pinar"),
+        ("Fernando", "Gómez", "Luna", "1977-10-30", "H", "GOLF771030HMCMNR0", "Predio La Joya"),
+        ("Adriana", "Cruz", "Peña", "1990-07-11", "M", "CUPA900711MMCRXD0", "Rancho Los Encinos"),
+    ],
+}
+
+
+def _modulo(nombre):
+    ruta = REPO / "herramientas" / f"{nombre}.py"
+    spec = importlib.util.spec_from_file_location(nombre, ruta)
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+def _caso(gen, clave, i):
+    """El caso de la guía con la persona y el predio número ``i``."""
+    nombres, ap1, ap2, nacimiento, sexo, curp17, predio = PERSONAS[clave][i]
+    info = copy.deepcopy(gen.CASOS[clave])
+    s = info["solicitante"]
+    curp = gen.curp_con_dv(curp17)
+    nombre = f"{nombres} {ap1} {ap2}"
+    correo = f"{nombres.split()[0].lower()}.{ap1.lower()}@example.com".translate(str.maketrans("áéíóúñ", "aeioun"))
+    telefono = f"59797{80 + i:02d}{10 + i:03d}"
+    s.update({"nombre": nombre, "nombres": nombres, "primer_apellido": ap1, "segundo_apellido": ap2,
+              "curp": curp, "rfc": curp[:10] + f"A{i}1", "fecha_nacimiento": nacimiento, "sexo": sexo,
+              "folio_identificacion": f"IDMEX{curp[4:10]}{i:02d}", "telefono": telefono, "correo": correo})
+    s["fo_pb_502"] = {**s.get("fo_pb_502", {}), "f502_telefono_fijo": telefono, "f502_celular": f"55{curp[4:10]}{i:02d}",
+                      "f502_correo": correo, "f502_notificacion_persona": f"Juan {ap1} {ap2}"}
+    s["segunda_beneficiaria"] = {"nombre": "Juan", "primer_apellido": ap1, "segundo_apellido": ap2}
+    info["predio"] = predio
+    return info
+
+
+def inyectar():
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from django.db import transaction
+
+    from nucleo.models import Expediente
+
+    rev = _modulo("revisar_formulario_registro")
+    gen = _modulo("generar_datos_prueba_programas")
+    formulario = __import__("json").loads(rev.SALIDA_JSON.read_text(encoding="utf-8"))
+    programas = os.environ.get("PROGRAMAS", "CC PS").split()
+    cantidad = int(os.environ.get("CANTIDAD", "3"))
+    simular = os.environ.get("SIMULAR") == "1"
+    for clave in programas:
+        if clave not in PERSONAS:
+            sys.exit(f"{clave}: no hay personas de prueba para ese programa (hay {', '.join(PERSONAS)}).")
+    if not 1 <= cantidad <= 3:
+        sys.exit("CANTIDAD va de 1 a 3.")
+
+    hechos, fallas = [], 0
+    with transaction.atomic():
+        for clave in programas:
+            for i in range(cantidad):
+                info = _caso(gen, clave, i)
+                cliente, ejercicio, tipo_persona, modalidad = rev._caso(clave, info)
+                html = rev._pintar(cliente, ejercicio, tipo_persona, modalidad, rev._extra(info))
+                datos, archivos = {}, {}
+                for paso in gen.llenado_registro(clave, info, formulario[clave]):
+                    nombre, valor = paso["name"], paso.get("enviar")
+                    if valor is None:
+                        continue
+                    if paso.get("archivo"):
+                        ruta = gen.SALIDA / clave / paso["archivo"]
+                        archivos[nombre] = SimpleUploadedFile(ruta.name, ruta.read_bytes())
+                    elif nombre in rev.SELECTS_DE_LA_BASE:
+                        datos[nombre] = rev._opcion_por_texto(html, nombre, valor)
+                    elif valor == "{hoy}":
+                        datos[nombre] = date.today().isoformat()
+                    elif nombre in datos:
+                        prev = datos[nombre]
+                        datos[nombre] = (prev + [valor]) if isinstance(prev, list) else [prev, valor]
+                    else:
+                        datos[nombre] = valor
+                antes = Expediente.objects.order_by("-pk").values_list("pk", flat=True).first() or 0
+                r = cliente.post("/recepcion/registrar/", {**datos, **archivos}, HTTP_HOST="localhost")
+                nuevo = Expediente.objects.filter(pk__gt=antes).order_by("-pk").first()
+                if r.status_code == 302 and nuevo is not None and nuevo.acuses.filter(tipo="recepcion").exists():
+                    hechos.append(nuevo)
+                    print(f"{clave}: {nuevo.folio} · {info['solicitante']['nombre']} · {info['predio']} · "
+                          f"{nuevo.fecha_recepcion:%Y-%m-%d} · {nuevo.estado}")
+                else:
+                    fallas += 1
+                    print(f"{clave}: NO se registró la solicitud de {info['solicitante']['nombre']} (respuesta {r.status_code})")
+                    import re
+                    texto = r.content.decode(errors="replace")
+                    errores = re.findall(r"Corrija lo siguiente:</div>\s*<ul[^>]*>(.*?)</ul>", texto, re.S)
+                    errores += re.findall(r'class="[^"]*(?:invalid-feedback|errorlist)[^"]*"[^>]*>(.*?)</(?:div|ul|span)>', texto, re.S)
+                    for m in errores:
+                        for item in re.split(r"<li>", m):
+                            limpio = " ".join(re.sub("<[^>]+>", " ", item).split())
+                            if limpio:
+                                print("   -", limpio[:400])
+        if fallas:
+            print(f"{fallas} solicitud(es) no se registraron: no se guardó ninguna.")
+            transaction.set_rollback(True)
+        elif simular:
+            print(f"SIMULAR=1: {len(hechos)} solicitudes registradas y deshechas (nada quedó en la base).")
+            transaction.set_rollback(True)
+        else:
+            print(f"Listo: {len(hechos)} solicitudes registradas hoy.")
+    if fallas:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    inyectar()
