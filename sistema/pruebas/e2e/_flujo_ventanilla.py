@@ -254,10 +254,17 @@ def ejecutar_tramos_ventanilla(page, entrar, tmp_path, spec, ctx):
         page.fill("input[name=f502_dom_entre_calle]", "Benito Juárez")
         page.fill("input[name=f502_dom_y_calle]", "Morelos")
         page.fill("input[name=f502_dom_referencia]", "Frente a la plaza")
-        page.fill("input[name=f502_dom_colonia]", "Centro")
+        with page.expect_response(lambda r: "/registrar/colonias/" in r.url and r.status == 200):
+            page.fill("input[name=f502_dom_cp]", spec["cp"])
+        sel_col = page.locator("#id_f502_dom_colonia_select")
+        ops_col = sel_col.evaluate("s => [...s.options].map(o => o.value).filter(v => v && v !== '__otra__')")
+        if ops_col:
+            sel_col.select_option(ops_col[0])
+        else:
+            sel_col.select_option("__otra__")
+            page.fill("input[name=f502_dom_colonia]", "Centro")
         page.fill("input[name=f502_dom_localidad]", spec["localidad"])
         page.fill("input[name=f502_dom_municipio]", spec["municipio"])
-        page.fill("input[name=f502_dom_cp]", spec["cp"])
         page.check("#id_f502_aviso")
     else:
         gb = spec["guardabosque"]
@@ -267,8 +274,15 @@ def ejecutar_tramos_ventanilla(page, entrar, tmp_path, spec, ctx):
         page.fill("input[name=f502_fecha_nacimiento]", gb["fecha_nac"])
         page.select_option("select[name=f502_sexo]", gb["sexo"])
         page.fill("input[name=f502_dom_calle]", "Calle Bosque 10")
-        page.fill("input[name=f502_dom_colonia]", "San Juan Grande")
-        page.fill("input[name=f502_dom_cp]", spec["cp"])
+        with page.expect_response(lambda r: "/registrar/colonias/" in r.url and r.status == 200):
+            page.fill("input[name=f502_dom_cp]", spec["cp"])
+        sel_col = page.locator("#id_f502_dom_colonia_select")
+        ops_col = sel_col.evaluate("s => [...s.options].map(o => o.value).filter(v => v && v !== '__otra__')")
+        if ops_col:
+            sel_col.select_option(ops_col[0])
+        else:
+            sel_col.select_option("__otra__")
+            page.fill("input[name=f502_dom_colonia]", "San Juan Grande")
 
     for k, val in (spec.get("campos_dinamicos") or {}).items():
         if isinstance(val, bool):

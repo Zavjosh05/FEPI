@@ -7,6 +7,7 @@ app_name = "recepcion"
 urlpatterns = [
     path("registrar/", views.registrar, name="registrar"),
     path("registrar/campos/", views.campos_registro, name="campos_registro"),
+    path("registrar/colonias/", views.colonias_por_cp_view, name="colonias_cp"),
     path("registrar/antecedentes/", views.antecedentes_registro, name="antecedentes_registro"),
     path("registrar/delegacion/", views.delegacion_de_municipio, name="delegacion_municipio"),
     path("registrar/municipio/<int:pk>/geojson/", views.municipio_geojson, name="municipio_geojson"),

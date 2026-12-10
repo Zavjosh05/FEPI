@@ -137,10 +137,11 @@ def test_sprint_1_una_solicitud_recorre_todo_por_la_interfaz(datos_e2e, page, li
     page.fill("input[name=f502_dom_entre_calle]", "Hidalgo")
     page.fill("input[name=f502_dom_y_calle]", "Juárez")
     page.fill("input[name=f502_dom_referencia]", "Cerca del centro")
-    page.fill("input[name=f502_dom_colonia]", "Centro")
+    with page.expect_response(lambda r: "/registrar/colonias/" in r.url and r.status == 200):
+        page.fill("input[name=f502_dom_cp]", "56900")
+    page.select_option("#id_f502_dom_colonia_select", "Amecameca Centro")
     page.fill("input[name=f502_dom_localidad]", "Amecameca")
     page.fill("input[name=f502_dom_municipio]", "Amecameca")
-    page.fill("input[name=f502_dom_cp]", "56900")
     page.check("#id_f502_aviso")
     page.fill("input[name=din_sup_reforestacion_ha]", "6")
     page.fill("input[name=din_anio_establecimiento]", "2020")

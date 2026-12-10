@@ -319,6 +319,27 @@
     </div>
     <div class="fw-semibold small mt-3 mb-1">Domicilio (FO-PB-502)</div>
     <div class="row g-2">
+      <div class="col-md-3">
+        <label class="form-label small" for="id_f502_dom_cp">Código postal (50000-57999) *</label>
+        <input type="text" id="id_f502_dom_cp" name="f502_dom_cp" class="form-control form-control-sm" maxlength="5" inputmode="numeric" value="{{ datos_din.fo_pb_502.dom_cp }}">
+      </div>
+      <div class="col-md-5">
+        <label class="form-label small" for="id_f502_dom_colonia_select">Colonia o localidad *</label>
+        <select id="id_f502_dom_colonia_select" name="f502_dom_colonia_select" class="form-select form-select-sm"
+                data-colonia-select="1" data-colonias-url="{% url 'recepcion:colonias_cp' %}"
+                data-valor-inicial="{{ datos_din.fo_pb_502.dom_colonia }}">
+          {% if not cp_sin_catalogo %}
+          <option value="">{% if colonias_cp_actual %}— Seleccione colonia —{% else %}— Capture el código postal —{% endif %}</option>
+          {% for col in colonias_cp_actual %}
+          <option value="{{ col }}" {% if datos_din.fo_pb_502.dom_colonia == col %}selected{% endif %}>{{ col }}</option>
+          {% endfor %}
+          {% endif %}
+          <option value="__otra__" {% if colonia_es_otra or cp_sin_catalogo %}selected{% endif %}>Otra (escribir)</option>
+        </select>
+        <input type="text" id="id_f502_dom_colonia" name="f502_dom_colonia"
+               class="form-control form-control-sm mt-1 {% if not colonia_es_otra and not cp_sin_catalogo %}d-none{% endif %}"
+               placeholder="Escriba la colonia o localidad" value="{{ datos_din.fo_pb_502.dom_colonia }}" data-colonia-otra="1">
+      </div>
       <div class="col-md-4">
         <label class="form-label small">Calle *</label>
         <input type="text" name="f502_dom_calle" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_calle }}">
@@ -332,18 +353,14 @@
         <input type="text" id="id_f502_dom_num_int" name="f502_dom_num_int" class="form-control form-control-sm" maxlength="30" placeholder="Opcional (S/N)" value="{{ datos_din.fo_pb_502.dom_num_int }}">
       </div>
       <div class="col-md-4">
-        <label class="form-label small">Colonia *</label>
-        <input type="text" name="f502_dom_colonia" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_colonia }}">
-      </div>
-      <div class="col-md-3">
         <label class="form-label small">Entre calle *</label>
         <input type="text" name="f502_dom_entre_calle" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_entre_calle }}">
       </div>
-      <div class="col-md-3">
+      <div class="col-md-4">
         <label class="form-label small">Y calle *</label>
         <input type="text" name="f502_dom_y_calle" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_y_calle }}">
       </div>
-      <div class="col-md-6">
+      <div class="col-md-4">
         <label class="form-label small">Otra referencia *</label>
         <input type="text" name="f502_dom_referencia" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_referencia }}">
       </div>
@@ -355,13 +372,9 @@
         <label class="form-label small">Municipio *</label>
         <input type="text" name="f502_dom_municipio" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_municipio }}">
       </div>
-      <div class="col-md-3">
+      <div class="col-md-2">
         <label class="form-label small">Entidad *</label>
         <input type="text" name="f502_dom_entidad" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_entidad|default:'Estado de México' }}">
-      </div>
-      <div class="col-md-3">
-        <label class="form-label small">Código postal (50000-57999) *</label>
-        <input type="text" name="f502_dom_cp" class="form-control form-control-sm" maxlength="5" value="{{ datos_din.fo_pb_502.dom_cp }}">
       </div>
     </div>
     <div class="form-check mt-3">
@@ -400,16 +413,29 @@
         </select>
       </div>
       <div class="col-md-3">
-        <label class="form-label small">Código postal (50000-57999) *</label>
-        <input type="text" name="f502_dom_cp" class="form-control form-control-sm" maxlength="5" value="{{ datos_din.fo_pb_502.dom_cp }}">
+        <label class="form-label small" for="id_f502_dom_cp">Código postal (50000-57999) *</label>
+        <input type="text" id="id_f502_dom_cp" name="f502_dom_cp" class="form-control form-control-sm" maxlength="5" inputmode="numeric" value="{{ datos_din.fo_pb_502.dom_cp }}">
       </div>
       <div class="col-md-6">
         <label class="form-label small">Domicilio (calle y número) *</label>
         <input type="text" name="f502_dom_calle" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_calle }}">
       </div>
       <div class="col-md-6">
-        <label class="form-label small">Colonia o localidad de residencia</label>
-        <input type="text" name="f502_dom_colonia" class="form-control form-control-sm" value="{{ datos_din.fo_pb_502.dom_colonia }}">
+        <label class="form-label small" for="id_f502_dom_colonia_select">Colonia o localidad de residencia</label>
+        <select id="id_f502_dom_colonia_select" name="f502_dom_colonia_select" class="form-select form-select-sm"
+                data-colonia-select="1" data-colonias-url="{% url 'recepcion:colonias_cp' %}"
+                data-valor-inicial="{{ datos_din.fo_pb_502.dom_colonia }}">
+          {% if not cp_sin_catalogo %}
+          <option value="">{% if colonias_cp_actual %}— Seleccione colonia —{% else %}— Capture el código postal —{% endif %}</option>
+          {% for col in colonias_cp_actual %}
+          <option value="{{ col }}" {% if datos_din.fo_pb_502.dom_colonia == col %}selected{% endif %}>{{ col }}</option>
+          {% endfor %}
+          {% endif %}
+          <option value="__otra__" {% if colonia_es_otra or cp_sin_catalogo %}selected{% endif %}>Otra (escribir)</option>
+        </select>
+        <input type="text" id="id_f502_dom_colonia" name="f502_dom_colonia"
+               class="form-control form-control-sm mt-1 {% if not colonia_es_otra and not cp_sin_catalogo %}d-none{% endif %}"
+               placeholder="Escriba la colonia o localidad" value="{{ datos_din.fo_pb_502.dom_colonia }}" data-colonia-otra="1">
       </div>
     </div>
   </div>

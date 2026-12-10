@@ -6,11 +6,14 @@ sin modificar el código de recepción.
 """
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
+from functools import lru_cache
+import json
 import re
 import struct
 import unicodedata
 from pathlib import Path
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
@@ -85,6 +88,30 @@ def dimensiones_jpeg(contenido):
 
 def catalogos_generales():
     return datos_formularios().get("catalogos_generales", {})
+
+
+@lru_cache(maxsize=1)
+def _asentamientos_edomex():
+    ruta = settings.DATOS_DIR / "asentamientos_edomex.json"
+    if not ruta.exists():
+        return {}
+    with open(ruta, encoding="utf-8") as f:
+        return (json.load(f) or {}).get("codigos") or {}
+
+
+def colonias_por_cp(cp):
+    """Devuelve ``{cp, municipio, colonias}`` desde el catálogo local SEPOMEX (A-03, S-1)."""
+    clave = (cp or "").strip()
+    if not RE_CP.match(clave):
+        return {"cp": clave, "municipio": "", "colonias": []}
+    entrada = _asentamientos_edomex().get(clave)
+    if not entrada:
+        return {"cp": clave, "municipio": "", "colonias": []}
+    return {
+        "cp": clave,
+        "municipio": entrada.get("municipio", ""),
+        "colonias": list(entrada.get("colonias") or []),
+    }
 
 
 def clave_programa(ejercicio_o_clave):
@@ -565,7 +592,11 @@ def extraer_datos_post(post_data, ejercicio, modalidad=None, es_refrendo=False):
         "dom_entre_calle": g("f502_dom_entre_calle"),
         "dom_y_calle": g("f502_dom_y_calle"),
         "dom_referencia": g("f502_dom_referencia"),
-        "dom_colonia": g("f502_dom_colonia"),
+        "dom_colonia": (
+            g("f502_dom_colonia_select")
+            if g("f502_dom_colonia_select") and g("f502_dom_colonia_select") != "__otra__"
+            else g("f502_dom_colonia")
+        ),
         "dom_localidad": g("f502_dom_localidad"),
         "dom_municipio": g("f502_dom_municipio"),
         "dom_entidad": g("f502_dom_entidad"),

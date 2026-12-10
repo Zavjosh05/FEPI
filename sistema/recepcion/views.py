@@ -237,9 +237,21 @@ def _contexto_registro(request, form, fuente_datos=None):
     for sec in secciones:
         for c in sec["campos"]:
             c["valor"] = (datos_din.get("programa_extra") or {}).get(c["clave"], "")
+    f502_ctx = datos_din.get("fo_pb_502") or {}
+    cp_actual = (f502_ctx.get("dom_cp") or "").strip()
+    col_actual = (f502_ctx.get("dom_colonia") or "").strip()
+    info_cp = formularios_dinamicos.colonias_por_cp(cp_actual)
+    colonias_cp_actual = info_cp["colonias"]
+    colonia_es_otra = bool(
+        (col_actual and col_actual not in colonias_cp_actual)
+        or (len(cp_actual) == 5 and cp_actual.isdigit() and not colonias_cp_actual)
+    )
     return {
         "form": form,
         "campos_seccion_2": getattr(form, "campos_seccion_2", {}),
+        "colonias_cp_actual": colonias_cp_actual,
+        "colonia_es_otra": colonia_es_otra,
+        "cp_sin_catalogo": bool(len(cp_actual) == 5 and cp_actual.isdigit() and not colonias_cp_actual),
         "delegacion": request.user.unidad,
         "cfg_programa": cfg,
         "rango_superficie": rango_sup,
@@ -448,6 +460,13 @@ def campos_registro(request):
         raise PermissionDenied("Solo la Delegación registra solicitudes en ventanilla.")
     form = RegistroSolicitudForm(initial=request.POST.dict())
     return render(request, "recepcion/registrar.html", _contexto_registro(request, form, fuente_datos=request.POST))
+
+
+@login_required
+def colonias_por_cp_view(request):
+    """Devuelve las colonias del catálogo local SEPOMEX para un código postal del Estado de México (A-03)."""
+    cp = (request.GET.get("cp") or "").strip()
+    return JsonResponse(formularios_dinamicos.colonias_por_cp(cp))
 
 
 @login_required

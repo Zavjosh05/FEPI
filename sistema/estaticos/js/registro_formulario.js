@@ -349,13 +349,145 @@
     }
   });
 
-  document.addEventListener("DOMContentLoaded", actualizarBloqueoDelegacion);
+  // Selector de colonia o localidad por código postal desde el catálogo local SEPOMEX (A-03, S-1)
+  function sincronizarColoniaOtra(form, enfocar) {
+    if (!form) return;
+    const sel = form.querySelector('select[data-colonia-select="1"]');
+    const inp = form.querySelector('input[data-colonia-otra="1"]');
+    if (!sel || !inp) return;
+    if (sel.value === "__otra__") {
+      inp.classList.remove("d-none");
+      if (enfocar) {
+        try { inp.focus(); } catch (e) {}
+      }
+    } else {
+      inp.value = sel.value || "";
+      inp.classList.add("d-none");
+    }
+  }
+
+  function repoblarColonias(form, colonias, cpCincoDigitos) {
+    const sel = form.querySelector('select[data-colonia-select="1"]');
+    const inp = form.querySelector('input[data-colonia-otra="1"]');
+    if (!sel || !inp) return;
+    const previo = String(inp.value || sel.dataset.valorInicial || "").trim();
+    sel.textContent = "";
+
+    if (cpCincoDigitos && !colonias.length) {
+      // CP inexistente en catálogo: aparece solo «Otra (escribir)» y se abre el campo de texto.
+      const opOtra = document.createElement("option");
+      opOtra.value = "__otra__";
+      opOtra.textContent = "Otra (escribir)";
+      opOtra.selected = true;
+      sel.appendChild(opOtra);
+      inp.classList.remove("d-none");
+      return;
+    }
+
+    const opVacia = document.createElement("option");
+    opVacia.value = "";
+    opVacia.textContent = colonias.length ? "— Seleccione colonia —" : "— Capture el código postal —";
+    sel.appendChild(opVacia);
+
+    let coincidio = false;
+    colonias.forEach(function (col) {
+      const op = document.createElement("option");
+      op.value = col;
+      op.textContent = col;
+      if (previo && previo === col) {
+        op.selected = true;
+        coincidio = true;
+      }
+      sel.appendChild(op);
+    });
+
+    const opOtra = document.createElement("option");
+    opOtra.value = "__otra__";
+    opOtra.textContent = "Otra (escribir)";
+    if (previo && !coincidio) {
+      opOtra.selected = true;
+    }
+    sel.appendChild(opOtra);
+    sincronizarColoniaOtra(form, false);
+  }
+
+  function cargarColoniasParaCp(inpCp) {
+    if (!inpCp) return;
+    const form = inpCp.closest("form");
+    if (!form) return;
+    const sel = form.querySelector('select[data-colonia-select="1"]');
+    if (!sel || !sel.dataset.coloniasUrl) return;
+    const cp = String(inpCp.value || "").replace(/\D/g, "").slice(0, 5);
+    if (cp.length !== 5) {
+      if (sel.dataset.cpCargado) {
+        delete sel.dataset.cpCargado;
+        repoblarColonias(form, [], false);
+      }
+      return;
+    }
+    if (sel.dataset.cpCargado === cp) return;
+    sel.dataset.cpCargado = cp;
+    fetch(sel.dataset.coloniasUrl + "?cp=" + encodeURIComponent(cp), {
+      credentials: "same-origin",
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+    })
+      .then(function (r) { return r.ok ? r.json() : { colonias: [] }; })
+      .then(function (data) {
+        if (sel.dataset.cpCargado !== cp) return;
+        repoblarColonias(form, Array.isArray(data.colonias) ? data.colonias : [], true);
+      })
+      .catch(function () {
+        if (sel.dataset.cpCargado !== cp) return;
+        repoblarColonias(form, [], true);
+      });
+  }
+
+  document.addEventListener("input", function (evt) {
+    if (evt.target && evt.target.name === "f502_dom_cp") {
+      cargarColoniasParaCp(evt.target);
+    }
+  });
+
+  document.addEventListener("change", function (evt) {
+    const el = evt.target;
+    if (!el) return;
+    if (el.name === "f502_dom_cp") {
+      cargarColoniasParaCp(el);
+    } else if (el.matches && el.matches('select[data-colonia-select="1"]')) {
+      const form = el.closest("form");
+      if (el.value === "__otra__") {
+        const inp = form && form.querySelector('input[data-colonia-otra="1"]');
+        if (inp && Array.from(el.options).some(function (o) { return o.value && o.value !== "__otra__" && o.value === inp.value; })) {
+          inp.value = "";
+        }
+      }
+      sincronizarColoniaOtra(form, el.value === "__otra__");
+    }
+  });
+
+  function iniciarColoniasRegistro() {
+    const form = document.getElementById("formulario-registro");
+    if (!form) return;
+    sincronizarColoniaOtra(form, false);
+    const inpCp = form.querySelector('input[name="f502_dom_cp"]');
+    if (inpCp && /^\d{5}$/.test(String(inpCp.value || "").trim())) {
+      const sel = form.querySelector('select[data-colonia-select="1"]');
+      if (sel) sel.dataset.cpCargado = String(inpCp.value || "").trim();
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    actualizarBloqueoDelegacion();
+    iniciarColoniasRegistro();
+  });
   document.body.addEventListener("htmx:afterSwap", function () {
     restaurarArchivosGuardados();
     actualizarBloqueoDelegacion();
+    iniciarColoniasRegistro();
   });
   document.body.addEventListener("htmx:afterSettle", function () {
     restaurarArchivosGuardados();
     actualizarBloqueoDelegacion();
+    iniciarColoniasRegistro();
   });
 })();
