@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load moneda %}
 {% block titulo %}Histórico de programas y estadísticas{% endblock %}
 {% block contenido %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -44,16 +45,16 @@
 
 <div class="card mb-3">
   <div class="table-responsive">
-    <table class="table table-sm table-hover align-middle mb-0 small">
+    <table class="table table-sm table-hover align-middle mb-0 small tabla-historico">
       <thead class="table-light">
         <tr>
-          <th>Año</th>
-          <th>Programa (y nombre histórico)</th>
-          <th class="text-end">Beneficiarias</th>
-          <th style="min-width:120px;">Gráfica</th>
-          <th class="text-end">Superficie (ha)</th>
-          <th class="text-end">Monto ejercido</th>
-          <th>Fuente y documentos</th>
+          <th class="text-center">Año</th>
+          <th class="text-center">Programa (y nombre histórico)</th>
+          <th class="text-center">Beneficiarias</th>
+          <th class="text-center" style="min-width:170px;" title="Comparada con el programa con más beneficiarias del periodo filtrado">Proporción de beneficiarias</th>
+          <th class="text-center">Superficie (ha)</th>
+          <th class="text-center">Monto ejercido</th>
+          <th class="text-center">Fuente y documentos</th>
         </tr>
       </thead>
       <tbody>
@@ -76,20 +77,23 @@
           <td class="text-end dato-mono">
             {% if r.personas_beneficiarias is not None %}{{ r.personas_beneficiarias }}{% else %}<span class="text-muted">sin dato publicado</span>{% endif %}
           </td>
-          <td>
+          <td class="align-middle celda-proporcion">
             {% if r.personas_beneficiarias is not None %}
-            <div class="progress" style="height:12px;" aria-label="{{ r.personas_beneficiarias }} personas beneficiarias">
-              <div class="progress-bar {% if r.es_demostracion %}bg-warning{% else %}bg-success{% endif %}" style="width:{{ f.pct_barra }}%"></div>
+            <div class="barra-proporcion-wrap">
+              <div class="progress barra-proporcion" role="progressbar" aria-valuenow="{{ f.pct_barra }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ r.personas_beneficiarias }} personas beneficiarias">
+                <div class="progress-bar {% if r.es_demostracion %}barra-proporcion-muestra{% else %}barra-proporcion-real{% endif %}" style="width:{{ f.pct_barra }}%"></div>
+              </div>
+              <span class="barra-proporcion-valor dato-mono">{{ r.personas_beneficiarias }}</span>
             </div>
             {% else %}
-            <span class="text-muted">—</span>
+            <div class="text-center text-muted">—</div>
             {% endif %}
           </td>
           <td class="text-end dato-mono">
             {% if r.superficie_apoyada_ha is not None %}{{ r.superficie_apoyada_ha|floatformat:2 }} ha{% else %}<span class="text-muted">sin dato publicado</span>{% endif %}
           </td>
           <td class="text-end dato-mono">
-            {% if r.monto_ejercido is not None %}${{ r.monto_ejercido|floatformat:2 }}{% else %}<span class="text-muted">sin dato publicado</span>{% endif %}
+            {% if r.monto_ejercido is not None %}{{ r.monto_ejercido|moneda }}{% else %}<span class="text-muted">sin dato publicado</span>{% endif %}
           </td>
           <td>
             <div>{{ r.fuente|default:"PROBOSQUE" }}</div>
@@ -109,6 +113,11 @@
         {% endfor %}
       </tbody>
     </table>
+  </div>
+  <div class="card-footer bg-white small text-muted py-2" data-prueba="nota-proporcion-beneficiarias">
+    <strong>Proporción de beneficiarias:</strong> comparada con el programa con más beneficiarias del periodo filtrado.
+    <span class="ms-2 d-inline-flex align-items-center gap-1"><span class="muestra-leyenda barra-proporcion-real" aria-hidden="true"></span> Datos reales</span>
+    <span class="ms-2 d-inline-flex align-items-center gap-1"><span class="muestra-leyenda barra-proporcion-muestra" aria-hidden="true"></span> Datos de muestra</span>
   </div>
 </div>
 {% endblock %}

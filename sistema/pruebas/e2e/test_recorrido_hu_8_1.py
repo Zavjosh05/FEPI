@@ -1,11 +1,18 @@
-"""Recorrido de navegador de HU-8.1 · Convocatorias públicas en escritorio y teléfono (Paso 05)."""
+"""Recorrido de navegador de HU-8.1 y HU-8.2 · Convocatorias, ficha e histórico en escritorio y teléfono."""
 import pytest
 
 
 @pytest.mark.navegador
-def test_recorrido_hu_8_1_convocatorias_escritorio_y_movil(page, live_server, catalogos):
-    # Escritorio
-    page.set_viewport_size({"width": 1280, "height": 800})
+def test_recorrido_hu_8_1_convocatorias_escritorio_y_movil(page, live_server, catalogos, captura):
+    # Escritorio (1366×900): verificar /entrar/ sin etiqueta ROP en barra
+    page.set_viewport_size({"width": 1366, "height": 900})
+    page.goto(live_server.url + "/entrar/")
+    page.wait_for_selector('[data-prueba="enlace-convocatorias"]')
+    assert page.locator('[data-prueba="enlace-rop-barra"]').count() == 0
+    overflow_entrar = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+    assert overflow_entrar <= 16
+
+    # Portada de convocatorias
     page.goto(live_server.url + "/")
     page.wait_for_selector('[data-prueba="seccion-convocatorias-vigentes"]')
     assert page.locator('[data-prueba="tarjeta-convocatoria-CC"]').is_visible()
@@ -19,10 +26,26 @@ def test_recorrido_hu_8_1_convocatorias_escritorio_y_movil(page, live_server, ca
     page.check("#chk-rep")
     page.wait_for_selector('[data-casilla="5"][data-activa="1"]')
     assert page.locator('[data-casilla="8"][data-activa="1"]').is_visible()
+    assert page.locator('[data-prueba="btn-solicitud-unica-pdf"]').is_visible()
+    assert page.locator('[data-prueba="seccion-criterios-priorizacion"]').is_visible()
+    captura("07_ficha_convocatoria_publica")
 
-    # Teléfono (375×812) sin desbordamiento horizontal excesivo
+    # Histórico en escritorio (1366×900) y captura de control
+    page.goto(live_server.url + "/historico/")
+    page.wait_for_selector('[data-prueba="nota-proporcion-beneficiarias"]')
+    assert page.locator("th", has_text="Proporción de beneficiarias").is_visible()
+    overflow_hist = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+    assert overflow_hist <= 16
+    captura("08_historico_programas_publico")
+
+    # Teléfono (375×812): /entrar/, /convocatorias/ y /historico/ sin desbordamiento horizontal excesivo
     page.set_viewport_size({"width": 375, "height": 812})
-    page.goto(live_server.url + "/convocatorias/")
-    page.wait_for_selector('[data-prueba="tarjeta-convocatoria-PEG"]')
-    overflow = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
-    assert overflow <= 16
+    for ruta, sel in (
+        ("/entrar/", '[data-prueba="enlace-convocatorias"]'),
+        ("/convocatorias/", '[data-prueba="tarjeta-convocatoria-PEG"]'),
+        ("/historico/", '[data-prueba="nota-proporcion-beneficiarias"]'),
+    ):
+        page.goto(live_server.url + ruta)
+        page.wait_for_selector(sel)
+        overflow = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+        assert overflow <= 16, f"Desbordamiento horizontal en {ruta} (375 px): {overflow} px"

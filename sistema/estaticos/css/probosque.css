@@ -1504,3 +1504,54 @@ details.aviso-bandeja > summary:focus-visible {
     transition: none;
   }
 }
+
+/* Histórico público: encabezados centrados y barra de proporción con contraste WCAG 1.4.11 (T-06, W-50). */
+.tabla-historico thead th {
+  text-align: center !important;
+  vertical-align: middle;
+}
+.tabla-historico td.celda-proporcion {
+  vertical-align: middle;
+}
+.barra-proporcion-wrap {
+  width: 85%;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+}
+.barra-proporcion {
+  flex: 1 1 auto;
+  height: 14px;
+  background-color: #E3E6E1;
+  border: 1px solid #C9CEC6;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.barra-proporcion-real {
+  background-color: #2A6F4B !important;
+}
+.barra-proporcion-muestra {
+  background-color: #9A5B00 !important;
+  background-image: repeating-linear-gradient(
+    135deg,
+    #9A5B00 0,
+    #9A5B00 6px,
+    #7A4600 6px,
+    #7A4600 12px
+  );
+}
+.barra-proporcion-valor {
+  font-size: .78rem;
+  color: #2b3a30;
+  min-width: 2.2rem;
+  text-align: right;
+  white-space: nowrap;
+}
+.muestra-leyenda {
+  display: inline-block;
+  width: 18px;
+  height: 10px;
+  border-radius: 3px;
+  border: 1px solid #C9CEC6;
+}

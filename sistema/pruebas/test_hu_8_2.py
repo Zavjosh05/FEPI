@@ -49,3 +49,51 @@ def test_hu_8_2_cierre_de_2026_borra_dummy_y_escribe_datos_reales(cc, usuarios, 
 def test_hu_8_2_historico_no_aparece_antes_que_convocatorias_en_portada(client, catalogos):
     html = client.get("/").content.decode()
     assert html.index('data-prueba="seccion-convocatorias-vigentes"') < html.index('data-prueba="bloque-historico-secundario"')
+
+
+@pytest.mark.django_db
+def test_hu_8_1_historico_encabezados_y_barra(client, catalogos):
+    import re
+    from decimal import Decimal
+
+    conv_demo.cargar_convocatorias_demo()
+    cc = Programa.objects.get(clave="CC")
+    # Asegurar un monto >= 1,000,000 para comprobar el separador de miles con el filtro moneda
+    ResultadoEjercicio.objects.update_or_create(
+        programa=cc,
+        anio=2025,
+        defaults={
+            "es_demostracion": False,
+            "personas_beneficiarias": 120,
+            "monto_ejercido": Decimal("1241000.00"),
+            "fuente": "PROBOSQUE",
+        },
+    )
+
+    resp = client.get(reverse("historico:indice"))
+    assert resp.status_code == 200
+    html = resp.content.decode()
+
+    # Título nuevo y nota explicativa en title y debajo de la tabla
+    assert "Proporción de beneficiarias" in html
+    assert ">Gráfica<" not in html
+    assert "comparada con el programa con más beneficiarias del periodo filtrado" in html.lower()
+    assert 'data-prueba="nota-proporcion-beneficiarias"' in html
+
+    # Todos los <th> del encabezado van centrados (text-center)
+    thead_match = re.search(r"<thead[^>]*>(.*?)</thead>", html, flags=re.S)
+    assert thead_match is not None
+    ths = re.findall(r"<th\b[^>]*>", thead_match.group(1))
+    assert len(ths) == 7
+    for th in ths:
+        assert "text-center" in th, f"Encabezado sin text-center: {th}"
+
+    # Barra con clases de alto contraste y valor numérico junto a la barra
+    assert "barra-proporcion-wrap" in html
+    assert "barra-proporcion-real" in html
+    assert "barra-proporcion-muestra" in html
+    assert "barra-proporcion-valor" in html
+
+    # Monto ejercido con separador de miles (filtro moneda)
+    assert "$1,241,000.00" in html
+    assert "$1241000.00" not in html
