@@ -150,6 +150,40 @@ def ajustar(usuario, resolucion, resultado, orden, motivo):
     return resolucion
 
 
+SENTIDOS_VOTACION = [("unanimidad", "Aprobado por unanimidad"), ("mayoria", "Aprobado por mayoría"),
+                     ("no_aprobado", "No aprobado")]
+
+
+def texto_votacion(votacion):
+    """B-10 · Texto del sentido de la votación (opciones fijas; en mayoría, los votos)."""
+    if not isinstance(votacion, dict):
+        return (votacion or "").strip()
+    etiqueta = dict(SENTIDOS_VOTACION).get(votacion.get("sentido"), "")
+    if votacion.get("sentido") == "mayoria":
+        etiqueta += (f": {votacion.get('a_favor', 0)} a favor, {votacion.get('en_contra', 0)} en contra y "
+                     f"{votacion.get('abstenciones', 0)} abstenciones")
+    return etiqueta
+
+
+def _validar_votacion(votacion, votan=None):
+    sentido = votacion.get("sentido")
+    if sentido not in dict(SENTIDOS_VOTACION):
+        raise ValidationError("Elija el sentido de la votación del Comité.")
+    if sentido != "mayoria":
+        return {"sentido": sentido}
+    try:
+        votos = {k: int(votacion.get(k) or 0) for k in ("a_favor", "en_contra", "abstenciones")}
+    except (TypeError, ValueError):
+        raise ValidationError("Los votos a favor, en contra y abstenciones son números enteros.")
+    if any(v < 0 for v in votos.values()):
+        raise ValidationError("Los votos no pueden ser negativos.")
+    if votos["a_favor"] <= votos["en_contra"]:
+        raise ValidationError("En una aprobación por mayoría, los votos a favor deben ser más que los votos en contra.")
+    if votan is not None and sum(votos.values()) > votan:
+        raise ValidationError(f"Hay {sum(votos.values())} votos y solo {votan} integrantes con voto en la lista de asistencia.")
+    return {"sentido": sentido, **votos}
+
+
 @registra_usuario
 def registrar_acta(usuario, sesion, autoriza_publicacion, observaciones="", momento=None,
                    asistentes="", quorum_verificado=None, votacion=""):
@@ -157,7 +191,12 @@ def registrar_acta(usuario, sesion, autoriza_publicacion, observaciones="", mome
     cada expediente a su estado.
 
     No se registra antes de la fecha y hora de la sesión. `momento` (solo servicios, pruebas y demostración)
-    es el instante contra el que se compara; por omisión, ahora."""
+    es el instante contra el que se compara; por omisión, ahora.
+
+    B-10: ``asistentes`` puede ser la lista de claves de ``sesiones.integrantes_sesion`` (el quórum se calcula con
+    ella) y ``votacion`` un dict con ``sentido`` (unanimidad, mayoria o no_aprobado) y, en mayoría, los votos. Con
+    «No aprobado» la sesión queda celebrada y las solicitudes siguen dictaminadas para otra sesión."""
+    from .sesiones import MARCA_DEMOSTRATIVA, calcular_quorum
     exigir_unidad(usuario, TipoUnidad.SECRETARIA_COMITE)
     if sesion.tipo != TipoSesion.APROBACION:
         raise ValidationError("El acta con listados es de una sesión de aprobación.")
@@ -165,14 +204,29 @@ def registrar_acta(usuario, sesion, autoriza_publicacion, observaciones="", mome
         raise ValidationError("Primero se envía la convocatoria.")
     if sesion.estado == EstadoSesion.CELEBRADA:
         raise ValidationError("La sesión ya tiene acta.")
+    quorum = None
+    if isinstance(asistentes, (list, tuple)):
+        if not asistentes:
+            raise ValidationError("Registre los asistentes de la sesión de aprobación (ROP 9.4).")
+        quorum = calcular_quorum(sesion, asistentes)
+        if quorum is None:
+            raise ValidationError("Las Reglas no traen a los integrantes de este Comité: escriba los asistentes y "
+                                  "verifique el quórum según su Reglamento Interno.")
+        if not quorum["hay"]:
+            raise ValidationError(f"No hay quórum legal: {quorum['texto']} (ROP 9.4).")
+        quorum_verificado = True
+        asistentes = "; ".join(f"{x['caracter']}: {x['nombre']}" for x in quorum["presentes"])
     if quorum_verificado is not True:
         raise ValidationError("Debe verificar expresamente el quórum legal del Comité antes de registrar el acta (ROP 9.4).")
     if not (asistentes or "").strip():
         raise ValidationError("Registre los asistentes de la sesión de aprobación (ROP 9.4).")
-    if not (votacion or "").strip():
+    if isinstance(votacion, dict):
+        votacion = _validar_votacion(votacion, quorum["votan"] if quorum else None)
+    elif not (votacion or "").strip():
         raise ValidationError("Registre el sentido de la votación del Comité (ROP 9.4).")
+    aprobado = not (isinstance(votacion, dict) and votacion["sentido"] == "no_aprobado")
     ahora = momento or timezone.now()
-    if ahora < sesion.fecha_hora:
+    if ahora < sesion.fecha_hora and not sesion.demostrativa:
         raise ValidationError(f"El acta no se registra antes de la sesión: está convocada para el "
                               f"{timezone.localtime(sesion.fecha_hora):%d/%m/%Y a las %H:%M} h.")
     resoluciones = list(sesion.resoluciones.select_related("expediente__predio", "expediente__solicitante"))
@@ -195,9 +249,12 @@ def registrar_acta(usuario, sesion, autoriza_publicacion, observaciones="", mome
             ("Comité", (sesion.integrantes or {}).get("nombre", "")),
             ("Fecha y hora de la sesión", f"{timezone.localtime(sesion.fecha_hora):%d/%m/%Y %H:%M} h"),
             ("Registro del acta", f"{timezone.localtime(ahora):%d/%m/%Y %H:%M:%S} h"),
-            ("Quórum legal", "Verificado (ROP 9.4)" if quorum_verificado else "No verificado"),
+            ("Quórum legal", (f"Sí: {quorum['texto']} (ROP 9.4)" if quorum else "Verificado (ROP 9.4)")
+             if quorum_verificado else "No verificado"),
             *([("Asistentes registrados", asistentes.strip())] if (asistentes or "").strip() else []),
-            *([("Sentido de la votación", votacion.strip())] if (votacion or "").strip() else []),
+            ("Sentido de la votación", texto_votacion(votacion)),
+            *([] if aprobado else [("Listados", "No aprobados: las solicitudes siguen dictaminadas para otra sesión")]),
+            *([("Aviso", MARCA_DEMOSTRATIVA)] if sesion.demostrativa else []),
             ("Personas beneficiarias", str(sum(r.resultado == ResultadoListado.BENEFICIARIA for r in resoluciones))),
             ("Lista de espera", str(sum(r.resultado == ResultadoListado.LISTA_ESPERA for r in resoluciones))),
             ("No factibles", str(sum(r.resultado == ResultadoListado.NO_FACTIBLE for r in resoluciones))),
@@ -216,7 +273,9 @@ def registrar_acta(usuario, sesion, autoriza_publicacion, observaciones="", mome
         integrantes_datos["acta_detalle"] = {
             "quorum_verificado": bool(quorum_verificado),
             "asistentes": (asistentes or "").strip(),
-            "votacion": (votacion or "").strip(),
+            "votacion": texto_votacion(votacion),
+            **({"votacion_detalle": votacion} if isinstance(votacion, dict) else {}),
+            **({"quorum": quorum["texto"]} if quorum else {}),
         }
         sesion.integrantes = integrantes_datos
         sesion.acta_fecha = ahora
@@ -225,7 +284,7 @@ def registrar_acta(usuario, sesion, autoriza_publicacion, observaciones="", mome
         sesion.acuse_acta = acuse
         sesion.estado = EstadoSesion.CELEBRADA
         sesion.save()
-        for r in resoluciones:
+        for r in (resoluciones if aprobado else []):
             r.expediente.cambiar_estado(
                 DESTINO[r.resultado], usuario, tipo_evento="acta_comite", acuse=acuse,
                 descripcion=f"Sesión {sesion.numero}: {r.get_resultado_display()}"

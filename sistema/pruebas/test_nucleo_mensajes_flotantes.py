@@ -5,16 +5,17 @@ from django.conf import settings
 from django.urls import reverse
 
 
-def test_nucleo_los_avisos_salen_en_el_contenedor_flotante(client, nueva_solicitud, contrasena):
-    exp = nueva_solicitud()
-    client.login(username="del_amecameca", password=contrasena)
-    r = client.post(f"/recepcion/expediente/{exp.folio}/poligono/", {
-        "levantado_por": "delegacion", "fecha_levantamiento": "2026-03-10"})
+def test_nucleo_los_avisos_salen_en_el_contenedor_flotante(client, cc, usuarios, contrasena):
+    # W-51: el ejemplo ya no es el registro del polígono en «Ubicación» (lo levanta el técnico en /campo/), sino la
+    # nueva sesión del Comité sin fecha (B-12)
+    client.login(username="comite", password=contrasena)
+    r = client.post("/dictamen/sesiones/nueva/", {"ejercicio": cc.pk, "tipo": "aprobacion", "caracter": "ordinaria",
+                                                  "lugar": "Sala", "orden_del_dia": "Quórum"})
     html = r.content.decode()
     contenedor = html.split('<div id="mensajes"', 1)[1].split("</div>\n  </div>", 1)[0]
     assert 'data-prueba="mensajes-flotantes"' in contenedor and 'aria-live="polite"' in contenedor
     assert 'class="alert alert-danger' in contenedor and 'role="alert"' in contenedor
-    assert "El polígono no se registró" in contenedor
+    assert "Revise los campos marcados" in contenedor
     assert "js/mensajes.js" in html
 
 

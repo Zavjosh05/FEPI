@@ -26,6 +26,7 @@ urlpatterns = [
     path("sesiones/<int:pk>/documento/", sesiones.documento, name="sesion_documento"),
     path("sesiones/<int:pk>/documento/<int:doc>/", sesiones.descargar_documento, name="sesion_documento_archivo"),
     path("sesiones/<int:pk>/convocar/", sesiones.convocar, name="sesion_convocar"),
+    path("sesiones/<int:pk>/generar-documentos/", sesiones.generar_documentos, name="sesion_generar_documentos"),
     # HU-2.3
     path("sesiones/<int:pk>/proponer/", aprobacion.proponer, name="sesion_proponer"),
     path("sesiones/<int:pk>/ajustar/<int:resolucion>/", aprobacion.ajustar, name="sesion_ajustar"),

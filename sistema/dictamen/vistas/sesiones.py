@@ -42,20 +42,37 @@ def lista(request):
 def nueva(request):
     if request.user.tipo_unidad != TipoUnidad.SECRETARIA_COMITE:
         raise PermissionDenied("La Secretaría Técnica prepara las sesiones.")
-    form = SesionForm(request.POST or None, initial={"tipo": request.GET.get("tipo", TipoSesion.APROBACION),
-                                                     "ejercicio": request.GET.get("ejercicio")})
+    demostracion = servicio.demostracion_activa()
+    form = SesionForm(request.POST or None, demostracion=demostracion,
+                      initial={"tipo": request.GET.get("tipo", TipoSesion.APROBACION), "ejercicio": request.GET.get("ejercicio")})
+    if request.method == "POST" and "inmediata" in request.POST and not demostracion:
+        # B-10 (S-3): sin demostración el servidor rechaza la sesión inmediata aunque llegue en la petición
+        raise PermissionDenied("La sesión inmediata solo existe en la demostración.")
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
         try:
-            sesion = servicio.crear_sesion(request.user, d["ejercicio"], d["tipo"], d["fecha_hora"], d["lugar"],
-                                           d["orden_del_dia"], d["caracter"], capacidad=d.get("capacidad"))
+            sesion = servicio.crear_sesion(request.user, d["ejercicio"], d["tipo"], d.get("fecha_hora"), d["lugar"],
+                                           d["orden_del_dia"], d["caracter"], capacidad=d.get("capacidad"),
+                                           inmediata=d.get("inmediata", False))
+            if sesion.demostrativa:
+                servicio.preparar_inmediata(request.user, sesion, d.get("presupuesto"))
         except (ValidationError, PermissionDenied) as e:
             for m in mensajes_error(e):
                 messages.error(request, m)
         else:
-            messages.success(request, f"Sesión {sesion.numero} creada. Adjunte los documentos y envíe la convocatoria.")
+            if sesion.demostrativa:
+                messages.success(request, f"Sesión {sesion.numero} convocada en este momento ({servicio.MARCA_DEMOSTRATIVA}). "
+                                          "Revise los listados y registre el acta.")
+            else:
+                messages.success(request, f"Sesión {sesion.numero} creada. Adjunte los documentos y envíe la convocatoria.")
             return redirect("dictamen:sesion", sesion.pk)
-    return render(request, "dictamen/sesiones/nueva.html", {"form": form})
+    if request.method == "POST" and form.errors:
+        # B-12: los errores van en el aviso flotante (con foco en el primer campo), no en un recuadro rojo arriba
+        for err in form.non_field_errors():
+            messages.error(request, err)
+        if not form.non_field_errors():
+            messages.error(request, "Revise los campos marcados.")
+    return render(request, "dictamen/sesiones/nueva.html", {"form": form, "demostracion": demostracion})
 
 
 @login_required
@@ -101,6 +118,21 @@ def descargar_documento(request, pk, doc):
     if documento is None:
         raise Http404
     return _entregar_archivo(documento.archivo, Path(documento.archivo.name).name)
+
+
+@login_required
+@require_POST
+def generar_documentos(request, pk):
+    """B-10 · El sistema genera el orden del día y el listado propuesto."""
+    sesion = _sesion(request, pk)
+    try:
+        creados = servicio.generar_documentos(request.user, sesion)
+    except (ValidationError, PermissionDenied) as e:
+        for m in mensajes_error(e):
+            messages.error(request, m)
+    else:
+        messages.success(request, "Documentos generados: " + ", ".join(d.nombre for d in creados) + ".")
+    return redirect("dictamen:sesion", pk)
 
 
 @login_required

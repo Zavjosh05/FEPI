@@ -22,6 +22,8 @@ from nucleo.models import Expediente, Municipio
 from pruebas.e2e.conftest import ir_a
 from pruebas.e2e.test_recorridos import _elegir
 from pruebas.fixtures_m2 import fecha_sesion
+from ..ayudantes_campo import responder_en_pagina
+from ..ayudantes_comite import llenar_acta
 
 pytestmark = pytest.mark.navegador
 
@@ -187,18 +189,36 @@ def test_sprint_1_una_solicitud_recorre_todo_por_la_interfaz(datos_e2e, page, li
     ruta.write_text(json.dumps({"type": "FeatureCollection", "features": [{
         "type": "Feature", "properties": {"nombre": "Predio del recorrido"},
         "geometry": json.loads(cuadro_en_municipio(muni, 6).geojson)}]}))
-    # Cambio 1 / Paso 17 (HU-1.3): asignar técnico del catálogo y registrar resultado verificado de la visita de campo
+    # Cambio 1 / Paso 17 (HU-1.3): asignar técnico del catálogo; B-03 (W-51): el técnico cierra la visita en /campo/
+    from nucleo.demo import CONTRASENA_DEMO
+    from nucleo.models import Tecnico
+
+    tec = Tecnico.objects.get(usuario__username="tec_amecameca")
     form_asig = page.locator("[data-prueba=form-asignar-visita]")
-    form_asig.locator("select[name=tecnico]").select_option(index=1)
+    form_asig.locator("select[name=tecnico]").select_option(str(tec.pk))
     form_asig.locator("input[name=lugar_reunion]").fill("Cabecera municipal de Amecameca")
     form_asig.locator("button[type=submit]").click()
-    page.wait_for_selector("[data-prueba=form-resultado-visita]")
-    form_res = page.locator("[data-prueba=form-resultado-visita]")
-    form_res.locator("select[name=resultado]").select_option("verificado_coincide")
-    form_res.locator("input[name=archivo_poligono]").set_input_files(str(ruta))
-    if form_res.locator("input[name=motivo_cambio]").count():
-        form_res.locator("input[name=motivo_cambio]").fill("Confirmación en visita técnica de campo")
-    form_res.locator("button[type=submit]").click()
+    expect(page.locator("[data-prueba=estado-visita]")).to_contain_text(tec.nombre)
+    expect(page.locator("[data-prueba=form-resultado-visita]")).to_have_count(0)
+    visita = Expediente.objects.get(folio=folio).visitas_campo.get()
+    if page.locator("button:has-text('Salir')").count():
+        page.click("button:has-text('Salir')")
+    page.goto(f"{base}/entrar/")
+    page.fill("#id_username", "tec_amecameca")
+    page.fill("#id_password", CONTRASENA_DEMO)
+    page.click("button[type=submit]")
+    page.wait_for_url("**/campo/**")
+    page.goto(f"{base}/campo/visita/{visita.pk}/")
+    page.wait_for_selector("#mapa-campo[data-listo='1']")
+    page.set_input_files("[data-prueba=input-importar-poligono]", str(ruta))
+    expect(page.locator("[data-prueba='tabla-vertices-campo'] tbody tr")).to_have_count(4)
+    page.select_option("select[name=resultado]", "verificado_coincide")
+    responder_en_pagina(page)
+    page.click("[data-prueba=btn-cerrar-visita]")
+    expect(page.locator("[data-prueba=visita-cerrada]")).to_be_visible()
+    relevo("del_amecameca")
+    abrir_expediente(folio)
+    pestana("ubicacion")
     page.wait_for_selector("#mapa[data-listo='1']")
     expect(page.locator("[data-prueba=poligono-vigente]")).to_contain_text("ha")
     captura("recorrido_sprint_1_03_poligono_cargado")
@@ -286,10 +306,11 @@ def test_sprint_1_una_solicitud_recorre_todo_por_la_interfaz(datos_e2e, page, li
     for radio in page.locator("input[type=radio][name^=doc_][value=si]").all():
         radio.check(force=True)
     page.select_option("#id_tipo_documento", "escritura")
-    page.fill("#id_numero_documento", "Escritura 4521")
+    # B-09: la revisión de la propiedad va en el renglón de su documento; el titular sale del expediente
+    expect(page.locator("tr[data-prueba=propiedad]")).to_be_visible()
     page.fill("#id_superficie_documento_ha", "8")
     page.check("#id_titular_coincide_0")
-    page.check("#id_sin_conflicto_0")
+    expect(page.locator("#id_hay_conflicto")).not_to_be_checked()
     page.check("#id_resultado_0")
     page.fill("#id_motivo", "Documentación legal vigente")
     page.click("button:has-text('Registrar dictamen jurídico')")
@@ -324,18 +345,14 @@ def test_sprint_1_una_solicitud_recorre_todo_por_la_interfaz(datos_e2e, page, li
     expect(page.locator("[data-listado=beneficiaria]")).to_contain_text(folio)
     captura("recorrido_sprint_1_08_sesion_convocada_y_listados")
 
-    page.check("#id_quorum_verificado")
-    page.fill("#id_asistentes", "Presidencia, Secretaría Técnica y Vocales")
-    page.fill("#id_votacion", "Aprobado por unanimidad")
+    llenar_acta(page)
     page.check("#id_autoriza_publicacion")
     page.click("button:has-text('Registrar acta')")
     expect(page.locator(".alert-danger")).to_contain_text("antes de la sesión")      # el acta anticipada se rechaza
     # ÚNICO paso que no es de interfaz: la sesión «ya se celebró» (se mueve su hora al pasado).
     SesionComite.objects.update(fecha_hora=timezone.now() - timedelta(hours=3))
     page.reload()
-    page.check("#id_quorum_verificado")
-    page.fill("#id_asistentes", "Presidencia, Secretaría Técnica y Vocales")
-    page.fill("#id_votacion", "Aprobado por unanimidad")
+    llenar_acta(page)
     page.check("#id_autoriza_publicacion")
     page.click("button:has-text('Registrar acta')")
     expect(page.locator("[data-prueba=acta]")).to_contain_text("Acta registrada")

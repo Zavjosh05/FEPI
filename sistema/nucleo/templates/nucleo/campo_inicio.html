@@ -8,6 +8,64 @@
   </div>
 </div>
 
+{% if cola.tecnico %}
+<div class="card card-body mb-3" data-prueba="disponibilidad-tecnico">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div class="small">
+      <strong>{% if cola.disponible %}Disponible{% else %}No disponible{% endif %}</strong> para tomar visitas de la cola ·
+      {{ cola.abiertas }} visita{{ cola.abiertas|pluralize }} abierta{{ cola.abiertas|pluralize }}{% if cola.tope %} de {{ cola.tope }} como máximo{% else %} (sin tope){% endif %}
+      {% if cola.tecnico.municipio_base %}· Sale de {{ cola.tecnico.municipio_base.nombre }}{% endif %}
+    </div>
+    <form method="post" action="{% url 'nucleo:campo_disponibilidad' %}">
+      {% csrf_token %}
+      <input type="hidden" name="disponible" value="{% if cola.disponible %}0{% else %}1{% endif %}">
+      <button type="submit" class="btn btn-sm {% if cola.disponible %}btn-outline-secondary{% else %}btn-success{% endif %}" data-prueba="btn-disponibilidad">
+        {% if cola.disponible %}Marcarme «No disponible»{% else %}Marcarme «Disponible»{% endif %}
+      </button>
+    </form>
+  </div>
+</div>
+
+<h2 class="h6">Visitas disponibles en la cola</h2>
+{% if cola.visible %}
+<div class="row g-2 mb-4" data-prueba="visitas-disponibles">
+  {% for v in disponibles %}
+  <div class="col-12 col-md-6">
+    <div class="card card-body h-100" data-prueba="visita-disponible-{{ v.pk }}">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+        <div><span class="badge text-bg-dark">{{ v.expediente.ejercicio.programa.clave }}</span> <strong class="dato-mono ms-1">{{ v.expediente.folio }}</strong></div>
+        <span class="badge text-bg-info" data-prueba="distancia-visita">{% if v.distancia_km is not None %}A {{ v.distancia_km }} km{% else %}Sin distancia{% endif %}</span>
+      </div>
+      <div class="fw-semibold">{{ v.expediente.predio.nombre }} · {{ v.expediente.predio.municipio.nombre }}</div>
+      {% if v.motivo_correccion_tipo %}<div class="small">Corrección del polígono: {{ v.texto_motivo_correccion }}</div>{% endif %}
+      <form method="post" action="{% url 'nucleo:campo_tomar' v.pk %}" class="mt-2 pt-2 border-top">
+        {% csrf_token %}
+        <div class="row g-2 align-items-end">
+          <div class="col-6">
+            <label class="form-label small mb-0" for="fecha-{{ v.pk }}">Fecha propuesta (confírmela o ajústela)</label>
+            <input type="date" name="fecha_programada" id="fecha-{{ v.pk }}" min="{{ hoy_iso }}" class="form-control form-control-sm" value="{{ v.fecha_programada|date:'Y-m-d' }}">
+          </div>
+          <div class="col-6">
+            <label class="form-label small mb-0" for="lugar-{{ v.pk }}">Lugar de reunión</label>
+            <input type="text" name="lugar_reunion" id="lugar-{{ v.pk }}" maxlength="250" class="form-control form-control-sm" value="{{ v.lugar_reunion }}">
+          </div>
+          <div class="col-12 d-grid">
+            <button type="submit" class="btn btn-success btn-sm" data-prueba="tomar-visita-{{ v.pk }}">Tomar visita</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12"><div class="card card-body text-center text-muted py-3 small">No hay visitas en la cola de su Delegación para sus programas.</div></div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card card-body text-muted small mb-4" data-prueba="cola-oculta">{{ cola.motivo }}</div>
+{% endif %}
+<h2 class="h6">Mis visitas</h2>
+{% endif %}
+
 <div class="row g-2" data-prueba="lista-visitas-campo">
   {% for v in visitas %}
   <div class="col-12 col-md-6">
@@ -24,7 +82,13 @@
         <div><strong>Cita:</strong> {{ v.fecha_programada|date:"d/m/Y" }} · <strong>Lugar:</strong> {{ v.lugar_reunion }}</div>
         <div><strong>Solicitante:</strong> {{ v.expediente.solicitante.nombre }}{% if v.expediente.solicitante.telefono %} · Tel. {{ v.expediente.solicitante.telefono }}{% endif %}</div>
       </div>
-      <div class="mt-2 pt-2 border-top d-flex justify-content-end">
+      <div class="mt-2 pt-2 border-top d-flex flex-wrap justify-content-end gap-2">
+        {% if v.estado == 'asignada' and v.tomada_en %}
+        <form method="post" action="{% url 'nucleo:campo_liberar' v.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-outline-secondary" data-prueba="liberar-visita-{{ v.pk }}">Devolver a la cola</button>
+        </form>
+        {% endif %}
         <a class="btn btn-sm {% if v.estado == 'asignada' %}btn-success{% else %}btn-outline-secondary{% endif %}" href="{% url 'nucleo:campo_visita' v.pk %}" data-prueba="abrir-visita-{{ v.pk }}">
           {% if v.estado == 'asignada' %}Abrir visita y levantar polígono{% else %}Ver visita cerrada{% endif %}
         </a>
@@ -37,4 +101,16 @@
   </div>
   {% endfor %}
 </div>
+
+{% if reasignadas %}
+<h2 class="h6 mt-4">Visitas reasignadas a otra persona</h2>
+<ul class="list-group small" data-prueba="visitas-reasignadas">
+  {% for v in reasignadas %}
+  <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+    <span><span class="dato-mono">{{ v.expediente.folio }}</span> · {{ v.expediente.predio.nombre }} · {{ v.expediente.predio.municipio.nombre }}</span>
+    <span class="badge text-bg-secondary">Reasignada</span>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
 {% endblock %}

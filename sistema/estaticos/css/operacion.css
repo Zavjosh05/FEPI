@@ -1,0 +1,64 @@
+/* Estilos de las pantallas de operación de la Parte B (W-51): visita de campo, Ubicación, cola de asignación,
+   dictámenes, Comité y botón del expediente digital. Usa la paleta de probosque.css (variables --pb-*). */
+
+/* /campo/ · mapa del levantamiento y de la visita cerrada */
+#mapa-campo,
+.mapa-campo-lectura {
+  height: 340px;
+  border: 1px solid var(--pb-verde-borde, #b3cebd);
+  border-radius: .35rem;
+  background: var(--pb-superficie-alt, #f4f5f1);
+}
+
+.aviso-mapa-base {
+  font-size: .8rem;
+  color: var(--pb-ambar-oscuro, #8e3f0b);
+}
+
+.errores-junto {
+  border-left: 3px solid var(--pb-guinda, #6e2c36);
+  background: var(--pb-guinda-suave, #f7ecee);
+  color: var(--pb-guinda-oscuro, #521f27);
+  padding: .4rem .6rem;
+  border-radius: .25rem;
+  font-size: .85rem;
+}
+
+.errores-junto ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.opciones-levantamiento {
+  border-top: 1px dashed var(--pb-verde-borde, #b3cebd);
+  padding-top: .5rem;
+}
+
+/* B-11 (W-51): botón «Expediente digital» del encabezado del expediente, con los colores de PROBOSQUE */
+.boton-expediente-digital {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .55rem 1rem;
+  min-height: 3rem;
+  background: var(--pb-verde, #2a6f4b);
+  color: #fff;
+  border: 2px solid var(--pb-verde, #2a6f4b);
+  border-radius: .5rem;
+  text-align: left;
+  line-height: 1.15;
+}
+.boton-expediente-digital:hover,
+.boton-expediente-digital:focus-visible {
+  background: var(--pb-verde-oscuro, #1d5236);
+  color: #fff;
+  border-color: var(--pb-arena, #d9b684);
+}
+.boton-expediente-digital .icono { filter: brightness(0) invert(1); flex: 0 0 auto; }
+.boton-expediente-digital .textos { display: flex; flex-direction: column; }
+.boton-expediente-digital .principal { font-weight: 600; font-size: 1rem; }
+.boton-expediente-digital .secundario { font-size: .75rem; opacity: .9; }
+@media (max-width: 767.98px) {
+  .boton-expediente-digital { width: 100%; justify-content: center; }
+}
+

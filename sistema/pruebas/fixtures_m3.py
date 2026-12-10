@@ -92,8 +92,9 @@ def aprobadas(catalogos, usuarios):
 
 
 def delegado_de(usuarios, expediente):
-    """Usuario de la Delegación que atiende el expediente."""
-    return next(u for u in usuarios.values() if u.unidad_id == expediente.delegacion_id and u.tipo_unidad == "delegacion")
+    """Usuario de la ventanilla de la Delegación que atiende el expediente (no la persona titular)."""
+    return next(u for u in usuarios.values()
+                if u.unidad_id == expediente.delegacion_id and u.tipo_unidad == "delegacion" and not u.es_titular)
 
 
 @pytest.fixture

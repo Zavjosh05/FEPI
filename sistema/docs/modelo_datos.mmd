@@ -38,6 +38,7 @@ erDiagram
   Acuse |o--o{ ValePlanta : acuse
   Acuse |o--o{ Validacion : acuse
   Acuse |o--o{ Verificacion : acuse
+  Acuse |o--o{ VisitaCampo : constancia
   Adendum |o--o{ Prorroga : adendum
   Comprobacion |o--o{ EvaluacionPeriodo : comprobacion
   Comprobacion |o--o{ Verificacion : comprobacion
@@ -110,6 +111,7 @@ erDiagram
   Modalidad |o--o{ MontoApoyo : modalidad
   ModeloContrato ||--o{ VersionModelo : modelo
   Municipio |o--o{ PredioSancionado : municipio
+  Municipio |o--o{ Tecnico : municipio_base
   Municipio |o--o{ Unidad : municipio
   Municipio ||--o{ Predio : municipio
   Notificacion |o--o{ AvisoOmision : notificacion
@@ -157,7 +159,7 @@ erDiagram
   SolicitudPago ||--o| Pago : solicitud
   Tecnico |o--o{ Poligono : tecnico
   Tecnico |o--o{ Verificacion : tecnico
-  Tecnico ||--o{ VisitaCampo : tecnico
+  Tecnico |o--o{ VisitaCampo : tecnico
   Tecnico }o--o{ Programa : programas
   TipoPersona ||--o{ Expediente : tipo_persona
   Unidad |o--o{ Acuse : unidad
@@ -556,6 +558,7 @@ erDiagram
     texto estado
     int capacidad
     decimal presupuesto
+    bool demostrativa
     fecha_hora convocatoria_enviada
     int acuse_convocatoria_id FK
     fecha_hora acta_fecha
@@ -972,6 +975,9 @@ erDiagram
     texto correo
     bool vigente
     bool activo
+    int municipio_base_id FK
+    bool disponible
+    int tope_visitas
   }
   TipoPersona {
     int id PK
@@ -1164,6 +1170,12 @@ erDiagram
     int expediente_id FK
     int documento_terreno_id FK
     int tecnico_id FK
+    bool en_cola
+    fecha_hora tomada_en
+    json confirmaciones
+    decimal densidad_pct
+    int edad_estimada_anios
+    texto tipo_cobertura
     int asignada_por_id FK
     fecha_hora asignada_en
     fecha fecha_programada
@@ -1179,6 +1191,9 @@ erDiagram
     texto observaciones
     int registrada_por_id FK
     fecha_hora registrada_en
+    texto motivo_correccion_tipo
+    texto motivo_correccion
+    int constancia_id FK
   }
   AvisoOmision {
     int id PK

@@ -1,44 +1,48 @@
+{% load operacion_tags %}
+{% puede_programar_visita request.user exp as puede_programar %}
+{% visitas_del_expediente exp as visitas_exp %}
 {% with vigente=poligonos|first %}
 <div class="row g-3">
   <div class="col-12 col-xl-8">
-    <div id="mapa" data-url="{% url 'recepcion:poligonos_geojson' exp.folio %}" data-teselas="{{ MAPA_TESELAS_URL }}" data-editable="{{ puede_poligono|yesno:'1,0' }}" data-vista-previa="{% url 'recepcion:poligono_vista_previa' exp.folio %}"></div>
+    <div id="mapa" data-url="{% url 'recepcion:poligonos_geojson' exp.folio %}" data-teselas="{{ MAPA_TESELAS_URL }}" data-editable="0"></div>
+    <div id="aviso-mapa-base-ubicacion" class="small text-secondary mt-1" data-prueba="aviso-mapa-base" hidden>Mapa base no disponible: los polígonos se muestran sobre fondo liso.</div>
     <div class="leyenda-mapa small text-secondary mt-1">
       <span style="border-color:#1f5130;background:#1f513033"></span>Polígono vigente
       <span class="ms-3" style="border-color:#7c3aed;border-style:dashed;background:#8b5cf622"></span>Terreno declarado
       <span class="ms-3" style="border-color:#888;border-style:dashed"></span>Polígonos anteriores
       <span class="ms-3" style="border-color:#b45309;background:#f59e0b33"></span>Municipio {{ exp.predio.municipio.nombre }} (marcado)
-      {% if puede_poligono %}<span class="ms-3" style="border-color:#1d5fbf;border-style:dashed;background:#1d5fbf22"></span>Archivo elegido (sin registrar){% endif %}
-      {% if not MAPA_TESELAS_URL %}<em class="ms-3">· sin mapa base (no hay servidor de teselas configurado)</em>{% endif %}
     </div>
 
-    <!-- Tarjetas Cambio 1 (HU-1.3): Terreno declarado → Asignar técnico → Resultado de la visita -->
+    <!-- B-03 (W-51): consulta y asignación. El polígono solo lo levanta el técnico en /campo/ y ahí cierra la visita. -->
     <div class="tarjeta mt-3" data-prueba="tarjeta-visita-campo">
-      <div class="titulo-seccion mb-2">Visita técnica de campo (terreno declarado → asignación de técnico → resultado)</div>
+      <div class="titulo-seccion mb-2">Visita técnica de campo</div>
+      <p class="small text-secondary">El técnico levanta el polígono y cierra la visita desde su perfil de campo; aquí se consulta el resultado y se asigna o se pide una visita nueva.</p>
       <div class="row g-3">
         <div class="col-12 col-md-6">
           <div class="border rounded p-2 bg-light h-100">
-            <div class="fw-semibold small mb-1">1. Archivo del terreno declarado</div>
+            <div class="fw-semibold small mb-1">Terreno declarado por la persona</div>
             {% if doc_terreno %}
             <div class="small mb-2">
               <span class="badge text-bg-success">Cargado en Documentos</span>
-              <a href="{% url 'nucleo:documento' doc_terreno.pk %}" target="_blank">{{ doc_terreno.nombre }}</a>
+              <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-visor-url="{% url 'nucleo:documento' doc_terreno.pk %}" data-visor-nombre="{{ doc_terreno.archivo.name }}">{{ doc_terreno.nombre }}</button>
             </div>
             {% else %}
-            <div class="small text-secondary mb-2">Sin polígono declarado adjunto desde el registro. El archivo del predio del solicitante se sube en la sección «Documentos» al registrar; el polígono definitivo lo levanta el técnico en la visita de campo.</div>
+            <div class="small text-secondary mb-2">Sin terreno declarado adjunto desde el registro. El polígono definitivo lo levanta el técnico en la visita de campo.</div>
             {% endif %}
           </div>
         </div>
         <div class="col-12 col-md-6">
-          <div class="border rounded p-2 bg-light h-100">
-            <div class="fw-semibold small mb-1">2. Técnico asignado y estado de la visita</div>
+          <div class="border rounded p-2 bg-light h-100" data-prueba="estado-visita">
+            <div class="fw-semibold small mb-1">Técnico asignado y estado de la visita</div>
             {% if visita_actual %}
             <div class="small">
-              <div><strong>Técnico:</strong> {{ visita_actual.tecnico.nombre }}</div>
+              <div><strong>Técnico:</strong> {% if visita_actual.tecnico %}{{ visita_actual.tecnico.nombre }}{% else %}<span class="badge text-bg-info" data-prueba="visita-en-cola">En cola de técnicos</span>{% endif %}</div>
               <div><strong>Fecha programada:</strong> {{ visita_actual.fecha_programada|date:"d/m/Y" }} · <strong>Lugar:</strong> {{ visita_actual.lugar_reunion }}</div>
               <div><strong>Estado:</strong>
                 <span class="badge {% if visita_actual.verificada %}text-bg-success{% elif visita_actual.estado == 'asignada' %}text-bg-warning{% else %}text-bg-danger{% endif %}">{{ visita_actual.get_estado_display }}</span>
                 {% if visita_actual.resultado %} · {{ visita_actual.get_resultado_display }}{% endif %}
               </div>
+              {% if visita_actual.motivo_correccion_tipo %}<div><strong>Corrección:</strong> {{ visita_actual.texto_motivo_correccion }}</div>{% endif %}
               {% if visita_actual.traslape_declarado_pct is not None %}
               <div class="text-secondary">Traslape con terreno declarado: <strong>{{ visita_actual.traslape_declarado_pct }} %</strong></div>
               {% endif %}
@@ -56,46 +60,79 @@
         </div>
       </div>
 
-      {% if puede_poligono %}
+      {% if visita_actual and visita_actual.estado != "asignada" %}
+      {% archivos_de_visita visita_actual as arch_visita %}
+      <div class="border rounded p-2 mt-3" data-prueba="resultado-visita-consulta">
+        <div class="fw-semibold small mb-1">Constancia y archivos de la visita</div>
+        <ul class="small mb-0 ps-3">
+          {% if visita_actual.constancia %}
+          <li>Constancia de visita técnica <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-visor-url="{% url 'nucleo:acuse' visita_actual.constancia.folio %}" data-visor-nombre="{{ visita_actual.constancia.folio }}.pdf" data-prueba="constancia-visita">{{ visita_actual.constancia.folio }}</button></li>
+          {% endif %}
+          {% for d in arch_visita.poligono %}
+          <li>{% if d.archivo.name|extension == ".zip" %}<a href="{% url 'nucleo:documento' d.pk %}">{{ d.nombre }}</a>{% else %}<button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-visor-url="{% url 'nucleo:documento' d.pk %}" data-visor-nombre="{{ d.archivo.name }}">{{ d.nombre }}</button>{% endif %}</li>
+          {% endfor %}
+          {% for d in arch_visita.fotos %}
+          <li><button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-visor-url="{% url 'nucleo:documento' d.pk %}" data-visor-nombre="{{ d.archivo.name }}">{{ d.nombre }}</button></li>
+          {% endfor %}
+          {% if not visita_actual.constancia and not arch_visita.poligono and not arch_visita.fotos %}<li class="text-secondary">La visita no generó archivos.</li>{% endif %}
+        </ul>
+      </div>
+      {% endif %}
+
+      {% if puede_programar %}
         {% if not visita_actual or visita_actual.estado != "asignada" %}
-        <form class="border rounded p-3 mt-3" method="post" action="{% url 'recepcion:asignar_visita' exp.folio %}" data-prueba="form-asignar-visita">
+        <form class="border rounded p-3 mt-3" method="post" action="{% url 'nucleo:programar_visita' exp.folio %}" data-prueba="{% if vigente %}form-pedir-correccion{% else %}form-asignar-visita{% endif %}">
           {% csrf_token %}
-          <div class="fw-semibold small mb-2">Asignar técnico del catálogo para visita de campo</div>
+          <div class="fw-semibold small mb-2">{% if vigente %}Pedir corrección del polígono{% else %}Asignar técnico del catálogo para visita de campo{% endif %}</div>
+          {% if vigente %}
+          <p class="small text-secondary mb-2">El técnico levantará un polígono nuevo en una visita nueva; el motivo le llega precargado.</p>
+          <div class="row g-2 mb-1">
+            <div class="col-md-5">
+              <label class="form-label small" for="id_programar_motivo_tipo">Motivo de la corrección *</label>
+              <select name="motivo_correccion_tipo" id="id_programar_motivo_tipo" class="form-select form-select-sm" required>
+                <option value="">Elija el motivo…</option>
+                <option value="error_levantamiento">Error en el levantamiento anterior</option>
+                <option value="cambio_lindero">Cambio de lindero</option>
+                <option value="peticion_direccion">Petición de la Dirección</option>
+                <option value="otro">Otro (especifique)</option>
+              </select>
+            </div>
+            <div class="col-md-7">
+              <label class="form-label small" for="id_programar_motivo">Detalle del motivo <span class="text-secondary">(obligatorio si elige «Otro»)</span></label>
+              <input type="text" name="motivo_correccion" id="id_programar_motivo" maxlength="500" class="form-control form-control-sm">
+            </div>
+          </div>
+          {% endif %}
+          <fieldset class="mb-2" data-modo-visita>
+            <legend class="form-label small mb-1 float-none w-auto">¿Quién hará la visita?</legend>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="radio" name="modo" id="modo-visita-tecnico" value="tecnico" checked>
+              <label class="form-check-label small" for="modo-visita-tecnico">Elegir a un técnico</label>
+            </div>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="radio" name="modo" id="modo-visita-cola" value="cola" data-prueba="modo-cola">
+              <label class="form-check-label small" for="modo-visita-cola">Publicar en la cola de técnicos</label>
+            </div>
+            <div class="form-text">En la cola, la fecha y el lugar son una propuesta: el técnico que la toma los confirma o los ajusta.</div>
+          </fieldset>
           <div class="row g-2">
-            <div class="col-md-5">{% include "recepcion/_campo.html" with campo=form_asignar_visita.tecnico %}</div>
+            <div class="col-md-5" data-solo-modo="tecnico">{% include "recepcion/_campo.html" with campo=form_asignar_visita.tecnico %}</div>
             <div class="col-md-3">{% include "recepcion/_campo.html" with campo=form_asignar_visita.fecha_programada %}</div>
             <div class="col-md-4">{% include "recepcion/_campo.html" with campo=form_asignar_visita.lugar_reunion %}</div>
           </div>
-          <button class="btn btn-primary btn-sm" type="submit">Asignar visita de campo</button>
+          <button class="btn btn-primary btn-sm" type="submit">{% if vigente %}Pedir corrección y asignar visita{% else %}Asignar visita de campo{% endif %}</button>
         </form>
-        {% else %}
-        <div class="row g-3 mt-1">
-          <div class="col-12 col-lg-7">
-            <form class="border rounded p-3" method="post" action="{% url 'recepcion:resultado_visita' exp.folio visita_actual.pk %}" enctype="multipart/form-data" data-prueba="form-resultado-visita">
-              {% csrf_token %}
-              <div class="fw-semibold small mb-2">3. Registrar resultado de la visita de campo</div>
-              <div class="row g-2">
-                <div class="col-md-4">{% include "recepcion/_campo.html" with campo=form_resultado_visita.fecha_realizada %}</div>
-                <div class="col-md-8">{% include "recepcion/_campo.html" with campo=form_resultado_visita.resultado %}</div>
-              </div>
-              {% include "recepcion/_campo.html" with campo=form_resultado_visita.archivo_poligono %}
-              {% include "recepcion/_campo.html" with campo=form_resultado_visita.minuta %}
-              {% if vigente %}{% include "recepcion/_campo.html" with campo=form_resultado_visita.motivo_cambio %}{% endif %}
-              {% include "recepcion/_campo.html" with campo=form_resultado_visita.observaciones %}
-              <button class="btn btn-success btn-sm" type="submit">Guardar resultado de la visita</button>
-            </form>
+        {% elif visita_actual.tecnico %}
+        <form class="border rounded p-3 mt-3" method="post" action="{% url 'recepcion:reasignar_visita' exp.folio visita_actual.pk %}" data-prueba="form-reasignar-visita">
+          {% csrf_token %}
+          <div class="fw-semibold small mb-2">Reasignar técnico (con motivo)</div>
+          <div class="row g-2">
+            <div class="col-md-4">{% include "recepcion/_campo.html" with campo=form_reasignar_visita.tecnico %}</div>
+            <div class="col-md-5">{% include "recepcion/_campo.html" with campo=form_reasignar_visita.motivo %}</div>
+            <div class="col-md-3">{% include "recepcion/_campo.html" with campo=form_reasignar_visita.fecha_programada %}</div>
           </div>
-          <div class="col-12 col-lg-5">
-            <form class="border rounded p-3" method="post" action="{% url 'recepcion:reasignar_visita' exp.folio visita_actual.pk %}" data-prueba="form-reasignar-visita">
-              {% csrf_token %}
-              <div class="fw-semibold small mb-2">Reasignar técnico (con motivo)</div>
-              {% include "recepcion/_campo.html" with campo=form_reasignar_visita.tecnico %}
-              {% include "recepcion/_campo.html" with campo=form_reasignar_visita.motivo %}
-              {% include "recepcion/_campo.html" with campo=form_reasignar_visita.fecha_programada %}
-              <button class="btn btn-outline-secondary btn-sm" type="submit">Reasignar técnico</button>
-            </form>
-          </div>
-        </div>
+          <button class="btn btn-outline-secondary btn-sm" type="submit">Reasignar técnico</button>
+        </form>
         {% endif %}
       {% endif %}
     </div>
@@ -111,42 +148,22 @@
       {% if vigente.aviso %}<div class="alert alert-warning py-1 px-2 small mt-2 mb-0">{{ vigente.aviso }}</div>{% endif %}
     </div>
     {% else %}
-    <div class="alert alert-secondary small">El expediente aún no tiene polígono. {% if permite_prestador_rfn %}La Delegación o un prestador con RFN vigente{% else %}El personal técnico de la Delegación{% endif %} lo levanta en campo y se registra aquí.</div>
+    <div class="alert alert-secondary small" data-prueba="sin-poligono">El expediente aún no tiene polígono. {% if permite_prestador_rfn %}La Delegación o un prestador con RFN vigente{% else %}El personal técnico de la Delegación{% endif %} lo levanta en la visita de campo desde su perfil de campo.</div>
     {% endif %}
-    {% if puede_poligono %}
-    <form class="tarjeta" method="post" action="{% url 'recepcion:poligono' exp.folio %}" enctype="multipart/form-data" id="form-poligono">
-      {% csrf_token %}
-      <div class="titulo-seccion mb-2">{% if vigente %}Registrar cambio del polígono{% else %}Registrar polígono levantado en campo{% endif %}</div>
-      {% if errores_poligono or form_poligono.errors %}
-      <div class="alert alert-danger small py-2" role="alert" data-prueba="errores-poligono" id="errores-poligono">
-        <div class="fw-semibold">El polígono no se registró. Corrija lo siguiente:</div>
-        <ul class="mb-0 ps-3">
-          {% for m in errores_poligono %}<li>{{ m }}</li>{% endfor %}
-          {% for campo in form_poligono %}{% for e in campo.errors %}<li>{{ campo.label }}: {{ e }}</li>{% endfor %}{% endfor %}
-        </ul>
-        {% if form_poligono.dibujo.value %}<div class="mt-1">El polígono que dibujó se conserva en el mapa.</div>{% endif %}
-      </div>
-      {% endif %}
-      <div class="small text-secondary mb-3">Dibuje el polígono en el mapa con la herramienta de polígono (respaldo); debe ubicarse dentro del municipio de {{ exp.predio.municipio.nombre }}. El archivo del polígono del solicitante se sube en «Documentos» al registrar.</div>
-      {{ form_poligono.dibujo }}
-      {% include "recepcion/_campo.html" with campo=form_poligono.tecnico %}
-      {% include "recepcion/_campo.html" with campo=form_poligono.levantado_por %}
-      {% include "recepcion/_campo.html" with campo=form_poligono.responsable %}
-      {% if permite_prestador_rfn %}
-      {% include "recepcion/_campo.html" with campo=form_poligono.prestador_rfn %}
-      {% else %}
-      <div class="alert alert-light border py-1 px-2 small mb-2" data-prueba="sin-rfn-programa">
-        <strong>Sin RFN en {{ exp.programa.clave }}:</strong> {{ cfg_programa.nota_rfn }}
-      </div>
-      {% endif %}
-      {% include "recepcion/_campo.html" with campo=form_poligono.fecha_levantamiento %}
-      {% if vigente %}{% include "recepcion/_campo.html" with campo=form_poligono.motivo_cambio %}{% endif %}
-      <button class="btn btn-primary w-100" type="submit">Registrar polígono</button>
-    </form>
+    {% if visitas_exp|length > 1 %}
+    <div class="tarjeta" data-prueba="visitas-anteriores">
+      <div class="titulo-seccion mb-1">Visitas del expediente</div>
+      <ul class="small mb-0 ps-3">
+        {% for v in visitas_exp %}
+        <li>{{ v.asignada_en|date:"d/m/Y" }} · {% if v.tecnico %}{{ v.tecnico.nombre }}{% else %}En cola{% endif %} · {{ v.get_estado_display }}{% if v.constancia %} · <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-visor-url="{% url 'nucleo:acuse' v.constancia.folio %}" data-visor-nombre="{{ v.constancia.folio }}.pdf">{{ v.constancia.folio }}</button>{% endif %}{% if v.motivo_correccion_tipo %}<div class="text-secondary">Corrección: {{ v.texto_motivo_correccion }}</div>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </div>
     {% endif %}
   </div>
 </div>
 {% endwith %}
+{% load static %}<script src="{% static 'js/cola_asignacion.js' %}"></script>
 <div class="titulo-seccion mt-4">Historial de polígonos</div>
 <div class="table-responsive">
 <table class="table table-sm" id="historial-poligonos">

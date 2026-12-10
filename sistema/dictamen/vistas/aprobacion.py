@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST
 
 from .. import aprobacion
+from .. import sesiones as servicio_sesiones
 from ..formularios.aprobacion import ActaForm, AjusteForm, PropuestaForm
 from ..models import ResolucionSesion, ResultadoListado
 from .comun import mensajes_error
@@ -29,7 +30,10 @@ def contexto_sesion(request, sesion):
         "listados": [(valor, etiqueta, [x for x in resoluciones if x.resultado == valor])
                      for valor, etiqueta in ResultadoListado.choices],
         "hay_resoluciones": bool(resoluciones), "form_propuesta": PropuestaForm(initial={"presupuesto": sesion.presupuesto}),
-        "form_acta": ActaForm(), "monto_ha": aprobacion.monto_por_hectarea(sesion.ejercicio),
+        "form_acta": ActaForm(integrantes=servicio_sesiones.integrantes_sesion(sesion)),
+        "integrantes_acta": servicio_sesiones.integrantes_sesion(sesion),
+        "quorum_minimo": (servicio_sesiones.calcular_quorum(sesion, []) or {}).get("minimo"),
+        "detalle_acta": (sesion.integrantes or {}).get("acta_detalle", {}), "monto_ha": aprobacion.monto_por_hectarea(sesion.ejercicio),
         "resultados_listado": ResultadoListado.choices,
     }
 
@@ -83,7 +87,7 @@ def ajustar(request, pk, resolucion):
 @require_POST
 def acta(request, pk):
     sesion = _sesion(request, pk)
-    form = ActaForm(request.POST)
+    form = ActaForm(request.POST, integrantes=servicio_sesiones.integrantes_sesion(sesion))
     if not form.is_valid():
         for campo, errs in form.errors.items():
             etiqueta = form.fields[campo].label if campo in form.fields else ""
@@ -91,8 +95,10 @@ def acta(request, pk):
                 messages.error(request, f"{etiqueta}: {err}" if etiqueta else err)
         return redirect("dictamen:sesion", pk)
     d = form.cleaned_data
+    no_aprobado = d["sentido"] == "no_aprobado"
     _intentar(request, lambda: aprobacion.registrar_acta(
-        request.user, sesion, d.get("autoriza_publicacion", False), d.get("observaciones", ""),
-        asistentes=d["asistentes"], quorum_verificado=d["quorum_verificado"], votacion=d["votacion"],
-    ), lambda a: f"Acta registrada (acuse {a.folio}); los expedientes pasaron a sus listados.")
+        request.user, sesion, d.get("autoriza_publicacion", False), d.get("observaciones", ""), **form.para_servicio(),
+    ), lambda a: f"Acta registrada (acuse {a.folio}); " + (
+        "los listados no se aprobaron y las solicitudes siguen dictaminadas." if no_aprobado
+        else "los expedientes pasaron a sus listados."))
     return redirect("dictamen:sesion", pk)

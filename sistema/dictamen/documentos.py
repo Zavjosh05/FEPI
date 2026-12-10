@@ -229,11 +229,25 @@ def emitir_tecnico(dictamen, plazo=None):
     return _adjuntar(dictamen, "tecnico", folio, html_tecnico(dictamen, folio, plazo))
 
 
+def _fundamento_propiedad(expediente):
+    from .juridico import config_propiedad
+
+    return config_propiedad(expediente)["fundamento"]
+
+
+def _pide_superficie_propiedad(expediente):
+    from .juridico import config_propiedad
+
+    return config_propiedad(expediente)["pide_superficie"]
+
+
 def html_juridico(dictamen, folio):
     contexto = _contexto(dictamen, "juridico", folio)
     contexto.update({
         "documentacion": dictamen.documentacion, "propiedad": getattr(dictamen, "propiedad", None),
-        "fundamento_propiedad": "Fundamento: " + datos_dictamen()["propiedad"]["fundamento"] + ".",
+        # B-09: fundamento del programa del expediente (en PEG, 8.1.1.2 a) fr. II)
+        "fundamento_propiedad": "Fundamento: " + _fundamento_propiedad(dictamen.expediente) + ".",
+        "pide_superficie": _pide_superficie_propiedad(dictamen.expediente),
         "fundamentacion": fundamentacion_juridica(dictamen),
     })
     return render_to_string("dictamen/pdf/dictamen_juridico.html", contexto)

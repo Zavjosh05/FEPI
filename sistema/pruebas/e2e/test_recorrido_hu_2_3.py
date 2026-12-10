@@ -9,6 +9,7 @@ from dictamen.models import SesionComite
 from nucleo.demo import pdf_prueba
 from nucleo.models import Ejercicio, Usuario
 from pruebas.fixtures_m2 import propiedad_en_regla, fecha_sesion, registrar_validada
+from ..ayudantes_comite import llenar_acta
 
 
 def test_hu_2_3_recorrido_sesion_de_aprobacion(datos_e2e, page, live_server, entrar, captura, tmp_path):
@@ -54,17 +55,13 @@ def test_hu_2_3_recorrido_sesion_de_aprobacion(datos_e2e, page, live_server, ent
     fila.locator("button:has-text('Ajustar')").click()
     expect(page.locator("[data-listado=beneficiaria]")).to_contain_text("Constancia")
     captura("hu_2_3_05_ajuste_del_comite_con_constancia")
-    page.check("#id_quorum_verificado")
-    page.fill("#id_asistentes", "Presidencia, Secretaría Técnica y Vocales")
-    page.fill("#id_votacion", "Aprobado por unanimidad")
+    llenar_acta(page)
     page.check("#id_autoriza_publicacion")
     page.click("button:has-text('Registrar acta')")
     expect(page.locator(".alert-danger")).to_contain_text("antes de la sesión")   # la sesión aún no llega
     SesionComite.objects.update(fecha_hora=timezone.now() - timedelta(hours=3))   # ya se celebró
     page.reload()
-    page.check("#id_quorum_verificado")
-    page.fill("#id_asistentes", "Presidencia, Secretaría Técnica y Vocales")
-    page.fill("#id_votacion", "Aprobado por unanimidad")
+    llenar_acta(page)
     page.check("#id_autoriza_publicacion")
     page.click("button:has-text('Registrar acta')")
     expect(page.locator("[data-prueba=acta]")).to_contain_text("Acta registrada")

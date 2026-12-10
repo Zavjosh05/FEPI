@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block titulo %}Dictamen jurídico {{ exp.folio }}{% endblock %}
+{% load static %}
 {% block contenido %}
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
   <div>
@@ -57,30 +58,25 @@
                 <input type="radio" class="btn-check" name="doc_{{ r.requisito.clave }}" id="doc-{{ r.requisito.clave }}-no" value="no" {% if f.marca.valido == False %}checked{% endif %}>
                 <label class="btn btn-outline-danger" for="doc-{{ r.requisito.clave }}-no">No válido</label>
               </div>
-              <input type="text" class="form-control form-control-sm mt-1" name="obs_{{ r.requisito.clave }}" value="{{ f.marca.observacion|default:'' }}" placeholder="Observación" aria-label="Observación {{ r.requisito.clave }}">
+              <input type="text" class="form-control form-control-sm mt-1" name="obs_{{ r.requisito.clave }}" value="{{ f.marca.observacion|default:'' }}" placeholder="Observación (opcional; obligatoria si no es válido)" aria-label="Observación {{ r.requisito.clave }}">
               {% endif %}
             </td>
           </tr>
+          {% if f.propiedad %}
+          <tr class="fila-propiedad" data-prueba="propiedad" data-requisito="{{ r.requisito.clave }}">
+            <td colspan="4">
+              {% include "dictamen/juridico/_propiedad.html" %}
+            </td>
+          </tr>
+          {% endif %}
           {% endwith %}{% empty %}<tr><td class="text-secondary">Sin documentos legales.</td></tr>{% endfor %}
         </table>
-      </div>
-      <div class="tarjeta mb-3" data-prueba="propiedad">
-        <div class="titulo-seccion mb-1">2. Propiedad o legal posesión del predio</div>
-        <div class="small text-secondary mb-2">Las reglas piden acreditar la legal propiedad o posesión del terreno con documento legible, que abarque la superficie que se destinará al programa y vigente (constancias de posesión, usufructo o arrendamiento), sin conflictos de propiedad, posesión o representación (CC 8.1.1.2 fr. VII; 8.1.1.1 fr. VII). Superficie del predio a apoyar: <strong>{{ superficie_a_acreditar|default:"—" }} ha</strong>{% if exp.poligonos.exists %} (polígono vigente){% else %} (solicitada){% endif %}.</div>
-        <div class="row g-2">
-          <div class="col-12">{% include "recepcion/_campo.html" with campo=form.tipo_documento %}</div>
-          <div class="col-md-6">{% include "recepcion/_campo.html" with campo=form.numero_documento %}</div>
-          <div class="col-md-6">{% include "recepcion/_campo.html" with campo=form.fecha_documento %}</div>
-          <div class="col-md-7">{% include "recepcion/_campo.html" with campo=form.titular_documento %}</div>
-          <div class="col-md-5"><label class="form-label d-block">{{ form.titular_coincide.label }}</label>{% for r in form.titular_coincide %}<div class="form-check form-check-inline">{{ r.tag }} <label class="form-check-label" for="{{ r.id_for_label }}">{{ r.choice_label }}</label></div>{% endfor %}</div>
-          <div class="col-md-6">{% include "recepcion/_campo.html" with campo=form.superficie_documento_ha %}</div>
-          <div class="col-md-6">{% include "recepcion/_campo.html" with campo=form.vigente_hasta %}</div>
-          <div class="col-12 mb-2"><label class="form-label d-block">{{ form.sin_conflicto.label }}</label>{% for r in form.sin_conflicto %}<div class="form-check form-check-inline">{{ r.tag }} <label class="form-check-label" for="{{ r.id_for_label }}">{{ r.choice_label }}</label></div>{% endfor %}</div>
-          <div class="col-12">{% include "recepcion/_campo.html" with campo=form.observaciones_propiedad %}</div>
-        </div>
+        {% if not fila_propiedad %}
+        <div class="fila-propiedad border rounded p-2 mt-2" data-prueba="propiedad">{% include "dictamen/juridico/_propiedad.html" %}</div>
+        {% endif %}
       </div>
       <div class="tarjeta">
-        <div class="titulo-seccion mb-1">3. Resultado</div>
+        <div class="titulo-seccion mb-1">2. Resultado</div>
         {% for r in form.resultado %}<div class="form-check">{{ r.tag }} <label class="form-check-label" for="{{ r.id_for_label }}">{{ r.choice_label }}</label></div>{% endfor %}
         <div class="mt-2">{% include "recepcion/_campo.html" with campo=form.motivo %}</div>
         <div class="small text-secondary mb-2">Al registrar el dictamen se expide su documento en PDF con folio, que queda adjunto al expediente.</div>
@@ -90,3 +86,4 @@
   </div>
 </div>
 {% endblock %}
+{% block scripts %}<script src="{% static 'js/propiedad_juridico.js' %}"></script>{% endblock %}

@@ -7,6 +7,7 @@
       <div class="dato">{{ sesion.integrantes.nombre|default:sesion.ejercicio.programa.nombre }}</div>
       <h1>{{ sesion.get_tipo_display }} {{ sesion.numero }}</h1>
       <div class="dato">{{ sesion.get_caracter_display }} · {{ sesion.fecha_hora|date:"l j \d\e F \d\e Y, H:i" }} h · {{ sesion.lugar }}</div>
+      {% if sesion.demostrativa %}<div class="badge text-bg-warning mt-1" data-prueba="sesion-demostrativa">Sesión demostrativa: no cumple la anticipación de las Reglas</div>{% endif %}
     </div>
     <div class="text-md-end">
       <span class="badge fs-6 {% if sesion.estado == 'celebrada' %}text-bg-success{% elif sesion.estado == 'convocada' %}text-bg-info{% else %}text-bg-light border{% endif %}" data-prueba="estado-sesion">{{ sesion.get_estado_display }}</span>
@@ -27,9 +28,14 @@
       <div class="alert alert-success py-2 small mb-0">Enviada el <strong>{{ sesion.convocatoria_enviada|date:"d/m/Y H:i:s" }} h</strong> · acuse
         <a href="{% url 'nucleo:acuse' sesion.acuse_convocatoria.folio %}" target="_blank">{{ sesion.acuse_convocatoria.folio }}</a></div>
       {% elif es_st %}
+      <div class="small text-secondary mb-1" data-prueba="ayuda-documentos">Normalmente se adjuntan el orden del día, el listado propuesto y la presentación. Los dos primeros los genera el sistema:</div>
+      <form method="post" action="{% url 'dictamen:sesion_generar_documentos' sesion.pk %}" class="mb-2">
+        {% csrf_token %}
+        <button class="btn btn-sm btn-outline-secondary" type="submit">Generar orden del día{% if sesion.tipo == "aprobacion" %} y listado propuesto{% endif %}</button>
+      </form>
       <form method="post" action="{% url 'dictamen:sesion_documento' sesion.pk %}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 mb-2">
         {% csrf_token %}
-        <input class="form-control form-control-sm" name="nombre" placeholder="Nombre del documento" style="max-width: 14rem">
+        <input class="form-control form-control-sm" name="nombre" placeholder="Nombre (p. ej., Presentación)" aria-label="Nombre del documento" style="max-width: 14rem">
         <input class="form-control form-control-sm" type="file" name="archivo" style="max-width: 16rem" aria-label="Archivo del documento">
         <button class="btn btn-sm btn-outline-primary" type="submit">Agregar documento</button>
       </form>

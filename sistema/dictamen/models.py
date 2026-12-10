@@ -212,6 +212,8 @@ class SesionComite(models.Model):
     )
     presupuesto = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True,
                                       help_text="Recurso disponible para la propuesta de listados.")
+    demostrativa = models.BooleanField(
+        default=False, help_text="B-10: sesión inmediata de demostración; no cumple la anticipación de las Reglas.")
     convocatoria_enviada = models.DateTimeField(null=True, blank=True)
     acuse_convocatoria = models.ForeignKey(Acuse, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     acta_fecha = models.DateTimeField(null=True, blank=True)

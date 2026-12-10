@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{{ nombre }} {{ sesion.numero }}</title>
+<style>
+  @page { size: letter; margin: 2cm; }
+  body { font-family: "DejaVu Sans", sans-serif; font-size: 9.6pt; color: #1d1d1d; }
+  h1 { font-size: 15pt; color: #1f5130; margin: 0 0 4px; }
+  .dato { color: #444; font-size: 8.8pt; }
+  .marca { border: 2px solid #8b1e1e; color: #8b1e1e; padding: 6px 8px; margin: 8px 0; font-weight: bold; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  th, td { font-size: 8.6pt; text-align: left; padding: 3px 5px; border: 1px solid #d3d9d4; }
+  th { background: #eef3ef; }
+</style>
+</head>
+<body>
+{# B-10 (W-51): documentos de la convocatoria que genera el sistema #}
+<div class="dato">Protectora de Bosques del Estado de México · {{ sesion.integrantes.nombre|default:sesion.ejercicio.programa.nombre }}</div>
+<h1>{{ nombre }}</h1>
+<div class="dato">{{ sesion.get_tipo_display }} {{ sesion.numero }} · {{ sesion.get_caracter_display }} · {{ sesion.fecha_hora|date:"d/m/Y H:i" }} h · {{ sesion.lugar }}</div>
+{% if marca %}<div class="marca">{{ marca }}</div>{% endif %}
+{% if tipo_doc == "orden" %}
+<ol>{% for p in sesion.puntos %}<li>{{ p }}</li>{% endfor %}</ol>
+{% else %}
+<table>
+  <thead><tr><th>Lugar</th><th>Folio</th><th>Persona solicitante</th><th>Predio</th><th>Listado</th></tr></thead>
+  <tbody>{% for f in filas %}<tr><td>{{ f.orden }}</td><td>{{ f.folio }}</td><td>{{ f.persona }}</td><td>{{ f.predio }}</td><td>{{ f.listado }}</td></tr>{% empty %}<tr><td colspan="5">Sin solicitudes dictaminadas.</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+</body>
+</html>

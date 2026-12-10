@@ -36,6 +36,7 @@ erDiagram
   Estado ||--o{ Transicion : destino
   Estado ||--o{ Transicion : origen
   Modalidad |o--o{ MontoApoyo : modalidad
+  Municipio |o--o{ Tecnico : municipio_base
   Municipio |o--o{ Unidad : municipio
   Programa |o--o{ Transicion : programa
   Programa ||--o{ Ejercicio : programa
@@ -156,6 +157,7 @@ erDiagram
     texto rfn
     texto rfn_libro
     texto rfn_tipo
+    int municipio_base_id FK
   }
   TipoPersona {
     int id PK
@@ -214,6 +216,7 @@ erDiagram
   Acuse |o--o{ Notificacion : acuse_envio
   Acuse |o--o{ Notificacion : acuse_notificacion
   Acuse |o--o{ Validacion : acuse
+  Acuse |o--o{ VisitaCampo : constancia
   Documento |o--o{ RevisionRequisito : documento
   Documento |o--o{ VisitaCampo : documento_terreno
   Ejercicio |o--o{ Ejercicio : generado_de
@@ -233,6 +236,7 @@ erDiagram
   Expediente ||--o{ SolicitudCorreccion : expediente
   Expediente ||--o{ Validacion : expediente
   Expediente ||--o{ VisitaCampo : expediente
+  Municipio |o--o{ Tecnico : municipio_base
   Municipio |o--o{ Unidad : municipio
   Municipio ||--o{ Predio : municipio
   Notificacion ||--o| Validacion : notificacion
@@ -248,7 +252,7 @@ erDiagram
   Requisito ||--o{ RevisionRequisito : requisito
   RevisionRequisito ||--o{ ObservacionValidacion : revision
   Tecnico |o--o{ Poligono : tecnico
-  Tecnico ||--o{ VisitaCampo : tecnico
+  Tecnico |o--o{ VisitaCampo : tecnico
   Unidad |o--o{ Acuse : unidad
   Unidad |o--o{ Documento : unidad
   Unidad |o--o{ Evento : unidad
@@ -425,6 +429,7 @@ erDiagram
     texto rfn
     texto rfn_libro
     texto rfn_tipo
+    int municipio_base_id FK
   }
   Unidad {
     int id PK
@@ -486,13 +491,14 @@ erDiagram
     int expediente_id FK
     int documento_terreno_id FK
     int tecnico_id FK
-    fecha_hora asignada_en
-    fecha fecha_programada
-    texto lugar_reunion
-    texto estado
-    texto motivo_reasignacion
-    fecha fecha_realizada
+    bool en_cola
+    fecha_hora tomada_en
+    json confirmaciones
+    decimal densidad_pct
+    int edad_estimada_anios
+    texto tipo_cobertura
     int poligono_id FK
+    int constancia_id FK
   }
 ```
 

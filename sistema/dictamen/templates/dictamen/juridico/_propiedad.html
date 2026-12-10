@@ -1,0 +1,21 @@
+{# B-09 (W-51): revisión de la propiedad o legal posesión dentro del renglón del documento de propiedad #}
+<div class="revision-propiedad" data-tipos-vigencia="{{ tipos_vigencia|join:',' }}">
+  <div class="small fw-semibold mb-1">Propiedad o legal posesión del predio</div>
+  <div class="small text-secondary mb-2" data-prueba="fundamento-propiedad">{{ cfg_propiedad.fundamento }}. Titular de la solicitud: <strong>{{ exp.solicitante.nombre }}</strong>{% if cfg_propiedad.pide_superficie %} · superficie a acreditar: <strong>{{ superficie_a_acreditar|default:"—" }} ha</strong>{% endif %}.</div>
+  <div class="row g-2">
+    <div class="col-12 col-md-7">{% include "recepcion/_campo.html" with campo=form.tipo_documento %}</div>
+    <div class="col-12 col-md-5"><label class="form-label d-block">{{ form.titular_coincide.label }}</label>{% for r in form.titular_coincide %}<div class="form-check form-check-inline">{{ r.tag }} <label class="form-check-label" for="{{ r.id_for_label }}">{{ r.choice_label }}</label></div>{% endfor %}
+      {% for e in form.titular_coincide.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}</div>
+    {% if form.superficie_documento_ha %}
+    <div class="col-12 col-md-6" data-prueba="superficie-documento">{% include "recepcion/_campo.html" with campo=form.superficie_documento_ha %}
+      <div class="form-text text-danger" data-aviso-superficie="{{ superficie_a_acreditar|default:'' }}" hidden>Ampara menos que el polígono vigente ({{ superficie_a_acreditar }} ha).</div></div>
+    {% endif %}
+    <div class="col-6 col-md-3" data-solo-vigencia>{% include "recepcion/_campo.html" with campo=form.vigente_hasta %}</div>
+    <div class="col-6 col-md-3" data-solo-vigencia>{% include "recepcion/_campo.html" with campo=form.fecha_documento %}</div>
+    <div class="col-12">
+      <div class="form-check">{{ form.hay_conflicto }} <label class="form-check-label small" for="{{ form.hay_conflicto.id_for_label }}">{{ form.hay_conflicto.label }}</label></div>
+      {% if cfg_propiedad.no_litigio %}<div class="form-text">Compárelo con la declaratoria de no litigio de la solicitud ({{ cfg_propiedad.no_litigio }}).</div>{% endif %}
+    </div>
+    <div class="col-12">{% include "recepcion/_campo.html" with campo=form.observaciones_propiedad %}</div>
+  </div>
+</div>

@@ -4,6 +4,7 @@ from decimal import Decimal
 
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.test import Client
 from django.utils import timezone
 
 from dictamen import aprobacion, sesiones
@@ -180,12 +181,9 @@ def test_hu_2_3_pantallas_de_la_sesion(sesion, dictaminada, client, contrasena):
     r = client.get(url)
     assert "Lista de Personas Beneficiarias" in r.content.decode()
     # La sesión es dentro de 8 días hábiles: el acta no se registra todavía.
-    datos_acta = {
-        "quorum_verificado": "on",
-        "asistentes": "Presidencia, Secretaría Técnica y 4 Vocales",
-        "votacion": "Unanimidad",
-        "autoriza_publicacion": "on",
-    }
+    s = SesionComite.objects.get()
+    datos_acta = {"asistente": [x["clave"] for x in sesiones.integrantes_sesion(s)], "sentido": "unanimidad",
+                  "autoriza_publicacion": "on"}
     client.post(url + "acta/", datos_acta)
     assert "Acta registrada" not in client.get(url).content.decode()
     SesionComite.objects.update(fecha_hora=timezone.now() - timedelta(hours=3))   # la sesión ya se celebró
@@ -260,3 +258,102 @@ def test_hu_2_3_trazabilidad(sesion, dictaminada, validada, usuarios):
     assert s.history.filter(estado="celebrada", history_user=usuarios["comite"]).exists()
     a.refresh_from_db()
     assert a.history.filter(estado__clave="aprobada", history_user=usuarios["comite"]).exists()
+
+
+# ----------------------------------------------------------------------------- B-10 (W-51)
+def _lista_para_acta(sesion, dictaminada, usuarios):
+    dictaminada(nombre="Predio Acta B-10")
+    sesiones.enviar_convocatoria(usuarios["comite"], sesion)
+    aprobacion.proponer_listados(usuarios["comite"], sesion)
+    return [x["clave"] for x in sesiones.integrantes_sesion(sesion)]
+
+
+def test_hu_2_3_asistentes_en_lista_y_quorum_calculado(sesion, dictaminada, usuarios):
+    """B-10: los asistentes se eligen de los integrantes de la sesión y el quórum se calcula con la lista."""
+    s = sesion()
+    todos = _lista_para_acta(s, dictaminada, usuarios)
+    integrantes = sesiones.integrantes_sesion(s)
+    caracteres = {x["caracter"] for x in integrantes}
+    assert {"Presidencia", "Secretaría Técnica", "Vocal"} <= caracteres
+    con_voto = [x["clave"] for x in integrantes if x["voto"]]
+    # Solo la Presidencia y un vocal: no hay quórum (CC 9.4.2: mitad más uno)
+    q = sesiones.calcular_quorum(s, ["presidencia", "vocal-1"])
+    assert not q["hay"] and q["minimo"] == len(con_voto) // 2 + 1
+    momento = despues_de(s)
+    with pytest.raises(ValidationError, match="No hay quórum"):
+        aprobacion.registrar_acta(usuarios["comite"], s, True, momento=momento, asistentes=["presidencia", "vocal-1"],
+                                  votacion={"sentido": "unanimidad"})
+    # Sin la Secretaría Técnica tampoco, aunque voten todos
+    q = sesiones.calcular_quorum(s, con_voto)
+    assert not q["hay"] and "Secretaría Técnica" in q["texto"]
+    # Con la Contraloría que pide la regla de CC (9.4.2) y todos los demás, hay quórum
+    q = sesiones.calcular_quorum(s, todos)
+    assert q["hay"], q
+    acuse = aprobacion.registrar_acta(usuarios["comite"], s, True, momento=momento, asistentes=todos,
+                                      votacion={"sentido": "unanimidad"})
+    renglones = dict(acuse.contenido["renglones"])
+    assert renglones["Quórum legal"].startswith("Sí:") and "Presidencia: " in renglones["Asistentes registrados"]
+    assert renglones["Sentido de la votación"] == "Aprobado por unanimidad"
+    s.refresh_from_db()
+    assert s.integrantes["acta_detalle"]["votacion_detalle"] == {"sentido": "unanimidad"}
+
+
+def test_hu_2_3_votacion_por_mayoria_con_votos_y_no_aprobado(sesion, dictaminada, usuarios):
+    s = sesion()
+    todos = _lista_para_acta(s, dictaminada, usuarios)
+    momento = despues_de(s)
+    with pytest.raises(ValidationError, match="a favor deben ser más"):
+        aprobacion.registrar_acta(usuarios["comite"], s, True, momento=momento, asistentes=todos,
+                                  votacion={"sentido": "mayoria", "a_favor": 2, "en_contra": 3, "abstenciones": 0})
+    with pytest.raises(ValidationError, match="integrantes con voto"):
+        aprobacion.registrar_acta(usuarios["comite"], s, True, momento=momento, asistentes=todos,
+                                  votacion={"sentido": "mayoria", "a_favor": 40, "en_contra": 0, "abstenciones": 0})
+    acuse = aprobacion.registrar_acta(usuarios["comite"], s, True, momento=momento, asistentes=todos,
+                                      votacion={"sentido": "mayoria", "a_favor": 5, "en_contra": 2, "abstenciones": 1})
+    assert dict(acuse.contenido["renglones"])["Sentido de la votación"] == (
+        "Aprobado por mayoría: 5 a favor, 2 en contra y 1 abstenciones")
+    assert s.resoluciones.get().expediente.estado.clave == "aprobada"
+
+
+def test_hu_2_3_no_aprobado_deja_las_solicitudes_dictaminadas(sesion, dictaminada, usuarios):
+    s = sesion()
+    todos = _lista_para_acta(s, dictaminada, usuarios)
+    acuse = aprobacion.registrar_acta(usuarios["comite"], s, False, momento=despues_de(s), asistentes=todos,
+                                      votacion={"sentido": "no_aprobado"})
+    s.refresh_from_db()
+    assert s.estado == "celebrada" and dict(acuse.contenido["renglones"])["Sentido de la votación"] == "No aprobado"
+    exp = s.resoluciones.get().expediente
+    exp.refresh_from_db()
+    assert exp.estado.clave == "dictaminada"
+
+
+def test_hu_2_3_pantalla_del_acta_y_del_ajuste_con_etiquetas(sesion, dictaminada, usuarios, client, contrasena):
+    s = sesion()
+    todos = _lista_para_acta(s, dictaminada, usuarios)
+    client.login(username="comite", password=contrasena)
+    html = client.get(f"/dictamen/sesiones/{s.pk}/").content.decode()
+    assert 'data-prueba="ayuda-ajuste"' in html and "1 es el primero" in html
+    assert 'data-prueba="lista-asistentes"' in html and 'name="asistente"' in html
+    assert "Aprobado por unanimidad" in html and "Aprobado por mayoría" in html and "No aprobado" in html
+    assert 'name="votacion"' not in html and 'name="asistentes"' not in html
+    SesionComite.objects.filter(pk=s.pk).update(fecha_hora=timezone.now() - timedelta(hours=3))
+    r = client.post(f"/dictamen/sesiones/{s.pk}/acta/", {"asistente": todos, "sentido": "mayoria", "a_favor": "6",
+                                                          "en_contra": "1", "abstenciones": "0"})
+    assert r.status_code == 302
+    html = client.get(f"/dictamen/sesiones/{s.pk}/").content.decode()
+    assert "Acta registrada" in html and "6 a favor, 1 en contra" in html
+
+
+def test_hu_2_3_el_sistema_genera_orden_del_dia_y_listado(sesion, dictaminada, usuarios):
+    s = sesion(documentos=0)
+    dictaminada(nombre="Predio Listado")
+    creados = sesiones.generar_documentos(usuarios["comite"], s)
+    assert [d.nombre for d in creados] == ["Orden del día", "Listado propuesto"]
+    assert s.documentos.count() == 2
+    sesiones.generar_documentos(usuarios["comite"], s)  # se reemplazan, no se duplican
+    assert s.documentos.count() == 2
+    client = Client()
+    client.force_login(usuarios["comite"])
+    html = client.get(f"/dictamen/sesiones/{s.pk}/").content.decode()
+    assert 'data-prueba="ayuda-documentos"' in html and "presentación" in html and "Generar orden del día" in html
+

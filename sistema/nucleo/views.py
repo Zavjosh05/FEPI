@@ -131,7 +131,13 @@ def vista_campo_tecnico(request):
     """Vista móvil del técnico de campo: solo sus visitas asignadas (HU-8.4 / HU-8.6)."""
     from recepcion import campo as srv_campo
 
-    return render(request, "nucleo/campo_inicio.html", {"visitas": srv_campo.visitas_de_tecnico(request.user)})
+    return render(request, "nucleo/campo_inicio.html", {
+        "visitas": srv_campo.visitas_de_tecnico(request.user),
+        "reasignadas": srv_campo.visitas_reasignadas_de(request.user),
+        "cola": srv_campo.estado_cola(request.user),
+        "disponibles": srv_campo.visitas_disponibles(request.user),
+        "hoy_iso": timezone.localdate().isoformat(),
+    })
 
 
 @exigir_permiso("ver_mis_visitas")
@@ -140,11 +146,32 @@ def vista_campo_visita(request, pk):
     from recepcion import campo as srv_campo, formularios_dinamicos
     from recepcion.models import ResultadoVisita
 
+    from recepcion.models import MotivoCorreccion, RespuestaCampo, TipoCobertura
+
     visita = srv_campo.obtener_visita_tecnico(request.user, pk)
     exp = visita.expediente
     cfg_vis = formularios_dinamicos.config_visita_campo(exp.ejercicio)
+    valores = {
+        "vertices_json": "[]",
+        "fecha_realizada": timezone.localdate().isoformat(),
+        "resultado": "",
+        "observaciones": "",
+        "motivo_correccion_tipo": visita.motivo_correccion_tipo,
+        "motivo_correccion": visita.motivo_correccion,
+        "densidad_pct": "",
+        "edad_estimada_anios": "",
+        "tipo_cobertura": "",
+    }
+    criterios_campo = srv_campo.criterios_de_campo(exp) if visita.estado == "asignada" else []
+    confirmaciones = {}
+    errores_campo = {}
+    errores_generales = []
 
     if request.method == "POST":
+        for clave in valores:
+            if clave in request.POST:
+                valores[clave] = request.POST.get(clave, "")
+        confirmaciones = {c["clave"]: request.POST.get(f"conf-{c['clave']}", "") for c in criterios_campo}
         fotos = request.FILES.getlist("fotos")
         desc_foto = (request.POST.get("fotos_descripcion") or "").strip()
         fotos_meta = [{"descripcion": desc_foto} for _ in fotos]
@@ -158,6 +185,12 @@ def vista_campo_visita(request, pk):
                 observaciones=request.POST.get("observaciones", ""),
                 fotos=fotos,
                 fotos_meta=fotos_meta,
+                motivo_correccion_tipo=request.POST.get("motivo_correccion_tipo"),
+                motivo_correccion=request.POST.get("motivo_correccion"),
+                confirmaciones=confirmaciones if criterios_campo else None,
+                densidad_pct=request.POST.get("densidad_pct", ""),
+                edad_estimada_anios=request.POST.get("edad_estimada_anios", ""),
+                tipo_cobertura=request.POST.get("tipo_cobertura", ""),
             )
             const = res.get("constancia")
             if const:
@@ -168,18 +201,231 @@ def vista_campo_visita(request, pk):
             else:
                 messages.warning(request, "Visita registrada como «No verificado».")
             return redirect("nucleo:campo_visita", pk=visita.pk)
-        except (ValidationError, PermissionDenied) as exc:
-            msgs = exc.messages if hasattr(exc, "messages") else [str(exc)]
-            for m in msgs:
-                messages.error(request, m)
+        except PermissionDenied as exc:
+            errores_generales = [str(exc)]
+        except ValidationError as exc:
+            if hasattr(exc, "error_dict"):
+                errores_campo = {campo: [str(m) for e in lista for m in e.messages]
+                                 for campo, lista in exc.error_dict.items()}
+            else:
+                errores_generales = list(exc.messages)
+        # B-12: un solo aviso flotante; el detalle va junto al mapa o junto al campo
+        messages.error(request, "No se pudo cerrar la visita: revise los avisos marcados en el formulario.")
 
+    coordenadas, archivos = [], {"poligono": [], "fotos": []}
+    if visita.estado != "asignada":
+        from recepcion import exportar_poligono
+
+        archivos = srv_campo.archivos_de_visita(visita)
+        if visita.poligono_id:
+            coordenadas = exportar_poligono.tabla_coordenadas(visita.poligono.geom)
     return render(request, "nucleo/campo_visita.html", {
         "visita": visita,
         "exp": exp,
+        "coordenadas": coordenadas,
+        "archivos": archivos,
         "hoy_iso": timezone.localdate().isoformat(),
         "resultados_choices": ResultadoVisita.choices,
         "umbral_pct": cfg_vis.get("umbral_diferencia_superficie_pct", 10),
+        "valores": valores,
+        "errores_campo": errores_campo,
+        "errores_generales": errores_generales,
+        "pide_motivo": visita.estado == "asignada" and srv_campo.requiere_motivo_correccion(visita),
+        "motivos_correccion": MotivoCorreccion.choices,
+        "criterios_campo": [{**c, "respuesta": confirmaciones.get(c["clave"], "")} for c in criterios_campo],
+        "respuestas_campo": RespuestaCampo.choices,
+        "tipos_cobertura": TipoCobertura.choices,
+        "confirmaciones_cerrada": _confirmaciones_cerrada(visita),
     })
+
+
+def _confirmaciones_cerrada(visita):
+    """B-06 · Respuestas de campo de una visita cerrada, para mostrarlas en /campo/."""
+    from dictamen.tecnico import criterios_confirmar_en_campo
+    from recepcion.models import RespuestaCampo
+
+    if visita.estado == "asignada" or not visita.confirmaciones:
+        return []
+    etiquetas = dict(RespuestaCampo.choices)
+    return [{"texto": c["texto"], "respuesta": etiquetas.get(visita.confirmaciones.get(c["clave"]), "Sin respuesta")}
+            for c in criterios_confirmar_en_campo(visita.expediente)]
+
+
+@login_required
+def programar_visita_vista(request, folio):
+    """B-03 · Asigna la visita de campo (o pide la corrección del polígono con su motivo) desde «Ubicación»."""
+    from nucleo.models import Expediente
+    from recepcion import campo as srv_campo
+    from recepcion.forms import AsignarTecnicoForm
+
+    exp = get_object_or_404(Expediente, folio=folio)
+    if not puede_ver_expediente(request.user, exp):
+        raise Http404
+    destino = reverse("recepcion:expediente", args=[folio]) + "?pestana=ubicacion"
+    if request.method != "POST":
+        return redirect(destino)
+    if request.POST.get("modo") == "cola":
+        # B-05: publicar en la cola de técnicos; la fecha y el lugar son una propuesta que el técnico confirma
+        from datetime import date as _date
+
+        try:
+            fecha = _date.fromisoformat((request.POST.get("fecha_programada") or "").strip())
+        except ValueError:
+            fecha = None
+        try:
+            srv_campo.publicar_en_cola(
+                request.user, exp, fecha=fecha, lugar=request.POST.get("lugar_reunion", ""),
+                motivo_correccion_tipo=request.POST.get("motivo_correccion_tipo", ""),
+                motivo_correccion=request.POST.get("motivo_correccion", ""),
+            )
+        except (ValidationError, PermissionDenied) as exc:
+            for m in (exc.messages if hasattr(exc, "messages") else [str(exc)]):
+                messages.error(request, m)
+        else:
+            messages.success(request, "Visita publicada en la cola de técnicos de la Delegación.")
+        return redirect(destino)
+    form = AsignarTecnicoForm(request.POST, expediente=exp)
+    if not form.is_valid():
+        for errores in form.errors.values():
+            for m in errores:
+                messages.error(request, m)
+        return redirect(destino)
+    d = form.cleaned_data
+    try:
+        visita = srv_campo.programar_visita(
+            request.user, exp, tecnico=d["tecnico"], fecha=d["fecha_programada"], lugar=d["lugar_reunion"],
+            motivo_correccion_tipo=request.POST.get("motivo_correccion_tipo", ""),
+            motivo_correccion=request.POST.get("motivo_correccion", ""),
+        )
+    except (ValidationError, PermissionDenied) as exc:
+        for m in (exc.messages if hasattr(exc, "messages") else [str(exc)]):
+            messages.error(request, m)
+    else:
+        if visita.motivo_correccion_tipo:
+            messages.success(request, f"Corrección del polígono solicitada: visita asignada a {visita.tecnico.nombre} "
+                                      f"para el {visita.fecha_programada:%d/%m/%Y}.")
+        else:
+            messages.success(request, f"Visita de campo asignada a {visita.tecnico.nombre} para el "
+                                      f"{visita.fecha_programada:%d/%m/%Y}.")
+    return redirect(destino)
+
+
+@exigir_permiso("ver_mis_visitas")
+def campo_tomar_visita(request, pk):
+    """B-05 · El técnico toma una visita de la cola (confirma o ajusta la fecha y el lugar propuestos)."""
+    from recepcion import campo as srv_campo
+
+    if request.method != "POST":
+        return redirect("nucleo:campo_inicio")
+    try:
+        visita = srv_campo.tomar_visita(
+            request.user, pk, fecha=request.POST.get("fecha_programada", ""), lugar=request.POST.get("lugar_reunion", ""),
+        )
+    except (ValidationError, PermissionDenied) as exc:
+        for m in (exc.messages if hasattr(exc, "messages") else [str(exc)]):
+            messages.error(request, m)
+        return redirect("nucleo:campo_inicio")
+    messages.success(request, f"Tomó la visita de {visita.expediente.folio} para el {visita.fecha_programada:%d/%m/%Y}.")
+    return redirect("nucleo:campo_visita", pk=visita.pk)
+
+
+@exigir_permiso("ver_mis_visitas")
+def campo_liberar_visita(request, pk):
+    """B-05 · El técnico devuelve a la cola una visita que tomó y no ha realizado."""
+    from recepcion import campo as srv_campo
+
+    if request.method == "POST":
+        try:
+            srv_campo.liberar_visita(request.user, pk, request.POST.get("motivo", ""))
+        except (ValidationError, PermissionDenied) as exc:
+            for m in (exc.messages if hasattr(exc, "messages") else [str(exc)]):
+                messages.error(request, m)
+        else:
+            messages.success(request, "La visita volvió a la cola de técnicos.")
+    return redirect("nucleo:campo_inicio")
+
+
+@exigir_permiso("ver_mis_visitas")
+def campo_disponibilidad(request):
+    """B-05 · «Disponible / No disponible» del técnico para la cola de visitas."""
+    from recepcion import campo as srv_campo
+
+    if request.method == "POST":
+        try:
+            tec = srv_campo.cambiar_disponibilidad(request.user, request.POST.get("disponible") == "1")
+        except PermissionDenied as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(request, "Quedó como «Disponible»." if tec.disponible else "Quedó como «No disponible».")
+    return redirect("nucleo:campo_inicio")
+
+
+def _respuesta_json(datos, estado=200):
+    from django.http import JsonResponse
+
+    return JsonResponse(datos, status=estado, json_dumps_params={"ensure_ascii": False})
+
+
+@exigir_permiso("ver_mis_visitas")
+def campo_poligonos_json(request, pk):
+    """B-01/B-04 · Capas del mapa de /campo/ (municipio, terreno declarado y polígono levantado) para el técnico de la
+    visita, aunque el expediente ya no le sea visible por otra vía."""
+    import json as _json
+
+    from recepcion import campo as srv_campo, geometria, servicios as srv_recepcion
+
+    visita = srv_campo.obtener_visita_tecnico(request.user, pk)
+    exp = visita.expediente
+    municipio = exp.predio.municipio
+    geom_decl, doc_decl = srv_recepcion.geometria_terreno_declarado(exp)
+    terreno = None
+    if geom_decl is not None:
+        terreno = {"type": "Feature", "geometry": _json.loads(geom_decl.geojson),
+                   "properties": {"nombre": doc_decl.nombre if doc_decl else "Terreno declarado",
+                                  "superficie_ha": float(geometria.superficie_ha(geom_decl))}}
+    levantado = None
+    if visita.poligono_id:
+        levantado = {"type": "Feature", "geometry": _json.loads(visita.poligono.geom.geojson),
+                     "properties": {"superficie_ha": float(visita.poligono.superficie_ha)}}
+    return _respuesta_json({
+        "municipio": {"type": "Feature", "geometry": _json.loads(municipio.geom.geojson),
+                      "properties": {"nombre": municipio.nombre}},
+        "terreno_declarado": terreno,
+        "levantado": levantado,
+    })
+
+
+@exigir_permiso("ver_mis_visitas")
+def campo_terreno_json(request, pk):
+    """B-01 · Vértices del terreno declarado por la persona para usarlos como base del levantamiento."""
+    from recepcion import campo as srv_campo
+
+    visita = srv_campo.obtener_visita_tecnico(request.user, pk)
+    try:
+        vertices, doc = srv_campo.terreno_declarado_vertices(visita)
+    except ValidationError as exc:
+        return _respuesta_json({"error": " ".join(exc.messages)}, 400)
+    return _respuesta_json({"vertices": vertices, "nombre": doc.nombre if doc else ""})
+
+
+@exigir_permiso("ver_mis_visitas")
+def campo_importar_vertices(request, pk):
+    """B-01 · Lee un GeoJSON, KML, Shapefile .zip o CSV de puntos y devuelve sus vértices (no guarda nada)."""
+    from recepcion import campo as srv_campo
+
+    if request.method != "POST":
+        return _respuesta_json({"error": "Use el botón «Importar archivo»."}, 405)
+    visita = srv_campo.obtener_visita_tecnico(request.user, pk)
+    if visita.estado != "asignada":
+        return _respuesta_json({"error": "Esta visita técnica ya fue cerrada."}, 400)
+    archivo = request.FILES.get("archivo")
+    if archivo is None:
+        return _respuesta_json({"error": "Elija el archivo con el polígono o los puntos."}, 400)
+    try:
+        vertices = srv_campo.vertices_desde_archivo(archivo)
+    except ValidationError as exc:
+        return _respuesta_json({"error": " ".join(exc.messages)}, 400)
+    return _respuesta_json({"vertices": vertices, "nombre": archivo.name})
 
 
 @exigir_permiso("ver_mis_verificaciones")
@@ -187,9 +433,32 @@ def vista_verificador(request):
     """Vista móvil del verificador de cumplimiento: solo las verificaciones asignadas (HU-8.4 / HU-8.7)."""
     from ejecucion import verificador_campo
 
+    from . import asignacion as srv_asig
+
     return render(request, "nucleo/verificacion_inicio.html", {
         "expedientes": verificador_campo.expedientes_de_verificador(request.user),
+        "disponibles": srv_asig.verificaciones_disponibles(request.user),
     })
+
+
+@exigir_permiso("ver_mis_verificaciones")
+def tomar_verificacion_vista(request, folio):
+    """B-05 · El verificador toma una verificación de la cola de su Delegación."""
+    from nucleo.models import Expediente
+
+    from . import asignacion as srv_asig
+
+    if request.method == "POST":
+        exp = get_object_or_404(Expediente, folio=folio)
+        try:
+            srv_asig.tomar_verificacion(request.user, exp)
+        except (ValidationError, PermissionDenied) as exc:
+            for m in (exc.messages if hasattr(exc, "messages") else [str(exc)]):
+                messages.error(request, m)
+        else:
+            messages.success(request, f"Tomó la verificación de {exp.folio}.")
+            return redirect("nucleo:verificacion_detalle", folio=exp.folio)
+    return redirect("nucleo:verificacion_inicio")
 
 
 @exigir_permiso("ver_mis_verificaciones")
@@ -251,6 +520,8 @@ def ver_bandeja(request):
     en la URL, paginación y control de carga por persona (HU-8.5 · Paso 18)."""
     from django.core.paginator import Paginator
     from django.views.decorators.http import require_POST as _req_post  # noqa: F401
+    from recepcion import campo as srv_campo_cola
+
     from . import asignacion as srv_asig, avisos as srv_avisos
     from .models import Asignacion, Municipio, Usuario
 
@@ -371,6 +642,10 @@ def ver_bandeja(request):
         "total_todos": len(lista_ordenada) if alcance == "todos" else todos.count(),
         "es_jefe": es_jefe,
         "carga_unidad": srv_asig.carga_por_persona(request.user.unidad) if (es_jefe and request.user.unidad_id) else [],
+        "disponibilidad_tecnicos": (
+            srv_campo_cola.disponibilidad_tecnicos(request.user.unidad)
+            if (es_jefe and request.user.unidad_id and request.user.tipo_unidad == "delegacion") else []
+        ),
         "personal_unidad": personal_unidad,
         "programas": Programa.objects.filter(ejercicios__expedientes__in=visibles_base).distinct(),
         "estados": Estado.objects.all(),

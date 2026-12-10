@@ -124,38 +124,20 @@ def test_hu_1_3_programa_sin_poligono_no_lo_admite(nueva_solicitud, usuarios):
     assert not peg.programa.usa_poligono
 
 
-def test_hu_1_3_pantalla_carga_archivo_y_dibujo(client, nueva_solicitud, contrasena):
-    """CC no admite prestador con RFN (solo técnicos de la Delegación); carga archivo y dibujo en el mapa."""
-    from nucleo.models import Tecnico, TipoTecnico
-
+def test_hu_1_3_solo_el_tecnico_levanta_el_predio(client, nueva_solicitud, contrasena):
+    """Decisión del 10-dic (W-51): la Delegación ya no registra el polígono ni el resultado de la visita desde
+    «Ubicación»; lo levanta el técnico de campo en /campo/."""
     exp = nueva_solicitud()
     client.login(username="del_amecameca", password=contrasena)
     geom = cuadro_en_municipio(exp.predio.municipio, 3)
-    # CC rechaza prestador con RFN
-    r_bad = client.post(f"/recepcion/expediente/{exp.folio}/poligono/", {
-        "archivo": SimpleUploadedFile("p.geojson", geom.geojson.encode()), "levantado_por": "prestador",
-        "responsable": "Prestador SC", "prestador_rfn": "RFN-MEX-123", "fecha_levantamiento": "2026-03-10"})
-    assert r_bad.status_code == 200 and servicios.poligono_vigente(exp) is None  # P-48: vuelve con el aviso
-    assert 'data-prueba="errores-poligono"' in r_bad.content.decode()
-    # Con técnico de la Delegación (selector) sí registra
-    tec = Tecnico.objects.filter(tipo=TipoTecnico.DELEGACION, delegacion=exp.delegacion, programas=exp.programa).first()
     r = client.post(f"/recepcion/expediente/{exp.folio}/poligono/", {
         "archivo": SimpleUploadedFile("p.geojson", geom.geojson.encode()), "levantado_por": "delegacion",
-        "tecnico": tec.pk if tec else "", "responsable": tec.nombre if tec else "Brigada de campo",
-        "fecha_levantamiento": "2026-03-10"})
-    assert r.status_code == 302
-    pol = servicios.poligono_vigente(exp)
-    assert pol is not None and pol.origen == "geojson" and pol.levantado_por == "delegacion" and pol.archivo
-    if tec:
-        assert pol.tecnico == tec
-    dibujo = cuadro_en_municipio(exp.predio.municipio, 3, (2000, 0)).geojson
-    r = client.post(f"/recepcion/expediente/{exp.folio}/poligono/", {
-        "dibujo": dibujo, "levantado_por": "delegacion", "responsable": "Brigada",
-        "fecha_levantamiento": "2026-03-11", "motivo_cambio": "Se cambió el área"})
-    assert exp.poligonos.count() == 2 and servicios.poligono_vigente(exp).origen == "dibujo"
-    datos = client.get(f"/recepcion/expediente/{exp.folio}/poligonos.json").json()
-    assert len(datos["poligonos"]["features"]) == 2
-    assert client.get(f"/recepcion/expediente/{exp.folio}/?pestana=ubicacion").status_code == 200
+        "responsable": "Brigada de campo", "fecha_levantamiento": "2026-03-10"})
+    assert r.status_code == 403 and servicios.poligono_vigente(exp) is None
+    r = client.post(f"/recepcion/expediente/{exp.folio}/visita/1/resultado/", {"resultado": "verificado"})
+    assert r.status_code == 403
+    html = client.get(f"/recepcion/expediente/{exp.folio}/?pestana=ubicacion").content.decode()
+    assert 'id="form-poligono"' not in html
 
 
 def test_hu_1_3_vista_previa_del_archivo_sin_registrar(client, nueva_solicitud, usuarios, contrasena):
@@ -334,6 +316,9 @@ def test_hu_1_3_visita_campo_terreno_asignacion_reasignacion_diferencias_y_dicta
         observaciones="Ajuste de lindero oriente en campo",
     )
     visita2.refresh_from_db()
+    from nucleo.demo import confirmar_en_campo_demo
+
+    confirmar_en_campo_demo(visita2)  # B-06: el técnico confirma en campo los criterios del dictamen
     assert visita2.verificada is True
     assert visita2.poligono is not None and visita2.poligono.tecnico == tec_ame_2
     assert visita2.traslape_declarado_pct is not None and visita2.traslape_declarado_pct > 0
@@ -351,28 +336,73 @@ def test_hu_1_3_visita_campo_terreno_asignacion_reasignacion_diferencias_y_dicta
     assert "Visita de campo" in registros
 
 
-def test_hu_1_3_registro_rechazado_conserva_el_dibujo_y_avisa_junto_al_formulario(client, nueva_solicitud, contrasena):
-    """P-48: si falta quien levantó el polígono, la pestaña vuelve con el aviso junto al formulario y el dibujo en el
-    campo oculto (el mapa lo pinta de nuevo); antes se redirigía, el aviso quedaba arriba y el dibujo se perdía."""
+def test_hu_1_3_ubicacion_es_de_consulta_y_asignacion(client, nueva_solicitud, contrasena):
+    """B-03 (W-51): «Ubicación» ya no permite dibujar ni subir el polígono ni registrar el resultado de la visita; queda
+    de consulta (mapa sin edición, técnico y estado) y de asignación. Lo que hacía P-48 (conservar lo capturado y avisar
+    junto al formulario) vive ahora en /campo/ (test_hu_8_6_importar_poligono.py)."""
+    from nucleo.models import Tecnico
+
     exp = nueva_solicitud()
+    from django.contrib.auth import get_user_model
+
+    servicios.subir_terreno_declarado(
+        get_user_model().objects.get(username="del_amecameca"), exp,
+        SimpleUploadedFile("terreno.geojson", cuadro_en_municipio(exp.predio.municipio, 3).geojson.encode()),
+    )
     client.login(username="del_amecameca", password=contrasena)
-    dibujo = cuadro_en_municipio(exp.predio.municipio, 3).geojson
-    r = client.post(f"/recepcion/expediente/{exp.folio}/poligono/", {
-        "dibujo": dibujo, "levantado_por": "delegacion", "fecha_levantamiento": "2026-03-10"})
-    html = r.content.decode()
-    assert r.status_code == 200 and exp.poligonos.count() == 0
-    bloque = html.split('data-prueba="errores-poligono"', 1)[1][:1500]
-    assert "El polígono no se registró" in bloque and "Seleccione un técnico del catálogo" in bloque
-    assert "El polígono que dibujó se conserva en el mapa." in bloque
-    campo = re.search(r'<input type="hidden" name="dibujo" value="([^"]*)"', html)
-    assert campo and json.loads(unescape(campo.group(1)))["type"] == json.loads(dibujo)["type"]
-    # un error del servicio (fuera del municipio) también vuelve con el aviso en el formulario
-    toluca = Municipio.objects.get(nombre="Toluca")
-    r = client.post(f"/recepcion/expediente/{exp.folio}/poligono/", {
-        "dibujo": cuadro_en_municipio(toluca, 3).geojson, "levantado_por": "delegacion", "responsable": "Brigada",
-        "fecha_levantamiento": "2026-03-10"})
-    assert r.status_code == 200 and "fuera del municipio" in r.content.decode().split('data-prueba="errores-poligono"', 1)[1]
-    assert exp.poligonos.count() == 0
+    html = client.get(f"/recepcion/expediente/{exp.folio}/?pestana=ubicacion").content.decode()
+    assert 'data-editable="0"' in html
+    assert 'id="form-poligono"' not in html and 'name="dibujo"' not in html
+    assert 'data-prueba="errores-poligono"' not in html
+    assert 'data-prueba="form-resultado-visita"' not in html
+    assert 'data-prueba="form-asignar-visita"' in html and "/visita/programar/" in html
+
+    tec = Tecnico.objects.filter(delegacion=exp.delegacion, programas=exp.programa, activo=True).first()
+    r = client.post(f"/expediente/{exp.folio}/visita/programar/", {
+        "tecnico": tec.pk, "fecha_programada": "2026-03-20", "lugar_reunion": "Cabecera municipal"})
+    assert r.status_code == 302
+    visita = exp.visitas_campo.get()
+    html = client.get(f"/recepcion/expediente/{exp.folio}/?pestana=ubicacion").content.decode()
+    assert tec.nombre in html and 'data-prueba="form-reasignar-visita"' in html
+    assert 'data-prueba="form-resultado-visita"' not in html
+    assert visita.estado == "asignada"
+
+
+def test_hu_1_3_pedir_correccion_del_poligono_con_motivo(client, nueva_solicitud, usuarios, contrasena):
+    """B-03/B-02: con polígono vigente, «Ubicación» ofrece «Pedir corrección del polígono»; sin motivo no se asigna y,
+    con motivo, la visita nueva lo lleva precargado para el técnico."""
+    import json as _json
+
+    from nucleo.models import Evento, Tecnico
+    from recepcion import campo as srv_campo
+
+    exp = nueva_solicitud()
+    tec_u = usuarios["tec_amecameca"]
+    tec = Tecnico.objects.get(usuario=tec_u)
+    tec.programas.add(exp.programa)
+    v1 = servicios.asignar_tecnico(usuarios["del_amecameca"], exp, tec, date(2026, 3, 20), "Cabecera",
+                                   permitir_sin_terreno=True)
+    geom = cuadro_en_municipio(exp.predio.municipio, 6)
+    srv_campo.cerrar_visita_campo(tec_u, v1, fecha_realizada=date(2026, 3, 20),
+                                  vertices_json=_json.dumps([{"lat": y, "lon": x} for x, y in geom[0].coords[0][:-1]]))
+    client.login(username="del_amecameca", password=contrasena)
+    html = client.get(f"/recepcion/expediente/{exp.folio}/?pestana=ubicacion").content.decode()
+    assert 'data-prueba="form-pedir-correccion"' in html and 'data-prueba="constancia-visita"' in html
+    assert 'data-prueba="resultado-visita-consulta"' in html
+
+    url = f"/expediente/{exp.folio}/visita/programar/"
+    datos = {"tecnico": tec.pk, "fecha_programada": "2026-03-27", "lugar_reunion": "Cabecera"}
+    client.post(url, datos)
+    assert exp.visitas_campo.count() == 1  # sin motivo no se asigna
+    client.post(url, {**datos, "motivo_correccion_tipo": "peticion_direccion",
+                      "motivo_correccion": "Excluir el camino de acceso."})
+    v2 = exp.visitas_campo.order_by("-id").first()
+    assert v2.pk != v1.pk and v2.motivo_correccion_tipo == "peticion_direccion"
+    assert Evento.objects.filter(expediente=exp, tipo="correccion_poligono_solicitada").exists()
+    client.force_login(tec_u)
+    html = client.get(f"/campo/visita/{v2.pk}/").content.decode()
+    assert '<option value="peticion_direccion" selected>' in html
+    assert 'value="Excluir el camino de acceso."' in html
 
 
 def _requisito_terreno(exp, usuarios, nombre="croquis_requisito.geojson", hace_dias=3):

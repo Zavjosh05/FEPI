@@ -70,7 +70,9 @@ def test_hu_2_1_el_dictamen_tecnico_se_expide_como_documento_adjunto(validada, u
 def test_hu_2_1_lista_de_verificacion_sale_de_las_reglas(cc):
     items = tecnico.lista_verificacion(cc)
     datos = cc.datos
-    assert sum(i["clave"].startswith("elegibilidad-") for i in items) == len(datos["criterios_elegibilidad_tecnica"])
+    # B-06: un criterio compuesto se parte en renglones (elegibilidad-2a, -2b, -2c); cada criterio de las reglas aparece
+    bases = {i["clave"].rstrip("abcdefghij") for i in items if i["clave"].startswith("elegibilidad-")}
+    assert len(bases) == len(datos["criterios_elegibilidad_tecnica"])
     assert sum(i["clave"].startswith("inelegible-") for i in items) == len(datos["inelegibles"])
     assert sum(i["clave"].startswith("priorizacion-") for i in items) == len(datos["criterios_seleccion"])
     assert any(i["clave"] == "superficie" and "1 a 200 ha" in i["texto"] for i in items)
@@ -420,3 +422,22 @@ def test_hu_2_1_pdf_trae_fundamentacion(validada, usuarios, client, contrasena, 
     html_listado = client.get(f"/dictamen/listado/?ejercicio={cc.pk}").content.decode()
     assert 'data-prueba="fund-listado-tecnico"' in html_listado
     assert "Incendio febrero 2026" in html_listado
+
+
+def test_hu_2_1_peg_sin_campo_de_hectareas_en_pantalla_ni_en_pdf(peg, usuarios, client, contrasena):
+    """B-08: el dictamen técnico de PEG no pide ni guarda superficie factible (pantalla, servidor y PDF)."""
+    exp = registrar_peg(usuarios, peg, nombre="Guardabosque Sin Hectáreas")
+    assert tecnico.pide_superficie(exp) is False
+    client.login(username="dir_dpf", password=contrasena)
+    html = client.get(f"/dictamen/tecnico/{exp.folio}/").content.decode()
+    assert 'data-prueba="campo-superficie-factible"' not in html and "Superficie factible (ha)" not in html
+    d = tecnico.dictaminar(usuarios["dir_dpf"], exp, "factible", "Cumple los criterios del PEG", superficie_factible_ha=5)
+    assert d.superficie_factible_ha is None
+
+
+def test_hu_2_1_cc_con_poligono_si_pide_la_superficie(validada, client, contrasena):
+    exp = validada(nombre="Predio Con Superficie")
+    assert tecnico.pide_superficie(exp) is True
+    client.login(username="dir_drff", password=contrasena)
+    assert 'data-prueba="campo-superficie-factible"' in client.get(f"/dictamen/tecnico/{exp.folio}/").content.decode()
+

@@ -3867,6 +3867,47 @@
      "descripcion": "",
      "verbose": "activo",
      "omision": true
+    },
+    {
+     "nombre": "municipio_base",
+     "columna": "municipio_base_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Municipio desde el que sale a campo: la cola de visitas se ordena por la distancia entre su cabecera y la del predio (centroides; no se rastrea a la persona).",
+     "verbose": "municipio base",
+     "fk": {
+      "tabla": "nucleo_municipio",
+      "modelo": "Municipio",
+      "al_borrar": "SET_NULL",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "disponible",
+     "columna": "disponible",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Si está disponible para tomar visitas de la cola (lo marca el propio técnico).",
+     "verbose": "disponible",
+     "omision": true
+    },
+    {
+     "nombre": "tope_visitas",
+     "columna": "tope_visitas",
+     "tipo_django": "PositiveSmallIntegerField",
+     "tipo_bd": "smallint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Visitas abiertas que puede tener a la vez; vacío = el tope de datos/asignacion.json.",
+     "verbose": "tope visitas"
     }
    ],
    "muchos_a_muchos": [
@@ -5405,10 +5446,10 @@
      "columna": "tecnico_id",
      "tipo_django": "ForeignKey",
      "tipo_bd": "bigint",
-     "nulo": false,
+     "nulo": true,
      "pk": false,
      "unico": false,
-     "descripcion": "Técnico del catálogo asignado para realizar la visita de campo.",
+     "descripcion": "Técnico del catálogo asignado para realizar la visita de campo (vacío mientras está en la cola).",
      "verbose": "tecnico",
      "fk": {
       "tabla": "nucleo_tecnico",
@@ -5417,6 +5458,82 @@
       "uno_a_uno": false
      },
      "indice": true
+    },
+    {
+     "nombre": "en_cola",
+     "columna": "en_cola",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "B-05: la Delegación la publicó en la cola de técnicos y nadie la ha tomado.",
+     "verbose": "en cola",
+     "omision": false
+    },
+    {
+     "nombre": "tomada_en",
+     "columna": "tomada_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Fecha y hora en que un técnico la tomó de la cola.",
+     "verbose": "tomada en"
+    },
+    {
+     "nombre": "confirmaciones",
+     "columna": "confirmaciones",
+     "tipo_django": "JSONField",
+     "tipo_bd": "jsonb",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "B-06 · Respuesta del técnico a cada criterio que se confirma en campo: {clave: si | no | no_verificado}.",
+     "verbose": "confirmaciones"
+    },
+    {
+     "nombre": "densidad_pct",
+     "columna": "densidad_pct",
+     "tipo_django": "DecimalField",
+     "tipo_bd": "numeric(5, 2)",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "densidad o cobertura medida (%)"
+    },
+    {
+     "nombre": "edad_estimada_anios",
+     "columna": "edad_estimada_anios",
+     "tipo_django": "PositiveSmallIntegerField",
+     "tipo_bd": "smallint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "edad estimada (años)"
+    },
+    {
+     "nombre": "tipo_cobertura",
+     "columna": "tipo_cobertura",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(30)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "tipo de cobertura",
+     "max": 30,
+     "opciones": [
+      "plantacion_maderable",
+      "plantacion_navidena",
+      "reforestacion",
+      "bosque_natural",
+      "agropecuario",
+      "otro"
+     ]
     },
     {
      "nombre": "asignada_por",
@@ -5620,6 +5737,54 @@
      "unico": false,
      "descripcion": "",
      "verbose": "registrada en"
+    },
+    {
+     "nombre": "motivo_correccion_tipo",
+     "columna": "motivo_correccion_tipo",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(30)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Motivo de la corrección del polígono vigente (precargado si la corrección la pidió la Delegación o la Dirección).",
+     "verbose": "motivo correccion tipo",
+     "max": 30,
+     "opciones": [
+      "error_levantamiento",
+      "cambio_lindero",
+      "peticion_direccion",
+      "otro"
+     ]
+    },
+    {
+     "nombre": "motivo_correccion",
+     "columna": "motivo_correccion",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(500)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Detalle del motivo de la corrección (obligatorio si el motivo es «Otro»).",
+     "verbose": "motivo correccion",
+     "max": 500
+    },
+    {
+     "nombre": "constancia",
+     "columna": "constancia_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Constancia de visita técnica emitida al cerrar la visita desde /campo/.",
+     "verbose": "constancia",
+     "fk": {
+      "tabla": "nucleo_acuse",
+      "modelo": "Acuse",
+      "al_borrar": "SET_NULL",
+      "uno_a_uno": false
+     },
+     "indice": true
     }
    ],
    "muchos_a_muchos": [],
@@ -7462,6 +7627,18 @@
      "unico": false,
      "descripcion": "Recurso disponible para la propuesta de listados.",
      "verbose": "presupuesto"
+    },
+    {
+     "nombre": "demostrativa",
+     "columna": "demostrativa",
+     "tipo_django": "BooleanField",
+     "tipo_bd": "boolean",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "B-10: sesión inmediata de demostración; no cumple la anticipación de las Reglas.",
+     "verbose": "demostrativa",
+     "omision": false
     },
     {
      "nombre": "convocatoria_enviada",

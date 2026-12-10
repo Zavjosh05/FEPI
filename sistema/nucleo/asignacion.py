@@ -218,15 +218,18 @@ def tomar_de_cola(usuario, expediente, etapa=None):
     if not puede_ver_expediente(usuario, expediente):
         raise PermissionDenied("El expediente no pertenece a su unidad.")
     et = etapa or etapa_de_expediente(expediente, usuario)
-    prev = asignacion_vigente(expediente, et)
-    if prev is not None:
-        if prev.responsable_id == usuario.pk:
-            return prev
-        raise ValidationError(f"Este expediente ya está asignado a {prev.responsable}.")
-    return asignar_manual(
-        usuario, expediente, et, usuario, unidad=usuario.unidad or expediente.delegacion,
-        permitir_sin_titular=True,
-    )
+    with transaction.atomic():
+        # B-05: bloqueo del expediente para que, si dos personas lo toman a la vez, solo una lo gane
+        type(expediente).objects.select_for_update().filter(pk=expediente.pk).first()
+        prev = asignacion_vigente(expediente, et)
+        if prev is not None:
+            if prev.responsable_id == usuario.pk:
+                return prev
+            raise ValidationError(f"Ya la tomó otra persona: el expediente está asignado a {prev.responsable}.")
+        return asignar_manual(
+            usuario, expediente, et, usuario, unidad=usuario.unidad or expediente.delegacion,
+            permitir_sin_titular=True,
+        )
 
 
 def carga_por_persona(unidad, etapa=None):
@@ -245,3 +248,66 @@ def carga_por_persona(unidad, etapa=None):
         .order_by("-abiertos", "username")
     )
     return list(qs)
+
+
+# ----------------------------------------------------------------------------- B-05 · cola de verificadores
+ESTADOS_COLA_VERIFICACION = ("en_ejecucion", "comprobacion_enviada")
+
+
+def _es_verificador(usuario):
+    return usuario.roles.filter(rol=ClaveRol.VERIFICADOR).exists()
+
+
+def verificaciones_disponibles(usuario):
+    """B-05 · Verificaciones sin asignar de la Delegación del verificador cuando la etapa «verificacion» está en modo
+    «cola» (``asignacion.json``). Se ordenan por cercanía si la persona tiene perfil técnico con municipio base
+    (distancia entre cabeceras) y después por fecha de recepción."""
+    from recepcion import campo
+
+    from .models import Expediente
+
+    if not usuario.unidad_id or not _es_verificador(usuario):
+        return []
+    if modo_asignacion(usuario.unidad, EtapaAsignacion.VERIFICACION) != "cola":
+        return []
+    qs = (Expediente.objects.filter(delegacion_id=usuario.unidad_id, estado__clave__in=ESTADOS_COLA_VERIFICACION)
+          .exclude(ejercicio__programa__clave="PEG")
+          .exclude(asignaciones__vigente=True, asignaciones__etapa=EtapaAsignacion.VERIFICACION)
+          .select_related("ejercicio__programa", "predio__municipio", "solicitante", "estado").distinct())
+    base = Tecnico.objects.filter(usuario=usuario).select_related("municipio_base").first()
+    lista = list(qs)
+    for e in lista:
+        e.distancia_km = campo.distancia_km(base.municipio_base, e.predio.municipio) if base else None
+    lejos = float("inf")
+    lista.sort(key=lambda e: (e.distancia_km if e.distancia_km is not None else lejos, e.fecha_recepcion, e.pk))
+    return lista
+
+
+@registra_usuario
+def tomar_verificacion(usuario, expediente):
+    """B-05 · El verificador toma una verificación de la cola (bloqueo: solo una persona la gana)."""
+    from .models import Expediente
+
+    if not usuario.unidad_id or not _es_verificador(usuario):
+        raise PermissionDenied("Solo el personal verificador de la Delegación toma verificaciones de la cola.")
+    if modo_asignacion(usuario.unidad, EtapaAsignacion.VERIFICACION) != "cola":
+        raise ValidationError("La verificación de esta unidad no está en modo «cola».")
+    with transaction.atomic():
+        exp = Expediente.objects.select_for_update().get(pk=expediente.pk)
+        if exp.delegacion_id != usuario.unidad_id or exp.estado.clave not in ESTADOS_COLA_VERIFICACION:
+            raise ValidationError("Esta verificación no está disponible para su Delegación.")
+        prev = asignacion_vigente(exp, EtapaAsignacion.VERIFICACION)
+        if prev is not None:
+            if prev.responsable_id == usuario.pk:
+                return prev
+            raise ValidationError("Ya la tomó otra persona.")
+        nueva = Asignacion(expediente=exp, etapa=EtapaAsignacion.VERIFICACION, unidad=usuario.unidad,
+                           responsable=usuario, asignada_por=usuario, vigente=True)
+        nueva._change_reason = f"Tomada de la cola por {usuario.username}"
+        nueva.save()
+        Evento.registrar(
+            exp, usuario, "asignacion_expediente",
+            f"{usuario} tomó la verificación de la cola.",
+            datos={"etapa": EtapaAsignacion.VERIFICACION, "responsable": usuario.username, "cola": True},
+        )
+    return nueva

@@ -1,4 +1,7 @@
-"""Tramos de visita técnica, dictámenes, Comité, verificación y cierre del flujo completo (dueño: Parte B, W-51 P0-1)."""
+"""Tramos de operación (visita de campo, dictámenes, Comité, verificación, ZIP y antecedentes) (dueño B).
+
+Separado de ``_flujo_programa.py`` en el Paso 0 (W-51) para evitar conflictos entre Parte A y Parte B.
+"""
 import io
 import json
 import zipfile
@@ -14,24 +17,33 @@ from dictamen.demo import propiedad_en_regla, verificacion_revisada
 from dictamen.models import TipoSesion
 from nucleo import asignacion as srv_asig, notificaciones as srv_notif
 from nucleo.demo import pdf_prueba
-from nucleo.models import EtapaAsignacion, Expediente, Tecnico, Usuario
+from nucleo.models import (
+    EtapaAsignacion,
+    Expediente,
+    Tecnico,
+    Usuario,
+)
 from recepcion import antecedentes as srv_ant, servicios as recepcion
 from recepcion.models import ResultadoVisita
 
 from ._flujo_ventanilla import _entrar_con_destino, _guardar_captura
+from ..ayudantes_campo import responder_en_pagina
 
 
-def ejecutar_tramo_visita(page, spec, ctx):
-    """Ejecuta el Tramo 9: visita técnica en vista móvil (/campo/) para programas con polígono."""
-    clave = ctx["clave"]
+def ejecutar_tramo_visita_campo(ctx):
+    """Tramo 9: visita técnica desde la vista móvil del técnico (/campo/)."""
+    page = ctx["page"]
     base = ctx["base"]
+    spec = ctx["spec"]
+    clave = ctx["clave"]
     ejercicio = ctx["ejercicio"]
-    exp = ctx["exp"]
-    folio = ctx["folio"]
     u_del = ctx["u_del"]
+    folio = ctx["folio"]
+    exp = ctx["exp"]
     jpg_foto = ctx["jpg_foto"]
     anillo = ctx["anillo"]
 
+    # === TRAMO 9: Visita técnica desde la vista móvil del técnico (/campo/) ===
     if ejercicio.programa.usa_poligono:
         # Verificar bloqueo de envío antes de la visita verificada
         page.goto(f"{base}/recepcion/expediente/{folio}/?pestana=requisitos")
@@ -59,6 +71,7 @@ def ejecutar_tramo_visita(page, spec, ctx):
             "(v) => { const i = document.querySelector('input[name=vertices_json]'); if (i) i.value = v; }",
             json.dumps(vertices),
         )
+        responder_en_pagina(page)
         page.select_option("select[name=resultado]", ResultadoVisita.COINCIDE)
         if page.locator("input[name=fotos]").count():
             page.locator("input[name=fotos]").set_input_files(str(jpg_foto))
@@ -72,21 +85,23 @@ def ejecutar_tramo_visita(page, spec, ctx):
         assert not recepcion.problemas_para_enviar(exp)
     else:
         assert not recepcion.problemas_para_enviar(exp)
-    return ctx
 
 
-def ejecutar_tramos_operacion(page, entrar, spec, ctx):
-    """Ejecuta los Tramos 12 a 15: dictámenes técnico y jurídico, Comité, verificación/monitoreo y expediente ZIP."""
-    clave = ctx["clave"]
+def ejecutar_tramos_dictamen_comite_y_cierre(ctx):
+    """Tramos 12 a 15: dictámenes, Comité, verificación/monitoreo, expediente digital ZIP y antecedentes."""
+    page = ctx["page"]
     base = ctx["base"]
+    entrar = ctx["entrar"]
+    spec = ctx["spec"]
+    clave = ctx["clave"]
     ejercicio = ctx["ejercicio"]
     muni = ctx["muni"]
-    exp = ctx["exp"]
-    folio = ctx["folio"]
     u_dir = ctx["u_dir"]
     u_tit = ctx["u_tit"]
     u_jur = ctx["u_jur"]
     u_com = ctx["u_com"]
+    folio = ctx["folio"]
+    exp = ctx["exp"]
     curp_valida = ctx["curp_valida"]
 
     # === TRAMO 12: Dictamen técnico (lista por perfil, 3 tipos de criterio, fundamentación) y jurídico ===
@@ -133,6 +148,7 @@ def ejecutar_tramos_operacion(page, entrar, spec, ctx):
 
     # === TRAMO 14: Ejecución, verificación móvil (/verificacion/) o monitoreo PEG (HU-8.11) ===
     if spec.get("usuario_verificador") and clave != "MFS":
+        # Llevar expediente a estado comprobacion_enviada para probar la vista móvil de /verificacion/
         Expediente.objects.filter(pk=exp.pk).update(
             estado=exp.estado.__class__.objects.get(clave="comprobacion_enviada"),
         )

@@ -66,11 +66,10 @@ def _documentos_validos(page):
 
 
 def _propiedad(page, tipo, titular, superficie, vigente_hasta="", numero="Escritura 4521"):
+    # B-09: el titular sale del expediente; ya no se capturan el número ni «A nombre de»
     page.select_option("#id_tipo_documento", tipo)
-    page.fill("#id_numero_documento", numero)
-    page.fill("#id_titular_documento", titular)
     page.check("#id_titular_coincide_0")
     page.fill("#id_superficie_documento_ha", superficie)
     if vigente_hasta:
         page.fill("#id_vigente_hasta", vigente_hasta)
-    page.check("#id_sin_conflicto_0")
+    expect(page.locator("#id_hay_conflicto")).not_to_be_checked()

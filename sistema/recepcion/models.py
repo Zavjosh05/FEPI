@@ -203,9 +203,36 @@ class ResultadoVisita(models.TextChoices):
     NO_VERIFICADO = "no_verificado", "No verificado"
 
 
+class MotivoCorreccion(models.TextChoices):
+    """B-02 · Motivo fijo de la corrección del polígono que se levanta en una visita nueva."""
+    ERROR_LEVANTAMIENTO = "error_levantamiento", "Error en el levantamiento anterior"
+    CAMBIO_LINDERO = "cambio_lindero", "Cambio de lindero"
+    PETICION_DIRECCION = "peticion_direccion", "Petición de la Dirección"
+    OTRO = "otro", "Otro (especifique)"
+
+
 def ruta_minuta_visita(instancia, nombre):
     exp = instancia.expediente
     return f"expedientes/{exp.ejercicio.anio}/{exp.folio}/visitas/{nombre}"
+
+
+class TipoCobertura(models.TextChoices):
+    """B-06 · Tipo de cobertura que el técnico observa en campo."""
+
+    PLANTACION_MADERABLE = "plantacion_maderable", "Plantación comercial maderable"
+    PLANTACION_NAVIDENA = "plantacion_navidena", "Plantación de árboles de Navidad"
+    REFORESTACION = "reforestacion", "Reforestación"
+    BOSQUE_NATURAL = "bosque_natural", "Bosque natural"
+    AGROPECUARIO = "agropecuario", "Terreno agropecuario o sin cobertura forestal"
+    OTRO = "otro", "Otro"
+
+
+class RespuestaCampo(models.TextChoices):
+    """B-06 · Respuesta del técnico a un criterio que se confirma en la visita."""
+
+    SI = "si", "Sí"
+    NO = "no", "No"
+    NO_VERIFICADO = "no_verificado", "No se pudo verificar"
 
 
 class VisitaCampo(models.Model):
@@ -217,9 +244,22 @@ class VisitaCampo(models.Model):
         help_text="Archivo del terreno declarado por la persona solicitante (croquis, plano o polígono).",
     )
     tecnico = models.ForeignKey(
-        "nucleo.Tecnico", on_delete=models.PROTECT, related_name="visitas_campo",
-        help_text="Técnico del catálogo asignado para realizar la visita de campo.",
+        "nucleo.Tecnico", null=True, blank=True, on_delete=models.PROTECT, related_name="visitas_campo",
+        help_text="Técnico del catálogo asignado para realizar la visita de campo (vacío mientras está en la cola).",
     )
+    en_cola = models.BooleanField(
+        default=False, help_text="B-05: la Delegación la publicó en la cola de técnicos y nadie la ha tomado.",
+    )
+    tomada_en = models.DateTimeField(null=True, blank=True, help_text="Fecha y hora en que un técnico la tomó de la cola.")
+    confirmaciones = models.JSONField(
+        null=True, blank=True,
+        help_text="B-06 · Respuesta del técnico a cada criterio que se confirma en campo: {clave: si | no | no_verificado}.",
+    )
+    densidad_pct = models.DecimalField(
+        "densidad o cobertura medida (%)", max_digits=5, decimal_places=2, null=True, blank=True,
+    )
+    edad_estimada_anios = models.PositiveSmallIntegerField("edad estimada (años)", null=True, blank=True)
+    tipo_cobertura = models.CharField("tipo de cobertura", max_length=30, choices=TipoCobertura.choices, blank=True)
     asignada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     asignada_en = models.DateTimeField(default=timezone.now)
     fecha_programada = models.DateField(help_text="Fecha programada de la visita técnica de campo (FO-PB-501-A).")
@@ -246,6 +286,18 @@ class VisitaCampo(models.Model):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+",
     )
     registrada_en = models.DateTimeField(null=True, blank=True)
+    motivo_correccion_tipo = models.CharField(
+        max_length=30, choices=MotivoCorreccion.choices, blank=True,
+        help_text="Motivo de la corrección del polígono vigente (precargado si la corrección la pidió la Delegación "
+                  "o la Dirección).",
+    )
+    motivo_correccion = models.CharField(
+        max_length=500, blank=True, help_text="Detalle del motivo de la corrección (obligatorio si el motivo es «Otro»).",
+    )
+    constancia = models.ForeignKey(
+        "nucleo.Acuse", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        help_text="Constancia de visita técnica emitida al cerrar la visita desde /campo/.",
+    )
     history = HistoricalRecords()
 
     class Meta:
@@ -254,7 +306,18 @@ class VisitaCampo(models.Model):
         verbose_name_plural = "visitas de campo"
 
     def __str__(self):
-        return f"{self.expediente.folio} · {self.tecnico.nombre} ({self.get_estado_display()})"
+        quien = self.tecnico.nombre if self.tecnico_id else "en cola de técnicos"
+        return f"{self.expediente.folio} · {quien} ({self.get_estado_display()})"
+
+    @property
+    def texto_motivo_correccion(self):
+        """«Cambio de lindero» u «Otro: detalle», listo para la constancia y el historial (B-02)."""
+        if not self.motivo_correccion_tipo:
+            return ""
+        etiqueta = MotivoCorreccion(self.motivo_correccion_tipo).label
+        if self.motivo_correccion_tipo == MotivoCorreccion.OTRO:
+            etiqueta = "Otro"
+        return f"{etiqueta}: {self.motivo_correccion}" if self.motivo_correccion else etiqueta
 
     @property
     def verificada(self):

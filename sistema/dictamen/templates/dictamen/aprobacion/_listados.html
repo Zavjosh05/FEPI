@@ -1,3 +1,4 @@
+{% load static %}
 {% load moneda %}
 <div class="tarjeta" data-prueba="listados">
   <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-2">
@@ -8,7 +9,8 @@
     {% if es_st and sesion.estado != "celebrada" %}
     <form method="post" action="{% url 'dictamen:sesion_proponer' sesion.pk %}" class="d-flex flex-wrap gap-2 align-items-end">
       {% csrf_token %}
-      <div><label class="form-label small mb-0" for="id_presupuesto">{{ form_propuesta.presupuesto.label }}</label>{{ form_propuesta.presupuesto }}</div>
+      <div><label class="form-label small mb-0" for="id_presupuesto">{{ form_propuesta.presupuesto.label }}</label>{{ form_propuesta.presupuesto }}
+        <div class="form-text" style="max-width: 18rem">{{ form_propuesta.presupuesto.help_text }}</div></div>
       <div class="form-check small align-self-center">
         {{ form_propuesta.confirmar_sin_presupuesto }}
         <label class="form-check-label" for="{{ form_propuesta.confirmar_sin_presupuesto.id_for_label }}">Sin tope</label>
@@ -18,6 +20,10 @@
     {% endif %}
   </div>
   {% if sesion.presupuesto %}<div class="small mb-2">Recurso disponible: <strong>{{ sesion.presupuesto|moneda }}</strong></div>{% endif %}
+  {% if sesion.capacidad %}<div class="small mb-2">Capacidad de la sesión: <strong>{{ sesion.capacidad }}</strong> expedientes como máximo.</div>{% endif %}
+  {% if es_st and sesion.estado != "celebrada" and hay_resoluciones %}
+  <div class="small text-secondary mb-2" data-prueba="ayuda-ajuste"><strong>Ajuste del Comité:</strong> «Listado» pasa el expediente a Beneficiarias (aprobado) o a la lista de espera; «Lugar en el listado» es la posición del expediente en el listado aprobado (1 es el primero); «Motivo del ajuste» explica el cambio y queda como constancia en el acta. Las no factibles no se ajustan.</div>
+  {% endif %}
   {% for valor, etiqueta, filas in listados %}
   <div class="mt-3 fw-semibold">{{ etiqueta }} <span class="badge text-bg-light border">{{ filas|length }}</span></div>
   <div class="table-responsive">
@@ -38,11 +44,12 @@
       <td>{% if valor != "no_factible" %}
         <form method="post" action="{% url 'dictamen:sesion_ajustar' sesion.pk r.pk %}" class="d-flex flex-wrap gap-1">
           {% csrf_token %}
-          <select name="resultado" class="form-select form-select-sm w-auto" aria-label="Listado">
+          <label class="small text-secondary w-100 mb-0">Listado, lugar en el listado y motivo del ajuste</label>
+          <select name="resultado" class="form-select form-select-sm w-auto" aria-label="Listado" title="Beneficiarias (aprobado) o lista de espera">
             {% for v, t in resultados_listado %}{% if v != "no_factible" %}<option value="{{ v }}" {% if v == r.resultado %}selected{% endif %}>{% if v == "beneficiaria" %}Beneficiarias{% else %}Lista de espera{% endif %}</option>{% endif %}{% endfor %}
           </select>
-          <input type="number" min="1" name="orden" class="form-control form-control-sm" style="width: 4.5rem" value="{{ r.orden }}" aria-label="Lugar">
-          <input name="motivo" class="form-control form-control-sm" style="width: 11rem" placeholder="Motivo" required aria-label="Motivo del ajuste">
+          <input type="number" min="1" name="orden" class="form-control form-control-sm" style="width: 4.5rem" value="{{ r.orden }}" aria-label="Lugar en el listado" title="Posición en el listado aprobado; 1 es el primero">
+          <input name="motivo" class="form-control form-control-sm" style="width: 11rem" placeholder="Motivo del ajuste" required aria-label="Motivo del ajuste">
           <button class="btn btn-sm btn-outline-primary" type="submit">Ajustar</button>
         </form>{% endif %}</td>
       {% endif %}
@@ -60,15 +67,53 @@
   <div class="alert alert-success small mb-0">Acta registrada el <strong>{{ sesion.acta_fecha|date:"d/m/Y H:i:s" }} h</strong> · acuse
     <a href="{% url 'nucleo:acuse' sesion.acuse_acta.folio %}" target="_blank">{{ sesion.acuse_acta.folio }}</a>.
     Autorización de publicación: <strong>{{ sesion.autoriza_publicacion|yesno:"Sí,No" }}</strong>{% if sesion.autoriza_publicacion %} (Delegaciones Regionales Forestales y página de PROBOSQUE, 9.4.3 fr. III){% endif %}.
+    {% if detalle_acta.asistentes %}<div data-prueba="acta-asistentes">Asistentes: {{ detalle_acta.asistentes }}</div>{% endif %}
+    {% if detalle_acta.quorum %}<div>Quórum: {{ detalle_acta.quorum }}</div>{% endif %}
+    {% if detalle_acta.votacion %}<div data-prueba="acta-votacion">Sentido de la votación: <strong>{{ detalle_acta.votacion }}</strong></div>{% endif %}
+    {% if sesion.demostrativa %}<div class="fw-semibold">Sesión demostrativa: no cumple la anticipación de las Reglas</div>{% endif %}
     {% if sesion.observaciones_acta %}<div>{{ sesion.observaciones_acta }}</div>{% endif %}</div>
   {% elif es_st %}
   <form method="post" action="{% url 'dictamen:sesion_acta' sesion.pk %}">
     {% csrf_token %}
-    <div class="form-check mb-2">{{ form_acta.quorum_verificado }} <label class="form-check-label" for="{{ form_acta.quorum_verificado.id_for_label }}">{{ form_acta.quorum_verificado.label }}</label></div>
-    <div class="row g-2 mb-2">
-      <div class="col-md-7">{% include "recepcion/_campo.html" with campo=form_acta.asistentes %}</div>
-      <div class="col-md-5">{% include "recepcion/_campo.html" with campo=form_acta.votacion %}</div>
+    {% if form_acta.con_lista %}
+    <div class="mb-2" data-prueba="lista-asistentes" data-minimo="{{ quorum_minimo }}">
+      <label class="form-label" for="agregar-asistente">{{ form_acta.asistente.label }}</label>
+      <div class="d-flex flex-wrap gap-2 mb-1">
+        <select class="form-select form-select-sm w-auto" id="agregar-asistente" aria-label="Integrante para agregar a la lista">
+          <option value="">— Elija a un integrante —</option>
+          {% for x in integrantes_acta %}<option value="{{ x.clave }}">{{ x.caracter }}: {{ x.nombre|truncatechars:70 }}</option>{% endfor %}
+        </select>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-accion="agregar-asistente">Agregar</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-accion="agregar-todos" data-prueba="agregar-todos">Agregar a todos</button>
+      </div>
+      <ul class="list-unstyled small mb-1" data-lista>
+        {% for x in integrantes_acta %}
+        <li class="asistente d-flex align-items-center gap-2" data-clave="{{ x.clave }}" data-voto="{{ x.voto|yesno:'1,0' }}">
+          <input class="form-check-input" type="checkbox" name="asistente" value="{{ x.clave }}" id="asistente-{{ x.clave }}" aria-label="{{ x.caracter }}: {{ x.nombre }}">
+          <label for="asistente-{{ x.clave }}"><strong>{{ x.caracter }}</strong> · {{ x.nombre }}{% if x.voto %} <span class="badge text-bg-light border">con voto</span>{% endif %}</label>
+          <button type="button" class="btn btn-link btn-sm p-0 ms-auto" data-accion="quitar-asistente">Quitar</button>
+        </li>
+        {% endfor %}
+      </ul>
+      <div class="form-text" data-quorum>El quórum se calcula con la lista: la mitad más uno de quienes votan ({{ quorum_minimo }}), con la Presidencia y la Secretaría Técnica presentes.</div>
+      {% for e in form_acta.asistente.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
     </div>
+    {% else %}
+    <div class="row g-2 mb-2">
+      <div class="col-md-8">{% include "recepcion/_campo.html" with campo=form_acta.asistentes_texto %}</div>
+      <div class="col-md-4 form-check align-self-center ps-4">{{ form_acta.quorum_verificado }} <label class="form-check-label small" for="{{ form_acta.quorum_verificado.id_for_label }}">{{ form_acta.quorum_verificado.label }}</label></div>
+    </div>
+    {% endif %}
+    <fieldset class="mb-2" data-prueba="sentido-votacion">
+      <legend class="form-label fs-6 mb-1">{{ form_acta.sentido.label }}</legend>
+      {% for r in form_acta.sentido %}<div class="form-check form-check-inline">{{ r.tag }} <label class="form-check-label" for="{{ r.id_for_label }}">{{ r.choice_label }}</label></div>{% endfor %}
+      <div class="d-flex flex-wrap gap-3 mt-1" data-votos hidden>
+        {% for campo in form_acta %}{% if campo.name == "a_favor" or campo.name == "en_contra" or campo.name == "abstenciones" %}
+        <div><label class="form-label small mb-0" for="{{ campo.id_for_label }}">{{ campo.label }}</label>{{ campo }}</div>
+        {% endif %}{% endfor %}
+      </div>
+      <div class="form-text">Con «No aprobado» la sesión queda con acta y las solicitudes siguen dictaminadas para otra sesión.</div>
+    </fieldset>
     <div class="form-check mb-2">{{ form_acta.autoriza_publicacion }} <label class="form-check-label" for="{{ form_acta.autoriza_publicacion.id_for_label }}">{{ form_acta.autoriza_publicacion.label }}</label></div>
     {% include "recepcion/_campo.html" with campo=form_acta.observaciones %}
     <button class="btn btn-primary" type="submit" {% if not sesion.convocatoria_enviada or not hay_resoluciones %}disabled{% endif %}>Registrar acta con los listados aprobados</button>
@@ -76,3 +121,4 @@
   </form>
   {% else %}<div class="small text-secondary">Pendiente.</div>{% endif %}
 </div>
+<script src="{% static 'js/acta_comite.js' %}"></script>

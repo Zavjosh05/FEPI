@@ -1,4 +1,7 @@
-"""Tramos de ventanilla, requisitos, envío y validación del flujo completo por programa (dueño: Parte A, W-51 P0-1)."""
+"""Tramos de ventanilla, registro, requisitos, envío y validación del flujo completo por programa (dueño A).
+
+Separado de ``_flujo_programa.py`` en el Paso 0 (W-51) para evitar conflictos entre Parte A y Parte B.
+"""
 import io
 import os
 import re
@@ -14,7 +17,10 @@ from playwright.sync_api import expect
 
 from nucleo import correcciones as srv_corr
 from nucleo.demo import _pdf_demo, cuadro_en_municipio
-from nucleo.models import EtapaCorreccion, Expediente
+from nucleo.models import (
+    EtapaCorreccion,
+    Expediente,
+)
 from recepcion import servicios as recepcion
 from recepcion.models import EstadoRevision
 
@@ -111,10 +117,14 @@ def _entrar_con_destino(page, base, username, destino_glob):
     page.wait_for_url(destino_glob)
 
 
-def ejecutar_tramos_ventanilla(page, entrar, tmp_path, spec, ctx):
-    """Ejecuta los Tramos 1 a 8 (páginas públicas, Delegación ajena, registro con errores/faltante y entrega)."""
-    clave = ctx["clave"]
+def ejecutar_tramos_registro_y_requisitos(ctx):
+    """Tramos 1 a 8: páginas públicas, bloqueo de Delegación ajena, registro, faltante y entrega."""
+    page = ctx["page"]
     base = ctx["base"]
+    entrar = ctx["entrar"]
+    tmp_path = ctx["tmp_path"]
+    spec = ctx["spec"]
+    clave = ctx["clave"]
     ejercicio = ctx["ejercicio"]
     muni = ctx["muni"]
     u_del = ctx["u_del"]
@@ -393,27 +403,31 @@ def ejecutar_tramos_ventanilla(page, entrar, tmp_path, spec, ctx):
     assert "PRED-" not in page.content()
     _guardar_captura(page, f"08_acuse_recepcion_{clave.lower()}")
 
-    ctx.update({
-        "exp": exp,
-        "folio": folio,
-        "doc_pdf": doc_pdf,
-        "jpg_foto": jpg_foto,
-        "shp_zip": shp_zip,
-        "anillo": anillo,
-        "curp_valida": curp_valida,
-    })
-    return ctx
+    ctx.update(
+        {
+            "folio": folio,
+            "exp": exp,
+            "curp_valida": curp_valida,
+            "doc_pdf": doc_pdf,
+            "jpg_foto": jpg_foto,
+            "shp_zip": shp_zip,
+            "anillo": anillo,
+        }
+    )
 
 
-def ejecutar_tramo_validacion(page, entrar, spec, ctx):
-    """Ejecuta los Tramos 10 y 11 (envío a Dirección, validación con comentarios y corrección de etapa cerrada)."""
-    clave = ctx["clave"]
+def ejecutar_tramos_envio_y_validacion(ctx):
+    """Tramos 10 y 11: envío a Dirección, validación con faltantes y corrección de etapa cerrada."""
+    page = ctx["page"]
     base = ctx["base"]
-    exp = ctx["exp"]
-    folio = ctx["folio"]
+    entrar = ctx["entrar"]
+    spec = ctx["spec"]
+    clave = ctx["clave"]
     u_del = ctx["u_del"]
     u_dir = ctx["u_dir"]
     u_tit = ctx["u_tit"]
+    folio = ctx["folio"]
+    exp = ctx["exp"]
     doc_pdf = ctx["doc_pdf"]
     jpg_foto = ctx["jpg_foto"]
     shp_zip = ctx["shp_zip"]
@@ -472,4 +486,3 @@ def ejecutar_tramo_validacion(page, entrar, spec, ctx):
         archivo=SimpleUploadedFile("corregido.pdf", doc_pdf.read_bytes()) if rev_ej.requisito.clave not in ("MFS-REQ-17", "PEG-REQ-17") else None,
     )
     assert srv_corr.autorizacion_vigente(exp, EtapaCorreccion.REQUISITOS) is None  # se cierra al guardar
-    return ctx

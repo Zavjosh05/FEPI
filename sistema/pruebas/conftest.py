@@ -131,7 +131,9 @@ def cc(catalogos):
 
 @pytest.fixture
 def usuarios(catalogos):
-    return {u.username: u for u in Usuario.objects.select_related("unidad")}
+    # Orden fijo (el de alta): sin él Postgres puede devolver las filas en otro orden con la carga de la batería y
+    # las ayudas que toman «el primer usuario de la unidad» elegían a veces a la titular (pruebas intermitentes).
+    return {u.username: u for u in Usuario.objects.select_related("unidad").order_by("id")}
 
 
 def _leer_contexto(nombre):

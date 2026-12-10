@@ -24,7 +24,7 @@
   <tbody>
   {% for i in verificacion %}{% if not i.informativo %}
   <tr><td>{{ i.grupo }}</td><td>{{ i.texto }}{% if i.nota %}<div class="nota">Nota: {{ i.nota }}</div>{% endif %}</td><td>{{ i.numeral }}</td>
-      <td>{% if i.informativo %}<span class="gris">Informativo</span>{% elif i.respuesta == "si" %}<span class="ok">Cumple</span>{% elif i.respuesta == "no" %}<span class="no">No cumple</span>{% elif i.respuesta == "na" %}No aplica{% else %}<span class="gris">Sin marcar</span>{% endif %}</td></tr>
+      <td>{% if i.informativo %}<span class="gris">Informativo</span>{% elif i.respuesta == "si" %}<span class="ok">Cumple</span>{% elif i.respuesta == "no" %}<span class="no">No cumple</span>{% elif i.respuesta == "na" %}No aplica a esta solicitud{% else %}<span class="gris">Sin marcar</span>{% endif %}</td></tr>
   {% endif %}{% empty %}<tr><td colspan="4" class="gris">Las reglas del programa no traen criterios técnicos.</td></tr>{% endfor %}
   </tbody>
 </table>

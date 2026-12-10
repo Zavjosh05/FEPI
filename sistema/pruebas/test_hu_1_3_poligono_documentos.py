@@ -113,7 +113,7 @@ def test_hu_1_1_poligono_en_documentos(client, catalogos, usuarios, cc):
 
 def test_hu_1_3_ubicacion_sin_carga_de_archivos(client, nueva_solicitud, usuarios):
     """La pestaña Ubicación ya no pide subir archivos de terreno ni de polígono del solicitante;
-    muestra el mapa, el polígono vigente, el historial y conserva el respaldo de dibujo."""
+    muestra el mapa, el polígono vigente y el historial (B-03: sin dibujo; el polígono se levanta en /campo/)."""
     exp = nueva_solicitud()
     client.force_login(usuarios["del_amecameca"])
     resp = client.get(reverse("recepcion:expediente", args=[exp.folio]) + "?pestana=ubicacion")
@@ -121,8 +121,6 @@ def test_hu_1_3_ubicacion_sin_carga_de_archivos(client, nueva_solicitud, usuario
     html = resp.content.decode()
     assert 'id="mapa"' in html
     assert 'id="historial-poligonos"' in html
-    # No hay formulario de subida de terreno ni input de archivo en #form-poligono
+    # No hay formulario de subida de terreno ni de polígono: B-03 deja la pestaña de consulta y asignación
     assert f"/recepcion/expediente/{exp.folio}/terreno/" not in html
-    bloque_form_pol = html.split('id="form-poligono"', 1)[1].split("</form>", 1)[0]
-    assert 'type="file"' not in bloque_form_pol
-    assert 'name="dibujo"' in bloque_form_pol
+    assert 'id="form-poligono"' not in html and 'name="dibujo"' not in html

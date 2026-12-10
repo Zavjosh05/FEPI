@@ -12,7 +12,7 @@
   {% endif %}
   {% if tecnico %}
   <div class="small"><strong>Motivo:</strong> {{ tecnico.motivo }}</div>
-  <div class="small">Superficie factible: {{ tecnico.superficie_factible_ha|default:"—" }} ha · {{ tecnico.usuario }} · {{ tecnico.fecha_hora|date:"d/m/Y H:i" }}</div>
+  <div class="small">{% if tecnico.superficie_factible_ha is not None %}Superficie factible: {{ tecnico.superficie_factible_ha }} ha · {% endif %}{{ tecnico.usuario }} · {{ tecnico.fecha_hora|date:"d/m/Y H:i" }}</div>
   {% if fundamentacion_tecnica %}
   <div class="border rounded bg-light p-2 mt-2 small" data-prueba="fundamentacion-tecnica">
     <div class="fw-semibold mb-1">Fundamentación de la factibilidad</div>

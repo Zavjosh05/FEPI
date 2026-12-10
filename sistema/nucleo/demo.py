@@ -221,6 +221,26 @@ def crear_usuarios():
         clave_tec = TECNICOS_USUARIO_DEMO.get(usuario)
         if clave_tec:
             Tecnico.objects.filter(clave=clave_tec, usuario__isnull=True).update(usuario=u)
+    asignar_municipios_base()
+
+
+def asignar_municipios_base():
+    """B-05 · Municipio base de cada técnico de la Delegación según ``datos/tecnicos.json`` (solo si no tiene uno)."""
+    import json
+
+    from django.conf import settings
+
+    ruta = settings.DATOS_DIR / "tecnicos.json"
+    if not ruta.exists():
+        return 0
+    with open(ruta, encoding="utf-8") as f:
+        datos = json.load(f)
+    n = 0
+    for t in datos.get("tecnicos_delegacion", []):
+        mun = Municipio.objects.filter(nombre=t.get("municipio_base", "")).first()
+        if mun is not None:
+            n += Tecnico.objects.filter(clave=t["clave"], municipio_base__isnull=True).update(municipio_base=mun)
+    return n
 
 
 def completar_requisitos(usuario, exp, faltar=(), fecha_archivo=None, con_visita=True):
@@ -294,7 +314,36 @@ def visita_y_poligono(usuario, exp, geom, fecha=None, levantado_por="delegacion"
         motivo_cambio=motivo_cambio or ("Actualización en visita técnica de campo" if servicios.poligono_vigente(exp) else ""),
         observaciones="Verificación en campo conforme al terreno declarado.",
     )
+    confirmar_en_campo_demo(visita)
     return visita.poligono
+
+
+def confirmar_en_campo_demo(visita, respuesta="si"):
+    """B-06 · En la demostración, el técnico confirma en campo los criterios del dictamen con datos plausibles."""
+    from dictamen.tecnico import criterios_confirmar_en_campo
+
+    criterios = criterios_confirmar_en_campo(visita.expediente)
+    if not criterios:
+        return visita
+    mod = visita.expediente.modalidad.clave if visita.expediente.modalidad_id else ""
+    programa = visita.expediente.programa.clave
+    if programa == "PS":
+        tipo = "agropecuario"
+    elif "navide" in mod:
+        tipo = "plantacion_navidena"
+    elif "reforest" in mod:
+        tipo = "reforestacion"
+    elif programa == "CC":
+        tipo = "plantacion_maderable"
+    else:
+        tipo = "bosque_natural"
+    visita.confirmaciones = {c["clave"]: respuesta for c in criterios}
+    visita.densidad_pct = Decimal("72.5")
+    visita.edad_estimada_anios = 6
+    visita.tipo_cobertura = tipo
+    visita._change_reason = "Confirmaciones de campo (B-06)"
+    visita.save(update_fields=["confirmaciones", "densidad_pct", "edad_estimada_anios", "tipo_cobertura"])
+    return visita
 
 
 def _solicitud(usuario, ejercicio, municipio, predio, persona, tipo, modalidad, superficie, **extra):

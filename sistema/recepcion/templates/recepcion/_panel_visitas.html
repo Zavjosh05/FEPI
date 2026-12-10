@@ -15,7 +15,7 @@
           <td class="font-monospace"><a href="{% url 'recepcion:expediente' v.expediente.folio %}?pestana=ubicacion">{{ v.expediente.folio }}</a></td>
           <td>{{ v.expediente.predio.nombre }} <span class="text-secondary">· {{ v.expediente.predio.municipio.nombre }}</span></td>
           <td>{{ v.expediente.programa.clave }}</td>
-          <td>{{ v.tecnico.nombre }}</td>
+          <td>{% if v.tecnico %}{{ v.tecnico.nombre }}{% else %}<span class="badge text-bg-info">En cola</span>{% endif %}</td>
           <td>{{ v.fecha_programada|date:"d/m/Y" }}</td>
           <td>{{ v.lugar_reunion }}</td>
         </tr>

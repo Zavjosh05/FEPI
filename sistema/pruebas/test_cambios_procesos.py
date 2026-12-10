@@ -602,7 +602,8 @@ def test_hu_2_3_peg_ordena_por_puntaje_8_1_2_y_acta_registra_quorum(peg, usuario
     for e in (e_bajo, e_alto):
         serv_tecnico.dictaminar(usuarios["dir_dpf"], e, ResultadoTecnico.FACTIBLE, "Cumple.")
         juridico.dictaminar(usuarios["juridica"], e, ResultadoJuridico.PROCEDENTE, "Ok.", propiedad=propiedad_en_regla(e))
-    assert serv_tecnico.puntaje_expediente(e_alto) == 18 and serv_tecnico.puntaje_expediente(e_bajo) == 0
+    # B-07: «sin otro apoyo» (8.1.2 b) se resuelve con la base para los dos; la diferencia son los criterios de la solicitud
+    assert serv_tecnico.puntaje_expediente(e_alto) - serv_tecnico.puntaje_expediente(e_bajo) == 18
     ses = sesiones.crear_sesion(usuarios["comite"], peg, TipoSesion.APROBACION,
                                 timezone.now() + timedelta(days=10), "Sala", "Aprobación PEG")
     sesiones.agregar_documento(usuarios["comite"], ses, documento_sesion("preliminar.pdf"), "Listado preliminar")
@@ -955,8 +956,9 @@ def test_hu_2_3_acta_exige_quorum_sin_premarcar_asistentes_y_votacion(cc, dictam
 
     form_vacio = ActaForm()
     assert form_vacio.fields["quorum_verificado"].initial is False
-    assert form_vacio.fields["asistentes"].required is True
-    assert form_vacio.fields["votacion"].required is True
+    assert form_vacio.fields["sentido"].required is True  # B-10: votación con opciones fijas
+    assert not ActaForm({"sentido": "unanimidad"}, integrantes=[{"clave": "presidencia", "caracter": "Presidencia",
+                                                                  "nombre": "P", "voto": True}]).is_valid()
 
     dictaminada(nombre="Predio Quorum")
     s = sesiones.crear_sesion(

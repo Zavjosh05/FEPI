@@ -17,13 +17,33 @@ class SesionForm(Bs, forms.Form):
                                      widget=forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
                                      input_formats=["%Y-%m-%dT%H:%M"])
     lugar = forms.CharField(label="Lugar o plataforma digital", max_length=250)
-    capacidad = forms.IntegerField(label="Capacidad máxima de expedientes (opcional)", required=False, min_value=1)
+    capacidad = forms.IntegerField(
+        label="Capacidad máxima de expedientes (opcional)", required=False, min_value=1,
+        help_text="Cuántos expedientes alcanza a revisar el Comité en esta sesión; en blanco, sin límite.")
     orden_del_dia = forms.CharField(label="Orden del día (un punto por renglón)", widget=forms.Textarea(attrs={"rows": 5}))
+    inmediata = forms.BooleanField(
+        label="Sesión inmediata (solo demostración)", required=False,
+        help_text="Convoca y permite registrar el acta en este momento, sin la anticipación de las Reglas. La sesión, "
+                  "el acta y su PDF quedan marcados como demostrativos.")
+    presupuesto = forms.DecimalField(
+        label="Recurso disponible ($) (opcional)", required=False, max_digits=14, decimal_places=2, min_value=0,
+        help_text="Solo en la sesión inmediata: con él se arma de una vez la propuesta de listados; en blanco, sin tope.")
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, demostracion=False, **kwargs):
         super().__init__(*args, **kwargs)
+        if not demostracion:
+            # B-10 (S-3): sin demostración la opción no existe
+            del self.fields["inmediata"]
+            del self.fields["presupuesto"]
+        self.fields["fecha_hora"].required = False
         self.fields["ejercicio"].queryset = Ejercicio.objects.filter(vigente=True).select_related("programa")
         self.fields["ejercicio"].label_from_instance = lambda e: f"{e.programa.nombre} {e.anio}"
+
+    def clean(self):
+        datos = super().clean()
+        if not datos.get("inmediata") and not datos.get("fecha_hora") and "fecha_hora" not in self.errors:
+            self.add_error("fecha_hora", "Indique la fecha y hora de la sesión.")
+        return datos
 
 
 class DocumentoSesionForm(Bs, forms.Form):
