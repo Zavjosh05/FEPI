@@ -288,3 +288,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-32 | Segunda auditoría, independiente: CURP (`AU-13`), flujos por programa endurecidos (`AU-14`), borde de superficie (`AU-15`) y prueba intermitente vigilada (`AU-16`); batería final 937/937 (`W-49`, `P-60` a `P-63`) | Hecho | commit de la segunda auditoría |
 | MO-33 | Guías de llenado de los seis programas actualizadas con la segunda auditoría (`G-12`) | Hecho | commit de las guías |
 | MO-34 | Flujo de prueba del CRUD de programas y convocatorias (HU-8.3): guía en PDF, recorrido automático y correcciones `AU-17` a `AU-19` (`G-13`, `P-64` a `P-66`) | Hecho | commit del flujo del CRUD |
+| MO-35 | Ajustes interfaz pública `W-50` · T-01: el logo de PROBOSQUE lleva a `/entrar/` sin sesión y a `/` con sesión (`D-110`) | Hecho | este commit |

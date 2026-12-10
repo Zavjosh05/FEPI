@@ -88,3 +88,19 @@ def test_hu_8_1_entrar_enlaza_convocatorias_fichas_delegaciones_e_historico(clie
     assert 'data-prueba="enlace-historico-entrar"' in html and 'href="/historico/"' in html
     for clave in ("CC", "MFS", "PS", "RHF", "PSA", "PEG"):
         assert f'href="/convocatorias/{clave}/"' in html
+
+
+@pytest.mark.django_db
+def test_hu_8_1_el_logo_lleva_a_la_pagina_principal(client, catalogos, usuarios):
+    # Sin sesión: el logo lleva a /entrar/ desde las páginas públicas
+    for ruta in ("/convocatorias/", "/convocatorias/CC/", "/historico/"):
+        html = client.get(ruta).content.decode()
+        assert '<a class="navbar-brand" href="/entrar/">' in html
+
+    # Con sesión: el logo sigue llevando a / (que redirige a la bandeja)
+    client.force_login(usuarios["del_amecameca"])
+    html_auth = client.get("/bandeja/").content.decode()
+    assert '<a class="navbar-brand" href="/">' in html_auth
+    resp_inicio = client.get("/")
+    assert resp_inicio.status_code == 302
+    assert "/bandeja/" in resp_inicio["Location"]

@@ -13,7 +13,7 @@
 <div class="franja-institucional" aria-hidden="true"></div>
 <nav class="navbar navbar-expand-xl navbar-dark barra-probosque">
   <div class="container-fluid contenedor">
-    <a class="navbar-brand" href="{% url 'nucleo:inicio' %}">
+    <a class="navbar-brand" href="{% if user.is_authenticated %}{% url 'nucleo:inicio' %}{% else %}{% url 'nucleo:entrar' %}{% endif %}">
       <svg class="emblema-nav" viewBox="0 0 32 32" fill="none" aria-hidden="true">
         <rect x="1" y="1" width="30" height="30" rx="4" fill="#2A6F4B" stroke="#D9B684" stroke-width="1.3"/>
         <path d="M16 5 L9.5 15 H13 L8.2 22.5 H23.8 L19 15 H22.5 Z" fill="#FCFBF8"/>
