@@ -846,13 +846,7 @@ def revisar_requisito(usuario, revision, estado, archivo=None, en_archivo_probos
         con_autorizacion = True
     if estado not in EstadoRevision.values or estado == EstadoRevision.PENDIENTE:
         raise ValidationError("Elija entregado, faltante o no aplica.")
-    if estado == EstadoRevision.NO_APLICA and (
-        not revision.requisito.es_condicional
-        or formularios_dinamicos.es_requisito_obligatorio_en_registro(
-            exp.ejercicio, revision.requisito,
-            con_representante_legal=exp.con_representante_legal, es_refrendo=exp.es_refrendo,
-        )
-    ):
+    if estado == EstadoRevision.NO_APLICA and not revision.requisito.es_condicional:
         raise ValidationError("Este requisito se pide siempre; no puede marcarse «no aplica».")
     # Paso 22 (Punto 23): comentar solo lo que no se aprueba; obligatorio en faltante/no cumple,
     # y se limpia al aprobar o marcar no aplica (el comentario previo se conserva en el historial).

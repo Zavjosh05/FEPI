@@ -28,8 +28,8 @@ Parte B).
 | A-09 | Requisitos y validación: lo ya registrado/generado no se pide otra vez (`P-70`); visor de archivos con mapa base | Hecho | `4a6ebdc` |
 | A-10 | Avisos de error: solo el flotante, foco en orden y sin barra de desplazamiento | Hecho | `385f062` |
 | A-11 | Formatos oficiales en PDF en la ficha y en el histórico (`estaticos/formatos/2026/`) | Hecho | `1158b8a` |
-| A-12 | Histórico: «Personas beneficiarias», «Solicitudes aprobadas» y superficie «No aplica» en PEG | Hecho | este commit |
-| A-13 | Tildes y `ñ` en las pantallas de A (`test_textos_parte_a.py`) | Pendiente | — |
+| A-12 | Histórico: «Personas beneficiarias», «Solicitudes aprobadas» y superficie «No aplica» en PEG | Hecho | `ef4fa1b` |
+| A-13 | Tildes y `ñ` en las pantallas de A (`test_textos_parte_a.py`) | Hecho | este commit |
 
 ## Bitácora (Parte A · bloques `D-116`–`D-130` y `P-76`–`P-85`)
 
@@ -48,8 +48,10 @@ Parte B).
 | D-126 | Agente 2026-12-10 01:47 | `A-10` (transversal): eliminación del recuadro rojo superior del registro (`#errores-registro-contenedor` y `mostrarAlertaSuperior`); ordenamiento de errores en `mensajes.js` según posición real en el DOM de arriba abajo, resaltado del campo enfocado y botón «Siguiente error»; contención `overflow-x: hidden` y `.mensajes-cerrando` en `#mensajes` para evitar la barra de desplazamiento transitoria al cerrar el aviso. | Hecho |
 | D-127 | Agente 2026-12-10 01:47 | `A-11` (HU-8.1, HU-8.2, supuesto `S-7`): conversión fiel sin modificaciones de los 4 formatos oficiales DOCX 2026 (`FO-PB-501-A.pdf` 2 pág., `FO-PB-501-B.pdf` 2 pág., `FO-PB-502.pdf` 3 pág., `Solicitud_PEG.pdf` 4 pág.) en `sistema/estaticos/formatos/2026/`; `convocatorias_2026.json` usa `ruta_local` y `formato: "PDF"` sin ningún enlace `.docx`; resolución estática en `DocumentoConvocatoria.enlace` sin migraciones; PDF informativo de T-04 intacto en sección 4. | Hecho |
 | D-128 | Agente 2026-12-10 01:47 | `A-12` (HU-8.2, supuesto `S-12`): en `/historico/` se renombraron las columnas a «Personas beneficiarias» (un solo número) y «Solicitudes aprobadas» (barra `beneficiarias / solicitantes` con texto `«45 de 68 (66 %)»`), se agregaron íconos de ayuda `?` con explicación en los 7 encabezados y se muestra «No aplica» en superficie para programas con `usa_superficie: false` (PEG). | Hecho |
+| D-129 | Agente 2026-12-10 01:47 | `A-13` (transversal): auditoría con `herramientas/revisar_textos.py --parte A` y revisión de atributos visibles (`placeholder`, `title`, `aria-label`), JS y JSON de Parte A sobre 21 pantallas sin hallazgos; se creó `sistema/pruebas/test_textos_parte_a.py` (ejecutable tanto con `herramientas/revisar_textos.py` como dentro del contenedor estándar de pruebas) y se mantuvo compatibilidad de `revisar_requisito` con `nucleo/demo.py:completar_requisitos` en PEG. | Hecho |
 
 ## Notas para el Cierre (`C-01` a `C-05`)
 
 - **A-05 (`C-03`):** el Tramo 2 de las guías de llenado («Registro en una Delegación que no corresponde») cambia por el uso del buscador «¿El predio está en otro municipio?», ya que el selector solo muestra los municipios de la propia Delegación (`e2e/_flujo_ventanilla.py` ya quedó actualizado).
 - **A-07 (`C-03`/`C-04`):** volver a extraer `herramientas/formulario_registro.json` (`MODO=extraer` de `revisar_formulario_registro.py`) y explicar `PEG-REQ-01` en la guía de PEG.
+- **A-07 / Parte B (`nucleo/demo.py`):** cuando Parte B toque `nucleo/demo.py`, `completar_requisitos` puede consultar `formularios_dinamicos.es_requisito_obligatorio_en_registro` antes de marcar condicionales como `NO_APLICA` para alinear el cargador de demo con `PEG-REQ-02` y `PEG-REQ-17`.
