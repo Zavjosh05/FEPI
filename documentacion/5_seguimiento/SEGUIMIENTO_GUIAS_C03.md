@@ -2,7 +2,7 @@
 
 Traspaso para quien continúe. Rama `mejoras-operacion`. Pidió el responsable del proyecto: guías de prueba **detalladas**
 que sigan **un mismo folio** desde el registro hasta el cierre, pantalla por pantalla y campo por campo, con un
-recorrido automático que las siga al pie de la letra. Orden de prioridad: **CC, PEG, CRUD (revisar) y PS**. Se acepta un
+recorrido automático que las siga al pie de la letra. Orden de prioridad: **CC, PEG, CRUD (revisar) y PS**. Estado al 10-dic: CC, CRUD y PS hechos; PEG hasta la ministración 1, por decidir. Se acepta un
 **modo piloto** que se salte los filtros de fechas para poder recorrer todo el proceso.
 
 ## 1. Cómo está armado
@@ -69,13 +69,18 @@ la validación del CASPEG es un acuerdo `validacion_reportes` de una sesión de 
    expediente no llega al cierre. Decidir con el responsable si la guía de PEG termina en la ministración 1 (con el
    acuse de depósito `complementarios/acuse_deposito_ministracion_1_PEG.pdf`) o si el modo piloto debe abrir más
    periodos. Revisar también a ojo el PDF `datos_prueba_programas/PEG/GUIA_DE_LLENADO_PEG.pdf`.
-4. **CRUD.** `datos_prueba_programas/CRUD_PROGRAMAS/GUIA_CRUD_PROGRAMAS.md` (PDF con `herramientas/md_a_pdf.py`):
-   revisar contra las pantallas actuales; su recorrido ya pasa en la batería.
-5. **PS.** `operacion_de("PS")` y `test_guia_ps.py`. Visita con `tec_amecameca` (Tlalmanalco) y CSV
-   `puntos_visita_tecnica_tlalmanalco.csv`; ver en `test_recorrido_sprint_2_completo.py` los pasos propios de PS.
+4. ~~**CRUD.**~~ Revisada (`G-18`): coincide con las pantallas salvo el tramo 3 (el historial de cambios se guarda pero no
+   se ve en ninguna pantalla); texto corregido y PDF regenerado.
+5. ~~**PS.**~~ Hecho (`G-17`): `_operacion_ps(info)` en el generador y `sistema/pruebas/e2e/test_guia_ps.py` pasan del
+   registro al cierre (Vale de Planta de 4,180 piezas, salida por especie en el vivero, ministraciones de 70 % y 30 %,
+   verificación con superficie y sobrevivencia). Notas para quien siga:
+   - El registro de PS sube el «Polígono del predio» (`terreno_declarado_tlalmanalco.geojson`): sin él la visita no se
+     puede asignar y no hay dónde subirlo después (`P-89`, por decidir; no borrar `subir_terreno` en `C-01`).
+   - El recorrido llama a `planta.cargar_catalogo()` porque `cargar_demo()` del núcleo no carga viveros ni especies
+     (en `docker compose up` los carga `contrato/demo.py`).
 6. Por cada guía: regenerar, recorrido en verde, commit solo de los archivos propios (sin líneas de coautoría), push y
    aviso en el tablero de `AGENTS.md`.
 
-Pendientes del Cierre que no son de esta tarea: C-01 (rutas sin uso `resultado_visita`, `poligono`, `subir_terreno`; un
+Pendientes del Cierre que no son de esta tarea: C-01 (rutas sin uso `resultado_visita` y `poligono`; `subir_terreno` espera a `P-89`; un
 solo `revisar_textos.py`) y C-02 (especificación `modelo.json`, propuesta, `CAMBIOS_HU.md`; consolidar y borrar
 `parte_A.md` y `parte_B.md`).

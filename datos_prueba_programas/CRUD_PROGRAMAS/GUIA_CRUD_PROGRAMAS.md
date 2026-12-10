@@ -41,7 +41,7 @@ El mismo caso corre solo en cada batería de pruebas:
 | --- | --- | --- | --- |
 | 1 | `del_amecameca`, `dir_drff` | Abrir `/administracion/programas/`. | **403**: solo la administración entra. Su menú tampoco tiene «Administración». |
 | 2 | `admin` | «Nuevo programa». Guardar vacío; luego clave `cc` y nombre «Programa repetido». Después capturar el caso PRAI completo y guardar. | Vacío: el navegador pide los campos obligatorios. `cc`: «Ya existe un programa con la clave «CC»» y **lo capturado se conserva**. PRAI: «Programa «PRAI · …» creado», la pantalla dice «Reglas cargadas: No» y el nombre histórico queda guardado. |
-| 3 | `admin` | Agregar «(piloto)» al nombre y guardar. Después abrir **CC**, cambiar su clave a `CCX` y guardar. | «Programa «PRAI» actualizado»; el historial de cambios registra a `admin` con fecha y hora. En CC: «La clave «CC» no se puede cambiar…», porque CC ya tiene ejercicios, convocatorias y reglas; la clave sigue siendo CC. |
+| 3 | `admin` | Agregar «(piloto)» al nombre y guardar. Después abrir **CC**, cambiar su clave a `CCX` y guardar. | «Programa «PRAI» actualizado» y el nombre nuevo aparece en el catálogo. El cambio queda guardado en el historial con `admin`, fecha y hora (lo comprueba la prueba automática; la pantalla todavía no lo muestra). En CC: «La clave «CC» no se puede cambiar…», porque CC ya tiene ejercicios, convocatorias y reglas; la clave sigue siendo CC. |
 | 4 | `admin` | «Administración → Convocatorias» → «Nueva convocatoria» con los datos del caso, primero con cierre antes de la apertura, luego con las fechas buenas y **«Abrir recepción en el sistema» marcada**, y al final desmarcada. Después intentar otra convocatoria de PRAI 2026. | Fechas al revés: «La fecha de cierre de recepción no puede ser anterior a la de apertura». Con recepción abierta: «…no tiene reglas cargadas… Puede publicar la convocatoria solo como informativa». Sin ella: «Convocatoria «Convocatoria 2026 · PRAI» creada». La segunda: «Ya existe una convocatoria de PRAI para 2026: edítela o duplíquela…». |
 | 5 | `admin` | En la convocatoria, agregar el documento oficial y la pregunta frecuente (marcar «Es pregunta frecuente»). | «Documento «Reglas de Operación 2026» agregado» y «Bloque «¿Quién puede participar?» agregado». El campo de URL solo acepta direcciones `http://` o `https://`: el servidor también lo revisa, aunque se salte el navegador. |
 | 6 | `admin`, luego sin sesión, luego `del_amecameca` | «Vista previa». Salir y abrir `/convocatorias/` y `/convocatorias/PRAI/`. Entrar como ventanilla y abrir «Registrar solicitud». | La vista previa y la ficha pública muestran la pregunta con el texto en negritas y el `<script>` **como texto**, sin ejecutarse. La lista pública incluye PRAI y la ficha enlaza al PDF oficial. En la ventanilla, PRAI **no** aparece en «Programa y ejercicio», porque no tiene reglas. |
@@ -75,6 +75,8 @@ convocatoria existente, daban **HTTP 500** (bitácora `P-64` y `P-65`).
 
 ## Lo que esta prueba no cubre
 
+- El **historial de cambios** de un programa o una convocatoria se guarda, pero no hay pantalla para consultarlo:
+  ni en «Administración» ni en `/admin/`.
 - Los **campos extra** de una convocatoria no tienen todavía formulario en pantalla: solo se crean con el servicio
   `guardar_campo_extra`, que también valida.
 - Un programa nuevo **con** reglas necesita su archivo `sistema/reglas/<CLAVE>.json`, extraído de las Reglas de

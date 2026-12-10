@@ -1022,6 +1022,9 @@ SELECTS_DE_LA_BASE = {"ejercicio", "tipo_persona", "modalidad", "municipio", "di
                       "f502_dom_colonia_select"}  # la colonia sale del código postal (A-03)
 # Técnico del catálogo ligado a cada cuenta de campo de la demostración (nucleo/demo.py). La visita se asigna a él para
 # que la vea la cuenta con que se sigue la guía.
+# Programas con visita de campo cuyo terreno declarado no llega por un requisito (``requisitos_terreno`` vacío en
+# sistema/datos/formularios_programas.json): la guía sube el «Polígono del predio» en el registro (P-89).
+PROGRAMAS_TERRENO_EN_REGISTRO = {"PS"}
 TECNICO_DE_CUENTA = {"tec_amecameca": "Ing. Carlos Alberto Morales Reyes", "tec_valle": "Ing. Roberto Carlos Castañeda López"}
 SIN_DATO = {"f502_red_social": "f502_sin_red_social",
             "f502_segundo_apellido": "f502_sin_segundo_apellido", "f502_telefono_fijo": "f502_sin_telefono_fijo"}
@@ -1175,8 +1178,13 @@ def llenado_registro(clave, info, secciones):
                 paso.update(enviar=None, opcional=True, mostrar="Dejar vacío (opcional; FO-PB-502 imprime «S/N»)")
             elif nombre == "poligono_predio_archivo":
                 mun = info["municipio"].lower().replace(" ", "_")
-                paso.update(enviar=None, opcional=True,
-                            mostrar=f"Opcional en ventanilla (o sube 02_visita_tecnica/poligono_valido_{mun}.geojson para vista previa)")
+                if clave in PROGRAMAS_TERRENO_EN_REGISTRO:
+                    # PS no tiene requisito de croquis o plano: sin este archivo la visita no se puede asignar (P-89).
+                    ruta_terreno = f"02_visita_tecnica/terreno_declarado_{mun}.geojson"
+                    paso.update(enviar=ruta_terreno, mostrar=f"Subir {ruta_terreno} (sin él no se puede asignar la visita de campo)")
+                else:
+                    paso.update(enviar=None, opcional=True,
+                                mostrar=f"Opcional en ventanilla (o sube 02_visita_tecnica/poligono_valido_{mun}.geojson para vista previa)")
             elif nombre in ("visita_tecnico", "visita_fecha", "visita_lugar"):
                 paso.update(enviar=None, opcional=True, mostrar={
                     "visita_tecnico": f"Opcional: {info['tecnico_sugerido'][:80]}",
@@ -1404,6 +1412,8 @@ def operacion_de(clave, info):
     Devuelve ``None`` para los programas cuya guía aún no se detalla así."""
     if clave == "PEG":
         return _operacion_peg(info)
+    if clave == "PS":
+        return _operacion_ps(info)
     if clave != "CC":
         return None
     s = info["solicitante"]
@@ -1551,6 +1561,179 @@ def operacion_de(clave, info):
          ],
          "boton": "Registrar el pago",
          "resultado": "Ministración 2 «Pagada»."},
+        {"id": "cierre", "quien": direc, "donde": "Expediente → pestaña «Seguimiento»", "campos": [],
+         "boton": "Cerrar el expediente",
+         "resultado": "«Expediente cerrado el …» y estado «Ejercicio cerrado». Con eso la persona aparece en el padrón (/padron/) cuando se publica."},
+    ]
+
+
+def _operacion_ps(info):
+    """C-03 · PS con un solo folio: como CC hasta la firma; después, el Vale de Planta (Delegación) y su salida en el
+    vivero, la ministración 1 (70 %), el aviso de término por el portal, la verificación con superficie y sobrevivencia,
+    la ministración 2 (30 %) y el cierre. La planta propuesta es 1,100 piezas por ha × 3.8 ha factibles = 4,180."""
+    s = info["solicitante"]
+    deleg, direc, tec = info["usuario_ventanilla"], info["usuario_direccion"], "tec_amecameca"
+    vivero = "Vivero Forestal de demostración (personal con usuario)"
+    return [
+        {"id": "visita_asignar", "quien": deleg, "donde": "Expediente de tu folio → pestaña «Ubicación» → «Asignar técnico del catálogo para visita de campo»",
+         "campos": [
+             _c("modo", "¿Quién hará la visita?", "Elegir a un técnico"),
+             _c("tecnico", "Técnico del catálogo", TECNICO_DE_CUENTA[tec], nota=f"es quien entra con {tec}"),
+             _c("fecha_programada", "Fecha programada", "{manana}"),
+             _c("lugar_reunion", "Lugar de reunión", "Cabecera municipal de Tlalmanalco"),
+         ],
+         "boton": "Asignar visita de campo",
+         "resultado": "La tarjeta dice el técnico y la fecha; la visita aparece en «Visitas técnicas de campo por realizar» de la bandeja."},
+        {"id": "visita_campo", "quien": tec, "donde": "Entra directo a /campo/ → la tarjeta de tu folio → «Abrir visita y levantar polígono»",
+         "campos": [
+             _c("importar", "Importar archivo (GeoJSON, KML, SHP .zip o CSV de puntos)", "02_visita_tecnica/puntos_visita_tecnica_tlalmanalco.csv",
+                archivo=True, nota="la tabla de vértices se llena con 4 puntos"),
+             _c("confirmaciones", "Confirmaciones de campo", "Sí en cada una", nota="y las mediciones que pida, con valores que cumplan"),
+             _c("resultado", "Resultado *", "Verificado: coincide con el terreno declarado"),
+         ],
+         "boton": "Cerrar visita y generar constancia + GeoJSON/KML/SHP",
+         "resultado": "«Visita cerrada»; quedan la constancia de visita técnica y el polígono en GeoJSON, KML y SHP (unas 4 ha)."},
+        {"id": "enviar_direccion", "quien": deleg, "donde": "Expediente → pestaña «Requisitos»", "campos": [],
+         "boton": "Enviar expediente digital a la Dirección",
+         "resultado": "Estado «En revisión de la Dirección» y acuse de envío en «Documentos»."},
+        {"id": "validar", "quien": direc, "donde": "Bandeja → tu folio → «Validar expediente»", "campos": [],
+         "boton": "Validar expediente",
+         "resultado": "Estado «Validado · en dictamen»."},
+        {"id": "dictamen_tecnico", "quien": direc, "donde": "Expediente → pestaña «Dictámenes» → «Elaborar dictamen técnico»",
+         "campos": [
+             _c("criterios", "Lista de verificación", "«Cumple» en los criterios que no vienen resueltos", nota="los resueltos con la base o en campo traen su nota"),
+             _c("resultado", "Resultado del dictamen técnico", "Factible"),
+             _c("superficie_factible_ha", "Superficie factible (ha)", "3.8", nota="no mayor que el polígono levantado; con ella se calcula la planta"),
+             _c("motivo", "Motivo", "Terreno apto para la plantación maderable."),
+         ],
+         "boton": "Registrar dictamen técnico",
+         "resultado": "Resumen «Factible» y PDF DT-PS-2026-…; el estado sigue «Validado · en dictamen» hasta el jurídico."},
+        {"id": "dictamen_juridico", "quien": "juridica", "donde": "Expediente → pestaña «Dictámenes» → «Elaborar dictamen jurídico»",
+         "campos": [
+             _c("documentos", "¿Válido? de cada documento legal", "Sí en todos"),
+             _c("tipo_documento", "Tipo de documento (renglón de propiedad)", "Escritura pública",
+                nota="si viene uno precargado, cámbialo a este"),
+             _c("titular_coincide", "¿Está a nombre del titular?", "Sí"),
+             _c("superficie_documento_ha", "Superficie que ampara (ha)", "4"),
+             _c("hay_conflicto", "Hay conflicto de propiedad, posesión o representación", "Sin marcar", obligatorio=False),
+             _c("resultado", "Resultado del dictamen jurídico", "Procedente"),
+             _c("motivo", "Motivo", "Documentación legal vigente."),
+         ],
+         "boton": "Registrar dictamen jurídico",
+         "resultado": "Cotejo «Sin coincidencias», resumen «Procedente», PDF DJ-PS-2026-… y estado «Dictaminada»."},
+        {"id": "comite_sesion", "quien": "comite", "donde": "Menú «Dictamen y Comité» → «Sesiones del Comité» → «Nueva sesión de aprobación»",
+         "campos": [
+             _c("ejercicio", "Programa y ejercicio", "Plantaciones Sustentables 2026"),
+             _c("caracter", "Carácter", "Ordinaria"),
+             _c("inmediata", "Sesión inmediata (solo demostración)", "Marcar"),
+             _c("presupuesto", "Presupuesto disponible", "5000000", nota="alcanza para tu folio y los de la demostración"),
+             _c("lugar", "Lugar o plataforma digital", "Sala de juntas de PROBOSQUE, Metepec"),
+             _c("orden_del_dia", "Orden del día (un punto por renglón)", "Lista de asistencia y quórum\nAprobación de listados\nAutorización de publicación"),
+         ],
+         "boton": "Crear sesión",
+         "resultado": "La sesión dice «Sesión demostrativa», trae el orden del día y el listado propuesto en PDF y tu folio en «Personas beneficiarias»."},
+        {"id": "comite_acta", "quien": "comite", "donde": "La misma sesión → «Acta de la sesión»",
+         "campos": [
+             _c("asistentes", "Lista de asistencia", "«Agregar a todos»", nota="el quórum se calcula solo"),
+             _c("sentido", "Sentido de la votación", "Aprobado por unanimidad"),
+             _c("autoriza_publicacion", "Se autoriza la publicación de los listados", "Marcar"),
+         ],
+         "boton": "Registrar acta con los listados aprobados",
+         "resultado": "«Acta registrada», «Autorización de publicación: Sí» y tu folio en estado «Aprobada»."},
+        {"id": "publicacion", "quien": direc, "donde": "Bandeja → panel «Por publicar» → la sesión", "campos": [],
+         "boton": "Publicar los listados",
+         "resultado": "Acuse AC-… de la publicación; tu folio aparece en /contrato/resultados/ (sin sesión) y pasa a «Resultados publicados»."},
+        {"id": "notificacion", "quien": deleg, "donde": "Expediente → botón «Notificar a la persona beneficiaria»",
+         "campos": [
+             _c("medio", "Medio (renglón «Resultados»)", "En persona, en la Delegación o en el predio"),
+             _c("observaciones", "Observaciones", "Se entregó en la ventanilla de la Delegación.", obligatorio=False),
+         ],
+         "boton": "Registrar notificación",
+         "resultado": "«Notificación registrada» y estado «Persona beneficiaria notificada»."},
+        {"id": "modelo_contrato", "quien": f"{direc} y juridica", "donde": "Expediente → «Elaborar el contrato»: si dice que no hay modelo validado, «Modelos de contrato»",
+         "campos": [
+             _c("programa", f"{direc}: renglón del modelo", "PS 2026", nota="si existe, «Abrir» la plantilla base (trae la marca «BORRADOR – modelo por validar»)"),
+             _c("base_ejercicio", f"{direc}: si no hay renglón de PS 2026, «Crear plantilla base» con", "Plantaciones Sustentables 2026", obligatorio=False),
+             _c("texto", f"{direc}: Cambiar el texto", "Borra la línea «BORRADOR – modelo por validar»", nota="«Guardar versión nueva»"),
+             _c("decision", "juridica: el mismo modelo (panel «Modelos de contrato por validar» de su bandeja) · Decisión", "Validar"),
+             _c("observaciones", "juridica: Observaciones", "Cláusulas conformes con las Reglas de Operación."),
+         ],
+         "boton": "Registrar la revisión",
+         "resultado": "La versión del modelo queda «Validada»; el modelo deja de decir «BORRADOR»."},
+        {"id": "contrato", "quien": direc, "donde": "Expediente → «Elaborar el contrato»", "campos": [],
+         "boton": "Elaborar el contrato → Enviar a la Delegación",
+         "resultado": "Contrato «Elaborado» y acuse AC-… del envío; estado «Contrato en la Delegación · por firmar»."},
+        {"id": "firma", "quien": deleg, "donde": "Expediente → «Registrar la firma del contrato»",
+         "campos": [
+             _c("firmante_nombre", "Nombre de quien firma", s["nombre"]),
+             _c("verificacion", "Puntos de verificación", "Marcar todos"),
+             _c("archivo", "Contrato firmado (PDF)", "03_firma/contrato_firmado_PS.pdf", archivo=True),
+         ],
+         "boton": "Registrar la firma",
+         "resultado": "«Contrato firmado»; en «Documentos» aparece el acuse «Acceso al portal de personas beneficiarias» con dos códigos (acceso y consulta)."},
+        {"id": "vale_planta", "quien": deleg, "donde": "Bandeja → panel «Vales de Planta por entregar» → tu folio",
+         "campos": [
+             _c("propuesta", "Planta propuesta", "4180", nota="1,100 piezas por ha × 3.8 ha factibles; solo se revisa"),
+             _c("vivero", "Vivero", vivero),
+             _c("pino_patula", "Pino patula (piezas)", "3000"),
+             _c("oyamel", "Oyamel (piezas)", "1180"),
+         ],
+         "boton": "Entregar el vale",
+         "resultado": "Vale VP-PS-2026-… con su vigencia («hasta el …»); estado «Vale de Planta entregado · por surtir»."},
+        {"id": "salida_planta", "quien": "vivero", "donde": "Bandeja → panel «Vales por surtir» → «Abrir la salida de planta»",
+         "campos": [
+             _c("folio_vale", "Folio del vale", "El VP-PS-2026-… que dio el paso anterior", nota="«Validar el vale»"),
+             _c("salida_1", "Salida 1 · Especie y cantidad", "Pino patula · 3000"),
+             _c("salida_2", "Salida 2 · Especie y cantidad", "Oyamel · 1180"),
+         ],
+         "boton": "Registrar la salida (una vez por especie)",
+         "resultado": "Las dos salidas en la lista y estado «Planta entregada»."},
+        {"id": "oficio_cuenta", "quien": deleg, "donde": "Bandeja → panel «Oficios por emitir» → tu folio",
+         "campos": [_c("comprobante", "Comprobante de la cuenta bancaria", "complementarios/comprobante_cuenta_bancaria_PS.pdf", archivo=True)],
+         "boton": "Emitir el oficio y, después, guardar el comprobante",
+         "resultado": "Oficio OFP-PS-2026-… y «Recibido el …» en el comprobante."},
+        {"id": "solicitud_m1", "quien": direc, "donde": "Expediente → «Solicitar la ministración 1»", "campos": [],
+         "boton": "Enviar la solicitud a Administración y Finanzas",
+         "resultado": "«Enviada a Administración y Finanzas el …»; estado «Ministración solicitada»."},
+        {"id": "pago_m1", "quien": "finanzas", "donde": "Expediente → «Revisar la solicitud de pago de la ministración 1»",
+         "campos": [
+             _c("aceptar", "Revisión", "«Aceptar»"),
+             _c("referencia", "Referencia", "SPEI-PS-2026-0001"),
+             _c("fecha_pago", "Fecha del pago", "{hoy}"),
+         ],
+         "boton": "Registrar el pago",
+         "resultado": "Ministración 1 (70 %) «Pagada»; estado «Ministración pagada»."},
+        {"id": "portal", "quien": "Persona beneficiaria (sin usuario del sistema)", "donde": "/portal/entrar/ → «Primer acceso»",
+         "campos": [
+             _c("curp", "CURP", s["curp"]),
+             _c("codigo", "Código de acceso", "El primero del acuse «Acceso al portal»", nota="pestaña «Documentos» del expediente"),
+             _c("contrasena", "Contraseña y confirmación", "Bosque-Seguro-2026"),
+             _c("aviso_termino", "Envío · Tipo", "Aviso de término de actividades", nota="fecha del hecho: hoy; descripción: «Concluimos la plantación del predio.»"),
+         ],
+         "boton": "Enviar",
+         "resultado": "El envío aparece en la lista del portal."},
+        {"id": "verificacion", "quien": deleg, "donde": "Expediente → pestaña «Ejecución»",
+         "campos": [
+             _c("revisar", "Envío del portal", "«Marcar como revisado»"),
+             _c("tipo_documento", "Verificación · Documento del resultado", "Formato de verificación de conclusión de actividades en campo"),
+             _c("archivo", "Verificación · Archivo", "complementarios/formato_verificacion_campo_PS.pdf", archivo=True),
+             _c("fecha_visita", "Fecha de la visita", "{hoy}"),
+             _c("superficie_verificada", "Superficie verificada (ha)", "3.8"),
+             _c("sobrevivencia", "Sobrevivencia (%)", "85"),
+         ],
+         "boton": "Registrar el resultado con su acuse",
+         "resultado": "«Verificación registrada», «3.8 ha de 3.8» y estado «Verificada»."},
+        {"id": "solicitud_m2", "quien": direc, "donde": "Expediente → «Solicitar la ministración 2»", "campos": [],
+         "boton": "Enviar la solicitud a Administración y Finanzas",
+         "resultado": "Soporte «Verificación en campo: Completo» y solicitud enviada."},
+        {"id": "pago_m2", "quien": "finanzas", "donde": "Expediente → «Revisar la solicitud de pago de la ministración 2»",
+         "campos": [
+             _c("aceptar", "Revisión", "«Aceptar»"),
+             _c("referencia", "Referencia", "SPEI-PS-2026-0002"),
+             _c("fecha_pago", "Fecha del pago", "{hoy}"),
+         ],
+         "boton": "Registrar el pago",
+         "resultado": "Ministración 2 (30 %) «Pagada»."},
         {"id": "cierre", "quien": direc, "donde": "Expediente → pestaña «Seguimiento»", "campos": [],
          "boton": "Cerrar el expediente",
          "resultado": "«Expediente cerrado el …» y estado «Ejercicio cerrado». Con eso la persona aparece en el padrón (/padron/) cuando se publica."},

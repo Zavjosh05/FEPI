@@ -548,8 +548,8 @@
     {
      "name": "poligono_predio_archivo",
      "etiqueta": "Polígono del predio",
-     "mostrar": "Opcional en ventanilla (o sube 02_visita_tecnica/poligono_valido_tlalmanalco.geojson para vista previa)",
-     "enviar": null
+     "mostrar": "Subir 02_visita_tecnica/terreno_declarado_tlalmanalco.geojson (sin él no se puede asignar la visita de campo)",
+     "enviar": "02_visita_tecnica/terreno_declarado_tlalmanalco.geojson"
     },
     {
      "name": "doc_estado_PS-REQ-04",
@@ -661,5 +661,694 @@
    ]
   }
  ],
- "operacion": []
+ "operacion": [
+  {
+   "id": "visita_asignar",
+   "quien": "del_amecameca",
+   "donde": "Expediente de tu folio → pestaña «Ubicación» → «Asignar técnico del catálogo para visita de campo»",
+   "campos": [
+    {
+     "clave": "modo",
+     "campo": "¿Quién hará la visita?",
+     "obligatorio": true,
+     "valor": "Elegir a un técnico",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "tecnico",
+     "campo": "Técnico del catálogo",
+     "obligatorio": true,
+     "valor": "Ing. Carlos Alberto Morales Reyes",
+     "archivo": false,
+     "nota": "es quien entra con tec_amecameca"
+    },
+    {
+     "clave": "fecha_programada",
+     "campo": "Fecha programada",
+     "obligatorio": true,
+     "valor": "{manana}",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "lugar_reunion",
+     "campo": "Lugar de reunión",
+     "obligatorio": true,
+     "valor": "Cabecera municipal de Tlalmanalco",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Asignar visita de campo",
+   "resultado": "La tarjeta dice el técnico y la fecha; la visita aparece en «Visitas técnicas de campo por realizar» de la bandeja."
+  },
+  {
+   "id": "visita_campo",
+   "quien": "tec_amecameca",
+   "donde": "Entra directo a /campo/ → la tarjeta de tu folio → «Abrir visita y levantar polígono»",
+   "campos": [
+    {
+     "clave": "importar",
+     "campo": "Importar archivo (GeoJSON, KML, SHP .zip o CSV de puntos)",
+     "obligatorio": true,
+     "valor": "02_visita_tecnica/puntos_visita_tecnica_tlalmanalco.csv",
+     "archivo": true,
+     "nota": "la tabla de vértices se llena con 4 puntos"
+    },
+    {
+     "clave": "confirmaciones",
+     "campo": "Confirmaciones de campo",
+     "obligatorio": true,
+     "valor": "Sí en cada una",
+     "archivo": false,
+     "nota": "y las mediciones que pida, con valores que cumplan"
+    },
+    {
+     "clave": "resultado",
+     "campo": "Resultado *",
+     "obligatorio": true,
+     "valor": "Verificado: coincide con el terreno declarado",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Cerrar visita y generar constancia + GeoJSON/KML/SHP",
+   "resultado": "«Visita cerrada»; quedan la constancia de visita técnica y el polígono en GeoJSON, KML y SHP (unas 4 ha)."
+  },
+  {
+   "id": "enviar_direccion",
+   "quien": "del_amecameca",
+   "donde": "Expediente → pestaña «Requisitos»",
+   "campos": [],
+   "boton": "Enviar expediente digital a la Dirección",
+   "resultado": "Estado «En revisión de la Dirección» y acuse de envío en «Documentos»."
+  },
+  {
+   "id": "validar",
+   "quien": "dir_drff",
+   "donde": "Bandeja → tu folio → «Validar expediente»",
+   "campos": [],
+   "boton": "Validar expediente",
+   "resultado": "Estado «Validado · en dictamen»."
+  },
+  {
+   "id": "dictamen_tecnico",
+   "quien": "dir_drff",
+   "donde": "Expediente → pestaña «Dictámenes» → «Elaborar dictamen técnico»",
+   "campos": [
+    {
+     "clave": "criterios",
+     "campo": "Lista de verificación",
+     "obligatorio": true,
+     "valor": "«Cumple» en los criterios que no vienen resueltos",
+     "archivo": false,
+     "nota": "los resueltos con la base o en campo traen su nota"
+    },
+    {
+     "clave": "resultado",
+     "campo": "Resultado del dictamen técnico",
+     "obligatorio": true,
+     "valor": "Factible",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "superficie_factible_ha",
+     "campo": "Superficie factible (ha)",
+     "obligatorio": true,
+     "valor": "3.8",
+     "archivo": false,
+     "nota": "no mayor que el polígono levantado; con ella se calcula la planta"
+    },
+    {
+     "clave": "motivo",
+     "campo": "Motivo",
+     "obligatorio": true,
+     "valor": "Terreno apto para la plantación maderable.",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar dictamen técnico",
+   "resultado": "Resumen «Factible» y PDF DT-PS-2026-…; el estado sigue «Validado · en dictamen» hasta el jurídico."
+  },
+  {
+   "id": "dictamen_juridico",
+   "quien": "juridica",
+   "donde": "Expediente → pestaña «Dictámenes» → «Elaborar dictamen jurídico»",
+   "campos": [
+    {
+     "clave": "documentos",
+     "campo": "¿Válido? de cada documento legal",
+     "obligatorio": true,
+     "valor": "Sí en todos",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "tipo_documento",
+     "campo": "Tipo de documento (renglón de propiedad)",
+     "obligatorio": true,
+     "valor": "Escritura pública",
+     "archivo": false,
+     "nota": "si viene uno precargado, cámbialo a este"
+    },
+    {
+     "clave": "titular_coincide",
+     "campo": "¿Está a nombre del titular?",
+     "obligatorio": true,
+     "valor": "Sí",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "superficie_documento_ha",
+     "campo": "Superficie que ampara (ha)",
+     "obligatorio": true,
+     "valor": "4",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "hay_conflicto",
+     "campo": "Hay conflicto de propiedad, posesión o representación",
+     "obligatorio": false,
+     "valor": "Sin marcar",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "resultado",
+     "campo": "Resultado del dictamen jurídico",
+     "obligatorio": true,
+     "valor": "Procedente",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "motivo",
+     "campo": "Motivo",
+     "obligatorio": true,
+     "valor": "Documentación legal vigente.",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar dictamen jurídico",
+   "resultado": "Cotejo «Sin coincidencias», resumen «Procedente», PDF DJ-PS-2026-… y estado «Dictaminada»."
+  },
+  {
+   "id": "comite_sesion",
+   "quien": "comite",
+   "donde": "Menú «Dictamen y Comité» → «Sesiones del Comité» → «Nueva sesión de aprobación»",
+   "campos": [
+    {
+     "clave": "ejercicio",
+     "campo": "Programa y ejercicio",
+     "obligatorio": true,
+     "valor": "Plantaciones Sustentables 2026",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "caracter",
+     "campo": "Carácter",
+     "obligatorio": true,
+     "valor": "Ordinaria",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "inmediata",
+     "campo": "Sesión inmediata (solo demostración)",
+     "obligatorio": true,
+     "valor": "Marcar",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "presupuesto",
+     "campo": "Presupuesto disponible",
+     "obligatorio": true,
+     "valor": "5000000",
+     "archivo": false,
+     "nota": "alcanza para tu folio y los de la demostración"
+    },
+    {
+     "clave": "lugar",
+     "campo": "Lugar o plataforma digital",
+     "obligatorio": true,
+     "valor": "Sala de juntas de PROBOSQUE, Metepec",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "orden_del_dia",
+     "campo": "Orden del día (un punto por renglón)",
+     "obligatorio": true,
+     "valor": "Lista de asistencia y quórum\nAprobación de listados\nAutorización de publicación",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Crear sesión",
+   "resultado": "La sesión dice «Sesión demostrativa», trae el orden del día y el listado propuesto en PDF y tu folio en «Personas beneficiarias»."
+  },
+  {
+   "id": "comite_acta",
+   "quien": "comite",
+   "donde": "La misma sesión → «Acta de la sesión»",
+   "campos": [
+    {
+     "clave": "asistentes",
+     "campo": "Lista de asistencia",
+     "obligatorio": true,
+     "valor": "«Agregar a todos»",
+     "archivo": false,
+     "nota": "el quórum se calcula solo"
+    },
+    {
+     "clave": "sentido",
+     "campo": "Sentido de la votación",
+     "obligatorio": true,
+     "valor": "Aprobado por unanimidad",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "autoriza_publicacion",
+     "campo": "Se autoriza la publicación de los listados",
+     "obligatorio": true,
+     "valor": "Marcar",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar acta con los listados aprobados",
+   "resultado": "«Acta registrada», «Autorización de publicación: Sí» y tu folio en estado «Aprobada»."
+  },
+  {
+   "id": "publicacion",
+   "quien": "dir_drff",
+   "donde": "Bandeja → panel «Por publicar» → la sesión",
+   "campos": [],
+   "boton": "Publicar los listados",
+   "resultado": "Acuse AC-… de la publicación; tu folio aparece en /contrato/resultados/ (sin sesión) y pasa a «Resultados publicados»."
+  },
+  {
+   "id": "notificacion",
+   "quien": "del_amecameca",
+   "donde": "Expediente → botón «Notificar a la persona beneficiaria»",
+   "campos": [
+    {
+     "clave": "medio",
+     "campo": "Medio (renglón «Resultados»)",
+     "obligatorio": true,
+     "valor": "En persona, en la Delegación o en el predio",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "observaciones",
+     "campo": "Observaciones",
+     "obligatorio": false,
+     "valor": "Se entregó en la ventanilla de la Delegación.",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar notificación",
+   "resultado": "«Notificación registrada» y estado «Persona beneficiaria notificada»."
+  },
+  {
+   "id": "modelo_contrato",
+   "quien": "dir_drff y juridica",
+   "donde": "Expediente → «Elaborar el contrato»: si dice que no hay modelo validado, «Modelos de contrato»",
+   "campos": [
+    {
+     "clave": "programa",
+     "campo": "dir_drff: renglón del modelo",
+     "obligatorio": true,
+     "valor": "PS 2026",
+     "archivo": false,
+     "nota": "si existe, «Abrir» la plantilla base (trae la marca «BORRADOR – modelo por validar»)"
+    },
+    {
+     "clave": "base_ejercicio",
+     "campo": "dir_drff: si no hay renglón de PS 2026, «Crear plantilla base» con",
+     "obligatorio": false,
+     "valor": "Plantaciones Sustentables 2026",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "texto",
+     "campo": "dir_drff: Cambiar el texto",
+     "obligatorio": true,
+     "valor": "Borra la línea «BORRADOR – modelo por validar»",
+     "archivo": false,
+     "nota": "«Guardar versión nueva»"
+    },
+    {
+     "clave": "decision",
+     "campo": "juridica: el mismo modelo (panel «Modelos de contrato por validar» de su bandeja) · Decisión",
+     "obligatorio": true,
+     "valor": "Validar",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "observaciones",
+     "campo": "juridica: Observaciones",
+     "obligatorio": true,
+     "valor": "Cláusulas conformes con las Reglas de Operación.",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar la revisión",
+   "resultado": "La versión del modelo queda «Validada»; el modelo deja de decir «BORRADOR»."
+  },
+  {
+   "id": "contrato",
+   "quien": "dir_drff",
+   "donde": "Expediente → «Elaborar el contrato»",
+   "campos": [],
+   "boton": "Elaborar el contrato → Enviar a la Delegación",
+   "resultado": "Contrato «Elaborado» y acuse AC-… del envío; estado «Contrato en la Delegación · por firmar»."
+  },
+  {
+   "id": "firma",
+   "quien": "del_amecameca",
+   "donde": "Expediente → «Registrar la firma del contrato»",
+   "campos": [
+    {
+     "clave": "firmante_nombre",
+     "campo": "Nombre de quien firma",
+     "obligatorio": true,
+     "valor": "María Guadalupe Ramírez Flores",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "verificacion",
+     "campo": "Puntos de verificación",
+     "obligatorio": true,
+     "valor": "Marcar todos",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "archivo",
+     "campo": "Contrato firmado (PDF)",
+     "obligatorio": true,
+     "valor": "03_firma/contrato_firmado_PS.pdf",
+     "archivo": true,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar la firma",
+   "resultado": "«Contrato firmado»; en «Documentos» aparece el acuse «Acceso al portal de personas beneficiarias» con dos códigos (acceso y consulta)."
+  },
+  {
+   "id": "vale_planta",
+   "quien": "del_amecameca",
+   "donde": "Bandeja → panel «Vales de Planta por entregar» → tu folio",
+   "campos": [
+    {
+     "clave": "propuesta",
+     "campo": "Planta propuesta",
+     "obligatorio": true,
+     "valor": "4180",
+     "archivo": false,
+     "nota": "1,100 piezas por ha × 3.8 ha factibles; solo se revisa"
+    },
+    {
+     "clave": "vivero",
+     "campo": "Vivero",
+     "obligatorio": true,
+     "valor": "Vivero Forestal de demostración (personal con usuario)",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "pino_patula",
+     "campo": "Pino patula (piezas)",
+     "obligatorio": true,
+     "valor": "3000",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "oyamel",
+     "campo": "Oyamel (piezas)",
+     "obligatorio": true,
+     "valor": "1180",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Entregar el vale",
+   "resultado": "Vale VP-PS-2026-… con su vigencia («hasta el …»); estado «Vale de Planta entregado · por surtir»."
+  },
+  {
+   "id": "salida_planta",
+   "quien": "vivero",
+   "donde": "Bandeja → panel «Vales por surtir» → «Abrir la salida de planta»",
+   "campos": [
+    {
+     "clave": "folio_vale",
+     "campo": "Folio del vale",
+     "obligatorio": true,
+     "valor": "El VP-PS-2026-… que dio el paso anterior",
+     "archivo": false,
+     "nota": "«Validar el vale»"
+    },
+    {
+     "clave": "salida_1",
+     "campo": "Salida 1 · Especie y cantidad",
+     "obligatorio": true,
+     "valor": "Pino patula · 3000",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "salida_2",
+     "campo": "Salida 2 · Especie y cantidad",
+     "obligatorio": true,
+     "valor": "Oyamel · 1180",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar la salida (una vez por especie)",
+   "resultado": "Las dos salidas en la lista y estado «Planta entregada»."
+  },
+  {
+   "id": "oficio_cuenta",
+   "quien": "del_amecameca",
+   "donde": "Bandeja → panel «Oficios por emitir» → tu folio",
+   "campos": [
+    {
+     "clave": "comprobante",
+     "campo": "Comprobante de la cuenta bancaria",
+     "obligatorio": true,
+     "valor": "complementarios/comprobante_cuenta_bancaria_PS.pdf",
+     "archivo": true,
+     "nota": ""
+    }
+   ],
+   "boton": "Emitir el oficio y, después, guardar el comprobante",
+   "resultado": "Oficio OFP-PS-2026-… y «Recibido el …» en el comprobante."
+  },
+  {
+   "id": "solicitud_m1",
+   "quien": "dir_drff",
+   "donde": "Expediente → «Solicitar la ministración 1»",
+   "campos": [],
+   "boton": "Enviar la solicitud a Administración y Finanzas",
+   "resultado": "«Enviada a Administración y Finanzas el …»; estado «Ministración solicitada»."
+  },
+  {
+   "id": "pago_m1",
+   "quien": "finanzas",
+   "donde": "Expediente → «Revisar la solicitud de pago de la ministración 1»",
+   "campos": [
+    {
+     "clave": "aceptar",
+     "campo": "Revisión",
+     "obligatorio": true,
+     "valor": "«Aceptar»",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "referencia",
+     "campo": "Referencia",
+     "obligatorio": true,
+     "valor": "SPEI-PS-2026-0001",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "fecha_pago",
+     "campo": "Fecha del pago",
+     "obligatorio": true,
+     "valor": "{hoy}",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar el pago",
+   "resultado": "Ministración 1 (70 %) «Pagada»; estado «Ministración pagada»."
+  },
+  {
+   "id": "portal",
+   "quien": "Persona beneficiaria (sin usuario del sistema)",
+   "donde": "/portal/entrar/ → «Primer acceso»",
+   "campos": [
+    {
+     "clave": "curp",
+     "campo": "CURP",
+     "obligatorio": true,
+     "valor": "RAFM881105MMCLRN04",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "codigo",
+     "campo": "Código de acceso",
+     "obligatorio": true,
+     "valor": "El primero del acuse «Acceso al portal»",
+     "archivo": false,
+     "nota": "pestaña «Documentos» del expediente"
+    },
+    {
+     "clave": "contrasena",
+     "campo": "Contraseña y confirmación",
+     "obligatorio": true,
+     "valor": "Bosque-Seguro-2026",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "aviso_termino",
+     "campo": "Envío · Tipo",
+     "obligatorio": true,
+     "valor": "Aviso de término de actividades",
+     "archivo": false,
+     "nota": "fecha del hecho: hoy; descripción: «Concluimos la plantación del predio.»"
+    }
+   ],
+   "boton": "Enviar",
+   "resultado": "El envío aparece en la lista del portal."
+  },
+  {
+   "id": "verificacion",
+   "quien": "del_amecameca",
+   "donde": "Expediente → pestaña «Ejecución»",
+   "campos": [
+    {
+     "clave": "revisar",
+     "campo": "Envío del portal",
+     "obligatorio": true,
+     "valor": "«Marcar como revisado»",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "tipo_documento",
+     "campo": "Verificación · Documento del resultado",
+     "obligatorio": true,
+     "valor": "Formato de verificación de conclusión de actividades en campo",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "archivo",
+     "campo": "Verificación · Archivo",
+     "obligatorio": true,
+     "valor": "complementarios/formato_verificacion_campo_PS.pdf",
+     "archivo": true,
+     "nota": ""
+    },
+    {
+     "clave": "fecha_visita",
+     "campo": "Fecha de la visita",
+     "obligatorio": true,
+     "valor": "{hoy}",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "superficie_verificada",
+     "campo": "Superficie verificada (ha)",
+     "obligatorio": true,
+     "valor": "3.8",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "sobrevivencia",
+     "campo": "Sobrevivencia (%)",
+     "obligatorio": true,
+     "valor": "85",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar el resultado con su acuse",
+   "resultado": "«Verificación registrada», «3.8 ha de 3.8» y estado «Verificada»."
+  },
+  {
+   "id": "solicitud_m2",
+   "quien": "dir_drff",
+   "donde": "Expediente → «Solicitar la ministración 2»",
+   "campos": [],
+   "boton": "Enviar la solicitud a Administración y Finanzas",
+   "resultado": "Soporte «Verificación en campo: Completo» y solicitud enviada."
+  },
+  {
+   "id": "pago_m2",
+   "quien": "finanzas",
+   "donde": "Expediente → «Revisar la solicitud de pago de la ministración 2»",
+   "campos": [
+    {
+     "clave": "aceptar",
+     "campo": "Revisión",
+     "obligatorio": true,
+     "valor": "«Aceptar»",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "referencia",
+     "campo": "Referencia",
+     "obligatorio": true,
+     "valor": "SPEI-PS-2026-0002",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "fecha_pago",
+     "campo": "Fecha del pago",
+     "obligatorio": true,
+     "valor": "{hoy}",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar el pago",
+   "resultado": "Ministración 2 (30 %) «Pagada»."
+  },
+  {
+   "id": "cierre",
+   "quien": "dir_drff",
+   "donde": "Expediente → pestaña «Seguimiento»",
+   "campos": [],
+   "boton": "Cerrar el expediente",
+   "resultado": "«Expediente cerrado el …» y estado «Ejercicio cerrado». Con eso la persona aparece en el padrón (/padron/) cuando se publica."
+  }
+ ]
 }
