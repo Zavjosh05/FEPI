@@ -335,9 +335,18 @@ def validar_archivo_requisito(ejercicio, requisito, archivo, municipio=None, fec
         validar_vigencia_documento(ejercicio, requisito, fecha_documento, fecha_referencia=fecha_referencia)
 
 
+def permite_archivo_probosque_siempre(ejercicio, requisito):
+    """True si la regla del requisito admite «Obra en PROBOSQUE» incluso fuera de refrendo (A-07, S-9)."""
+    cfg = config_programa(ejercicio)
+    clave = getattr(requisito, "clave", requisito)
+    return clave in set(cfg.get("requisitos_permite_archivo_probosque", []))
+
+
 def es_requisito_obligatorio_en_registro(ejercicio, requisito, *, con_representante_legal=False, es_refrendo=False):
     """Indica si el requisito es obligatorio para el perfil actual (si falta, queda marcado como faltante con plazo)."""
     cfg = config_programa(ejercicio)
+    if requisito.clave in set(cfg.get("requisitos_obligatorios_registro", [])):
+        return True
     if con_representante_legal and requisito.clave in set(cfg.get("requisitos_representante_legal", [])):
         return True
     if es_refrendo and requisito.aplica_en_refrendo is False:

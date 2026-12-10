@@ -586,7 +586,7 @@
   <div class="tarjeta mb-3" data-prueba="bloque-documentos-registro">
     <div class="titulo-seccion">6. Documentación por anexar ({{ titulo_formato_docs|default:"Apartado IV" }})</div>
     <div class="alert alert-info py-2 small mb-3">
-      <strong>Regla de ventanilla (R-1):</strong> aquí solo se suben los documentos que entrega la persona solicitante, con la numeración exacta del formato <strong>{{ nombre_formato_docs }}</strong>. Las casillas que no aplican al perfil capturado aparecen desactivadas en gris para conservar la numeración oficial. Con todos los documentos obligatorios adjuntos se emite el <strong>acuse de recepción</strong>; si falta alguno, márquelo como <strong>«Faltante»</strong> (plazo de 5 días hábiles sin rebasar el cierre de la Convocatoria).
+      <strong>Regla de ventanilla (R-1):</strong> aquí solo se suben los documentos que entrega la persona solicitante y que aplican al perfil capturado, conservando la numeración oficial del formato <strong>{{ nombre_formato_docs }}</strong>. Con todos los documentos obligatorios adjuntos se emite el <strong>acuse de recepción</strong>; si falta alguno, márquelo como <strong>«Faltante»</strong> (plazo de 5 días hábiles sin rebasar el cierre de la Convocatoria).
     </div>
 
     {% if documentos_generados_sistema %}
@@ -594,7 +594,7 @@
       <div class="small fw-semibold mb-1" style="color:#1f5130">Documentos que genera el sistema (no se suben aquí)</div>
       <ul class="small mb-0 ps-3 text-secondary">
         {% for doc_gen in documentos_generados_sistema %}
-        <li><strong>{{ doc_gen.clave }}</strong> — {{ doc_gen.nombre }} <span class="badge text-bg-light border">Generado automáticamente con lo capturado</span></li>
+        <li>{% if doc_gen.claves_requisito %}<strong>{{ doc_gen.claves_requisito|join:", " }}</strong> · {% endif %}{{ doc_gen.nombre }} · la genera el sistema; no se sube <span class="badge text-bg-light border">{{ doc_gen.clave }}</span></li>
         {% endfor %}
       </ul>
       <div class="form-text mt-1">Se generan con los datos del formulario y quedan disponibles para verse, descargarse y firmarse en la sección 7 y en el expediente.</div>
@@ -615,9 +615,9 @@
         {% for cas in casillas_formato %}
           {% if cas.activa and cas.items %}
             {% for item in cas.items %}{% with req=item.req %}
-            <tr class="{% if item.obligatorio %}req-obligatorio{% endif %}" data-req-clave="{{ req.clave }}" data-casilla-numero="{{ cas.numero }}" data-casilla-activa="1">
+            <tr class="{% if item.obligatorio %}req-obligatorio{% endif %}" data-req-clave="{{ req.clave }}" data-casilla-numero="{{ cas.numero }}" data-casilla-etiqueta="{{ item.etiqueta_casilla }}" data-casilla-activa="1">
               <td class="small fw-semibold text-nowrap">
-                <div>{{ cas.etiqueta }}</div>
+                <div>{{ item.etiqueta_casilla }}</div>
                 <div class="text-secondary fw-normal" style="font-size:.75rem">{{ req.clave }}</div>
               </td>
               <td class="small">
@@ -633,11 +633,11 @@
               </td>
               <td>
                 <select name="doc_estado_{{ req.clave }}" class="form-select form-select-sm" aria-label="Estatus {{ req.clave }}" data-comentario-estados="faltante">
+                  {% if not item.obligatorio %}
+                  <option value="" {% if not item.estado_previo %}selected{% endif %}>Opcional (sin archivo)</option>
+                  {% endif %}
                   <option value="entregado" {% if item.estado_previo == "entregado" %}selected{% endif %}>Entregado</option>
                   <option value="faltante" {% if item.estado_previo == "faltante" %}selected{% endif %}>Faltante (aviso 5 días hábiles)</option>
-                  {% if not item.obligatorio %}
-                  <option value="no_aplica" {% if item.estado_previo == "no_aplica" %}selected{% endif %}>No aplica</option>
-                  {% endif %}
                 </select>
               </td>
               <td>
@@ -654,7 +654,7 @@
                 <div class="d-flex flex-wrap align-items-center gap-1 small mt-1">
                   <div class="form-check mb-0">
                     <input class="form-check-input" type="checkbox" name="doc_archivo_pb_{{ req.clave }}" id="pb_{{ req.clave }}" {% if item.en_archivo_previo %}checked{% endif %}>
-                    <label class="form-check-label" for="pb_{{ req.clave }}">Obra en PROBOSQUE (refrendo), fecha:</label>
+                    <label class="form-check-label" for="pb_{{ req.clave }}">{% if item.permite_archivo_probosque_siempre %}Obra en PROBOSQUE, fecha:{% else %}Obra en PROBOSQUE (refrendo), fecha:{% endif %}</label>
                   </div>
                   <input type="date" name="doc_fecha_{{ req.clave }}" class="form-control form-control-sm w-auto" value="{{ item.fecha_doc_previo }}">
                   {% if item.doc_anterior_probosque %}
@@ -668,15 +668,6 @@
               </td>
             </tr>
             {% endwith %}{% endfor %}
-          {% elif not cas.activa %}
-            <tr class="table-secondary text-muted" data-casilla-numero="{{ cas.numero }}" data-casilla-activa="0" aria-disabled="true">
-              <td class="small fw-semibold text-nowrap">{{ cas.etiqueta }}</td>
-              <td class="small" colspan="2">
-                <div>{{ cas.titulo }}</div>
-                <div class="mt-1"><span class="badge text-bg-light border text-secondary">No aplica a este perfil</span> <span class="small">{{ cas.razon_desactivada }}</span></div>
-              </td>
-              <td class="small text-secondary">Casilla desactivada para el perfil seleccionado.</td>
-            </tr>
           {% endif %}
         {% empty %}
         <tr><td colspan="4" class="text-secondary small">Elija el programa y tipo de persona para cargar las casillas de documentos.</td></tr>
@@ -747,8 +738,8 @@
               <div class="text-secondary"><span class="badge text-bg-secondary">Opcional</span> · Admitidos: <code>{{ item.extensiones_texto }}</code></div>
             </td>
             <td style="min-width:10rem">
-              <select name="doc_estado_{{ req.clave }}" class="form-select form-select-sm" aria-label="Estatus {{ req.clave }}">
-                <option value="no_aplica" {% if item.estado_previo == "no_aplica" %}selected{% endif %}>No aplica</option>
+              <select name="doc_estado_{{ req.clave }}" class="form-select form-select-sm" aria-label="Estatus {{ req.clave }}" data-comentario-estados="faltante">
+                <option value="" {% if not item.estado_previo %}selected{% endif %}>Opcional (sin archivo)</option>
                 <option value="entregado" {% if item.estado_previo == "entregado" %}selected{% endif %}>Entregado</option>
                 <option value="faltante" {% if item.estado_previo == "faltante" %}selected{% endif %}>Faltante</option>
               </select>

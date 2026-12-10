@@ -187,6 +187,8 @@
     "extensiones_permitidas": [".pdf", ".jpg", ".jpeg", ".png"],
     "extensiones_por_requisito": {},
     "requisitos_con_vigencia": [],
+    "requisitos_obligatorios_registro": [],
+    "requisitos_permite_archivo_probosque": [],
     "requisitos_representante_legal": [],
     "requisitos_condicionales_en_registro": [],
     "requisitos_terreno": [],
@@ -530,6 +532,8 @@
         }
       },
       "requisitos_con_vigencia": ["PEG-REQ-08", "PEG-REQ-10", "PEG-REQ-12"],
+      "requisitos_obligatorios_registro": ["PEG-REQ-02", "PEG-REQ-17"],
+      "requisitos_permite_archivo_probosque": ["PEG-REQ-02"],
       "requisitos_representante_legal": [],
       "campos_seccion_2": {
         "por_omision": {

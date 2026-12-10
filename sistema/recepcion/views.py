@@ -155,9 +155,14 @@ def _contexto_registro(request, form, fuente_datos=None):
             if opcional_casilla:
                 oblig = False
             tiene_vig = formularios_dinamicos.requisito_tiene_vigencia(ej, req)
+            permite_arch_siempre = formularios_dinamicos.permite_archivo_probosque_siempre(ej, req)
             prev_pb = docs_en_probosque.get(req.clave)
             en_arch_default = bool(prev_pb) and (f"doc_estado_{req.clave}" not in fuente)
             fecha_prev_default = prev_pb["fecha_documento"].isoformat() if (prev_pb and prev_pb.get("fecha_documento")) else ""
+            estado_default = "entregado" if (oblig or prev_pb) else ""
+            estado_prev = fuente.get(f"doc_estado_{req.clave}", estado_default)
+            if not oblig and estado_prev == "no_aplica":
+                estado_prev = ""
             return {
                 "req": req,
                 "obligatorio": oblig,
@@ -165,9 +170,10 @@ def _contexto_registro(request, form, fuente_datos=None):
                 "accept": ",".join(exts),
                 "extensiones_texto": ", ".join(exts),
                 "descripcion_ext": desc_ext,
-                "permite_archivo_probosque": es_refrendo and (req.aplica_en_refrendo is False or bool(prev_pb)),
+                "permite_archivo_probosque": permite_arch_siempre or (es_refrendo and (req.aplica_en_refrendo is False or bool(prev_pb))),
+                "permite_archivo_probosque_siempre": permite_arch_siempre,
                 "doc_anterior_probosque": prev_pb,
-                "estado_previo": fuente.get(f"doc_estado_{req.clave}", "entregado" if (oblig or prev_pb) else "no_aplica"),
+                "estado_previo": estado_prev,
                 "obs_previo": fuente.get(f"doc_obs_{req.clave}", ""),
                 "en_archivo_previo": (
                     fuente.get(f"doc_archivo_pb_{req.clave}") in ("on", "true", "1")
@@ -189,6 +195,12 @@ def _contexto_registro(request, form, fuente_datos=None):
                     it = _item_requisito(req_obj, opcional_casilla=cas["opcional"])
                     items_cas.append(it)
                     requisitos_items.append(it)
+                # Subnumeración cuando una casilla agrupa varios requisitos (A-07, S-10: 3.1, 3.2, 7.1, 7.2, 7.3)
+                if len(items_cas) > 1:
+                    for idx_sub, it in enumerate(items_cas, start=1):
+                        it["etiqueta_casilla"] = f"{cas['etiqueta']}.{idx_sub}"
+                elif len(items_cas) == 1:
+                    items_cas[0]["etiqueta_casilla"] = cas["etiqueta"]
             else:
                 claves_en_casillas.update(cas["requisitos"])
             casillas_formato.append({

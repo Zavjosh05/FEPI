@@ -229,7 +229,16 @@
     // La superficie se vuelve a revisar contra el rango del programa: si sigue fuera, conserva su marca (AU-15).
     if (el.name === "superficie_solicitada_ha") validarSuperficieInmediata(el);
     const fila = el.closest("tr[data-req-clave]");
-    if (fila) fila.classList.remove("table-danger");
+    if (fila) {
+      fila.classList.remove("table-danger");
+      if (el.type === "file" && el.files && el.files.length) {
+        const selEst = fila.querySelector('select[name^="doc_estado_"]');
+        if (selEst && selEst.value === "") {
+          selEst.value = "entregado";
+          selEst.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      }
+    }
   });
 
   // Conserva los archivos seleccionados cuando HTMX recarga el formulario al cambiar

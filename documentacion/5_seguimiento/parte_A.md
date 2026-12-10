@@ -22,8 +22,8 @@ Parte B).
 | A-03 | Colonia o localidad como lista desplegable por código postal (`asentamientos_edomex.json`) | Hecho | `3eb2e46` |
 | A-04 | Folio del registro anterior solo si «Es refrendo» y sin duplicar en PEG (`P-74`) | Hecho | `714de47` |
 | A-05 | Solo los municipios de la Delegación y buscador de otra Delegación (`P-73`) | Hecho | `dec2a29` |
-| A-06 | Campos que dependen de otro (`depende_de`): se habilitan solo si aplica | Hecho | este commit |
-| A-07 | Casillas de documentos: PEG casilla 1 obligatoria con «Obra en PROBOSQUE», subnumeración, foto obligatoria y sin filas «No aplica» | Pendiente | — |
+| A-06 | Campos que dependen de otro (`depende_de`): se habilitan solo si aplica | Hecho | `bb6dc86` |
+| A-07 | Casillas de documentos: PEG casilla 1 obligatoria con «Obra en PROBOSQUE», subnumeración, foto obligatoria y sin filas «No aplica» | Hecho | este commit |
 | A-08 | El texto de cada requisito según el tipo de persona (`textos_requisitos_persona.json`) | Pendiente | — |
 | A-09 | Requisitos y validación: lo ya registrado/generado no se pide otra vez (`P-70`); visor de archivos con mapa base | Pendiente | — |
 | A-10 | Avisos de error: solo el flotante, foco en orden y sin barra de desplazamiento | Pendiente | — |
@@ -42,7 +42,9 @@ Parte B).
 | D-120 | Agente 2026-12-10 01:47 | `A-04` (HU-1.1, `P-74`): el campo de folio del ejercicio anterior aparece únicamente cuando «Es refrendo» está marcado, se oculta y limpia al desmarcarlo y el servidor ignora el valor si no es refrendo; se eliminó el campo duplicado `folios_refrendo_anteriores` (incluido PEG), quedando un solo campo «Folio de la solicitud del ejercicio anterior *» validado contra expedientes del programa. | Hecho |
 | D-121 | Agente 2026-12-10 01:47 | `A-05` (HU-1.1, `P-73`, supuesto `S-2`): `RegistroSolicitudForm` filtra el selector `municipio` únicamente a los de la Delegación de la ventanilla (sin sufijo «— DRF …»), rechaza en servidor cualquier municipio ajeno con error junto al campo indicando la DRF correspondiente y agrega debajo el enlace «¿El predio está en otro municipio?» con buscador informativo (dirección, teléfono y horario, sin permitir registrar). | Hecho |
 | D-122 | Agente 2026-12-10 01:47 | `A-06` (HU-1.1): soporte genérico de `depende_de` en `datos/formularios_programas.json`, `formularios_dinamicos.py`, `registrar.html` y `registro_formulario.js` (campos inactivos se deshabilitan, se limpian, no se envían y el servidor los ignora); casilla «Se registra persona cobeneficiaria (8.1.6 h)» en PEG y dependencias en `calidad_juridica_otro`, `tipo_certificado`, `otro_programa_donde`, `psa_anio_convenio` y `psa_superficie_conafor_ha`. | Hecho |
+| D-123 | Agente 2026-12-10 01:47 | `A-07` (HU-1.1, supuestos `S-9`, `S-10`, `S-11`): `PEG-REQ-02` (propiedad) obligatoria y con «Obra en PROBOSQUE» incluso fuera de refrendo; `PEG-REQ-17` (fotografía 160×200 JPG) obligatoria; `PEG-REQ-01` anunciado explícitamente en «Documentos que genera el sistema»; subnumeración `casilla.orden` (3.1, 3.2, 5.1, 5.2, 6.1, 6.2, 7.1, 7.2, 7.3) sin filas duplicadas; eliminación de filas grises «No aplica a este perfil» y de la opción «No aplica» en documentos opcionales. | Hecho |
 
 ## Notas para el Cierre (`C-01` a `C-05`)
 
 - **A-05 (`C-03`):** el Tramo 2 de las guías de llenado («Registro en una Delegación que no corresponde») cambia por el uso del buscador «¿El predio está en otro municipio?», ya que el selector solo muestra los municipios de la propia Delegación (`e2e/_flujo_ventanilla.py` ya quedó actualizado).
+- **A-07 (`C-03`/`C-04`):** volver a extraer `herramientas/formulario_registro.json` (`MODO=extraer` de `revisar_formulario_registro.py`) y explicar `PEG-REQ-01` en la guía de PEG.

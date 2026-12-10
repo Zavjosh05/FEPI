@@ -4,6 +4,9 @@
     {
       "clave": "FO-PB-501",
       "nombre": "Solicitud Única (FO-PB-501-A / FO-PB-501-B / Solicitud PEG)",
+      "nombres_por_programa": {
+        "PEG": "Solicitud Única"
+      },
       "programas": ["CC", "MFS", "PS", "RHF", "PSA", "PEG"],
       "requisitos": {
         "CC": ["CC-REQ-02"],

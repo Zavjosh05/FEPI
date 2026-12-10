@@ -122,10 +122,16 @@ def evaluar_casillas_formato(
             "requisitos": (raw.get("requisitos") or {}).get(clave, []),
         })
 
-    generados = [
-        g for g in tabla.get("documentos_generados_sistema", [])
-        if clave in g.get("programas", [])
-    ]
+    generados = []
+    for g in tabla.get("documentos_generados_sistema", []):
+        if clave not in g.get("programas", []):
+            continue
+        nombre_doc = (g.get("nombres_por_programa") or {}).get(clave) or g["nombre"]
+        generados.append({
+            **g,
+            "nombre": nombre_doc,
+            "claves_requisito": list((g.get("requisitos") or {}).get(clave, [])),
+        })
     return nombre_fmt, cfg.get("nombre", nombre_fmt), casillas, generados
 
 

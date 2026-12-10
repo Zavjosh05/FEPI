@@ -467,11 +467,19 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                 errores_docs.append(f"{req.clave}: estado no válido al registrar ({estado_req}).")
                 continue
             if req.requiere_documento:
+                permite_siempre = formularios_dinamicos.permite_archivo_probosque_siempre(datos.ejercicio, req)
                 if en_archivo:
-                    if not (datos.es_refrendo and req.aplica_en_refrendo is False):
+                    if not (permite_siempre or (datos.es_refrendo and req.aplica_en_refrendo is False)):
                         errores_docs.append(f"{req.clave}: solo en refrendo vale documentación en archivo de PROBOSQUE.")
                         continue
-                    if not (minima_refrendo and fecha_doc and fecha_doc >= minima_refrendo):
+                    if permite_siempre:
+                        if not fecha_doc:
+                            errores_docs.append(f"{req.clave}: indique la fecha de la documentación que obra en PROBOSQUE.")
+                            continue
+                        if fecha_doc > hoy:
+                            errores_docs.append(f"{req.clave}: la fecha de la documentación que obra en PROBOSQUE no puede ser futura.")
+                            continue
+                    elif not (minima_refrendo and fecha_doc and fecha_doc >= minima_refrendo):
                         errores_docs.append(f"{req.clave}: la documentación en archivo de PROBOSQUE no está vigente o falta su fecha.")
                         continue
                 elif archivo is None:
@@ -813,6 +821,8 @@ def documentacion_vigente(expediente, fecha_documento):
 
 def puede_usar_archivo_probosque(revision):
     exp = revision.expediente
+    if formularios_dinamicos.permite_archivo_probosque_siempre(exp.ejercicio, revision.requisito):
+        return True
     return exp.es_refrendo and revision.requisito.aplica_en_refrendo is False
 
 
@@ -836,7 +846,13 @@ def revisar_requisito(usuario, revision, estado, archivo=None, en_archivo_probos
         con_autorizacion = True
     if estado not in EstadoRevision.values or estado == EstadoRevision.PENDIENTE:
         raise ValidationError("Elija entregado, faltante o no aplica.")
-    if estado == EstadoRevision.NO_APLICA and not revision.requisito.es_condicional:
+    if estado == EstadoRevision.NO_APLICA and (
+        not revision.requisito.es_condicional
+        or formularios_dinamicos.es_requisito_obligatorio_en_registro(
+            exp.ejercicio, revision.requisito,
+            con_representante_legal=exp.con_representante_legal, es_refrendo=exp.es_refrendo,
+        )
+    ):
         raise ValidationError("Este requisito se pide siempre; no puede marcarse «no aplica».")
     # Paso 22 (Punto 23): comentar solo lo que no se aprueba; obligatorio en faltante/no cumple,
     # y se limpia al aprobar o marcar no aplica (el comentario previo se conserva en el historial).
@@ -854,7 +870,13 @@ def revisar_requisito(usuario, revision, estado, archivo=None, en_archivo_probos
                 if not puede_usar_archivo_probosque(revision):
                     raise ValidationError("Solo en un refrendo, y para los requisitos que las reglas no piden "
                                           "en refrendo, vale la documentación que obra en PROBOSQUE.")
-                if not documentacion_vigente(exp, fecha_documento):
+                permite_siempre = formularios_dinamicos.permite_archivo_probosque_siempre(exp.ejercicio, revision.requisito)
+                if permite_siempre:
+                    if not fecha_documento:
+                        raise ValidationError("Indique la fecha de la documentación que obra en PROBOSQUE.")
+                    if fecha_documento > timezone.localdate():
+                        raise ValidationError("La fecha de la documentación que obra en PROBOSQUE no puede ser futura.")
+                elif not documentacion_vigente(exp, fecha_documento):
                     plazo = vigencia_refrendo(exp)
                     raise ValidationError(
                         f"La documentación que obra en PROBOSQUE tiene más de {plazo.texto_plazo if plazo else '—'}; "
@@ -1554,7 +1576,15 @@ def evaluar_para_validacion(expediente):
         elif r.estado != EstadoRevision.ENTREGADO:
             resultado.append(RevisionEvaluada(r, False, r.get_estado_display()))
         elif r.en_archivo_probosque:
-            if not expediente.es_refrendo or r.requisito.aplica_en_refrendo is not False:
+            permite_siempre = formularios_dinamicos.permite_archivo_probosque_siempre(expediente.ejercicio, r.requisito)
+            if permite_siempre:
+                if r.fecha_documento:
+                    resultado.append(RevisionEvaluada(
+                        r, True, f"Documentación en archivo de PROBOSQUE ({r.fecha_documento:%d/%m/%Y})"))
+                else:
+                    resultado.append(RevisionEvaluada(
+                        r, False, "Falta la fecha de la documentación en archivo de PROBOSQUE"))
+            elif not expediente.es_refrendo or r.requisito.aplica_en_refrendo is not False:
                 resultado.append(RevisionEvaluada(r, False, "Requisito que debe entregarse (no vale el archivo)"))
             elif documentacion_vigente(expediente, r.fecha_documento):
                 resultado.append(RevisionEvaluada(
