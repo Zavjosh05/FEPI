@@ -296,3 +296,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-40 | Ajustes interfaz pública `W-50` · T-05: criterios de priorización desde reglas en la ficha de convocatoria (`D-114`) | Hecho | `9d7dccc` |
 | MO-41 | Ajustes interfaz pública `W-50` · T-06: encabezados centrados, barra de proporción legible y formato de moneda en `/historico/` (`D-115`) | Hecho | `03f9851` |
 | MO-42 | Cierre `W-50`: manual de usuario (sección 10), capturas públicas (`07_` y `08_`), batería completa (**949/949** tras repetir en serie las 14 afectadas por carga/orden) y migraciones limpias | Hecho | `5806ead`, `27b8c1e` |
+| MO-43 | Plan de tareas de la revisión del 10-dic (`W-51`, `TAREAS_REVISION_10_DIC.pdf`): 33 anotaciones en Paso 0, Parte A (`A-01`–`A-13`), Parte B (`B-01`–`B-12`) y Cierre (`C-01`–`C-05`), con fallas `P-68`–`P-75`; falta confirmar `S-1`–`S-12` | Propuesto | este commit |
