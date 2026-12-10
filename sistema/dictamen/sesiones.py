@@ -3,6 +3,7 @@
 La Secretaría Técnica expide la convocatoria con el orden del día, con la anticipación de las reglas
 del programa (CC 9.4.2: 3 días hábiles las ordinarias, 24 horas las extraordinarias).
 """
+import os
 from datetime import datetime, time, timedelta
 
 from django.core.exceptions import ValidationError
@@ -43,7 +44,7 @@ def integrantes_comite(ejercicio):
             "nombre": comite.get("nombre", ""), "fundamento": f"{comite.get('numeral', '')} (línea {comite.get('linea', '')})",
             "presidencia": comite.get("presidencia", ""), "secretaria_tecnica": comite.get("secretaria_tecnica", ""),
             "vocales": comite.get("vocales_con_voz_y_voto", []), "invitados": _invitados(comite),
-            "composicion": comite.get("integracion", ""),
+            "composicion": comite.get("integracion", ""), "regla_sesiones": comite.get("sesiones", ""),
         }
     catalogo = leer_json(settings.REGLAS_DIR / "catalogos.json")
     clave = {"PSA": "PSAHEM"}.get(ejercicio.programa.clave, ejercicio.programa.clave)
@@ -54,10 +55,113 @@ def integrantes_comite(ejercicio):
     return {"nombre": f"Comité del programa {ejercicio.programa.clave}", "vocales": [], "invitados": []}
 
 
+MARCA_DEMOSTRATIVA = "Sesión demostrativa: no cumple la anticipación de las Reglas"
+
+
+def demostracion_activa():
+    """B-10 (S-3): la sesión inmediata solo existe con la demostración activa (``CARGAR_DEMO=1`` o
+    ``"demostracion": true`` en ``datos/sistema.json``). ``settings.SESION_INMEDIATA_DEMO`` la fija en pruebas."""
+    from django.conf import settings
+
+    fijo = getattr(settings, "SESION_INMEDIATA_DEMO", None)
+    if fijo is not None:
+        return bool(fijo)
+    if os.environ.get("CARGAR_DEMO", "0") == "1":
+        return True
+    return leer_json(settings.DATOS_DIR / "sistema.json").get("demostracion") is True
+
+
+def integrantes_sesion(sesion):
+    """B-10 · Integrantes que pueden quedar en la lista de asistencia, con su carácter y si votan (Presidencia y
+    Vocales con voz y voto; la Secretaría Técnica y los invitados, con voz)."""
+    datos = sesion.integrantes or {}
+    lista = []
+    if datos.get("presidencia"):
+        lista.append({"clave": "presidencia", "caracter": "Presidencia", "nombre": datos["presidencia"], "voto": True})
+    if datos.get("secretaria_tecnica"):
+        lista.append({"clave": "secretaria_tecnica", "caracter": "Secretaría Técnica",
+                      "nombre": datos["secretaria_tecnica"], "voto": False})
+    for n, vocal in enumerate(datos.get("vocales") or [], 1):
+        lista.append({"clave": f"vocal-{n}", "caracter": "Vocal", "nombre": str(vocal), "voto": True})
+    for n, invitado in enumerate(datos.get("invitados") or [], 1):
+        lista.append({"clave": f"invitado-{n}", "caracter": "Invitado (solo voz)", "nombre": str(invitado), "voto": False})
+    return lista
+
+
+def calcular_quorum(sesion, claves):
+    """B-10 · Quórum calculado con la lista de asistencia: la mitad más uno de quienes votan, con la Presidencia y
+    la Secretaría Técnica presentes y, si la regla de sesiones del programa lo pide, la Contraloría (CC 9.4.2,
+    líneas 4802-4810). Devuelve None si las reglas no traen a los integrantes (PSAHEM: Reglamento Interno)."""
+    integrantes = integrantes_sesion(sesion)
+    con_voto = [x for x in integrantes if x["voto"]]
+    if not con_voto:
+        return None
+    claves = set(claves)
+    presentes = [x for x in integrantes if x["clave"] in claves]
+    votan = sum(1 for x in presentes if x["voto"])
+    minimo = len(con_voto) // 2 + 1
+    faltan = [x["caracter"] for x in integrantes
+              if x["clave"] in ("presidencia", "secretaria_tecnica") and x["clave"] not in claves]
+    regla = ((sesion.integrantes or {}).get("regla_sesiones") or "").lower()
+    if "contralor" in regla:
+        contraloria = [x for x in integrantes if "contralor" in x["nombre"].lower()]
+        if contraloria and not any(x["clave"] in claves for x in contraloria):
+            faltan.append("la representación de la Contraloría")
+    hay = votan >= minimo and not faltan
+    texto = f"{votan} de {len(con_voto)} integrantes con voto (mínimo {minimo})"
+    if faltan:
+        texto += "; falta: " + ", ".join(faltan)
+    return {"hay": hay, "votan": votan, "con_voto": len(con_voto), "minimo": minimo, "faltan": faltan,
+            "presentes": presentes, "texto": texto}
+
+
+@registra_usuario
+def generar_documentos(usuario, sesion):
+    """B-10 · El sistema genera el orden del día y el listado propuesto (o el de candidatas, si aún no hay propuesta)
+    como documentos de la sesión."""
+    from django.core.files.base import ContentFile
+    from django.template.loader import render_to_string
+
+    from nucleo.acuses import _pdf
+
+    exigir_unidad(usuario, TipoUnidad.SECRETARIA_COMITE)
+    if sesion.convocatoria_enviada:
+        raise ValidationError("La convocatoria ya se envió; los documentos ya no cambian.")
+    filas = []
+    if sesion.tipo == "aprobacion":
+        from .aprobacion import candidatas
+
+        resoluciones = list(sesion.resoluciones.select_related("expediente__solicitante", "expediente__predio"))
+        if resoluciones:
+            filas = [{"folio": r.expediente.folio, "persona": r.expediente.solicitante.nombre,
+                      "predio": r.expediente.predio.nombre, "listado": r.get_resultado_display(), "orden": r.orden or "—"}
+                     for r in resoluciones]
+        else:
+            filas = [{"folio": e.folio, "persona": e.solicitante.nombre, "predio": e.predio.nombre,
+                      "listado": "Dictaminada", "orden": "—"} for e in candidatas(sesion)]
+    creados = []
+    for nombre, plantilla in (("Orden del día", "orden"), ("Listado propuesto", "listado")):
+        if plantilla == "listado" and sesion.tipo != "aprobacion":
+            continue
+        html = render_to_string("dictamen/sesiones/pdf_documento.html",
+                                {"sesion": sesion, "nombre": nombre, "tipo_doc": plantilla, "filas": filas,
+                                 "marca": MARCA_DEMOSTRATIVA if sesion.demostrativa else ""})
+        archivo = ContentFile(_pdf(html), name=f"{plantilla}_{sesion.numero}.pdf")
+        sesion.documentos.filter(nombre=nombre).delete()
+        creados.append(Documento.objects.create(
+            sesion=sesion, tipo=TipoDocumento.SESION, nombre=nombre, archivo=archivo, registrado_por=usuario,
+            unidad=getattr(usuario, "unidad", None)))
+    return creados
+
+
 @registra_usuario
 def crear_sesion(usuario, ejercicio, tipo, fecha_hora, lugar, orden_del_dia, caracter=CaracterSesion.ORDINARIA,
-                 presupuesto=None, capacidad=None):
+                 presupuesto=None, capacidad=None, inmediata=False):
     exigir_unidad(usuario, TipoUnidad.SECRETARIA_COMITE)
+    if inmediata:
+        if not demostracion_activa():
+            raise ValidationError("La sesión inmediata solo existe en la demostración.")
+        fecha_hora = timezone.now()  # se celebra en este momento
     if not orden_del_dia.strip():
         raise ValidationError("La convocatoria debe llevar el orden del día.")
     if capacidad is not None and int(capacidad) <= 0:
@@ -67,7 +171,7 @@ def crear_sesion(usuario, ejercicio, tipo, fecha_hora, lugar, orden_del_dia, car
     return SesionComite.objects.create(
         ejercicio=ejercicio, tipo=tipo, caracter=caracter, numero=numero, fecha_hora=fecha_hora, lugar=lugar,
         orden_del_dia=orden_del_dia, integrantes=integrantes_comite(ejercicio), presupuesto=presupuesto,
-        capacidad=capacidad, creada_por=usuario,
+        capacidad=capacidad, creada_por=usuario, demostrativa=bool(inmediata),
     )
 
 
@@ -126,7 +230,7 @@ def enviar_convocatoria(usuario, sesion, momento=None):
         raise ValidationError("Adjunte los documentos de la sesión antes de convocar.")
     ahora = momento or timezone.now()
     texto, limite = anticipacion_requerida(sesion)
-    if limite is not None and ahora > limite:
+    if limite is not None and ahora > limite and not sesion.demostrativa:
         raise ValidationError(f"La convocatoria debe enviarse con {texto}: a más tardar el "
                               f"{timezone.localtime(limite):%d/%m/%Y}. Cambie la fecha de la sesión o convoque a una extraordinaria.")
     integrantes = sesion.integrantes or {}
@@ -138,6 +242,7 @@ def enviar_convocatoria(usuario, sesion, momento=None):
              ("Fecha y hora de la sesión", f"{timezone.localtime(sesion.fecha_hora):%d/%m/%Y %H:%M} h"),
              ("Lugar", sesion.lugar), ("Fecha y hora del envío", f"{timezone.localtime(ahora):%d/%m/%Y %H:%M:%S} h"),
              ("Anticipación requerida", texto or "Sin plazo en las reglas"),
+             *([("Aviso", MARCA_DEMOSTRATIVA)] if sesion.demostrativa else []),
              ("Documentos", ", ".join(d.nombre for d in sesion.documentos.all()))],
             destinatario="Integrantes del Comité", referencia=f"Sesión {sesion.numero}",
             detalle=[{"clave": str(i), "texto": p, "estado": ""} for i, p in enumerate(sesion.puntos, 1)]
@@ -149,3 +254,19 @@ def enviar_convocatoria(usuario, sesion, momento=None):
         sesion.estado = EstadoSesion.CONVOCADA
         sesion.save(update_fields=["convocatoria_enviada", "acuse_convocatoria", "estado"])
     return acuse
+
+
+@registra_usuario
+def preparar_inmediata(usuario, sesion, presupuesto=None):
+    """B-10 (S-3) · Sesión inmediata de demostración: genera el orden del día y el listado, convoca en este momento y
+    arma la propuesta de listados (sin tope si no se da el recurso). Queda lista para registrar el acta."""
+    if not sesion.demostrativa:
+        raise ValidationError("Solo la sesión inmediata de demostración se prepara de una vez.")
+    if sesion.tipo == "aprobacion":
+        from .aprobacion import proponer_listados
+
+        proponer_listados(usuario, sesion, presupuesto)
+    generar_documentos(usuario, sesion)
+    enviar_convocatoria(usuario, sesion)
+    sesion.refresh_from_db()
+    return sesion
