@@ -126,3 +126,85 @@ def test_hu_1_3_peg_omite_visita_y_envia_directo(catalogos, usuarios):
     servicios.enviar_a_direccion(del_u, exp)
     exp.refresh_from_db()
     assert exp.estado.clave == "enviada_direccion"
+
+
+def _primera_visita_cerrada_en_campo(nueva_solicitud, usuarios):
+    """Expediente con polígono vigente levantado en /campo/ y una segunda visita asignada para corregirlo."""
+    import json
+
+    from recepcion import campo as srv_campo
+
+    exp = nueva_solicitud(nombre="Predio Corrección Campo")
+    tec_u = usuarios["tec_amecameca"]
+    tec = Tecnico.objects.get(usuario=tec_u)
+    tec.programas.add(exp.programa)
+    del_u = usuarios["del_amecameca"]
+    v1 = servicios.asignar_tecnico(del_u, exp, tec, date(2026, 3, 20), "Cabecera", permitir_sin_terreno=True)
+    geom = cuadro_en_municipio(exp.predio.municipio, 6)
+    vertices = [{"lat": y, "lon": x} for x, y in list(geom[0].coords[0])[:-1]]
+    srv_campo.cerrar_visita_campo(tec_u, v1, fecha_realizada=date(2026, 3, 20), vertices_json=json.dumps(vertices))
+    assert servicios.poligono_vigente(exp) is not None
+    v2 = servicios.asignar_tecnico(del_u, exp, tec, date(2026, 3, 27), "Cabecera", permitir_sin_terreno=True)
+    geom2 = cuadro_en_municipio(exp.predio.municipio, 7)
+    vertices2 = [{"lat": y, "lon": x} for x, y in list(geom2[0].coords[0])[:-1]]
+    return exp, v2, tec_u, json.dumps(vertices2)
+
+
+def test_hu_1_3_correccion_desde_campo_exige_motivo_junto_al_campo(client, nueva_solicitud, usuarios):
+    """B-02 · Segunda visita sobre un expediente con polígono: sin motivo, el error sale junto al campo."""
+    from django.urls import reverse
+
+    from recepcion import campo as srv_campo
+
+    exp, v2, tec_u, vertices2 = _primera_visita_cerrada_en_campo(nueva_solicitud, usuarios)
+    with pytest.raises(ValidationError) as err:
+        srv_campo.cerrar_visita_campo(tec_u, v2, fecha_realizada=date(2026, 3, 27), vertices_json=vertices2)
+    assert "motivo_correccion_tipo" in err.value.message_dict
+
+    client.force_login(tec_u)
+    html = client.get(reverse("nucleo:campo_visita", args=[v2.pk])).content.decode()
+    assert 'data-prueba="motivo-correccion"' in html and "Cambio de lindero" in html
+    resp = client.post(reverse("nucleo:campo_visita", args=[v2.pk]), {
+        "vertices_json": vertices2, "fecha_realizada": "2026-03-27", "resultado": ResultadoVisita.COINCIDE,
+        "motivo_correccion_tipo": "otro", "motivo_correccion": "",
+    })
+    html = resp.content.decode()
+    assert resp.status_code == 200
+    pos_campo = html.index('id="id_motivo_correccion"')
+    pos_error = html.index('data-prueba="error-motivo-correccion"')
+    assert 0 < pos_error - pos_campo < 1200, "el error debe ir junto al campo, no al final"
+    assert "Especifique el motivo de la corrección." in html
+    v2.refresh_from_db()
+    assert v2.estado == EstadoVisita.ASIGNADA
+
+
+def test_hu_1_3_correccion_desde_campo_se_cierra_con_su_motivo(nueva_solicitud, usuarios):
+    """B-02 · Con motivo, el polígono nuevo sustituye al vigente con ese motivo y la constancia lo anota."""
+    from recepcion import campo as srv_campo
+
+    exp, v2, tec_u, vertices2 = _primera_visita_cerrada_en_campo(nueva_solicitud, usuarios)
+    res = srv_campo.cerrar_visita_campo(
+        tec_u, v2, fecha_realizada=date(2026, 3, 27), vertices_json=vertices2,
+        motivo_correccion_tipo="cambio_lindero", motivo_correccion="Se recorrió el lindero oriente.",
+    )
+    vigente = servicios.poligono_vigente(exp)
+    assert vigente.pk == res["visita"].poligono_id
+    assert vigente.motivo_cambio == "Cambio de lindero: Se recorrió el lindero oriente."
+    assert exp.poligonos.count() == 2
+    renglones = [list(r) for r in res["constancia"].contenido["renglones"]]
+    assert ["Corrección del polígono", "Cambio de lindero: Se recorrió el lindero oriente."] in renglones
+    v2.refresh_from_db()
+    assert v2.motivo_correccion_tipo == "cambio_lindero"
+    assert v2.constancia_id == res["constancia"].pk
+
+
+def test_hu_1_3_motivo_precargado_desde_la_solicitud_de_correccion(nueva_solicitud, usuarios):
+    """B-02 · Si la corrección la pidió la Delegación o la Dirección, el motivo llega precargado en la visita."""
+    from recepcion import campo as srv_campo
+
+    exp, v2, tec_u, vertices2 = _primera_visita_cerrada_en_campo(nueva_solicitud, usuarios)
+    v2.motivo_correccion_tipo = "peticion_direccion"
+    v2.motivo_correccion = "La Dirección pidió excluir el camino."
+    v2.save()
+    srv_campo.cerrar_visita_campo(tec_u, v2, fecha_realizada=date(2026, 3, 27), vertices_json=vertices2)
+    assert servicios.poligono_vigente(exp).motivo_cambio == "Petición de la Dirección: La Dirección pidió excluir el camino."

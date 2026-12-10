@@ -1,8 +1,12 @@
 """Servicio de la interfaz móvil del técnico de campo (HU-8.6 · Paso 19)."""
+import csv
 from datetime import date
+import io
 import json
+from pathlib import Path
+import unicodedata
 
-from django.contrib.gis.geos import MultiPolygon, Polygon
+from django.contrib.gis.geos import LineString, MultiPolygon, Point, Polygon
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.base import ContentFile
 from django.db import transaction
@@ -14,10 +18,231 @@ from nucleo.models import Documento, Evento, TipoDocumento
 from nucleo.trazabilidad import registra_usuario
 
 from . import exportar_poligono, formularios_dinamicos, geometria, servicios
-from .models import EstadoVisita, ResultadoVisita, VisitaCampo
+from .models import EstadoVisita, MotivoCorreccion, ResultadoVisita, VisitaCampo
 
 EXTENSIONES_FOTO = (".jpg", ".jpeg", ".png")
 MAX_BYTES_FOTO = 5 * 1024 * 1024  # 5 MB por foto (almacenamiento limitado)
+EXTENSIONES_PUNTOS = (".csv", ".txt")
+EXTENSIONES_IMPORTAR = (".geojson", ".json", ".kml", ".zip") + EXTENSIONES_PUNTOS
+MAX_BYTES_IMPORTAR = 5 * 1024 * 1024
+TOLERANCIA_MUNICIPIO_GRADOS = 0.0004  # ~40 m: el límite municipal está simplificado
+
+
+def _normalizar(texto):
+    texto = unicodedata.normalize("NFKD", str(texto or "")).encode("ascii", "ignore").decode("ascii")
+    return texto.strip().lower().replace(" ", "_")
+
+
+def vertices_de_geom(geom):
+    """Vértices ``[{"lat", "lon"}]`` del anillo exterior de un polígono (sin repetir el vértice de cierre)."""
+    if geom is None or geom.empty:
+        raise ValidationError("El archivo no trae ningún polígono.")
+    if geom.geom_type == "MultiPolygon":
+        if len(geom) > 1:
+            raise ValidationError(
+                f"El archivo trae {len(geom)} polígonos; el levantamiento de la visita es de un solo polígono. "
+                "Deje en el archivo solo el del predio."
+            )
+        geom = geom[0]
+    if geom.geom_type != "Polygon":
+        raise ValidationError("El archivo no trae un polígono.")
+    anillo = list(geom.exterior_ring.coords)
+    if len(anillo) > 1 and anillo[0] == anillo[-1]:
+        anillo = anillo[:-1]
+    return [{"lat": round(y, 7), "lon": round(x, 7)} for x, y, *_ in anillo]
+
+
+def utm14_a_wgs84(este, norte):
+    """Convierte UTM zona 14N (EPSG:32614) a grados decimales WGS84; devuelve ``(lat, lon)``."""
+    punto = Point(float(este), float(norte), srid=32614)
+    punto.transform(4326)
+    return round(punto.y, 7), round(punto.x, 7)
+
+
+def leer_puntos_csv(archivo):
+    """Lee un CSV de vértices en grados decimales (latitud/longitud) o UTM 14N (este/norte).
+
+    Admite separador «,», «;» o tabulador y encabezados como ``latitud_wgs84``, ``lat``, ``longitud``, ``lon``,
+    ``este``/``utm_este``/``x`` y ``norte``/``utm_norte``/``y``. Sin encabezado, toma las dos primeras columnas como
+    latitud y longitud (o este y norte si los valores son mayores a 180).
+    """
+    crudo = archivo.read()
+    if isinstance(crudo, str):
+        texto = crudo
+    else:
+        try:
+            texto = crudo.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            texto = crudo.decode("latin-1")
+    lineas = [ln for ln in texto.splitlines() if ln.strip()]
+    if not lineas:
+        raise ValidationError("El archivo de puntos está vacío.")
+    primera = lineas[0]
+    separador = ";" if primera.count(";") > primera.count(",") else ("\t" if "\t" in primera and "," not in primera else ",")
+    filas = list(csv.reader(io.StringIO("\n".join(lineas)), delimiter=separador))
+
+    def es_numero(valor):
+        try:
+            float(str(valor).replace(" ", ""))
+            return True
+        except ValueError:
+            return False
+
+    encabezado = [_normalizar(c) for c in filas[0]]
+    tiene_encabezado = not all(es_numero(c) for c in filas[0][:2])
+    i_lat = i_lon = i_este = i_norte = None
+    if tiene_encabezado:
+        for i, nombre in enumerate(encabezado):
+            if i_lat is None and nombre.startswith("lat"):
+                i_lat = i
+            elif i_lon is None and (nombre.startswith("lon") or nombre.startswith("lng")):
+                i_lon = i
+            elif i_este is None and nombre in ("este", "utm_este", "x", "e", "easting", "este_utm"):
+                i_este = i
+            elif i_norte is None and nombre in ("norte", "utm_norte", "y", "n", "northing", "norte_utm"):
+                i_norte = i
+        datos = filas[1:]
+        if (i_lat is None or i_lon is None) and (i_este is None or i_norte is None):
+            raise ValidationError(
+                "No se encontraron las columnas de coordenadas. Use «latitud» y «longitud» (grados decimales) "
+                "o «este» y «norte» (UTM 14N)."
+            )
+    else:
+        datos = filas
+    usar_utm = (i_lat is None or i_lon is None) and i_este is not None
+    vertices = []
+    for num, fila in enumerate(datos, start=2 if tiene_encabezado else 1):
+        try:
+            if tiene_encabezado and not usar_utm:
+                a, b = fila[i_lat], fila[i_lon]
+            elif tiene_encabezado:
+                a, b = fila[i_este], fila[i_norte]
+            else:
+                a, b = fila[0], fila[1]
+            a = float(str(a).replace(" ", ""))
+            b = float(str(b).replace(" ", ""))
+        except (IndexError, ValueError):
+            raise ValidationError(f"Renglón {num} del archivo de puntos: la coordenada no es un número.")
+        if usar_utm or (not tiene_encabezado and abs(a) > 180):
+            lat, lon = utm14_a_wgs84(a, b)
+        else:
+            lat, lon = a, b
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            raise ValidationError(f"Renglón {num} del archivo de puntos: coordenada fuera de rango geográfico.")
+        vertices.append({"lat": round(lat, 7), "lon": round(lon, 7)})
+    if len(vertices) > 1 and vertices[0] == vertices[-1]:
+        vertices = vertices[:-1]
+    if len(vertices) < 3:
+        raise ValidationError("El archivo de puntos debe traer al menos 3 vértices.")
+    return vertices
+
+
+def vertices_desde_archivo(archivo):
+    """B-01 · Vértices de un archivo importado en /campo/: GeoJSON, KML, Shapefile .zip o CSV de puntos."""
+    nombre = Path(getattr(archivo, "name", "") or "").name
+    ext = Path(nombre).suffix.lower()
+    if ext not in EXTENSIONES_IMPORTAR:
+        raise ValidationError(
+            "Formato no admitido. Use GeoJSON (.geojson/.json), KML (.kml), Shapefile en .zip o CSV de puntos (.csv)."
+        )
+    if getattr(archivo, "size", 0) and archivo.size > MAX_BYTES_IMPORTAR:
+        raise ValidationError("El archivo excede el tamaño máximo de 5 MB.")
+    if ext in EXTENSIONES_PUNTOS:
+        return leer_puntos_csv(archivo)
+    geom, _ = geometria.leer_archivo(archivo)
+    return vertices_de_geom(geom)
+
+
+def terreno_declarado_vertices(visita):
+    """B-01 · Vértices del terreno declarado por la persona, para usarlos como base del levantamiento."""
+    geom, doc = servicios.geometria_terreno_declarado(visita.expediente)
+    if geom is None:
+        if doc is None:
+            raise ValidationError("La persona solicitante no entregó terreno declarado; capture los vértices en campo.")
+        raise ValidationError(
+            "El terreno declarado no es un archivo geográfico (GeoJSON, KML o Shapefile); consúltelo con «Ver archivo» "
+            "y capture los vértices en campo."
+        )
+    return vertices_de_geom(geom), doc
+
+
+def _limpiar_vertices(vertices):
+    pts = []
+    for v in vertices:
+        if isinstance(v, dict):
+            pts.append((float(v["lon"]), float(v["lat"])))
+        else:
+            pts.append((float(v[1]), float(v[0])))
+    if len(pts) > 1 and pts[0] == pts[-1]:
+        pts = pts[:-1]
+    return pts
+
+
+def diagnosticar_vertices(vertices):
+    """B-01 · Problemas de la lista de vértices que dicen qué vértice falla: repetidos y lados que se cruzan."""
+    try:
+        pts = _limpiar_vertices(vertices)
+    except (KeyError, IndexError, TypeError, ValueError):
+        return []
+    problemas = []
+    vistos = {}
+    for i, p in enumerate(pts, start=1):
+        clave = (round(p[0], 7), round(p[1], 7))
+        if clave in vistos:
+            problemas.append(f"El vértice V{i} repite las coordenadas del vértice V{vistos[clave]}; elimine uno de los dos.")
+        else:
+            vistos[clave] = i
+    n = len(pts)
+    if n >= 4 and not problemas:
+        lados = [LineString(pts[i], pts[(i + 1) % n]) for i in range(n)]
+        for i in range(n):
+            for j in range(i + 1, n):
+                if j == i + 1 or (i == 0 and j == n - 1):
+                    continue  # lados contiguos: comparten un vértice
+                if lados[i].intersects(lados[j]):
+                    problemas.append(
+                        f"Los lados V{i + 1}–V{(i + 1) % n + 1} y V{j + 1}–V{(j + 1) % n + 1} se cruzan; "
+                        "revise el orden de los vértices."
+                    )
+    return problemas
+
+
+def vertices_fuera_del_municipio(vertices, municipio):
+    """B-01 · Vértices que quedan fuera del municipio del predio (con la tolerancia del límite simplificado)."""
+    try:
+        pts = _limpiar_vertices(vertices)
+    except (KeyError, IndexError, TypeError, ValueError):
+        return []
+    fuera = []
+    for i, (lon, lat) in enumerate(pts, start=1):
+        punto = Point(lon, lat, srid=4326)
+        if not municipio.geom.intersects(punto.buffer(TOLERANCIA_MUNICIPIO_GRADOS)):
+            fuera.append(f"El vértice V{i} ({lat:.6f}, {lon:.6f}) queda fuera del municipio de {municipio.nombre}.")
+    return fuera
+
+
+def requiere_motivo_correccion(visita):
+    """B-02 · Si el expediente ya tiene polígono vigente, la visita es una corrección y lleva motivo."""
+    return servicios.poligono_vigente(visita.expediente) is not None
+
+
+def texto_motivo(tipo, detalle):
+    if not tipo:
+        return ""
+    etiqueta = "Otro" if tipo == MotivoCorreccion.OTRO else MotivoCorreccion(tipo).label
+    detalle = (detalle or "").strip()
+    return f"{etiqueta}: {detalle}" if detalle else etiqueta
+
+
+def validar_motivo_correccion(tipo, detalle):
+    """Devuelve ``(tipo, detalle)`` limpios o lanza ``ValidationError`` por campo (el error sale junto al campo)."""
+    tipo = (tipo or "").strip()
+    detalle = (detalle or "").strip()
+    if tipo not in MotivoCorreccion.values:
+        raise ValidationError({"motivo_correccion_tipo": "Elija el motivo de la corrección del polígono."})
+    if tipo == MotivoCorreccion.OTRO and not detalle:
+        raise ValidationError({"motivo_correccion": "Especifique el motivo de la corrección."})
+    return tipo, detalle[:500]
 
 
 def visitas_de_tecnico(usuario):
@@ -96,6 +321,8 @@ def cerrar_visita_campo(
     observaciones="",
     fotos=None,
     fotos_meta=None,
+    motivo_correccion_tipo=None,
+    motivo_correccion=None,
 ):
     """Cierra la visita técnica desde la interfaz móvil `/campo/` (HU-8.6 · Paso 19).
 
@@ -155,18 +382,36 @@ def cerrar_visita_campo(
                 )
         return {"visita": visita, "documentos_poligono": [], "fotos": len(fotos_listas), "constancia": None}
 
-    # Construir y validar geometría
+    # B-02: si ya hay polígono vigente, la visita es una corrección y lleva su motivo (precargado si se pidió)
+    motivo_tipo = motivo_det = ""
+    if requiere_motivo_correccion(visita):
+        if motivo_correccion_tipo is None:
+            motivo_correccion_tipo = visita.motivo_correccion_tipo
+        if motivo_correccion is None:
+            motivo_correccion = visita.motivo_correccion
+        motivo_tipo, motivo_det = validar_motivo_correccion(motivo_correccion_tipo, motivo_correccion)
+
+    # Construir y validar geometría (B-01: los errores dicen qué vértice falla)
+    verts = None
     if geom is None and vertices_json:
         try:
             verts = json.loads(vertices_json) if isinstance(vertices_json, str) else vertices_json
         except (TypeError, ValueError):
             raise ValidationError("El formato de los vértices del polígono no es válido.")
+        if isinstance(verts, list) and len(verts) >= 3:
+            problemas = diagnosticar_vertices(verts)
+            if problemas:
+                raise ValidationError(problemas)
         geom = construir_poligono_desde_vertices(verts)
     if geom is None:
         raise ValidationError("Capture o cierre el polígono del predio en el mapa antes de concluir la visita.")
 
     geometria.revisar_validez(geom)
-    geometria.validar_ubicacion_delegacion(geom, exp.predio.municipio)
+    try:
+        geometria.validar_ubicacion_delegacion(geom, exp.predio.municipio)
+    except ValidationError as exc:
+        detalle = vertices_fuera_del_municipio(verts, exp.predio.municipio) if verts else []
+        raise ValidationError(list(exc.messages) + detalle)
     sup_ha = geometria.superficie_ha(geom)
 
     # Validar superficie mínima del programa / concepto (Paso 11 + Paso 19)
@@ -206,8 +451,14 @@ def cerrar_visita_campo(
             geom=geom,
             origen="geojson",
             archivo_poligono=ContentFile(bytes_geojson, name=f"{base_nom}.geojson"),
+            motivo_cambio=texto_motivo(motivo_tipo, motivo_det),
             observaciones=observaciones,
         )
+        if motivo_tipo:
+            visita.motivo_correccion_tipo = motivo_tipo
+            visita.motivo_correccion = motivo_det
+            visita._change_reason = "Motivo de la corrección del polígono"
+            visita.save(update_fields=["motivo_correccion_tipo", "motivo_correccion"])
         # Guardar los tres archivos generados (GeoJSON, KML y SHP .zip) como documentos del expediente
         docs_pol = []
         for etiqueta, nom_arch, contenido, fmt in (
@@ -282,6 +533,8 @@ def cerrar_visita_campo(
             ("Archivos generados", "GeoJSON, KML y Shapefile (.zip UTM 14N)"),
             ("Evidencia fotográfica", f"{len(fotos_docs)} fotografía(s) adjunta(s)"),
         ]
+        if motivo_tipo:
+            renglones_const.append(("Corrección del polígono", texto_motivo(motivo_tipo, motivo_det)))
         if visita.observaciones:
             renglones_const.append(("Observaciones de campo", visita.observaciones))
 
@@ -299,6 +552,8 @@ def cerrar_visita_campo(
                 "levantados, el polígono vigente en GeoJSON, KML y Shapefile (.zip) y la evidencia fotográfica."
             ),
         )
+        visita.constancia = constancia
+        visita.save(update_fields=["constancia"])
         Evento.registrar(
             exp,
             usuario,

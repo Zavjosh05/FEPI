@@ -3,9 +3,7 @@
 {% block titulo %}Visita de campo · {{ exp.folio }}{% endblock %}
 {% block estilos %}
 <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
-<style>
-  #mapa-campo { height: 340px; border: 1px solid #d7e2da; border-radius: .35rem; }
-</style>
+<link rel="stylesheet" href="{% static 'css/operacion.css' %}">
 {% endblock %}
 {% block contenido %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -37,22 +35,83 @@
 {% if visita.estado == "asignada" %}
 <form method="post" enctype="multipart/form-data" id="form-campo-visita" data-prueba="form-campo-visita">
   {% csrf_token %}
-  <input type="hidden" name="vertices_json" id="id_vertices_json" value="[]">
+  <input type="hidden" name="vertices_json" id="id_vertices_json" value="{{ valores.vertices_json }}">
+
+  {% if pide_motivo %}
+  <div class="card card-body mb-3" data-prueba="motivo-correccion">
+    <div class="fw-semibold small mb-1">Corrección del polígono vigente</div>
+    <p class="small text-secondary mb-2">El expediente ya tiene polígono vigente: el que levante en esta visita lo sustituye. Indique por qué se corrige.</p>
+    <div class="row g-2">
+      <div class="col-12 col-md-5">
+        <label class="form-label small" for="id_motivo_correccion_tipo">Motivo de la corrección *</label>
+        <select name="motivo_correccion_tipo" id="id_motivo_correccion_tipo" class="form-select form-select-sm{% if errores_campo.motivo_correccion_tipo %} is-invalid{% endif %}" required{% if errores_campo.motivo_correccion_tipo %} aria-invalid="true" aria-describedby="error-motivo-tipo"{% endif %}>
+          <option value="">Elija el motivo…</option>
+          {% for val, et in motivos_correccion %}
+          <option value="{{ val }}"{% if valores.motivo_correccion_tipo == val %} selected{% endif %}>{{ et }}</option>
+          {% endfor %}
+        </select>
+        {% for e in errores_campo.motivo_correccion_tipo %}<div class="invalid-feedback d-block" id="error-motivo-tipo" data-prueba="error-motivo-correccion">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="col-12 col-md-7">
+        <label class="form-label small" for="id_motivo_correccion">Detalle del motivo <span class="text-secondary">(obligatorio si elige «Otro»)</span></label>
+        <input type="text" name="motivo_correccion" id="id_motivo_correccion" maxlength="500" class="form-control form-control-sm{% if errores_campo.motivo_correccion %} is-invalid{% endif %}" value="{{ valores.motivo_correccion }}"{% if errores_campo.motivo_correccion %} aria-invalid="true" aria-describedby="error-motivo-detalle"{% endif %}>
+        {% for e in errores_campo.motivo_correccion %}<div class="invalid-feedback d-block" id="error-motivo-detalle" data-prueba="error-motivo-correccion">{{ e }}</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
 
   <div class="card card-body mb-3">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-      <div class="fw-semibold small">1. Levantamiento del polígono (toque el mapa o use GPS)</div>
-      <div class="d-flex gap-2">
+      <div class="fw-semibold small">1. Levantamiento del polígono</div>
+      <div class="d-flex flex-wrap gap-2">
         <button type="button" class="btn btn-outline-success btn-sm" id="btn-agregar-gps" data-prueba="btn-agregar-gps">Agregar mi ubicación</button>
         <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-limpiar-vertices">Limpiar puntos</button>
       </div>
     </div>
+    <p class="small text-secondary mb-2">Toque el mapa, use el GPS, parta del terreno que entregó la persona, importe un archivo o escriba las coordenadas.</p>
+    <div class="opciones-levantamiento d-flex flex-wrap align-items-end gap-2 mb-2">
+      <button type="button" class="btn btn-outline-primary btn-sm" id="btn-usar-terreno" data-prueba="btn-usar-terreno"
+              data-url="{% url 'nucleo:campo_terreno' visita.pk %}"{% if not visita.documento_terreno %} disabled title="La persona no entregó terreno declarado"{% endif %}>Usar el terreno declarado como base</button>
+      <div>
+        <label class="form-label small mb-0" for="id_archivo_importar">Importar archivo (GeoJSON, KML, SHP .zip o CSV de puntos)</label>
+        <input type="file" id="id_archivo_importar" class="form-control form-control-sm" accept=".geojson,.json,.kml,.zip,.csv,.txt"
+               data-url="{% url 'nucleo:campo_importar' visita.pk %}" data-prueba="input-importar-poligono">
+      </div>
+    </div>
+    <fieldset class="opciones-levantamiento mb-2" data-prueba="agregar-coordenada">
+      <legend class="small fw-semibold mb-1 float-none w-auto">Agregar coordenada</legend>
+      <div class="row g-2 align-items-end">
+        <div class="col-12 col-sm-3">
+          <label class="form-label small mb-0" for="id_sistema_coord">Sistema</label>
+          <select id="id_sistema_coord" class="form-select form-select-sm">
+            <option value="decimal">Grados decimales (WGS84)</option>
+            <option value="utm">UTM zona 14N (metros)</option>
+          </select>
+        </div>
+        <div class="col-6 col-sm-3">
+          <label class="form-label small mb-0" for="id_coord_a" id="etq-coord-a">Latitud (°N)</label>
+          <input type="text" inputmode="decimal" id="id_coord_a" class="form-control form-control-sm dato-mono" placeholder="19.120000">
+        </div>
+        <div class="col-6 col-sm-3">
+          <label class="form-label small mb-0" for="id_coord_b" id="etq-coord-b">Longitud (°O, negativa)</label>
+          <input type="text" inputmode="decimal" id="id_coord_b" class="form-control form-control-sm dato-mono" placeholder="-98.745000">
+        </div>
+        <div class="col-12 col-sm-3 d-grid">
+          <button type="button" class="btn btn-outline-success btn-sm" id="btn-agregar-coordenada" data-prueba="btn-agregar-coordenada">Agregar coordenada</button>
+        </div>
+      </div>
+    </fieldset>
     <div id="estado-gps" class="small text-secondary mb-2" aria-live="polite"></div>
     <div id="mapa-campo"
-         data-geo-url="{% url 'recepcion:poligonos_geojson' exp.folio %}"
+         data-geo-url="{% url 'nucleo:campo_poligonos' visita.pk %}"
          data-teselas="{{ MAPA_TESELAS_URL }}"
          data-sup-declarada="{{ exp.superficie_solicitada_ha|default:0 }}"
          data-umbral-pct="{{ umbral_pct|default:10 }}"></div>
+    <div id="aviso-mapa-base" class="aviso-mapa-base mt-1" data-prueba="aviso-mapa-base" hidden>Mapa base no disponible: los polígonos se muestran sobre fondo liso.</div>
+    <div id="errores-campo" class="errores-junto mt-2" role="alert" data-prueba="errores-campo"{% if not errores_generales %} hidden{% endif %}>
+      <ul>{% for e in errores_generales %}<li>{{ e }}</li>{% endfor %}</ul>
+    </div>
     <div id="resumen-superficie-campo" class="alert alert-light border small py-2 mt-2 mb-2" data-prueba="resumen-superficie-campo"></div>
 
     <div class="table-responsive mt-2">
@@ -76,19 +135,19 @@
     <div class="row g-2">
       <div class="col-12 col-md-4">
         <label class="form-label small" for="id_fecha_realizada">Fecha de la visita *</label>
-        <input type="date" name="fecha_realizada" id="id_fecha_realizada" class="form-control form-control-sm" value="{{ hoy_iso }}" required>
+        <input type="date" name="fecha_realizada" id="id_fecha_realizada" class="form-control form-control-sm" value="{{ valores.fecha_realizada|default:hoy_iso }}" required>
       </div>
       <div class="col-12 col-md-8">
         <label class="form-label small" for="id_resultado">Resultado *</label>
         <select name="resultado" id="id_resultado" class="form-select form-select-sm" required>
           {% for val, et in resultados_choices %}
-          <option value="{{ val }}">{{ et }}</option>
+          <option value="{{ val }}"{% if valores.resultado == val %} selected{% endif %}>{{ et }}</option>
           {% endfor %}
         </select>
       </div>
       <div class="col-12">
-        <label class="form-label small" for="id_observaciones">Observaciones de campo</label>
-        <textarea name="observaciones" id="id_observaciones" rows="3" maxlength="2000" class="form-control form-control-sm" placeholder="Observaciones sobre linderos, cobertura o incidencias (obligatorio si no se verificó)"></textarea>
+        <label class="form-label small" for="id_observaciones">Observaciones de campo <span class="text-secondary">(obligatorias si no se verificó)</span></label>
+        <textarea name="observaciones" id="id_observaciones" rows="3" maxlength="2000" class="form-control form-control-sm" placeholder="Observaciones sobre linderos, cobertura o incidencias">{{ valores.observaciones }}</textarea>
       </div>
     </div>
   </div>

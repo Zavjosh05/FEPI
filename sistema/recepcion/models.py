@@ -203,6 +203,14 @@ class ResultadoVisita(models.TextChoices):
     NO_VERIFICADO = "no_verificado", "No verificado"
 
 
+class MotivoCorreccion(models.TextChoices):
+    """B-02 · Motivo fijo de la corrección del polígono que se levanta en una visita nueva."""
+    ERROR_LEVANTAMIENTO = "error_levantamiento", "Error en el levantamiento anterior"
+    CAMBIO_LINDERO = "cambio_lindero", "Cambio de lindero"
+    PETICION_DIRECCION = "peticion_direccion", "Petición de la Dirección"
+    OTRO = "otro", "Otro (especifique)"
+
+
 def ruta_minuta_visita(instancia, nombre):
     exp = instancia.expediente
     return f"expedientes/{exp.ejercicio.anio}/{exp.folio}/visitas/{nombre}"
@@ -246,6 +254,18 @@ class VisitaCampo(models.Model):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+",
     )
     registrada_en = models.DateTimeField(null=True, blank=True)
+    motivo_correccion_tipo = models.CharField(
+        max_length=30, choices=MotivoCorreccion.choices, blank=True,
+        help_text="Motivo de la corrección del polígono vigente (precargado si la corrección la pidió la Delegación "
+                  "o la Dirección).",
+    )
+    motivo_correccion = models.CharField(
+        max_length=500, blank=True, help_text="Detalle del motivo de la corrección (obligatorio si el motivo es «Otro»).",
+    )
+    constancia = models.ForeignKey(
+        "nucleo.Acuse", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        help_text="Constancia de visita técnica emitida al cerrar la visita desde /campo/.",
+    )
     history = HistoricalRecords()
 
     class Meta:
@@ -255,6 +275,16 @@ class VisitaCampo(models.Model):
 
     def __str__(self):
         return f"{self.expediente.folio} · {self.tecnico.nombre} ({self.get_estado_display()})"
+
+    @property
+    def texto_motivo_correccion(self):
+        """«Cambio de lindero» u «Otro: detalle», listo para la constancia y el historial (B-02)."""
+        if not self.motivo_correccion_tipo:
+            return ""
+        etiqueta = MotivoCorreccion(self.motivo_correccion_tipo).label
+        if self.motivo_correccion_tipo == MotivoCorreccion.OTRO:
+            etiqueta = "Otro"
+        return f"{etiqueta}: {self.motivo_correccion}" if self.motivo_correccion else etiqueta
 
     @property
     def verificada(self):

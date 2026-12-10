@@ -140,11 +140,26 @@ def vista_campo_visita(request, pk):
     from recepcion import campo as srv_campo, formularios_dinamicos
     from recepcion.models import ResultadoVisita
 
+    from recepcion.models import MotivoCorreccion
+
     visita = srv_campo.obtener_visita_tecnico(request.user, pk)
     exp = visita.expediente
     cfg_vis = formularios_dinamicos.config_visita_campo(exp.ejercicio)
+    valores = {
+        "vertices_json": "[]",
+        "fecha_realizada": timezone.localdate().isoformat(),
+        "resultado": "",
+        "observaciones": "",
+        "motivo_correccion_tipo": visita.motivo_correccion_tipo,
+        "motivo_correccion": visita.motivo_correccion,
+    }
+    errores_campo = {}
+    errores_generales = []
 
     if request.method == "POST":
+        for clave in valores:
+            if clave in request.POST:
+                valores[clave] = request.POST.get(clave, "")
         fotos = request.FILES.getlist("fotos")
         desc_foto = (request.POST.get("fotos_descripcion") or "").strip()
         fotos_meta = [{"descripcion": desc_foto} for _ in fotos]
@@ -158,6 +173,8 @@ def vista_campo_visita(request, pk):
                 observaciones=request.POST.get("observaciones", ""),
                 fotos=fotos,
                 fotos_meta=fotos_meta,
+                motivo_correccion_tipo=request.POST.get("motivo_correccion_tipo"),
+                motivo_correccion=request.POST.get("motivo_correccion"),
             )
             const = res.get("constancia")
             if const:
@@ -168,10 +185,16 @@ def vista_campo_visita(request, pk):
             else:
                 messages.warning(request, "Visita registrada como «No verificado».")
             return redirect("nucleo:campo_visita", pk=visita.pk)
-        except (ValidationError, PermissionDenied) as exc:
-            msgs = exc.messages if hasattr(exc, "messages") else [str(exc)]
-            for m in msgs:
-                messages.error(request, m)
+        except PermissionDenied as exc:
+            errores_generales = [str(exc)]
+        except ValidationError as exc:
+            if hasattr(exc, "error_dict"):
+                errores_campo = {campo: [str(m) for e in lista for m in e.messages]
+                                 for campo, lista in exc.error_dict.items()}
+            else:
+                errores_generales = list(exc.messages)
+        # B-12: un solo aviso flotante; el detalle va junto al mapa o junto al campo
+        messages.error(request, "No se pudo cerrar la visita: revise los avisos marcados en el formulario.")
 
     return render(request, "nucleo/campo_visita.html", {
         "visita": visita,
@@ -179,7 +202,80 @@ def vista_campo_visita(request, pk):
         "hoy_iso": timezone.localdate().isoformat(),
         "resultados_choices": ResultadoVisita.choices,
         "umbral_pct": cfg_vis.get("umbral_diferencia_superficie_pct", 10),
+        "valores": valores,
+        "errores_campo": errores_campo,
+        "errores_generales": errores_generales,
+        "pide_motivo": visita.estado == "asignada" and srv_campo.requiere_motivo_correccion(visita),
+        "motivos_correccion": MotivoCorreccion.choices,
     })
+
+
+def _respuesta_json(datos, estado=200):
+    from django.http import JsonResponse
+
+    return JsonResponse(datos, status=estado, json_dumps_params={"ensure_ascii": False})
+
+
+@exigir_permiso("ver_mis_visitas")
+def campo_poligonos_json(request, pk):
+    """B-01/B-04 · Capas del mapa de /campo/ (municipio, terreno declarado y polígono levantado) para el técnico de la
+    visita, aunque el expediente ya no le sea visible por otra vía."""
+    import json as _json
+
+    from recepcion import campo as srv_campo, geometria, servicios as srv_recepcion
+
+    visita = srv_campo.obtener_visita_tecnico(request.user, pk)
+    exp = visita.expediente
+    municipio = exp.predio.municipio
+    geom_decl, doc_decl = srv_recepcion.geometria_terreno_declarado(exp)
+    terreno = None
+    if geom_decl is not None:
+        terreno = {"type": "Feature", "geometry": _json.loads(geom_decl.geojson),
+                   "properties": {"nombre": doc_decl.nombre if doc_decl else "Terreno declarado",
+                                  "superficie_ha": float(geometria.superficie_ha(geom_decl))}}
+    levantado = None
+    if visita.poligono_id:
+        levantado = {"type": "Feature", "geometry": _json.loads(visita.poligono.geom.geojson),
+                     "properties": {"superficie_ha": float(visita.poligono.superficie_ha)}}
+    return _respuesta_json({
+        "municipio": {"type": "Feature", "geometry": _json.loads(municipio.geom.geojson),
+                      "properties": {"nombre": municipio.nombre}},
+        "terreno_declarado": terreno,
+        "levantado": levantado,
+    })
+
+
+@exigir_permiso("ver_mis_visitas")
+def campo_terreno_json(request, pk):
+    """B-01 · Vértices del terreno declarado por la persona para usarlos como base del levantamiento."""
+    from recepcion import campo as srv_campo
+
+    visita = srv_campo.obtener_visita_tecnico(request.user, pk)
+    try:
+        vertices, doc = srv_campo.terreno_declarado_vertices(visita)
+    except ValidationError as exc:
+        return _respuesta_json({"error": " ".join(exc.messages)}, 400)
+    return _respuesta_json({"vertices": vertices, "nombre": doc.nombre if doc else ""})
+
+
+@exigir_permiso("ver_mis_visitas")
+def campo_importar_vertices(request, pk):
+    """B-01 · Lee un GeoJSON, KML, Shapefile .zip o CSV de puntos y devuelve sus vértices (no guarda nada)."""
+    from recepcion import campo as srv_campo
+
+    if request.method != "POST":
+        return _respuesta_json({"error": "Use el botón «Importar archivo»."}, 405)
+    visita = srv_campo.obtener_visita_tecnico(request.user, pk)
+    if visita.estado != "asignada":
+        return _respuesta_json({"error": "Esta visita técnica ya fue cerrada."}, 400)
+    archivo = request.FILES.get("archivo")
+    if archivo is None:
+        return _respuesta_json({"error": "Elija el archivo con el polígono o los puntos."}, 400)
+    try:
+        vertices = srv_campo.vertices_desde_archivo(archivo)
+    except ValidationError as exc:
+        return _respuesta_json({"error": " ".join(exc.messages)}, 400)
+    return _respuesta_json({"vertices": vertices, "nombre": archivo.name})
 
 
 @exigir_permiso("ver_mis_verificaciones")

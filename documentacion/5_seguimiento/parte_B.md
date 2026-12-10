@@ -18,8 +18,8 @@ Archivo temporal de seguimiento de la **Parte B** (`TAREAS_REVISION_10_DIC.md`).
 
 | Tarea | Qué | Estado | Commit |
 | --- | --- | --- | --- |
-| B-01 | El técnico usa el polígono que entrega la persona | Pendiente | — |
-| B-02 | Corrección del polígono desde `/campo/` con su motivo | Pendiente | — |
+| B-01 | El técnico usa el polígono que entrega la persona | Hecho | ver git (HU-8.6) |
+| B-02 | Corrección del polígono desde `/campo/` con su motivo | Hecho | ver git (HU-8.6) |
 | B-03 | «Ubicación» sin captura manual del polígono ni del resultado de la visita | Pendiente | — |
 | B-04 | Mapa y archivos en el perfil del técnico; mapa base dentro de la política de uso | Pendiente | — |
 | B-05 | Cola de asignación para técnicos y demás actores | Pendiente | — |
@@ -35,8 +35,12 @@ Archivo temporal de seguimiento de la **Parte B** (`TAREAS_REVISION_10_DIC.md`).
 
 | Id | Fecha | Tipo | Decisión o problema | Estado |
 | --- | --- | --- | --- | --- |
+| D-131 | 2026-12-10 | Diseño | B-01: en `/campo/` el levantamiento parte del terreno declarado («Usar el terreno declarado como base»), de un archivo importado (GeoJSON, KML, SHP `.zip` o CSV de puntos en grados decimales o UTM 14N, con las validaciones de `geometria.leer_archivo`) o de coordenadas escritas a mano. Nada se guarda hasta cerrar la visita. Los errores van junto al mapa y nombran el vértice (lados que se cruzan, vértices repetidos o fuera del municipio); los vértices capturados se conservan. Las capas del mapa salen de `campo/visita/<pk>/poligonos.json`, validado con la visita del técnico | Hecho |
+| D-132 | 2026-12-10 | Diseño | B-02: si el expediente ya tiene polígono vigente, la visita pide «Motivo de la corrección» con opciones fijas (`MotivoCorreccion`: error de levantamiento, cambio de lindero, petición de la Dirección, otro con detalle). Se guarda en `VisitaCampo.motivo_correccion_tipo`/`motivo_correccion` (precargado si la corrección se pidió), pasa como `motivo_cambio` a `registrar_resultado_visita` sin cambiar el servicio y sale en la constancia («Corrección del polígono»). La constancia queda ligada en `VisitaCampo.constancia` | Hecho |
+| P-87 | 2026-12-10 | Problema | En `datos_prueba_programas/*/02_visita_tecnica/puntos_visita_tecnica_*.csv` la columna `referencia_utm_14n` está desfasada unos 2.46 km en el norte (por ejemplo, V1 de Amecameca dice N 2116574.5 y GDAL da N 2114115.3). Las columnas en grados decimales están bien y son las que se importan. Corregir en el generador durante `C-05` | Propuesto (Cierre C-05) |
 
 ## Notas para el Cierre
 
 - `B-03`: las vistas y rutas `resultado_visita` y `poligono` de `recepcion/views.py` y `recepcion/urls.py` (dueño A) dejan de usarse desde `pestanas/ubicacion.html` y se retiran en `C-01`.
+- `B-01`: el CSV de puntos se importa por sus columnas `latitud_wgs84`/`longitud_wgs84`; la guía de llenado debe decir «Importar archivo» en el tramo de la visita (`C-03`). Corregir la referencia UTM del generador (`P-87`, `C-05`).
 - Documentos compartidos (manual, guía de inicio, `sistema/README.md`, `especificacion/modelo.json`, propuesta, `CAMBIOS_HU.md`, guías de llenado y generador) quedan pendientes para `C-02`–`C-05`.
