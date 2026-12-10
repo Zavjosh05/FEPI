@@ -25,8 +25,8 @@
       "documentos": [
         {"tipo": "convocatoria", "titulo": "Convocatoria General de Programas Forestales 2026", "ruta": "convocatorias/2026/Convocatoria2026.pdf", "formato": "PDF", "orden": 1},
         {"tipo": "rop", "titulo": "Reglas de Operación 2026 · Capturando Carbono", "ruta": "convocatorias/2026/CaptCarbono/ROCapturandoCarbono2026.pdf", "formato": "PDF", "orden": 2},
-        {"tipo": "formato", "titulo": "Solicitud Única FO-PB-501-A (2026)", "ruta": "convocatorias/2026/FO-PB-501ASolicitudUnica2026-3.docx", "formato": "DOCX", "orden": 3},
-        {"tipo": "formato", "titulo": "Registro de Información FO-PB-502 (2026)", "ruta": "convocatorias/2026/FO-PB-502RegInfoDelSolicYOBenef2026.docx", "formato": "DOCX", "orden": 4},
+        {"tipo": "formato", "titulo": "Solicitud Única FO-PB-501-A (2026)", "ruta_local": "formatos/2026/FO-PB-501-A.pdf", "formato": "PDF", "tamano": "211 KB", "orden": 3},
+        {"tipo": "formato", "titulo": "Registro de Información FO-PB-502 (2026)", "ruta_local": "formatos/2026/FO-PB-502.pdf", "formato": "PDF", "tamano": "151 KB", "orden": 4},
         {"tipo": "listado", "titulo": "Listado de Personas Beneficiarias Incumplidas (26-oct-2026)", "ruta": "convocatorias/2026/ListBeneficIncumplidos20261026.pdf", "formato": "PDF", "orden": 5}
       ],
       "faqs": [
@@ -48,8 +48,8 @@
       "documentos": [
         {"tipo": "convocatoria", "titulo": "Convocatoria General de Programas Forestales 2026", "ruta": "convocatorias/2026/Convocatoria2026.pdf", "formato": "PDF", "orden": 1},
         {"tipo": "rop", "titulo": "Reglas de Operación 2026 · Manejo Forestal Sustentable", "ruta": "convocatorias/2026/MFS/ROManejoFtalSustentable2026.pdf", "formato": "PDF", "orden": 2},
-        {"tipo": "formato", "titulo": "Solicitud Única FO-PB-501-B (2026)", "ruta": "convocatorias/2026/FO-PB-501BSolicitudUnica2026-3.docx", "formato": "DOCX", "orden": 3},
-        {"tipo": "formato", "titulo": "Registro de Información FO-PB-502 (2026)", "ruta": "convocatorias/2026/FO-PB-502RegInfoDelSolicYOBenef2026.docx", "formato": "DOCX", "orden": 4},
+        {"tipo": "formato", "titulo": "Solicitud Única FO-PB-501-B (2026)", "ruta_local": "formatos/2026/FO-PB-501-B.pdf", "formato": "PDF", "tamano": "280 KB", "orden": 3},
+        {"tipo": "formato", "titulo": "Registro de Información FO-PB-502 (2026)", "ruta_local": "formatos/2026/FO-PB-502.pdf", "formato": "PDF", "tamano": "151 KB", "orden": 4},
         {"tipo": "listado", "titulo": "Listado de Personas Beneficiarias Incumplidas (26-oct-2026)", "ruta": "convocatorias/2026/ListBeneficIncumplidos20261026.pdf", "formato": "PDF", "orden": 5}
       ],
       "faqs": [
@@ -70,8 +70,8 @@
       "documentos": [
         {"tipo": "convocatoria", "titulo": "Convocatoria General de Programas Forestales 2026", "ruta": "convocatorias/2026/Convocatoria2026.pdf", "formato": "PDF", "orden": 1},
         {"tipo": "rop", "titulo": "Reglas de Operación 2026 · Plantaciones Sustentables", "ruta": "convocatorias/2026/PlanSust/ROPlantacionesSustentables2026.pdf", "formato": "PDF", "orden": 2},
-        {"tipo": "formato", "titulo": "Solicitud Única FO-PB-501-A (2026)", "ruta": "convocatorias/2026/FO-PB-501ASolicitudUnica2026-3.docx", "formato": "DOCX", "orden": 3},
-        {"tipo": "formato", "titulo": "Registro de Información FO-PB-502 (2026)", "ruta": "convocatorias/2026/FO-PB-502RegInfoDelSolicYOBenef2026.docx", "formato": "DOCX", "orden": 4},
+        {"tipo": "formato", "titulo": "Solicitud Única FO-PB-501-A (2026)", "ruta_local": "formatos/2026/FO-PB-501-A.pdf", "formato": "PDF", "tamano": "211 KB", "orden": 3},
+        {"tipo": "formato", "titulo": "Registro de Información FO-PB-502 (2026)", "ruta_local": "formatos/2026/FO-PB-502.pdf", "formato": "PDF", "tamano": "151 KB", "orden": 4},
         {"tipo": "listado", "titulo": "Listado de Personas Beneficiarias Incumplidas (26-oct-2026)", "ruta": "convocatorias/2026/ListBeneficIncumplidos20261026.pdf", "formato": "PDF", "orden": 5}
       ],
       "faqs": [
@@ -93,8 +93,8 @@
         {"tipo": "convocatoria", "titulo": "Convocatoria General de Programas Forestales 2026", "ruta": "convocatorias/2026/Convocatoria2026.pdf", "formato": "PDF", "orden": 1},
         {"tipo": "rop", "titulo": "Reglas de Operación 2026 · Restauración Hidrológico-Forestal", "ruta": "convocatorias/2026/RestHidrologicoFtal/RORestHidrolgico-Ftal2026.pdf", "formato": "PDF", "orden": 2},
         {"tipo": "guia", "titulo": "Guía del Proyecto Técnico de Restauración Forestal Integral (PTRFI)", "ruta": "convocatorias/2026/RestHidrologicoFtal/ProyTecRestFtalIntegral2026.pdf", "formato": "PDF", "orden": 3},
-        {"tipo": "formato", "titulo": "Solicitud Única FO-PB-501-A (2026)", "ruta": "convocatorias/2026/FO-PB-501ASolicitudUnica2026-3.docx", "formato": "DOCX", "orden": 4},
-        {"tipo": "formato", "titulo": "Registro de Información FO-PB-502 (2026)", "ruta": "convocatorias/2026/FO-PB-502RegInfoDelSolicYOBenef2026.docx", "formato": "DOCX", "orden": 5},
+        {"tipo": "formato", "titulo": "Solicitud Única FO-PB-501-A (2026)", "ruta_local": "formatos/2026/FO-PB-501-A.pdf", "formato": "PDF", "tamano": "211 KB", "orden": 4},
+        {"tipo": "formato", "titulo": "Registro de Información FO-PB-502 (2026)", "ruta_local": "formatos/2026/FO-PB-502.pdf", "formato": "PDF", "tamano": "151 KB", "orden": 5},
         {"tipo": "listado", "titulo": "Listado de Personas Beneficiarias Incumplidas (26-oct-2026)", "ruta": "convocatorias/2026/ListBeneficIncumplidos20261026.pdf", "formato": "PDF", "orden": 6}
       ],
       "faqs": [
@@ -115,8 +115,8 @@
       "documentos": [
         {"tipo": "convocatoria", "titulo": "Convocatoria General de Programas Forestales 2026", "ruta": "convocatorias/2026/Convocatoria2026.pdf", "formato": "PDF", "orden": 1},
         {"tipo": "rop", "titulo": "Reglas de Operación 2026 · PSAHEM", "ruta": "convocatorias/2026/PASAHEM/ROServiciosAmbHidrologicos2026.pdf", "formato": "PDF", "orden": 2},
-        {"tipo": "formato", "titulo": "Solicitud Única FO-PB-501-A (2026)", "ruta": "convocatorias/2026/FO-PB-501ASolicitudUnica2026-3.docx", "formato": "DOCX", "orden": 3},
-        {"tipo": "formato", "titulo": "Registro de Información FO-PB-502 (2026)", "ruta": "convocatorias/2026/FO-PB-502RegInfoDelSolicYOBenef2026.docx", "formato": "DOCX", "orden": 4},
+        {"tipo": "formato", "titulo": "Solicitud Única FO-PB-501-A (2026)", "ruta_local": "formatos/2026/FO-PB-501-A.pdf", "formato": "PDF", "tamano": "211 KB", "orden": 3},
+        {"tipo": "formato", "titulo": "Registro de Información FO-PB-502 (2026)", "ruta_local": "formatos/2026/FO-PB-502.pdf", "formato": "PDF", "tamano": "151 KB", "orden": 4},
         {"tipo": "listado", "titulo": "Listado de Personas Beneficiarias Incumplidas (26-oct-2026)", "ruta": "convocatorias/2026/ListBeneficIncumplidos20261026.pdf", "formato": "PDF", "orden": 5}
       ],
       "faqs": [
@@ -137,7 +137,7 @@
       "documentos": [
         {"tipo": "convocatoria", "titulo": "Convocatoria 2026 · Programa Estatal de Guardabosques", "ruta": "convocatorias/2026/Guardabosques/ConvocaProgramaEstatalGuardabosques202603.pdf", "formato": "PDF", "orden": 1},
         {"tipo": "rop", "titulo": "Reglas de Operación 2026 · Programa Estatal de Guardabosques", "ruta": "convocatorias/2026/Guardabosques/ReglasOperacionGuardabosques202603.pdf", "formato": "PDF", "orden": 2},
-        {"tipo": "formato", "titulo": "Solicitud Única del Programa Estatal de Guardabosques (2026)", "ruta": "convocatorias/2026/Guardabosques/SolUnicaGuardabosques202603.docx", "formato": "DOCX", "orden": 3},
+        {"tipo": "formato", "titulo": "Solicitud Única del Programa Estatal de Guardabosques (2026)", "ruta_local": "formatos/2026/Solicitud_PEG.pdf", "formato": "PDF", "tamano": "139 KB", "orden": 3},
         {"tipo": "listado", "titulo": "Listado de Personas Beneficiarias Incumplidas (26-oct-2026)", "ruta": "convocatorias/2026/ListBeneficIncumplidos20261026.pdf", "formato": "PDF", "orden": 4}
       ],
       "faqs": [

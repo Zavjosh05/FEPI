@@ -74,7 +74,8 @@ def cargar_convocatorias_demo():
 
         if not conv.documentos.exists():
             for d in item.get("documentos", []):
-                url = d.get("url") or (prefijo + d["ruta"] if d.get("ruta") else "")
+                es_local = bool(d.get("ruta_local"))
+                url = "" if es_local else (d.get("url") or (prefijo + d["ruta"] if d.get("ruta") else ""))
                 DocumentoConvocatoria.objects.create(
                     convocatoria=conv,
                     tipo=d["tipo"],
@@ -84,6 +85,17 @@ def cargar_convocatorias_demo():
                     tamano_texto=d.get("tamano", ""),
                     orden=d.get("orden", 0),
                 )
+        else:
+            # A-11: migrar formatos oficiales en instalaciones previas de DOCX externo a PDF local.
+            for d in item.get("documentos", []):
+                if not d.get("ruta_local"):
+                    continue
+                doc_ex = conv.documentos.filter(titulo=d["titulo"]).first()
+                if doc_ex and (doc_ex.url_oficial.lower().endswith(".docx") or doc_ex.formato_archivo.upper() == "DOCX"):
+                    doc_ex.url_oficial = ""
+                    doc_ex.formato_archivo = d.get("formato", "PDF")
+                    doc_ex.tamano_texto = d.get("tamano", "")
+                    doc_ex.save(update_fields=["url_oficial", "formato_archivo", "tamano_texto"])
         if not conv.bloques.exists():
             for idx, faq in enumerate(item.get("faqs", []), start=1):
                 BloqueConvocatoria.objects.create(

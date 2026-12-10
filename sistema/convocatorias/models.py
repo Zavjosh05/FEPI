@@ -199,10 +199,58 @@ class DocumentoConvocatoria(models.Model):
         return f"{self.convocatoria.programa.clave} {self.convocatoria.anio} · {self.titulo}"
 
     @property
+    def ruta_local_estatica(self):
+        """Resuelve ``ruta_local`` desde ``datos/convocatorias_2026.json`` sin alterar el esquema de BD (A-11)."""
+        return _mapa_rutas_locales_convocatorias().get(
+            (self.convocatoria.programa.clave, self.convocatoria.anio, self.titulo), ""
+        )
+
+    @property
     def enlace(self):
         if self.archivo:
             return self.archivo.url
+        ruta_local = self.ruta_local_estatica
+        if ruta_local:
+            from django.templatetags.static import static
+
+            return static(ruta_local)
         return self.url_oficial
+
+    @property
+    def etiqueta_tipo(self):
+        if self.tipo == TipoDocumentoConvocatoria.FORMATO and (self.formato_archivo or "").upper() == "PDF":
+            return "Formato oficial"
+        return self.get_tipo_display()
+
+
+def _mapa_rutas_locales_convocatorias():
+    """Mapa ``(clave_programa, anio, titulo) -> ruta_local`` cargado de ``datos/convocatorias_2026.json``."""
+    import json
+    from functools import lru_cache
+
+    return _cargar_mapa_rutas_locales()
+
+
+from functools import lru_cache as _lru_cache
+
+
+@_lru_cache(maxsize=1)
+def _cargar_mapa_rutas_locales():
+    import json
+
+    ruta = settings.DATOS_DIR / "convocatorias_2026.json"
+    if not ruta.exists():
+        return {}
+    with open(ruta, encoding="utf-8") as f:
+        data = json.load(f)
+    res = {}
+    for c in data.get("convocatorias", []):
+        prog = c.get("programa")
+        anio = int(c.get("anio", 2026))
+        for d in c.get("documentos", []):
+            if d.get("ruta_local"):
+                res[(prog, anio, d.get("titulo", ""))] = d["ruta_local"]
+    return res
 
 
 class BloqueConvocatoria(models.Model):

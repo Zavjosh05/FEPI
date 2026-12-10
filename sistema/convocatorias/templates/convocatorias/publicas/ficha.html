@@ -207,7 +207,7 @@
         {% for d in convocatoria.documentos.all %}
         <li class="list-group-item px-0">
           <div class="fw-semibold">{{ d.titulo }}</div>
-          <div class="text-muted">{{ d.get_tipo_display }}{% if d.formato_archivo %} · {{ d.formato_archivo }}{% endif %}{% if d.tamano_texto %} · {{ d.tamano_texto }}{% endif %}</div>
+          <div class="text-muted">{{ d.etiqueta_tipo }}{% if d.formato_archivo %} · {{ d.formato_archivo }}{% endif %}{% if d.tamano_texto %} · {{ d.tamano_texto }}{% endif %}</div>
           {% if d.disponible and d.enlace %}
           <a class="btn btn-outline-success btn-sm mt-1" href="{{ d.enlace }}" target="_blank" rel="noopener">Abrir {{ d.formato_archivo|default:"documento" }}</a>
           {% else %}

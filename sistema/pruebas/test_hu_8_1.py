@@ -235,3 +235,50 @@ def test_hu_8_1_la_ficha_muestra_los_criterios_de_priorizacion(client, catalogos
     html_prai = resp_prai.content.decode()
     assert "5. ¿Cómo se eligen las solicitudes?" in html_prai
     assert "Consulte las Reglas de Operación del programa." in html_prai
+
+
+@pytest.mark.django_db
+def test_hu_8_1_formatos_oficiales_en_pdf_sin_docx(client, catalogos):
+    """A-11 (S-7): los formatos oficiales se ofrecen en PDF desde estaticos/formatos/2026/, sin enlaces .docx."""
+    import json
+    from pathlib import Path
+    from django.conf import settings
+
+    with open(settings.DATOS_DIR / "convocatorias_2026.json", encoding="utf-8") as f:
+        data = json.load(f)
+
+    rutas_locales = set()
+    for c in data["convocatorias"]:
+        for d in c["documentos"]:
+            assert not str(d.get("ruta", "")).lower().endswith(".docx"), f"Aún hay .docx en {c['programa']}: {d}"
+            assert str(d.get("formato", "")).upper() != "DOCX"
+            if d.get("ruta_local"):
+                rutas_locales.add(d["ruta_local"])
+                assert d["ruta_local"].endswith(".pdf")
+                assert d["formato"] == "PDF"
+
+    assert rutas_locales == {
+        "formatos/2026/FO-PB-501-A.pdf",
+        "formatos/2026/FO-PB-501-B.pdf",
+        "formatos/2026/FO-PB-502.pdf",
+        "formatos/2026/Solicitud_PEG.pdf",
+    }
+    estaticos_dir = Path(settings.BASE_DIR) / "estaticos"
+    for rl in rutas_locales:
+        archivo = estaticos_dir / rl
+        assert archivo.exists(), f"Falta PDF oficial local: {archivo}"
+        assert archivo.read_bytes().startswith(b"%PDF-"), f"Archivo no es PDF válido: {archivo}"
+
+    # Ningún enlace en las 6 fichas ni en /historico/ termina en .docx
+    for clave in ("CC", "MFS", "PS", "RHF", "PSA", "PEG"):
+        html = client.get(reverse("convocatorias:ficha", args=[clave])).content.decode()
+        hrefs = re.findall(r'href="([^"]+)"', html)
+        assert not any(h.lower().split("?")[0].endswith(".docx") for h in hrefs), f"Enlace .docx en ficha {clave}"
+        assert any("/formatos/2026/" in h and h.endswith(".pdf") for h in hrefs), f"Falta PDF local en ficha {clave}"
+        assert "Abrir DOCX" not in html
+        assert "Abrir PDF" in html
+
+    html_hist = client.get(reverse("historico:indice")).content.decode()
+    hrefs_hist = re.findall(r'href="([^"]+)"', html_hist)
+    assert not any(h.lower().split("?")[0].endswith(".docx") for h in hrefs_hist), "Enlace .docx en /historico/"
+    assert any("/formatos/2026/" in h and h.endswith(".pdf") for h in hrefs_hist)

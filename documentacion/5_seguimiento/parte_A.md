@@ -26,8 +26,8 @@ Parte B).
 | A-07 | Casillas de documentos: PEG casilla 1 obligatoria con «Obra en PROBOSQUE», subnumeración, foto obligatoria y sin filas «No aplica» | Hecho | `26cf8e7` |
 | A-08 | El texto de cada requisito según el tipo de persona (`textos_requisitos_persona.json`) | Hecho | `dbf7c58` |
 | A-09 | Requisitos y validación: lo ya registrado/generado no se pide otra vez (`P-70`); visor de archivos con mapa base | Hecho | `4a6ebdc` |
-| A-10 | Avisos de error: solo el flotante, foco en orden y sin barra de desplazamiento | Hecho | este commit |
-| A-11 | Formatos oficiales en PDF en la ficha y en el histórico (`estaticos/formatos/2026/`) | Pendiente | — |
+| A-10 | Avisos de error: solo el flotante, foco en orden y sin barra de desplazamiento | Hecho | `385f062` |
+| A-11 | Formatos oficiales en PDF en la ficha y en el histórico (`estaticos/formatos/2026/`) | Hecho | este commit |
 | A-12 | Histórico: «Personas beneficiarias», «Solicitudes aprobadas» y superficie «No aplica» en PEG | Pendiente | — |
 | A-13 | Tildes y `ñ` en las pantallas de A (`test_textos_parte_a.py`) | Pendiente | — |
 
@@ -46,6 +46,7 @@ Parte B).
 | D-124 | Agente 2026-12-10 01:47 | `A-08` (HU-1.1, HU-8.1): creación de `datos/textos_requisitos_persona.json` con textos por tipo de persona (con numeral y línea de las ROP, sin tocar `reglas/*.json`) conectados al registro, pestaña «Requisitos», pantalla «Validar», ficha pública (`ficha_filtro.js`) y PDF informativo de la Solicitud Única; eliminación de definición duplicada de `solicitud_unica_informativa_pdf` en `convocatorias/views.py`. | Hecho |
 | D-125 | Agente 2026-12-10 01:47 | `A-09` (HU-1.2, HU-1.4, `P-70`): `revisar_requisito` exime de archivo digitalizado las claves generadas por el sistema y sin archivo (`PEG-REQ-01`, etc.); nueva vista `solicitud_generada_pdf`; en «Requisitos» y «Validar» los documentos generados aparecen como «Generado por el sistema · Ver» sin botón «Revisar» ni campo de archivo, se ocultan los «No aplica» y los entregados no vuelven a pedir archivo; el visor modal (`visor_archivos.js`) abre documentos en Requisitos/Validar/Documentos, añade mapa base Leaflet desde `MAPA_TESELAS_URL` y ofrece «Descargar» para tipos no previsualizables. | Hecho |
 | D-126 | Agente 2026-12-10 01:47 | `A-10` (transversal): eliminación del recuadro rojo superior del registro (`#errores-registro-contenedor` y `mostrarAlertaSuperior`); ordenamiento de errores en `mensajes.js` según posición real en el DOM de arriba abajo, resaltado del campo enfocado y botón «Siguiente error»; contención `overflow-x: hidden` y `.mensajes-cerrando` en `#mensajes` para evitar la barra de desplazamiento transitoria al cerrar el aviso. | Hecho |
+| D-127 | Agente 2026-12-10 01:47 | `A-11` (HU-8.1, HU-8.2, supuesto `S-7`): conversión fiel sin modificaciones de los 4 formatos oficiales DOCX 2026 (`FO-PB-501-A.pdf` 2 pág., `FO-PB-501-B.pdf` 2 pág., `FO-PB-502.pdf` 3 pág., `Solicitud_PEG.pdf` 4 pág.) en `sistema/estaticos/formatos/2026/`; `convocatorias_2026.json` usa `ruta_local` y `formato: "PDF"` sin ningún enlace `.docx`; resolución estática en `DocumentoConvocatoria.enlace` sin migraciones; PDF informativo de T-04 intacto en sección 4. | Hecho |
 
 ## Notas para el Cierre (`C-01` a `C-05`)
 

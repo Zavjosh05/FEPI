@@ -101,7 +101,7 @@
             {% if f.documentos %}
             <div class="mt-1">
               {% for d in f.documentos %}
-              {% if d.enlace %}<a class="badge text-bg-light border text-decoration-none me-1" href="{{ d.enlace }}" target="_blank" rel="noopener">{{ d.get_tipo_display }}</a>{% endif %}
+              {% if d.enlace %}<a class="badge text-bg-light border text-decoration-none me-1" href="{{ d.enlace }}" target="_blank" rel="noopener">{{ d.etiqueta_tipo }}</a>{% endif %}
               {% endfor %}
             </div>
             {% endif %}
