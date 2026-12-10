@@ -67,3 +67,15 @@ def test_hu_2_3_demostracion_activa_por_entorno_o_por_sistema_json(settings, mon
     assert sesiones.demostracion_activa()
     monkeypatch.setenv("CARGAR_DEMO", "0")
     assert not sesiones.demostracion_activa()  # datos/sistema.json no la activa
+
+
+def test_hu_2_3_errores_de_nueva_sesion_en_aviso_flotante_sin_recuadro_rojo(cc, usuarios, client, contrasena):
+    """B-12: sin fecha (y sin sesión inmediata) el error sale junto al campo y en el aviso flotante."""
+    client.login(username="comite", password=contrasena)
+    r = client.post("/dictamen/sesiones/nueva/", {"ejercicio": cc.pk, "tipo": "aprobacion", "caracter": "ordinaria",
+                                                  "lugar": "Sala", "orden_del_dia": "Quórum"})
+    html = r.content.decode()
+    assert r.status_code == 200 and "Indique la fecha y hora de la sesión." in html
+    assert 'class="alert alert-danger">' not in html.split('id="mensajes"')[0]
+    assert not SesionComite.objects.exists()
+

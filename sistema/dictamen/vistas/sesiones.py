@@ -66,6 +66,12 @@ def nueva(request):
             else:
                 messages.success(request, f"Sesión {sesion.numero} creada. Adjunte los documentos y envíe la convocatoria.")
             return redirect("dictamen:sesion", sesion.pk)
+    if request.method == "POST" and form.errors:
+        # B-12: los errores van en el aviso flotante (con foco en el primer campo), no en un recuadro rojo arriba
+        for err in form.non_field_errors():
+            messages.error(request, err)
+        if not form.non_field_errors():
+            messages.error(request, "Revise los campos marcados.")
     return render(request, "dictamen/sesiones/nueva.html", {"form": form, "demostracion": demostracion})
 
 

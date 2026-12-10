@@ -4,7 +4,6 @@
 <h1 class="h4">Nueva sesión del Comité</h1>
 <form method="post" class="tarjeta" style="max-width: 760px">
   {% csrf_token %}
-  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
   <div class="row g-2">
     <div class="col-md-6">{% include "recepcion/_campo.html" with campo=form.ejercicio %}</div>
     <div class="col-md-3">{% include "recepcion/_campo.html" with campo=form.tipo %}</div>
