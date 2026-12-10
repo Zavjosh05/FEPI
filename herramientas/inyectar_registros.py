@@ -10,6 +10,10 @@ Variables de entorno:
 - ``PROGRAMAS``: claves separadas por espacios, cada una con su cantidad si se quiere (``CLAVE:N``, de 1 a 3). Por
   omisión ``CC:3 PS:3 PEG:2``: tres de Capturando Carbono, tres de Plantaciones Sustentables y dos de Guardabosques.
 - ``CANTIDAD``: cantidad para las claves que no la traen (por omisión 3).
+- ``HASTA``: ``comite`` (por omisión) lleva cada solicitud hasta quedar **Dictaminada**, lista para la sesión del
+  Comité: visita técnica con su polígono (CC y PS), envío a la Dirección, validación, dictamen técnico factible y
+  dictamen jurídico procedente. Así aparecen en «Programación de sesiones» y como candidatas al generar la propuesta
+  de una sesión de aprobación. ``registro`` las deja recién registradas («Solicitud recibida»).
 - ``SIMULAR=1``: hace todo y lo deshace al final (para probar sin dejar nada en la base). Los PDF sí se escriben
   en ``ARCHIVOS_RAIZ``: para simular sin tocar el volumen, agregar ``-e ARCHIVOS_RAIZ=/tmp/simulacion``.
 
@@ -31,6 +35,9 @@ from datetime import date
 from pathlib import Path
 
 REPO = Path(os.environ.get("REPO", "/repo"))
+# Desplazamientos (m) del polígono de cada solicitud desde un punto del municipio: se prueban en orden hasta dar con uno
+# que el sistema acepte (dentro del municipio y sin encimarse con otro predio).
+DESPLAZAMIENTOS = [(dx, dy) for dy in (-2400, 2400, -1200, 1200, -3600, 3600) for dx in (-2400, -1200, 1200, 2400, 0)]
 
 # Personas y predios de cada solicitud (la CURP lleva su dígito verificador al armarse; el RFC son sus 10 primeros
 # caracteres más homoclave). Los demás datos (municipio, superficie, modalidad, documentos) son los de la guía.
@@ -90,6 +97,48 @@ def _caso(gen, clave, i):
     return info
 
 
+def _avanzar_hasta_comite(exp, info, ocupados):
+    """Lo que pasa entre el registro y la sesión del Comité, con los servicios del sistema y sus usuarios (como lo hace la
+    demostración): visita con polígono, envío a la Dirección, validación y los dos dictámenes. Queda «Dictaminada»."""
+    from django.core.exceptions import ValidationError
+    from django.db import transaction
+
+    from dictamen import juridico, tecnico
+    from dictamen.demo import propiedad_en_regla
+    from nucleo.demo import cuadro_en_municipio, visita_y_poligono
+    from nucleo.models import Usuario
+    from recepcion import servicios as recepcion
+
+    deleg = Usuario.objects.get(username=info["usuario_ventanilla"])
+    direccion = Usuario.objects.get(username=info["usuario_direccion"])
+    juridica = Usuario.objects.get(username="juridica")
+    if exp.programa.usa_poligono:
+        ha = info.get("superficie_ha") or 1
+        ultimo = None
+        for d in DESPLAZAMIENTOS:
+            if (exp.predio.municipio_id, d) in ocupados:
+                continue
+            try:
+                with transaction.atomic():
+                    visita_y_poligono(deleg, exp, cuadro_en_municipio(exp.predio.municipio, ha, d),
+                                      levantado_por="delegacion", quien="Brigada de la Delegación")
+                ocupados.add((exp.predio.municipio_id, d))
+                break
+            except ValidationError as e:
+                ultimo = e
+        else:
+            raise ValidationError(f"{exp.folio}: ningún polígono de prueba cupo en el municipio ({ultimo}).")
+    recepcion.enviar_a_direccion(deleg, exp)
+    recepcion.validar_expediente(direccion, exp)
+    exp.refresh_from_db()
+    tecnico.dictaminar(direccion, exp, "factible", "Cumple los criterios técnicos de elegibilidad de las reglas.")
+    exp.refresh_from_db()
+    juridico.dictaminar(juridica, exp, "procedente", "Documentación legal completa y vigente.",
+                        propiedad=propiedad_en_regla(exp))
+    exp.refresh_from_db()
+    return exp
+
+
 def inyectar():
     from django.core.files.uploadedfile import SimpleUploadedFile
     from django.db import transaction
@@ -110,6 +159,10 @@ def inyectar():
             sys.exit(f"{clave}: la cantidad va de 1 a {len(PERSONAS[clave])}.")
         programas.append((clave, n))
     simular = os.environ.get("SIMULAR") == "1"
+    hasta = os.environ.get("HASTA", "comite")
+    if hasta not in ("comite", "registro"):
+        sys.exit("HASTA es «comite» o «registro».")
+    ocupados = set()
 
     hechos, fallas = [], 0
     with transaction.atomic():
@@ -139,6 +192,14 @@ def inyectar():
                 r = cliente.post("/recepcion/registrar/", {**datos, **archivos}, HTTP_HOST="localhost")
                 nuevo = Expediente.objects.filter(pk__gt=antes).order_by("-pk").first()
                 if r.status_code == 302 and nuevo is not None and nuevo.acuses.filter(tipo="recepcion").exists():
+                    if hasta == "comite":
+                        try:
+                            with transaction.atomic():
+                                nuevo = _avanzar_hasta_comite(nuevo, info, ocupados)
+                        except Exception as e:  # se informa y no se guarda nada (la transacción se deshace)
+                            fallas += 1
+                            print(f"{clave}: {nuevo.folio} se registró pero no llegó a «Dictaminada»: {e}")
+                            continue
                     hechos.append(nuevo)
                     persona = info["solicitante"].get("guardabosque", {}).get("nombre_completo") or info["solicitante"]["nombre"]
                     print(f"{clave}: {nuevo.folio} · {persona} · {info['predio']} · "
@@ -162,7 +223,8 @@ def inyectar():
             print(f"SIMULAR=1: {len(hechos)} solicitudes registradas y deshechas (nada quedó en la base).")
             transaction.set_rollback(True)
         else:
-            print(f"Listo: {len(hechos)} solicitudes registradas hoy.")
+            print(f"Listo: {len(hechos)} solicitudes registradas hoy"
+                  + (" y dictaminadas, listas para la sesión del Comité." if hasta == "comite" else "."))
     if fallas:
         sys.exit(1)
 
