@@ -29,7 +29,7 @@ Parte B).
 | A-10 | Avisos de error: solo el flotante, foco en orden y sin barra de desplazamiento | Hecho | `385f062` |
 | A-11 | Formatos oficiales en PDF en la ficha y en el histórico (`estaticos/formatos/2026/`) | Hecho | `1158b8a` |
 | A-12 | Histórico: «Personas beneficiarias», «Solicitudes aprobadas» y superficie «No aplica» en PEG | Hecho | `ef4fa1b` |
-| A-13 | Tildes y `ñ` en las pantallas de A (`test_textos_parte_a.py`) | Hecho | este commit |
+| A-13 | Tildes y `ñ` en las pantallas de A (`test_textos_parte_a.py`) | Hecho | `f63d530` |
 
 ## Bitácora (Parte A · bloques `D-116`–`D-130` y `P-76`–`P-85`)
 
@@ -49,6 +49,7 @@ Parte B).
 | D-127 | Agente 2026-12-10 01:47 | `A-11` (HU-8.1, HU-8.2, supuesto `S-7`): conversión fiel sin modificaciones de los 4 formatos oficiales DOCX 2026 (`FO-PB-501-A.pdf` 2 pág., `FO-PB-501-B.pdf` 2 pág., `FO-PB-502.pdf` 3 pág., `Solicitud_PEG.pdf` 4 pág.) en `sistema/estaticos/formatos/2026/`; `convocatorias_2026.json` usa `ruta_local` y `formato: "PDF"` sin ningún enlace `.docx`; resolución estática en `DocumentoConvocatoria.enlace` sin migraciones; PDF informativo de T-04 intacto en sección 4. | Hecho |
 | D-128 | Agente 2026-12-10 01:47 | `A-12` (HU-8.2, supuesto `S-12`): en `/historico/` se renombraron las columnas a «Personas beneficiarias» (un solo número) y «Solicitudes aprobadas» (barra `beneficiarias / solicitantes` con texto `«45 de 68 (66 %)»`), se agregaron íconos de ayuda `?` con explicación en los 7 encabezados y se muestra «No aplica» en superficie para programas con `usa_superficie: false` (PEG). | Hecho |
 | D-129 | Agente 2026-12-10 01:47 | `A-13` (transversal): auditoría con `herramientas/revisar_textos.py --parte A` y revisión de atributos visibles (`placeholder`, `title`, `aria-label`), JS y JSON de Parte A sobre 21 pantallas sin hallazgos; se creó `sistema/pruebas/test_textos_parte_a.py` (ejecutable tanto con `herramientas/revisar_textos.py` como dentro del contenedor estándar de pruebas) y se mantuvo compatibilidad de `revisar_requisito` con `nucleo/demo.py:completar_requisitos` en PEG. | Hecho |
+| P-76 | Agente 2026-12-10 01:47 | En `estaticos/js/archivos.js`, si un archivo entraba al `<input type="file">` justo antes de `htmx.onLoad(mejorar)`, `actualizar()` mostraba el archivo sin ejecutar `validar()`. Se añadió la llamada a `validar()` al inicializar campos que ya traen archivos y se sincronizó la espera en `e2e/test_recorridos.py`. Verificación final de Parte A en verde: 911/911 rápidas (910 en paralelo + `test_nucleo_volumen.py` en serie), 64/64 E2E (62 en paralelo + 4/4 `test_hu_1_1*` en serie; **975/975**) y migraciones limpias. | Hecho |
 
 ## Notas para el Cierre (`C-01` a `C-05`)
 

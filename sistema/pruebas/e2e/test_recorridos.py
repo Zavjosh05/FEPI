@@ -165,7 +165,7 @@ def test_hu_1_1_el_mapa_del_registro_se_conserva_al_cambiar_de_programa(datos_e2
         expect(mapa).to_have_class(re.compile(r"\bleaflet-container\b"))
         expect(info).to_contain_text("Municipio marcado: Amecameca")
         expect(mapa.locator(".leaflet-overlay-pane svg path")).to_have_count(1)
-        assert page.evaluate(
+        page.wait_for_function(
             "() => { const d = document.getElementById('mapa-municipio-registro');"
             " return !!(d && d._mapaRegistro && d._mapaRegistro.getZoom() > 8); }"
         )
@@ -312,6 +312,7 @@ def test_hu_1_1_avisa_si_el_archivo_del_requisito_no_es_el_solicitado(datos_e2e,
         _elegir(page, "#id_modalidad", r"^ETF 1\.")
     fila = page.locator('tr[data-req-clave="MFS-REQ-17"]')
     campo = fila.locator('input[name="doc_archivo_MFS-REQ-17"]')
+    expect(fila.locator('input[name="doc_archivo_MFS-REQ-17"][data-archivo="1"]')).to_have_count(1)
     aviso = fila.locator("[data-prueba=aviso-archivo]")
     archivos_en_campo = 'el => el.files.length'
 

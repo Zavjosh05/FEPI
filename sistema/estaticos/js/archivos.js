@@ -191,6 +191,9 @@
         validar(campo, grupo, actualizar);
       });
       actualizar();
+      if (campo.files && campo.files.length) {
+        validar(campo, grupo, actualizar);
+      }
     });
   }
   if (window.htmx) {
