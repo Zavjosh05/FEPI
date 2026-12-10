@@ -12,29 +12,34 @@
     </div>
   </td>
   <td class="text-nowrap">
-    {% if r.estado == "entregado" %}<span class="badge text-bg-success" data-prueba="estado-req">{% if r.requisito.requiere_documento %}Entregado{% else %}Cumple{% endif %}</span>
-    {% elif r.estado == "faltante" %}<span class="badge text-bg-warning" data-prueba="estado-req">Faltante</span>
-    {% elif r.estado == "no_aplica" %}<span class="badge text-bg-secondary" data-prueba="estado-req">No aplica</span>
-    {% else %}<span class="badge text-bg-light border" data-prueba="estado-req">Sin revisar</span>{% endif %}
-    {% if r.documento %}<a class="small ms-1" href="{% url 'nucleo:documento' r.documento.pk %}" target="_blank">archivo</a>{% endif %}
-    {% if r.en_archivo_probosque %}<div class="small">Obra en PROBOSQUE ({{ r.fecha_documento|date:"d/m/Y" }})</div>{% endif %}
+    {% if r.es_generado_sistema %}
+      <span class="badge text-bg-success" data-prueba="estado-req">Generado por el sistema</span>
+      {% if r.url_generado %}<button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 ms-1" data-visor-url="{{ r.url_generado }}" data-visor-nombre="{{ r.nombre_generado }}" data-visor-tipo="pdf" data-prueba="ver-generado">Ver</button>{% endif %}
+    {% else %}
+      {% if r.estado == "entregado" %}<span class="badge text-bg-success" data-prueba="estado-req">{% if r.requisito.requiere_documento %}Entregado{% else %}Cumple{% endif %}</span>
+      {% elif r.estado == "faltante" %}<span class="badge text-bg-warning" data-prueba="estado-req">Faltante</span>
+      {% elif r.estado == "no_aplica" %}<span class="badge text-bg-secondary" data-prueba="estado-req">No aplica</span>
+      {% else %}<span class="badge text-bg-light border" data-prueba="estado-req">Sin revisar</span>{% endif %}
+      {% if r.documento %}<button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 ms-1" data-visor-url="{% url 'nucleo:documento' r.documento.pk %}" data-visor-nombre="{{ r.documento.archivo.name }}" data-prueba="ver-archivo-requisito">Ver archivo</button>{% endif %}
+      {% if r.en_archivo_probosque %}<div class="small">Obra en PROBOSQUE ({{ r.fecha_documento|date:"d/m/Y" }})</div>{% endif %}
+    {% endif %}
     {% if r.revisado_en %}<div class="small text-secondary">{{ r.revisado_en|date:"d/m/Y H:i" }}</div>{% endif %}
   </td>
   <td class="text-end">
-    {% if puede_editar_requisitos %}
+    {% if r.puede_revisar_fila %}
     <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse" data-bs-target="#form-req-{{ r.pk }}"
             aria-expanded="{% if error_fila %}true{% else %}false{% endif %}" aria-controls="form-req-{{ r.pk }}">Revisar</button>
     {% endif %}
   </td>
 </tr>
 {% with obs_dir=r.observacion_direccion %}
-{% if puede_editar_requisitos or error_fila or r.observaciones or obs_dir %}
+{% if r.puede_revisar_fila or error_fila or r.observaciones or obs_dir %}
 <tr class="req-detalle">
   <td colspan="4" class="p-0 border-0">
     {% if r.observaciones %}<div class="small text-secondary px-2 pb-1">Observaciones: {{ r.observaciones }}</div>{% endif %}
     {% if obs_dir and r.estado == "faltante" %}<div class="small text-danger px-2 pb-1" data-prueba="observacion-direccion">Observación de la Dirección ({{ obs_dir.validacion.fecha_hora|date:"d/m/Y" }}): {{ obs_dir.observacion }}</div>{% endif %}
     {% if error_fila %}<div class="alert alert-danger py-1 px-2 small mx-2 mb-1" data-prueba="error-req">{{ error_fila }}</div>{% endif %}
-    {% if puede_editar_requisitos %}
+    {% if r.puede_revisar_fila %}
     <div class="collapse {% if error_fila %}show{% endif %}" id="form-req-{{ r.pk }}">
       <form class="d-flex flex-wrap gap-1 align-items-center bg-light rounded p-2 m-2" hx-post="{% url 'recepcion:revisar_requisito' exp.folio r.pk %}"
             hx-encoding="multipart/form-data" hx-target="#req-{{ r.pk }}" hx-swap="outerHTML">

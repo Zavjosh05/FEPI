@@ -24,8 +24,8 @@ Parte B).
 | A-05 | Solo los municipios de la Delegación y buscador de otra Delegación (`P-73`) | Hecho | `dec2a29` |
 | A-06 | Campos que dependen de otro (`depende_de`): se habilitan solo si aplica | Hecho | `bb6dc86` |
 | A-07 | Casillas de documentos: PEG casilla 1 obligatoria con «Obra en PROBOSQUE», subnumeración, foto obligatoria y sin filas «No aplica» | Hecho | `26cf8e7` |
-| A-08 | El texto de cada requisito según el tipo de persona (`textos_requisitos_persona.json`) | Hecho | este commit |
-| A-09 | Requisitos y validación: lo ya registrado/generado no se pide otra vez (`P-70`); visor de archivos con mapa base | Pendiente | — |
+| A-08 | El texto de cada requisito según el tipo de persona (`textos_requisitos_persona.json`) | Hecho | `dbf7c58` |
+| A-09 | Requisitos y validación: lo ya registrado/generado no se pide otra vez (`P-70`); visor de archivos con mapa base | Hecho | este commit |
 | A-10 | Avisos de error: solo el flotante, foco en orden y sin barra de desplazamiento | Pendiente | — |
 | A-11 | Formatos oficiales en PDF en la ficha y en el histórico (`estaticos/formatos/2026/`) | Pendiente | — |
 | A-12 | Histórico: «Personas beneficiarias», «Solicitudes aprobadas» y superficie «No aplica» en PEG | Pendiente | — |
@@ -44,6 +44,7 @@ Parte B).
 | D-122 | Agente 2026-12-10 01:47 | `A-06` (HU-1.1): soporte genérico de `depende_de` en `datos/formularios_programas.json`, `formularios_dinamicos.py`, `registrar.html` y `registro_formulario.js` (campos inactivos se deshabilitan, se limpian, no se envían y el servidor los ignora); casilla «Se registra persona cobeneficiaria (8.1.6 h)» en PEG y dependencias en `calidad_juridica_otro`, `tipo_certificado`, `otro_programa_donde`, `psa_anio_convenio` y `psa_superficie_conafor_ha`. | Hecho |
 | D-123 | Agente 2026-12-10 01:47 | `A-07` (HU-1.1, supuestos `S-9`, `S-10`, `S-11`): `PEG-REQ-02` (propiedad) obligatoria y con «Obra en PROBOSQUE» incluso fuera de refrendo; `PEG-REQ-17` (fotografía 160×200 JPG) obligatoria; `PEG-REQ-01` anunciado explícitamente en «Documentos que genera el sistema»; subnumeración `casilla.orden` (3.1, 3.2, 5.1, 5.2, 6.1, 6.2, 7.1, 7.2, 7.3) sin filas duplicadas; eliminación de filas grises «No aplica a este perfil» y de la opción «No aplica» en documentos opcionales. | Hecho |
 | D-124 | Agente 2026-12-10 01:47 | `A-08` (HU-1.1, HU-8.1): creación de `datos/textos_requisitos_persona.json` con textos por tipo de persona (con numeral y línea de las ROP, sin tocar `reglas/*.json`) conectados al registro, pestaña «Requisitos», pantalla «Validar», ficha pública (`ficha_filtro.js`) y PDF informativo de la Solicitud Única; eliminación de definición duplicada de `solicitud_unica_informativa_pdf` en `convocatorias/views.py`. | Hecho |
+| D-125 | Agente 2026-12-10 01:47 | `A-09` (HU-1.2, HU-1.4, `P-70`): `revisar_requisito` exime de archivo digitalizado las claves generadas por el sistema y sin archivo (`PEG-REQ-01`, etc.); nueva vista `solicitud_generada_pdf`; en «Requisitos» y «Validar» los documentos generados aparecen como «Generado por el sistema · Ver» sin botón «Revisar» ni campo de archivo, se ocultan los «No aplica» y los entregados no vuelven a pedir archivo; el visor modal (`visor_archivos.js`) abre documentos en Requisitos/Validar/Documentos, añade mapa base Leaflet desde `MAPA_TESELAS_URL` y ofrece «Descargar» para tipos no previsualizables. | Hecho |
 
 ## Notas para el Cierre (`C-01` a `C-05`)
 

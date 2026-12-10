@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>{{ titulo_doc }} · {{ exp.folio }}</title>
+<style>
+  @page { size: letter; margin: 1.8cm; }
+  body { font-family: "DejaVu Sans", sans-serif; font-size: 9.5pt; color: #1d1d1d; }
+  .encabezado { border-bottom: 2px solid #1f5130; padding-bottom: 6px; margin-bottom: 12px; }
+  .org { font-size: 8.5pt; color: #1f5130; font-weight: bold; }
+  h1 { font-size: 13pt; margin: 4px 0 0 0; }
+  h2 { font-size: 10.5pt; color: #1f5130; margin: 14px 0 4px 0; border-bottom: 1px solid #d5dfd9; padding-bottom: 2px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #ddd; vertical-align: top; }
+  th { width: 34%; color: #444; font-weight: normal; }
+  .decl { margin-top: 10px; padding: 8px 10px; border: 1px solid #cbd5ce; background: #f8faf8; font-size: 9pt; }
+</style>
+</head>
+<body>
+  <div class="encabezado">
+    <div class="org">PROTECTORA DE BOSQUES DEL ESTADO DE MÉXICO · PROBOSQUE · {{ exp.ejercicio.programa.clave }} {{ exp.ejercicio.anio }}</div>
+    <h1>{{ titulo_doc }}</h1>
+    <div>Folio de solicitud: <strong>{{ exp.folio }}</strong> · {{ fecha_local|date:"d/m/Y H:i" }} h · {{ exp.delegacion.nombre }}</div>
+  </div>
+  {% if solo_declaratoria %}
+  <h2>Declaratoria bajo protesta de decir verdad y de no litigio</h2>
+  <div class="decl">
+    <p>La persona solicitante <strong>{{ exp.solicitante.nombre }}</strong> manifiesta bajo protesta de decir verdad que los datos y documentos proporcionados en la solicitud <strong>{{ exp.folio }}</strong> para el programa <strong>{{ exp.ejercicio.programa.nombre }} {{ exp.ejercicio.anio }}</strong> son verídicos y que el predio <strong>{{ exp.predio.nombre }}</strong>, ubicado en {{ exp.predio.municipio.nombre }}, Estado de México, no se encuentra sujeto a litigio agrario, judicial o administrativo que impida la ejecución del apoyo.</p>
+    <p>Asimismo, manifiesta que acepta sujetarse a lo establecido en las Reglas de Operación vigentes del programa.</p>
+  </div>
+  {% else %}
+  <h2>1. Datos de la solicitud</h2>
+  <table>
+    <tr><th>Programa y ejercicio</th><td>{{ exp.ejercicio.programa.nombre }} ({{ exp.ejercicio.programa.clave }}) {{ exp.ejercicio.anio }}</td></tr>
+    <tr><th>Tipo de persona</th><td>{{ exp.tipo_persona.nombre }}</td></tr>
+    {% if exp.modalidad %}<tr><th>Modalidad / Concepto</th><td>{{ exp.modalidad.nombre }}</td></tr>{% endif %}
+    <tr><th>Refrendo / ratificación</th><td>{% if exp.es_refrendo %}Sí{% else %}No{% endif %}</td></tr>
+    {% if exp.superficie_solicitada_ha %}<tr><th>Superficie solicitada</th><td>{{ exp.superficie_solicitada_ha }} ha</td></tr>{% endif %}
+  </table>
+  <h2>2. Persona solicitante{% if exp.persona_beneficiaria %} y beneficiaria{% endif %}</h2>
+  <table>
+    <tr><th>Nombre / Razón social</th><td>{{ exp.solicitante.nombre }}</td></tr>
+    {% if exp.solicitante.curp %}<tr><th>CURP</th><td>{{ exp.solicitante.curp }}</td></tr>{% endif %}
+    {% if exp.solicitante.rfc %}<tr><th>RFC</th><td>{{ exp.solicitante.rfc }}</td></tr>{% endif %}
+    {% if exp.solicitante.telefono %}<tr><th>Teléfono</th><td>{{ exp.solicitante.telefono }}</td></tr>{% endif %}
+    {% if exp.solicitante.correo %}<tr><th>Correo electrónico</th><td>{{ exp.solicitante.correo }}</td></tr>{% endif %}
+    {% if exp.persona_beneficiaria %}
+    <tr><th>Persona beneficiaria</th><td>{{ exp.persona_beneficiaria.nombre }}{% if exp.persona_beneficiaria.curp %} (CURP: {{ exp.persona_beneficiaria.curp }}){% endif %}</td></tr>
+    {% endif %}
+  </table>
+  <h2>3. Predio</h2>
+  <table>
+    <tr><th>Nombre del predio</th><td>{{ exp.predio.nombre }}</td></tr>
+    <tr><th>Municipio y localidad</th><td>{{ exp.predio.municipio.nombre }}{% if exp.predio.localidad %} · {{ exp.predio.localidad }}{% endif %}</td></tr>
+  </table>
+  <div class="decl">
+    Documento generado automáticamente por el sistema a partir de los datos capturados en el registro de ventanilla.
+  </div>
+  {% endif %}
+</body>
+</html>

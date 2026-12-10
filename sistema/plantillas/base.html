@@ -9,7 +9,7 @@
   {% block estilos %}{% endblock %}
   <link rel="stylesheet" href="{% static 'css/probosque.css' %}">
 </head>
-<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' data-mapa-teselas="{{ MAPA_TESELAS_URL }}">
 <div class="franja-institucional" aria-hidden="true"></div>
 <nav class="navbar navbar-expand-xl navbar-dark barra-probosque">
   <div class="container-fluid contenedor">

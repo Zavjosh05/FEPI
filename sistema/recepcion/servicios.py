@@ -884,7 +884,12 @@ def revisar_requisito(usuario, revision, estado, archivo=None, en_archivo_probos
                 revision.en_archivo_probosque = True
                 revision.fecha_documento = fecha_documento
             elif archivo is None and revision.documento_id is None and revision.requisito.requiere_documento:
-                raise ValidationError("Adjunte el archivo digitalizado del requisito.")
+                from convocatorias.documentos_formato import claves_generadas_sistema, claves_sin_archivo_registro
+
+                cl_prog = exp.ejercicio.programa.clave
+                claves_auto = claves_generadas_sistema(cl_prog) | claves_sin_archivo_registro(cl_prog)
+                if revision.requisito.clave not in claves_auto:
+                    raise ValidationError("Adjunte el archivo digitalizado del requisito.")
             if archivo is not None:
                 formularios_dinamicos.validar_archivo_requisito(
                     exp.ejercicio, revision.requisito, archivo, municipio=exp.predio.municipio,

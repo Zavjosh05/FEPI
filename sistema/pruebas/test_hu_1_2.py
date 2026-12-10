@@ -148,15 +148,17 @@ def test_hu_1_2_sin_comentario_al_aprobar(client, nueva_solicitud, usuarios, con
     assert curp.estado == EstadoRevision.ENTREGADO
     assert curp.observaciones == ""
     assert curp.history.filter(estado=EstadoRevision.FALTANTE, observaciones="Copia ilegible").exists()
-    # En la plantilla HTMX el input de observaciones viene oculto (d-none) cuando está entregado
+    # En la plantilla el input de observaciones viene oculto (d-none) en los requisitos pendientes por revisar
     client.login(username="del_amecameca", password=contrasena)
+    html_exp = client.get(f"/recepcion/expediente/{exp.folio}/?pestana=requisitos").content.decode()
+    assert 'data-comentario-estados="faltante"' in html_exp and 'd-none' in html_exp
+    # Un requisito ya entregado con archivo limpia cualquier comentario enviado y no vuelve a pedir archivo (A-09)
     resp = client.post(
         f"/recepcion/expediente/{exp.folio}/requisito/{curp.pk}/",
         {"estado": "entregado", "observaciones": "Nota ignorada"},
         HTTP_HX_REQUEST="true",
     )
     assert resp.status_code == 200
-    html = resp.content.decode()
-    assert 'data-comentario-estados="faltante"' in html and 'd-none' in html
+    assert 'type="file"' not in resp.content.decode()
     curp.refresh_from_db()
     assert curp.observaciones == ""

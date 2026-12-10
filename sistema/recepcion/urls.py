@@ -15,6 +15,7 @@ urlpatterns = [
     path("registrar/poligono-vista-previa/", views.poligono_vista_previa_registro, name="poligono_vista_previa_registro"),
     path("expediente/<str:folio>/", views.expediente, name="expediente"),
     path("expediente/<str:folio>/fo-pb-502/", views.fo_pb_502_pdf, name="fo_pb_502_pdf"),
+    path("expediente/<str:folio>/solicitud-generada/", views.solicitud_generada_pdf, name="solicitud_generada_pdf"),
     path("expediente/<str:folio>/requisito/<int:pk>/", views.revisar_requisito, name="revisar_requisito"),
     path("expediente/<str:folio>/envio/", views.panel_envio, name="panel_envio"),
     path("expediente/<str:folio>/enviar/", views.enviar, name="enviar"),

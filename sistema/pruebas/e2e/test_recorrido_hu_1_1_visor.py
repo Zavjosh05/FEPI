@@ -114,7 +114,7 @@ def test_hu_1_1_visor_pdf_imagen_poligono_y_permiso_403(datos_e2e, page, live_se
 
     page.goto(f"{live_server.url}/recepcion/expediente/{exp.folio}/?pestana=documentos")
     page.wait_for_selector("#tabla-documentos")
-    btn_doc = page.locator(f"#tabla-documentos [data-visor-url='{reverse('nucleo:documento', args=[doc_pdf.pk])}']")
+    btn_doc = page.locator(f"#tabla-documentos [data-prueba='ver-documento'][data-visor-url='{reverse('nucleo:documento', args=[doc_pdf.pk])}']")
     btn_doc.click()
     expect(page.locator("[data-prueba='visor-pdf']")).to_be_visible()
     assert reverse("nucleo:documento", args=[doc_pdf.pk]) in (page.locator("[data-prueba='visor-pdf']").get_attribute("src") or "")
@@ -124,3 +124,47 @@ def test_hu_1_1_visor_pdf_imagen_poligono_y_permiso_403(datos_e2e, page, live_se
     client.force_login(del_valle)
     resp_403 = client.get(reverse("nucleo:documento", args=[doc_pdf.pk]))
     assert resp_403.status_code == 403
+
+
+def test_hu_1_4_visor_en_validar_y_requisitos_generados(datos_e2e, page, live_server, entrar):
+    """A-09: en la pantalla Validar de la Dirección, los archivos entregados y generados abren en el visor modal."""
+    from nucleo.demo import completar_requisitos
+
+    cc = Ejercicio.objects.get(programa__clave="CC", anio=2026)
+    mun = Municipio.objects.get(nombre="Amecameca")
+    tp = cc.tipos_persona.get(clave="fisica")
+    mod = cc.modalidades.filter(vigente=True, seleccionable=True).first()
+    del_ame = Usuario.objects.get(username="del_amecameca")
+
+    exp = servicios.registrar_solicitud(
+        del_ame,
+        servicios.DatosSolicitud(
+            ejercicio=cc, municipio=mun, nombre_predio="Predio Visor Validar",
+            tipo_persona=tp, modalidad=mod, solicitante_nombre="Carlos Visor",
+            solicitante_tipo="fisica", localidad="Amecameca",
+            superficie_solicitada_ha=Decimal("5.0000"),
+        ),
+    )
+    completar_requisitos(del_ame, exp)
+    servicios.enviar_a_direccion(del_ame, exp)
+
+    entrar("dir_drff")
+    page.goto(f"{live_server.url}/recepcion/expediente/{exp.folio}/validar/")
+    page.wait_for_selector("#tabla-validacion")
+
+    # Abrir un documento generado por el sistema (CC-REQ-02) en el visor
+    fila_gen = page.locator("tr[data-clave='CC-REQ-02']")
+    expect(fila_gen).to_contain_text("Generado por el sistema")
+    fila_gen.locator("[data-prueba='ver-generado-validacion']").click()
+    expect(page.locator("[data-prueba='modal-visor']")).to_be_visible()
+    expect(page.locator("[data-prueba='visor-pdf']")).to_be_visible()
+    page.locator("#modal-visor-archivos .btn-close").click()
+    expect(page.locator("[data-prueba='modal-visor']")).to_be_hidden()
+
+    # Abrir un archivo entregado (CC-REQ-06) en el visor
+    fila_ine = page.locator("tr[data-clave='CC-REQ-06']")
+    fila_ine.locator("[data-prueba='ver-archivo-validacion']").click()
+    expect(page.locator("[data-prueba='modal-visor']")).to_be_visible()
+    expect(page.locator("[data-prueba='visor-pdf']")).to_be_visible()
+    page.locator("#modal-visor-archivos .btn-close").click()
+    expect(page.locator("[data-prueba='modal-visor']")).to_be_hidden()

@@ -29,15 +29,25 @@
     <tbody>
     {% for f in filas %}{% with e=f.e %}
     <tr class="{% if not e.valida %}table-warning{% endif %}" data-clave="{{ e.revision.requisito.clave }}">
-      <td><input class="form-check-input marca-faltante" type="checkbox" name="faltante" value="{{ e.revision.pk }}" aria-label="Faltante {{ e.revision.requisito.clave }}" data-obs="obs-{{ e.revision.pk }}" {% if not e.valida %}checked onclick="return false"{% elif f.marcado %}checked{% endif %}></td>
+      <td>{% if f.es_generado_sistema %}<span class="text-secondary small">—</span>{% else %}<input class="form-check-input marca-faltante" type="checkbox" name="faltante" value="{{ e.revision.pk }}" aria-label="Faltante {{ e.revision.requisito.clave }}" data-obs="obs-{{ e.revision.pk }}" {% if not e.valida %}checked onclick="return false"{% elif f.marcado %}checked{% endif %}>{% endif %}</td>
       <td class="small fw-semibold text-nowrap">{{ e.revision.requisito.clave }}</td>
       <td class="req-texto small" data-prueba="texto-requisito">{{ f.texto_persona|default:e.revision.requisito.titulo }}{% if e.revision.requisito.es_documento_legal %} <span class="badge text-bg-light border">Documento legal</span>{% endif %}</td>
-      <td class="small">{{ e.revision.get_estado_display }}{% if e.revision.documento %} · <a href="{% url 'nucleo:documento' e.revision.documento.pk %}" target="_blank">ver archivo</a>{% endif %}{% if e.revision.en_archivo_probosque %} · obra en PROBOSQUE{% endif %}{% if e.revision.observaciones %}<div class="text-secondary">Delegación: {{ e.revision.observaciones }}</div>{% endif %}</td>
+      <td class="small">
+        {% if f.es_generado_sistema %}
+          Generado por el sistema{% if f.url_generado %} · <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" data-visor-url="{{ f.url_generado }}" data-visor-nombre="{{ f.nombre_generado }}" data-visor-tipo="pdf" data-prueba="ver-generado-validacion">Ver</button>{% endif %}
+        {% else %}
+          {{ e.revision.get_estado_display }}{% if e.revision.documento %} · <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" data-visor-url="{% url 'nucleo:documento' e.revision.documento.pk %}" data-visor-nombre="{{ e.revision.documento.archivo.name }}" data-prueba="ver-archivo-validacion">Ver archivo</button>{% endif %}{% if e.revision.en_archivo_probosque %} · obra en PROBOSQUE{% endif %}{% if e.revision.observaciones %}<div class="text-secondary">Delegación: {{ e.revision.observaciones }}</div>{% endif %}
+        {% endif %}
+      </td>
       <td class="small {% if e.valida %}text-success{% else %}text-danger fw-semibold{% endif %}">{{ e.motivo }}</td>
       <td>
+        {% if f.es_generado_sistema %}
+        <span class="text-secondary small">—</span>
+        {% else %}
         <span class="text-secondary small {% if not e.valida or f.marcado %}d-none{% endif %}" data-sin-obs="{{ e.revision.pk }}">—</span>
         <input type="text" class="form-control form-control-sm {% if e.valida and not f.marcado %}d-none{% endif %}" name="observacion_{{ e.revision.pk }}" id="obs-{{ e.revision.pk }}" value="{% if not e.valida or f.marcado %}{{ f.nota }}{% endif %}"
                maxlength="500" placeholder="{% if e.valida %}Qué falta o por qué no es válido (obligatorio){% else %}{{ e.motivo }}{% endif %}" aria-label="Observación {{ e.revision.requisito.clave }}">
+        {% endif %}
       </td>
     </tr>
     {% endwith %}{% endfor %}

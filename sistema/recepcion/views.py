@@ -683,8 +683,75 @@ def fo_pb_502_pdf(request, folio):
     })
     pdf_bytes = acuses._pdf(html)
     resp = HttpResponse(pdf_bytes, content_type="application/pdf")
-    resp["Content-Disposition"] = f'inline; filename="FO-PB-502_{exp.folio}.pdf"'
+    disp = "attachment" if request.GET.get("descargar") else "inline"
+    resp["Content-Disposition"] = f'{disp}; filename="FO-PB-502_{exp.folio}.pdf"'
     return resp
+
+
+@login_required
+def solicitud_generada_pdf(request, folio):
+    """Genera la Solicitud Única o Declaratoria del expediente registrado para abrirla en el visor (A-09)."""
+    from django.http import HttpResponse
+    from django.template.loader import render_to_string
+    from django.utils import timezone
+    from nucleo import acuses
+
+    exp = _expediente(request, folio)
+    solo_decl = request.GET.get("doc") == "declaratoria"
+    titulo_doc = (
+        "Declaratoria bajo protesta de decir verdad y de no litigio"
+        if solo_decl
+        else f"Solicitud Única · {exp.ejercicio.programa.nombre}"
+    )
+    html = render_to_string("recepcion/pdf/solicitud_generada.html", {
+        "exp": exp,
+        "titulo_doc": titulo_doc,
+        "solo_declaratoria": solo_decl,
+        "fecha_local": timezone.localtime(exp.fecha_recepcion),
+    })
+    pdf_bytes = acuses._pdf(html)
+    resp = HttpResponse(pdf_bytes, content_type="application/pdf")
+    disp = "attachment" if request.GET.get("descargar") else "inline"
+    prefijo = "Declaratoria" if solo_decl else "Solicitud_Unica"
+    resp["Content-Disposition"] = f'{disp}; filename="{prefijo}_{exp.folio}.pdf"'
+    return resp
+
+
+def _info_documento_generado(exp, clave_requisito):
+    """Devuelve ``(es_generado, url_pdf, nombre_pdf)`` para un requisito generado por el sistema (A-09)."""
+    from convocatorias.documentos_formato import tipo_documento_generado
+
+    tipo_gen = tipo_documento_generado(exp.ejercicio.programa.clave, clave_requisito)
+    if not tipo_gen:
+        return False, "", ""
+    if tipo_gen == "FO-PB-502":
+        return True, reverse("recepcion:fo_pb_502_pdf", args=[exp.folio]), f"FO-PB-502_{exp.folio}.pdf"
+    if tipo_gen == "DECLARATORIA":
+        return (
+            True,
+            reverse("recepcion:solicitud_generada_pdf", args=[exp.folio]) + "?doc=declaratoria",
+            f"Declaratoria_{exp.folio}.pdf",
+        )
+    return True, reverse("recepcion:solicitud_generada_pdf", args=[exp.folio]), f"Solicitud_Unica_{exp.folio}.pdf"
+
+
+def _enriquecer_revision(exp, rev, *, puede_editar=False, puede_autoriz=False):
+    from convocatorias.documentos_formato import claves_sin_archivo_registro, texto_requisito_para_persona
+
+    rev.texto_persona = texto_requisito_para_persona(rev.requisito, exp.tipo_persona)
+    es_gen, url_gen, nom_gen = _info_documento_generado(exp, rev.requisito.clave)
+    rev.es_generado_sistema = es_gen
+    rev.url_generado = url_gen
+    rev.nombre_generado = nom_gen
+    sin_archivo_auto = rev.requisito.clave in claves_sin_archivo_registro(exp.ejercicio.programa.clave)
+    ya_cubierto = rev.estado == EstadoRevision.ENTREGADO and (
+        bool(rev.documento_id)
+        or rev.en_archivo_probosque
+        or not rev.requisito.requiere_documento
+        or sin_archivo_auto
+    )
+    rev.puede_revisar_fila = bool(puede_editar and not es_gen and (not ya_cubierto or puede_autoriz))
+    return rev
 
 
 def _pagina_expediente(request, exp, pestana, form_poligono=None, errores_poligono=None):
@@ -768,16 +835,18 @@ def contexto_expediente(request, exp):
     usuario = request.user
     es_delegacion = usuario.tipo_unidad == TipoUnidad.DELEGACION
     es_direccion = usuario.tipo_unidad == TipoUnidad.DIRECCION
-    from convocatorias.documentos_formato import texto_requisito_para_persona
-
-    revisiones = list(exp.revisiones.select_related("requisito", "documento"))
-    for rev in revisiones:
-        rev.texto_persona = texto_requisito_para_persona(rev.requisito, exp.tipo_persona)
     from nucleo import correcciones as srv_corr
     from nucleo.models import EtapaCorreccion
 
     puede_req_normal = es_delegacion and exp.estado.clave in servicios.ESTADOS_EDITABLES_DELEGACION
     puede_req_autoriz = es_delegacion and srv_corr.autorizacion_vigente(exp, EtapaCorreccion.REQUISITOS) is not None
+    puede_editar_req = puede_req_normal or puede_req_autoriz
+    todas_revisiones = list(exp.revisiones.select_related("requisito", "documento"))
+    revisiones = [
+        _enriquecer_revision(exp, rev, puede_editar=puede_editar_req, puede_autoriz=puede_req_autoriz)
+        for rev in todas_revisiones
+        if rev.estado != EstadoRevision.NO_APLICA
+    ]
     puede_pol_normal = es_delegacion and exp.estado.clave in servicios.ESTADOS_POLIGONO and exp.programa.usa_poligono
     puede_pol_autoriz = (
         es_delegacion and exp.programa.usa_poligono
@@ -786,9 +855,9 @@ def contexto_expediente(request, exp):
     return {
         "exp": exp,
         "revisiones": revisiones,
-        "resumen": {e: sum(1 for r in revisiones if r.estado == e) for e in EstadoRevision.values},
+        "resumen": {e: sum(1 for r in todas_revisiones if r.estado == e) for e in EstadoRevision.values},
         "problemas_envio": servicios.problemas_para_enviar(exp),
-        "puede_editar_requisitos": puede_req_normal or puede_req_autoriz,
+        "puede_editar_requisitos": puede_editar_req,
         "puede_enviar": es_delegacion and exp.transiciones_posibles(usuario).filter(destino__clave="enviada_direccion").exists(),
         "puede_validar": es_direccion and exp.transiciones_posibles(usuario).filter(destino__clave="validada").exists(),
         "puede_poligono": puede_pol_normal or puede_pol_autoriz,
@@ -831,10 +900,23 @@ def revisar_requisito(request, folio, pk):
         revision.refresh_from_db()
     else:
         error = "Revise los datos: " + "; ".join(f"{k}: {' '.join(v)}" for k, v in form.errors.items())
-    from convocatorias.documentos_formato import texto_requisito_para_persona
-
-    revision.texto_persona = texto_requisito_para_persona(revision.requisito, exp.tipo_persona)
     contexto = contexto_expediente(request, exp)
+    if error is None and revision.estado == EstadoRevision.NO_APLICA:
+        from django.http import HttpResponse
+
+        respuesta = HttpResponse("")
+        respuesta["HX-Trigger"] = "requisitos-actualizados"
+        return respuesta
+    from nucleo import correcciones as srv_corr
+    from nucleo.models import EtapaCorreccion
+
+    puede_autoriz = (
+        request.user.tipo_unidad == TipoUnidad.DELEGACION
+        and srv_corr.autorizacion_vigente(exp, EtapaCorreccion.REQUISITOS) is not None
+    )
+    _enriquecer_revision(
+        exp, revision, puede_editar=contexto["puede_editar_requisitos"], puede_autoriz=puede_autoriz,
+    )
     contexto.update({"r": revision, "error_fila": error})
     respuesta = render(request, "recepcion/_fila_requisito.html", contexto)
     respuesta["HX-Trigger"] = "requisitos-actualizados"
@@ -1135,15 +1217,21 @@ def validar(request, folio):
 
     contexto["evaluacion"] = servicios.evaluar_para_validacion(exp)
     notas, marcados = contexto.get("notas", {}), contexto.get("marcados", set())
-    contexto["filas"] = [
-        {
+    filas_val = []
+    for e in contexto["evaluacion"]:
+        if e.revision.estado == EstadoRevision.NO_APLICA:
+            continue
+        es_gen, url_gen, nom_gen = _info_documento_generado(exp, e.revision.requisito.clave)
+        filas_val.append({
             "e": e,
             "nota": notas.get(e.revision.pk, ""),
             "marcado": e.revision.pk in marcados,
             "texto_persona": texto_requisito_para_persona(e.revision.requisito, exp.tipo_persona),
-        }
-        for e in contexto["evaluacion"]
-    ]
+            "es_generado_sistema": es_gen,
+            "url_generado": url_gen,
+            "nombre_generado": nom_gen,
+        })
+    contexto["filas"] = filas_val
     from django.utils import timezone
     from nucleo import plazos
 

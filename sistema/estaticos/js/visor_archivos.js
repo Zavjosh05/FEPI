@@ -20,7 +20,7 @@
     if (ext === ".pdf" || m.indexOf("pdf") !== -1) return "pdf";
     if ([".jpg", ".jpeg", ".png", ".webp", ".gif"].indexOf(ext) !== -1 || m.indexOf("image/") === 0) return "imagen";
     if ([".geojson", ".json", ".kml"].indexOf(ext) !== -1 || m.indexOf("geo+json") !== -1 || m.indexOf("kml") !== -1) return "poligono";
-    return "pdf";
+    return "otro";
   }
 
   function liberarRecursos() {
@@ -171,6 +171,14 @@
       const div = document.getElementById("visor-mapa-poligono");
       if (mapaVisor) mapaVisor.remove();
       mapaVisor = L.map(div, { zoomControl: true });
+      const teselas = (document.body && document.body.dataset && document.body.dataset.mapaTeselas) || "";
+      if (teselas) {
+        L.tileLayer(teselas, {
+          maxZoom: 19,
+          attribution: "&copy; OpenStreetMap",
+          referrerPolicy: "strict-origin-when-cross-origin",
+        }).addTo(mapaVisor);
+      }
       const capa = L.geoJSON(geo, {
         style: { color: "#1f5130", weight: 2.5, fillColor: "#2a6f4b", fillOpacity: 0.25 },
       }).addTo(mapaVisor);
@@ -205,6 +213,8 @@
     } else if (tipo === "poligono") {
       file.text().then(function (txt) { renderPoligono(txt, extDe(file.name)); })
         .catch(function () { mostrarError("No se pudo leer el archivo local."); });
+    } else {
+      mostrarError("Este tipo de archivo no se puede previsualizar en el navegador.");
     }
   }
 
@@ -233,6 +243,8 @@
         })
         .then(function (txt) { renderPoligono(txt, extDe(nombre)); })
         .catch(function (err) { mostrarError(err.message); });
+    } else {
+      mostrarError("Este tipo de archivo no se puede previsualizar en el navegador. Use el botón «Descargar» para abrirlo.");
     }
   }
 

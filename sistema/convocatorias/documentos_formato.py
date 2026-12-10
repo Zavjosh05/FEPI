@@ -80,6 +80,16 @@ def claves_generadas_sistema(clave_programa):
     return res
 
 
+def tipo_documento_generado(clave_programa, clave_requisito):
+    """Si ``clave_requisito`` lo genera el sistema, devuelve su clave (``FO-PB-501``, ``FO-PB-502`` o ``DECLARATORIA``); si no, ``None``."""
+    clave = (clave_programa or "").upper()
+    tabla = tabla_formatos_documentos()
+    for g in tabla.get("documentos_generados_sistema", []):
+        if clave_requisito in ((g.get("requisitos") or {}).get(clave) or []):
+            return g.get("clave")
+    return None
+
+
 def claves_sin_archivo_registro(clave_programa):
     """Conjunto de claves que no se piden como archivo en el registro (condiciones o etapas posteriores)."""
     clave = (clave_programa or "").upper()
