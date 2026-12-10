@@ -288,10 +288,11 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-32 | Segunda auditoría, independiente: CURP (`AU-13`), flujos por programa endurecidos (`AU-14`), borde de superficie (`AU-15`) y prueba intermitente vigilada (`AU-16`); batería final 937/937 (`W-49`, `P-60` a `P-63`) | Hecho | commit de la segunda auditoría |
 | MO-33 | Guías de llenado de los seis programas actualizadas con la segunda auditoría (`G-12`) | Hecho | commit de las guías |
 | MO-34 | Flujo de prueba del CRUD de programas y convocatorias (HU-8.3): guía en PDF, recorrido automático y correcciones `AU-17` a `AU-19` (`G-13`, `P-64` a `P-66`) | Hecho | commit del flujo del CRUD |
-| MO-35 | Ajustes interfaz pública `W-50` · T-01: el logo de PROBOSQUE lleva a `/entrar/` sin sesión y a `/` con sesión (`D-110`) | Hecho | `a30d9c0` |
-| MO-36 | Ajustes interfaz pública `W-50` · T-02: quitar etiqueta «Reglas de Operación» de la barra en `/entrar/` (`D-111`) | Hecho | `8a8e2e3` |
-| MO-37 | Ajustes interfaz pública `W-50` · T-03: filtro instantáneo y animado de documentos en la ficha de convocatoria (`D-112`) | Hecho | `e651582` |
-| MO-38 | Ajustes interfaz pública `W-50` · T-04: Solicitud Única A y B en PDF informativo desde la ficha (`D-113`) | Hecho | `eeff5f7` |
-| MO-39 | Ajustes interfaz pública `W-50` · T-05: criterios de priorización desde reglas en la ficha de convocatoria (`D-114`) | Hecho | `9d7dccc` |
-| MO-40 | Ajustes interfaz pública `W-50` · T-06: encabezados centrados, barra de proporción legible y formato de moneda en `/historico/` (`D-115`) | Hecho | `03f9851` |
-| MO-41 | Cierre `W-50`: manual de usuario (sección 10), capturas públicas (`07_` y `08_`), batería completa (**949/949** tras repetir en serie las 14 afectadas por carga/orden) y migraciones limpias | Hecho | `5806ead` y este commit |
+| MO-35 | Plan de tareas T-01 a T-06 de ajustes de la interfaz pública (`W-50`, `TAREAS_AJUSTES_INTERFAZ_PUBLICA.pdf`) | Hecho | `3fb4cc1` |
+| MO-36 | Ajustes interfaz pública `W-50` · T-01: el logo de PROBOSQUE lleva a `/entrar/` sin sesión y a `/` con sesión (`D-110`) | Hecho | `a30d9c0` |
+| MO-37 | Ajustes interfaz pública `W-50` · T-02: quitar etiqueta «Reglas de Operación» de la barra en `/entrar/` (`D-111`) | Hecho | `8a8e2e3` |
+| MO-38 | Ajustes interfaz pública `W-50` · T-03: filtro instantáneo y animado de documentos en la ficha de convocatoria (`D-112`) | Hecho | `e651582` |
+| MO-39 | Ajustes interfaz pública `W-50` · T-04: Solicitud Única A y B en PDF informativo desde la ficha (`D-113`) | Hecho | `eeff5f7` |
+| MO-40 | Ajustes interfaz pública `W-50` · T-05: criterios de priorización desde reglas en la ficha de convocatoria (`D-114`) | Hecho | `9d7dccc` |
+| MO-41 | Ajustes interfaz pública `W-50` · T-06: encabezados centrados, barra de proporción legible y formato de moneda en `/historico/` (`D-115`) | Hecho | `03f9851` |
+| MO-42 | Cierre `W-50`: manual de usuario (sección 10), capturas públicas (`07_` y `08_`), batería completa (**949/949** tras repetir en serie las 14 afectadas por carga/orden) y migraciones limpias | Hecho | `5806ead`, `27b8c1e` |
