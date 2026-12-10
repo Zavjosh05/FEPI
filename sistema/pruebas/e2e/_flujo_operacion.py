@@ -1,0 +1,176 @@
+"""Tramos de visita técnica, dictámenes, Comité, verificación y cierre del flujo completo (dueño: Parte B, W-51 P0-1)."""
+import io
+import json
+import zipfile
+from datetime import timedelta
+from decimal import Decimal
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.utils import timezone
+from playwright.sync_api import expect
+
+from dictamen import aprobacion, juridico, programacion, sesiones, tecnico
+from dictamen.demo import propiedad_en_regla, verificacion_revisada
+from dictamen.models import TipoSesion
+from nucleo import asignacion as srv_asig, notificaciones as srv_notif
+from nucleo.demo import pdf_prueba
+from nucleo.models import EtapaAsignacion, Expediente, Tecnico, Usuario
+from recepcion import antecedentes as srv_ant, servicios as recepcion
+from recepcion.models import ResultadoVisita
+
+from ._flujo_ventanilla import _entrar_con_destino, _guardar_captura
+
+
+def ejecutar_tramo_visita(page, spec, ctx):
+    """Ejecuta el Tramo 9: visita técnica en vista móvil (/campo/) para programas con polígono."""
+    clave = ctx["clave"]
+    base = ctx["base"]
+    ejercicio = ctx["ejercicio"]
+    exp = ctx["exp"]
+    folio = ctx["folio"]
+    u_del = ctx["u_del"]
+    jpg_foto = ctx["jpg_foto"]
+    anillo = ctx["anillo"]
+
+    if ejercicio.programa.usa_poligono:
+        # Verificar bloqueo de envío antes de la visita verificada
+        page.goto(f"{base}/recepcion/expediente/{folio}/?pestana=requisitos")
+        expect(page.locator("[data-prueba=boton-enviar]")).to_be_disabled()
+
+        # Asegurar visita asignada al técnico de la Delegación y recorrer /campo/ en tamaño móvil
+        tec_user = Usuario.objects.get(username=spec["usuario_tecnico"])
+        tec_obj = Tecnico.objects.filter(usuario=tec_user).first()
+        assert tec_obj is not None, f"Falta Tecnico vinculado a {tec_user.username}"
+        visita = exp.visitas_campo.order_by("-id").first()
+        if visita is None or visita.tecnico_id != tec_obj.pk:
+            visita = recepcion.asignar_tecnico(
+                u_del, exp, tec_obj, timezone.localdate(), f"Cabecera municipal de {spec['municipio']}",
+                permitir_sin_terreno=True,
+            )
+        page.set_viewport_size({"width": 390, "height": 844})
+        _entrar_con_destino(page, base, spec["usuario_tecnico"], "**/campo/**")
+        expect(page.locator("body")).to_contain_text(folio)
+        page.goto(f"{base}/campo/visita/{visita.pk}/")
+        expect(page.locator("body")).to_contain_text(folio)
+        _guardar_captura(page, f"09_campo_movil_{clave.lower()}")
+
+        vertices = [{"lat": lat, "lon": lon} for lon, lat in anillo[:-1]]
+        page.evaluate(
+            "(v) => { const i = document.querySelector('input[name=vertices_json]'); if (i) i.value = v; }",
+            json.dumps(vertices),
+        )
+        page.select_option("select[name=resultado]", ResultadoVisita.COINCIDE)
+        if page.locator("input[name=fotos]").count():
+            page.locator("input[name=fotos]").set_input_files(str(jpg_foto))
+        page.click("main button[type=submit]")
+        expect(page.locator("[data-prueba=visita-cerrada]")).to_be_visible()
+        page.set_viewport_size({"width": 1366, "height": 900})
+
+        exp.refresh_from_db()
+        assert exp.poligonos.filter(vigente=True).exists()
+        assert exp.acuses.filter(tipo="constancia_visita").exists()
+        assert not recepcion.problemas_para_enviar(exp)
+    else:
+        assert not recepcion.problemas_para_enviar(exp)
+    return ctx
+
+
+def ejecutar_tramos_operacion(page, entrar, spec, ctx):
+    """Ejecuta los Tramos 12 a 15: dictámenes técnico y jurídico, Comité, verificación/monitoreo y expediente ZIP."""
+    clave = ctx["clave"]
+    base = ctx["base"]
+    ejercicio = ctx["ejercicio"]
+    muni = ctx["muni"]
+    exp = ctx["exp"]
+    folio = ctx["folio"]
+    u_dir = ctx["u_dir"]
+    u_tit = ctx["u_tit"]
+    u_jur = ctx["u_jur"]
+    u_com = ctx["u_com"]
+    curp_valida = ctx["curp_valida"]
+
+    # === TRAMO 12: Dictamen técnico (lista por perfil, 3 tipos de criterio, fundamentación) y jurídico ===
+    entrar(spec["usuario_direccion"])
+    page.goto(f"{base}/dictamen/tecnico/{folio}/")
+    expect(page.locator("body")).to_contain_text(folio)
+    _guardar_captura(page, f"12_dictamen_tecnico_{clave.lower()}")
+
+    verif_datos = verificacion_revisada(exp)
+    dt = tecnico.dictaminar(u_dir, exp, "factible", f"Cumple los criterios técnicos de {clave}.", verif_datos)
+    dj = juridico.dictaminar(u_jur, exp, "procedente", "Documentación legal completa y vigente.", propiedad=propiedad_en_regla(exp))
+    assert dt.documento_id and dj.documento_id
+    exp.refresh_from_db()
+    assert exp.estado.clave == "dictaminada"
+
+    # === TRAMO 13: Programación en sesiones del Comité (HU-8.10) y aprobación ===
+    fecha_ses = timezone.now() + timedelta(days=10)
+    sesion = sesiones.crear_sesion(
+        u_com, ejercicio, TipoSesion.APROBACION, fecha_ses, "Sala de juntas PROBOSQUE",
+        "Quórum\nAprobación de listados",
+    )
+    sesiones.agregar_documento(
+        u_com, sesion, SimpleUploadedFile("listado.pdf", pdf_prueba("Listado preliminar")), "Listado preliminar",
+    )
+    sesiones.enviar_convocatoria(u_com, sesion)
+    res_prog = programacion.programar_expedientes(u_com, ejercicio)
+    assert any(p.expediente_id == exp.pk for p in res_prog["programados"])
+
+    entrar("comite")
+    page.goto(f"{base}/dictamen/sesiones/programacion/?ejercicio={ejercicio.pk}")
+    expect(page.locator("body")).to_contain_text(folio)
+    _guardar_captura(page, f"13_programacion_comite_{clave.lower()}")
+
+    aprobacion.proponer_listados(u_com, sesion, Decimal("500000"))
+    aprobacion.registrar_acta(
+        u_com, sesion, True, "Aprobado por unanimidad.",
+        momento=fecha_ses + timedelta(hours=2),
+        quorum_verificado=True,
+        asistentes="Presidencia, Secretaría Técnica y Vocales",
+        votacion="Unanimidad",
+    )
+    exp.refresh_from_db()
+    assert exp.estado.clave == "aprobada"
+
+    # === TRAMO 14: Ejecución, verificación móvil (/verificacion/) o monitoreo PEG (HU-8.11) ===
+    if spec.get("usuario_verificador") and clave != "MFS":
+        Expediente.objects.filter(pk=exp.pk).update(
+            estado=exp.estado.__class__.objects.get(clave="comprobacion_enviada"),
+        )
+        exp.refresh_from_db()
+        u_ver = Usuario.objects.get(username=spec["usuario_verificador"])
+        srv_asig.asignar_manual(u_tit, exp, EtapaAsignacion.VERIFICACION, u_ver, unidad=exp.delegacion)
+        page.set_viewport_size({"width": 390, "height": 844})
+        _entrar_con_destino(page, base, spec["usuario_verificador"], "**/verificacion/**")
+        expect(page.locator("body")).to_contain_text(folio)
+        page.goto(f"{base}/verificacion/{folio}/")
+        expect(page.locator("body")).to_contain_text(folio)
+        _guardar_captura(page, f"14_verificacion_movil_{clave.lower()}")
+        page.set_viewport_size({"width": 1366, "height": 900})
+    elif clave == "PEG":
+        entrar(spec["usuario_direccion"])
+        page.goto(f"{base}/ejecucion/monitoreo/?ejercicio={ejercicio.pk}")
+        expect(page.locator("body")).to_contain_text("Monitoreo")
+        _guardar_captura(page, "14_monitoreo_reportes_peg")
+
+    # === TRAMO 15: Expediente digital (árbol + ZIP con índice), notificaciones y antecedentes ===
+    entrar(spec["usuario_direccion"])
+    page.goto(f"{base}/expediente/{folio}/digital/")
+    expect(page.locator("body")).to_contain_text(folio)
+    assert "PRED-" not in page.content()
+    _guardar_captura(page, f"15_expediente_digital_{clave.lower()}")
+
+    resp_zip = page.request.get(f"{base}/expediente/{folio}/digital/zip/")
+    assert resp_zip.status == 200
+    with zipfile.ZipFile(io.BytesIO(resp_zip.body())) as zf:
+        nombres_zip = zf.namelist()
+        assert "00_INDICE_EXPEDIENTE.pdf" in nombres_zip
+
+    # Verificar política de notificaciones (Punto 20) y antecedentes (Punto 2)
+    assert srv_notif.debe_notificar("faltantes_direccion")[0] is True
+    assert srv_notif.debe_notificar("visita_realizada_informativa")[0] is False
+    ants = srv_ant.buscar_antecedentes(
+        ejercicio.programa, curp=curp_valida, nombre_predio=spec["predio"], municipio=muni,
+    )
+    ant = srv_ant.evaluar_seguimiento(ejercicio, ants)
+    assert ant is not None
+    return exp

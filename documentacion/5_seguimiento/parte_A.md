@@ -1,0 +1,42 @@
+# Seguimiento · Parte A de la revisión del 10 de diciembre (`W-51`)
+
+**Ventanilla, requisitos, validación, avisos y páginas públicas (`A-01` a `A-13`) · rama `mejoras-operacion`**
+**Identificadores reservados:** decisiones `D-116` a `D-130`; problemas `P-76` a `P-85`.
+
+> Archivo de trabajo exclusivo de la Parte A para evitar conflictos con la Parte B. Al cerrar (`C-02`), sus renglones
+> se consolidan en `BITACORA.md` y `AVANCE.md`.
+
+## Supuestos confirmados (Paso 0 · P0-4)
+
+Joshua autorizó el 10-dic-2026 iniciar con el Paso 0 y ejecutar las tareas de la Parte A bajo las propuestas del plan
+`TAREAS_REVISION_10_DIC.md` (`S-1`, `S-2`, `S-7`, `S-8`, `S-9`, `S-10`, `S-11`, `S-12`; `S-3` a `S-6` corresponden a
+Parte B).
+
+## Avance (Parte A)
+
+| Tarea | Qué | Estado | Commit |
+| --- | --- | --- | --- |
+| P0 | Paso 0 común: dividir `_flujo_programa.py`, crear `parte_A.md`/`parte_B.md`, `herramientas/revisar_textos.py` y tablero | Hecho | este commit |
+| A-01 | Datos obligatorios y opcionales visibles en todo el registro (quitar casillas «No tiene…» y campos ajenos en núcleo agrario/PEG) | Pendiente | — |
+| A-02 | «Llenar con la CURP» explicado y para la persona correcta (`P-68`) | Pendiente | — |
+| A-03 | Colonia o localidad como lista desplegable por código postal (`asentamientos_edomex.json`) | Pendiente | — |
+| A-04 | Folio del registro anterior solo si «Es refrendo» y sin duplicar en PEG (`P-74`) | Pendiente | — |
+| A-05 | Solo los municipios de la Delegación y buscador de otra Delegación (`P-73`) | Pendiente | — |
+| A-06 | Campos que dependen de otro (`depende_de`): se habilitan solo si aplica | Pendiente | — |
+| A-07 | Casillas de documentos: PEG casilla 1 obligatoria con «Obra en PROBOSQUE», subnumeración, foto obligatoria y sin filas «No aplica» | Pendiente | — |
+| A-08 | El texto de cada requisito según el tipo de persona (`textos_requisitos_persona.json`) | Pendiente | — |
+| A-09 | Requisitos y validación: lo ya registrado/generado no se pide otra vez (`P-70`); visor de archivos con mapa base | Pendiente | — |
+| A-10 | Avisos de error: solo el flotante, foco en orden y sin barra de desplazamiento | Pendiente | — |
+| A-11 | Formatos oficiales en PDF en la ficha y en el histórico (`estaticos/formatos/2026/`) | Pendiente | — |
+| A-12 | Histórico: «Personas beneficiarias», «Solicitudes aprobadas» y superficie «No aplica» en PEG | Pendiente | — |
+| A-13 | Tildes y `ñ` en las pantallas de A (`test_textos_parte_a.py`) | Pendiente | — |
+
+## Bitácora (Parte A · bloques `D-116`–`D-130` y `P-76`–`P-85`)
+
+| ID | Responsable | Decisión o hallazgo | Estado |
+| --- | --- | --- | --- |
+| D-116 | Agente 2026-12-10 01:47 | Paso 0 común de `W-51`: división de `pruebas/e2e/_flujo_programa.py` en `_flujo_ventanilla.py` (dueño A) y `_flujo_operacion.py` (dueño B) sin cambiar comportamiento, creación de `parte_A.md`/`parte_B.md`, registro de renglones separados en `AGENTS.md` y creación de `herramientas/revisar_textos.py`. | Hecho |
+
+## Notas para el Cierre (`C-01` a `C-05`)
+
+- Ninguna pendiente todavía; se irán agregando conforme avance cada tarea de Parte A.
