@@ -949,10 +949,23 @@ por ejemplo la Bitácora.
 
 | Página | Dirección | Qué muestra |
 | --- | --- | --- |
-| Convocatorias vigentes | `/` y `/convocatorias/` | Programas 2026 con su estado (abierta/próxima/cerrada), fechas, requisitos, formatos descargables y enlaces oficiales de PROBOSQUE |
-| Histórico de programas | `/historico/` | Consulta por año (2019–2026) y programa (incluidos los sin convocatoria vigente), resultados agregados y estadísticas sin datos personales |
+| Entrada pública | `/entrar/` | Acceso al personal y accesos concentrados a convocatorias, fichas de los seis programas, Delegaciones, histórico, portal, resultados, padrón y Calculadora. Sin sesión, el logo de **PROBOSQUE** en la barra superior regresa siempre a `/entrar/`. |
+| Convocatorias vigentes | `/` y `/convocatorias/` | Programas 2026 con su estado (abierta/próxima/cerrada), fechas, buscador de Delegación por municipio y enlace a cada ficha (`/convocatorias/<CLAVE>/`). |
+| Histórico de programas | `/historico/` | Consulta por año (2019–2026) y programa (incluidos los sin convocatoria vigente), resultados agregados, columna **Proporción de beneficiarias** con barras diferenciadas para datos reales y de muestra, y montos con separador de miles, sin datos personales. |
 | Resultados publicados | `/contrato/resultados/` | Los listados que el Comité aprobó y autorizó publicar, por programa y ejercicio, con búsqueda por folio |
 | Padrón de personas beneficiarias | `/padron/` | La relación de personas beneficiarias por programa y ejercicio, con búsqueda por folio, exportable a CSV |
+
+**Ficha de convocatoria (`/convocatorias/<CLAVE>/`).** Reúne las reglas del programa en lenguaje claro: qué apoya, quién puede y quién no puede solicitar, qué documentos entregar, cómo se eligen las solicitudes, qué obligaciones respetar y dónde y cuándo acudir.
+
+- **Filtro instantáneo de documentos (sección 4):** al elegir el tipo de persona (**Soy:**) o marcar **Tengo representante legal**, la lista se actualiza al momento con animación, sin recargar ni mover la página (y conserva el perfil al recargar; sin JavaScript sigue disponible el botón **Filtrar lista**). Debajo aparece **«N documentos no aplican a su perfil · Ver cuáles»** para consultar los documentos omitidos y su razón.
+- **Solicitud Única en PDF solo informativo (sección 4):** en CC, PS, RHF, PSA (`FO-PB-501-A`) y MFS (`FO-PB-501-B`), el botón **Ver la Solicitud Única (PDF informativo)** abre en otra pestaña el formato en blanco con la leyenda y marca de agua *«Solo informativo»* en cada página, para conocer de antemano qué datos y documentos llevar a la Delegación (no se llena ni se entrega; la Delegación captura los datos en el sistema).
+- **Criterios de priorización (sección 5 · «¿Cómo se eligen las solicitudes?»):** muestra los criterios oficiales de las Reglas de Operación con su numeral y, cuando existen (MFS, PEG y PSA), su puntaje; en MFS se agrupan por apartado en bloques plegables. En CC, PS y RHF indica el desempate por fecha y hora de registro.
+
+![Ficha de convocatoria pública con filtro de documentos, Solicitud Única informativa y criterios de priorización](capturas/07_ficha_convocatoria_publica.png)
+
+**Histórico de programas (`/historico/`).** Muestra las cifras agregadas por año y programa con encabezados centrados, montos formateados con separador de miles y la columna **Proporción de beneficiarias** (comparada contra el programa con más beneficiarias del periodo filtrado), distinguiendo visualmente los datos reales (verde institucional) de los datos de muestra 2026 (ámbar oscuro con rayas).
+
+![Histórico público de programas con columna Proporción de beneficiarias](capturas/08_historico_programas_publico.png)
 
 **Resultados publicados.** La persona busca con el folio de su acuse de recepción. Se ven el folio, el predio, el
 municipio y el resultado; **el nombre solo en el listado de personas beneficiarias**; nunca CURP, RFC ni documentos.

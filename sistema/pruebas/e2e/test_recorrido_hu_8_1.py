@@ -28,6 +28,7 @@ def test_recorrido_hu_8_1_convocatorias_escritorio_y_movil(page, live_server, ca
     assert page.locator('[data-casilla="8"][data-activa="1"]').is_visible()
     assert page.locator('[data-prueba="btn-solicitud-unica-pdf"]').is_visible()
     assert page.locator('[data-prueba="seccion-criterios-priorizacion"]').is_visible()
+    page.wait_for_timeout(260)  # esperar a que termine la transición CSS de 200 ms antes de capturar
     captura("07_ficha_convocatoria_publica")
 
     # Histórico en escritorio (1366×900) y captura de control
