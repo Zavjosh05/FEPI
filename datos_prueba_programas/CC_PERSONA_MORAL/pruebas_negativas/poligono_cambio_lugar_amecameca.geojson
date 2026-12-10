@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Predio La Cañada del Ocotal (cambio)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -98.738372,
+              19.122624
+            ],
+            [
+              -98.735365,
+              19.122624
+            ],
+            [
+              -98.735365,
+              19.12548
+            ],
+            [
+              -98.738372,
+              19.12548
+            ],
+            [
+              -98.738372,
+              19.122624
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

@@ -7657,5 +7657,1354 @@
    ],
    "requisitos": []
   }
+ ],
+ "CC_PERSONA_MORAL": [
+  {
+   "titulo": "1. Programa, tipo de persona y modalidad",
+   "campos": [
+    {
+     "name": "ejercicio",
+     "etiqueta": "Programa y ejercicio",
+     "tipo": "select",
+     "obligatorio": true,
+     "opciones": [
+      {
+       "t": "Capturando Carbono 2026"
+      },
+      {
+       "t": "Manejo Forestal Sustentable 2026"
+      },
+      {
+       "t": "Programa Estatal de Guardabosques 2026"
+      },
+      {
+       "t": "Plantaciones Sustentables 2026"
+      },
+      {
+       "t": "Pago por Servicios Ambientales Hidrológicos del Estado de México (PSAHEM) 2026"
+      },
+      {
+       "t": "Restauración Hidrológico-Forestal 2026"
+      }
+     ]
+    },
+    {
+     "name": "tipo_persona",
+     "etiqueta": "Tipo de persona",
+     "tipo": "select",
+     "obligatorio": true,
+     "opciones": [
+      {
+       "t": "Persona física (propietaria, poseedora, usufructuaria o su representante legal)"
+      },
+      {
+       "t": "Persona jurídico colectiva (sociedad u otra constituida conforme a las leyes mexicanas)"
+      },
+      {
+       "t": "Núcleo agrario (ejido o comunidad); se representa con el Órgano del Comisariado: Presidencia, Secretaría y Tesorería"
+      },
+      {
+       "t": "Institución educativa, sociedad o asociación no gubernamental sin fines de lucro, con terrenos bajo su administración directa o con convenio con los titulares (es una variante de persona jurídico colectiva con requisito extra de convenio)"
+      },
+      {
+       "t": "Dependencia de la Administración Pública Federal, Estatal o Municipal propietaria del predio (apoyo condicionado a suficiencia presupuestal; si no, va a lista de espera)"
+      }
+     ]
+    },
+    {
+     "name": "modalidad",
+     "etiqueta": "Modalidad (tipo de superficie)",
+     "tipo": "select",
+     "obligatorio": true,
+     "opciones": [
+      {
+       "t": "Plantación forestal comercial maderable"
+      },
+      {
+       "t": "Plantación forestal comercial navideña (árboles de Navidad)"
+      },
+      {
+       "t": "Reforestación (de cuatro o más años)"
+      }
+     ]
+    },
+    {
+     "name": "es_refrendo",
+     "etiqueta": "Es refrendo (persona beneficiaria del ejercicio anterior)",
+     "tipo": "checkbox",
+     "obligatorio": false
+    },
+    {
+     "name": "con_representante_legal",
+     "etiqueta": "Se solicita por medio de representante legal",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "on"
+    }
+   ],
+   "requisitos": []
+  },
+  {
+   "titulo": "2. Datos generales de la persona solicitante (FO-PB-501-A · Apartado I)",
+   "campos": [
+    {
+     "name": "calidad_juridica",
+     "etiqueta": "I.1 Calidad jurídica de la persona solicitante",
+     "tipo": "select",
+     "obligatorio": true,
+     "opciones": [
+      {
+       "v": "",
+       "t": "— Seleccione —"
+      },
+      {
+       "v": "sociedad",
+       "t": "Sociedad / Persona Jurídico Colectiva"
+      },
+      {
+       "v": "otro",
+       "t": "Otro"
+      }
+     ]
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Ninguno",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "ninguno"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Grupos de mujeres y/o pueblos indígenas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "mujeres_indigenas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Comunidad y/o grupo de personas que se autorreconocen como afromexicanas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "afromexicanas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Personas con enfermedades crónico degenerativas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "enfermedades_cronicas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "victimas_genero"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Repatriadas",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "repatriadas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial",
+     "tipo": "checkbox",
+     "obligatorio": false,
+     "value": "mujeres_cuidadoras"
+    },
+    {
+     "name": "calidad_juridica_otro",
+     "etiqueta": "Otro (especificar si eligió «Otro»)",
+     "tipo": "text",
+     "obligatorio": false
+    },
+    {
+     "name": "solicitante_nombre",
+     "etiqueta": "Denominación o razón social",
+     "tipo": "text",
+     "obligatorio": true
+    },
+    {
+     "name": "rfc",
+     "etiqueta": "RFC",
+     "tipo": "text",
+     "obligatorio": false
+    },
+    {
+     "name": "telefono",
+     "etiqueta": "Teléfono",
+     "tipo": "text",
+     "obligatorio": false
+    },
+    {
+     "name": "correo",
+     "etiqueta": "Correo electrónico",
+     "tipo": "email",
+     "obligatorio": false
+    },
+    {
+     "name": "representante",
+     "etiqueta": "Representante legal",
+     "tipo": "text",
+     "obligatorio": false
+    },
+    {
+     "name": "representante_curp",
+     "etiqueta": "CURP del representante legal",
+     "tipo": "text",
+     "obligatorio": true
+    },
+    {
+     "name": "seg_ben_nombre",
+     "etiqueta": "Nombre(s)",
+     "tipo": "text",
+     "obligatorio": true
+    },
+    {
+     "name": "seg_ben_primer_apellido",
+     "etiqueta": "Primer apellido",
+     "tipo": "text",
+     "obligatorio": true
+    },
+    {
+     "name": "seg_ben_segundo_apellido",
+     "etiqueta": "Segundo apellido",
+     "tipo": "text",
+     "obligatorio": false
+    },
+    {
+     "name": "seg_ben_curp",
+     "etiqueta": "CURP (opcional)",
+     "tipo": "text",
+     "obligatorio": false
+    }
+   ],
+   "requisitos": []
+  },
+  {
+   "titulo": "3. Registro de Información de la persona solicitante y/o beneficiaria (Anexo 2 · FO-PB-502 v14)",
+   "campos": [
+    {
+     "name": "f502_nombres",
+     "etiqueta": "Nombre(s)",
+     "tipo": "text",
+     "obligatorio": true
+    },
+    {
+     "name": "f502_primer_apellido",
+     "etiqueta": "Primer apellido",
+     "tipo": "text",
+     "obligatorio": true
+    },
+    {
+     "name": "f502_segundo_apellido",
+     "etiqueta": "Segundo apellido",
+     "tipo": "text",
+     "obligatorio": false
+    },
+    {
+     "name": "f502_fecha_nacimiento",
+     "etiqueta": "Fecha de nacimiento",
+     "tipo": "date",
+     "obligatorio": true
+    },
+    {
+     "name": "f502_sexo",
+     "etiqueta": "Sexo",
+     "tipo": "select",
+     "obligatorio": true,
+     "opciones": [
+      {
+       "v": "",
+       "t": "—"
+      },
+      {
+       "v": "H",
+       "t": "Hombre (H)"
+      },
+      {
+       "v": "M",
+       "t": "Mujer (M)"
+      }
+     ]
+    },
+    {
+     "name": "f502_estado_civil",
+     "etiqueta": "Estado civil",
+     "tipo": "select",
+     "obligatorio": true,
+     "opciones": [
+      {
+       "v": "",
+       "t": "— Seleccione —"
+      },
+      {
+       "v": "soltero",
+       "t": "Soltero(a)"
+      },
+      {
+       "v": "casado",
+       "t": "Casado(a)"
+      },
+      {
+       "v": "union_libre",
+       "t": "Unión libre"
+      },
+      {
+       "v": "divorciado",
+       "t": "Divorciado(a)"
+      },
+      {
+       "v": "viudo",
+       "t": "Viudo(a)"
+      }
+     ]
+    },
+    {
+     "name": "f502_grado_estudios",
+     "etiqueta": "Grado de estudios",
+     "tipo": "select",
+     "obligatorio": true,
+     "opciones": [
+      {
+       "v": "",
+       "t": "— Seleccione —"
+      },
+      {
+       "v": "sin_estudios",
+       "t": "Sin estudios"
+      },
+      {
+       "v": "primaria",
+       "t": "Primaria"
+      },
+      {
+       "v": "secundaria",
+       "t": "Secundaria"
+      },
+      {
+       "v": "bachillerato",
+       "t": "Preparatoria o bachillerato"
+      },
+      {
+       "v": "tecnico",
+       "t": "Carrera técnica"
+      },
+      {
+       "v": "licenciatura",
+       "t": "Licenciatura"
+      },
+      {
+       "v": "posgrado",
+       "t": "Posgrado"
+      }
+     ]
+    },
+    {
+     "name": "f502_tipo_identificacion",
+     "etiqueta": "Tipo de identificación oficial",
+     "tipo": "select",
+     "obligatorio": true,
+     "opciones": [
+      {
+       "v": "",
+       "t": "— Seleccione —"
+      },
+      {
+       "v": "INE",
+       "t": "Credencial para votar (INE)"
+      },
+      {
+       "v": "PASAPORTE",
+       "t": "Pasaporte vigente"
+      },
+      {
+       "v": "CEDULA",
+       "t": "Cédula profesional"
+      },
+      {
+       "v": "CARTILLA",
+       "t": "Cartilla del Servicio Militar Nacional"
+      },
+      {
+       "v": "INAPAM",
+       "t": "Credencial del INAPAM"
+      },
+      {
+       "v": "RAN",
+       "t": "Credencial vigente expedida por el RAN"
+      }
+     ]
+    },
+    {
+     "name": "f502_folio_identificacion",
+     "etiqueta": "Clave o folio de identificación",
+     "tipo": "text",
+     "obligatorio": true
+    },
+    {
+     "name": "f502_nacionalidad",
+     "etiqueta": "Nacionalidad",
+     "tipo": "text",
+     "obligatorio": true
+    },
+    {
+     "name": "f502_entidad_nacimiento",
+     "etiqueta": "Entidad de nacimiento",
+     "tipo": "select",
+     "obligatorio": true,
+     "opciones": [
+      {
+       "v": "",
+       "t": "— Seleccione —"
+      },
+      {
+       "v": "MC",
+       "t": "Estado de México (MC)"
+      },
+      {
+       "v": "DF",
+       "t": "Ciudad de México (DF)"
+      },
+      {
+       "v": "AS",
+       "t": "Aguascalientes (AS)"
+      },
+      {
+       "v": "BC",
+       "t": "Baja California (BC)"
+      },
+      {
+       "v": "BS",
+       "t": "Baja California Sur (BS)"
+      },
+      {
+       "v": "CC",
+       "t": "Campeche (CC)"
+      },
+      {
+       "v": "CL",
+       "t": "Coahuila (CL)"
+      },
+      {
+       "v": "CM",
+       "t": "Colima (CM)"
+      },
+      {
+       "v": "CS",
+       "t": "Chiapas (CS)"
+      },
+      {
+       "v": "CH",
+       "t": "Chihuahua (CH)"
+      },
+      {
+       "v": "DG",
+       "t": "Durango (DG)"
+      },
+      {
+       "v": "GT",
+       "t": "Guanajuato (GT)"
+      },
+      {
+       "v": "GR",
+       "t": "Guerrero (GR)"
+      },
+      {
+       "v": "HG",
+       "t": "Hidalgo (HG)"
+      },
+      {
+       "v": "JC",
+       "t": "Jalisco (JC)"
+      },
+      {
+       "v": "MN",
+       "t": "Michoacán (MN)"
+      },
+      {
+       "v": "MS",
+       "t": "Morelos (MS)"
+      },
+      {
+       "v": "NT",
+       "t": "Nayarit (NT)"
+      },
+      {
+       "v": "NL",
+       "t": "Nuevo León (NL)"
+      },
+      {
+       "v": "OC",
+       "t": "Oaxaca (OC)"
+      },
+      {
+       "v": "PL",
+       "t": "Puebla (PL)"
+      },
+      {
+       "v": "QT",
+       "t": "Querétaro (QT)"
+      },
+      {
+       "v": "QR",
+       "t": "Quintana Roo (QR)"
+      },
+      {
+       "v": "SP",
+       "t": "San Luis Potosí (SP)"
+      },
+      {
+       "v": "SL",
+       "t": "Sinaloa (SL)"
+      },
+      {
+       "v": "SR",
+       "t": "Sonora (SR)"
+      },
+      {
+       "v": "TC",
+       "t": "Tabasco (TC)"
+      },
+      {
+       "v": "TS",
+       "t": "Tamaulipas (TS)"
+      },
+      {
+       "v": "TL",
+       "t": "Tlaxcala (TL)"
+      },
+      {
+       "v": "VZ",
+       "t": "Veracruz (VZ)"
+      },
+      {
+       "v": "YN",
+       "t": "Yucatán (YN)"
+      },
+      {
+       "v": "ZS",
+       "t": "Zacatecas (ZS)"
+      },
+      {
+       "v": "NE",
+       "t": "Nacido en el Extranjero (NE)"
+      }
+     ]
+    },
+    {
+     "name": "f502_telefono_fijo",
+     "etiqueta": "Teléfono fijo (10 dígitos)",
+     "tipo": "text",
+     "obligatorio": false
+    },
+    {
+     "name": "f502_telefono_celular",
+     "etiqueta": "Teléfono celular (10 dígitos)",
+     "tipo": "text",
+     "obligatorio": true
+    },
+    {
+     "name": "f502_correo",
+     "etiqueta": "Correo electrónico (notificaciones)",
+     "tipo": "email",
+     "obligatorio": true
+    },
+    {
+     "name": "f502_red_social",
+     "etiqueta": "Cuenta de red social",
+     "tipo": "text",
+     "obligatorio": false
+    },
+    {
+     "name": "f502_dom_cp",
+     "etiqueta": "Código postal (50000-57999)",
+     "tipo": "text",
+     "obligatorio": true
+    },
+    {
+     "name": "f502_dom_colonia_select",
+     "etiqueta": "Colonia o localidad",
+     "tipo": "select",
+     "obligatorio": true,
+     "opciones": [
+      {
+       "v": "",
+       "t": "— Capture el código postal —"
+      },
+      {
+       "v": "__otra__",
+       "t": "Otra (escribir)"
+      }
+     ]
+    },
+    {
+     "name": "f502_dom_colonia",
+     "etiqueta": "Escriba la colonia o localidad",
+     "tipo": "text",
+     "obligatorio": false
+    },
+    {
+     "name": "f502_dom_calle",
+     "etiqueta": "Calle",
+     "tipo": "text",
+     "obligatorio": true
+    },
+    {
+     "name": "f502_dom_num_ext",
+     "etiqueta": "Núm. exterior",
+     "tipo": "text",
+     "obligatorio": true
+    },
+    {
+     "name": "f502_dom_num_int",
+     "etiqueta": "Núm. interior",
+     "tipo": "text",
+     "obligatorio": false
+    },
+    {
+     "name": "f502_dom_entre_calle",
+     "etiqueta": "Entre calle",
+     "tipo": "text",
+     "obligatorio": true
+    },
+    {
+     "name": "f502_dom_y_calle",
+     "etiqueta": "Y calle",
+     "tipo": "text",
+     "obligatorio": true
+    },
+    {
+     "name": "f502_dom_referencia",
+     "etiqueta": "Otra referencia",
+     "tipo": "text",
+     "obligatorio": true
+    },
+    {
+     "name": "f502_dom_localidad",
+     "etiqueta": "Localidad",
+     "tipo": "text",
+     "obligatorio": true
+    },
+    {
+     "name": "f502_dom_municipio",
+     "etiqueta": "Municipio",
+     "tipo": "text",
+     "obligatorio": true
+    },
+    {
+     "name": "f502_dom_entidad",
+     "etiqueta": "Entidad",
+     "tipo": "text",
+     "obligatorio": true
+    },
+    {
+     "name": "f502_aviso_privacidad",
+     "etiqueta": "Aviso de Privacidad (FO-PB-502 v14): La persona solicitante/beneficiaria otorga su consentimiento para el tratamiento de sus datos personales por PROBOSQUE y autoriza el correo electrónico capturado para oír y recibir todo tipo de notificaciones.",
+     "tipo": "checkbox",
+     "obligatorio": true
+    }
+   ],
+   "requisitos": []
+  },
+  {
+   "titulo": "4. Datos generales del predio y ubicación municipal (FO-PB-501-A · Apartado II)",
+   "campos": [
+    {
+     "name": "municipio",
+     "etiqueta": "Municipio del predio",
+     "tipo": "select",
+     "obligatorio": true,
+     "opciones": [
+      {
+       "t": "Amecameca"
+      },
+      {
+       "t": "Atlautla"
+      },
+      {
+       "t": "Ayapango"
+      },
+      {
+       "t": "Chalco"
+      },
+      {
+       "t": "Cocotitlán"
+      },
+      {
+       "t": "Ecatzingo"
+      },
+      {
+       "t": "Ixtapaluca"
+      },
+      {
+       "t": "Juchitepec"
+      },
+      {
+       "t": "Ozumba"
+      },
+      {
+       "t": "Temamatla"
+      },
+      {
+       "t": "Tenango del Aire"
+      },
+      {
+       "t": "Tepetlixpa"
+      },
+      {
+       "t": "Tlalmanalco"
+      },
+      {
+       "t": "Valle de Chalco Solidaridad"
+      }
+     ]
+    },
+    {
+     "name": "q",
+     "etiqueta": "Consultar qué Delegación atiende otro municipio",
+     "tipo": "search",
+     "obligatorio": false
+    },
+    {
+     "name": "nombre_predio",
+     "etiqueta": "Nombre del predio",
+     "tipo": "text",
+     "obligatorio": true
+    },
+    {
+     "name": "superficie_solicitada_ha",
+     "etiqueta": "Superficie solicitada (ha)",
+     "tipo": "number",
+     "obligatorio": true
+    },
+    {
+     "name": "localidad",
+     "etiqueta": "Localidad o paraje",
+     "tipo": "text",
+     "obligatorio": true
+    },
+    {
+     "name": "din_pmf_vigente",
+     "etiqueta": "¿El predio cuenta con PMF vigente?",
+     "tipo": "select",
+     "obligatorio": true,
+     "opciones": [
+      {
+       "v": "no",
+       "t": "No"
+      },
+      {
+       "v": "si",
+       "t": "Sí"
+      }
+     ]
+    },
+    {
+     "name": "din_predio_certificado",
+     "etiqueta": "¿El predio cuenta con certificación?",
+     "tipo": "select",
+     "obligatorio": true,
+     "opciones": [
+      {
+       "v": "no",
+       "t": "No"
+      },
+      {
+       "v": "si",
+       "t": "Sí"
+      }
+     ]
+    },
+    {
+     "name": "din_tipo_certificado",
+     "etiqueta": "Tipo de certificado",
+     "tipo": "text",
+     "obligatorio": false
+    },
+    {
+     "name": "observaciones",
+     "etiqueta": "Observaciones de la ventanilla",
+     "tipo": "textarea",
+     "obligatorio": false
+    }
+   ],
+   "requisitos": []
+  },
+  {
+   "titulo": "5. III.d) Capturando Carbono — Desglose de superficie (FO-PB-501-A)",
+   "campos": [
+    {
+     "name": "din_sup_reforestacion_ha",
+     "etiqueta": "Reforestación (ha)",
+     "tipo": "number",
+     "obligatorio": true
+    },
+    {
+     "name": "din_anio_establecimiento",
+     "etiqueta": "Año de establecimiento de la plantación o reforestación",
+     "tipo": "number",
+     "obligatorio": true
+    }
+   ],
+   "requisitos": []
+  },
+  {
+   "titulo": "6. Documentación por anexar (FO-PB-501-A · Sección IV. Documentos que anexa)",
+   "campos": [
+    {
+     "name": "doc_estado_CC-REQ-06",
+     "etiqueta": "Estatus CC-REQ-06",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "entregado",
+       "t": "Entregado"
+      },
+      {
+       "v": "faltante",
+       "t": "Faltante (aviso 5 días hábiles)"
+      }
+     ],
+     "requisito": "CC-REQ-06"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-06",
+     "etiqueta": "Archivo CC-REQ-06",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".pdf,.jpg,.jpeg,.png",
+     "requisito": "CC-REQ-06"
+    },
+    {
+     "name": "doc_obs_CC-REQ-06",
+     "etiqueta": "Motivo del faltante (obligatorio)",
+     "tipo": "text",
+     "obligatorio": false,
+     "requisito": "CC-REQ-06"
+    },
+    {
+     "name": "doc_estado_CC-REQ-07",
+     "etiqueta": "Estatus CC-REQ-07",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "",
+       "t": "Opcional (sin archivo)"
+      },
+      {
+       "v": "entregado",
+       "t": "Entregado"
+      },
+      {
+       "v": "faltante",
+       "t": "Faltante (aviso 5 días hábiles)"
+      }
+     ],
+     "requisito": "CC-REQ-07"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-07",
+     "etiqueta": "Archivo CC-REQ-07",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".pdf,.jpg,.jpeg,.png",
+     "requisito": "CC-REQ-07"
+    },
+    {
+     "name": "doc_fecha_CC-REQ-07",
+     "etiqueta": "Fecha de expedición",
+     "tipo": "date",
+     "obligatorio": true,
+     "requisito": "CC-REQ-07"
+    },
+    {
+     "name": "doc_obs_CC-REQ-07",
+     "etiqueta": "Motivo del faltante (obligatorio)",
+     "tipo": "text",
+     "obligatorio": false,
+     "requisito": "CC-REQ-07"
+    },
+    {
+     "name": "doc_estado_CC-REQ-08",
+     "etiqueta": "Estatus CC-REQ-08",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "entregado",
+       "t": "Entregado"
+      },
+      {
+       "v": "faltante",
+       "t": "Faltante (aviso 5 días hábiles)"
+      }
+     ],
+     "requisito": "CC-REQ-08"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-08",
+     "etiqueta": "Archivo CC-REQ-08",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".pdf,.jpg,.jpeg,.png",
+     "requisito": "CC-REQ-08"
+    },
+    {
+     "name": "doc_obs_CC-REQ-08",
+     "etiqueta": "Motivo del faltante (obligatorio)",
+     "tipo": "text",
+     "obligatorio": false,
+     "requisito": "CC-REQ-08"
+    },
+    {
+     "name": "doc_estado_CC-REQ-10",
+     "etiqueta": "Estatus CC-REQ-10",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "entregado",
+       "t": "Entregado"
+      },
+      {
+       "v": "faltante",
+       "t": "Faltante (aviso 5 días hábiles)"
+      }
+     ],
+     "requisito": "CC-REQ-10"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-10",
+     "etiqueta": "Archivo CC-REQ-10",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".pdf,.jpg,.jpeg,.png",
+     "requisito": "CC-REQ-10"
+    },
+    {
+     "name": "doc_obs_CC-REQ-10",
+     "etiqueta": "Motivo del faltante (obligatorio)",
+     "tipo": "text",
+     "obligatorio": false,
+     "requisito": "CC-REQ-10"
+    },
+    {
+     "name": "doc_estado_CC-REQ-18",
+     "etiqueta": "Estatus CC-REQ-18",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "entregado",
+       "t": "Entregado"
+      },
+      {
+       "v": "faltante",
+       "t": "Faltante (aviso 5 días hábiles)"
+      }
+     ],
+     "requisito": "CC-REQ-18"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-18",
+     "etiqueta": "Archivo CC-REQ-18",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".pdf,.jpg,.jpeg,.png",
+     "requisito": "CC-REQ-18"
+    },
+    {
+     "name": "doc_obs_CC-REQ-18",
+     "etiqueta": "Motivo del faltante (obligatorio)",
+     "tipo": "text",
+     "obligatorio": false,
+     "requisito": "CC-REQ-18"
+    },
+    {
+     "name": "doc_estado_CC-REQ-17",
+     "etiqueta": "Estatus CC-REQ-17",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "entregado",
+       "t": "Entregado"
+      },
+      {
+       "v": "faltante",
+       "t": "Faltante (aviso 5 días hábiles)"
+      }
+     ],
+     "requisito": "CC-REQ-17"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-17",
+     "etiqueta": "Archivo CC-REQ-17",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".pdf,.jpg,.jpeg,.png",
+     "requisito": "CC-REQ-17"
+    },
+    {
+     "name": "doc_obs_CC-REQ-17",
+     "etiqueta": "Motivo del faltante (obligatorio)",
+     "tipo": "text",
+     "obligatorio": false,
+     "requisito": "CC-REQ-17"
+    },
+    {
+     "name": "poligono_predio_archivo",
+     "etiqueta": "Polígono del predio",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".geojson,.json,.kml,.zip"
+    },
+    {
+     "name": "doc_estado_CC-REQ-13",
+     "etiqueta": "Estatus CC-REQ-13",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "entregado",
+       "t": "Entregado"
+      },
+      {
+       "v": "faltante",
+       "t": "Faltante (aviso 5 días hábiles)"
+      }
+     ],
+     "requisito": "CC-REQ-13"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-13",
+     "etiqueta": "Archivo CC-REQ-13",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".pdf,.jpg,.jpeg,.png,.geojson,.kml,.zip",
+     "requisito": "CC-REQ-13"
+    },
+    {
+     "name": "doc_obs_CC-REQ-13",
+     "etiqueta": "Observaciones (opcional)",
+     "tipo": "text",
+     "obligatorio": false,
+     "requisito": "CC-REQ-13"
+    },
+    {
+     "name": "doc_estado_CC-REQ-21",
+     "etiqueta": "Estatus CC-REQ-21",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "entregado",
+       "t": "Entregado"
+      },
+      {
+       "v": "faltante",
+       "t": "Faltante (aviso 5 días hábiles)"
+      }
+     ],
+     "requisito": "CC-REQ-21"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-21",
+     "etiqueta": "Archivo CC-REQ-21",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".pdf,.jpg,.jpeg,.png",
+     "requisito": "CC-REQ-21"
+    },
+    {
+     "name": "doc_obs_CC-REQ-21",
+     "etiqueta": "Observaciones (opcional)",
+     "tipo": "text",
+     "obligatorio": false,
+     "requisito": "CC-REQ-21"
+    },
+    {
+     "name": "doc_estado_CC-REQ-04",
+     "etiqueta": "Estatus CC-REQ-04",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "",
+       "t": "Opcional (sin archivo)"
+      },
+      {
+       "v": "entregado",
+       "t": "Entregado"
+      },
+      {
+       "v": "faltante",
+       "t": "Faltante"
+      }
+     ],
+     "requisito": "CC-REQ-04"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-04",
+     "etiqueta": "Archivo CC-REQ-04",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".pdf,.jpg,.jpeg,.png",
+     "requisito": "CC-REQ-04"
+    },
+    {
+     "name": "doc_obs_CC-REQ-04",
+     "etiqueta": "Motivo del faltante (obligatorio)",
+     "tipo": "text",
+     "obligatorio": false,
+     "requisito": "CC-REQ-04"
+    },
+    {
+     "name": "doc_estado_CC-REQ-11",
+     "etiqueta": "Estatus CC-REQ-11",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "",
+       "t": "Opcional (sin archivo)"
+      },
+      {
+       "v": "entregado",
+       "t": "Entregado"
+      },
+      {
+       "v": "faltante",
+       "t": "Faltante"
+      }
+     ],
+     "requisito": "CC-REQ-11"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-11",
+     "etiqueta": "Archivo CC-REQ-11",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".pdf,.jpg,.jpeg,.png",
+     "requisito": "CC-REQ-11"
+    },
+    {
+     "name": "doc_obs_CC-REQ-11",
+     "etiqueta": "Motivo del faltante (obligatorio)",
+     "tipo": "text",
+     "obligatorio": false,
+     "requisito": "CC-REQ-11"
+    },
+    {
+     "name": "doc_estado_CC-REQ-12",
+     "etiqueta": "Estatus CC-REQ-12",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "",
+       "t": "Opcional (sin archivo)"
+      },
+      {
+       "v": "entregado",
+       "t": "Entregado"
+      },
+      {
+       "v": "faltante",
+       "t": "Faltante"
+      }
+     ],
+     "requisito": "CC-REQ-12"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-12",
+     "etiqueta": "Archivo CC-REQ-12",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".pdf,.jpg,.jpeg,.png",
+     "requisito": "CC-REQ-12"
+    },
+    {
+     "name": "doc_obs_CC-REQ-12",
+     "etiqueta": "Motivo del faltante (obligatorio)",
+     "tipo": "text",
+     "obligatorio": false,
+     "requisito": "CC-REQ-12"
+    },
+    {
+     "name": "doc_estado_CC-REQ-14",
+     "etiqueta": "Estatus CC-REQ-14",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "",
+       "t": "Opcional (sin archivo)"
+      },
+      {
+       "v": "entregado",
+       "t": "Entregado"
+      },
+      {
+       "v": "faltante",
+       "t": "Faltante"
+      }
+     ],
+     "requisito": "CC-REQ-14"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-14",
+     "etiqueta": "Archivo CC-REQ-14",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".pdf,.jpg,.jpeg,.png",
+     "requisito": "CC-REQ-14"
+    },
+    {
+     "name": "doc_obs_CC-REQ-14",
+     "etiqueta": "Motivo del faltante (obligatorio)",
+     "tipo": "text",
+     "obligatorio": false,
+     "requisito": "CC-REQ-14"
+    }
+   ],
+   "requisitos": [
+    {
+     "clave": "CC-REQ-06",
+     "obligatorio": true
+    },
+    {
+     "clave": "CC-REQ-07",
+     "obligatorio": false
+    },
+    {
+     "clave": "CC-REQ-08",
+     "obligatorio": true
+    },
+    {
+     "clave": "CC-REQ-10",
+     "obligatorio": true
+    },
+    {
+     "clave": "CC-REQ-18",
+     "obligatorio": true
+    },
+    {
+     "clave": "CC-REQ-17",
+     "obligatorio": true
+    },
+    {
+     "clave": "CC-REQ-13",
+     "obligatorio": true
+    },
+    {
+     "clave": "CC-REQ-21",
+     "obligatorio": true
+    },
+    {
+     "clave": "CC-REQ-04",
+     "obligatorio": false
+    },
+    {
+     "clave": "CC-REQ-11",
+     "obligatorio": false
+    },
+    {
+     "clave": "CC-REQ-12",
+     "obligatorio": false
+    },
+    {
+     "clave": "CC-REQ-14",
+     "obligatorio": false
+    }
+   ]
+  },
+  {
+   "titulo": "7. Declaratoria oficial, cita de visita técnica y firma electrónica (e.firma)",
+   "campos": [
+    {
+     "name": "visita_tecnico",
+     "etiqueta": "Técnico de campo",
+     "tipo": "select",
+     "obligatorio": false,
+     "opciones": [
+      {
+       "v": "",
+       "t": "— Fecha por confirmar (cola de asignación) —"
+      },
+      {
+       "v": "1",
+       "t": "Ing. Carlos Alberto Morales Reyes"
+      },
+      {
+       "v": "3",
+       "t": "Ing. Luis Fernando Aguilar Soto"
+      },
+      {
+       "v": "2",
+       "t": "Ing. Patricia Hernández Gómez"
+      }
+     ]
+    },
+    {
+     "name": "visita_fecha",
+     "etiqueta": "Fecha de visita",
+     "tipo": "date",
+     "obligatorio": false
+    },
+    {
+     "name": "visita_lugar",
+     "etiqueta": "Lugar de reunión",
+     "tipo": "text",
+     "obligatorio": false
+    },
+    {
+     "name": "declaratoria_aceptada",
+     "etiqueta": "DECLARATORIA DE NO LITIGIO NI CONDICIONANTE (FO-PB-501-A) (FO-PB-501-A (Versión 15, revisión 29-ene-2026)): Bajo protesta de decir verdad, manifiesto que el predio descrito en esta solicitud, no presenta problemas de litigio de cualquier índole, ni gravamen, así mismo manifiesto que la documentación que se presenta no es apócrifa o falsa, ni se cuenta con problemas de representación, ni conflictos sociales, además de no tener como condicionante por parte de las autoridades en materia forestal, la restauración de la superficie que se propone, derivado de autorizaciones de aprovechamiento forestal, de cambio de uso del suelo o de cualquier otro tipo, así como pago por servicios ambientales por concepto de captura de carbono de otras dependencias gubernamentales o no gubernamentales.",
+     "tipo": "checkbox",
+     "obligatorio": true
+    },
+    {
+     "name": "firma_firmante_nombre",
+     "etiqueta": "Nombre de la persona servidora pública que recibe",
+     "tipo": "text",
+     "obligatorio": false
+    },
+    {
+     "name": "firma_rfc_curp",
+     "etiqueta": "RFC / CURP (se extrae del certificado y se coteja con el servidor público)",
+     "tipo": "text",
+     "obligatorio": false
+    },
+    {
+     "name": "firma_cer",
+     "etiqueta": "Certificado público (.cer / .pem)",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".cer,.pem,.crt"
+    },
+    {
+     "name": "firma_key",
+     "etiqueta": "Llave privada (.key / .pem)",
+     "tipo": "file",
+     "obligatorio": false,
+     "admite": ".key,.pem"
+    },
+    {
+     "name": "firma_contrasena",
+     "etiqueta": "Contraseña de la llave privada",
+     "tipo": "password",
+     "obligatorio": false
+    }
+   ],
+   "requisitos": []
+  }
  ]
 }
