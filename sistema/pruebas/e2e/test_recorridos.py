@@ -248,11 +248,10 @@ def test_hu_1_1_conserva_archivos_y_datos_tras_error_de_registro_y_recarga_htmx(
     with page.expect_response(lambda r: "/registrar/campos/" in r.url and r.status == 200):
         page.uncheck("#id_con_representante_legal")
     expect(page.locator("#id_representante_curp")).to_have_count(0)
-    conservados_htmx = page.evaluate(
+    page.wait_for_function(
         "() => Array.from(document.querySelectorAll('#tabla-documentos-registro tr.req-obligatorio input[type=file]'))"
         ".every(i => i.files && i.files.length === 1 && i.files[0].name === 'requisito_conservado.pdf')"
     )
-    assert conservados_htmx is True
 
     # 2. Se elige municipio correcto y un certificado e.firma autofirmado (inválido).
     _elegir(page, "#id_municipio", "^Amecameca")
@@ -271,7 +270,7 @@ def test_hu_1_1_conserva_archivos_y_datos_tras_error_de_registro_y_recarga_htmx(
     with page.expect_response(lambda r: r.url.endswith("/recepcion/registrar/") and r.status == 422):
         page.click("[data-prueba=boton-registrar-solicitud]")
 
-    alerta = page.locator("[data-prueba=error-registro]")
+    alerta = page.locator("#mensajes [data-prueba='aviso-flotante-errores']")
     expect(alerta).to_contain_text("autofirmado")
     expect(alerta).to_contain_text("Sus datos y archivos seleccionados se conservan")
 
@@ -490,7 +489,7 @@ def test_hu_1_3_si_el_envio_falla_se_conservan_los_archivos_elegidos(datos_e2e, 
     inp_pol.set_input_files(str(bueno))
     expect(page.locator("[data-prueba=vista-previa-poligono-registro]")).to_contain_text("5.00 ha")
     page.click("[data-prueba='boton-registrar-solicitud']")
-    expect(page.locator("[data-prueba='error-registro']")).to_be_visible()
+    expect(page.locator("#mensajes [data-prueba='aviso-flotante-errores']")).to_be_visible()
     assert inp_pol.evaluate("el => el.files.length ? el.files[0].name : ''") == "poligono_docs.geojson"
 
 

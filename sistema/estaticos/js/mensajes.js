@@ -7,12 +7,17 @@
   var seqId = 1;
 
   function cerrar(aviso) {
-    if (!aviso.parentNode) return;
+    var cont = aviso && aviso.parentNode;
+    if (!cont) return;
+    cont.classList.add("mensajes-cerrando");
     aviso.classList.add("mensaje-saliendo");
     setTimeout(function () {
-      var cont = aviso.parentNode;
-      if (cont) cont.removeChild(aviso);
-      if (cont && !cont.querySelector(".alert")) cont.remove();
+      if (aviso.parentNode === cont) cont.removeChild(aviso);
+      if (!cont.querySelector(".alert")) {
+        cont.remove();
+      } else {
+        cont.classList.remove("mensajes-cerrando");
+      }
     }, 200);
   }
 
@@ -86,6 +91,10 @@
       var btn = el.parentElement.querySelector("button");
       if (btn) destino = btn;
     }
+    document.querySelectorAll(".campo-error-resaltado").forEach(function (prev) {
+      prev.classList.remove("campo-error-resaltado");
+    });
+    destino.classList.add("campo-error-resaltado");
     try {
       destino.scrollIntoView({ behavior: "smooth", block: "center" });
     } catch (e) {}
@@ -94,6 +103,24 @@
     } catch (e) {
       try { destino.focus(); } catch (e2) {}
     }
+  }
+
+  function ordenarPorPosicionDom(items) {
+    return items
+      .map(function (it, idx) { return { it: it, idx: idx }; })
+      .sort(function (a, b) {
+        var ca = a.it.campo;
+        var cb = b.it.campo;
+        if (ca && cb && ca !== cb && typeof ca.compareDocumentPosition === "function") {
+          var pos = ca.compareDocumentPosition(cb);
+          if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
+          if (pos & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+        }
+        if (ca && !cb) return -1;
+        if (!ca && cb) return 1;
+        return a.idx - b.idx;
+      })
+      .map(function (x) { return x.it; });
   }
 
   function escaparSelector(valor) {
@@ -143,9 +170,24 @@
       : "Hay " + items.length + " datos por corregir:";
     aviso.appendChild(titulo);
 
+    var ordenados = ordenarPorPosicionDom(items);
+    var camposUnicos = [];
+    ordenados.forEach(function (it) {
+      if (it.campo && camposUnicos.indexOf(it.campo) === -1) camposUnicos.push(it.campo);
+    });
+    var indiceActual = 0;
+
     var ul = document.createElement("ul");
     ul.className = "mb-0 ps-3 small";
-    items.forEach(function (it) {
+    var contadorEl = null;
+
+    function actualizarContador() {
+      if (contadorEl && camposUnicos.length) {
+        contadorEl.textContent = "Error " + (indiceActual + 1) + " de " + camposUnicos.length;
+      }
+    }
+
+    ordenados.forEach(function (it) {
       var li = document.createElement("li");
       if (it.campo) {
         var a = document.createElement("a");
@@ -154,6 +196,9 @@
         a.textContent = it.texto;
         a.addEventListener("click", function (ev) {
           ev.preventDefault();
+          var pos = camposUnicos.indexOf(it.campo);
+          if (pos !== -1) indiceActual = pos;
+          actualizarContador();
           irACampo(it.campo);
         });
         li.appendChild(a);
@@ -163,6 +208,28 @@
       ul.appendChild(li);
     });
     aviso.appendChild(ul);
+
+    if (camposUnicos.length >= 2) {
+      var barra = document.createElement("div");
+      barra.className = "d-flex justify-content-between align-items-center gap-2 mt-2";
+      contadorEl = document.createElement("span");
+      contadorEl.className = "small";
+      contadorEl.setAttribute("data-prueba", "contador-errores");
+      var btnSig = document.createElement("button");
+      btnSig.type = "button";
+      btnSig.className = "btn btn-sm btn-outline-danger py-0 px-2";
+      btnSig.setAttribute("data-prueba", "boton-siguiente-error");
+      btnSig.textContent = "Siguiente error";
+      btnSig.addEventListener("click", function () {
+        indiceActual = (indiceActual + 1) % camposUnicos.length;
+        actualizarContador();
+        irACampo(camposUnicos[indiceActual]);
+      });
+      actualizarContador();
+      barra.appendChild(contadorEl);
+      barra.appendChild(btnSig);
+      aviso.appendChild(barra);
+    }
 
     if (nota) {
       var pie = document.createElement("div");
@@ -218,7 +285,6 @@
       var etiqueta = etiquetaDe(form, campo, nombre, fieldLabels);
       if (campo) {
         marcarCampo(campo, msgs);
-        if (!primerCampo) primerCampo = campo;
       }
       msgs.forEach(function (m) {
         items.push({ campo: campo, texto: campo ? etiqueta + ": " + m : m });
@@ -228,6 +294,14 @@
     nonField.forEach(function (m) {
       items.push({ campo: null, texto: String(m) });
     });
+
+    items = ordenarPorPosicionDom(items);
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].campo) {
+        primerCampo = items[i].campo;
+        break;
+      }
+    }
 
     mostrarResumenFlotante(items, data.nota || "");
     if (primerCampo) irACampo(primerCampo);
@@ -253,6 +327,13 @@
       });
     });
     if (items.length) {
+      items = ordenarPorPosicionDom(items);
+      for (var j = 0; j < items.length; j++) {
+        if (items[j].campo) {
+          primerCampo = items[j].campo;
+          break;
+        }
+      }
       if (!document.querySelector("#mensajes .alert-danger")) {
         mostrarResumenFlotante(items, "");
       }

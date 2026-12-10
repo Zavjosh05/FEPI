@@ -1465,9 +1465,13 @@ details.aviso-bandeja > summary:focus-visible {
   width: min(30rem, calc(100vw - 2rem));
   max-height: calc(100vh - 6rem);
   overflow-y: auto;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
   gap: .5rem;
+}
+#mensajes.mensajes-cerrando {
+  overflow: hidden;
 }
 #mensajes .alert {
   margin: 0;
@@ -1475,8 +1479,13 @@ details.aviso-bandeja > summary:focus-visible {
   border-left-width: .3rem;
   animation: mensaje-entra .2s ease-out;
 }
-#mensajes .alert.mensaje-saliendo { opacity: 0; transform: translateX(1rem); transition: opacity .2s, transform .2s; }
-@keyframes mensaje-entra { from { opacity: 0; transform: translateX(1rem); } to { opacity: 1; transform: none; } }
+#mensajes .alert.mensaje-saliendo { opacity: 0; transform: translateY(-.35rem); transition: opacity .2s, transform .2s; }
+@keyframes mensaje-entra { from { opacity: 0; transform: translateY(-.35rem); } to { opacity: 1; transform: none; } }
+.campo-error-resaltado {
+  outline: 2px solid #dc3545;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 .25rem rgba(220, 53, 69, .25);
+}
 @media print { #mensajes { display: none; } }
 
 /* Filtro instantáneo y animado de documentos en la ficha de convocatoria (T-03, W-50). */

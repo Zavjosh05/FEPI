@@ -17,14 +17,6 @@
 <form method="post" enctype="multipart/form-data" novalidate id="formulario-registro">
   {% csrf_token %}
   <div class="small text-secondary mb-2" data-prueba="leyenda-obligatorios"><span class="text-danger fw-semibold">*</span> Dato obligatorio</div>
-  <div id="errores-registro-contenedor" aria-live="polite">
-    {% if form.non_field_errors %}
-    <div class="alert alert-danger" data-prueba="error-registro" role="alert">
-      <div class="fw-semibold mb-1">No se pudo completar el registro. Corrija lo siguiente:</div>
-      <ul class="mb-0 ps-3">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
-    </div>
-    {% endif %}
-  </div>
 
   <!-- SECCIÓN 1: PROGRAMA, TIPO DE PERSONA Y MODALIDAD -->
   <div class="tarjeta mb-3">

@@ -13,60 +13,18 @@
   }
 
   function limpiarErrores(form) {
-    const contenedor = form.querySelector("#errores-registro-contenedor");
-    if (contenedor) contenedor.textContent = "";
     form.querySelectorAll("[data-error-ajax='1'], .invalid-feedback").forEach(function (el) {
       el.remove();
     });
     form.querySelectorAll(".is-invalid").forEach(function (el) {
       el.classList.remove("is-invalid");
     });
+    form.querySelectorAll(".campo-error-resaltado").forEach(function (el) {
+      el.classList.remove("campo-error-resaltado");
+    });
     form.querySelectorAll("#tabla-documentos-registro tr.table-danger").forEach(function (tr) {
       tr.classList.remove("table-danger");
     });
-  }
-
-  function mostrarAlertaSuperior(form, mensajes, nota) {
-    let contenedor = form.querySelector("#errores-registro-contenedor");
-    if (!contenedor) {
-      contenedor = document.createElement("div");
-      contenedor.id = "errores-registro-contenedor";
-      contenedor.setAttribute("aria-live", "polite");
-      form.prepend(contenedor);
-    }
-    contenedor.textContent = "";
-    if (!mensajes.length) return;
-
-    const alerta = document.createElement("div");
-    alerta.className = "alert alert-danger";
-    alerta.dataset.prueba = "error-registro";
-    alerta.setAttribute("role", "alert");
-    alerta.tabIndex = -1;
-
-    const titulo = document.createElement("div");
-    titulo.className = "fw-semibold mb-1";
-    titulo.textContent = "No se pudo completar el registro. Corrija lo siguiente:";
-    alerta.appendChild(titulo);
-
-    const lista = document.createElement("ul");
-    lista.className = "mb-0 ps-3";
-    mensajes.forEach(function (texto) {
-      const li = document.createElement("li");
-      li.textContent = texto;
-      lista.appendChild(li);
-    });
-    alerta.appendChild(lista);
-
-    if (nota) {
-      const pie = document.createElement("div");
-      pie.className = "small mt-2 mb-0";
-      pie.textContent = nota;
-      alerta.appendChild(pie);
-    }
-
-    contenedor.appendChild(alerta);
-    alerta.scrollIntoView({ behavior: "smooth", block: "center" });
-    alerta.focus({ preventScroll: true });
   }
 
   function marcarFilasRequisitos(form, mensajes) {
@@ -90,16 +48,17 @@
     const fieldLabels = data.field_labels && typeof data.field_labels === "object" ? data.field_labels : {};
 
     const resumen = nonField.slice();
-    let primerCampo = null;
+    const nota = "Sus datos y archivos seleccionados se conservan; corrija únicamente lo indicado y vuelva a enviar.";
 
     if (window.ProbosqueAvisos && typeof window.ProbosqueAvisos.mostrarErroresFormulario === "function") {
       const resultado = window.ProbosqueAvisos.mostrarErroresFormulario(form, {
-        non_field_errors: nonField,
+        non_field_errors: nonField.length || Object.keys(fieldErrors).length
+          ? nonField
+          : ["Revise los datos capturados e intente de nuevo."],
         field_errors: fieldErrors,
         field_labels: fieldLabels,
-        nota: "Sus datos y archivos seleccionados se conservan; corrija únicamente lo indicado y vuelva a enviar.",
+        nota: nota,
       });
-      primerCampo = resultado && resultado.primerCampo;
       (resultado && resultado.items || []).forEach(function (it) {
         if (resumen.indexOf(it.texto) === -1) resumen.push(it.texto);
       });
@@ -111,7 +70,6 @@
         if (campo) {
           campo.classList.add("is-invalid");
           campo.setAttribute("aria-invalid", "true");
-          if (!primerCampo) primerCampo = campo;
           let punto = campo;
           msgs.forEach(function (m) {
             const fb = document.createElement("div");
@@ -133,15 +91,6 @@
     }
 
     marcarFilasRequisitos(form, resumen);
-    mostrarAlertaSuperior(
-      form,
-      resumen.length ? resumen : ["Revise los datos capturados e intente de nuevo."],
-      "Sus datos y archivos seleccionados se conservan; corrija únicamente lo indicado y vuelva a enviar."
-    );
-    // Si hay un primer campo con error, mantener el foco en él (Paso 15)
-    if (primerCampo && window.ProbosqueAvisos && window.ProbosqueAvisos.irACampo) {
-      window.ProbosqueAvisos.irACampo(primerCampo);
-    }
   }
 
   document.addEventListener("submit", function (evt) {
@@ -202,19 +151,19 @@
           restaurarBoton();
           return;
         }
-        mostrarAlertaSuperior(
-          form,
-          ["El servidor devolvió una respuesta inesperada (HTTP " + res.status + "). Intente enviar de nuevo."],
-          "Sus datos y archivos seleccionados se conservan."
-        );
+        pintarErrores(form, {
+          non_field_errors: ["El servidor devolvió una respuesta inesperada (HTTP " + res.status + "). Intente enviar de nuevo."],
+          field_errors: {},
+          field_labels: {},
+        });
         restaurarBoton();
       })
       .catch(function () {
-        mostrarAlertaSuperior(
-          form,
-          ["No fue posible comunicarse con el servidor para validar el registro. Verifique su conexión e intente de nuevo."],
-          "Sus datos y archivos seleccionados se conservan."
-        );
+        pintarErrores(form, {
+          non_field_errors: ["No fue posible comunicarse con el servidor para validar el registro. Verifique su conexión e intente de nuevo."],
+          field_errors: {},
+          field_labels: {},
+        });
         restaurarBoton();
       });
   });

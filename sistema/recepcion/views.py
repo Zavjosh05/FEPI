@@ -469,6 +469,8 @@ def registrar(request):
                 return redirect("recepcion:expediente", exp.folio)
         if es_ajax:
             return _respuesta_errores_registro_ajax(form)
+        for err_gen in form.non_field_errors():
+            messages.error(request, err_gen)
     else:
         form = RegistroSolicitudForm(initial={"ejercicio": request.GET.get("ejercicio")}, delegacion=request.user.unidad)
     return render(request, "recepcion/registrar.html", _contexto_registro(request, form))
