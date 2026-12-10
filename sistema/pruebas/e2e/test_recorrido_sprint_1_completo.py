@@ -188,18 +188,35 @@ def test_sprint_1_una_solicitud_recorre_todo_por_la_interfaz(datos_e2e, page, li
     ruta.write_text(json.dumps({"type": "FeatureCollection", "features": [{
         "type": "Feature", "properties": {"nombre": "Predio del recorrido"},
         "geometry": json.loads(cuadro_en_municipio(muni, 6).geojson)}]}))
-    # Cambio 1 / Paso 17 (HU-1.3): asignar técnico del catálogo y registrar resultado verificado de la visita de campo
+    # Cambio 1 / Paso 17 (HU-1.3): asignar técnico del catálogo; B-03 (W-51): el técnico cierra la visita en /campo/
+    from nucleo.demo import CONTRASENA_DEMO
+    from nucleo.models import Tecnico
+
+    tec = Tecnico.objects.get(usuario__username="tec_amecameca")
     form_asig = page.locator("[data-prueba=form-asignar-visita]")
-    form_asig.locator("select[name=tecnico]").select_option(index=1)
+    form_asig.locator("select[name=tecnico]").select_option(str(tec.pk))
     form_asig.locator("input[name=lugar_reunion]").fill("Cabecera municipal de Amecameca")
     form_asig.locator("button[type=submit]").click()
-    page.wait_for_selector("[data-prueba=form-resultado-visita]")
-    form_res = page.locator("[data-prueba=form-resultado-visita]")
-    form_res.locator("select[name=resultado]").select_option("verificado_coincide")
-    form_res.locator("input[name=archivo_poligono]").set_input_files(str(ruta))
-    if form_res.locator("input[name=motivo_cambio]").count():
-        form_res.locator("input[name=motivo_cambio]").fill("Confirmación en visita técnica de campo")
-    form_res.locator("button[type=submit]").click()
+    expect(page.locator("[data-prueba=estado-visita]")).to_contain_text(tec.nombre)
+    expect(page.locator("[data-prueba=form-resultado-visita]")).to_have_count(0)
+    visita = Expediente.objects.get(folio=folio).visitas_campo.get()
+    if page.locator("button:has-text('Salir')").count():
+        page.click("button:has-text('Salir')")
+    page.goto(f"{base}/entrar/")
+    page.fill("#id_username", "tec_amecameca")
+    page.fill("#id_password", CONTRASENA_DEMO)
+    page.click("button[type=submit]")
+    page.wait_for_url("**/campo/**")
+    page.goto(f"{base}/campo/visita/{visita.pk}/")
+    page.wait_for_selector("#mapa-campo[data-listo='1']")
+    page.set_input_files("[data-prueba=input-importar-poligono]", str(ruta))
+    expect(page.locator("[data-prueba='tabla-vertices-campo'] tbody tr")).to_have_count(4)
+    page.select_option("select[name=resultado]", "verificado_coincide")
+    page.click("[data-prueba=btn-cerrar-visita]")
+    expect(page.locator("[data-prueba=visita-cerrada]")).to_be_visible()
+    relevo("del_amecameca")
+    abrir_expediente(folio)
+    pestana("ubicacion")
     page.wait_for_selector("#mapa[data-listo='1']")
     expect(page.locator("[data-prueba=poligono-vigente]")).to_contain_text("ha")
     captura("recorrido_sprint_1_03_poligono_cargado")

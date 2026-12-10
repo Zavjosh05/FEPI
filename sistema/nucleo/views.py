@@ -131,7 +131,10 @@ def vista_campo_tecnico(request):
     """Vista móvil del técnico de campo: solo sus visitas asignadas (HU-8.4 / HU-8.6)."""
     from recepcion import campo as srv_campo
 
-    return render(request, "nucleo/campo_inicio.html", {"visitas": srv_campo.visitas_de_tecnico(request.user)})
+    return render(request, "nucleo/campo_inicio.html", {
+        "visitas": srv_campo.visitas_de_tecnico(request.user),
+        "reasignadas": srv_campo.visitas_reasignadas_de(request.user),
+    })
 
 
 @exigir_permiso("ver_mis_visitas")
@@ -196,9 +199,18 @@ def vista_campo_visita(request, pk):
         # B-12: un solo aviso flotante; el detalle va junto al mapa o junto al campo
         messages.error(request, "No se pudo cerrar la visita: revise los avisos marcados en el formulario.")
 
+    coordenadas, archivos = [], {"poligono": [], "fotos": []}
+    if visita.estado != "asignada":
+        from recepcion import exportar_poligono
+
+        archivos = srv_campo.archivos_de_visita(visita)
+        if visita.poligono_id:
+            coordenadas = exportar_poligono.tabla_coordenadas(visita.poligono.geom)
     return render(request, "nucleo/campo_visita.html", {
         "visita": visita,
         "exp": exp,
+        "coordenadas": coordenadas,
+        "archivos": archivos,
         "hoy_iso": timezone.localdate().isoformat(),
         "resultados_choices": ResultadoVisita.choices,
         "umbral_pct": cfg_vis.get("umbral_diferencia_superficie_pct", 10),
@@ -208,6 +220,45 @@ def vista_campo_visita(request, pk):
         "pide_motivo": visita.estado == "asignada" and srv_campo.requiere_motivo_correccion(visita),
         "motivos_correccion": MotivoCorreccion.choices,
     })
+
+
+@login_required
+def programar_visita_vista(request, folio):
+    """B-03 · Asigna la visita de campo (o pide la corrección del polígono con su motivo) desde «Ubicación»."""
+    from nucleo.models import Expediente
+    from recepcion import campo as srv_campo
+    from recepcion.forms import AsignarTecnicoForm
+
+    exp = get_object_or_404(Expediente, folio=folio)
+    if not puede_ver_expediente(request.user, exp):
+        raise Http404
+    destino = reverse("recepcion:expediente", args=[folio]) + "?pestana=ubicacion"
+    if request.method != "POST":
+        return redirect(destino)
+    form = AsignarTecnicoForm(request.POST, expediente=exp)
+    if not form.is_valid():
+        for errores in form.errors.values():
+            for m in errores:
+                messages.error(request, m)
+        return redirect(destino)
+    d = form.cleaned_data
+    try:
+        visita = srv_campo.programar_visita(
+            request.user, exp, tecnico=d["tecnico"], fecha=d["fecha_programada"], lugar=d["lugar_reunion"],
+            motivo_correccion_tipo=request.POST.get("motivo_correccion_tipo", ""),
+            motivo_correccion=request.POST.get("motivo_correccion", ""),
+        )
+    except (ValidationError, PermissionDenied) as exc:
+        for m in (exc.messages if hasattr(exc, "messages") else [str(exc)]):
+            messages.error(request, m)
+    else:
+        if visita.motivo_correccion_tipo:
+            messages.success(request, f"Corrección del polígono solicitada: visita asignada a {visita.tecnico.nombre} "
+                                      f"para el {visita.fecha_programada:%d/%m/%Y}.")
+        else:
+            messages.success(request, f"Visita de campo asignada a {visita.tecnico.nombre} para el "
+                                      f"{visita.fecha_programada:%d/%m/%Y}.")
+    return redirect(destino)
 
 
 def _respuesta_json(datos, estado=200):

@@ -160,7 +160,50 @@
 {% else %}
 <div class="alert alert-success small" data-prueba="visita-cerrada">
   <strong>Visita cerrada ({{ visita.get_resultado_display }})</strong> el {{ visita.fecha_realizada|date:"d/m/Y" }}.
-  {% if visita.poligono %}Superficie vigente: <strong>{{ visita.poligono.superficie_ha }} ha</strong>.{% endif %}
+  {% if visita.poligono %}Superficie levantada: <strong>{{ visita.poligono.superficie_ha }} ha</strong>.{% endif %}
+  {% if visita.motivo_correccion_tipo %}<div>Corrección del polígono: {{ visita.texto_motivo_correccion }}</div>{% endif %}
+</div>
+
+<!-- B-04 (W-51): la visita cerrada se consulta con su mapa, coordenadas, fotos, constancia y archivos -->
+<div class="card card-body mb-3" data-prueba="visita-cerrada-mapa">
+  <div class="fw-semibold small mb-2">Polígono levantado y terreno declarado</div>
+  <div id="mapa-campo" class="mapa-campo-lectura" data-editable="0"
+       data-geo-url="{% url 'nucleo:campo_poligonos' visita.pk %}"
+       data-teselas="{{ MAPA_TESELAS_URL }}"></div>
+  <div id="aviso-mapa-base" class="aviso-mapa-base mt-1" data-prueba="aviso-mapa-base" hidden>Mapa base no disponible: los polígonos se muestran sobre fondo liso.</div>
+  {% if coordenadas %}
+  <div class="table-responsive mt-2">
+    <table class="table table-sm align-middle mb-0" data-prueba="tabla-coordenadas-cerrada">
+      <thead class="table-light small"><tr><th>Vértice</th><th>Latitud (°N)</th><th>Longitud (°O)</th><th>UTM 14N</th></tr></thead>
+      <tbody class="small dato-mono">
+        {% for c in coordenadas %}
+        <tr><td>V{{ c.vertice }}</td><td>{{ c.lat }}</td><td>{{ c.lon }}</td><td>E {{ c.utm_este }} · N {{ c.utm_norte }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card card-body mb-3" data-prueba="visita-cerrada-archivos">
+  <div class="fw-semibold small mb-2">Constancia y archivos generados</div>
+  <ul class="small mb-0 ps-3">
+    {% if visita.constancia %}
+    <li>Constancia de visita técnica <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-visor-url="{% url 'nucleo:acuse' visita.constancia.folio %}" data-visor-nombre="{{ visita.constancia.folio }}.pdf" data-prueba="constancia-visita">{{ visita.constancia.folio }}</button></li>
+    {% endif %}
+    {% for d in archivos.poligono %}
+    <li>{% if d.datos.formato == "shp" %}<a href="{% url 'nucleo:documento' d.pk %}" data-prueba="archivo-visita">{{ d.nombre }}</a>{% else %}<button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-visor-url="{% url 'nucleo:documento' d.pk %}" data-visor-nombre="{{ d.archivo.name }}" data-prueba="archivo-visita">{{ d.nombre }}</button>{% endif %}</li>
+    {% endfor %}
+    {% if not visita.constancia and not archivos.poligono %}<li class="text-secondary">La visita no generó constancia ni polígono.</li>{% endif %}
+  </ul>
+  {% if archivos.fotos %}
+  <div class="fw-semibold small mt-3 mb-1">Evidencia fotográfica</div>
+  <div class="d-flex flex-wrap gap-2" data-prueba="fotos-visita">
+    {% for f in archivos.fotos %}
+    <button type="button" class="btn btn-outline-secondary btn-sm" data-visor-url="{% url 'nucleo:documento' f.pk %}" data-visor-nombre="{{ f.archivo.name }}">{{ f.datos.descripcion|default:f.nombre|truncatechars:50 }}</button>
+    {% endfor %}
+  </div>
+  {% endif %}
 </div>
 {% endif %}
 {% endblock %}

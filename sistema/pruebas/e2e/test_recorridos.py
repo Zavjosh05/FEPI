@@ -375,87 +375,138 @@ def test_hu_1_2_recorrido_revision_y_envio(datos_e2e, page, live_server, entrar,
     captura("hu_1_2_05_bandeja_direccion")
 
 
-def test_hu_1_3_recorrido_ubicacion_del_predio(datos_e2e, page, live_server, entrar, captura, tmp_path):
+def _entrar_tecnico(page, live_server, contrasena, usuario="tec_amecameca"):
+    page.context.clear_cookies()
+    page.goto(f"{live_server.url}/entrar/")
+    page.fill("#id_username", usuario)
+    page.fill("#id_password", contrasena)
+    page.click("button[type=submit]")
+    page.wait_for_url("**/campo/**")
+
+
+def _terreno_y_tecnico(exp):
+    """Terreno declarado geográfico cargado y técnico de Amecameca habilitado para el programa."""
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from nucleo.demo import cuadro_en_municipio
+    from nucleo.models import Tecnico
+
+    servicios.subir_terreno_declarado(
+        Usuario.objects.get(username="del_amecameca"), exp,
+        SimpleUploadedFile("terreno_declarado.geojson", cuadro_en_municipio(exp.predio.municipio, 4).geojson.encode()),
+    )
+    tec = Tecnico.objects.get(usuario__username="tec_amecameca")
+    tec.programas.add(exp.programa)
+    return tec
+
+
+def test_hu_1_3_recorrido_ubicacion_del_predio(datos_e2e, page, live_server, entrar, captura, contrasena):
+    """B-03 (W-51): «Ubicación» es de consulta y asignación; el polígono lo levanta el técnico en /campo/ (partiendo
+    del terreno declarado) y la corrección se pide con su motivo, que le llega precargado al técnico."""
     exp = _solicitud()
+    tec = _terreno_y_tecnico(exp)
     entrar("del_amecameca")
     page.goto(f"{live_server.url}/recepcion/expediente/{exp.folio}/?pestana=ubicacion")
     page.wait_for_selector("#mapa[data-listo='1']")
+    expect(page.locator(".leaflet-pm-icon-polygon")).to_have_count(0)
+    expect(page.locator("#form-poligono")).to_have_count(0)
     captura("hu_1_3_01_ubicacion_sin_poligono")
 
-    # Paso 13: Ubicación no pide archivo; se dibuja el primer polígono de respaldo en el mapa
-    page.click(".leaflet-pm-icon-polygon")
-    caja = page.locator("#mapa").bounding_box()
-    x0, y0 = caja["x"] + caja["width"] * 0.25, caja["y"] + caja["height"] * 0.25
-    puntos_1 = [(x0, y0), (x0 + 80, y0), (x0 + 80, y0 + 60), (x0, y0 + 60)]
-    for x, y in puntos_1:
-        page.mouse.click(x, y)
-    page.mouse.click(*puntos_1[0])
-    page.wait_for_function("document.querySelector('#form-poligono input[name=dibujo]').value.length > 0")
-    page.fill("#id_responsable", "Ing. Carlos Ortega")
-    page.click("button:has-text('Registrar polígono')")
+    form = page.locator("[data-prueba=form-asignar-visita]")
+    form.locator("select[name=tecnico]").select_option(str(tec.pk))
+    form.locator("input[name=fecha_programada]").fill("2026-03-20")
+    form.locator("input[name=lugar_reunion]").fill("Cabecera municipal de Amecameca")
+    form.locator("button[type=submit]").click()
+    expect(page.locator("[data-prueba=estado-visita]")).to_contain_text(tec.nombre)
+    expect(page.locator("[data-prueba=form-resultado-visita]")).to_have_count(0)
+    captura("hu_1_3_02_visita_asignada")
+    visita = exp.visitas_campo.get()
+
+    _entrar_tecnico(page, live_server, contrasena)
+    page.goto(f"{live_server.url}/campo/visita/{visita.pk}/")
+    page.wait_for_selector("#mapa-campo[data-listo='1']")
+    page.click("[data-prueba=btn-usar-terreno]")
+    expect(page.locator("[data-prueba='tabla-vertices-campo'] tbody tr")).to_have_count(4)
+    page.click("[data-prueba=btn-cerrar-visita]")
+    expect(page.locator("[data-prueba=visita-cerrada]")).to_be_visible()
+
+    entrar("del_amecameca")
+    page.goto(f"{live_server.url}/recepcion/expediente/{exp.folio}/?pestana=ubicacion")
     page.wait_for_selector("#mapa[data-listo='1']")
     expect(page.locator("[data-prueba=poligono-vigente]")).to_contain_text("ha")
-    captura("hu_1_3_02_poligono_cargado")
+    expect(page.locator("[data-prueba=constancia-visita]")).to_be_visible()
+    captura("hu_1_3_03_poligono_levantado_en_campo")
 
-    # Respaldo: dibujar el nuevo polígono en el mapa con Leaflet-Geoman (cambio de lugar).
-    page.click(".leaflet-pm-icon-polygon")
-    caja = page.locator("#mapa").bounding_box()
-    x0, y0 = caja["x"] + caja["width"] * 0.15, caja["y"] + caja["height"] * 0.2
-    puntos = [(x0, y0), (x0 + 90, y0), (x0 + 90, y0 + 70), (x0, y0 + 70)]
-    for x, y in puntos:
-        page.mouse.click(x, y)
-    page.mouse.click(*puntos[0])
-    page.wait_for_function("document.querySelector('#form-poligono input[name=dibujo]').value.length > 0")
-    expect(page.locator("[data-prueba=sin-rfn-programa]")).to_be_visible()
-    page.fill("#id_responsable", "Ing. Patricia Hernández Gómez")
-    page.fill("#id_motivo_cambio", "La persona solicitante propuso otra área del predio.")
-    captura("hu_1_3_03_dibujo_en_el_mapa")
-    page.click("button:has-text('Registrar polígono')")
+    form = page.locator("[data-prueba=form-pedir-correccion]")
+    form.locator("select[name=motivo_correccion_tipo]").select_option("cambio_lindero")
+    form.locator("input[name=motivo_correccion]").fill("La persona solicitante recorrió el lindero oriente.")
+    form.locator("select[name=tecnico]").select_option(str(tec.pk))
+    form.locator("input[name=fecha_programada]").fill("2026-03-27")
+    form.locator("input[name=lugar_reunion]").fill("Cabecera municipal de Amecameca")
+    form.locator("button[type=submit]").click()
+    expect(page.locator("[data-prueba=estado-visita]")).to_contain_text("Cambio de lindero")
+    nueva = exp.visitas_campo.order_by("-id").first()
+
+    _entrar_tecnico(page, live_server, contrasena)
+    page.goto(f"{live_server.url}/campo/visita/{nueva.pk}/")
+    page.wait_for_selector("#mapa-campo[data-listo='1']")
+    expect(page.locator("#id_motivo_correccion_tipo")).to_have_value("cambio_lindero")
+    page.click("[data-prueba=btn-usar-terreno]")
+    expect(page.locator("[data-prueba='tabla-vertices-campo'] tbody tr")).to_have_count(4)
+    page.click("[data-prueba=btn-cerrar-visita]")
+    expect(page.locator("[data-prueba=visita-cerrada]")).to_contain_text("Cambio de lindero")
+
+    entrar("del_amecameca")
+    page.goto(f"{live_server.url}/recepcion/expediente/{exp.folio}/?pestana=ubicacion")
     page.wait_for_selector("#mapa[data-listo='1']")
-    expect(page.locator("#historial-poligonos tbody tr")).to_have_count(2)
     expect(page.locator("#historial-poligonos")).to_contain_text("Anterior")
+    expect(page.locator("#historial-poligonos")).to_contain_text("Cambio de lindero")
     captura("hu_1_3_04_historial_anterior_y_nuevo")
     assert exp.poligonos.count() == 2 and exp.poligonos.filter(vigente=True).count() == 1
 
 
-def test_hu_1_3_registro_rechazado_avisa_con_notificacion_flotante_y_conserva_el_dibujo(
-        datos_e2e, page, live_server, entrar):
-    """P-48: si falta quien levantó el polígono, el aviso sale como notificación flotante visible donde esté la
-    persona y junto al formulario; el dibujo sigue en el mapa y basta completar el dato para registrarlo."""
+def test_hu_1_3_cierre_rechazado_avisa_con_notificacion_flotante_y_conserva_los_vertices(
+        datos_e2e, page, live_server, contrasena):
+    """P-48 en /campo/ (B-03): si el cierre se rechaza, el aviso sale flotante y visible y el detalle va junto al
+    mapa; los vértices siguen en la tabla y basta corregirlos para cerrar la visita."""
+    from django.utils import timezone
+
     exp = _solicitud()
-    entrar("del_amecameca")
-    page.goto(f"{live_server.url}/recepcion/expediente/{exp.folio}/?pestana=ubicacion")
-    page.wait_for_selector("#mapa[data-listo='1']")
-    page.click(".leaflet-pm-icon-polygon")
-    caja = page.locator("#mapa").bounding_box()
-    x0, y0 = caja["x"] + caja["width"] * 0.4, caja["y"] + caja["height"] * 0.4
-    puntos = [(x0, y0), (x0 + 60, y0), (x0 + 60, y0 + 50), (x0, y0 + 50)]
-    for x, y in puntos:
-        page.mouse.click(x, y)
-    page.mouse.click(*puntos[0])
-    page.wait_for_function("document.querySelector('#form-poligono input[name=dibujo]').value.length > 0")
-    page.click("button:has-text('Registrar polígono')")
-    page.wait_for_selector("#mapa[data-listo='1']")
+    tec = _terreno_y_tecnico(exp)
+    visita = servicios.asignar_tecnico(Usuario.objects.get(username="del_amecameca"), exp, tec,
+                                       timezone.localdate(), "Cabecera")
+    _entrar_tecnico(page, live_server, contrasena)
+    page.goto(f"{live_server.url}/campo/visita/{visita.pk}/")
+    page.wait_for_selector("#mapa-campo[data-listo='1']")
+    page.click("[data-prueba=btn-usar-terreno]")
+    filas = page.locator("[data-prueba='tabla-vertices-campo'] tbody tr")
+    expect(filas).to_have_count(4)
+    # Se cruzan dos lados al intercambiar los vértices V2 y V3
+    v2 = [filas.nth(1).locator("input").nth(i).input_value() for i in (0, 1)]
+    v3 = [filas.nth(2).locator("input").nth(i).input_value() for i in (0, 1)]
+    for i in (0, 1):
+        filas.nth(1).locator("input").nth(i).fill(v3[i])
+        filas.nth(1).locator("input").nth(i).dispatch_event("change")
+        filas.nth(2).locator("input").nth(i).fill(v2[i])
+        filas.nth(2).locator("input").nth(i).dispatch_event("change")
+    page.click("[data-prueba=btn-cerrar-visita]")
 
     flotante = page.locator("#mensajes .alert-danger")
-    expect(flotante).to_contain_text("El polígono no se registró")
+    expect(flotante).to_contain_text("No se pudo cerrar la visita")
     expect(flotante).to_be_in_viewport()
     assert page.evaluate("getComputedStyle(document.getElementById('mensajes')).position") == "fixed"
-    expect(page.locator("[data-prueba=errores-poligono]")).to_contain_text("Seleccione un técnico del catálogo")
-    expect(page.locator("[data-prueba=errores-poligono]")).to_be_in_viewport()
-    assert page.evaluate("document.querySelector('#form-poligono input[name=dibujo]').value.length") > 0
+    expect(page.locator("[data-prueba=errores-campo]")).to_contain_text("se cruzan")
+    expect(filas).to_have_count(4)
     assert not exp.poligonos.exists()
-    # el aviso flotante se cierra con su botón
     flotante.locator(".btn-close").click()
     expect(page.locator("#mensajes .alert-danger")).to_have_count(0)
 
-    page.fill("#id_responsable", "Ing. Carlos Ortega")
-    page.click("button:has-text('Registrar polígono')")
-    page.wait_for_selector("#mapa[data-listo='1']")
-    expect(page.locator("#mensajes .alert-success")).to_contain_text("Polígono registrado")
-    expect(page.locator("#mensajes .alert-success")).to_be_in_viewport()
-    expect(page.locator("[data-prueba=poligono-vigente]")).to_contain_text("ha")
-    assert exp.poligonos.filter(vigente=True, origen="dibujo").count() == 1
+    page.click("[data-prueba=btn-usar-terreno]")
+    expect(page.locator("[data-prueba=errores-campo]")).to_be_hidden()  # el terreno ya reemplazó los vértices
+    page.click("[data-prueba=btn-cerrar-visita]")
+    expect(page.locator("#mensajes .alert-success")).to_contain_text("Visita cerrada")
+    expect(page.locator("[data-prueba=visita-cerrada]")).to_be_visible()
+    assert exp.poligonos.filter(vigente=True).count() == 1
 
 
 def test_hu_1_3_si_el_envio_falla_se_conservan_los_archivos_elegidos(datos_e2e, page, live_server, entrar, tmp_path):

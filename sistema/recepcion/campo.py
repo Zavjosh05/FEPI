@@ -221,6 +221,57 @@ def vertices_fuera_del_municipio(vertices, municipio):
     return fuera
 
 
+def puede_programar_visita(usuario, exp):
+    """B-03 · La Delegación del expediente asigna la visita (o pide la corrección del polígono) si el programa usa
+    polígono y el expediente está en una etapa de polígono o tiene autorización de corrección de «Ubicación»."""
+    from nucleo import correcciones as srv_corr
+    from nucleo.models import EtapaCorreccion, TipoUnidad, puede_ver_expediente
+
+    if usuario is None or not getattr(usuario, "is_authenticated", False):
+        return False
+    if getattr(usuario, "tipo_unidad", None) != TipoUnidad.DELEGACION or not exp.programa.usa_poligono:
+        return False
+    if not puede_ver_expediente(usuario, exp):
+        return False
+    if exp.estado.clave in servicios.ESTADOS_POLIGONO:
+        return True
+    return srv_corr.autorizacion_vigente(exp, EtapaCorreccion.UBICACION) is not None
+
+
+def archivos_de_visita(visita):
+    """B-04 · Documentos que generó el cierre de la visita: polígono (GeoJSON, KML, SHP) y fotos de evidencia."""
+    docs = Documento.objects.filter(expediente=visita.expediente).order_by("id")
+    return {
+        "poligono": list(docs.filter(tipo=TipoDocumento.POLIGONO, datos__visita_id=visita.pk)),
+        "fotos": list(docs.filter(datos__evidencia_visita=visita.pk)),
+    }
+
+
+@registra_usuario
+def programar_visita(usuario, exp, *, tecnico, fecha, lugar, motivo_correccion_tipo="", motivo_correccion=""):
+    """B-03 · Asigna la visita de campo desde «Ubicación». Si el expediente ya tiene polígono vigente, la visita es una
+    corrección: exige su motivo, que queda precargado para el técnico en /campo/ (B-02)."""
+    motivo_tipo = motivo_det = ""
+    hay_vigente = servicios.poligono_vigente(exp) is not None
+    if hay_vigente:
+        motivo_tipo, motivo_det = validar_motivo_correccion(motivo_correccion_tipo, motivo_correccion)
+    with transaction.atomic():
+        # En una corrección la base es el polígono vigente: no se exige otra vez el terreno declarado
+        visita = servicios.asignar_tecnico(usuario, exp, tecnico, fecha, lugar, permitir_sin_terreno=hay_vigente)
+        if motivo_tipo:
+            visita.motivo_correccion_tipo = motivo_tipo
+            visita.motivo_correccion = motivo_det
+            visita._change_reason = "Corrección del polígono solicitada"
+            visita.save(update_fields=["motivo_correccion_tipo", "motivo_correccion"])
+            Evento.registrar(
+                exp, usuario, "correccion_poligono_solicitada",
+                f"Se pidió corregir el polígono ({texto_motivo(motivo_tipo, motivo_det)}); visita asignada a "
+                f"{visita.tecnico.nombre} para el {visita.fecha_programada:%d/%m/%Y}.",
+                datos={"visita": visita.pk, "motivo": motivo_tipo},
+            )
+    return visita
+
+
 def requiere_motivo_correccion(visita):
     """B-02 · Si el expediente ya tiene polígono vigente, la visita es una corrección y lleva motivo."""
     return servicios.poligono_vigente(visita.expediente) is not None
@@ -260,6 +311,27 @@ def visitas_de_tecnico(usuario):
     if getattr(usuario, "es_administrador", False):
         return qs
     return qs.filter(tecnico__usuario=usuario)
+
+
+def visitas_reasignadas_de(usuario):
+    """B-04 · Visitas que fueron de ``usuario`` y se reasignaron a otro técnico (salen del historial).
+
+    En /campo/ se muestran como «Reasignada» y sin enlace, en lugar de llevar a un 403 o 404 (P-86).
+    """
+    from nucleo.models import Tecnico
+
+    mis_tecnicos = list(Tecnico.objects.filter(usuario=usuario).values_list("pk", flat=True))
+    if not mis_tecnicos:
+        return []
+    ids = set(
+        VisitaCampo.history.filter(tecnico_id__in=mis_tecnicos).values_list("id", flat=True).distinct()
+    )
+    return list(
+        VisitaCampo.objects.filter(pk__in=ids)
+        .exclude(tecnico_id__in=mis_tecnicos)
+        .select_related("expediente__ejercicio__programa", "expediente__predio__municipio")
+        .order_by("-asignada_en", "-id")
+    )
 
 
 def obtener_visita_tecnico(usuario, pk):

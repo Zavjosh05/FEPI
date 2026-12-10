@@ -133,3 +133,50 @@ def test_hu_8_6_rechaza_poligono_invalido_o_bajo_el_minimo(nueva_solicitud, usua
             tec_u, visita, fecha_realizada=date(2026, 3, 25),
             resultado=ResultadoVisita.COINCIDE, vertices_json=json.dumps(verts_chico),
         )
+
+
+def test_hu_8_6_visita_cerrada_muestra_mapa_coordenadas_fotos_constancia_y_archivos(client, nueva_solicitud, usuarios):
+    """B-04 · tec_amecameca abre una visita cerrada y ve el mapa con el polígono, las coordenadas, las fotos, la
+    constancia y los archivos GeoJSON, KML y SHP; las capas del mapa responden aunque la visita esté cerrada."""
+    exp, visita, tec_u = _asignar_visita_a_tec_amecameca(nueva_solicitud, usuarios)
+    geom = cuadro_en_municipio(exp.predio.municipio, 6)
+    vertices = [{"lat": y, "lon": x} for x, y in list(geom[0].coords[0])[:-1]]
+    res = srv_campo.cerrar_visita_campo(
+        tec_u, visita, fecha_realizada=date(2026, 3, 25), vertices_json=json.dumps(vertices),
+        fotos=[_png_valido("lindero.png")], fotos_meta=[{"descripcion": "Lindero norte"}],
+    )
+    client.force_login(tec_u)
+    html = client.get(reverse("nucleo:campo_visita", args=[visita.pk])).content.decode()
+    for marca in ("visita-cerrada-mapa", "tabla-coordenadas-cerrada", "visita-cerrada-archivos", "fotos-visita",
+                  "constancia-visita"):
+        assert f'data-prueba="{marca}"' in html, marca
+    assert res["constancia"].folio in html
+    assert html.count('data-prueba="archivo-visita"') == 3
+    assert "Lindero norte" in html
+    assert 'data-editable="0"' in html
+    capas = client.get(reverse("nucleo:campo_poligonos", args=[visita.pk]))
+    assert capas.status_code == 200 and capas.json()["levantado"]["properties"]["superficie_ha"] > 0
+    for doc in res["documentos_poligono"]:
+        assert client.get(reverse("nucleo:documento", args=[doc.pk])).status_code == 200
+
+
+def test_hu_8_6_visita_reasignada_sale_como_reasignada_y_sin_enlace(client, nueva_solicitud, usuarios):
+    """B-04 · P-86: si la visita se reasigna, el técnico anterior la ve como «Reasignada», sin enlace; ninguna visita
+    de su lista lleva a un 404 o 403."""
+    import re
+
+    exp, visita, tec_u = _asignar_visita_a_tec_amecameca(nueva_solicitud, usuarios)
+    otro = Tecnico.objects.filter(delegacion=exp.delegacion, activo=True).exclude(usuario=tec_u).first()
+    if otro is None:
+        otro = Tecnico.objects.create(clave="TEC-AME-PRB", nombre="Técnica de Prueba", delegacion=exp.delegacion,
+                                      tipo=Tecnico.objects.get(usuario=tec_u).tipo)
+    otro.programas.add(exp.programa)
+    servicios.reasignar_tecnico(usuarios["del_amecameca"], visita, otro, "Cambio de cargas de trabajo")
+
+    client.force_login(tec_u)
+    html = client.get(reverse("nucleo:campo_inicio")).content.decode()
+    bloque = html.split('data-prueba="visitas-reasignadas"', 1)[1]
+    assert exp.folio in bloque and "Reasignada" in bloque
+    assert f"/campo/visita/{visita.pk}/" not in html
+    for pk in re.findall(r"/campo/visita/(\d+)/", html):
+        assert client.get(f"/campo/visita/{pk}/").status_code == 200

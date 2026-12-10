@@ -37,4 +37,16 @@
   </div>
   {% endfor %}
 </div>
+
+{% if reasignadas %}
+<h2 class="h6 mt-4">Visitas reasignadas a otra persona</h2>
+<ul class="list-group small" data-prueba="visitas-reasignadas">
+  {% for v in reasignadas %}
+  <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+    <span><span class="dato-mono">{{ v.expediente.folio }}</span> · {{ v.expediente.predio.nombre }} · {{ v.expediente.predio.municipio.nombre }}</span>
+    <span class="badge text-bg-secondary">Reasignada</span>
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
 {% endblock %}

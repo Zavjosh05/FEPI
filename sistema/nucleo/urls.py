@@ -15,6 +15,7 @@ urlpatterns = [
     path("campo/visita/<int:pk>/poligonos.json", views.campo_poligonos_json, name="campo_poligonos"),
     path("campo/visita/<int:pk>/terreno.json", views.campo_terreno_json, name="campo_terreno"),
     path("campo/visita/<int:pk>/importar/", views.campo_importar_vertices, name="campo_importar"),
+    path("expediente/<str:folio>/visita/programar/", views.programar_visita_vista, name="programar_visita"),
     path("verificacion/", views.vista_verificador, name="verificacion_inicio"),
     path("verificacion/<str:folio>/", views.vista_verificador_detalle, name="verificacion_detalle"),
     path("bandeja/", views.ver_bandeja, name="bandeja"),
