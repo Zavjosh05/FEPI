@@ -184,8 +184,7 @@ def test_hu_2_2_trazabilidad(validada, usuarios):
 
 
 def _post_dictamen(exp, **extra):
-    datos = {"tipo_documento": "escritura", "numero_documento": "123", "titular_documento": exp.solicitante.nombre,
-             "titular_coincide": "si", "superficie_documento_ha": "50", "sin_conflicto": "si"}
+    datos = {"tipo_documento": "escritura", "titular_coincide": "si", "superficie_documento_ha": "50"}
     for r in juridico.documentos_legales(exp):
         if r.estado != "no_aplica":
             datos[f"doc_{r.requisito.clave}"] = "si"
@@ -228,3 +227,72 @@ def test_hu_2_2_el_resultado_del_dictamen_juridico_no_se_parte_entre_hojas(valid
         assert len(resultado) == 1, f"con {alto}px antes, el recuadro del resultado quedó en las hojas {sorted(resultado)}"
         assert titulo == resultado, f"con {alto}px antes, el título quedó en {sorted(titulo)} y el recuadro en {sorted(resultado)}"
         assert len(sello) == 1, f"con {alto}px antes, el sello de integridad quedó en las hojas {sorted(sello)}"
+
+
+# ----------------------------------------------------------------------------- B-09 (W-51)
+@pytest.mark.parametrize("clave,fundamento,requisito,superficie", [
+    ("CC", "8.1.1.2 fr. VII", "CC-REQ-09", True),
+    ("MFS", "8.1.1.2 fr. XI", "MFS-REQ-14", True),
+    ("PS", "8.1.1.2 fr. VII", "PS-REQ-09", True),
+    ("RHF", "8.1.1.2 inciso g)", "RHF-REQ-09", True),
+    ("PSA", "8.1.1.2 fr. VI", "PSA-REQ-09", True),
+    ("PEG", "8.1.1.2 a) fr. II", "PEG-REQ-02", False),
+])
+def test_hu_2_2_propiedad_por_programa_con_su_fundamento(catalogos, clave, fundamento, requisito, superficie):
+    from types import SimpleNamespace
+
+    from nucleo.models import Ejercicio, Requisito
+
+    exp = SimpleNamespace(programa=SimpleNamespace(clave=clave, usa_poligono=clave != "PEG"))
+    cfg = juridico.config_propiedad(exp)
+    assert fundamento in cfg["fundamento"] and "línea" in cfg["fundamento"]
+    assert cfg["requisitos"][0] == requisito and cfg["pide_superficie"] is superficie
+    ej = Ejercicio.objects.get(programa__clave=clave, anio=2026)
+    if ej.tiene_reglas:
+        existentes = set(Requisito.objects.filter(ejercicio=ej).values_list("clave", flat=True))
+        assert set(cfg["requisitos"]) <= existentes
+
+
+def test_hu_2_2_peg_revisa_en_el_renglon_de_peg_req_02_sin_hectareas(peg, usuarios, client, contrasena):
+    exp = registrar_peg(usuarios, peg, nombre="Ejido Propiedad PEG")
+    client.login(username="juridica", password=contrasena)
+    html = client.get(f"/dictamen/juridico/{exp.folio}/").content.decode()
+    assert 'data-prueba="propiedad" data-requisito="PEG-REQ-02"' in html
+    assert "ROP PEG 8.1.1.2 a) fr. II" in html
+    assert 'name="superficie_documento_ha"' not in html and "superficie a acreditar" not in html
+    assert "Número del documento" not in html and "A nombre de" not in html
+    datos = {"tipo_documento": "carpeta_basica", "titular_coincide": "si", "resultado": "procedente", "motivo": "En orden"}
+    for r in juridico.documentos_legales(exp):
+        if r.estado != "no_aplica":
+            datos[f"doc_{r.requisito.clave}"] = "si"
+    r = client.post(f"/dictamen/juridico/{exp.folio}/", datos)
+    assert r.status_code == 302, r.content.decode()[-3000:]
+    d = DictamenJuridico.objects.get(expediente=exp)
+    assert d.propiedad.acreditada and d.propiedad_superficie_documento_ha is None
+    assert d.propiedad_titular_documento == exp.solicitante.nombre
+    pdf = documentos.html_juridico(d, d.folio)
+    assert "ROP PEG 8.1.1.2 a) fr. II" in pdf and "Superficie que ampara" not in pdf and "Documento que acredita" in pdf
+
+
+def test_hu_2_2_cc_persona_fisica_no_ofrece_carpeta_basica_y_oculta_lo_que_no_aplica(validada, client, contrasena):
+    exp = validada(nombre="Predio Persona Física")
+    client.login(username="juridica", password=contrasena)
+    html = client.get(f"/dictamen/juridico/{exp.folio}/").content.decode()
+    assert 'value="carpeta_basica"' not in html and 'value="escritura"' in html
+    for r in juridico.documentos_legales(exp):
+        if r.estado == "no_aplica":
+            assert f'name="doc_{r.requisito.clave}"' not in html
+    assert 'data-prueba="descarte-homonimia"' not in html
+    assert "Observaciones (opcional)" in html
+
+
+def test_hu_2_2_vigencia_solo_para_constancia_usufructo_o_arrendamiento(validada, usuarios):
+    exp = validada(nombre="Predio Vigencia")
+    from datetime import date
+
+    rev = juridico.evaluar_propiedad(exp, propiedad_en_regla(exp, vigente_hasta=date(2020, 1, 1)))
+    assert rev["acreditada"] and rev["vigente_hasta"] is None  # escritura: la vigencia no se toma
+    rev = juridico.evaluar_propiedad(exp, propiedad_en_regla(exp, tipo_documento="constancia_posesion",
+                                                             vigente_hasta=date(2020, 1, 1)))
+    assert not rev["acreditada"] and any("venció" in m for m in rev["motivos"])
+

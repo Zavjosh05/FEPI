@@ -234,6 +234,21 @@
         "vigencia_maxima_anios": 5
       }
     ],
+    "programas": {
+      "nota": "B-09 (W-51): por programa, el fundamento de sus Reglas (numeral y línea), los requisitos donde se revisa la propiedad (la revisión va en el renglón del primero que aplique), el de la declaratoria de no litigio, si se pide la superficie que ampara el documento y el tipo de documento que se precarga según el requisito entregado en el registro.",
+      "CC": {"fundamento": "ROP CC 8.1.1.2 fr. VII (línea 4292); 8.1.1.1 inelegibles fr. VII", "requisitos": ["CC-REQ-09", "CC-REQ-10", "CC-REQ-11", "CC-REQ-12"], "no_litigio": "CC-REQ-20", "pide_superficie": true,
+             "tipo_por_requisito": {"CC-REQ-09": "carpeta_basica", "CC-REQ-11": "usufructo", "CC-REQ-12": "constancia_posesion"}},
+      "MFS": {"fundamento": "ROP MFS 8.1.1.2 fr. XI A) núm. 1 (línea 7040)", "requisitos": ["MFS-REQ-14", "MFS-REQ-18", "MFS-REQ-28"], "no_litigio": "", "pide_superficie": true,
+              "tipo_por_requisito": {"MFS-REQ-14": "carpeta_basica"}},
+      "PS": {"fundamento": "ROP PS 8.1.1.2 fr. VII (línea 5528)", "requisitos": ["PS-REQ-09", "PS-REQ-10", "PS-REQ-11", "PS-REQ-12"], "no_litigio": "PS-REQ-19", "pide_superficie": true,
+             "tipo_por_requisito": {"PS-REQ-09": "carpeta_basica", "PS-REQ-11": "usufructo", "PS-REQ-12": "constancia_posesion"}},
+      "RHF": {"fundamento": "ROP RHF 8.1.1.2 inciso g) (línea 2890)", "requisitos": ["RHF-REQ-09", "RHF-REQ-10", "RHF-REQ-11", "RHF-REQ-12"], "no_litigio": "RHF-REQ-24", "pide_superficie": true,
+              "tipo_por_requisito": {"RHF-REQ-09": "carpeta_basica", "RHF-REQ-11": "usufructo", "RHF-REQ-12": "constancia_posesion"}},
+      "PSA": {"fundamento": "ROP PSAHEM 8.1.1.2 fr. VI (línea 1604)", "requisitos": ["PSA-REQ-09", "PSA-REQ-10", "PSA-REQ-11"], "no_litigio": "", "pide_superficie": true,
+              "tipo_por_requisito": {"PSA-REQ-09": "carpeta_basica", "PSA-REQ-11": "usufructo"}},
+      "PEG": {"fundamento": "ROP PEG 8.1.1.2 a) fr. II (línea 8532)", "requisitos": ["PEG-REQ-02"], "no_litigio": "", "pide_superficie": false,
+              "tipo_por_requisito": {"PEG-REQ-02": "carpeta_basica"}}
+    },
     "requisitos": {
       "CC": [
         "CC-REQ-09",

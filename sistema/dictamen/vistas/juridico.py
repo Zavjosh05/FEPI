@@ -25,9 +25,12 @@ def dictaminar(request, folio):
         return redirect(destino)
     cotejo = juridico.cotejar(exp)
     legales = juridico.documentos_legales(exp)
-    form = DictamenJuridicoForm(request.POST or None, tipos_documento=juridico.tipos_documento_propiedad(exp), initial={
-        "resultado": "no_procedente" if cotejo else "procedente", "titular_documento": exp.solicitante.nombre,
-        "titular_coincide": "si", "sin_conflicto": "si"})
+    cfg_prop = juridico.config_propiedad(exp)
+    form = DictamenJuridicoForm(
+        request.POST or None, tipos_documento=juridico.tipos_documento_propiedad(exp),
+        pide_superficie=cfg_prop["pide_superficie"],
+        initial={"resultado": "no_procedente" if cotejo else "procedente", "titular_coincide": "si",
+                 "tipo_documento": juridico.tipo_documento_precargado(exp, legales)})
     marcas = {}
     descartes = {}
     if request.method == "POST":
@@ -56,7 +59,10 @@ def dictaminar(request, folio):
             messages.success(request, f"Dictamen jurídico {d.get_resultado_display().lower()} registrado; se expidió el "
                                       f"documento {d.folio} y quedó adjunto al expediente.")
             return redirect(destino)
-    filas = [{"r": r, "marca": marcas.get(r.requisito.clave, {})} for r in legales]
+    # B-09: lo que no aplica no se muestra; la revisión de la propiedad va en el renglón de su documento
+    fila_prop = juridico.fila_propiedad(exp, legales)
+    filas = [{"r": r, "marca": marcas.get(r.requisito.clave, {}), "propiedad": fila_prop is not None and r.pk == fila_prop.pk}
+             for r in legales if r.estado != "no_aplica" or (fila_prop is not None and r.pk == fila_prop.pk)]
     avisos_homonimia = [
         {
             "c": c,
@@ -70,7 +76,9 @@ def dictaminar(request, folio):
         "avisos_homonimia": avisos_homonimia,
         "superficie_a_acreditar": juridico.superficie_a_acreditar(exp),
         "tipos_documento": juridico.tipos_documento_propiedad(exp),
-        "requisitos_propiedad": set(juridico.datos_dictamen()["propiedad"]["requisitos"].get(exp.programa.clave, [])),
+        "requisitos_propiedad": set(cfg_prop["requisitos"]),
+        "cfg_propiedad": cfg_prop, "fila_propiedad": fila_prop,
+        "tipos_vigencia": [t["clave"] for t in juridico.tipos_documento_propiedad(exp) if t.get("requiere_vigencia")],
     })
 
 

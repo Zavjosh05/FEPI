@@ -173,6 +173,45 @@ def tipos_documento_propiedad(expediente=None):
     return [t for t in tipos if not t.get("personas") or expediente.tipo_persona.clave in t["personas"]]
 
 
+def config_propiedad(expediente):
+    """B-09 · Fundamento, requisitos de propiedad, no litigio y superficie del programa (``datos/dictamen.json``)."""
+    prop = datos_dictamen()["propiedad"]
+    cfg = dict((prop.get("programas") or {}).get(expediente.programa.clave) or {})
+    cfg.setdefault("fundamento", prop.get("fundamento", ""))
+    cfg.setdefault("requisitos", (prop.get("requisitos") or {}).get(expediente.programa.clave, []))
+    cfg.setdefault("no_litigio", "")
+    cfg.setdefault("pide_superficie", bool(expediente.programa.usa_poligono))
+    cfg.setdefault("tipo_por_requisito", {})
+    return cfg
+
+
+def fila_propiedad(expediente, legales):
+    """B-09 · Renglón de la tabla de documentos legales donde va la revisión de la propiedad: el primer requisito de
+    propiedad del programa que aplica a la solicitud."""
+    claves = config_propiedad(expediente)["requisitos"]
+    aplican = [r for r in legales if r.estado != "no_aplica"]
+    for grupo in (aplican, legales):
+        # si ninguno aplica (p. ej. PEG-REQ-02 «cumplido si obra en archivos de PROBOSQUE»), la propiedad se revisa
+        # igual en el renglón de su requisito
+        for clave in claves:
+            for r in grupo:
+                if r.requisito.clave == clave:
+                    return r
+    return None
+
+
+def tipo_documento_precargado(expediente, legales):
+    """B-09 · Tipo de documento según el requisito de propiedad entregado en el registro (si lo dice)."""
+    mapa = config_propiedad(expediente)["tipo_por_requisito"]
+    validos = {t["clave"] for t in tipos_documento_propiedad(expediente)}
+    for r in legales:
+        if r.estado != "no_aplica" and (r.documento_id or r.en_archivo_probosque):
+            tipo = mapa.get(r.requisito.clave)
+            if tipo in validos:
+                return tipo
+    return ""
+
+
 def superficie_a_acreditar(expediente):
     """Superficie del polígono vigente; si no hay polígono, la solicitada."""
     poligono = expediente.poligonos.filter(vigente=True).first()
@@ -195,15 +234,18 @@ def evaluar_propiedad(expediente, datos, hoy=None):
 
     ``datos``: tipo_documento, titular_documento, titular_coincide, superficie_documento_ha, vigente_hasta,
     sin_conflicto y, opcionales, numero_documento, fecha_documento y observaciones."""
+    cfg = config_propiedad(expediente)
     if not datos:
-        raise ValidationError("Registre la revisión de la propiedad o legal posesión del predio (CC 8.1.1.2 fr. VII).")
+        raise ValidationError(f"Registre la revisión de la propiedad o legal posesión del predio ({cfg['fundamento']}).")
     hoy = hoy or timezone.localdate()
     tipos = {t["clave"]: t for t in datos_dictamen()["propiedad"]["tipos_documento"]}
     tipo = tipos.get(datos.get("tipo_documento"))
     if tipo is None:
         raise ValidationError("Elija el documento con el que se acredita la propiedad o legal posesión del predio.")
-    if not (datos.get("titular_documento") or "").strip():
-        raise ValidationError("Escriba a nombre de quién está el documento de propiedad o posesión.")
+    # B-09: el nombre del titular sale del expediente
+    datos = {**datos, "titular_documento": (datos.get("titular_documento") or "").strip() or expediente.solicitante.nombre}
+    if not tipo.get("requiere_vigencia"):
+        datos["vigente_hasta"] = None
     if datos.get("titular_coincide") is None or datos.get("sin_conflicto") is None:
         raise ValidationError("Indique si el documento está a nombre del titular y si hay evidencia de conflicto.")
     motivos = []
@@ -214,7 +256,11 @@ def evaluar_propiedad(expediente, datos, hoy=None):
         motivos.append("el documento no está a nombre del titular de la solicitud")
     superficie_doc = _decimal(datos.get("superficie_documento_ha"))
     superficie_predio = superficie_a_acreditar(expediente)
-    if superficie_doc is None:
+    if not cfg["pide_superficie"]:
+        # B-09: en programas sin superficie (PEG) no se pide ni se compara
+        superficie_doc = superficie_predio = None
+        suficiente = True
+    elif superficie_doc is None:
         suficiente = False
         motivos.append("el documento no indica la superficie del predio (integrar la constancia de superficie)")
     else:
