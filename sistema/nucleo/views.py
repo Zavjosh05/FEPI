@@ -64,12 +64,26 @@ class Entrar(auth_views.LoginView):
             actual = ejercicios.get(e.programa.clave)
             if actual is None or actual.en_vigor(hoy) is not True:
                 ejercicios[e.programa.clave] = e
+        from convocatorias.models import Convocatoria, EstadoConvocatoria, ResultadoEjercicio
+
+        convs = {
+            c.programa.clave: c
+            for c in Convocatoria.objects.filter(estado=EstadoConvocatoria.PUBLICADA)
+            .select_related("programa")
+            .order_by("anio")
+        }
         contexto["programas_entrada"] = [
-            {"clave": mostrada, "nombre": nombre, "ejercicio": ejercicios.get(clave),
+            {"clave": mostrada, "clave_url": clave, "nombre": nombre, "ejercicio": ejercicios.get(clave),
+             "convocatoria": convs.get(clave),
              "en_vigor": ejercicios[clave].en_vigor(hoy) if clave in ejercicios else None,
              "por_iniciar": clave in ejercicios and bool(ejercicios[clave].fecha_inicio)
              and hoy < ejercicios[clave].fecha_inicio}
             for clave, mostrada, nombre in PROGRAMAS_ENTRADA]
+        contexto["convocatorias_abiertas"] = sum(
+            1 for c in convs.values()
+            if c.abre_recepcion and (not c.cierre_recepcion or c.cierre_recepcion >= hoy)
+        )
+        contexto["anios_historico"] = ResultadoEjercicio.objects.values("anio").distinct().count()
         return contexto
 
 

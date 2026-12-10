@@ -11,9 +11,12 @@ SISTEMA = Path(__file__).resolve().parents[1]
 def test_la_entrada_y_el_menu_enlazan_la_calculadora(client, usuarios, contrasena):
     html = client.get("/entrar/").content.decode()
     assert 'data-prueba="enlace-calculadora"' in html and 'href="/calculadora/"' in html
+    assert html.count('href="/calculadora/"') == 1
+    assert 'data-prueba="menu-calculadora"' not in html
     client.login(username="del_amecameca", password=contrasena)
     html = client.get("/bandeja/").content.decode()
     assert 'data-prueba="menu-calculadora"' in html and 'href="/calculadora/"' in html
+    assert 'data-prueba="pie-convocatorias"' in html and 'data-prueba="pie-historico"' in html
 
 
 def test_nginx_sirve_la_pagina_de_la_calculadora_desde_docs():

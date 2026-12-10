@@ -13,7 +13,7 @@
 <div class="franja-institucional" aria-hidden="true"></div>
 <nav class="navbar navbar-expand-xl navbar-dark barra-probosque">
   <div class="container-fluid contenedor">
-    <a class="navbar-brand" href="{% url 'nucleo:bandeja' %}">
+    <a class="navbar-brand" href="{% url 'nucleo:inicio' %}">
       <svg class="emblema-nav" viewBox="0 0 32 32" fill="none" aria-hidden="true">
         <rect x="1" y="1" width="30" height="30" rx="4" fill="#2A6F4B" stroke="#D9B684" stroke-width="1.3"/>
         <path d="M16 5 L9.5 15 H13 L8.2 22.5 H23.8 L19 15 H22.5 Z" fill="#FCFBF8"/>
@@ -102,7 +102,13 @@
 <footer class="contenedor px-3 pb-4 small">
   <div class="pie-probosque d-flex flex-wrap justify-content-between align-items-center gap-2">
     <span><span class="marca-pie">PROBOSQUE</span> · Sistema de programas 2026 · Hora del centro de México</span>
-    <a class="enlace-pie dato-mono" href="{{ CALCULADORA_URL }}" target="_blank" rel="noopener" data-prueba="menu-calculadora">Calculadora forestal ↗</a>
+    {% if request.resolver_match.url_name != 'entrar' %}
+    <div class="d-flex flex-wrap align-items-center gap-3">
+      <a class="enlace-pie-sec" href="{% url 'convocatorias:lista' %}" data-prueba="pie-convocatorias">Convocatorias 2026</a>
+      <a class="enlace-pie-sec" href="{% url 'historico:indice' %}" data-prueba="pie-historico">Histórico y estadísticas</a>
+      <a class="enlace-pie dato-mono" href="{{ CALCULADORA_URL }}" target="_blank" rel="noopener" data-prueba="menu-calculadora">Calculadora forestal ↗</a>
+    </div>
+    {% endif %}
   </div>
 </footer>
 {% if user.is_authenticated %}{% include "_visor_modal.html" %}{% endif %}

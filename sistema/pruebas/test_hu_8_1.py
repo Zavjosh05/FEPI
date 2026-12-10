@@ -77,3 +77,13 @@ def test_hu_8_1_enlaces_legibles_no_disponible_y_buscador_delegacion(client, cat
     for enlace in re.findall(r"<a\b[^>]*>(.*?)</a>", html_ficha, flags=re.S):
         texto = re.sub(r"<[^>]+>", "", enlace).strip()
         assert texto != ""
+
+
+@pytest.mark.django_db
+def test_hu_8_1_entrar_enlaza_convocatorias_fichas_delegaciones_e_historico(client, catalogos):
+    html = client.get("/entrar/").content.decode()
+    assert 'data-prueba="enlace-convocatorias"' in html and 'href="/convocatorias/"' in html
+    assert 'data-prueba="enlace-donde-entregar"' in html and 'href="/convocatorias/#donde-entregar"' in html
+    assert 'data-prueba="enlace-historico-entrar"' in html and 'href="/historico/"' in html
+    for clave in ("CC", "MFS", "PS", "RHF", "PSA", "PEG"):
+        assert f'href="/convocatorias/{clave}/"' in html
