@@ -134,13 +134,18 @@ def ejecutar_tramos_ventanilla(page, entrar, tmp_path, spec, ctx):
     if clave == "CC":
         _guardar_captura(page, "01_historico_programas")
 
-    # === TRAMO 2: Registro en una Delegación ajena → leyenda y bloqueo ===
+    # === TRAMO 2: Delegación ajena → el municipio no aparece en la lista y el buscador indica la DRF correcta (A-05) ===
     entrar(spec["delegacion_ajena"])
     page.goto(f"{base}/recepcion/registrar/?ejercicio={ejercicio.pk}")
     page.wait_for_selector("#formulario-registro")
-    _elegir_opcion(page, "#id_municipio", f"^{re.escape(spec['municipio'])}")
-    expect(page.locator("#delegacion-municipio")).to_contain_text(u_del.unidad.nombre)
-    expect(page.locator("[data-prueba=boton-registrar-solicitud]")).to_be_disabled()
+    opciones_ajenas = page.locator("#id_municipio").evaluate(
+        "s => [...s.options].map(o => o.text.trim())"
+    )
+    assert spec["municipio"] not in opciones_ajenas
+    page.click("[data-prueba=enlace-otro-municipio]")
+    with page.expect_response(lambda r: "/registrar/buscar-delegacion/" in r.url and r.status == 200):
+        page.fill("#id_buscar_otro_municipio", spec["municipio"])
+    expect(page.locator("#resultado-otro-municipio")).to_contain_text(u_del.unidad.nombre)
     _guardar_captura(page, f"02_delegacion_ajena_bloqueo_{clave.lower()}")
 
     # === TRAMOS 3–7: Ventanilla (errores de superficie/CURP/archivos + grupos + sin num_int + faltante R-1) ===

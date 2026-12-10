@@ -110,10 +110,13 @@ def test_hu_1_1_recorrido_registro_de_la_solicitud(datos_e2e, page, live_server,
     doc_pdf.write_bytes(_pdf_demo("Documento obligatorio"))
     for inp in page.locator("#tabla-documentos-registro tr.req-obligatorio input[type=file]").all():
         inp.set_input_files(str(doc_pdf))
-    _elegir(page, "#id_municipio", "^Toluca")
-    expect(page.locator("#delegacion-municipio")).to_contain_text("Delegación Regional Forestal Toluca")
-    # Paso 04 (Punto 6): el municipio de otra Delegación muestra leyenda y bloquea el registro inmediatamente.
-    expect(page.locator("[data-prueba=boton-registrar-solicitud]")).to_be_disabled()
+    # A-05 (P-73): la lista solo muestra los municipios de la Delegación; el buscador indica la DRF de otro municipio.
+    opciones_mun = page.locator("#id_municipio").evaluate("s => [...s.options].map(o => o.text.trim())")
+    assert "Toluca" not in opciones_mun
+    page.click("[data-prueba=enlace-otro-municipio]")
+    with page.expect_response(lambda r: "/registrar/buscar-delegacion/" in r.url and r.status == 200):
+        page.fill("#id_buscar_otro_municipio", "Toluca")
+    expect(page.locator("#resultado-otro-municipio")).to_contain_text("Delegación Regional Forestal Toluca")
     captura("hu_1_1_03_registro_municipio_de_otra_delegacion")
     captura("hu_1_1_04_registro_rechazado")
 
@@ -304,8 +307,10 @@ def test_hu_1_1_avisa_si_el_archivo_del_requisito_no_es_el_solicitado(datos_e2e,
                            " return !!(s && s['htmx-internal-data'] && s['htmx-internal-data'].initHash); }")
     with page.expect_response(lambda r: "/registrar/campos/" in r.url and r.status == 200):
         page.select_option("#id_ejercicio", str(ejercicio.pk))
-    _elegir(page, "#id_tipo_persona", "^Persona física")
-    _elegir(page, "#id_modalidad", r"^ETF 1\.")
+    with page.expect_response(lambda r: "/registrar/campos/" in r.url and r.status == 200):
+        _elegir(page, "#id_tipo_persona", "^Persona física")
+    with page.expect_response(lambda r: "/registrar/campos/" in r.url and r.status == 200):
+        _elegir(page, "#id_modalidad", r"^ETF 1\.")
     fila = page.locator('tr[data-req-clave="MFS-REQ-17"]')
     campo = fila.locator('input[name="doc_archivo_MFS-REQ-17"]')
     aviso = fila.locator("[data-prueba=aviso-archivo]")

@@ -481,7 +481,6 @@
     iniciarColoniasRegistro();
   });
   document.body.addEventListener("htmx:afterSwap", function () {
-    restaurarArchivosGuardados();
     actualizarBloqueoDelegacion();
     iniciarColoniasRegistro();
   });

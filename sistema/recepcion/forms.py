@@ -29,6 +29,34 @@ class Bs:
                 w.attrs.setdefault("class", "form-control")
 
 
+class MunicipioDelegacionChoiceField(forms.ModelChoiceField):
+    """Lista solo los municipios de la Delegación; si se fuerza otro en POST, indica qué Delegación lo atiende (A-05, P-73)."""
+
+    def to_python(self, value):
+        if value in self.empty_values:
+            return None
+        try:
+            return super().to_python(value)
+        except ValidationError:
+            mun = (
+                Municipio.objects.select_related("delegacion").filter(pk=value).first()
+                if str(value).strip().isdigit()
+                else None
+            )
+            if mun is not None:
+                destino = mun.delegacion.nombre if mun.delegacion else "ninguna Delegación (municipio sin asignar)"
+                detalle = ""
+                if mun.delegacion:
+                    tel = mun.delegacion.telefono or "S/N"
+                    dom = mun.delegacion.domicilio or mun.delegacion.sede or ""
+                    detalle = f" Dirección: {dom} Teléfono: {tel}." if dom else f" Teléfono: {tel}."
+                raise ValidationError(
+                    f"El predio está en {mun.nombre}, municipio que atiende {destino}.{detalle} "
+                    "La solicitud debe presentarse en esa Delegación."
+                )
+            raise
+
+
 class RegistroSolicitudForm(Bs, forms.Form):
     ejercicio = forms.ModelChoiceField(
         label="Programa y ejercicio", queryset=Ejercicio.objects.none(), empty_label=None,
@@ -43,7 +71,10 @@ class RegistroSolicitudForm(Bs, forms.Form):
         label="Folio de la solicitud del ejercicio anterior", required=False, max_length=40,
         help_text="Capture el folio de la solicitud anterior de este programa (por ejemplo, CC-2025-AME-0001).",
     )
-    municipio = forms.ModelChoiceField(label="Municipio del predio", queryset=Municipio.objects.select_related("delegacion"))
+    municipio = MunicipioDelegacionChoiceField(
+        label="Municipio del predio",
+        queryset=Municipio.objects.select_related("delegacion").order_by("nombre"),
+    )
     nombre_predio = forms.CharField(label="Nombre del predio", max_length=200, required=False)
     localidad = forms.CharField(label="Localidad o paraje", max_length=200, required=False)
     superficie_solicitada_ha = forms.DecimalField(label="Superficie solicitada (ha)", max_digits=10, decimal_places=4,
@@ -61,8 +92,9 @@ class RegistroSolicitudForm(Bs, forms.Form):
     observaciones = forms.CharField(label="Observaciones de la ventanilla", required=False, max_length=2000,
                                     widget=forms.Textarea(attrs={"rows": 2}))
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, delegacion=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.delegacion = delegacion
         self.beneficiaria = None
         # Solo los programas en vigor hoy: entre su inicio y su fin del ejercicio (D-47).
         # Un programa desactivado por el administrador ya no recibe solicitudes (HU-8.3, AU-19).
@@ -125,9 +157,11 @@ class RegistroSolicitudForm(Bs, forms.Form):
             self.config_programa = {}
             self.campos_seccion_2 = {}
             self.es_refrendo_activo = False
-        self.fields["municipio"].label_from_instance = lambda m: (
-            f"{m.nombre} — {m.delegacion.nombre.replace('Delegación Regional Forestal', 'DRF')}" if m.delegacion
-            else m.nombre)
+        if delegacion is not None:
+            self.fields["municipio"].queryset = (
+                Municipio.objects.filter(delegacion=delegacion).select_related("delegacion").order_by("nombre")
+            )
+        self.fields["municipio"].label_from_instance = lambda m: m.nombre
         htmx_recarga = {
             "hx-post": reverse("recepcion:campos_registro"), "hx-target": "#formulario-registro",
             "hx-select": "#formulario-registro", "hx-swap": "outerHTML",

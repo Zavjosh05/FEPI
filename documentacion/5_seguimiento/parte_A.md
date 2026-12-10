@@ -20,8 +20,8 @@ Parte B).
 | A-01 | Datos obligatorios y opcionales visibles en todo el registro (quitar casillas «No tiene…» y campos ajenos en núcleo agrario/PEG) | Hecho | `eb570b3` |
 | A-02 | «Llenar con la CURP» explicado y para la persona correcta (`P-68`) | Hecho | `136d972` |
 | A-03 | Colonia o localidad como lista desplegable por código postal (`asentamientos_edomex.json`) | Hecho | `3eb2e46` |
-| A-04 | Folio del registro anterior solo si «Es refrendo» y sin duplicar en PEG (`P-74`) | Hecho | este commit |
-| A-05 | Solo los municipios de la Delegación y buscador de otra Delegación (`P-73`) | Pendiente | — |
+| A-04 | Folio del registro anterior solo si «Es refrendo» y sin duplicar en PEG (`P-74`) | Hecho | `714de47` |
+| A-05 | Solo los municipios de la Delegación y buscador de otra Delegación (`P-73`) | Hecho | este commit |
 | A-06 | Campos que dependen de otro (`depende_de`): se habilitan solo si aplica | Pendiente | — |
 | A-07 | Casillas de documentos: PEG casilla 1 obligatoria con «Obra en PROBOSQUE», subnumeración, foto obligatoria y sin filas «No aplica» | Pendiente | — |
 | A-08 | El texto de cada requisito según el tipo de persona (`textos_requisitos_persona.json`) | Pendiente | — |
@@ -40,7 +40,8 @@ Parte B).
 | D-118 | Agente 2026-12-10 01:47 | `A-02` (HU-1.1, `P-68`): mapa explícito CURP → campos destino por persona en `estaticos/js/curp_sugerencias.js` (solicitante FO-PB-502, Guardabosque PEG, representante en jurídicas); Comisariado, segunda persona beneficiaria y cobeneficiaria sin botón (solo validación y aviso de iniciales); botón renombrado a «Llenar con la CURP» con ayuda contextual y respuesta visible tras pulsarlo. | Hecho |
 | D-119 | Agente 2026-12-10 01:47 | `A-03` (HU-1.1, supuesto `S-1`): catálogo local `datos/asentamientos_edomex.json` con 2 380 códigos postales del Estado de México (50000–57999, Correos de México/SEPOMEX), endpoint local `/recepcion/registrar/colonias/`, lista desplegable de colonias en FO-PB-502 y Guardabosque PEG con opción «Otra (escribir)» y conservación en errores de validación (`P-47`). | Hecho |
 | D-120 | Agente 2026-12-10 01:47 | `A-04` (HU-1.1, `P-74`): el campo de folio del ejercicio anterior aparece únicamente cuando «Es refrendo» está marcado, se oculta y limpia al desmarcarlo y el servidor ignora el valor si no es refrendo; se eliminó el campo duplicado `folios_refrendo_anteriores` (incluido PEG), quedando un solo campo «Folio de la solicitud del ejercicio anterior *» validado contra expedientes del programa. | Hecho |
+| D-121 | Agente 2026-12-10 01:47 | `A-05` (HU-1.1, `P-73`, supuesto `S-2`): `RegistroSolicitudForm` filtra el selector `municipio` únicamente a los de la Delegación de la ventanilla (sin sufijo «— DRF …»), rechaza en servidor cualquier municipio ajeno con error junto al campo indicando la DRF correspondiente y agrega debajo el enlace «¿El predio está en otro municipio?» con buscador informativo (dirección, teléfono y horario, sin permitir registrar). | Hecho |
 
 ## Notas para el Cierre (`C-01` a `C-05`)
 
-- Ninguna pendiente todavía; se irán agregando conforme avance cada tarea de Parte A.
+- **A-05 (`C-03`):** el Tramo 2 de las guías de llenado («Registro en una Delegación que no corresponde») cambia por el uso del buscador «¿El predio está en otro municipio?», ya que el selector solo muestra los municipios de la propia Delegación (`e2e/_flujo_ventanilla.py` ya quedó actualizado).

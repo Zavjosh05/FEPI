@@ -460,6 +460,21 @@
           </select>
           {% for e in form.municipio.errors %}<div class="invalid-feedback d-block" data-prueba="error-municipio">{{ e }}</div>{% endfor %}
           <div id="delegacion-municipio" class="form-text"></div>
+          <div class="mt-1">
+            <a class="small" data-bs-toggle="collapse" href="#buscador-otro-municipio" role="button" aria-expanded="false" aria-controls="buscador-otro-municipio" data-prueba="enlace-otro-municipio">¿El predio está en otro municipio?</a>
+          </div>
+          <div class="collapse mt-2" id="buscador-otro-municipio" data-prueba="buscador-otro-municipio">
+            <div class="border rounded p-2 bg-light">
+              <label class="form-label small fw-semibold mb-1" for="id_buscar_otro_municipio">Consultar qué Delegación atiende otro municipio</label>
+              <input type="search" id="id_buscar_otro_municipio" name="q" class="form-control form-control-sm"
+                     placeholder="Escriba el nombre del municipio (ej. Toluca)" autocomplete="off"
+                     hx-get="{% url 'recepcion:buscar_delegacion_municipio' %}"
+                     hx-trigger="input changed delay:200ms, search"
+                     hx-target="#resultado-otro-municipio"
+                     hx-include="this">
+              <div id="resultado-otro-municipio" class="mt-2 small" data-prueba="resultado-otro-municipio" aria-live="polite"></div>
+            </div>
+          </div>
         </div>
         <div class="row g-2">
           <div class="col-sm-7">{% include "recepcion/_campo.html" with campo=form.nombre_predio %}</div>

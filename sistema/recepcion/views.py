@@ -363,7 +363,7 @@ def registrar(request):
         raise PermissionDenied("Solo la Delegación registra solicitudes en ventanilla.")
     es_ajax = request.headers.get("X-Registro-Ajax") == "1"
     if request.method == "POST":
-        form = RegistroSolicitudForm(request.POST, request.FILES)
+        form = RegistroSolicitudForm(request.POST, request.FILES, delegacion=request.user.unidad)
         if form.is_valid():
             d = form.cleaned_data
             datos_din = formularios_dinamicos.extraer_datos_post(
@@ -452,7 +452,7 @@ def registrar(request):
         if es_ajax:
             return _respuesta_errores_registro_ajax(form)
     else:
-        form = RegistroSolicitudForm(initial={"ejercicio": request.GET.get("ejercicio")})
+        form = RegistroSolicitudForm(initial={"ejercicio": request.GET.get("ejercicio")}, delegacion=request.user.unidad)
     return render(request, "recepcion/registrar.html", _contexto_registro(request, form))
 
 
@@ -462,7 +462,7 @@ def campos_registro(request):
     """Actualiza el formulario y la lista de requisitos al cambiar programa, tipo de persona, modalidad o refrendo."""
     if request.user.tipo_unidad != TipoUnidad.DELEGACION:
         raise PermissionDenied("Solo la Delegación registra solicitudes en ventanilla.")
-    form = RegistroSolicitudForm(initial=request.POST.dict())
+    form = RegistroSolicitudForm(initial=request.POST.dict(), delegacion=request.user.unidad)
     return render(request, "recepcion/registrar.html", _contexto_registro(request, form, fuente_datos=request.POST))
 
 
@@ -479,6 +479,60 @@ def delegacion_de_municipio(request):
     pk_m = _pk_entero(request.GET.get("municipio"))
     m = Municipio.objects.select_related("delegacion").filter(pk=pk_m).first() if pk_m else None
     return render(request, "recepcion/_delegacion_municipio.html", {"municipio": m, "delegacion": request.user.unidad})
+
+
+@login_required
+def buscar_delegacion_municipio(request):
+    """Fragmento HTMX del buscador «¿El predio está en otro municipio?» (A-05, P-73, S-2).
+
+    Muestra la Delegación correspondiente (con dirección, teléfono y horario) sin permitir registrar.
+    """
+    from django.utils.html import escape
+
+    q = (request.GET.get("q") or "").strip()
+    if len(q) < 2:
+        return HttpResponse(
+            '<div class="text-secondary">Escriba al menos 2 letras del nombre del municipio.</div>'
+        )
+    coincidencias = list(
+        Municipio.objects.select_related("delegacion")
+        .filter(nombre__icontains=q)
+        .order_by("nombre")[:10]
+    )
+    if not coincidencias:
+        return HttpResponse(
+            f'<div class="text-secondary">No se encontraron municipios con «{escape(q)}».</div>'
+        )
+    partes = ['<div class="list-group list-group-flush">']
+    for m in coincidencias:
+        if m.delegacion_id and m.delegacion_id == request.user.unidad_id:
+            partes.append(
+                f'<div class="list-group-item px-2 py-2 bg-white">'
+                f'<div class="fw-semibold text-success">{escape(m.nombre)} — {escape(m.delegacion.nombre)}</div>'
+                f'<div>Este municipio sí pertenece a su Delegación: puede elegirlo directamente en la lista de arriba.</div>'
+                f'</div>'
+            )
+        elif m.delegacion:
+            dom = escape(m.delegacion.domicilio or m.delegacion.sede or "Consulte directorio PROBOSQUE")
+            tel = escape(m.delegacion.telefono or "S/N")
+            partes.append(
+                f'<div class="list-group-item px-2 py-2 bg-white">'
+                f'<div class="fw-semibold">{escape(m.nombre)} — {escape(m.delegacion.nombre)}</div>'
+                f'<div><strong>Dirección:</strong> {dom}</div>'
+                f'<div><strong>Teléfono:</strong> {tel} · <strong>Horario:</strong> lunes a viernes de 9:00 a 17:00 h.</div>'
+                f'<div class="text-danger mt-1">No se puede registrar en {escape(request.user.unidad.nombre)}: '
+                f'la persona solicitante debe acudir a esa Delegación.</div>'
+                f'</div>'
+            )
+        else:
+            partes.append(
+                f'<div class="list-group-item px-2 py-2 bg-white">'
+                f'<div class="fw-semibold">{escape(m.nombre)}</div>'
+                f'<div class="text-danger">Sin Delegación asignada en el catálogo.</div>'
+                f'</div>'
+            )
+    partes.append("</div>")
+    return HttpResponse("".join(partes))
 
 
 @login_required
