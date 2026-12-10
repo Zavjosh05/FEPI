@@ -282,14 +282,6 @@ a {
   border: 1px solid rgba(217, 182, 132, .42);
   color: var(--pb-arena-claro);
   letter-spacing: .04em;
-  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
-}
-
-.barra-probosque a.etiqueta-ejercicio:hover,
-.barra-probosque a.etiqueta-ejercicio:focus-visible {
-  background: var(--pb-superficie);
-  border-color: var(--pb-superficie);
-  color: var(--pb-bosque);
 }
 
 @media (min-width: 1200px) and (max-width: 1399.98px) {
