@@ -134,6 +134,9 @@ def vista_campo_tecnico(request):
     return render(request, "nucleo/campo_inicio.html", {
         "visitas": srv_campo.visitas_de_tecnico(request.user),
         "reasignadas": srv_campo.visitas_reasignadas_de(request.user),
+        "cola": srv_campo.estado_cola(request.user),
+        "disponibles": srv_campo.visitas_disponibles(request.user),
+        "hoy_iso": timezone.localdate().isoformat(),
     })
 
 
@@ -235,6 +238,26 @@ def programar_visita_vista(request, folio):
     destino = reverse("recepcion:expediente", args=[folio]) + "?pestana=ubicacion"
     if request.method != "POST":
         return redirect(destino)
+    if request.POST.get("modo") == "cola":
+        # B-05: publicar en la cola de técnicos; la fecha y el lugar son una propuesta que el técnico confirma
+        from datetime import date as _date
+
+        try:
+            fecha = _date.fromisoformat((request.POST.get("fecha_programada") or "").strip())
+        except ValueError:
+            fecha = None
+        try:
+            srv_campo.publicar_en_cola(
+                request.user, exp, fecha=fecha, lugar=request.POST.get("lugar_reunion", ""),
+                motivo_correccion_tipo=request.POST.get("motivo_correccion_tipo", ""),
+                motivo_correccion=request.POST.get("motivo_correccion", ""),
+            )
+        except (ValidationError, PermissionDenied) as exc:
+            for m in (exc.messages if hasattr(exc, "messages") else [str(exc)]):
+                messages.error(request, m)
+        else:
+            messages.success(request, "Visita publicada en la cola de técnicos de la Delegación.")
+        return redirect(destino)
     form = AsignarTecnicoForm(request.POST, expediente=exp)
     if not form.is_valid():
         for errores in form.errors.values():
@@ -259,6 +282,56 @@ def programar_visita_vista(request, folio):
             messages.success(request, f"Visita de campo asignada a {visita.tecnico.nombre} para el "
                                       f"{visita.fecha_programada:%d/%m/%Y}.")
     return redirect(destino)
+
+
+@exigir_permiso("ver_mis_visitas")
+def campo_tomar_visita(request, pk):
+    """B-05 · El técnico toma una visita de la cola (confirma o ajusta la fecha y el lugar propuestos)."""
+    from recepcion import campo as srv_campo
+
+    if request.method != "POST":
+        return redirect("nucleo:campo_inicio")
+    try:
+        visita = srv_campo.tomar_visita(
+            request.user, pk, fecha=request.POST.get("fecha_programada", ""), lugar=request.POST.get("lugar_reunion", ""),
+        )
+    except (ValidationError, PermissionDenied) as exc:
+        for m in (exc.messages if hasattr(exc, "messages") else [str(exc)]):
+            messages.error(request, m)
+        return redirect("nucleo:campo_inicio")
+    messages.success(request, f"Tomó la visita de {visita.expediente.folio} para el {visita.fecha_programada:%d/%m/%Y}.")
+    return redirect("nucleo:campo_visita", pk=visita.pk)
+
+
+@exigir_permiso("ver_mis_visitas")
+def campo_liberar_visita(request, pk):
+    """B-05 · El técnico devuelve a la cola una visita que tomó y no ha realizado."""
+    from recepcion import campo as srv_campo
+
+    if request.method == "POST":
+        try:
+            srv_campo.liberar_visita(request.user, pk, request.POST.get("motivo", ""))
+        except (ValidationError, PermissionDenied) as exc:
+            for m in (exc.messages if hasattr(exc, "messages") else [str(exc)]):
+                messages.error(request, m)
+        else:
+            messages.success(request, "La visita volvió a la cola de técnicos.")
+    return redirect("nucleo:campo_inicio")
+
+
+@exigir_permiso("ver_mis_visitas")
+def campo_disponibilidad(request):
+    """B-05 · «Disponible / No disponible» del técnico para la cola de visitas."""
+    from recepcion import campo as srv_campo
+
+    if request.method == "POST":
+        try:
+            tec = srv_campo.cambiar_disponibilidad(request.user, request.POST.get("disponible") == "1")
+        except PermissionDenied as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(request, "Quedó como «Disponible»." if tec.disponible else "Quedó como «No disponible».")
+    return redirect("nucleo:campo_inicio")
 
 
 def _respuesta_json(datos, estado=200):
@@ -334,9 +407,32 @@ def vista_verificador(request):
     """Vista móvil del verificador de cumplimiento: solo las verificaciones asignadas (HU-8.4 / HU-8.7)."""
     from ejecucion import verificador_campo
 
+    from . import asignacion as srv_asig
+
     return render(request, "nucleo/verificacion_inicio.html", {
         "expedientes": verificador_campo.expedientes_de_verificador(request.user),
+        "disponibles": srv_asig.verificaciones_disponibles(request.user),
     })
+
+
+@exigir_permiso("ver_mis_verificaciones")
+def tomar_verificacion_vista(request, folio):
+    """B-05 · El verificador toma una verificación de la cola de su Delegación."""
+    from nucleo.models import Expediente
+
+    from . import asignacion as srv_asig
+
+    if request.method == "POST":
+        exp = get_object_or_404(Expediente, folio=folio)
+        try:
+            srv_asig.tomar_verificacion(request.user, exp)
+        except (ValidationError, PermissionDenied) as exc:
+            for m in (exc.messages if hasattr(exc, "messages") else [str(exc)]):
+                messages.error(request, m)
+        else:
+            messages.success(request, f"Tomó la verificación de {exp.folio}.")
+            return redirect("nucleo:verificacion_detalle", folio=exp.folio)
+    return redirect("nucleo:verificacion_inicio")
 
 
 @exigir_permiso("ver_mis_verificaciones")
@@ -398,6 +494,8 @@ def ver_bandeja(request):
     en la URL, paginación y control de carga por persona (HU-8.5 · Paso 18)."""
     from django.core.paginator import Paginator
     from django.views.decorators.http import require_POST as _req_post  # noqa: F401
+    from recepcion import campo as srv_campo_cola
+
     from . import asignacion as srv_asig, avisos as srv_avisos
     from .models import Asignacion, Municipio, Usuario
 
@@ -518,6 +616,10 @@ def ver_bandeja(request):
         "total_todos": len(lista_ordenada) if alcance == "todos" else todos.count(),
         "es_jefe": es_jefe,
         "carga_unidad": srv_asig.carga_por_persona(request.user.unidad) if (es_jefe and request.user.unidad_id) else [],
+        "disponibilidad_tecnicos": (
+            srv_campo_cola.disponibilidad_tecnicos(request.user.unidad)
+            if (es_jefe and request.user.unidad_id and request.user.tipo_unidad == "delegacion") else []
+        ),
         "personal_unidad": personal_unidad,
         "programas": Programa.objects.filter(ejercicios__expedientes__in=visibles_base).distinct(),
         "estados": Estado.objects.all(),

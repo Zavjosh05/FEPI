@@ -19,5 +19,7 @@
       "pagos": "manual"
     }
   },
-  "paginacion_bandeja": 25
+  "paginacion_bandeja": 25,
+  "tope_visitas_tecnico": 5,
+  "nota_cola": "B-05 (W-51): en la etapa «visita» la Delegación puede publicar la visita en la cola de técnicos aunque el modo sea otro; tope_visitas_tecnico es el máximo de visitas abiertas por técnico (Tecnico.tope_visitas lo cambia por persona). Con «cola» en verificacion, /verificacion/ muestra las verificaciones disponibles; en direccion y juridica la bandeja ordena por plazo y ofrece «Tomar»."
 }

@@ -8,6 +8,28 @@
   </div>
 </div>
 
+{% if disponibles %}
+<h2 class="h6">Verificaciones disponibles en la cola</h2>
+<div class="row g-2 mb-4" data-prueba="verificaciones-disponibles">
+  {% for exp in disponibles %}
+  <div class="col-12 col-md-6">
+    <div class="card card-body h-100">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+        <div><span class="badge text-bg-dark">{{ exp.ejercicio.programa.clave }}</span> <strong class="dato-mono ms-1">{{ exp.folio }}</strong></div>
+        <span class="badge text-bg-info">{% if exp.distancia_km is not None %}A {{ exp.distancia_km }} km{% else %}{{ exp.estado.nombre }}{% endif %}</span>
+      </div>
+      <div class="fw-semibold">{{ exp.predio.nombre }} · {{ exp.predio.municipio.nombre }}</div>
+      <form method="post" action="{% url 'nucleo:verificacion_tomar' exp.folio %}" class="mt-2 pt-2 border-top d-flex justify-content-end">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-success" data-prueba="tomar-verificacion-{{ exp.folio }}">Tomar verificación</button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<h2 class="h6">Mis verificaciones</h2>
+{% endif %}
+
 <div class="row g-2" data-prueba="lista-verificaciones">
   {% for exp in expedientes %}
   <div class="col-12 col-md-6">

@@ -505,7 +505,7 @@ def analisis_cartografico(expediente):
             "resultado": visita.resultado,
             "resultado_texto": visita.get_resultado_display() if visita.resultado else "",
             "verificada": visita.verificada,
-            "tecnico": visita.tecnico.nombre,
+            "tecnico": visita.tecnico.nombre if visita.tecnico_id else "En cola de técnicos",
             "fecha_programada": visita.fecha_programada.isoformat() if visita.fecha_programada else "",
             "fecha_realizada": visita.fecha_realizada.isoformat() if visita.fecha_realizada else "",
             "traslape_declarado_pct": float(visita.traslape_declarado_pct) if visita.traslape_declarado_pct is not None else None,

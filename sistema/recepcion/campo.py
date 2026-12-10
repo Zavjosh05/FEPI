@@ -642,3 +642,223 @@ def cerrar_visita_campo(
         "coordenadas": coords,
         "constancia": constancia,
     }
+
+
+# ----------------------------------------------------------------------------- B-05 · cola de visitas de campo
+def tope_visitas(tecnico):
+    """Visitas abiertas que puede tener el técnico a la vez (el suyo o el de ``asignacion.json``)."""
+    from nucleo.asignacion import config_asignacion
+
+    if tecnico.tope_visitas:
+        return tecnico.tope_visitas
+    return int(config_asignacion().get("tope_visitas_tecnico", 5))
+
+
+def visitas_abiertas(tecnico):
+    return VisitaCampo.objects.filter(tecnico=tecnico, estado=EstadoVisita.ASIGNADA).count()
+
+
+def tecnico_de(usuario):
+    """Perfil técnico activo de la Delegación ligado a la cuenta, o None."""
+    from nucleo.models import Tecnico, TipoTecnico
+
+    return (Tecnico.objects.filter(usuario=usuario, activo=True, tipo=TipoTecnico.DELEGACION)
+            .select_related("municipio_base", "delegacion").first())
+
+
+def _centroide_utm(municipio):
+    if municipio is None or municipio.geom is None:
+        return None
+    return municipio.geom.centroid.transform(geometria.SRID_TRABAJO, clone=True)
+
+
+def distancia_km(municipio_a, municipio_b):
+    """Distancia en km entre las cabeceras (centroides) de dos municipios, calculada en UTM 14N; None si falta uno."""
+    a, b = _centroide_utm(municipio_a), _centroide_utm(municipio_b)
+    if a is None or b is None:
+        return None
+    return round(a.distance(b) / 1000, 1)
+
+
+@registra_usuario
+def publicar_en_cola(usuario, exp, *, fecha, lugar, motivo_correccion_tipo="", motivo_correccion=""):
+    """B-05 · La Delegación publica la visita en la cola de técnicos en lugar de elegir a una persona; propone fecha y
+    lugar, que el técnico que la toma confirma o ajusta."""
+    from nucleo.models import Estado, TipoUnidad, puede_ver_expediente
+
+    if getattr(usuario, "tipo_unidad", None) != TipoUnidad.DELEGACION:
+        raise PermissionDenied("Esta acción le corresponde a: Delegación Regional Forestal.")
+    if not puede_ver_expediente(usuario, exp):
+        raise PermissionDenied("El expediente no pertenece a su unidad.")
+    if not exp.programa.usa_poligono:
+        raise ValidationError(f"{exp.programa.nombre} no utiliza polígono ni visita técnica de campo.")
+    if exp.estado.clave not in servicios.ESTADOS_POLIGONO:
+        raise ValidationError(f"El expediente está «{exp.estado}»; no se puede asignar visita de campo.")
+    if exp.visitas_campo.filter(estado=EstadoVisita.ASIGNADA).exists():
+        raise ValidationError("El expediente ya tiene una visita de campo por realizar.")
+    hay_vigente = servicios.poligono_vigente(exp) is not None
+    motivo_tipo = motivo_det = ""
+    if hay_vigente:
+        motivo_tipo, motivo_det = validar_motivo_correccion(motivo_correccion_tipo, motivo_correccion)
+    doc_terreno = servicios.documento_terreno_de(exp)
+    if doc_terreno is None and not hay_vigente:
+        raise ValidationError(
+            "Antes de publicar la visita debe estar cargado el archivo del terreno declarado (croquis, plano o polígono)."
+        )
+    if fecha is None:
+        raise ValidationError({"fecha_programada": "Indique la fecha propuesta de la visita de campo."})
+    if not (lugar or "").strip():
+        raise ValidationError({"lugar_reunion": "Indique el lugar de reunión propuesto para la visita de campo."})
+    with transaction.atomic():
+        visita = VisitaCampo(
+            expediente=exp, documento_terreno=doc_terreno, tecnico=None, en_cola=True, asignada_por=usuario,
+            fecha_programada=fecha, lugar_reunion=lugar.strip(), estado=EstadoVisita.ASIGNADA,
+            motivo_correccion_tipo=motivo_tipo, motivo_correccion=motivo_det,
+        )
+        visita._change_reason = "Visita publicada en la cola de técnicos"
+        visita.save()
+        if exp.estado.clave == "recibida" and Estado.objects.filter(clave="visita_programada").exists():
+            exp.estado = Estado.objects.get(clave="visita_programada")
+            exp.save(update_fields=["estado"])
+        Evento.registrar(
+            exp, usuario, "visita_en_cola",
+            f"Visita de campo publicada en la cola de técnicos para el {fecha:%d/%m/%Y} (lugar propuesto: "
+            f"{lugar.strip()})" + (f"; corrección del polígono: {texto_motivo(motivo_tipo, motivo_det)}." if motivo_tipo else "."),
+            estado_destino=exp.estado,
+            datos={"visita": visita.pk, "fecha_programada": fecha.isoformat(), "motivo": motivo_tipo},
+        )
+    return visita
+
+
+def estado_cola(usuario):
+    """Lo que el técnico ve de la cola: ``{"tecnico", "disponible", "abiertas", "tope", "visible", "motivo"}``."""
+    tec = tecnico_de(usuario)
+    if tec is None:
+        return {"tecnico": None, "visible": False, "motivo": "Su cuenta no tiene perfil de técnico de la Delegación."}
+    abiertas, tope = visitas_abiertas(tec), tope_visitas(tec)
+    if not tec.disponible:
+        motivo = "Marcó «No disponible»: la cola no se muestra."
+    elif abiertas >= tope:
+        motivo = f"Tiene {abiertas} visitas abiertas (tope {tope}): cierre alguna para ver la cola."
+    else:
+        motivo = ""
+    return {"tecnico": tec, "disponible": tec.disponible, "abiertas": abiertas, "tope": tope,
+            "visible": not motivo, "motivo": motivo}
+
+
+def visitas_disponibles(usuario):
+    """B-05 · Visitas en cola de la Delegación del técnico y de sus programas, ordenadas por cercanía (distancia
+    entre la cabecera de su municipio base y la del predio) y, con la misma distancia, por fecha. Vacío si el
+    técnico está «No disponible» o ya alcanzó su tope de visitas abiertas."""
+    info = estado_cola(usuario)
+    if not info["visible"]:
+        return []
+    tec = info["tecnico"]
+    qs = (VisitaCampo.objects.filter(en_cola=True, tecnico__isnull=True, estado=EstadoVisita.ASIGNADA,
+                                     expediente__delegacion_id=tec.delegacion_id,
+                                     expediente__ejercicio__programa__in=tec.programas.all())
+          .select_related("expediente__ejercicio__programa", "expediente__predio__municipio", "expediente__solicitante")
+          .distinct())
+    lista = list(qs)
+    for v in lista:
+        v.distancia_km = distancia_km(tec.municipio_base, v.expediente.predio.municipio)
+    lejos = float("inf")
+    lista.sort(key=lambda v: (v.distancia_km if v.distancia_km is not None else lejos, v.fecha_programada, v.pk))
+    return lista
+
+
+@registra_usuario
+def tomar_visita(usuario, pk, *, fecha=None, lugar=None):
+    """B-05 · El técnico toma una visita de la cola. ``select_for_update``: si dos la toman a la vez, solo una persona
+    la gana y la otra recibe «Ya la tomó otra persona». Puede confirmar o ajustar la fecha y el lugar propuestos."""
+    info = estado_cola(usuario)
+    tec = info["tecnico"]
+    if tec is None:
+        raise PermissionDenied(info["motivo"])
+    if not info["visible"]:
+        raise ValidationError(info["motivo"])
+    if isinstance(fecha, str):
+        try:
+            fecha = date.fromisoformat(fecha.strip()) if fecha.strip() else None
+        except ValueError:
+            raise ValidationError("La fecha de la visita no es válida.")
+    with transaction.atomic():
+        visita = VisitaCampo.objects.select_for_update().filter(pk=pk).first()
+        if visita is None:
+            raise ValidationError("La visita ya no está en la cola.")
+        if visita.tecnico_id is not None or not visita.en_cola or visita.estado != EstadoVisita.ASIGNADA:
+            raise ValidationError("Ya la tomó otra persona.")
+        exp = visita.expediente
+        if exp.delegacion_id != tec.delegacion_id or not tec.programas.filter(pk=exp.programa.pk).exists():
+            raise PermissionDenied("Esta visita no es de su Delegación o de los programas que atiende.")
+        if fecha is not None and fecha < timezone.localdate():
+            raise ValidationError("La fecha de la visita no puede ser anterior a hoy.")
+        anterior = (visita.fecha_programada, visita.lugar_reunion)
+        visita.tecnico = tec
+        visita.en_cola = False
+        visita.tomada_en = timezone.now()
+        if fecha is not None:
+            visita.fecha_programada = fecha
+        if (lugar or "").strip():
+            visita.lugar_reunion = lugar.strip()[:250]
+        visita._change_reason = f"Visita tomada de la cola por {tec.nombre}"
+        visita.save()
+        ajuste = ""
+        if (visita.fecha_programada, visita.lugar_reunion) != anterior:
+            ajuste = f" Ajustó la cita al {visita.fecha_programada:%d/%m/%Y} en {visita.lugar_reunion}."
+        Evento.registrar(
+            exp, usuario, "visita_tomada",
+            f"{tec.nombre} tomó la visita de campo de la cola.{ajuste}",
+            datos={"visita": visita.pk, "tecnico": tec.clave, "fecha_programada": visita.fecha_programada.isoformat()},
+        )
+    return visita
+
+
+@registra_usuario
+def liberar_visita(usuario, pk, motivo=""):
+    """B-05 · El técnico devuelve a la cola una visita que tomó y aún no realiza."""
+    with transaction.atomic():
+        visita = VisitaCampo.objects.select_for_update().filter(pk=pk).first()
+        if visita is None:
+            raise PermissionDenied("No existe la visita.")
+        if not (visita.tecnico_id and visita.tecnico.usuario_id == usuario.pk):
+            raise PermissionDenied("Solo quien tiene la visita puede liberarla.")
+        if visita.estado != EstadoVisita.ASIGNADA:
+            raise ValidationError("La visita ya se cerró; no se puede liberar.")
+        nombre = visita.tecnico.nombre
+        visita.tecnico = None
+        visita.en_cola = True
+        visita.tomada_en = None
+        visita._change_reason = f"Visita liberada a la cola por {nombre}"
+        visita.save()
+        texto = (motivo or "").strip()[:300]
+        Evento.registrar(
+            visita.expediente, usuario, "visita_liberada",
+            f"{nombre} devolvió la visita de campo a la cola" + (f": {texto}." if texto else "."),
+            datos={"visita": visita.pk, "motivo": texto},
+        )
+    return visita
+
+
+@registra_usuario
+def cambiar_disponibilidad(usuario, disponible):
+    """B-05 · El técnico marca «Disponible / No disponible» (queda en el historial del catálogo de técnicos)."""
+    tec = tecnico_de(usuario)
+    if tec is None:
+        raise PermissionDenied("Su cuenta no tiene perfil de técnico de la Delegación.")
+    tec.disponible = bool(disponible)
+    tec._change_reason = "Disponible para visitas" if tec.disponible else "No disponible para visitas"
+    tec.save(update_fields=["disponible"])
+    return tec
+
+
+def disponibilidad_tecnicos(delegacion):
+    """B-05 · Para la bandeja de la titular: técnicos de la Delegación con disponibilidad, visitas abiertas y tope."""
+    from nucleo.models import Tecnico, TipoTecnico
+
+    filas = []
+    for tec in (Tecnico.objects.filter(delegacion=delegacion, activo=True, tipo=TipoTecnico.DELEGACION)
+                .select_related("municipio_base").order_by("nombre")):
+        filas.append({"tecnico": tec, "disponible": tec.disponible, "abiertas": visitas_abiertas(tec),
+                      "tope": tope_visitas(tec)})
+    return filas

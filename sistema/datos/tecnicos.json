@@ -1,19 +1,19 @@
 {
-  "nota": "Catálogo inicial de personal técnico de las Delegaciones Regionales Forestales (PROBOSQUE) y de Prestadores de Servicios Técnicos Forestales / Asesores Técnicos externos con RFN. Los técnicos externos (RFN) SOLO se asignan a los programas que los prevén en las ROP 2026: MFS, RHF y PSAHEM (nunca Capturando Carbono, Plantaciones Sustentables ni PEG). Todos los datos son ficticios (regla 5 de AGENTS.md). Editable en el admin.",
+  "nota": "Catálogo inicial de personal técnico de las Delegaciones Regionales Forestales (PROBOSQUE) y de Prestadores de Servicios Técnicos Forestales / Asesores Técnicos externos con RFN. Los técnicos externos (RFN) SOLO se asignan a los programas que los prevén en las ROP 2026: MFS, RHF y PSAHEM (nunca Capturando Carbono, Plantaciones Sustentables ni PEG). Todos los datos son ficticios (regla 5 de AGENTS.md). Editable en el admin. «municipio_base» es el municipio desde el que sale a campo cada técnico: la cola de visitas (B-05) se ordena por la distancia entre su cabecera y la del predio.",
   "tecnicos_delegacion": [
-    {"clave": "TEC-AME-01", "nombre": "Ing. Carlos Alberto Morales Reyes", "delegacion": "AMECAMECA", "cargo": "Técnico Forestal Comisionado", "programas": ["CC", "MFS", "PS", "RHF", "PSA"]},
-    {"clave": "TEC-AME-02", "nombre": "Ing. Patricia Hernández Gómez", "delegacion": "AMECAMECA", "cargo": "Técnica de Campo y Cartografía", "programas": ["CC", "PS", "RHF", "PSA"]},
-    {"clave": "TEC-AME-03", "nombre": "Ing. Luis Fernando Aguilar Soto", "delegacion": "AMECAMECA", "cargo": "Técnico de Manejo y Restauración", "programas": ["MFS", "RHF", "CC"]},
-    {"clave": "TEC-TOL-01", "nombre": "Ing. Alejandro Vázquez Mendoza", "delegacion": "TOLUCA", "cargo": "Técnico Forestal Comisionado", "programas": ["CC", "MFS", "PS", "RHF", "PSA"]},
-    {"clave": "TEC-TOL-02", "nombre": "Ing. Gabriela Domínguez Cruz", "delegacion": "TOLUCA", "cargo": "Técnica de Campo y SIG", "programas": ["CC", "PS", "RHF", "PSA"]},
-    {"clave": "TEC-VDB-01", "nombre": "Ing. Roberto Carlos Castañeda López", "delegacion": "VALLE_DE_BRAVO", "cargo": "Técnico Forestal Comisionado", "programas": ["CC", "MFS", "PS", "RHF", "PSA"]},
-    {"clave": "TEC-VDB-02", "nombre": "Ing. Verónica Estrada Salazar", "delegacion": "VALLE_DE_BRAVO", "cargo": "Técnica de Servicios Ambientales", "programas": ["PSA", "RHF", "CC"]},
-    {"clave": "TEC-ATL-01", "nombre": "Ing. Héctor Manuel Ortiz Paredes", "delegacion": "ATLACOMULCO", "cargo": "Técnico Forestal Comisionado", "programas": ["CC", "MFS", "PS", "RHF", "PSA"]},
-    {"clave": "TEC-COA-01", "nombre": "Ing. Diana Laura Sánchez Ríos", "delegacion": "COATEPEC_HARINAS", "cargo": "Técnica Forestal Comisionada", "programas": ["CC", "MFS", "PS", "RHF", "PSA"]},
-    {"clave": "TEC-NAU-01", "nombre": "Ing. Javier Enrique Ruiz Navarro", "delegacion": "NAUCALPAN", "cargo": "Técnico Forestal Comisionado", "programas": ["CC", "MFS", "PS", "RHF", "PSA"]},
-    {"clave": "TEC-TEJ-01", "nombre": "Ing. Sofía Guadalupe Juárez Torres", "delegacion": "TEJUPILCO", "cargo": "Técnica Forestal Comisionada", "programas": ["CC", "MFS", "PS", "RHF", "PSA"]},
-    {"clave": "TEC-TEX-01", "nombre": "Ing. Arturo Eduardo Flores Medina", "delegacion": "TEXCOCO", "cargo": "Técnico Forestal Comisionado", "programas": ["CC", "MFS", "PS", "RHF", "PSA"]},
-    {"clave": "TEC-ZUM-01", "nombre": "Ing. Norma Angélica Ramos Bautista", "delegacion": "ZUMPANGO", "cargo": "Técnica Forestal Comisionada", "programas": ["CC", "MFS", "PS", "RHF", "PSA"]}
+    {"clave": "TEC-AME-01", "nombre": "Ing. Carlos Alberto Morales Reyes", "delegacion": "AMECAMECA", "cargo": "Técnico Forestal Comisionado", "municipio_base": "Amecameca", "programas": ["CC", "MFS", "PS", "RHF", "PSA"]},
+    {"clave": "TEC-AME-02", "nombre": "Ing. Patricia Hernández Gómez", "delegacion": "AMECAMECA", "cargo": "Técnica de Campo y Cartografía", "municipio_base": "Tlalmanalco", "programas": ["CC", "PS", "RHF", "PSA"]},
+    {"clave": "TEC-AME-03", "nombre": "Ing. Luis Fernando Aguilar Soto", "delegacion": "AMECAMECA", "cargo": "Técnico de Manejo y Restauración", "municipio_base": "Ozumba", "programas": ["MFS", "RHF", "CC"]},
+    {"clave": "TEC-TOL-01", "nombre": "Ing. Alejandro Vázquez Mendoza", "delegacion": "TOLUCA", "cargo": "Técnico Forestal Comisionado", "municipio_base": "Toluca", "programas": ["CC", "MFS", "PS", "RHF", "PSA"]},
+    {"clave": "TEC-TOL-02", "nombre": "Ing. Gabriela Domínguez Cruz", "delegacion": "TOLUCA", "cargo": "Técnica de Campo y SIG", "municipio_base": "Metepec", "programas": ["CC", "PS", "RHF", "PSA"]},
+    {"clave": "TEC-VDB-01", "nombre": "Ing. Roberto Carlos Castañeda López", "delegacion": "VALLE_DE_BRAVO", "cargo": "Técnico Forestal Comisionado", "municipio_base": "Valle de Bravo", "programas": ["CC", "MFS", "PS", "RHF", "PSA"]},
+    {"clave": "TEC-VDB-02", "nombre": "Ing. Verónica Estrada Salazar", "delegacion": "VALLE_DE_BRAVO", "cargo": "Técnica de Servicios Ambientales", "municipio_base": "Temascaltepec", "programas": ["PSA", "RHF", "CC"]},
+    {"clave": "TEC-ATL-01", "nombre": "Ing. Héctor Manuel Ortiz Paredes", "delegacion": "ATLACOMULCO", "cargo": "Técnico Forestal Comisionado", "municipio_base": "Atlacomulco", "programas": ["CC", "MFS", "PS", "RHF", "PSA"]},
+    {"clave": "TEC-COA-01", "nombre": "Ing. Diana Laura Sánchez Ríos", "delegacion": "COATEPEC_HARINAS", "cargo": "Técnica Forestal Comisionada", "municipio_base": "Coatepec Harinas", "programas": ["CC", "MFS", "PS", "RHF", "PSA"]},
+    {"clave": "TEC-NAU-01", "nombre": "Ing. Javier Enrique Ruiz Navarro", "delegacion": "NAUCALPAN", "cargo": "Técnico Forestal Comisionado", "municipio_base": "Naucalpan de Juárez", "programas": ["CC", "MFS", "PS", "RHF", "PSA"]},
+    {"clave": "TEC-TEJ-01", "nombre": "Ing. Sofía Guadalupe Juárez Torres", "delegacion": "TEJUPILCO", "cargo": "Técnica Forestal Comisionada", "municipio_base": "Tejupilco", "programas": ["CC", "MFS", "PS", "RHF", "PSA"]},
+    {"clave": "TEC-TEX-01", "nombre": "Ing. Arturo Eduardo Flores Medina", "delegacion": "TEXCOCO", "cargo": "Técnico Forestal Comisionado", "municipio_base": "Texcoco", "programas": ["CC", "MFS", "PS", "RHF", "PSA"]},
+    {"clave": "TEC-ZUM-01", "nombre": "Ing. Norma Angélica Ramos Bautista", "delegacion": "ZUMPANGO", "cargo": "Técnica Forestal Comisionada", "municipio_base": "Zumpango", "programas": ["CC", "MFS", "PS", "RHF", "PSA"]}
   ],
   "prestadores_rfn": [
     {

@@ -268,6 +268,18 @@ class Tecnico(models.Model):
     correo = models.EmailField(blank=True)
     vigente = models.BooleanField(default=True, help_text="Si su registro/RFN está vigente (no suspendido ni revocado).")
     activo = models.BooleanField(default=True)
+    municipio_base = models.ForeignKey(
+        "Municipio", null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        help_text="Municipio desde el que sale a campo: la cola de visitas se ordena por la distancia entre su "
+                  "cabecera y la del predio (centroides; no se rastrea a la persona).",
+    )
+    disponible = models.BooleanField(
+        default=True, help_text="Si está disponible para tomar visitas de la cola (lo marca el propio técnico).",
+    )
+    tope_visitas = models.PositiveSmallIntegerField(
+        null=True, blank=True,
+        help_text="Visitas abiertas que puede tener a la vez; vacío = el tope de datos/asignacion.json.",
+    )
     history = HistoricalRecords()
 
     class Meta:

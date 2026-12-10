@@ -225,9 +225,13 @@ class VisitaCampo(models.Model):
         help_text="Archivo del terreno declarado por la persona solicitante (croquis, plano o polígono).",
     )
     tecnico = models.ForeignKey(
-        "nucleo.Tecnico", on_delete=models.PROTECT, related_name="visitas_campo",
-        help_text="Técnico del catálogo asignado para realizar la visita de campo.",
+        "nucleo.Tecnico", null=True, blank=True, on_delete=models.PROTECT, related_name="visitas_campo",
+        help_text="Técnico del catálogo asignado para realizar la visita de campo (vacío mientras está en la cola).",
     )
+    en_cola = models.BooleanField(
+        default=False, help_text="B-05: la Delegación la publicó en la cola de técnicos y nadie la ha tomado.",
+    )
+    tomada_en = models.DateTimeField(null=True, blank=True, help_text="Fecha y hora en que un técnico la tomó de la cola.")
     asignada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     asignada_en = models.DateTimeField(default=timezone.now)
     fecha_programada = models.DateField(help_text="Fecha programada de la visita técnica de campo (FO-PB-501-A).")
@@ -274,7 +278,8 @@ class VisitaCampo(models.Model):
         verbose_name_plural = "visitas de campo"
 
     def __str__(self):
-        return f"{self.expediente.folio} · {self.tecnico.nombre} ({self.get_estado_display()})"
+        quien = self.tecnico.nombre if self.tecnico_id else "en cola de técnicos"
+        return f"{self.expediente.folio} · {quien} ({self.get_estado_display()})"
 
     @property
     def texto_motivo_correccion(self):

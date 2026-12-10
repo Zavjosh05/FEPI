@@ -103,8 +103,20 @@
             </div>
           </div>
           {% endif %}
+          <fieldset class="mb-2" data-modo-visita>
+            <legend class="form-label small mb-1 float-none w-auto">¿Quién hará la visita?</legend>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="radio" name="modo" id="modo-visita-tecnico" value="tecnico" checked>
+              <label class="form-check-label small" for="modo-visita-tecnico">Elegir a un técnico</label>
+            </div>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="radio" name="modo" id="modo-visita-cola" value="cola" data-prueba="modo-cola">
+              <label class="form-check-label small" for="modo-visita-cola">Publicar en la cola de técnicos</label>
+            </div>
+            <div class="form-text">En la cola, la fecha y el lugar son una propuesta: el técnico que la toma los confirma o los ajusta.</div>
+          </fieldset>
           <div class="row g-2">
-            <div class="col-md-5">{% include "recepcion/_campo.html" with campo=form_asignar_visita.tecnico %}</div>
+            <div class="col-md-5" data-solo-modo="tecnico">{% include "recepcion/_campo.html" with campo=form_asignar_visita.tecnico %}</div>
             <div class="col-md-3">{% include "recepcion/_campo.html" with campo=form_asignar_visita.fecha_programada %}</div>
             <div class="col-md-4">{% include "recepcion/_campo.html" with campo=form_asignar_visita.lugar_reunion %}</div>
           </div>
@@ -151,6 +163,7 @@
   </div>
 </div>
 {% endwith %}
+{% load static %}<script src="{% static 'js/cola_asignacion.js' %}"></script>
 <div class="titulo-seccion mt-4">Historial de polígonos</div>
 <div class="table-responsive">
 <table class="table table-sm" id="historial-poligonos">

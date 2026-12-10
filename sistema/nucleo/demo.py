@@ -221,6 +221,26 @@ def crear_usuarios():
         clave_tec = TECNICOS_USUARIO_DEMO.get(usuario)
         if clave_tec:
             Tecnico.objects.filter(clave=clave_tec, usuario__isnull=True).update(usuario=u)
+    asignar_municipios_base()
+
+
+def asignar_municipios_base():
+    """B-05 · Municipio base de cada técnico de la Delegación según ``datos/tecnicos.json`` (solo si no tiene uno)."""
+    import json
+
+    from django.conf import settings
+
+    ruta = settings.DATOS_DIR / "tecnicos.json"
+    if not ruta.exists():
+        return 0
+    with open(ruta, encoding="utf-8") as f:
+        datos = json.load(f)
+    n = 0
+    for t in datos.get("tecnicos_delegacion", []):
+        mun = Municipio.objects.filter(nombre=t.get("municipio_base", "")).first()
+        if mun is not None:
+            n += Tecnico.objects.filter(clave=t["clave"], municipio_base__isnull=True).update(municipio_base=mun)
+    return n
 
 
 def completar_requisitos(usuario, exp, faltar=(), fecha_archivo=None, con_visita=True):
