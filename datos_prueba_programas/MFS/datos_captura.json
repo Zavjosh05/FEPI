@@ -554,20 +554,20 @@
     {
      "name": "doc_estado_MFS-REQ-07",
      "etiqueta": "Estatus MFS-REQ-07",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
     },
     {
      "name": "doc_archivo_MFS-REQ-07",
      "etiqueta": "Archivo MFS-REQ-07",
-     "mostrar": "01_registro/02_casilla_1_MFS-REQ-07_opcional.pdf",
-     "enviar": "01_registro/02_casilla_1_MFS-REQ-07_opcional.pdf"
+     "mostrar": "No se sube (queda en 01_registro/02_casilla_1_MFS-REQ-07_opcional.pdf por si quieres probarlo)",
+     "enviar": null
     },
     {
      "name": "doc_fecha_MFS-REQ-07",
      "etiqueta": "Fecha de expedición",
-     "mostrar": "Fecha de hoy (el documento no puede tener más de 3 meses)",
-     "enviar": "{hoy}"
+     "mostrar": "",
+     "enviar": null
     },
     {
      "name": "doc_estado_MFS-REQ-08",
@@ -632,26 +632,26 @@
     {
      "name": "doc_estado_MFS-REQ-29",
      "etiqueta": "Estatus MFS-REQ-29",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
     },
     {
      "name": "doc_archivo_MFS-REQ-29",
      "etiqueta": "Archivo MFS-REQ-29",
-     "mostrar": "01_registro/08_MFS-REQ-29_opcional.pdf",
-     "enviar": "01_registro/08_MFS-REQ-29_opcional.pdf"
+     "mostrar": "No se sube (queda en 01_registro/08_MFS-REQ-29_opcional.pdf por si quieres probarlo)",
+     "enviar": null
     },
     {
      "name": "doc_estado_MFS-REQ-30",
      "etiqueta": "Estatus MFS-REQ-30",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
     },
     {
      "name": "doc_archivo_MFS-REQ-30",
      "etiqueta": "Archivo MFS-REQ-30",
-     "mostrar": "01_registro/09_MFS-REQ-30_opcional.pdf",
-     "enviar": "01_registro/09_MFS-REQ-30_opcional.pdf"
+     "mostrar": "No se sube (queda en 01_registro/09_MFS-REQ-30_opcional.pdf por si quieres probarlo)",
+     "enviar": null
     }
    ]
   },
@@ -714,5 +714,6 @@
     }
    ]
   }
- ]
+ ],
+ "operacion": []
 }

@@ -506,20 +506,20 @@
     {
      "name": "doc_estado_PS-REQ-07",
      "etiqueta": "Estatus PS-REQ-07",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
     },
     {
      "name": "doc_archivo_PS-REQ-07",
      "etiqueta": "Archivo PS-REQ-07",
-     "mostrar": "01_registro/02_casilla_1_PS-REQ-07_opcional.pdf",
-     "enviar": "01_registro/02_casilla_1_PS-REQ-07_opcional.pdf"
+     "mostrar": "No se sube (queda en 01_registro/02_casilla_1_PS-REQ-07_opcional.pdf por si quieres probarlo)",
+     "enviar": null
     },
     {
      "name": "doc_fecha_PS-REQ-07",
      "etiqueta": "Fecha de expedición",
-     "mostrar": "Fecha de hoy (el documento no puede tener más de 3 meses)",
-     "enviar": "{hoy}"
+     "mostrar": "",
+     "enviar": null
     },
     {
      "name": "doc_estado_PS-REQ-08",
@@ -554,50 +554,50 @@
     {
      "name": "doc_estado_PS-REQ-04",
      "etiqueta": "Estatus PS-REQ-04",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
     },
     {
      "name": "doc_archivo_PS-REQ-04",
      "etiqueta": "Archivo PS-REQ-04",
-     "mostrar": "01_registro/05_PS-REQ-04_opcional.pdf",
-     "enviar": "01_registro/05_PS-REQ-04_opcional.pdf"
+     "mostrar": "No se sube (queda en 01_registro/05_PS-REQ-04_opcional.pdf por si quieres probarlo)",
+     "enviar": null
     },
     {
      "name": "doc_estado_PS-REQ-11",
      "etiqueta": "Estatus PS-REQ-11",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
     },
     {
      "name": "doc_archivo_PS-REQ-11",
      "etiqueta": "Archivo PS-REQ-11",
-     "mostrar": "01_registro/06_PS-REQ-11_opcional.pdf",
-     "enviar": "01_registro/06_PS-REQ-11_opcional.pdf"
+     "mostrar": "No se sube (queda en 01_registro/06_PS-REQ-11_opcional.pdf por si quieres probarlo)",
+     "enviar": null
     },
     {
      "name": "doc_estado_PS-REQ-12",
      "etiqueta": "Estatus PS-REQ-12",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
     },
     {
      "name": "doc_archivo_PS-REQ-12",
      "etiqueta": "Archivo PS-REQ-12",
-     "mostrar": "01_registro/07_PS-REQ-12_opcional.pdf",
-     "enviar": "01_registro/07_PS-REQ-12_opcional.pdf"
+     "mostrar": "No se sube (queda en 01_registro/07_PS-REQ-12_opcional.pdf por si quieres probarlo)",
+     "enviar": null
     },
     {
      "name": "doc_estado_PS-REQ-13",
      "etiqueta": "Estatus PS-REQ-13",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
     },
     {
      "name": "doc_archivo_PS-REQ-13",
      "etiqueta": "Archivo PS-REQ-13",
-     "mostrar": "01_registro/08_PS-REQ-13_opcional.pdf",
-     "enviar": "01_registro/08_PS-REQ-13_opcional.pdf"
+     "mostrar": "No se sube (queda en 01_registro/08_PS-REQ-13_opcional.pdf por si quieres probarlo)",
+     "enviar": null
     }
    ]
   },
@@ -660,5 +660,6 @@
     }
    ]
   }
- ]
+ ],
+ "operacion": []
 }

@@ -124,6 +124,8 @@ services:
     volumes:
       - .:/app
       - ../documentacion:/documentacion
+      # C-04 (W-51): los recorridos de las guías leen los mismos valores y archivos que la persona que prueba.
+      - ../datos_prueba_programas:/datos_prueba_programas:ro
       - ../datos_prueba_programas/firma_electronica/ac_prueba:/srv/ac_prueba:ro
       - ../calculadora/resultados:/srv/calculadora_resultados:ro
     depends_on:

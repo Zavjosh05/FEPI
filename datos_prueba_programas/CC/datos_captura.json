@@ -452,20 +452,20 @@
     {
      "name": "doc_estado_CC-REQ-07",
      "etiqueta": "Estatus CC-REQ-07",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
     },
     {
      "name": "doc_archivo_CC-REQ-07",
      "etiqueta": "Archivo CC-REQ-07",
-     "mostrar": "01_registro/02_casilla_1_CC-REQ-07_opcional.pdf",
-     "enviar": "01_registro/02_casilla_1_CC-REQ-07_opcional.pdf"
+     "mostrar": "No se sube (queda en 01_registro/02_casilla_1_CC-REQ-07_opcional.pdf por si quieres probarlo)",
+     "enviar": null
     },
     {
      "name": "doc_fecha_CC-REQ-07",
      "etiqueta": "Fecha de expedición",
-     "mostrar": "Fecha de hoy (el documento no puede tener más de 3 meses)",
-     "enviar": "{hoy}"
+     "mostrar": "",
+     "enviar": null
     },
     {
      "name": "doc_estado_CC-REQ-08",
@@ -524,50 +524,50 @@
     {
      "name": "doc_estado_CC-REQ-04",
      "etiqueta": "Estatus CC-REQ-04",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
     },
     {
      "name": "doc_archivo_CC-REQ-04",
      "etiqueta": "Archivo CC-REQ-04",
-     "mostrar": "01_registro/07_CC-REQ-04_opcional.pdf",
-     "enviar": "01_registro/07_CC-REQ-04_opcional.pdf"
+     "mostrar": "No se sube (queda en 01_registro/07_CC-REQ-04_opcional.pdf por si quieres probarlo)",
+     "enviar": null
     },
     {
      "name": "doc_estado_CC-REQ-11",
      "etiqueta": "Estatus CC-REQ-11",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
     },
     {
      "name": "doc_archivo_CC-REQ-11",
      "etiqueta": "Archivo CC-REQ-11",
-     "mostrar": "01_registro/08_CC-REQ-11_opcional.pdf",
-     "enviar": "01_registro/08_CC-REQ-11_opcional.pdf"
+     "mostrar": "No se sube (queda en 01_registro/08_CC-REQ-11_opcional.pdf por si quieres probarlo)",
+     "enviar": null
     },
     {
      "name": "doc_estado_CC-REQ-12",
      "etiqueta": "Estatus CC-REQ-12",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
     },
     {
      "name": "doc_archivo_CC-REQ-12",
      "etiqueta": "Archivo CC-REQ-12",
-     "mostrar": "01_registro/09_CC-REQ-12_opcional.pdf",
-     "enviar": "01_registro/09_CC-REQ-12_opcional.pdf"
+     "mostrar": "No se sube (queda en 01_registro/09_CC-REQ-12_opcional.pdf por si quieres probarlo)",
+     "enviar": null
     },
     {
      "name": "doc_estado_CC-REQ-14",
      "etiqueta": "Estatus CC-REQ-14",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
     },
     {
      "name": "doc_archivo_CC-REQ-14",
      "etiqueta": "Archivo CC-REQ-14",
-     "mostrar": "01_registro/10_CC-REQ-14_opcional.pdf",
-     "enviar": "01_registro/10_CC-REQ-14_opcional.pdf"
+     "mostrar": "No se sube (queda en 01_registro/10_CC-REQ-14_opcional.pdf por si quieres probarlo)",
+     "enviar": null
     }
    ]
   },
@@ -629,6 +629,622 @@
      "enviar": null
     }
    ]
+  }
+ ],
+ "operacion": [
+  {
+   "id": "visita_asignar",
+   "quien": "del_amecameca",
+   "donde": "Expediente de tu folio → pestaña «Ubicación» → «Asignar técnico del catálogo para visita de campo»",
+   "campos": [
+    {
+     "clave": "modo",
+     "campo": "¿Quién hará la visita?",
+     "obligatorio": true,
+     "valor": "Elegir a un técnico",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "tecnico",
+     "campo": "Técnico del catálogo",
+     "obligatorio": true,
+     "valor": "Ing. Carlos Alberto Morales Reyes",
+     "archivo": false,
+     "nota": "es quien entra con tec_amecameca"
+    },
+    {
+     "clave": "fecha_programada",
+     "campo": "Fecha programada",
+     "obligatorio": true,
+     "valor": "{manana}",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "lugar_reunion",
+     "campo": "Lugar de reunión",
+     "obligatorio": true,
+     "valor": "Cabecera municipal de Amecameca",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Asignar visita de campo",
+   "resultado": "La tarjeta dice el técnico y la fecha; la visita aparece en «Visitas técnicas de campo por realizar» de la bandeja."
+  },
+  {
+   "id": "visita_campo",
+   "quien": "tec_amecameca",
+   "donde": "Entra directo a /campo/ → la tarjeta de tu folio → «Abrir visita y levantar polígono»",
+   "campos": [
+    {
+     "clave": "importar",
+     "campo": "Importar archivo (GeoJSON, KML, SHP .zip o CSV de puntos)",
+     "obligatorio": true,
+     "valor": "02_visita_tecnica/puntos_visita_tecnica_amecameca.csv",
+     "archivo": true,
+     "nota": "la tabla de vértices se llena con 4 puntos"
+    },
+    {
+     "clave": "confirmaciones",
+     "campo": "Confirmaciones de campo",
+     "obligatorio": true,
+     "valor": "Sí en cada una",
+     "archivo": false,
+     "nota": "y las mediciones que pida: densidad 72.5 %, edad 6 años, cobertura «Plantación maderable»"
+    },
+    {
+     "clave": "resultado",
+     "campo": "Resultado *",
+     "obligatorio": true,
+     "valor": "Verificado: coincide con el terreno declarado",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Cerrar visita y generar constancia + GeoJSON/KML/SHP",
+   "resultado": "«Visita cerrada»; quedan la constancia de visita técnica y el polígono en GeoJSON, KML y SHP (unas 9.99 ha)."
+  },
+  {
+   "id": "enviar_direccion",
+   "quien": "del_amecameca",
+   "donde": "Expediente → pestaña «Requisitos»",
+   "campos": [],
+   "boton": "Enviar expediente digital a la Dirección",
+   "resultado": "Estado «En revisión de la Dirección» y acuse de envío en «Documentos»."
+  },
+  {
+   "id": "validar",
+   "quien": "dir_drff",
+   "donde": "Bandeja → tu folio → «Validar expediente»",
+   "campos": [],
+   "boton": "Validar expediente",
+   "resultado": "Estado «Validado · en dictamen». (Variante opcional: marcar un requisito como «Faltante» con su observación y «Emitir aviso de faltantes»; la Delegación registra la notificación, lo entrega y reenvía.)"
+  },
+  {
+   "id": "dictamen_tecnico",
+   "quien": "dir_drff",
+   "donde": "Expediente → pestaña «Dictámenes» → «Elaborar dictamen técnico»",
+   "campos": [
+    {
+     "clave": "criterios",
+     "campo": "Lista de verificación",
+     "obligatorio": true,
+     "valor": "«Cumple» en los criterios que no vienen resueltos",
+     "archivo": false,
+     "nota": "los resueltos con la base o en campo traen su nota"
+    },
+    {
+     "clave": "resultado",
+     "campo": "Resultado del dictamen técnico",
+     "obligatorio": true,
+     "valor": "Factible",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "superficie_factible_ha",
+     "campo": "Superficie factible (ha)",
+     "obligatorio": true,
+     "valor": "9.5",
+     "archivo": false,
+     "nota": "no mayor que el polígono levantado"
+    },
+    {
+     "clave": "motivo",
+     "campo": "Motivo",
+     "obligatorio": true,
+     "valor": "Reforestación con densidad suficiente.",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar dictamen técnico",
+   "resultado": "Resumen «Factible» y PDF DT-CC-2026-…; el estado sigue «Validado · en dictamen» hasta el jurídico."
+  },
+  {
+   "id": "dictamen_juridico",
+   "quien": "juridica",
+   "donde": "Expediente → pestaña «Dictámenes» → «Elaborar dictamen jurídico»",
+   "campos": [
+    {
+     "clave": "documentos",
+     "campo": "¿Válido? de cada documento legal",
+     "obligatorio": true,
+     "valor": "Sí en todos",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "tipo_documento",
+     "campo": "Tipo de documento (renglón de propiedad)",
+     "obligatorio": true,
+     "valor": "Escritura pública",
+     "archivo": false,
+     "nota": "CC-REQ-10 admite varios tipos; si viene uno precargado, cámbialo a este"
+    },
+    {
+     "clave": "titular_coincide",
+     "campo": "¿Está a nombre del titular?",
+     "obligatorio": true,
+     "valor": "Sí",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "superficie_documento_ha",
+     "campo": "Superficie que ampara (ha)",
+     "obligatorio": true,
+     "valor": "10",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "hay_conflicto",
+     "campo": "Hay conflicto de propiedad, posesión o representación",
+     "obligatorio": false,
+     "valor": "Sin marcar",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "resultado",
+     "campo": "Resultado del dictamen jurídico",
+     "obligatorio": true,
+     "valor": "Procedente",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "motivo",
+     "campo": "Motivo",
+     "obligatorio": true,
+     "valor": "Documentación legal vigente.",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar dictamen jurídico",
+   "resultado": "Cotejo «Sin coincidencias», resumen «Procedente», PDF DJ-CC-2026-… y estado «Dictaminada»."
+  },
+  {
+   "id": "comite_sesion",
+   "quien": "comite",
+   "donde": "Menú «Dictamen y Comité» → «Sesiones del Comité» → «Nueva sesión de aprobación»",
+   "campos": [
+    {
+     "clave": "ejercicio",
+     "campo": "Programa y ejercicio",
+     "obligatorio": true,
+     "valor": "Capturando Carbono 2026",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "caracter",
+     "campo": "Carácter",
+     "obligatorio": true,
+     "valor": "Ordinaria",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "inmediata",
+     "campo": "Sesión inmediata (solo demostración)",
+     "obligatorio": true,
+     "valor": "Marcar",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "presupuesto",
+     "campo": "Presupuesto disponible",
+     "obligatorio": true,
+     "valor": "5000000",
+     "archivo": false,
+     "nota": "alcanza para tu folio y los de la demostración"
+    },
+    {
+     "clave": "lugar",
+     "campo": "Lugar o plataforma digital",
+     "obligatorio": true,
+     "valor": "Sala de juntas de PROBOSQUE, Metepec",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "orden_del_dia",
+     "campo": "Orden del día (un punto por renglón)",
+     "obligatorio": true,
+     "valor": "Lista de asistencia y quórum\nAprobación de listados\nAutorización de publicación",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Crear sesión",
+   "resultado": "La sesión dice «Sesión demostrativa», trae el orden del día y el listado propuesto en PDF, la convocatoria enviada y tu folio en «Personas beneficiarias»."
+  },
+  {
+   "id": "comite_acta",
+   "quien": "comite",
+   "donde": "La misma sesión → «Acta de la sesión»",
+   "campos": [
+    {
+     "clave": "asistentes",
+     "campo": "Lista de asistencia",
+     "obligatorio": true,
+     "valor": "«Agregar a todos»",
+     "archivo": false,
+     "nota": "el quórum se calcula solo"
+    },
+    {
+     "clave": "sentido",
+     "campo": "Sentido de la votación",
+     "obligatorio": true,
+     "valor": "Aprobado por unanimidad",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "autoriza_publicacion",
+     "campo": "Se autoriza la publicación de los listados",
+     "obligatorio": true,
+     "valor": "Marcar",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar acta con los listados aprobados",
+   "resultado": "«Acta registrada», «Autorización de publicación: Sí» y tu folio en estado «Aprobada»."
+  },
+  {
+   "id": "publicacion",
+   "quien": "dir_drff",
+   "donde": "Bandeja → panel «Por publicar» → la sesión",
+   "campos": [],
+   "boton": "Publicar los listados",
+   "resultado": "Acuse AC-… de la publicación; tu folio aparece en /contrato/resultados/ (sin sesión) y pasa a «Resultados publicados»."
+  },
+  {
+   "id": "notificacion",
+   "quien": "del_amecameca",
+   "donde": "Expediente → botón «Notificar a la persona beneficiaria»",
+   "campos": [
+    {
+     "clave": "medio",
+     "campo": "Medio (renglón «Resultados»)",
+     "obligatorio": true,
+     "valor": "En persona, en la Delegación o en el predio",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "observaciones",
+     "campo": "Observaciones",
+     "obligatorio": false,
+     "valor": "Se entregó en la ventanilla de la Delegación.",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar notificación",
+   "resultado": "«Notificación registrada» y estado «Persona beneficiaria notificada»."
+  },
+  {
+   "id": "modelo_contrato",
+   "quien": "dir_drff y juridica",
+   "donde": "Expediente → «Elaborar el contrato»: si dice que no hay modelo validado, «Modelos de contrato»",
+   "campos": [
+    {
+     "clave": "programa",
+     "campo": "dir_drff: renglón del modelo",
+     "obligatorio": true,
+     "valor": "CC 2026",
+     "archivo": false,
+     "nota": "«Abrir» la plantilla base de Capturando Carbono (trae la marca «BORRADOR – modelo por validar»)"
+    },
+    {
+     "clave": "base_ejercicio",
+     "campo": "dir_drff: si no hay renglón de CC 2026, «Crear plantilla base» con",
+     "obligatorio": false,
+     "valor": "Capturando Carbono 2026",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "texto",
+     "campo": "dir_drff: Cambiar el texto",
+     "obligatorio": true,
+     "valor": "Borra la línea «BORRADOR – modelo por validar»",
+     "archivo": false,
+     "nota": "«Guardar versión nueva»"
+    },
+    {
+     "clave": "decision",
+     "campo": "juridica: el mismo modelo (panel «Modelos de contrato por validar» de su bandeja) · Decisión",
+     "obligatorio": true,
+     "valor": "Validar",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "observaciones",
+     "campo": "juridica: Observaciones",
+     "obligatorio": true,
+     "valor": "Cláusulas conformes con las Reglas de Operación.",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar la revisión",
+   "resultado": "La versión del modelo queda «Validada»; el modelo deja de decir «BORRADOR»."
+  },
+  {
+   "id": "contrato",
+   "quien": "dir_drff",
+   "donde": "Expediente → «Elaborar el contrato»",
+   "campos": [],
+   "boton": "Elaborar el contrato → Enviar a la Delegación",
+   "resultado": "Contrato «Elaborado» y acuse AC-… del envío; estado «Contrato en la Delegación · por firmar»."
+  },
+  {
+   "id": "firma",
+   "quien": "del_amecameca",
+   "donde": "Expediente → «Registrar la firma del contrato»",
+   "campos": [
+    {
+     "clave": "firmante_nombre",
+     "campo": "Nombre de quien firma",
+     "obligatorio": true,
+     "valor": "Carlos Alberto Mendoza Soto",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "verificacion",
+     "campo": "Puntos de verificación",
+     "obligatorio": true,
+     "valor": "Marcar todos",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "archivo",
+     "campo": "Contrato firmado (PDF)",
+     "obligatorio": true,
+     "valor": "03_firma/contrato_firmado_CC.pdf",
+     "archivo": true,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar la firma",
+   "resultado": "«Contrato firmado»; en «Documentos» aparece el acuse «Acceso al portal de personas beneficiarias» con dos códigos (acceso y consulta)."
+  },
+  {
+   "id": "oficio_cuenta",
+   "quien": "del_amecameca",
+   "donde": "Bandeja → panel «Oficios por emitir» → tu folio",
+   "campos": [
+    {
+     "clave": "comprobante",
+     "campo": "Comprobante de la cuenta bancaria",
+     "obligatorio": true,
+     "valor": "04_oficio_y_cuenta/comprobante_cuenta_bancaria_CC.pdf",
+     "archivo": true,
+     "nota": ""
+    }
+   ],
+   "boton": "Emitir el oficio y, después, guardar el comprobante",
+   "resultado": "Oficio OFP-CC-2026-… y «Recibido el …» en el comprobante."
+  },
+  {
+   "id": "solicitud_m1",
+   "quien": "dir_drff",
+   "donde": "Expediente → «Solicitar la ministración 1»",
+   "campos": [],
+   "boton": "Enviar la solicitud a Administración y Finanzas",
+   "resultado": "«Enviada a Administración y Finanzas el …»; estado «Ministración solicitada»."
+  },
+  {
+   "id": "pago_m1",
+   "quien": "finanzas",
+   "donde": "Expediente → «Revisar la solicitud de pago de la ministración 1»",
+   "campos": [
+    {
+     "clave": "aceptar",
+     "campo": "Revisión",
+     "obligatorio": true,
+     "valor": "«Aceptar»",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "referencia",
+     "campo": "Referencia",
+     "obligatorio": true,
+     "valor": "SPEI-CC-2026-0001",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "fecha_pago",
+     "campo": "Fecha del pago",
+     "obligatorio": true,
+     "valor": "{hoy}",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar el pago",
+   "resultado": "Ministración 1 «Pagada»; estado «Ministración pagada»."
+  },
+  {
+   "id": "portal",
+   "quien": "Persona beneficiaria (sin usuario del sistema)",
+   "donde": "/portal/entrar/ → «Primer acceso»",
+   "campos": [
+    {
+     "clave": "curp",
+     "campo": "CURP",
+     "obligatorio": true,
+     "valor": "MESC840620HMCNDR09",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "codigo",
+     "campo": "Código de acceso",
+     "obligatorio": true,
+     "valor": "El primero del acuse «Acceso al portal»",
+     "archivo": false,
+     "nota": "pestaña «Documentos» del expediente"
+    },
+    {
+     "clave": "contrasena",
+     "campo": "Contraseña y confirmación",
+     "obligatorio": true,
+     "valor": "Bosque-Seguro-2026",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "aviso_termino",
+     "campo": "Envío 1 · Tipo",
+     "obligatorio": true,
+     "valor": "Aviso de término de actividades",
+     "archivo": false,
+     "nota": "fecha del hecho: hoy; descripción: «Concluimos la reforestación del predio.»"
+    },
+    {
+     "clave": "informe_final",
+     "campo": "Envío 2 · Tipo y archivo",
+     "obligatorio": true,
+     "valor": "Informe Final · 05_comprobacion_en_ventanilla/informe_final_FO_PB_509_A.pdf",
+     "archivo": true,
+     "nota": ""
+    }
+   ],
+   "boton": "Enviar (una vez por envío)",
+   "resultado": "Dos envíos en la lista y estado «Comprobación enviada»."
+  },
+  {
+   "id": "verificacion",
+   "quien": "del_amecameca",
+   "donde": "Expediente → pestaña «Ejecución»",
+   "campos": [
+    {
+     "clave": "revisar",
+     "campo": "Envíos del portal",
+     "obligatorio": true,
+     "valor": "«Marcar como revisado» en los dos",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "tipo_documento",
+     "campo": "Verificación · Documento del resultado",
+     "obligatorio": true,
+     "valor": "Minuta de verificación en campo",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "archivo",
+     "campo": "Verificación · Archivo",
+     "obligatorio": true,
+     "valor": "06_verificacion_en_campo/minuta_verificacion_campo_CC.pdf",
+     "archivo": true,
+     "nota": ""
+    },
+    {
+     "clave": "fecha_visita",
+     "campo": "Fecha de la visita",
+     "obligatorio": true,
+     "valor": "{hoy}",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "superficie_verificada",
+     "campo": "Superficie verificada (ha)",
+     "obligatorio": true,
+     "valor": "9.5",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar el resultado con su acuse",
+   "resultado": "«Verificación registrada», «9.5 ha de 9.5» y estado «Verificada»."
+  },
+  {
+   "id": "solicitud_m2",
+   "quien": "dir_drff",
+   "donde": "Expediente → «Solicitar la ministración 2»",
+   "campos": [],
+   "boton": "Enviar la solicitud a Administración y Finanzas",
+   "resultado": "Soporte «Verificación en campo: Completo» y solicitud enviada."
+  },
+  {
+   "id": "pago_m2",
+   "quien": "finanzas",
+   "donde": "Expediente → «Revisar la solicitud de pago de la ministración 2»",
+   "campos": [
+    {
+     "clave": "aceptar",
+     "campo": "Revisión",
+     "obligatorio": true,
+     "valor": "«Aceptar»",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "referencia",
+     "campo": "Referencia",
+     "obligatorio": true,
+     "valor": "SPEI-CC-2026-0002",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "fecha_pago",
+     "campo": "Fecha del pago",
+     "obligatorio": true,
+     "valor": "{hoy}",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar el pago",
+   "resultado": "Ministración 2 «Pagada»."
+  },
+  {
+   "id": "cierre",
+   "quien": "dir_drff",
+   "donde": "Expediente → pestaña «Seguimiento»",
+   "campos": [],
+   "boton": "Cerrar el expediente",
+   "resultado": "«Expediente cerrado el …» y estado «Ejercicio cerrado». Con eso la persona aparece en el padrón (/padron/) cuando se publica."
   }
  ]
 }

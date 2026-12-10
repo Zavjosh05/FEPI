@@ -1186,7 +1186,14 @@ def llenado_registro(clave, info, secciones):
             elif nombre.startswith("doc_estado_"):
                 rc = nombre.removeprefix("doc_estado_")
                 opciones = [o["v"] for o in c["opciones"]]
-                estado = "entregado" if obligatorio[rc] or "no_aplica" not in opciones else "no_aplica"
+                # Los opcionales no se entregan: desde A-07 (W-51) su lista trae un valor vacío («sin entregar») en lugar
+                # de «No aplica»; antes la guía subía todos, incluso el contrato de usufructo de una persona propietaria.
+                if obligatorio[rc]:
+                    estado = "entregado"
+                elif "" in opciones:
+                    estado = ""
+                else:
+                    estado = "no_aplica" if "no_aplica" in opciones else "entregado"
                 estado_de[rc] = estado
                 paso.update(requisito=rc, enviar=estado, mostrar=_texto_opcion(c, estado))
             elif nombre.startswith("doc_archivo_pb_") or nombre.startswith("doc_obs_"):
@@ -1383,6 +1390,200 @@ def _reescribir_rutas(texto, ruta):
     return texto.replace("`documentos/`", "`complementarios/`")
 
 
+def _c(clave, campo, valor, obligatorio=True, archivo=False, nota=""):
+    """Un renglón de la tabla de un paso: ``clave`` es el nombre del campo para el recorrido automático."""
+    return {"clave": clave, "campo": campo, "obligatorio": obligatorio, "valor": valor, "archivo": archivo, "nota": nota}
+
+
+def operacion_de(clave, info):
+    """C-03 (W-51): del registro al cierre con **el mismo folio**, pantalla por pantalla y campo por campo.
+
+    Cada paso es ``{id, quien, donde, campos, boton, resultado}``. Los valores ``{hoy}`` y ``{manana}`` son la fecha del
+    día en que se prueba; ``{folio}`` es el folio que dio el registro. El recorrido automático
+    ``sistema/pruebas/e2e/test_guia_<clave>.py`` lee estos mismos valores de ``datos_captura.json``.
+    Devuelve ``None`` para los programas cuya guía aún no se detalla así."""
+    if clave != "CC":
+        return None
+    s = info["solicitante"]
+    deleg, direc, tec = info["usuario_ventanilla"], info["usuario_direccion"], "tec_amecameca"
+    return [
+        {"id": "visita_asignar", "quien": deleg, "donde": "Expediente de tu folio → pestaña «Ubicación» → «Asignar técnico del catálogo para visita de campo»",
+         "campos": [
+             _c("modo", "¿Quién hará la visita?", "Elegir a un técnico"),
+             _c("tecnico", "Técnico del catálogo", TECNICO_DE_CUENTA[tec], nota=f"es quien entra con {tec}"),
+             _c("fecha_programada", "Fecha programada", "{manana}"),
+             _c("lugar_reunion", "Lugar de reunión", "Cabecera municipal de Amecameca"),
+         ],
+         "boton": "Asignar visita de campo",
+         "resultado": "La tarjeta dice el técnico y la fecha; la visita aparece en «Visitas técnicas de campo por realizar» de la bandeja."},
+        {"id": "visita_campo", "quien": tec, "donde": "Entra directo a /campo/ → la tarjeta de tu folio → «Abrir visita y levantar polígono»",
+         "campos": [
+             _c("importar", "Importar archivo (GeoJSON, KML, SHP .zip o CSV de puntos)", "02_visita_tecnica/puntos_visita_tecnica_amecameca.csv",
+                archivo=True, nota="la tabla de vértices se llena con 4 puntos"),
+             _c("confirmaciones", "Confirmaciones de campo", "Sí en cada una", nota="y las mediciones que pida: densidad 72.5 %, edad 6 años, cobertura «Plantación maderable»"),
+             _c("resultado", "Resultado *", "Verificado: coincide con el terreno declarado"),
+         ],
+         "boton": "Cerrar visita y generar constancia + GeoJSON/KML/SHP",
+         "resultado": "«Visita cerrada»; quedan la constancia de visita técnica y el polígono en GeoJSON, KML y SHP (unas 9.99 ha)."},
+        {"id": "enviar_direccion", "quien": deleg, "donde": "Expediente → pestaña «Requisitos»", "campos": [],
+         "boton": "Enviar expediente digital a la Dirección",
+         "resultado": "Estado «En revisión de la Dirección» y acuse de envío en «Documentos»."},
+        {"id": "validar", "quien": direc, "donde": "Bandeja → tu folio → «Validar expediente»", "campos": [],
+         "boton": "Validar expediente",
+         "resultado": "Estado «Validado · en dictamen». (Variante opcional: marcar un requisito como «Faltante» con su observación y «Emitir aviso de faltantes»; la Delegación registra la notificación, lo entrega y reenvía.)"},
+        {"id": "dictamen_tecnico", "quien": direc, "donde": "Expediente → pestaña «Dictámenes» → «Elaborar dictamen técnico»",
+         "campos": [
+             _c("criterios", "Lista de verificación", "«Cumple» en los criterios que no vienen resueltos", nota="los resueltos con la base o en campo traen su nota"),
+             _c("resultado", "Resultado del dictamen técnico", "Factible"),
+             _c("superficie_factible_ha", "Superficie factible (ha)", "9.5", nota="no mayor que el polígono levantado"),
+             _c("motivo", "Motivo", "Reforestación con densidad suficiente."),
+         ],
+         "boton": "Registrar dictamen técnico",
+         "resultado": "Resumen «Factible» y PDF DT-CC-2026-…; el estado sigue «Validado · en dictamen» hasta el jurídico."},
+        {"id": "dictamen_juridico", "quien": "juridica", "donde": "Expediente → pestaña «Dictámenes» → «Elaborar dictamen jurídico»",
+         "campos": [
+             _c("documentos", "¿Válido? de cada documento legal", "Sí en todos"),
+             _c("tipo_documento", "Tipo de documento (renglón de propiedad)", "Escritura pública",
+                nota="CC-REQ-10 admite varios tipos; si viene uno precargado, cámbialo a este"),
+             _c("titular_coincide", "¿Está a nombre del titular?", "Sí"),
+             _c("superficie_documento_ha", "Superficie que ampara (ha)", "10"),
+             _c("hay_conflicto", "Hay conflicto de propiedad, posesión o representación", "Sin marcar", obligatorio=False),
+             _c("resultado", "Resultado del dictamen jurídico", "Procedente"),
+             _c("motivo", "Motivo", "Documentación legal vigente."),
+         ],
+         "boton": "Registrar dictamen jurídico",
+         "resultado": "Cotejo «Sin coincidencias», resumen «Procedente», PDF DJ-CC-2026-… y estado «Dictaminada»."},
+        {"id": "comite_sesion", "quien": "comite", "donde": "Menú «Dictamen y Comité» → «Sesiones del Comité» → «Nueva sesión de aprobación»",
+         "campos": [
+             _c("ejercicio", "Programa y ejercicio", "Capturando Carbono 2026"),
+             _c("caracter", "Carácter", "Ordinaria"),
+             _c("inmediata", "Sesión inmediata (solo demostración)", "Marcar"),
+             _c("presupuesto", "Presupuesto disponible", "5000000", nota="alcanza para tu folio y los de la demostración"),
+             _c("lugar", "Lugar o plataforma digital", "Sala de juntas de PROBOSQUE, Metepec"),
+             _c("orden_del_dia", "Orden del día (un punto por renglón)", "Lista de asistencia y quórum\nAprobación de listados\nAutorización de publicación"),
+         ],
+         "boton": "Crear sesión",
+         "resultado": "La sesión dice «Sesión demostrativa», trae el orden del día y el listado propuesto en PDF, la convocatoria enviada y tu folio en «Personas beneficiarias»."},
+        {"id": "comite_acta", "quien": "comite", "donde": "La misma sesión → «Acta de la sesión»",
+         "campos": [
+             _c("asistentes", "Lista de asistencia", "«Agregar a todos»", nota="el quórum se calcula solo"),
+             _c("sentido", "Sentido de la votación", "Aprobado por unanimidad"),
+             _c("autoriza_publicacion", "Se autoriza la publicación de los listados", "Marcar"),
+         ],
+         "boton": "Registrar acta con los listados aprobados",
+         "resultado": "«Acta registrada», «Autorización de publicación: Sí» y tu folio en estado «Aprobada»."},
+        {"id": "publicacion", "quien": direc, "donde": "Bandeja → panel «Por publicar» → la sesión", "campos": [],
+         "boton": "Publicar los listados",
+         "resultado": "Acuse AC-… de la publicación; tu folio aparece en /contrato/resultados/ (sin sesión) y pasa a «Resultados publicados»."},
+        {"id": "notificacion", "quien": deleg, "donde": "Expediente → botón «Notificar a la persona beneficiaria»",
+         "campos": [
+             _c("medio", "Medio (renglón «Resultados»)", "En persona, en la Delegación o en el predio"),
+             _c("observaciones", "Observaciones", "Se entregó en la ventanilla de la Delegación.", obligatorio=False),
+         ],
+         "boton": "Registrar notificación",
+         "resultado": "«Notificación registrada» y estado «Persona beneficiaria notificada»."},
+        {"id": "modelo_contrato", "quien": f"{direc} y juridica", "donde": "Expediente → «Elaborar el contrato»: si dice que no hay modelo validado, «Modelos de contrato»",
+         "campos": [
+             _c("programa", f"{direc}: renglón del modelo", "CC 2026", nota="«Abrir» la plantilla base de Capturando Carbono (trae la marca «BORRADOR – modelo por validar»)"),
+             _c("base_ejercicio", f"{direc}: si no hay renglón de CC 2026, «Crear plantilla base» con", "Capturando Carbono 2026", obligatorio=False),
+             _c("texto", f"{direc}: Cambiar el texto", "Borra la línea «BORRADOR – modelo por validar»", nota="«Guardar versión nueva»"),
+             _c("decision", "juridica: el mismo modelo (panel «Modelos de contrato por validar» de su bandeja) · Decisión", "Validar"),
+             _c("observaciones", "juridica: Observaciones", "Cláusulas conformes con las Reglas de Operación."),
+         ],
+         "boton": "Registrar la revisión",
+         "resultado": "La versión del modelo queda «Validada»; el modelo deja de decir «BORRADOR»."},
+        {"id": "contrato", "quien": direc, "donde": "Expediente → «Elaborar el contrato»", "campos": [],
+         "boton": "Elaborar el contrato → Enviar a la Delegación",
+         "resultado": "Contrato «Elaborado» y acuse AC-… del envío; estado «Contrato en la Delegación · por firmar»."},
+        {"id": "firma", "quien": deleg, "donde": "Expediente → «Registrar la firma del contrato»",
+         "campos": [
+             _c("firmante_nombre", "Nombre de quien firma", s["nombre"]),
+             _c("verificacion", "Puntos de verificación", "Marcar todos"),
+             _c("archivo", "Contrato firmado (PDF)", "03_firma/contrato_firmado_CC.pdf", archivo=True),
+         ],
+         "boton": "Registrar la firma",
+         "resultado": "«Contrato firmado»; en «Documentos» aparece el acuse «Acceso al portal de personas beneficiarias» con dos códigos (acceso y consulta)."},
+        {"id": "oficio_cuenta", "quien": deleg, "donde": "Bandeja → panel «Oficios por emitir» → tu folio",
+         "campos": [_c("comprobante", "Comprobante de la cuenta bancaria", "04_oficio_y_cuenta/comprobante_cuenta_bancaria_CC.pdf", archivo=True)],
+         "boton": "Emitir el oficio y, después, guardar el comprobante",
+         "resultado": "Oficio OFP-CC-2026-… y «Recibido el …» en el comprobante."},
+        {"id": "solicitud_m1", "quien": direc, "donde": "Expediente → «Solicitar la ministración 1»", "campos": [],
+         "boton": "Enviar la solicitud a Administración y Finanzas",
+         "resultado": "«Enviada a Administración y Finanzas el …»; estado «Ministración solicitada»."},
+        {"id": "pago_m1", "quien": "finanzas", "donde": "Expediente → «Revisar la solicitud de pago de la ministración 1»",
+         "campos": [
+             _c("aceptar", "Revisión", "«Aceptar»"),
+             _c("referencia", "Referencia", "SPEI-CC-2026-0001"),
+             _c("fecha_pago", "Fecha del pago", "{hoy}"),
+         ],
+         "boton": "Registrar el pago",
+         "resultado": "Ministración 1 «Pagada»; estado «Ministración pagada»."},
+        {"id": "portal", "quien": "Persona beneficiaria (sin usuario del sistema)", "donde": "/portal/entrar/ → «Primer acceso»",
+         "campos": [
+             _c("curp", "CURP", s["curp"]),
+             _c("codigo", "Código de acceso", "El primero del acuse «Acceso al portal»", nota="pestaña «Documentos» del expediente"),
+             _c("contrasena", "Contraseña y confirmación", "Bosque-Seguro-2026"),
+             _c("aviso_termino", "Envío 1 · Tipo", "Aviso de término de actividades", nota="fecha del hecho: hoy; descripción: «Concluimos la reforestación del predio.»"),
+             _c("informe_final", "Envío 2 · Tipo y archivo", "Informe Final · 05_comprobacion_en_ventanilla/informe_final_FO_PB_509_A.pdf", archivo=True),
+         ],
+         "boton": "Enviar (una vez por envío)",
+         "resultado": "Dos envíos en la lista y estado «Comprobación enviada»."},
+        {"id": "verificacion", "quien": deleg, "donde": "Expediente → pestaña «Ejecución»",
+         "campos": [
+             _c("revisar", "Envíos del portal", "«Marcar como revisado» en los dos"),
+             _c("tipo_documento", "Verificación · Documento del resultado", "Minuta de verificación en campo"),
+             _c("archivo", "Verificación · Archivo", "06_verificacion_en_campo/minuta_verificacion_campo_CC.pdf", archivo=True),
+             _c("fecha_visita", "Fecha de la visita", "{hoy}"),
+             _c("superficie_verificada", "Superficie verificada (ha)", "9.5"),
+         ],
+         "boton": "Registrar el resultado con su acuse",
+         "resultado": "«Verificación registrada», «9.5 ha de 9.5» y estado «Verificada»."},
+        {"id": "solicitud_m2", "quien": direc, "donde": "Expediente → «Solicitar la ministración 2»", "campos": [],
+         "boton": "Enviar la solicitud a Administración y Finanzas",
+         "resultado": "Soporte «Verificación en campo: Completo» y solicitud enviada."},
+        {"id": "pago_m2", "quien": "finanzas", "donde": "Expediente → «Revisar la solicitud de pago de la ministración 2»",
+         "campos": [
+             _c("aceptar", "Revisión", "«Aceptar»"),
+             _c("referencia", "Referencia", "SPEI-CC-2026-0002"),
+             _c("fecha_pago", "Fecha del pago", "{hoy}"),
+         ],
+         "boton": "Registrar el pago",
+         "resultado": "Ministración 2 «Pagada»."},
+        {"id": "cierre", "quien": direc, "donde": "Expediente → pestaña «Seguimiento»", "campos": [],
+         "boton": "Cerrar el expediente",
+         "resultado": "«Expediente cerrado el …» y estado «Ejercicio cerrado». Con eso la persona aparece en el padrón (/padron/) cuando se publica."},
+    ]
+
+
+def _valor_visible(valor):
+    return {"{hoy}": "La fecha de hoy", "{manana}": "La fecha de mañana"}.get(valor, valor)
+
+
+def _html_operacion(op, ruta):
+    """C-03: los pasos 2 en adelante con el mismo folio, una tabla por pantalla."""
+    import html as _html
+
+    e = _html.escape
+    h = ["<h2>Pasos 2 en adelante · El mismo folio hasta el cierre</h2>",
+         "<p>Todo se hace con <strong>el folio que te dio el registro</strong>. Cada paso dice quién entra, a qué pantalla va, "
+         "qué captura en cada campo y qué debe ver al terminar. Entre un paso y otro sal con «Salir» y entra con el usuario "
+         "siguiente. El Comité usa la <strong>sesión inmediata</strong> de la demostración, así que nada espera a una fecha.</p>"]
+    for n, p in enumerate(op, 2):
+        h.append(f"<h3>Paso {n} · <code>{e(p['quien'])}</code></h3>")
+        h.append(f"<p class='donde'><strong>Dónde:</strong> {_en_linea(e(p['donde']))}</p>")
+        if p["campos"]:
+            renglones = []
+            for c in p["campos"]:
+                valor = _valor_visible(c["valor"])
+                valor = f"<code>{e(ruta.get(Path(valor).name, valor))}</code>" if c.get("archivo") else e(valor)
+                if c.get("nota"):
+                    valor += f"<br><span class='nota'>{e(c['nota'])}</span>"
+                renglones.append([e(c["campo"]), "Sí" if c["obligatorio"] else "Opcional", valor])
+            h.append(_tabla(["Campo", "Obligatorio", "Qué capturar o subir"], renglones))
+        h.append(f"<p><strong>Botón:</strong> «{e(p['boton'])}» → <strong>Debe pasar:</strong> {e(p['resultado'])}</p>")
+    return "\n".join(h)
+
+
 def html_guia(clave, info, secciones, carpetas, ruta):
     """HTML de ``GUIA_DE_LLENADO_<CLAVE>.pdf``: carpetas, registro en el orden de la pantalla y el resto del trámite."""
     import html as _html
@@ -1504,69 +1705,73 @@ def html_guia(clave, info, secciones, carpetas, ruta):
              "<li>En la pestaña «Requisitos» de esa solicitud: «Revisar» → «Entregado» con su archivo de <code>01_registro/</code> "
              "→ el sistema emite el acuse de recepción.</li></ol>")
 
-    # Paso 2 en adelante (parte 1)
-    renglones = []
-    k = 2
-    if poligono:
-        # W-51 (B-03 a B-06, D-145): la visita y el polígono solo los registra el técnico en /campo/; «Ubicación» es de
-        # consulta y asignación. El polígono que entrega la persona en el registro se agrega a la guía en C-03.
-        tec_usuario = "tec_amecameca" if deleg == "del_amecameca" else ("tec_valle" if deleg == "del_valle" else "tec_<delegación>")
+    op = operacion_de(clave, info)
+    if op:
+        h.append(_html_operacion(op, ruta))
+    else:
+        # Paso 2 en adelante (parte 1)
+        renglones = []
+        k = 2
+        if poligono:
+            # W-51 (B-03 a B-06, D-145): la visita y el polígono solo los registra el técnico en /campo/; «Ubicación» es de
+            # consulta y asignación. El polígono que entrega la persona en el registro se agrega a la guía en C-03.
+            tec_usuario = "tec_amecameca" if deleg == "del_amecameca" else ("tec_valle" if deleg == "del_valle" else "tec_<delegación>")
+            renglones += [
+                [str(k), f"<code>{deleg}</code>", "Pestaña «Ubicación» → «Asignar técnico del catálogo para visita de campo»",
+                 f"Elige «Elegir a un técnico» y en la lista {e(TECNICO_DE_CUENTA.get(tec_usuario, info['tecnico_sugerido']))} (es el que "
+                 f"entra con <code>{tec_usuario}</code>), o «Publicar en la cola de técnicos». Fecha "
+                 "propuesta y lugar de reunión", "Solicitud recibida (visita asignada o en la cola)"],
+                [str(k + 1), f"<code>{tec_usuario}</code>", "<code>/campo/</code>",
+                 "Si la visita está en la cola, «Tomar visita» (la lista va de la más cercana a la más lejana). Abre la visita; "
+                 f"en el mapa, «Importar archivo» con <code>{ruta[f'puntos_visita_tecnica_{mun}.csv']}</code> (o «Usar el terreno "
+                 "declarado como base», si la persona lo entregó). En «Confirmaciones de campo» responde «Sí» con la densidad, la "
+                 "edad o el tipo de cobertura que se piden; resultado <strong>Verificado: coincide</strong> y «Cerrar visita»",
+                 "Visita realizada: constancia, GeoJSON, KML y SHP en la visita; el polígono queda vigente"],
+            ]
+            k += 2
         renglones += [
-            [str(k), f"<code>{deleg}</code>", "Pestaña «Ubicación» → «Asignar técnico del catálogo para visita de campo»",
-             f"Elige «Elegir a un técnico» y en la lista {e(TECNICO_DE_CUENTA.get(tec_usuario, info['tecnico_sugerido']))} (es el que "
-             f"entra con <code>{tec_usuario}</code>), o «Publicar en la cola de técnicos». Fecha "
-             "propuesta y lugar de reunión", "Solicitud recibida (visita asignada o en la cola)"],
-            [str(k + 1), f"<code>{tec_usuario}</code>", "<code>/campo/</code>",
-             "Si la visita está en la cola, «Tomar visita» (la lista va de la más cercana a la más lejana). Abre la visita; "
-             f"en el mapa, «Importar archivo» con <code>{ruta[f'puntos_visita_tecnica_{mun}.csv']}</code> (o «Usar el terreno "
-             "declarado como base», si la persona lo entregó). En «Confirmaciones de campo» responde «Sí» con la densidad, la "
-             "edad o el tipo de cobertura que se piden; resultado <strong>Verificado: coincide</strong> y «Cerrar visita»",
-             "Visita realizada: constancia, GeoJSON, KML y SHP en la visita; el polígono queda vigente"],
+            [str(k), f"<code>{deleg}</code>", "Pestaña «Requisitos»", "«Enviar expediente digital a la Dirección»", "En revisión de la Dirección"],
+            [str(k + 1), f"<code>{direc}</code>", "Pestaña «Validación» → «Abrir pantalla de validación»",
+             "Variante con faltantes: marca un requisito como «Faltante» con su observación y «Emitir aviso de faltantes»", "Aviso de faltantes"],
+            [str(k + 2), f"<code>{deleg}</code>", "Pestaña «Validación»",
+             "«Registrar notificación a la persona solicitante»; en «Requisitos» marca lo faltante como entregado y «Reenviar a la Dirección con los faltantes»",
+             "En revisión de la Dirección"],
+            [str(k + 3), f"<code>{direc}</code>", "Pantalla de validación", "Sin faltantes: «Validar expediente»", "Validado · en dictamen"],
+            [str(k + 4), f"<code>{direc}</code>", "Pestaña «Dictámenes» → «Elaborar dictamen técnico»",
+             f"Lista de verificación{' y puntos de priorización' if clave == 'PSA' else (' y puntaje 8.1.2' if peg else '')}; resultado "
+             + ("«Factible» (PEG no pide superficie)" if peg else f"«Factible» con su superficie{' (no mayor que la del polígono levantado)' if poligono else ''}")
+             + ". Abre el PDF <code>DT-…</code>",
+             "Validado · en dictamen (falta el jurídico)"],
+            [str(k + 5), "<code>juridica</code>", "Pestaña «Dictámenes» → «Elaborar dictamen jurídico»",
+             "Marca válidos los documentos legales; en el renglón del documento de propiedad, «Tipo de documento» (viene "
+             "precargado), «¿Está a nombre del titular?» Sí"
+             + (" y la superficie que ampara" if poligono else " (PEG no pide hectáreas)")
+             + "; sin conflicto y cotejo sin coincidencias; resultado «Procedente». Abre el PDF <code>DJ-…</code>",
+             "Dictaminada"],
+            [str(k + 6), "<code>comite</code>", "Menú «Dictamen y Comité» → «Sesiones del Comité» → «Nueva sesión»",
+             f"Sesión de aprobación del {comite_txt} con la casilla «Sesión inmediata (solo demostración)»: el sistema arma los "
+             "listados, genera el orden del día y el listado propuesto y envía la convocatoria en ese momento. Sin la casilla, "
+             f"la convocatoria exige {anticipacion} de anticipación",
+             "Dictaminada (en la propuesta de listados); la sesión dice «Sesión demostrativa»"],
+            [str(k + 7), "<code>comite</code>", "La misma sesión → «Acta de la sesión»",
+             "«Agregar a todos» en la lista de asistentes (el quórum se calcula con ella), «Aprobado por unanimidad», "
+             "autoriza la publicación y «Registrar acta con los listados aprobados»", "Aprobada (persona beneficiaria)"],
         ]
-        k += 2
-    renglones += [
-        [str(k), f"<code>{deleg}</code>", "Pestaña «Requisitos»", "«Enviar expediente digital a la Dirección»", "En revisión de la Dirección"],
-        [str(k + 1), f"<code>{direc}</code>", "Pestaña «Validación» → «Abrir pantalla de validación»",
-         "Variante con faltantes: marca un requisito como «Faltante» con su observación y «Emitir aviso de faltantes»", "Aviso de faltantes"],
-        [str(k + 2), f"<code>{deleg}</code>", "Pestaña «Validación»",
-         "«Registrar notificación a la persona solicitante»; en «Requisitos» marca lo faltante como entregado y «Reenviar a la Dirección con los faltantes»",
-         "En revisión de la Dirección"],
-        [str(k + 3), f"<code>{direc}</code>", "Pantalla de validación", "Sin faltantes: «Validar expediente»", "Validado · en dictamen"],
-        [str(k + 4), f"<code>{direc}</code>", "Pestaña «Dictámenes» → «Elaborar dictamen técnico»",
-         f"Lista de verificación{' y puntos de priorización' if clave == 'PSA' else (' y puntaje 8.1.2' if peg else '')}; resultado "
-         + ("«Factible» (PEG no pide superficie)" if peg else f"«Factible» con su superficie{' (no mayor que la del polígono levantado)' if poligono else ''}")
-         + ". Abre el PDF <code>DT-…</code>",
-         "Validado · en dictamen (falta el jurídico)"],
-        [str(k + 5), "<code>juridica</code>", "Pestaña «Dictámenes» → «Elaborar dictamen jurídico»",
-         "Marca válidos los documentos legales; en el renglón del documento de propiedad, «Tipo de documento» (viene "
-         "precargado), «¿Está a nombre del titular?» Sí"
-         + (" y la superficie que ampara" if poligono else " (PEG no pide hectáreas)")
-         + "; sin conflicto y cotejo sin coincidencias; resultado «Procedente». Abre el PDF <code>DJ-…</code>",
-         "Dictaminada"],
-        [str(k + 6), "<code>comite</code>", "Menú «Dictamen y Comité» → «Sesiones del Comité» → «Nueva sesión»",
-         f"Sesión de aprobación del {comite_txt} con la casilla «Sesión inmediata (solo demostración)»: el sistema arma los "
-         "listados, genera el orden del día y el listado propuesto y envía la convocatoria en ese momento. Sin la casilla, "
-         f"la convocatoria exige {anticipacion} de anticipación",
-         "Dictaminada (en la propuesta de listados); la sesión dice «Sesión demostrativa»"],
-        [str(k + 7), "<code>comite</code>", "La misma sesión → «Acta de la sesión»",
-         "«Agregar a todos» en la lista de asistentes (el quórum se calcula con ella), «Aprobado por unanimidad», "
-         "autoriza la publicación y «Registrar acta con los listados aprobados»", "Aprobada (persona beneficiaria)"],
-    ]
-    h.append("<h2>Pasos 2 en adelante · Recepción, dictamen y Comité con tu folio</h2>")
-    h.append(_tabla(["#", "Quién", "Dónde", "Qué hacer", "Estado esperado"], renglones, {0: "n"}))
-    h.append("<div class='aviso'><strong>Por qué la parte 2 usa la demostración.</strong> Con la sesión inmediata tu folio "
-             "llega a «Aprobada» sin esperar, pero los plazos de firma y de pago corren con la fecha real. Para no esperar, la "
-             "parte 2 sigue el trámite con expedientes que la demostración deja en cada etapa; puedes seguir con tu propio "
-             "folio en el mismo orden.</div>")
+        h.append("<h2>Pasos 2 en adelante · Recepción, dictamen y Comité con tu folio</h2>")
+        h.append(_tabla(["#", "Quién", "Dónde", "Qué hacer", "Estado esperado"], renglones, {0: "n"}))
+        h.append("<div class='aviso'><strong>Por qué la parte 2 usa la demostración.</strong> Con la sesión inmediata tu folio "
+                 "llega a «Aprobada» sin esperar, pero los plazos de firma y de pago corren con la fecha real. Para no esperar, la "
+                 "parte 2 sigue el trámite con expedientes que la demostración deja en cada etapa; puedes seguir con tu propio "
+                 "folio en el mismo orden.</div>")
 
-    # Parte 2
-    h.append("<h2>Parte 2 · Del Comité al cierre con expedientes de la demostración</h2>"
-             "<p>Busca cada expediente por su predio en la bandeja del usuario indicado (los folios son los de una carga nueva).</p>")
-    renglones = []
-    for i, (etapa, usuario, predio, folio, que, estado) in enumerate(FLUJO_DEMO[clave], 1):
-        exp = e(predio) + ("" if folio == "—" else "<br>" + " ".join(f"<code class='folio'>{e(f.strip())}</code>" for f in folio.split("·")))
-        renglones.append([str(i), e(etapa), f"<code>{e(usuario)}</code>", exp, _en_linea(_reescribir_rutas(que, ruta)), e(estado)])
-    h.append(_tabla(["#", "Etapa", "Quién", "Expediente", "Qué hacer", "Estado esperado"], renglones, {0: "n"}))
+        # Parte 2
+        h.append("<h2>Parte 2 · Del Comité al cierre con expedientes de la demostración</h2>"
+                 "<p>Busca cada expediente por su predio en la bandeja del usuario indicado (los folios son los de una carga nueva).</p>")
+        renglones = []
+        for i, (etapa, usuario, predio, folio, que, estado) in enumerate(FLUJO_DEMO[clave], 1):
+            exp = e(predio) + ("" if folio == "—" else "<br>" + " ".join(f"<code class='folio'>{e(f.strip())}</code>" for f in folio.split("·")))
+            renglones.append([str(i), e(etapa), f"<code>{e(usuario)}</code>", exp, _en_linea(_reescribir_rutas(que, ruta)), e(estado)])
+        h.append(_tabla(["#", "Etapa", "Quién", "Expediente", "Qué hacer", "Estado esperado"], renglones, {0: "n"}))
 
     # Pruebas negativas ampliadas (§6.3)
     curp_base = info["solicitante"].get("curp") or info["solicitante"].get("guardabosque", {}).get("curp") or ""
@@ -1637,6 +1842,8 @@ def datos_captura(clave, info, secciones):
         },
         "antecedentes": extra31["antecedentes"],
         "registro": [],
+        # C-03/C-04: del registro al cierre con el mismo folio; lo sigue sistema/pruebas/e2e/test_guia_<clave>.py
+        "operacion": operacion_de(clave, info) or [],
     }
     for p in llenado_registro(clave, info, secciones):
         if not salida["registro"] or salida["registro"][-1]["seccion"] != p["seccion"]:

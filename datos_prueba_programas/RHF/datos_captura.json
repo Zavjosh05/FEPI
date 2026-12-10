@@ -530,20 +530,20 @@
     {
      "name": "doc_estado_RHF-REQ-07",
      "etiqueta": "Estatus RHF-REQ-07",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
     },
     {
      "name": "doc_archivo_RHF-REQ-07",
      "etiqueta": "Archivo RHF-REQ-07",
-     "mostrar": "01_registro/02_casilla_1_RHF-REQ-07_opcional.pdf",
-     "enviar": "01_registro/02_casilla_1_RHF-REQ-07_opcional.pdf"
+     "mostrar": "No se sube (queda en 01_registro/02_casilla_1_RHF-REQ-07_opcional.pdf por si quieres probarlo)",
+     "enviar": null
     },
     {
      "name": "doc_fecha_RHF-REQ-07",
      "etiqueta": "Fecha de expedición",
-     "mostrar": "Fecha de hoy (el documento no puede tener más de 3 meses)",
-     "enviar": "{hoy}"
+     "mostrar": "",
+     "enviar": null
     },
     {
      "name": "doc_estado_RHF-REQ-08",
@@ -596,14 +596,14 @@
     {
      "name": "doc_estado_RHF-REQ-23",
      "etiqueta": "Estatus RHF-REQ-23",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
     },
     {
      "name": "doc_archivo_RHF-REQ-23",
      "etiqueta": "Archivo RHF-REQ-23",
-     "mostrar": "01_registro/07_casilla_9_RHF-REQ-23_opcional.pdf",
-     "enviar": "01_registro/07_casilla_9_RHF-REQ-23_opcional.pdf"
+     "mostrar": "No se sube (queda en 01_registro/07_casilla_9_RHF-REQ-23_opcional.pdf por si quieres probarlo)",
+     "enviar": null
     },
     {
      "name": "poligono_predio_archivo",
@@ -614,38 +614,38 @@
     {
      "name": "doc_estado_RHF-REQ-16",
      "etiqueta": "Estatus RHF-REQ-16",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
     },
     {
      "name": "doc_archivo_RHF-REQ-16",
      "etiqueta": "Archivo RHF-REQ-16",
-     "mostrar": "01_registro/08_RHF-REQ-16_opcional.pdf",
-     "enviar": "01_registro/08_RHF-REQ-16_opcional.pdf"
+     "mostrar": "No se sube (queda en 01_registro/08_RHF-REQ-16_opcional.pdf por si quieres probarlo)",
+     "enviar": null
     },
     {
      "name": "doc_estado_RHF-REQ-18",
      "etiqueta": "Estatus RHF-REQ-18",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
     },
     {
      "name": "doc_archivo_RHF-REQ-18",
      "etiqueta": "Archivo RHF-REQ-18",
-     "mostrar": "01_registro/09_RHF-REQ-18_opcional.pdf",
-     "enviar": "01_registro/09_RHF-REQ-18_opcional.pdf"
+     "mostrar": "No se sube (queda en 01_registro/09_RHF-REQ-18_opcional.pdf por si quieres probarlo)",
+     "enviar": null
     },
     {
      "name": "doc_estado_RHF-REQ-32",
      "etiqueta": "Estatus RHF-REQ-32",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
     },
     {
      "name": "doc_archivo_RHF-REQ-32",
      "etiqueta": "Archivo RHF-REQ-32",
-     "mostrar": "01_registro/10_RHF-REQ-32_opcional.pdf",
-     "enviar": "01_registro/10_RHF-REQ-32_opcional.pdf"
+     "mostrar": "No se sube (queda en 01_registro/10_RHF-REQ-32_opcional.pdf por si quieres probarlo)",
+     "enviar": null
     }
    ]
   },
@@ -708,5 +708,6 @@
     }
    ]
   }
- ]
+ ],
+ "operacion": []
 }

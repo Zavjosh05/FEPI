@@ -548,20 +548,20 @@
     {
      "name": "doc_estado_PSA-REQ-07",
      "etiqueta": "Estatus PSA-REQ-07",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
     },
     {
      "name": "doc_archivo_PSA-REQ-07",
      "etiqueta": "Archivo PSA-REQ-07",
-     "mostrar": "01_registro/02_casilla_1_PSA-REQ-07_opcional.pdf",
-     "enviar": "01_registro/02_casilla_1_PSA-REQ-07_opcional.pdf"
+     "mostrar": "No se sube (queda en 01_registro/02_casilla_1_PSA-REQ-07_opcional.pdf por si quieres probarlo)",
+     "enviar": null
     },
     {
      "name": "doc_fecha_PSA-REQ-07",
      "etiqueta": "Fecha de expedición",
-     "mostrar": "Fecha de hoy (el documento no puede tener más de 3 meses)",
-     "enviar": "{hoy}"
+     "mostrar": "",
+     "enviar": null
     },
     {
      "name": "doc_estado_PSA-REQ-08",
@@ -614,14 +614,14 @@
     {
      "name": "doc_estado_PSA-REQ-17",
      "etiqueta": "Estatus PSA-REQ-17",
-     "mostrar": "Entregado",
-     "enviar": "entregado"
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
     },
     {
      "name": "doc_archivo_PSA-REQ-17",
      "etiqueta": "Archivo PSA-REQ-17",
-     "mostrar": "01_registro/07_casilla_11_PSA-REQ-17_opcional.pdf",
-     "enviar": "01_registro/07_casilla_11_PSA-REQ-17_opcional.pdf"
+     "mostrar": "No se sube (queda en 01_registro/07_casilla_11_PSA-REQ-17_opcional.pdf por si quieres probarlo)",
+     "enviar": null
     },
     {
      "name": "poligono_predio_archivo",
@@ -702,5 +702,6 @@
     }
    ]
   }
- ]
+ ],
+ "operacion": []
 }
