@@ -17,8 +17,8 @@ Parte B).
 | Tarea | Qué | Estado | Commit |
 | --- | --- | --- | --- |
 | P0 | Paso 0 común: dividir `_flujo_programa.py`, crear `parte_A.md`/`parte_B.md`, `herramientas/revisar_textos.py` y tablero | Hecho | `a0e0d10` |
-| A-01 | Datos obligatorios y opcionales visibles en todo el registro (quitar casillas «No tiene…» y campos ajenos en núcleo agrario/PEG) | Hecho | este commit |
-| A-02 | «Llenar con la CURP» explicado y para la persona correcta (`P-68`) | Pendiente | — |
+| A-01 | Datos obligatorios y opcionales visibles en todo el registro (quitar casillas «No tiene…» y campos ajenos en núcleo agrario/PEG) | Hecho | `eb570b3` |
+| A-02 | «Llenar con la CURP» explicado y para la persona correcta (`P-68`) | Hecho | este commit |
 | A-03 | Colonia o localidad como lista desplegable por código postal (`asentamientos_edomex.json`) | Pendiente | — |
 | A-04 | Folio del registro anterior solo si «Es refrendo» y sin duplicar en PEG (`P-74`) | Pendiente | — |
 | A-05 | Solo los municipios de la Delegación y buscador de otra Delegación (`P-73`) | Pendiente | — |
@@ -37,6 +37,7 @@ Parte B).
 | --- | --- | --- | --- |
 | D-116 | Agente 2026-12-10 01:47 | Paso 0 común de `W-51`: división de `pruebas/e2e/_flujo_programa.py` en `_flujo_ventanilla.py` (dueño A) y `_flujo_operacion.py` (dueño B) sin cambiar comportamiento, creación de `parte_A.md`/`parte_B.md`, registro de renglones separados en `AGENTS.md` y creación de `herramientas/revisar_textos.py`. | Hecho |
 | D-117 | Agente 2026-12-10 01:47 | `A-01` (HU-1.1, supuesto `S-8`): fuente única `campos_seccion_2` en `datos/formularios_programas.json` para visibilidad, etiqueta, asterisco `*` y validación en servidor en los 6 programas y todos los tipos de persona; leyenda `* Dato obligatorio` al inicio del registro; ocultar `curp` y `representante` en PEG y núcleos agrarios, etiquetar `Nombre del ejido o comunidad *` y marcar `correo *` en PEG; eliminar las tres casillas «No tiene…» del FO-PB-502 manteniendo salida idéntica del PDF. | Hecho |
+| D-118 | Agente 2026-12-10 01:47 | `A-02` (HU-1.1, `P-68`): mapa explícito CURP → campos destino por persona en `estaticos/js/curp_sugerencias.js` (solicitante FO-PB-502, Guardabosque PEG, representante en jurídicas); Comisariado, segunda persona beneficiaria y cobeneficiaria sin botón (solo validación y aviso de iniciales); botón renombrado a «Llenar con la CURP» con ayuda contextual y respuesta visible tras pulsarlo. | Hecho |
 
 ## Notas para el Cierre (`C-01` a `C-05`)
 

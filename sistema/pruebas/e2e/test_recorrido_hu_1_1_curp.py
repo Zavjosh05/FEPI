@@ -65,17 +65,94 @@ def test_hu_1_1_recorrido_curp_error_sugerencia_e_iniciales(datos_e2e, page, liv
     page.locator("input[name=f502_segundo_apellido]").blur()
     expect(panel.locator("[data-prueba=aviso-iniciales-curp]")).to_have_count(0)
 
-    # 4. «Usar sugerencia» llena fecha, sexo y entidad (por su clave) sin sobrescribir lo ya capturado.
+    # 4. «Llenar con la CURP» explica qué llena, llena solo lo vacío y muestra respuesta visible.
+    btn = panel.locator("[data-usar-sugerencia-curp='1']")
+    expect(btn).to_have_text("Llenar con la CURP")
+    expect(panel.locator("[data-prueba=ayuda-llenar-curp]")).to_contain_text("la persona solicitante")
     page.fill("input[name=f502_fecha_nacimiento]", "")
     page.select_option("select[name=f502_entidad_nacimiento]", "")
     page.select_option("select[name=f502_sexo]", "")
-    panel.locator("[data-usar-sugerencia-curp='1']").click()
+    btn.click()
     expect(page.locator("input[name=f502_fecha_nacimiento]")).to_have_value("1984-06-20")
     expect(page.locator("select[name=f502_sexo]")).to_have_value("H")
     expect(page.locator("select[name=f502_entidad_nacimiento]")).to_have_value("MC")
     expect(page.locator("input[name=f502_nacionalidad]")).to_have_value(re.compile("Mexicana"))
+    expect(panel.locator("[data-prueba=resultado-llenar-curp]")).to_contain_text(
+        "Se llenaron: fecha de nacimiento, sexo, entidad de nacimiento"
+    )
 
-    # Lo capturado a mano no se sobrescribe.
+    # Lo capturado a mano no se sobrescribe y al pulsar de nuevo avisa que no había campos vacíos.
     page.select_option("select[name=f502_entidad_nacimiento]", "DF")
-    panel.locator("[data-usar-sugerencia-curp='1']").click()
+    btn.click()
     expect(page.locator("select[name=f502_entidad_nacimiento]")).to_have_value("DF")
+    expect(panel.locator("[data-prueba=resultado-llenar-curp]")).to_contain_text("No había campos vacíos que llenar")
+
+
+def test_hu_1_1_recorrido_curp_peg_presidente_y_guardabosque(datos_e2e, page, live_server, entrar):
+    """A-02 (P-68): en PEG, la CURP del Presidente no muestra botón ni altera al Guardabosque;
+    la CURP del Guardabosque sí llena la sección 3 con respuesta visible."""
+    peg = Ejercicio.objects.get(programa__clave="PEG", anio=2026)
+    entrar("del_amecameca")
+    page.goto(f"{live_server.url}/recepcion/registrar/?ejercicio={peg.pk}")
+    page.wait_for_selector("#formulario-registro")
+
+    curp_pres = _curp_con_dv("GOPA700315HMCZRN0")  # Gómez Paredes Arturo, 1970-03-15, H, MC
+    curp_gb = _curp_con_dv("LORM990822MMCLRN0")    # López Ramírez María, 1999-08-22, M, MC
+
+    # 1. CURP del Presidente del Comisariado: valida y avisa iniciales, pero SIN botón y sin tocar sección 3.
+    page.fill("input[name=com_presidente_nombre]", "Juan")
+    page.fill("input[name=com_presidente_primer_apellido]", "Pérez")
+    page.fill("input[name=com_presidente_curp]", curp_pres)
+    page.locator("input[name=com_presidente_curp]").blur()
+    panel_pres = page.locator("input[name=com_presidente_curp] ~ [data-curp-panel='1']")
+    expect(panel_pres).to_contain_text("CURP válida: nac. 1970-03-15")
+    expect(panel_pres.locator("[data-prueba=aviso-iniciales-curp]")).to_contain_text("GOPA")
+    expect(panel_pres.locator("[data-usar-sugerencia-curp='1']")).to_have_count(0)
+    expect(page.locator("input[name=f502_fecha_nacimiento]")).to_have_value("")
+    expect(page.locator("select[name=f502_sexo]")).to_have_value("")
+
+    # 2. CURP del Guardabosque: muestra «Llenar con la CURP», llena la sección 3 y responde.
+    page.fill("#id_beneficiaria_curp", curp_gb)
+    page.locator("#id_beneficiaria_curp").blur()
+    panel_gb = page.locator("#id_beneficiaria_curp ~ [data-curp-panel='1']")
+    btn_gb = panel_gb.locator("[data-usar-sugerencia-curp='1']")
+    expect(btn_gb).to_have_text("Llenar con la CURP")
+    expect(panel_gb.locator("[data-prueba=ayuda-llenar-curp]")).to_contain_text("la persona Guardabosque")
+    btn_gb.click()
+    expect(page.locator("input[name=f502_fecha_nacimiento]")).to_have_value("1999-08-22")
+    expect(page.locator("select[name=f502_sexo]")).to_have_value("M")
+    expect(page.locator("select[name=f502_entidad_nacimiento]")).to_have_value("MC")
+    expect(panel_gb.locator("[data-prueba=resultado-llenar-curp]")).to_contain_text(
+        "Se llenaron: fecha de nacimiento, sexo, entidad de nacimiento"
+    )
+    # Al volver a pulsar con todo lleno, informa que no había campos vacíos.
+    btn_gb.click()
+    expect(panel_gb.locator("[data-prueba=resultado-llenar-curp]")).to_contain_text("No había campos vacíos que llenar")
+
+
+def test_hu_1_1_recorrido_curp_mfs_comisariado_sin_boton(datos_e2e, page, live_server, entrar):
+    """A-02 (P-68): en MFS con núcleo agrario, Presidente/Secretario/Tesorero no muestran botón
+    y nunca sobreescriben los campos del FO-PB-502."""
+    mfs = Ejercicio.objects.get(programa__clave="MFS", anio=2026)
+    entrar("del_amecameca")
+    page.goto(f"{live_server.url}/recepcion/registrar/?ejercicio={mfs.pk}")
+    page.wait_for_selector("#formulario-registro")
+    with page.expect_response(lambda r: "/registrar/campos/" in r.url and r.status == 200):
+        _elegir(page, "#id_tipo_persona", "^Núcleo agrario")
+
+    for cargo, base17 in [
+        ("presidente", "GOPA700315HMCZRN0"),
+        ("secretario", "HELM810510MMCHRN0"),
+        ("tesorero", "SARC751120HMCSRN0"),
+    ]:
+        curp_c = _curp_con_dv(base17)
+        inp = page.locator(f"input[name=com_{cargo}_curp]")
+        inp.fill(curp_c)
+        inp.blur()
+        panel_c = page.locator(f"input[name=com_{cargo}_curp] ~ [data-curp-panel='1']")
+        expect(panel_c).to_contain_text("CURP válida:")
+        expect(panel_c.locator("[data-usar-sugerencia-curp='1']")).to_have_count(0)
+
+    expect(page.locator("input[name=f502_fecha_nacimiento]")).to_have_value("")
+    expect(page.locator("select[name=f502_sexo]")).to_have_value("")
+    expect(page.locator("select[name=f502_entidad_nacimiento]")).to_have_value("")

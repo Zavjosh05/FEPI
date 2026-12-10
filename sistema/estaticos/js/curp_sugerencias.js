@@ -110,26 +110,96 @@
     return el ? String(el.value || "") : "";
   }
 
-  // Asigna la sugerencia sin sobrescribir; en listas desplegables elige la opción por clave o por texto.
+  // Mapa explícito CURP -> persona y campos destino propios (A-02, P-68).
+  // Cada CURP solo puede llenar los campos de su misma persona; si una persona no tiene campos
+  // propios de fecha/sexo/entidad (Comisariado, segunda persona beneficiaria, cobeneficiaria),
+  // su lista de destinos queda vacía y no se muestra el botón «Llenar con la CURP».
+  function configuracionCurp(form, nombreCurp) {
+    if (!form) return null;
+    if (nombreCurp === "curp" || nombreCurp === "f502_curp") {
+      if (!form.querySelector('[data-prueba="bloque-fo-pb-502"]')) {
+        return { persona: "la persona solicitante", destinos: [] };
+      }
+      return {
+        persona: "la persona solicitante",
+        destinos: [
+          { campo: "f502_fecha_nacimiento", clave: "fecha_nacimiento", etiqueta: "fecha de nacimiento" },
+          { campo: "f502_sexo", clave: "sexo", etiqueta: "sexo" },
+          { campo: "f502_entidad_nacimiento", clave: "entidad", etiqueta: "entidad de nacimiento" },
+          { campo: "f502_nacionalidad", clave: "nacionalidad", etiqueta: "nacionalidad" },
+        ],
+      };
+    }
+    if (nombreCurp === "beneficiaria_curp") {
+      if (!form.querySelector('[data-prueba="bloque-datos-guardabosque"]')) {
+        return { persona: "la persona Guardabosque", destinos: [] };
+      }
+      return {
+        persona: "la persona Guardabosque",
+        destinos: [
+          { campo: "f502_fecha_nacimiento", clave: "fecha_nacimiento", etiqueta: "fecha de nacimiento" },
+          { campo: "f502_sexo", clave: "sexo", etiqueta: "sexo" },
+          { campo: "f502_entidad_nacimiento", clave: "entidad", etiqueta: "entidad de nacimiento" },
+        ],
+      };
+    }
+    if (nombreCurp === "representante_curp") {
+      const hayCurpSolicitante = !!form.querySelector('input[name="curp"]');
+      const hay502 = !!form.querySelector('[data-prueba="bloque-fo-pb-502"]');
+      if (!hayCurpSolicitante && hay502) {
+        return {
+          persona: "la persona representante legal",
+          destinos: [
+            { campo: "f502_fecha_nacimiento", clave: "fecha_nacimiento", etiqueta: "fecha de nacimiento" },
+            { campo: "f502_sexo", clave: "sexo", etiqueta: "sexo" },
+            { campo: "f502_entidad_nacimiento", clave: "entidad", etiqueta: "entidad de nacimiento" },
+            { campo: "f502_nacionalidad", clave: "nacionalidad", etiqueta: "nacionalidad" },
+          ],
+        };
+      }
+      return { persona: "la persona representante legal", destinos: [] };
+    }
+    if (/^com_(?:presidente|secretario|tesorero)_curp$/.test(nombreCurp)) {
+      return { persona: "integrante del Comisariado", destinos: [] };
+    }
+    if (nombreCurp === "seg_ben_curp") {
+      return { persona: "la segunda persona beneficiaria", destinos: [] };
+    }
+    if (nombreCurp === "din_peg_cobeneficiaria_curp" || nombreCurp === "peg_cobeneficiaria_curp") {
+      return { persona: "la persona cobeneficiaria", destinos: [] };
+    }
+    return { persona: "", destinos: [] };
+  }
+
+  // Asigna la sugerencia sin sobrescribir; devuelve true si llenó el campo vacío.
   function asignarSiVacio(el, valores) {
-    if (!el || String(el.value || "").trim()) return;
+    if (!el || String(el.value || "").trim()) return false;
     if (el.tagName === "SELECT") {
       const opcion = Array.from(el.options).find(function (o) {
         return o.value && valores.some(function (v) { return v && (o.value === v || o.text.trim() === v); });
       });
-      if (!opcion) return;
+      if (!opcion) return false;
       el.value = opcion.value;
     } else {
       const v = valores.find(Boolean);
-      if (!v) return;
+      if (!v) return false;
       el.value = v;
     }
     el.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
+  }
+
+  function valoresDeInfo(info, clave) {
+    if (clave === "fecha_nacimiento") return [info.fecha_nacimiento];
+    if (clave === "sexo") return [info.sexo];
+    if (clave === "entidad") return [info.entidad_clave, info.entidad_nombre];
+    if (clave === "nacionalidad") return [info.nacionalidad];
+    return [];
   }
 
   function manejarBlurCurp(evt) {
     const inp = evt.target;
-    if (!inp || !inp.name || inp.name.indexOf("curp") === -1) return;
+    if (!inp || !inp.name || inp.name === "firma_rfc_curp" || inp.name.indexOf("curp") === -1) return;
     analizarCampoCurp(inp);
   }
 
@@ -151,16 +221,46 @@
         avisoIniciales = '<div class="text-warning-emphasis" data-prueba="aviso-iniciales-curp">Aviso: las iniciales (' + info.curp.slice(0, 4) + ") no coinciden con el nombre capturado (" + esp + ").</div>";
       }
     }
-    const resumen = "Sugerencia CURP: nac. " + info.fecha_nacimiento + " · sexo " + info.sexo + " · " + info.entidad_nombre + (info.nacionalidad ? " · " + info.nacionalidad : "");
-    panel.innerHTML = '<div class="text-muted">' + resumen + ' <button type="button" class="btn btn-link btn-sm p-0 ms-1 align-baseline" data-usar-sugerencia-curp="1">Usar sugerencia</button></div>' + avisoIniciales;
+    const cfg = configuracionCurp(form, inp.name) || { persona: "", destinos: [] };
+    const destinosPresentes = form
+      ? cfg.destinos.filter(function (d) { return !!form.querySelector('[name="' + d.campo + '"]'); })
+      : [];
+
+    if (!destinosPresentes.length) {
+      const resumenSolo = "CURP v\u00e1lida: nac. " + info.fecha_nacimiento + " \u00b7 sexo " + info.sexo + " \u00b7 " + info.entidad_nombre;
+      panel.innerHTML = '<div class="text-muted">' + resumenSolo + "</div>" + avisoIniciales;
+      return;
+    }
+
+    const resumen = "Sugerencia CURP: nac. " + info.fecha_nacimiento + " \u00b7 sexo " + info.sexo + " \u00b7 " + info.entidad_nombre + (info.nacionalidad ? " \u00b7 " + info.nacionalidad : "");
+    const ayuda = "Llena fecha de nacimiento, sexo y entidad de " + cfg.persona + " con lo que dice la CURP; no cambia lo que ya escribi\u00f3.";
+    panel.innerHTML =
+      '<div class="text-muted">' + resumen +
+      ' <button type="button" class="btn btn-outline-success btn-sm py-0 px-2 ms-1 align-baseline" data-usar-sugerencia-curp="1">Llenar con la CURP</button></div>' +
+      '<div class="text-secondary" data-prueba="ayuda-llenar-curp" style="font-size:.82em">' + ayuda + "</div>" +
+      '<div data-prueba="resultado-llenar-curp" role="status" aria-live="polite"></div>' +
+      avisoIniciales;
+
     const btn = panel.querySelector('[data-usar-sugerencia-curp="1"]');
+    const resEl = panel.querySelector('[data-prueba="resultado-llenar-curp"]');
     if (btn && form) {
       btn.addEventListener("click", function () {
-        asignarSiVacio(form.querySelector('[name="f502_fecha_nacimiento"]'), [info.fecha_nacimiento]);
-        asignarSiVacio(form.querySelector('[name="f502_sexo"]'), [info.sexo]);
-        // La lista de entidades usa la clave de la CURP («MC»); se acepta también el nombre por si cambia el catálogo.
-        asignarSiVacio(form.querySelector('[name="f502_entidad_nacimiento"]'), [info.entidad_clave, info.entidad_nombre]);
-        asignarSiVacio(form.querySelector('[name="f502_nacionalidad"]'), [info.nacionalidad]);
+        const llenados = [];
+        destinosPresentes.forEach(function (d) {
+          const el = form.querySelector('[name="' + d.campo + '"]');
+          if (asignarSiVacio(el, valoresDeInfo(info, d.clave))) {
+            llenados.push(d.etiqueta);
+          }
+        });
+        if (resEl) {
+          if (llenados.length) {
+            resEl.className = "text-success fw-semibold mt-1";
+            resEl.textContent = "Se llenaron: " + llenados.join(", ") + ".";
+          } else {
+            resEl.className = "text-secondary mt-1";
+            resEl.textContent = "No hab\u00eda campos vac\u00edos que llenar.";
+          }
+        }
       });
     }
   }
