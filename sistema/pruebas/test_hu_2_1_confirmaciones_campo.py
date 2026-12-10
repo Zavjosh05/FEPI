@@ -2,7 +2,8 @@
 
 El criterio compuesto de CC (8.1.1.1, tabla) se parte en tres preguntas operativas; el técnico las responde en la
 sección «3. Confirmaciones de campo» de /campo/ y el dictamen las toma: «Sí» → Cumple con la evidencia de la visita;
-«No», «No se pudo verificar» o sin respuesta → No cumple, y el dictamen no puede ser factible.
+«No», «No se pudo verificar» o sin respuesta → queda manual con la nota de lo visto en campo (decisión del 10-dic):
+la Dirección lo responde y, si marca «No cumple», el dictamen no puede ser factible.
 """
 from datetime import date
 from decimal import Decimal
@@ -62,21 +63,22 @@ def test_hu_2_1_visita_confirmada_deja_los_tres_criterios_en_cumple(validada, us
     assert fila["respuesta"] == "si" and "Confirmado en la visita" in fila["nota"]
 
 
-def test_hu_2_1_no_en_densidad_impide_el_dictamen_factible(validada, usuarios):
+def test_hu_2_1_no_en_densidad_queda_manual_para_la_direccion(validada, usuarios):
     exp = validada()
     visita = _visita(exp)
     visita.confirmaciones = {**visita.confirmaciones, "elegibilidad-2b": "no"}
     visita.save()
     item = _items(exp)["elegibilidad-2b"]
-    assert item["auto_respuesta"] == "no" and "respondió «No»" in item["auto_evidencia"]
+    assert not item.get("auto_resuelto") and "respondió «No»" in item["nota_auto"] and "respóndalo usted" in item["nota_auto"]
     with pytest.raises(ValidationError, match="no puede ser factible"):
-        tecnico.dictaminar(usuarios["dir_drff"], exp, "factible", "Intento factible")
+        tecnico.dictaminar(usuarios["dir_drff"], exp, "factible", "Intento factible",
+                           verificacion={"elegibilidad-2b": {"respuesta": "no", "nota": "Densidad de 41 %"}})
     d = tecnico.dictaminar(usuarios["dir_drff"], exp, "no_factible", "La densidad no alcanza el mínimo")
     assert d.resultado == "no_factible"
 
 
 @pytest.mark.parametrize("respuesta", ["no_verificado", None])
-def test_hu_2_1_sin_confirmar_o_no_verificado_queda_no_cumple(validada, respuesta):
+def test_hu_2_1_sin_confirmar_o_no_verificado_queda_manual(validada, respuesta):
     exp = validada()
     visita = _visita(exp)
     conf = dict(visita.confirmaciones)
@@ -87,7 +89,7 @@ def test_hu_2_1_sin_confirmar_o_no_verificado_queda_no_cumple(validada, respuest
     visita.confirmaciones = conf
     visita.save()
     item = _items(exp)["elegibilidad-2c"]
-    assert item["auto_respuesta"] == "no" and "pida una visita nueva" in item["auto_evidencia"]
+    assert not item.get("auto_resuelto") and "respóndalo usted" in item["nota_auto"]
 
 
 def test_hu_2_1_peg_no_tiene_confirmaciones_de_campo(peg, usuarios):
@@ -159,4 +161,4 @@ def test_hu_8_6_campo_pide_las_confirmaciones_y_las_guarda_en_la_constancia(clie
     html = client.get(url).content.decode()
     assert 'data-prueba="confirmaciones-cerrada"' in html
     item = _items(exp)["elegibilidad-2b"]
-    assert item["auto_respuesta"] == "no" and "41 %" in item["auto_evidencia"]
+    assert not item.get("auto_resuelto") and "41 %" in item["nota_auto"]

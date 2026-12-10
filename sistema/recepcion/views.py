@@ -780,6 +780,8 @@ def cambiar_con_motivo(request, folio):
 @login_required
 @require_POST
 def registrar_poligono(request, folio):
+    # W-51 (decisión del 10-dic): solo el técnico levanta el predio, desde /campo/; esta ruta ya no registra nada
+    raise PermissionDenied("El polígono del predio lo levanta el técnico de campo en su visita (/campo/).")
     exp = _expediente(request, folio)
     form = PoligonoForm(request.POST, request.FILES, expediente=exp)
     destino = reverse("recepcion:expediente", args=[folio]) + "?pestana=ubicacion"
@@ -944,6 +946,8 @@ def reasignar_visita(request, folio, pk):
 @require_POST
 def registrar_resultado_visita(request, folio, pk):
     """Registra el resultado de la visita de campo y el polígono levantado por el técnico (HU-1.3, Cambio 1)."""
+    # W-51 (decisión del 10-dic): solo el técnico levanta el predio, desde /campo/; esta ruta ya no registra nada
+    raise PermissionDenied("El polígono del predio lo levanta el técnico de campo en su visita (/campo/).")
     exp = _expediente(request, folio)
     visita = get_object_or_404(VisitaCampo, pk=pk, expediente=exp)
     destino = reverse("recepcion:expediente", args=[folio]) + "?pestana=ubicacion"

@@ -741,7 +741,8 @@ def tope_visitas(tecnico):
 
     if tecnico.tope_visitas:
         return tecnico.tope_visitas
-    return int(config_asignacion().get("tope_visitas_tecnico", 5))
+    tope = config_asignacion().get("tope_visitas_tecnico")
+    return int(tope) if tope else None  # None: sin tope (decisión del 10-dic)
 
 
 def visitas_abiertas(tecnico):
@@ -828,7 +829,7 @@ def estado_cola(usuario):
     abiertas, tope = visitas_abiertas(tec), tope_visitas(tec)
     if not tec.disponible:
         motivo = "Marcó «No disponible»: la cola no se muestra."
-    elif abiertas >= tope:
+    elif tope is not None and abiertas >= tope:
         motivo = f"Tiene {abiertas} visitas abiertas (tope {tope}): cierre alguna para ver la cola."
     else:
         motivo = ""

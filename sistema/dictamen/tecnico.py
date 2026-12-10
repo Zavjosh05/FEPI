@@ -226,10 +226,11 @@ def texto_dato_medido(visita, dato):
 
 
 def resolver_confirmacion_campo(item, visita):
-    """B-06 · «Cumple» si el técnico respondió «Sí» en la visita; «No cumple» con «No», «No se pudo verificar» o sin
-    respuesta. Para cambiarlo hay que pedir una visita nueva."""
+    """B-06 · «Cumple» si el técnico respondió «Sí» en la visita. Con «No», «No se pudo verificar» o sin respuesta el
+    criterio queda manual (decisión del 10-dic): la Dirección lo responde con lo que se vio en campo."""
     if visita is None:
-        return "no", "No se ha confirmado en una visita de campo: el técnico lo confirma al cerrar la visita en /campo/."
+        return "manual", ("No se ha confirmado en una visita de campo (el técnico lo confirma al cerrar la visita en "
+                          "/campo/): respóndalo usted.")
     fecha = visita.fecha_realizada.strftime("%d/%m/%Y") if visita.fecha_realizada else "sin fecha"
     quien = visita.tecnico.nombre if visita.tecnico_id else "el técnico"
     medido = texto_dato_medido(visita, item.get("dato"))
@@ -238,10 +239,10 @@ def resolver_confirmacion_campo(item, visita):
     if resp == "si":
         return "si", f"Confirmado en la visita del {fecha} por {quien}{medido}."
     if resp == "no":
-        return "no", f"El técnico respondió «No» en la visita del {fecha} ({quien}){medido}; para cambiarlo, pida una visita nueva."
+        return "manual", f"El técnico respondió «No» en la visita del {fecha} ({quien}){medido}: respóndalo usted."
     if resp == "no_verificado":
-        return "no", f"No se pudo verificar en la visita del {fecha} ({quien}); para cambiarlo, pida una visita nueva."
-    return "no", f"No se confirmó en la visita del {fecha} ({quien}); para resolverlo, pida una visita nueva."
+        return "manual", f"No se pudo verificar en la visita del {fecha} ({quien}): respóndalo usted."
+    return "manual", f"No se confirmó en la visita del {fecha} ({quien}): respóndalo usted."
 
 
 def evaluar_criterio_automatico(tipo_auto, expediente, analisis, regla=None):
@@ -368,7 +369,10 @@ def lista_verificacion(ejercicio, modalidad=None, expediente=None, analisis=None
                             tipo_automatico="confirmacion_campo")
                 if expediente is not None and resolver_campo:
                     resp_c, ev_c = resolver_confirmacion_campo(item, _visita())
-                    item.update(auto_resuelto=True, auto_respuesta=resp_c, auto_evidencia=ev_c)
+                    if resp_c == "si":
+                        item.update(auto_resuelto=True, auto_respuesta=resp_c, auto_evidencia=ev_c)
+                    else:
+                        item["nota_auto"] = ev_c  # queda manual: la Dirección lo responde
                 items.append(item)
             else:
                 items.append(_enriquecer_auto(item, sub.get("automatico"), sub))

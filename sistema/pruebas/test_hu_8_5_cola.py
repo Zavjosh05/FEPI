@@ -224,3 +224,16 @@ def test_hu_8_5_municipio_base_de_los_tecnicos_de_demostracion(usuarios):
     """Cada técnico de la Delegación en tecnicos.json tiene su municipio base cargado."""
     sin_base = Tecnico.objects.filter(tipo="delegacion", municipio_base__isnull=True).values_list("clave", flat=True)
     assert list(sin_base) == []
+
+
+def test_hu_8_5_sin_tope_por_omision(nueva_solicitud, usuarios):
+    """Decisión del 10-dic: por omisión el técnico no tiene tope de visitas abiertas; se puede poner uno por persona."""
+    from recepcion import campo
+
+    tec = campo.tecnico_de(usuarios["tec_amecameca"])
+    assert campo.tope_visitas(tec) is None
+    estado = campo.estado_cola(usuarios["tec_amecameca"])
+    assert estado["tope"] is None and estado["visible"]
+    tec.tope_visitas = 3
+    assert campo.tope_visitas(tec) == 3
+

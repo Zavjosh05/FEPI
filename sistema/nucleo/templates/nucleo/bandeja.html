@@ -126,7 +126,7 @@
     <div class="border rounded px-2 py-1 small bg-light">
       <strong>{{ f.tecnico.nombre }}</strong>
       <span class="badge {% if f.disponible %}text-bg-success{% else %}text-bg-secondary{% endif %}">{% if f.disponible %}Disponible{% else %}No disponible{% endif %}</span>
-      <span class="dato-mono">{{ f.abiertas }}/{{ f.tope }}</span> visitas abiertas{% if f.tecnico.municipio_base %} · {{ f.tecnico.municipio_base.nombre }}{% endif %}
+      <span class="dato-mono">{{ f.abiertas }}{% if f.tope %}/{{ f.tope }}{% endif %}</span> visitas abiertas{% if f.tecnico.municipio_base %} · {{ f.tecnico.municipio_base.nombre }}{% endif %}
     </div>
     {% endfor %}
   </div>

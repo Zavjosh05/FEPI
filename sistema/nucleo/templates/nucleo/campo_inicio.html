@@ -13,7 +13,7 @@
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
     <div class="small">
       <strong>{% if cola.disponible %}Disponible{% else %}No disponible{% endif %}</strong> para tomar visitas de la cola ·
-      {{ cola.abiertas }} visita{{ cola.abiertas|pluralize }} abierta{{ cola.abiertas|pluralize }} de {{ cola.tope }} como máximo
+      {{ cola.abiertas }} visita{{ cola.abiertas|pluralize }} abierta{{ cola.abiertas|pluralize }}{% if cola.tope %} de {{ cola.tope }} como máximo{% else %} (sin tope){% endif %}
       {% if cola.tecnico.municipio_base %}· Sale de {{ cola.tecnico.municipio_base.nombre }}{% endif %}
     </div>
     <form method="post" action="{% url 'nucleo:campo_disponibilidad' %}">

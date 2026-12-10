@@ -124,39 +124,20 @@ def test_hu_1_3_programa_sin_poligono_no_lo_admite(nueva_solicitud, usuarios):
     assert not peg.programa.usa_poligono
 
 
-def test_hu_1_3_pantalla_carga_archivo_y_dibujo(client, nueva_solicitud, contrasena):
-    """CC no admite prestador con RFN (solo técnicos de la Delegación); carga archivo y dibujo en el mapa."""
-    from nucleo.models import Tecnico, TipoTecnico
-
+def test_hu_1_3_solo_el_tecnico_levanta_el_predio(client, nueva_solicitud, contrasena):
+    """Decisión del 10-dic (W-51): la Delegación ya no registra el polígono ni el resultado de la visita desde
+    «Ubicación»; lo levanta el técnico de campo en /campo/."""
     exp = nueva_solicitud()
     client.login(username="del_amecameca", password=contrasena)
     geom = cuadro_en_municipio(exp.predio.municipio, 3)
-    # CC rechaza prestador con RFN
-    r_bad = client.post(f"/recepcion/expediente/{exp.folio}/poligono/", {
-        "archivo": SimpleUploadedFile("p.geojson", geom.geojson.encode()), "levantado_por": "prestador",
-        "responsable": "Prestador SC", "prestador_rfn": "RFN-MEX-123", "fecha_levantamiento": "2026-03-10"})
-    assert r_bad.status_code == 200 and servicios.poligono_vigente(exp) is None  # P-48: vuelve con el aviso
-    # B-03: «Ubicación» ya no ofrece el formulario de registro del polígono (la ruta se retira en C-01)
-    assert 'id="form-poligono"' not in r_bad.content.decode()
-    # Con técnico de la Delegación (selector) sí registra
-    tec = Tecnico.objects.filter(tipo=TipoTecnico.DELEGACION, delegacion=exp.delegacion, programas=exp.programa).first()
     r = client.post(f"/recepcion/expediente/{exp.folio}/poligono/", {
         "archivo": SimpleUploadedFile("p.geojson", geom.geojson.encode()), "levantado_por": "delegacion",
-        "tecnico": tec.pk if tec else "", "responsable": tec.nombre if tec else "Brigada de campo",
-        "fecha_levantamiento": "2026-03-10"})
-    assert r.status_code == 302
-    pol = servicios.poligono_vigente(exp)
-    assert pol is not None and pol.origen == "geojson" and pol.levantado_por == "delegacion" and pol.archivo
-    if tec:
-        assert pol.tecnico == tec
-    dibujo = cuadro_en_municipio(exp.predio.municipio, 3, (2000, 0)).geojson
-    r = client.post(f"/recepcion/expediente/{exp.folio}/poligono/", {
-        "dibujo": dibujo, "levantado_por": "delegacion", "responsable": "Brigada",
-        "fecha_levantamiento": "2026-03-11", "motivo_cambio": "Se cambió el área"})
-    assert exp.poligonos.count() == 2 and servicios.poligono_vigente(exp).origen == "dibujo"
-    datos = client.get(f"/recepcion/expediente/{exp.folio}/poligonos.json").json()
-    assert len(datos["poligonos"]["features"]) == 2
-    assert client.get(f"/recepcion/expediente/{exp.folio}/?pestana=ubicacion").status_code == 200
+        "responsable": "Brigada de campo", "fecha_levantamiento": "2026-03-10"})
+    assert r.status_code == 403 and servicios.poligono_vigente(exp) is None
+    r = client.post(f"/recepcion/expediente/{exp.folio}/visita/1/resultado/", {"resultado": "verificado"})
+    assert r.status_code == 403
+    html = client.get(f"/recepcion/expediente/{exp.folio}/?pestana=ubicacion").content.decode()
+    assert 'id="form-poligono"' not in html
 
 
 def test_hu_1_3_vista_previa_del_archivo_sin_registrar(client, nueva_solicitud, usuarios, contrasena):
