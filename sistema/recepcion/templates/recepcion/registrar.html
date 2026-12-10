@@ -622,7 +622,7 @@
               </td>
               <td class="small">
                 <div class="fw-semibold">{{ cas.titulo }}</div>
-                <div class="text-secondary">{{ req.texto }}</div>
+                <div class="text-secondary" data-prueba="texto-requisito">{{ item.texto_persona|default:req.texto }}</div>
                 <div class="text-secondary mt-1">
                   {% if item.obligatorio %}<span class="badge text-bg-success">Obligatorio</span>{% else %}<span class="badge text-bg-secondary">Opcional</span>{% endif %}
                   {% if req.es_documento_legal %}<span class="badge text-bg-light border">Documento legal</span>{% endif %}
@@ -700,7 +700,7 @@
         <tr class="req-obligatorio" data-req-clave="{{ req.clave }}" data-casilla-activa="1">
           <td class="small fw-semibold text-nowrap">{{ req.clave }}</td>
           <td class="small">
-            <div>{{ req.texto }}</div>
+            <div data-prueba="texto-requisito">{{ item.texto_persona|default:req.texto }}</div>
             <div class="text-secondary mt-1">
               <span class="badge text-bg-success">Obligatorio</span>
               {% if req.formato %} · Formato: <strong>{{ req.formato }}</strong>{% endif %}
@@ -734,7 +734,7 @@
           <tr data-req-clave="{{ req.clave }}">
             <td class="small fw-semibold text-nowrap">{{ req.clave }}</td>
             <td class="small">
-              <div>{{ req.texto }}</div>
+              <div data-prueba="texto-requisito">{{ item.texto_persona|default:req.texto }}</div>
               <div class="text-secondary"><span class="badge text-bg-secondary">Opcional</span> · Admitidos: <code>{{ item.extensiones_texto }}</code></div>
             </td>
             <td style="min-width:10rem">

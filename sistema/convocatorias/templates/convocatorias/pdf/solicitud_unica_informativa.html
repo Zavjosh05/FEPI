@@ -234,7 +234,10 @@
       {% for cas in casillas_formato %}
       <tr>
         <td><span class="casilla-cuadro"></span><strong>{{ cas.numero }}</strong></td>
-        <td>{{ cas.titulo }}</td>
+        <td>
+          <div>{{ cas.titulo }}</div>
+          {% if cas.detalle_persona %}<div style="font-size:7.5pt; color:#444; margin-top:2px;">{{ cas.detalle_persona }}</div>{% endif %}
+        </td>
         <td>{{ cas.alcance }}</td>
       </tr>
       {% endfor %}

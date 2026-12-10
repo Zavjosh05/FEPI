@@ -12,6 +12,55 @@ def tabla_formatos_documentos():
         return json.load(f)
 
 
+@lru_cache(maxsize=1)
+def textos_requisitos_por_persona():
+    """Carga ``datos/textos_requisitos_persona.json`` (A-08)."""
+    ruta = settings.DATOS_DIR / "textos_requisitos_persona.json"
+    if not ruta.exists():
+        return {}
+    with open(ruta, encoding="utf-8") as f:
+        return (json.load(f) or {}).get("requisitos") or {}
+
+
+def normalizar_tipo_persona_clave(tipo_persona):
+    tp = (getattr(tipo_persona, "clave", tipo_persona) or "fisica").lower()
+    if "nucleo" in tp or "ejido" in tp or "comunidad" in tp:
+        return "nucleo_agrario"
+    if "juridic" in tp or "moral" in tp or "sociedad" in tp or "institucion" in tp or "dependencia" in tp:
+        return "juridica_colectiva"
+    return "fisica"
+
+
+def texto_requisito_para_persona(requisito_o_clave, tipo_persona, texto_default=""):
+    """Devuelve el texto del requisito redactado para el tipo de persona o el texto de las Reglas si no hay propio (A-08)."""
+    clave = getattr(requisito_o_clave, "clave", requisito_o_clave) or ""
+    fallback = texto_default or getattr(requisito_o_clave, "texto", "") or ""
+    entrada = textos_requisitos_por_persona().get(clave)
+    if not entrada:
+        return fallback
+    tp_norm = normalizar_tipo_persona_clave(tipo_persona)
+    return (entrada.get("por_persona") or {}).get(tp_norm) or fallback
+
+
+def texto_casilla_para_persona(claves_requisitos, tipo_persona):
+    """Combina los textos por persona de los requisitos de una casilla (para ficha pública y PDF informativo, A-08)."""
+    tp_norm = normalizar_tipo_persona_clave(tipo_persona)
+    tabla = textos_requisitos_por_persona()
+    textos = []
+    for rk in claves_requisitos or []:
+        entrada = tabla.get(rk)
+        if not entrada:
+            continue
+        t = (entrada.get("por_persona") or {}).get(tp_norm)
+        if t and t not in textos:
+            textos.append(t)
+    # Si la casilla agrupa un requisito exclusivo de núcleo agrario (p. ej. CC-REQ-09) y uno de físicas/jurídicas
+    # (CC-REQ-10), preferimos el primero específico del perfil para no duplicar textos.
+    if tp_norm == "nucleo_agrario" and len(textos) > 1:
+        return textos[0]
+    return " ".join(textos)
+
+
 def formato_de_programa(clave_programa):
     clave = (clave_programa or "").upper()
     tabla = tabla_formatos_documentos()

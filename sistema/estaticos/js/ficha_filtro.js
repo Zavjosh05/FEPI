@@ -28,8 +28,8 @@
 
     var mostrarNoAplican = false;
 
-    function parseRazones(li) {
-      var raw = li.getAttribute("data-razones") || "{}";
+    function parseJsonAttr(li, attr) {
+      var raw = li.getAttribute(attr) || "{}";
       try {
         return JSON.parse(raw);
       } catch (e) {
@@ -69,6 +69,7 @@
         var aplica = combos.indexOf(combo) !== -1;
         var badge = li.querySelector("[data-casilla-badge]");
         var opcional = li.querySelector("[data-casilla-opcional]");
+        var detalleEl = li.querySelector("[data-casilla-detalle]");
         var razonEl = li.querySelector("[data-casilla-razon]");
 
         li.setAttribute("data-activa", aplica ? "1" : "0");
@@ -82,6 +83,12 @@
             badge.classList.add("text-bg-success");
           }
           if (opcional) opcional.classList.remove("d-none");
+          if (detalleEl) {
+            var detalles = parseJsonAttr(li, "data-detalles");
+            var txtDet = detalles[perfil] || "";
+            detalleEl.textContent = txtDet;
+            detalleEl.classList.toggle("d-none", !txtDet);
+          }
           if (razonEl) {
             razonEl.textContent = "";
             razonEl.classList.add("d-none");
@@ -101,8 +108,9 @@
             badge.classList.add("text-bg-secondary");
           }
           if (opcional) opcional.classList.add("d-none");
+          if (detalleEl) detalleEl.classList.add("d-none");
           if (razonEl) {
-            var razones = parseRazones(li);
+            var razones = parseJsonAttr(li, "data-razones");
             var razon = razones[combo] || "";
             if (razon) {
               razonEl.textContent = "No aplica: " + razon;
@@ -127,6 +135,11 @@
         } else {
           resumen.classList.add("d-none");
         }
+      }
+
+      var btnPdf = document.querySelector('[data-prueba="btn-solicitud-unica-pdf"]');
+      if (btnPdf && btnPdf.getAttribute("data-base-href")) {
+        btnPdf.setAttribute("href", btnPdf.getAttribute("data-base-href") + "?perfil=" + encodeURIComponent(perfil));
       }
 
       if (actualizarDireccion) {

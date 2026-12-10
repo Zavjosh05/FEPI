@@ -108,6 +108,7 @@ def _contexto_registro(request, form, fuente_datos=None):
             claves_generadas_sistema,
             claves_sin_archivo_registro,
             evaluar_casillas_formato,
+            texto_requisito_para_persona,
         )
         from . import antecedentes as srv_ant
 
@@ -165,6 +166,7 @@ def _contexto_registro(request, form, fuente_datos=None):
                 estado_prev = ""
             return {
                 "req": req,
+                "texto_persona": texto_requisito_para_persona(req, tp),
                 "obligatorio": oblig,
                 "tiene_vigencia": tiene_vig,
                 "accept": ",".join(exts),
@@ -766,7 +768,11 @@ def contexto_expediente(request, exp):
     usuario = request.user
     es_delegacion = usuario.tipo_unidad == TipoUnidad.DELEGACION
     es_direccion = usuario.tipo_unidad == TipoUnidad.DIRECCION
+    from convocatorias.documentos_formato import texto_requisito_para_persona
+
     revisiones = list(exp.revisiones.select_related("requisito", "documento"))
+    for rev in revisiones:
+        rev.texto_persona = texto_requisito_para_persona(rev.requisito, exp.tipo_persona)
     from nucleo import correcciones as srv_corr
     from nucleo.models import EtapaCorreccion
 
@@ -825,6 +831,9 @@ def revisar_requisito(request, folio, pk):
         revision.refresh_from_db()
     else:
         error = "Revise los datos: " + "; ".join(f"{k}: {' '.join(v)}" for k, v in form.errors.items())
+    from convocatorias.documentos_formato import texto_requisito_para_persona
+
+    revision.texto_persona = texto_requisito_para_persona(revision.requisito, exp.tipo_persona)
     contexto = contexto_expediente(request, exp)
     contexto.update({"r": revision, "error_fila": error})
     respuesta = render(request, "recepcion/_fila_requisito.html", contexto)
@@ -1122,10 +1131,19 @@ def validar(request, folio):
                                               f"{limite}; se notifica por conducto de "
                                               f"{exp.delegacion.nombre}.")
                 return redirect(reverse("recepcion:expediente", args=[folio]) + "?pestana=validacion")
+    from convocatorias.documentos_formato import texto_requisito_para_persona
+
     contexto["evaluacion"] = servicios.evaluar_para_validacion(exp)
     notas, marcados = contexto.get("notas", {}), contexto.get("marcados", set())
-    contexto["filas"] = [{"e": e, "nota": notas.get(e.revision.pk, ""), "marcado": e.revision.pk in marcados}
-                         for e in contexto["evaluacion"]]
+    contexto["filas"] = [
+        {
+            "e": e,
+            "nota": notas.get(e.revision.pk, ""),
+            "marcado": e.revision.pk in marcados,
+            "texto_persona": texto_requisito_para_persona(e.revision.requisito, exp.tipo_persona),
+        }
+        for e in contexto["evaluacion"]
+    ]
     from django.utils import timezone
     from nucleo import plazos
 

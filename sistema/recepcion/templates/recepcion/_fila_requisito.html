@@ -2,7 +2,7 @@
 <tr>
   <td class="text-nowrap small fw-semibold">{{ r.requisito.clave }}</td>
   <td class="req-texto">
-    <span title="{{ r.requisito.texto }}">{{ r.requisito.texto|truncatechars:150 }}</span>
+    <span title="{{ r.texto_persona|default:r.requisito.texto }}" data-prueba="texto-requisito">{{ r.texto_persona|default:r.requisito.texto|truncatechars:180 }}</span>
     <div class="small text-secondary">
       {{ r.requisito.fundamento|truncatechars:60 }}{% if r.requisito.formato %} · {{ r.requisito.formato|truncatechars:30 }}{% endif %}
       {% if r.requisito.es_documento_legal %} · <span class="badge text-bg-light border">Documento legal</span>{% endif %}

@@ -1,0 +1,301 @@
+{
+  "nota": "Redacción por tipo de persona para requisitos que mezclan perfiles en las Reglas de Operación 2026 (A-08). No modifica sistema/reglas/*.json; cada entrada conserva el numeral y la línea exactos de las ROP.",
+  "requisitos": {
+    "CC-REQ-03": {
+      "numeral": "8.1.1.2, fr. III",
+      "linea": 4264,
+      "por_persona": {
+        "fisica": "Persona física: designar a una segunda persona beneficiaria en la Solicitud Única (8.1.1.2, fr. III).",
+        "juridica_colectiva": "Persona jurídico colectiva: designar a una segunda persona beneficiaria en la Solicitud Única (8.1.1.2, fr. III).",
+        "nucleo_agrario": "Núcleo agrario: designar como segunda persona beneficiaria a un integrante titular del Órgano del Comisariado (8.1.1.2, fr. III)."
+      }
+    },
+    "CC-REQ-05": {
+      "numeral": "8.1.1.2, fr. IV",
+      "linea": 4272,
+      "por_persona": {
+        "fisica": "Persona física: formato FO-PB-502 con los datos obligatorios de la persona solicitante; los de la segunda persona beneficiaria se integran si adquiere la titularidad del apoyo (8.1.1.2, fr. IV).",
+        "juridica_colectiva": "Persona jurídico colectiva: formato FO-PB-502 con los datos obligatorios de la persona representante y de la solicitante (8.1.1.2, fr. IV).",
+        "nucleo_agrario": "Núcleo agrario: formato FO-PB-502 requisitado con los datos de Presidencia, Secretaría y Tesorería del Órgano del Comisariado y de la segunda persona beneficiaria (8.1.1.2, fr. IV)."
+      }
+    },
+    "CC-REQ-09": {
+      "numeral": "8.1.1.2, fr. VII a)",
+      "linea": 4293,
+      "por_persona": {
+        "nucleo_agrario": "Núcleo agrario: acreditar la propiedad o posesión del terreno con Carpeta Básica (Resolución Presidencial, Acta de Posesión y Deslinde y Plano definitivo), resolución ejecutoriada o copia del registro del PHINA; si ya está certificado por PROCEDE, presentar únicamente el ADDATE o ADDATBC (8.1.1.2, fr. VII a)."
+      }
+    },
+    "CC-REQ-10": {
+      "numeral": "8.1.1.2, fr. VII b)",
+      "linea": 4296,
+      "por_persona": {
+        "fisica": "Persona física: acreditar la propiedad o posesión del predio con documento legible (escritura pública, inmatriculación administrativa, sentencia ejecutoriada, usucapión, sucesión ad perpetuam, traslado de dominio, contrato privado de compraventa, certificado parcelario, cesión de derechos o constancia de posesión vigente) (8.1.1.2, fr. VII b).",
+        "juridica_colectiva": "Persona jurídico colectiva: acreditar la propiedad o posesión del predio a nombre de la sociedad u organización con escritura pública, inmatriculación administrativa, sentencia ejecutoriada, traslado de dominio, contrato de compraventa o constancia de posesión vigente (8.1.1.2, fr. VII b).",
+        "nucleo_agrario": "Núcleo agrario: acreditar la propiedad o posesión del terreno con Carpeta Básica, resolución ejecutoriada, registro del PHINA o ADDATE/ADDATBC (8.1.1.2, fr. VII a)."
+      }
+    },
+    "CC-REQ-12": {
+      "numeral": "8.1.1.2, fr. VII b) (párrafos 3 y 7)",
+      "linea": 4306,
+      "por_persona": {
+        "fisica": "Persona física (solo si acredita con constancia de posesión): original o copia cotejada vigente para el ejercicio fiscal, con ubicación, medidas, colindancias y superficie total del predio (8.1.1.2, fr. VII b).",
+        "juridica_colectiva": "Persona jurídico colectiva (solo si acredita con constancia de posesión): original o copia cotejada vigente para el ejercicio fiscal, con ubicación, medidas, colindancias y superficie total del predio (8.1.1.2, fr. VII b).",
+        "nucleo_agrario": "Núcleo agrario (solo si aplica constancia de posesión): original o copia cotejada emitida por el Órgano de representación, sellada y firmada por Presidencia, Secretaría y Tesorería, con ubicación, medidas, colindancias y superficie total (8.1.1.2, fr. VII b)."
+      }
+    },
+    "CC-REQ-17": {
+      "numeral": "8.1.1.2, fr. VIII b) y XI",
+      "linea": 4351,
+      "por_persona": {
+        "fisica": "Persona física con representante legal: poder notarial vigente o carta poder simple en original actualizada para el ejercicio fiscal, con copia legible de las identificaciones oficiales vigentes de quienes participan (8.1.1.2, fr. VIII b y XI).",
+        "juridica_colectiva": "Persona jurídico colectiva con representante legal: poder notarial vigente con facultades de administración y/o dominio (o carta poder en conjuntos prediales) y copia legible de las identificaciones oficiales vigentes (8.1.1.2, fr. VIII b y XI)."
+      }
+    },
+    "MFS-REQ-03": {
+      "numeral": "8.1.1.2, frs. II y VI",
+      "linea": 6981,
+      "por_persona": {
+        "fisica": "Persona física: designar a una segunda persona beneficiaria en la Solicitud Única (8.1.1.2, frs. II y VI).",
+        "juridica_colectiva": "Persona jurídico colectiva: designar a una segunda persona beneficiaria en la Solicitud Única (8.1.1.2, frs. II y VI).",
+        "nucleo_agrario": "Núcleo agrario: designar como segunda persona beneficiaria a un integrante titular o suplente del Órgano del Comisariado (8.1.1.2, frs. II y VI)."
+      }
+    },
+    "MFS-REQ-05": {
+      "numeral": "8.1.1.2, fr. III; 8.1.4 inciso b)",
+      "linea": 6986,
+      "por_persona": {
+        "fisica": "Persona física: formato FO-PB-502 con los datos obligatorios de la persona solicitante (8.1.1.2, fr. III).",
+        "juridica_colectiva": "Persona jurídico colectiva: formato FO-PB-502 con los datos obligatorios de la persona representante y solicitante (8.1.1.2, fr. III).",
+        "nucleo_agrario": "Núcleo agrario: formato FO-PB-502 con los datos de Presidencia, Secretaría y Tesorería del Comisariado y de la segunda persona beneficiaria (8.1.1.2, fr. III)."
+      }
+    },
+    "MFS-REQ-07": {
+      "numeral": "8.1.1.2, fr. IV",
+      "linea": 7002,
+      "por_persona": {
+        "fisica": "Persona física: comprobante de domicilio (recibo de luz, teléfono, agua, predial o cable) con vigencia no mayor a tres meses, o constancia domiciliaria emitida por autoridad competente si no se cuenta con recibo (8.1.1.2, fr. IV).",
+        "juridica_colectiva": "Persona jurídico colectiva: comprobante de domicilio de la sociedad o representante con vigencia no mayor a tres meses, o constancia domiciliaria emitida por autoridad competente (8.1.1.2, fr. IV).",
+        "nucleo_agrario": "Núcleo agrario: comprobante de domicilio con vigencia no mayor a tres meses, constancia domiciliaria o credencial vigente de autoridad del núcleo agrario expedida por el RAN, preferentemente a color (8.1.1.2, fr. IV)."
+      }
+    },
+    "MFS-REQ-14": {
+      "numeral": "8.1.1.2, fr. XI A) núm. 1; fr. XI B) fila 11",
+      "linea": 7040,
+      "por_persona": {
+        "nucleo_agrario": "Núcleo agrario: Carpeta Básica (Resolución Presidencial, Sentencia Ejecutoriada de los Tribunales Agrarios, Acta de Posesión y Deslinde y Plano Definitivo) o, en su caso, ADDATE (8.1.1.2, fr. XI)."
+      }
+    },
+    "MFS-REQ-18": {
+      "numeral": "8.1.1.2, fr. XI A) núm. 1",
+      "linea": 7054,
+      "por_persona": {
+        "fisica": "Persona física: escritura pública, inmatriculación administrativa o sentencia ejecutoriada emitida por autoridad competente que acredite la propiedad o posesión del predio (8.1.1.2, fr. XI A núm. 1).",
+        "juridica_colectiva": "Persona jurídico colectiva: escritura pública, inmatriculación administrativa, sentencia ejecutoriada o acta constitutiva protocolizada ante Notario Público, con facultades de administración e inscrita en el registro público correspondiente (8.1.1.2, fr. XI A núm. 1)."
+      }
+    },
+    "MFS-REQ-19": {
+      "numeral": "8.1.1.2, fr. XI A) núms. 2 y 3",
+      "linea": 7085,
+      "por_persona": {
+        "fisica": "Persona física con representante legal: poder notarial vigente protocolizado ante Notario Público que acredite la representación legal, en su caso con facultades de administración y/o dominio (8.1.1.2, fr. XI A núms. 2 y 3).",
+        "juridica_colectiva": "Persona jurídico colectiva con representante legal: documento notarial vigente protocolizado que acredite la representación legal con facultades de administración y/o dominio (8.1.1.2, fr. XI A núms. 2 y 3)."
+      }
+    },
+    "MFS-REQ-28": {
+      "numeral": "8.1.1.2, fr. XI B) filas 12 a 15",
+      "linea": 7145,
+      "por_persona": {
+        "fisica": "Persona física: escritura pública, inmatriculación administrativa o sentencia ejecutoriada emitida por autoridad competente (8.1.1.2, fr. XI B).",
+        "juridica_colectiva": "Persona jurídico colectiva: acta constitutiva, escritura o estatutos protocolizados ante Notario Público con facultades de administración e inscritos en el registro público correspondiente (8.1.1.2, fr. XI B)."
+      }
+    },
+    "PS-REQ-03": {
+      "numeral": "8.1.1.2, fr. II",
+      "linea": 5506,
+      "por_persona": {
+        "fisica": "Persona física: designar a una segunda persona beneficiaria en la Solicitud Única (8.1.1.2, fr. II).",
+        "juridica_colectiva": "Persona jurídico colectiva: designar a una segunda persona beneficiaria en la Solicitud Única (8.1.1.2, fr. II).",
+        "nucleo_agrario": "Núcleo agrario: designar como segunda persona beneficiaria a un integrante titular del Órgano del Comisariado (8.1.1.2, fr. II)."
+      }
+    },
+    "PS-REQ-05": {
+      "numeral": "8.1.1.2, fr. IV; 8.1.4 a)",
+      "linea": 5514,
+      "por_persona": {
+        "fisica": "Persona física: formato FO-PB-502 con la información obligatoria de la persona solicitante (8.1.1.2, fr. IV).",
+        "juridica_colectiva": "Persona jurídico colectiva: formato FO-PB-502 con la información obligatoria de la persona representante y solicitante (8.1.1.2, fr. IV).",
+        "nucleo_agrario": "Núcleo agrario: formato FO-PB-502 con la información de Presidencia, Secretaría y Tesorería del Comisariado y de la segunda persona beneficiaria (8.1.1.2, fr. IV)."
+      }
+    },
+    "PS-REQ-06": {
+      "numeral": "8.1.1.2, fr. V",
+      "linea": 5521,
+      "por_persona": {
+        "fisica": "Persona física: copia legible de la identificación oficial vigente con fotografía de la persona solicitante (8.1.1.2, fr. V).",
+        "juridica_colectiva": "Persona jurídico colectiva: copia legible de la identificación oficial vigente con fotografía de la persona representante legal (8.1.1.2, fr. V).",
+        "nucleo_agrario": "Núcleo agrario: copia legible de la identificación oficial vigente con fotografía de las autoridades del Comisariado o credencial vigente expedida por el RAN, preferentemente a color (8.1.1.2, fr. V)."
+      }
+    },
+    "PS-REQ-07": {
+      "numeral": "8.1.1.2, fr. V",
+      "linea": 5522,
+      "por_persona": {
+        "fisica": "Persona física: comprobante de domicilio con vigencia no mayor a tres meses (recibo de luz, teléfono, agua, predial o cable) o constancia domiciliaria emitida por autoridad competente (8.1.1.2, fr. V).",
+        "juridica_colectiva": "Persona jurídico colectiva: comprobante de domicilio con vigencia no mayor a tres meses o constancia domiciliaria emitida por autoridad competente (8.1.1.2, fr. V).",
+        "nucleo_agrario": "Núcleo agrario: comprobante de domicilio con vigencia no mayor a tres meses, constancia domiciliaria o credencial vigente de autoridad del núcleo agrario expedida por el RAN (8.1.1.2, fr. V)."
+      }
+    },
+    "PS-REQ-09": {
+      "numeral": "8.1.1.2, fr. VII a)",
+      "linea": 5528,
+      "por_persona": {
+        "nucleo_agrario": "Núcleo agrario: acreditar la propiedad o posesión del terreno con Carpeta Básica (Resolución Presidencial, Acta de Posesión y Deslinde y Plano definitivo) o resolución ejecutoriada; si ya está certificado por PROCEDE, presentar únicamente el ADDATE o ADDATBC (8.1.1.2, fr. VII a)."
+      }
+    },
+    "PS-REQ-10": {
+      "numeral": "8.1.1.2, fr. VII b)",
+      "linea": 5532,
+      "por_persona": {
+        "fisica": "Persona física: documento legible que acredite la propiedad o posesión del predio (escritura pública, inmatriculación administrativa, sentencia ejecutoriada, usucapión, sucesión ad perpetuam, traslado de dominio, contrato privado de compraventa, certificado parcelario, cesión de derechos o constancia de posesión vigente) (8.1.1.2, fr. VII b).",
+        "juridica_colectiva": "Persona jurídico colectiva: documento legible a nombre de la sociedad que acredite la propiedad o posesión del predio (escritura pública, inmatriculación administrativa, sentencia ejecutoriada, traslado de dominio, contrato de compraventa o constancia de posesión vigente) (8.1.1.2, fr. VII b).",
+        "nucleo_agrario": "Núcleo agrario: Carpeta Básica, resolución ejecutoriada o ADDATE/ADDATBC (8.1.1.2, fr. VII a)."
+      }
+    },
+    "PS-REQ-12": {
+      "numeral": "8.1.1.2, fr. VII.I y X",
+      "linea": 5543,
+      "por_persona": {
+        "fisica": "Persona física (solo si presenta constancia de posesión): original o copia cotejada vigente para el ejercicio fiscal, con ubicación, medidas, colindancias y superficie total (8.1.1.2, fr. VII.I y X).",
+        "juridica_colectiva": "Persona jurídico colectiva (solo si presenta constancia de posesión): original o copia cotejada vigente para el ejercicio fiscal, con ubicación, medidas, colindancias y superficie total (8.1.1.2, fr. VII.I y X).",
+        "nucleo_agrario": "Núcleo agrario (solo si presenta constancia de posesión): original o copia cotejada emitida por el Órgano de representación, sellada y firmada por Presidencia, Secretaría y Tesorería, con ubicación, medidas, colindancias y superficie total (8.1.1.2, fr. VII.I y X)."
+      }
+    },
+    "PS-REQ-17": {
+      "numeral": "8.1.1.2, fr. VIII b) y b.1",
+      "linea": 5586,
+      "por_persona": {
+        "fisica": "Persona física con representante legal: poder notarial vigente o carta poder simple en original vigente con copia simple de las identificaciones oficiales vigentes de quienes participan (8.1.1.2, fr. VIII b).",
+        "juridica_colectiva": "Persona jurídico colectiva con representante legal: documento vigente que acredite la representación legal con facultades de administración y/o dominio (8.1.1.2, fr. VIII b)."
+      }
+    },
+    "RHF-REQ-03": {
+      "numeral": "8.1.1.2, inciso c)",
+      "linea": 2869,
+      "por_persona": {
+        "fisica": "Persona física: designar a una segunda persona beneficiaria en la Solicitud Única (8.1.1.2, inciso c).",
+        "juridica_colectiva": "Persona jurídico colectiva: designar a una segunda persona beneficiaria en la Solicitud Única (8.1.1.2, inciso c).",
+        "nucleo_agrario": "Núcleo agrario: designar como segunda persona beneficiaria a un integrante titular del Órgano del Comisariado (8.1.1.2, inciso c)."
+      }
+    },
+    "RHF-REQ-05": {
+      "numeral": "8.1.1.2, inciso d)",
+      "linea": 2877,
+      "por_persona": {
+        "fisica": "Persona física: formato FO-PB-502 con la información obligatoria de la persona solicitante (8.1.1.2, inciso d).",
+        "juridica_colectiva": "Persona jurídico colectiva: formato FO-PB-502 con la información obligatoria de la persona representante y solicitante (8.1.1.2, inciso d).",
+        "nucleo_agrario": "Núcleo agrario: formato FO-PB-502 requisitado con los datos de Presidencia, Secretaría y Tesorería del Comisariado (8.1.1.2, inciso d)."
+      }
+    },
+    "RHF-REQ-07": {
+      "numeral": "8.1.1.2, inciso e)",
+      "linea": 2884,
+      "por_persona": {
+        "fisica": "Persona física: comprobante de domicilio con vigencia no mayor a tres meses (recibo de luz, teléfono, agua, predial o cable) o constancia domiciliaria emitida por autoridad competente (8.1.1.2, inciso e).",
+        "juridica_colectiva": "Persona jurídico colectiva: comprobante de domicilio con vigencia no mayor a tres meses o constancia domiciliaria emitida por autoridad competente (8.1.1.2, inciso e).",
+        "nucleo_agrario": "Núcleo agrario: comprobante de domicilio con vigencia no mayor a tres meses, constancia domiciliaria o credencial vigente de autoridad del núcleo agrario expedida por el RAN (8.1.1.2, inciso e)."
+      }
+    },
+    "RHF-REQ-09": {
+      "numeral": "8.1.1.2, inciso g.1)",
+      "linea": 2890,
+      "por_persona": {
+        "nucleo_agrario": "Núcleo agrario: acreditar la propiedad o posesión del terreno con registro del PHINA; en caso de no estar inscrito, presentar Carpeta Básica o resolución ejecutoriada; si ya está certificado por PROCEDE, presentar únicamente el ADDATE o ADDATBC (8.1.1.2, inciso g.1)."
+      }
+    },
+    "RHF-REQ-10": {
+      "numeral": "8.1.1.2, inciso g.2) fr. I",
+      "linea": 2896,
+      "por_persona": {
+        "fisica": "Persona física: original o copia cotejada del documento que acredite la propiedad o posesión del predio por la superficie total propuesta (escritura pública, inmatriculación administrativa, sentencia ejecutoriada, usucapión, sucesión ad perpetuam, traslado de dominio, contrato privado de compraventa, certificado parcelario, cesión de derechos o constancia de posesión) (8.1.1.2, inciso g.2 fr. I).",
+        "juridica_colectiva": "Persona jurídico colectiva: original o copia cotejada del documento a nombre de la sociedad que acredite la propiedad o posesión del predio por la superficie total propuesta (escritura pública, inmatriculación administrativa, sentencia ejecutoriada, traslado de dominio o contrato de compraventa) (8.1.1.2, inciso g.2 fr. I).",
+        "nucleo_agrario": "Núcleo agrario: registro del PHINA, Carpeta Básica, resolución ejecutoriada o ADDATE/ADDATBC (8.1.1.2, inciso g.1)."
+      }
+    },
+    "RHF-REQ-12": {
+      "numeral": "8.1.1.2, inciso g.2) fr. III",
+      "linea": 2904,
+      "por_persona": {
+        "fisica": "Persona física (solo si acredita con constancia de posesión): original o copia cotejada vigente para el ejercicio fiscal con ubicación, medidas, colindancias y superficie total del predio (8.1.1.2, inciso g.2 fr. III).",
+        "juridica_colectiva": "Persona jurídico colectiva (solo si acredita con constancia de posesión): original o copia cotejada vigente para el ejercicio fiscal con ubicación, medidas, colindancias y superficie total del predio (8.1.1.2, inciso g.2 fr. III).",
+        "nucleo_agrario": "Núcleo agrario (solo si aplica constancia de posesión): original o copia cotejada emitida por el Órgano de representación, sellada y firmada por Presidencia, Secretaría y Tesorería (8.1.1.2, inciso g.2 fr. III)."
+      }
+    },
+    "RHF-REQ-19": {
+      "numeral": "8.1.1.2, inciso h.2) fr. I",
+      "linea": 2951,
+      "por_persona": {
+        "fisica": "Persona física con representante legal: documento vigente que acredite la representación legal, en su caso con facultades de administración y/o dominio (8.1.1.2, inciso h.2 fr. I).",
+        "juridica_colectiva": "Persona jurídico colectiva con representante legal: documento vigente que acredite la representación legal de la sociedad con facultades de administración y/o dominio (8.1.1.2, inciso h.2 fr. I)."
+      }
+    },
+    "PSA-REQ-03": {
+      "numeral": "8.1.1.2, fr. II",
+      "linea": 1580,
+      "por_persona": {
+        "fisica": "Persona física: designar en la Solicitud Única a una segunda persona beneficiaria que, por imposibilidad del titular o causa justificada, pueda recibir el apoyo y cumplir las obligaciones (8.1.1.2, fr. II).",
+        "juridica_colectiva": "Persona jurídico colectiva: designar en la Solicitud Única a una segunda persona beneficiaria (8.1.1.2, fr. II).",
+        "nucleo_agrario": "Núcleo agrario: designar como segunda persona beneficiaria a un integrante titular del Órgano del Comisariado (8.1.1.2, fr. II)."
+      }
+    },
+    "PSA-REQ-05": {
+      "numeral": "8.1.1.2, fr. III",
+      "linea": 1592,
+      "por_persona": {
+        "fisica": "Persona física: formato FO-PB-502 con la información obligatoria de la persona solicitante (8.1.1.2, fr. III).",
+        "juridica_colectiva": "Persona jurídico colectiva: formato FO-PB-502 con la información obligatoria de la persona representante y solicitante (8.1.1.2, fr. III).",
+        "nucleo_agrario": "Núcleo agrario: formato FO-PB-502 con la información de Presidencia, Secretaría y Tesorería del Comisariado (8.1.1.2, fr. III)."
+      }
+    },
+    "PSA-REQ-09": {
+      "numeral": "8.1.1.2, fr. VI a)",
+      "linea": 1604,
+      "por_persona": {
+        "nucleo_agrario": "Núcleo agrario: acreditar la propiedad o posesión con PHINA y/o Carpeta Básica (Resolución Presidencial, Acta de Posesión y Deslinde y Plano definitivo) o resolución ejecutoriada; si ya está certificado por PROCEDE, presentar únicamente el ADDATE o ADDATBC (8.1.1.2, fr. VI a)."
+      }
+    },
+    "PSA-REQ-10": {
+      "numeral": "8.1.1.2, fr. VI b)",
+      "linea": 1607,
+      "por_persona": {
+        "fisica": "Persona física: documento legible que acredite la propiedad o posesión del predio (escritura pública, inmatriculación administrativa, sentencia ejecutoriada, usucapión, sucesión ad perpetuam, traslado de dominio, contrato privado de compraventa, certificado parcelario, cesión de derechos o constancia de posesión vigente con ubicación, medidas, colindancias y superficie total) (8.1.1.2, fr. VI b).",
+        "juridica_colectiva": "Persona jurídico colectiva: documento legible a nombre de la sociedad u organización que acredite la propiedad o posesión del predio (escritura pública, inmatriculación administrativa, sentencia ejecutoriada, traslado de dominio, contrato de compraventa o constancia de posesión vigente) (8.1.1.2, fr. VI b).",
+        "nucleo_agrario": "Núcleo agrario: PHINA, Carpeta Básica, resolución ejecutoriada o ADDATE/ADDATBC (8.1.1.2, fr. VI a)."
+      }
+    },
+    "PSA-REQ-12": {
+      "numeral": "8.1.1.2, fr. VI (último párrafo)",
+      "linea": 1634,
+      "por_persona": {
+        "fisica": "Persona física: plano o croquis de localización (o captura de Google Earth) del área propuesta, con al menos una coordenada de vértice o esquina, firmado por la persona propietaria, posesionaria o representante legal (8.1.1.2, fr. VI).",
+        "juridica_colectiva": "Persona jurídico colectiva: plano o croquis de localización (o captura de Google Earth) del área propuesta, con al menos una coordenada de vértice o esquina, firmado por la persona representante legal (8.1.1.2, fr. VI).",
+        "nucleo_agrario": "Núcleo agrario: plano o croquis de localización (o captura de Google Earth) del área propuesta, con al menos una coordenada de vértice o esquina, firmado y sellado por el Órgano del Comisariado (8.1.1.2, fr. VI)."
+      }
+    },
+    "PSA-REQ-15": {
+      "numeral": "8.1.1.2, fr. VII b)",
+      "linea": 1665,
+      "por_persona": {
+        "fisica": "Persona física con representante legal: poder notarial vigente o carta poder simple en original vigente (en conjuntos prediales), con copia simple de las identificaciones oficiales vigentes de quienes participan (8.1.1.2, fr. VII b).",
+        "juridica_colectiva": "Persona jurídico colectiva con representante legal: documento vigente que acredite la representación legal con facultades de administración y/o dominio e identificaciones oficiales vigentes (8.1.1.2, fr. VII b)."
+      }
+    },
+    "PEG-REQ-02": {
+      "numeral": "8.1.1.2 a), fr. II",
+      "linea": 8532,
+      "por_persona": {
+        "nucleo_agrario": "Núcleo agrario: acreditar la legal propiedad o posesión del terreno forestal mediante Carpeta Básica o ADDATE/ADDATBC; si la documentación ya obra en archivos físicos o digitales de PROBOSQUE se tiene por cumplida indicando su fecha (8.1.1.2 a, fr. II)."
+      }
+    }
+  }
+}

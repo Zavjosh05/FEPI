@@ -46,7 +46,7 @@
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
         <p class="small text-muted mb-0">Estructura oficial: <strong>{{ formato_nombre }}</strong>. Seleccione su perfil para filtrar los documentos que aplican a su caso:</p>
         {% if tiene_solicitud_unica_pdf %}
-        <a class="btn btn-outline-success btn-sm" href="{% url 'convocatorias:solicitud_unica_pdf' convocatoria.programa.clave %}" target="_blank" rel="noopener" data-prueba="btn-solicitud-unica-pdf">Ver la Solicitud Única (PDF informativo)</a>
+        <a class="btn btn-outline-success btn-sm" href="{% url 'convocatorias:solicitud_unica_pdf' convocatoria.programa.clave %}?perfil={{ perfil }}" data-base-href="{% url 'convocatorias:solicitud_unica_pdf' convocatoria.programa.clave %}" target="_blank" rel="noopener" data-prueba="btn-solicitud-unica-pdf">Ver la Solicitud Única (PDF informativo)</a>
         {% endif %}
       </div>
       {% if tiene_solicitud_unica_pdf %}
@@ -76,13 +76,14 @@
 
       <ul class="list-group list-group-flush small mb-2" data-prueba="lista-casillas-formato">
         {% for cas in casillas %}
-        <li class="list-group-item px-0 casilla-doc {% if not cas.activa %}casilla-inactiva text-muted bg-light{% endif %}" data-casilla="{{ cas.numero }}" data-activa="{% if cas.activa %}1{% else %}0{% endif %}" data-aplica="{{ cas.aplica_en }}" data-razones="{{ cas.razones_json }}">
+        <li class="list-group-item px-0 casilla-doc {% if not cas.activa %}casilla-inactiva text-muted bg-light{% endif %}" data-casilla="{{ cas.numero }}" data-activa="{% if cas.activa %}1{% else %}0{% endif %}" data-aplica="{{ cas.aplica_en }}" data-razones="{{ cas.razones_json }}" data-detalles="{{ cas.detalles_json }}">
           <div class="casilla-doc-inner">
             <div class="casilla-doc-cuerpo d-flex justify-content-between align-items-start gap-2">
               <div>
                 <span class="badge {% if cas.activa %}text-bg-success{% else %}text-bg-secondary{% endif %} me-1" data-casilla-badge>{{ cas.numero }}</span>
                 <span>{{ cas.titulo }}</span>
                 {% if cas.opcional %}<span class="badge text-bg-info ms-1 {% if not cas.activa %}d-none{% endif %}" data-casilla-opcional>Opcional</span>{% endif %}
+                <div class="small text-secondary mt-1 {% if not cas.detalle_actual or not cas.activa %}d-none{% endif %}" data-casilla-detalle>{{ cas.detalle_actual }}</div>
                 <div class="small fst-italic mt-1 {% if cas.activa or not cas.razon_desactivada %}d-none{% endif %}" data-casilla-razon>{% if not cas.activa and cas.razon_desactivada %}No aplica: {{ cas.razon_desactivada }}{% endif %}</div>
               </div>
             </div>
