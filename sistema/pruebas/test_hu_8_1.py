@@ -82,6 +82,7 @@ def test_hu_8_1_enlaces_legibles_no_disponible_y_buscador_delegacion(client, cat
 @pytest.mark.django_db
 def test_hu_8_1_entrar_enlaza_convocatorias_fichas_delegaciones_e_historico(client, catalogos):
     html = client.get("/entrar/").content.decode()
+    assert 'data-prueba="enlace-rop-barra"' in html
     assert 'data-prueba="enlace-convocatorias"' in html and 'href="/convocatorias/"' in html
     assert 'data-prueba="enlace-donde-entregar"' in html and 'href="/convocatorias/#donde-entregar"' in html
     assert 'data-prueba="enlace-historico-entrar"' in html and 'href="/historico/"' in html

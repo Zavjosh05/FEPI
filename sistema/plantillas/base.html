@@ -83,7 +83,7 @@
     {% elif request.resolver_match.url_name != 'entrar' %}
     <a class="btn btn-sm btn-outline-light ms-auto" href="{% url 'nucleo:entrar' %}" data-prueba="enlace-entrar">Iniciar sesión</a>
     {% else %}
-    <span class="etiqueta-ejercicio d-none d-sm-inline-block">REGLAS DE OPERACIÓN · 2026</span>
+    <a class="etiqueta-ejercicio d-none d-sm-inline-block text-decoration-none" href="{% url 'convocatorias:lista' %}" data-prueba="enlace-rop-barra" title="Consultar convocatorias y Reglas de Operación 2026">REGLAS DE OPERACIÓN · 2026 →</a>
     {% endif %}
   </div>
 </nav>
