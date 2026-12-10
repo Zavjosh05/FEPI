@@ -287,3 +287,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-31 | Paso 31: Auditoría, batería completa, flujo de prueba por programa, documentación, commit y subida (`W-47`, `D-108`) | Hecho | `c7c7fc2`–`2c2a253` y commit de cierre |
 | MO-32 | Segunda auditoría, independiente: CURP (`AU-13`), flujos por programa endurecidos (`AU-14`), borde de superficie (`AU-15`) y prueba intermitente vigilada (`AU-16`); batería final 937/937 (`W-49`, `P-60` a `P-63`) | Hecho | commit de la segunda auditoría |
 | MO-33 | Guías de llenado de los seis programas actualizadas con la segunda auditoría (`G-12`) | Hecho | commit de las guías |
+| MO-34 | Flujo de prueba del CRUD de programas y convocatorias (HU-8.3): guía en PDF, recorrido automático y correcciones `AU-17` a `AU-19` (`G-13`, `P-64` a `P-66`) | Hecho | commit del flujo del CRUD |

@@ -4,9 +4,11 @@ import json
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
 from django.db import transaction
 
 from nucleo.ejercicios import generar_ejercicio
+from nucleo import archivos
 from nucleo.models import Ejercicio, Programa
 from nucleo.trazabilidad import con_usuario, registra_usuario
 
@@ -17,7 +19,17 @@ from .models import (
     DocumentoConvocatoria,
     EstadoConvocatoria,
     ProgramaHistorico,
+    TipoCampoExtra,
+    TipoDocumentoConvocatoria,
 )
+
+# Archivos que se pueden adjuntar a una convocatoria (formatos oficiales y reglas).
+EXTENSIONES_DOCUMENTO_CONVOCATORIA = (".pdf", ".docx", ".xlsx", ".jpg", ".jpeg", ".png")
+_FECHAS_CONVOCATORIA = ("fecha_publicacion", "apertura_recepcion", "cierre_recepcion", "fecha_resultados")
+_NOMBRES_FECHA = {
+    "fecha_publicacion": "publicación", "apertura_recepcion": "apertura de recepción",
+    "cierre_recepcion": "cierre de recepción", "fecha_resultados": "resultados",
+}
 
 
 def _archivo_reglas_de(clave):
@@ -53,6 +65,35 @@ def _parse_fecha(valor):
         return date.fromisoformat(str(valor)[:10])
     except ValueError:
         return None
+
+
+def _texto(valor, maximo, etiqueta, obligatorio=False):
+    """Texto recortado; error claro si falta o pasa del largo de su columna (en vez de un error de base de datos)."""
+    texto = (valor or "").strip()
+    if obligatorio and not texto:
+        raise ValidationError(f"{etiqueta} es obligatorio.")
+    if len(texto) > maximo:
+        raise ValidationError(f"{etiqueta} no puede exceder {maximo} caracteres.")
+    return texto
+
+
+def _orden(valor, etiqueta="El orden"):
+    texto = str(valor if valor is not None else "").strip()
+    if not texto:
+        return 0
+    if not texto.isdigit():
+        raise ValidationError(f"{etiqueta} debe ser un número entero de 0 en adelante.")
+    return int(texto)
+
+
+def _fecha_capturada(valor, nombre):
+    """Fecha de un formulario: vacía es None; mal escrita es error (antes se guardaba vacía sin avisar)."""
+    if valor in (None, ""):
+        return None
+    fecha = _parse_fecha(valor)
+    if fecha is None:
+        raise ValidationError(f"La fecha de {_NOMBRES_FECHA.get(nombre, nombre)} no es válida: escríbala como AAAA-MM-DD.")
+    return fecha
 
 
 def prellenar_desde_reglas(programa, anio=2026):
@@ -204,6 +245,13 @@ def guardar_programa(
         dup = dup.exclude(pk=programa.pk)
     if dup.exists():
         raise ValidationError(f"Ya existe un programa con la clave «{clave}».")
+    if programa is not None and clave != programa.clave and (
+        programa.ejercicios.exists() or programa.convocatorias.exists() or _archivo_reglas_de(programa.clave)
+    ):
+        raise ValidationError(
+            f"La clave «{programa.clave}» no se puede cambiar: el programa ya tiene ejercicios, convocatorias o reglas "
+            f"(reglas/{programa.clave}.json) ligados a ella. Cambie solo el nombre o la descripción."
+        )
 
     with transaction.atomic():
         if programa is None:
@@ -261,13 +309,27 @@ def validar_reglas_para_recepcion(convocatoria):
 
 @registra_usuario
 def guardar_convocatoria(actor, convocatoria=None, *, programa, anio, titulo, estado, abre_recepcion=True, **campos):
-    titulo = (titulo or "").strip()
-    if not titulo:
-        raise ValidationError("El título de la convocatoria es obligatorio.")
+    titulo = _texto(titulo, 250, "El título de la convocatoria", obligatorio=True)
     try:
         anio = int(anio)
     except (TypeError, ValueError):
         raise ValidationError("El año de la convocatoria debe ser numérico.")
+    if not 2000 <= anio <= 2100:
+        raise ValidationError("El año de la convocatoria debe estar entre 2000 y 2100.")
+    if estado not in set(EstadoConvocatoria.values):
+        raise ValidationError("Estado de convocatoria no válido.")
+    repetida = Convocatoria.objects.filter(programa=programa, anio=anio)
+    if convocatoria is not None:
+        repetida = repetida.exclude(pk=convocatoria.pk)
+    if repetida.exists():
+        raise ValidationError(
+            f"Ya existe una convocatoria de {programa.clave} para {anio}: edítela o duplíquela en lugar de crear otra."
+        )
+    fechas = {f: _fecha_capturada(campos[f], f) for f in _FECHAS_CONVOCATORIA if f in campos}
+    apertura = fechas.get("apertura_recepcion", getattr(convocatoria, "apertura_recepcion", None))
+    cierre = fechas.get("cierre_recepcion", getattr(convocatoria, "cierre_recepcion", None))
+    if apertura and cierre and cierre < apertura:
+        raise ValidationError("La fecha de cierre de recepción no puede ser anterior a la de apertura.")
 
     ejercicio = Ejercicio.objects.filter(programa=programa, anio=anio).first()
     with transaction.atomic():
@@ -293,8 +355,8 @@ def guardar_convocatoria(actor, convocatoria=None, *, programa, anio, titulo, es
         ):
             if campo in campos:
                 val = campos[campo]
-                if campo in ("fecha_publicacion", "apertura_recepcion", "cierre_recepcion", "fecha_resultados"):
-                    val = _parse_fecha(val)
+                if campo in _FECHAS_CONVOCATORIA:
+                    val = fechas[campo]
                 setattr(convocatoria, campo, val)
 
         validar_reglas_para_recepcion(convocatoria)
@@ -384,3 +446,56 @@ def duplicar_siguiente_anio(actor, convocatoria):
                 formato_archivo=d.formato_archivo, tamano_texto=d.tamano_texto, orden=d.orden,
             )
     return nueva
+
+
+@registra_usuario
+def agregar_bloque(actor, convocatoria, *, titulo, contenido, es_faq=False, orden=0):
+    """Bloque libre o pregunta frecuente de la ficha pública (el Markdown se escapa al mostrarse)."""
+    titulo = _texto(titulo, 200, "El título del bloque", obligatorio=True)
+    contenido = (contenido or "").strip()
+    if not contenido:
+        raise ValidationError("El contenido del bloque es obligatorio.")
+    return BloqueConvocatoria.objects.create(
+        convocatoria=convocatoria, titulo=titulo, contenido_md=contenido, es_faq=bool(es_faq),
+        orden=_orden(orden, "El orden del bloque"),
+    )
+
+
+@registra_usuario
+def agregar_documento(actor, convocatoria, *, tipo, titulo, url_oficial="", archivo=None, formato="", tamano="", orden=0):
+    """Documento oficial: enlace web (solo http o https, porque se publica como enlace) o archivo revisado."""
+    if tipo not in set(TipoDocumentoConvocatoria.values):
+        raise ValidationError("Tipo de documento no válido.")
+    titulo = _texto(titulo, 250, "El título del documento", obligatorio=True)
+    url_oficial = (url_oficial or "").strip()
+    if not url_oficial and not archivo:
+        raise ValidationError("Indique una URL oficial o adjunte el archivo del documento.")
+    if url_oficial:
+        if len(url_oficial) > 500:
+            raise ValidationError("La URL del documento no puede exceder 500 caracteres.")
+        try:
+            URLValidator(schemes=["http", "https"])(url_oficial)
+        except ValidationError:
+            raise ValidationError("La URL del documento debe ser una dirección web completa que empiece con http:// o https://.")
+    if archivo:
+        archivos.exigir_formato(archivo, EXTENSIONES_DOCUMENTO_CONVOCATORIA, f"Documento «{titulo}»")
+    return DocumentoConvocatoria.objects.create(
+        convocatoria=convocatoria, tipo=tipo, titulo=titulo, url_oficial=url_oficial, archivo=archivo or None,
+        formato_archivo=_texto(formato, 20, "El formato del documento").upper(),
+        tamano_texto=_texto(tamano, 40, "El tamaño del documento"),
+        orden=_orden(orden, "El orden del documento"),
+    )
+
+
+@registra_usuario
+def guardar_campo_extra(actor, convocatoria, *, clave, etiqueta, tipo=TipoCampoExtra.TEXTO, valor=""):
+    """Campo adicional de la ficha (se reemplaza si la clave ya existe en la convocatoria)."""
+    clave = _texto(clave, 60, "La clave del campo extra", obligatorio=True)
+    etiqueta = _texto(etiqueta, 150, "La etiqueta del campo extra", obligatorio=True)
+    if tipo not in set(TipoCampoExtra.values):
+        raise ValidationError("Tipo de campo no válido.")
+    campo, _ = CampoExtra.objects.update_or_create(
+        convocatoria=convocatoria, clave=clave,
+        defaults={"etiqueta": etiqueta, "tipo": tipo, "valor": (valor or "").strip()},
+    )
+    return campo

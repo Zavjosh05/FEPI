@@ -7,22 +7,35 @@ from django.views.decorators.http import require_POST
 
 from nucleo.models import Programa
 from nucleo.permisos import exigir_administrador
-from nucleo.trazabilidad import con_usuario, renglones
+from nucleo.trazabilidad import renglones
 
 from . import servicios
 from .models import (
-    BloqueConvocatoria,
-    CampoExtra,
     Convocatoria,
-    DocumentoConvocatoria,
     EstadoConvocatoria,
-    ProgramaHistorico,
     TipoCampoExtra,
     TipoDocumentoConvocatoria,
 )
 
 
 # ----------------------------------------------------------------------------- programas
+def _programa_capturado(post, programa=None):
+    """Copia en memoria (sin guardar) con lo que se capturó, para volver a mostrarlo cuando hay un error."""
+    from types import SimpleNamespace
+
+    datos = {
+        "clave": post.get("clave", "").strip(), "nombre": post.get("nombre", "").strip(),
+        "descripcion": post.get("descripcion", "").strip(),
+        "usa_poligono": post.get("usa_poligono") == "1", "activo": post.get("activo") == "1",
+    }
+    if programa is None:
+        return SimpleNamespace(**datos)
+    programa.refresh_from_db()
+    for campo, valor in datos.items():
+        setattr(programa, campo, valor)
+    return programa
+
+
 @exigir_administrador
 def lista_programas(request):
     programas = Programa.objects.annotate(
@@ -53,6 +66,10 @@ def nuevo_programa(request):
         except ValidationError as e:
             for msg in e.messages:
                 messages.error(request, msg)
+            # Lo capturado se conserva en pantalla para corregirlo (no se guarda nada).
+            return render(request, "convocatorias/admin/programa_form.html", {
+                "modo": "nuevo", "programa": _programa_capturado(request.POST),
+            })
     return render(request, "convocatorias/admin/programa_form.html", {"modo": "nuevo", "programa": None})
 
 
@@ -79,6 +96,7 @@ def editar_programa(request, pk):
         except ValidationError as e:
             for msg in e.messages:
                 messages.error(request, msg)
+            programa = _programa_capturado(request.POST, programa)
     historial = renglones("Programa", programa.history.all())
     historial.sort(key=lambda f: f["fecha_hora"], reverse=True)
     return render(request, "convocatorias/admin/programa_form.html", {
@@ -119,6 +137,13 @@ def lista_convocatorias(request):
         "estados": EstadoConvocatoria.choices,
         "filtros": {"anio": anio, "estado": estado},
     })
+
+
+_CAMPOS_FORMULARIO = (
+    "programa", "anio", "titulo", "fecha_publicacion", "apertura_recepcion", "cierre_recepcion", "fecha_resultados",
+    "resumen", "quien_puede", "quien_no_puede", "que_apoya", "superficie_texto", "obligaciones", "donde_entrega",
+    "contacto",
+)
 
 
 def _extraer_campos_convocatoria(post):
@@ -223,62 +248,41 @@ def editar_convocatoria(request, pk):
                     messages.error(request, msg)
             return redirect("admin_convocatorias:convocatoria_editar", pk=conv.pk)
 
-        if accion == "agregar_bloque":
-            titulo_b = request.POST.get("bloque_titulo", "").strip()
-            cont_b = request.POST.get("bloque_contenido", "").strip()
-            if titulo_b and cont_b:
-                with con_usuario(request.user):
-                    BloqueConvocatoria.objects.create(
-                        convocatoria=conv,
-                        titulo=titulo_b,
-                        contenido_md=cont_b,
+        if accion in ("agregar_bloque", "agregar_documento", "agregar_campo_extra"):
+            try:
+                if accion == "agregar_bloque":
+                    b = servicios.agregar_bloque(
+                        request.user, conv,
+                        titulo=request.POST.get("bloque_titulo", ""),
+                        contenido=request.POST.get("bloque_contenido", ""),
                         es_faq=request.POST.get("bloque_es_faq") == "1",
-                        orden=int(request.POST.get("bloque_orden", "0") or 0),
+                        orden=request.POST.get("bloque_orden", "0"),
                     )
-                messages.success(request, f"Bloque «{titulo_b}» agregado.")
-            else:
-                messages.error(request, "El título y contenido del bloque son obligatorios.")
-            return redirect("admin_convocatorias:convocatoria_editar", pk=conv.pk)
-
-        if accion == "agregar_documento":
-            tit_d = request.POST.get("doc_titulo", "").strip()
-            url_d = request.POST.get("doc_url", "").strip()
-            tipo_d = request.POST.get("doc_tipo", TipoDocumentoConvocatoria.OTRO)
-            arch_d = request.FILES.get("doc_archivo")
-            if tit_d and (url_d or arch_d):
-                with con_usuario(request.user):
-                    DocumentoConvocatoria.objects.create(
-                        convocatoria=conv,
-                        tipo=tipo_d,
-                        titulo=tit_d,
-                        url_oficial=url_d,
-                        archivo=arch_d,
-                        formato_archivo=request.POST.get("doc_formato", "").strip().upper(),
-                        tamano_texto=request.POST.get("doc_tamano", "").strip(),
-                        orden=int(request.POST.get("doc_orden", "0") or 0),
+                    messages.success(request, f"Bloque «{b.titulo}» agregado.")
+                elif accion == "agregar_documento":
+                    d = servicios.agregar_documento(
+                        request.user, conv,
+                        tipo=request.POST.get("doc_tipo", TipoDocumentoConvocatoria.OTRO),
+                        titulo=request.POST.get("doc_titulo", ""),
+                        url_oficial=request.POST.get("doc_url", ""),
+                        archivo=request.FILES.get("doc_archivo"),
+                        formato=request.POST.get("doc_formato", ""),
+                        tamano=request.POST.get("doc_tamano", ""),
+                        orden=request.POST.get("doc_orden", "0"),
                     )
-                messages.success(request, f"Documento «{tit_d}» agregado.")
-            else:
-                messages.error(request, "Indique el título y una URL oficial o archivo.")
-            return redirect("admin_convocatorias:convocatoria_editar", pk=conv.pk)
-
-        if accion == "agregar_campo_extra":
-            clave_c = request.POST.get("extra_clave", "").strip()
-            et_c = request.POST.get("extra_etiqueta", "").strip()
-            if clave_c and et_c:
-                with con_usuario(request.user):
-                    CampoExtra.objects.update_or_create(
-                        convocatoria=conv,
-                        clave=clave_c,
-                        defaults={
-                            "etiqueta": et_c,
-                            "tipo": request.POST.get("extra_tipo", TipoCampoExtra.TEXTO),
-                            "valor": request.POST.get("extra_valor", "").strip(),
-                        },
+                    messages.success(request, f"Documento «{d.titulo}» agregado.")
+                else:
+                    ce = servicios.guardar_campo_extra(
+                        request.user, conv,
+                        clave=request.POST.get("extra_clave", ""),
+                        etiqueta=request.POST.get("extra_etiqueta", ""),
+                        tipo=request.POST.get("extra_tipo", TipoCampoExtra.TEXTO),
+                        valor=request.POST.get("extra_valor", ""),
                     )
-                messages.success(request, f"Campo extra «{et_c}» guardado.")
-            else:
-                messages.error(request, "La clave y etiqueta del campo extra son obligatorias.")
+                    messages.success(request, f"Campo extra «{ce.etiqueta}» guardado.")
+            except ValidationError as e:
+                for msg in e.messages:
+                    messages.error(request, msg)
             return redirect("admin_convocatorias:convocatoria_editar", pk=conv.pk)
 
         try:
@@ -303,7 +307,8 @@ def editar_convocatoria(request, pk):
     return render(request, "convocatorias/admin/convocatoria_form.html", {
         "modo": "editar",
         "convocatoria": conv,
-        "datos": None,
+        # La plantilla también lee «datos» (default:datos.x): con None, un error al guardar daba HTTP 500 (AU-18).
+        "datos": {k: request.POST.get(k, "") for k in _CAMPOS_FORMULARIO},
         "programas": programas,
         "estados": EstadoConvocatoria.choices,
         "tipos_doc": TipoDocumentoConvocatoria.choices,

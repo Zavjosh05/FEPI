@@ -23,13 +23,13 @@
     </div>
     <div class="col-md-4">
       <div class="form-check">
-        <input class="form-check-input" type="checkbox" id="id_usa_poligono" name="usa_poligono" value="1" {% if modo == 'nuevo' or programa.usa_poligono %}checked{% endif %}>
+        <input class="form-check-input" type="checkbox" id="id_usa_poligono" name="usa_poligono" value="1" {% if programa %}{% if programa.usa_poligono %}checked{% endif %}{% else %}checked{% endif %}>
         <label class="form-check-label" for="id_usa_poligono">Usa polígono y visita técnica</label>
       </div>
     </div>
     <div class="col-md-4">
       <div class="form-check">
-        <input class="form-check-input" type="checkbox" id="id_activo" name="activo" value="1" {% if modo == 'nuevo' or programa.activo %}checked{% endif %}>
+        <input class="form-check-input" type="checkbox" id="id_activo" name="activo" value="1" {% if programa %}{% if programa.activo %}checked{% endif %}{% else %}checked{% endif %}>
         <label class="form-check-label" for="id_activo">Programa activo</label>
       </div>
     </div>

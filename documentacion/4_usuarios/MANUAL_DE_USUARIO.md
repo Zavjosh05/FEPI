@@ -1045,6 +1045,10 @@ Cada acuse generado cuenta con dos vistas adicionales a su PDF oficial:
 - **Programación ponderada de sesiones del Comité (`/dictamen/sesiones/programacion/`):** ordena expedientes dictaminados en sesiones abiertas considerando prioridad de las ROP, proximidad de vencimiento de plazos y reglas de cada programa, permitiendo mover expedientes entre sesiones con motivo obligatorio.
 - **Monitoreo de obligaciones periódicas (`/ejecucion/monitoreo/` y `/portal/`):** las personas beneficiarias consultan en el portal su calendario de obligaciones (reportes mensuales en PEG, comprobaciones e informes en los demás programas) y pueden subsanar entregas observadas; la Dirección y la Delegación supervisan cumplimiento y vencimientos en el tablero de monitoreo.
 - **Administración propia (`/administracion/`):** la cuenta `admin` administra usuarios, departamentos, roles múltiples por cuenta, programas, convocatorias, bloques informativos, documentos oficiales y campos adicionales sin modificar código.
+  - Un programa con ejercicios o convocatorias **no se borra: se desactiva**. Mientras está desactivado no aparece en «Registrar solicitud» ni en la página pública de convocatorias; al marcar de nuevo «Programa activo» vuelve. Su clave ya no se puede cambiar, porque está ligada a sus reglas (`reglas/<CLAVE>.json`).
+  - Un programa sin reglas cargadas solo publica **convocatoria informativa**: hay que desmarcar «Abrir recepción en el sistema».
+  - Una convocatoria con solicitudes se **archiva** en lugar de borrarse. No puede haber dos convocatorias del mismo programa y año, y el cierre de recepción no puede quedar antes de la apertura. Los documentos oficiales se publican solo con enlaces `http://` o `https://`.
+  - El caso completo, con sus errores, está en [`datos_prueba_programas/CRUD_PROGRAMAS/GUIA_CRUD_PROGRAMAS.pdf`](../../datos_prueba_programas/CRUD_PROGRAMAS/GUIA_CRUD_PROGRAMAS.pdf).
 
 ---
 

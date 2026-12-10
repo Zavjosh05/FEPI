@@ -85,6 +85,7 @@ def ficha_convocatoria(request, clave, anio=None):
     qs = (
         Convocatoria.objects.filter(
             programa__clave__iexact=clave,
+            programa__activo=True,  # un programa desactivado tampoco muestra su ficha (AU-19)
             estado__in=(EstadoConvocatoria.PUBLICADA, EstadoConvocatoria.CERRADA, EstadoConvocatoria.RESULTADOS),
         )
         .select_related("programa", "ejercicio")

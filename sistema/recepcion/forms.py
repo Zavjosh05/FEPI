@@ -61,7 +61,8 @@ class RegistroSolicitudForm(Bs, forms.Form):
         super().__init__(*args, **kwargs)
         self.beneficiaria = None
         # Solo los programas en vigor hoy: entre su inicio y su fin del ejercicio (D-47).
-        ejercicios = (Ejercicio.objects.filter(vigente=True, reglas_cargadas__isnull=False)
+        # Un programa desactivado por el administrador ya no recibe solicitudes (HU-8.3, AU-19).
+        ejercicios = (Ejercicio.objects.filter(vigente=True, reglas_cargadas__isnull=False, programa__activo=True)
                       .filter(Ejercicio.en_vigor_el(timezone.localdate())).select_related("programa"))
         self.fields["ejercicio"].queryset = ejercicios
         self.fields["ejercicio"].label_from_instance = lambda e: f"{e.programa.nombre} {e.anio}"

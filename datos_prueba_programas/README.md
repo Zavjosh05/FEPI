@@ -38,6 +38,13 @@ En cada carpeta de programa:
 | `pruebas_negativas/` | Archivos inválidos: extensión prohibida, `documento_vacio.pdf`, `pdf_falso.pdf`, `foto_sin_coordenadas.jpg`, `texto_largo.txt` (10 000 car.), `poligono_otra_delegacion.geojson` y variantes geométricas |
 | `datos_captura.json` | Valores del registro en el orden de la pantalla, usuarios nuevos, variantes negativas (`superficie_bajo_minimo`, `curp_digito_erroneo`) y antecedentes |
 
+## Catálogo de programas y convocatorias (CRUD)
+
+[`CRUD_PROGRAMAS/GUIA_CRUD_PROGRAMAS.pdf`](CRUD_PROGRAMAS/GUIA_CRUD_PROGRAMAS.pdf) recorre con `admin` el alta, la edición,
+la duplicación y la baja de un programa ficticio sin reglas (PRAI) y de su convocatoria informativa, con sus errores, y
+la desactivación de CC, que lo quita de la ventanilla hasta reactivarlo. No necesita archivos. Su recorrido automático
+es `sistema/pruebas/e2e/test_flujo_crud_programas.py`.
+
 ## Usuarios nuevos de demostración (contraseña `Probosque2026`)
 
 | Rol | Usuarios | Pantalla principal |
