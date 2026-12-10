@@ -8,7 +8,7 @@ de recepción y el estado inicial del trámite, igual que si se hubiera capturad
 Variables de entorno:
 
 - ``PROGRAMAS``: claves separadas por espacios, cada una con su cantidad si se quiere (``CLAVE:N``, de 1 a 3). Por
-  omisión ``CC:3 PS:3 PEG:1``: tres de Capturando Carbono, tres de Plantaciones Sustentables y una de Guardabosques.
+  omisión ``CC:3 PS:3 PEG:2``: tres de Capturando Carbono, tres de Plantaciones Sustentables y dos de Guardabosques.
 - ``CANTIDAD``: cantidad para las claves que no la traen (por omisión 3).
 - ``SIMULAR=1``: hace todo y lo deshace al final (para probar sin dejar nada en la base). Los PDF sí se escriben
   en ``ARCHIVOS_RAIZ``: para simular sin tocar el volumen, agregar ``-e ARCHIVOS_RAIZ=/tmp/simulacion``.
@@ -101,7 +101,7 @@ def inyectar():
     formulario = __import__("json").loads(rev.SALIDA_JSON.read_text(encoding="utf-8"))
     por_omision = int(os.environ.get("CANTIDAD", "3"))
     programas = []
-    for parte in os.environ.get("PROGRAMAS", "CC:3 PS:3 PEG:1").split():
+    for parte in os.environ.get("PROGRAMAS", "CC:3 PS:3 PEG:2").split():
         clave, _, n = parte.partition(":")
         clave, n = clave.upper(), int(n or por_omision)
         if clave not in PERSONAS:
