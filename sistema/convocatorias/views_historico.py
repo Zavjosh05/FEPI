@@ -28,14 +28,32 @@ def historico_publico(request):
         (c.programa_id, c.anio): list(c.documentos.all())
         for c in Convocatoria.objects.prefetch_related("documentos").all()
     }
+    import json
+    from django.conf import settings
+
+    usa_superficie_por_prog = {}
+    ruta_fmt = settings.DATOS_DIR / "formularios_programas.json"
+    if ruta_fmt.exists():
+        with open(ruta_fmt, encoding="utf-8") as f:
+            progs_cfg = (json.load(f) or {}).get("programas") or {}
+        for cl, cfg in progs_cfg.items():
+            if "usa_superficie" in cfg:
+                usa_superficie_por_prog[cl] = bool(cfg["usa_superficie"])
+
     filas = []
-    max_benef = max((r.personas_beneficiarias or 0 for r in resultados), default=1) or 1
     for r in resultados:
-        pct_barra = int(round(100 * (r.personas_beneficiarias or 0) / max_benef)) if r.personas_beneficiarias else 0
+        pct_aprobadas = None
+        texto_aprobadas = ""
+        if r.personas_solicitantes and r.personas_beneficiarias is not None:
+            pct_aprobadas = min(100, int(round(100 * r.personas_beneficiarias / r.personas_solicitantes)))
+            texto_aprobadas = f"{r.personas_beneficiarias} de {r.personas_solicitantes} ({pct_aprobadas} %)"
+        usa_superficie = usa_superficie_por_prog.get(r.programa.clave, r.programa.usa_poligono)
         filas.append({
             "resultado": r,
             "documentos": convs.get((r.programa_id, r.anio), []),
-            "pct_barra": pct_barra,
+            "pct_aprobadas": pct_aprobadas,
+            "texto_aprobadas": texto_aprobadas,
+            "usa_superficie": usa_superficie,
         })
 
     anios_disponibles = list(

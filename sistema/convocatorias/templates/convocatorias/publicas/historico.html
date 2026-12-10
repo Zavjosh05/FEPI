@@ -48,13 +48,13 @@
     <table class="table table-sm table-hover align-middle mb-0 small tabla-historico">
       <thead class="table-light">
         <tr>
-          <th class="text-center">Año</th>
-          <th class="text-center">Programa (y nombre histórico)</th>
-          <th class="text-center">Beneficiarias</th>
-          <th class="text-center" style="min-width:170px;" title="Comparada con el programa con más beneficiarias del periodo filtrado">Proporción de beneficiarias</th>
-          <th class="text-center">Superficie (ha)</th>
-          <th class="text-center">Monto ejercido</th>
-          <th class="text-center">Fuente y documentos</th>
+          <th class="text-center">Año <span class="icono-ayuda-col" tabindex="0" role="img" data-prueba="ayuda-columna" title="Año del ejercicio al que corresponden las cifras." aria-label="Ayuda: año del ejercicio al que corresponden las cifras.">?</span></th>
+          <th class="text-center">Programa (y nombre histórico) <span class="icono-ayuda-col" tabindex="0" role="img" data-prueba="ayuda-columna" title="Nombre vigente del programa y denominación que tenía en años anteriores." aria-label="Ayuda: nombre vigente del programa y denominación anterior.">?</span></th>
+          <th class="text-center">Personas beneficiarias <span class="icono-ayuda-col" tabindex="0" role="img" data-prueba="ayuda-columna" title="Total de personas o núcleos agrarios que recibieron el apoyo en ese ejercicio." aria-label="Ayuda: total de personas o núcleos agrarios que recibieron el apoyo.">?</span></th>
+          <th class="text-center" style="min-width:190px;">Solicitudes aprobadas <span class="icono-ayuda-col" tabindex="0" role="img" data-prueba="ayuda-columna" title="Proporción de personas beneficiarias respecto al total de solicitudes recibidas en el ejercicio." aria-label="Ayuda: proporción de personas beneficiarias respecto al total de solicitudes recibidas.">?</span></th>
+          <th class="text-center">Superficie (ha) <span class="icono-ayuda-col" tabindex="0" role="img" data-prueba="ayuda-columna" title="Superficie forestal apoyada en hectáreas; no aplica en programas sin superficie, como Guardabosques." aria-label="Ayuda: superficie forestal apoyada en hectáreas; no aplica en Guardabosques.">?</span></th>
+          <th class="text-center">Monto ejercido <span class="icono-ayuda-col" tabindex="0" role="img" data-prueba="ayuda-columna" title="Recurso público total ejercido en el ejercicio correspondiente." aria-label="Ayuda: recurso público total ejercido en el ejercicio.">?</span></th>
+          <th class="text-center">Fuente y documentos <span class="icono-ayuda-col" tabindex="0" role="img" data-prueba="ayuda-columna" title="Fuente de los datos y enlaces a documentos oficiales de la convocatoria." aria-label="Ayuda: fuente de los datos y documentos oficiales.">?</span></th>
         </tr>
       </thead>
       <tbody>
@@ -74,23 +74,23 @@
             <div class="text-muted">Solicitantes: {{ r.personas_solicitantes }} · No factibles: {{ r.solicitudes_no_factibles|default:0 }} · Lista espera: {{ r.lista_espera|default:0 }} · Incumplidas: {{ r.incumplidas|default:0 }}</div>
             {% endif %}
           </td>
-          <td class="text-end dato-mono">
+          <td class="text-end dato-mono" data-prueba="celda-beneficiarias">
             {% if r.personas_beneficiarias is not None %}{{ r.personas_beneficiarias }}{% else %}<span class="text-muted">sin dato publicado</span>{% endif %}
           </td>
-          <td class="align-middle celda-proporcion">
-            {% if r.personas_beneficiarias is not None %}
-            <div class="barra-proporcion-wrap">
-              <div class="progress barra-proporcion" role="progressbar" aria-valuenow="{{ f.pct_barra }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ r.personas_beneficiarias }} personas beneficiarias">
-                <div class="progress-bar {% if r.es_demostracion %}barra-proporcion-muestra{% else %}barra-proporcion-real{% endif %}" style="width:{{ f.pct_barra }}%"></div>
+          <td class="align-middle celda-proporcion" data-prueba="celda-aprobadas">
+            {% if f.pct_aprobadas is not None %}
+            <div class="barra-proporcion-wrap flex-column align-items-stretch gap-1">
+              <div class="progress barra-proporcion" role="progressbar" aria-valuenow="{{ f.pct_aprobadas }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ f.texto_aprobadas }}">
+                <div class="progress-bar {% if r.es_demostracion %}barra-proporcion-muestra{% else %}barra-proporcion-real{% endif %}" style="width:{{ f.pct_aprobadas }}%"></div>
               </div>
-              <span class="barra-proporcion-valor dato-mono">{{ r.personas_beneficiarias }}</span>
+              <span class="barra-proporcion-valor dato-mono text-center">{{ f.texto_aprobadas }}</span>
             </div>
             {% else %}
             <div class="text-center text-muted">—</div>
             {% endif %}
           </td>
-          <td class="text-end dato-mono">
-            {% if r.superficie_apoyada_ha is not None %}{{ r.superficie_apoyada_ha|floatformat:2 }} ha{% else %}<span class="text-muted">sin dato publicado</span>{% endif %}
+          <td class="text-end dato-mono" data-prueba="celda-superficie">
+            {% if not f.usa_superficie %}<span class="text-muted">No aplica</span>{% elif r.superficie_apoyada_ha is not None %}{{ r.superficie_apoyada_ha|floatformat:2 }} ha{% else %}<span class="text-muted">sin dato publicado</span>{% endif %}
           </td>
           <td class="text-end dato-mono">
             {% if r.monto_ejercido is not None %}{{ r.monto_ejercido|moneda }}{% else %}<span class="text-muted">sin dato publicado</span>{% endif %}
@@ -115,7 +115,7 @@
     </table>
   </div>
   <div class="card-footer bg-white small text-muted py-2" data-prueba="nota-proporcion-beneficiarias">
-    <strong>Proporción de beneficiarias:</strong> comparada con el programa con más beneficiarias del periodo filtrado.
+    <strong>Solicitudes aprobadas:</strong> proporción de personas beneficiarias respecto al total de solicitudes recibidas en ese ejercicio (beneficiarias de solicitantes).
     <span class="ms-2 d-inline-flex align-items-center gap-1"><span class="muestra-leyenda barra-proporcion-real" aria-hidden="true"></span> Datos reales</span>
     <span class="ms-2 d-inline-flex align-items-center gap-1"><span class="muestra-leyenda barra-proporcion-muestra" aria-hidden="true"></span> Datos de muestra</span>
   </div>

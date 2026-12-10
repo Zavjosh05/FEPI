@@ -1519,6 +1519,21 @@ details.aviso-bandeja > summary:focus-visible {
   text-align: center !important;
   vertical-align: middle;
 }
+.icono-ayuda-col {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 50%;
+  border: 1px solid #8a948c;
+  color: #4a564d;
+  font-size: .7rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: help;
+  vertical-align: middle;
+}
 .tabla-historico td.celda-proporcion {
   vertical-align: middle;
 }

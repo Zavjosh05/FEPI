@@ -34,7 +34,8 @@ def test_recorrido_hu_8_1_convocatorias_escritorio_y_movil(page, live_server, ca
     # Histórico en escritorio (1366×900) y captura de control
     page.goto(live_server.url + "/historico/")
     page.wait_for_selector('[data-prueba="nota-proporcion-beneficiarias"]')
-    assert page.locator("th", has_text="Proporción de beneficiarias").is_visible()
+    assert page.locator("th", has_text="Solicitudes aprobadas").is_visible()
+    assert page.locator("th", has_text="Personas beneficiarias").is_visible()
     overflow_hist = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
     assert overflow_hist <= 16
     captura("08_historico_programas_publico")
