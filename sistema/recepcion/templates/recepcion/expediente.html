@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block titulo %}{{ exp.folio }}{% endblock %}
-{% block estilos %}{% if pestana == "ubicacion" %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/operacion.css' %}">{% if pestana == "ubicacion" %}
 <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
 <link rel="stylesheet" href="{% static 'vendor/leaflet-geoman/leaflet-geoman.css' %}">
 {% endif %}{% endblock %}
@@ -24,8 +24,9 @@
     </div>
     <div class="d-grid gap-2 justify-items-md-end text-md-end columna-estado">
       <div class="d-flex flex-wrap justify-content-md-end align-items-center gap-1">
-        <a class="btn btn-outline-success btn-sm" href="{% url 'nucleo:expediente_digital' exp.folio %}" data-prueba="icono-expediente-digital" title="Abrir expediente digital completo por etapas y descargar ZIP">
-          <span aria-hidden="true">&#128193;</span> Expediente
+        <a class="btn boton-expediente-digital" href="{% url 'nucleo:expediente_digital' exp.folio %}" data-prueba="icono-expediente-digital" title="Abrir el expediente digital completo por etapas y descargar el ZIP">
+          <img src="{% static 'img/carpeta_expediente.svg' %}" alt="" width="26" height="26" class="icono">
+          <span class="textos"><span class="principal">Expediente digital</span><span class="secundario">Ver por etapas y descargar ZIP</span></span>
         </a>
         <span class="badge pildora-estado text-bg-{{ exp.estado.color }}" data-prueba="estado">{{ exp.estado.nombre }}</span>
         {% if exp.estado.flujo_alterno %}<span class="badge text-bg-secondary dato-mono">Flujo alterno {{ exp.estado.flujo_alterno }}</span>{% endif %}

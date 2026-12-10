@@ -34,6 +34,10 @@ def test_hu_8_8_icono_arbol_y_zip_con_indice_y_hojas_id(client, nueva_solicitud,
     client.force_login(del_u)
     html_exp = client.get(reverse("recepcion:expediente", args=[exp.folio])).content.decode()
     assert 'data-prueba="icono-expediente-digital"' in html_exp
+    # B-11: botón grande con los colores de PROBOSQUE, ícono SVG y sin emoji
+    assert 'class="btn boton-expediente-digital"' in html_exp and "img/carpeta_expediente.svg" in html_exp
+    assert "Expediente digital" in html_exp and "Ver por etapas y descargar ZIP" in html_exp
+    assert "&#128193;" not in html_exp and "\U0001F4C1" not in html_exp and "css/operacion.css" in html_exp
 
     resp_ed = client.get(reverse("nucleo:expediente_digital", args=[exp.folio]))
     assert resp_ed.status_code == 200
