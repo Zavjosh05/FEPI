@@ -74,12 +74,31 @@ Consultar las [decisiones](../REVISION_UI_Y_PROCESOS_11_DIC.md#p02). Para cada d
 
 Las pruebas de las filas se solapan. El recuento de la batería integrada se registra por separado.
 
-- 16:57 · Agente 2026-12-11 16:31 · Integración en curso sobre el código de `66b8084`. En `sistema/`, contenedor `probosque-pruebas-run-5488448643bc`. Antes de repetir, consultar `wsl docker ps --filter label=com.docker.compose.service=pruebas` y el tablero. A las 17:01 el contenedor usaba 1.63 GiB de 7.61 GiB y 566 % de CPU con diez procesos. Una comprobación adicional de navegador usaba 287 MiB en otra base.
+- 16:57 · Agente 2026-12-11 16:31 · Inicio de la integración sobre el código de `66b8084`. En `sistema/`, contenedor `probosque-pruebas-run-5488448643bc`. Antes de repetir, consultar `wsl docker ps --filter label=com.docker.compose.service=pruebas` y el tablero. A las 17:01 el contenedor usaba 1.63 GiB de 7.61 GiB y 566 % de CPU con diez procesos. Una comprobación adicional de navegador usaba 287 MiB en otra base.
 - Comando de esta corrida en PowerShell, con un límite temporal de 900 segundos por prueba. Se conservan los umbrales de consultas y la configuración versionada.
 
 ~~~powershell
 wsl docker compose --profile pruebas run --rm -e BD_NOMBRE=probosque_integrada_1112_1657 -e CAPTURAS=0 -e PYTHONDONTWRITEBYTECODE=1 -e PYTEST_ADDOPTS="--timeout=900 --tb=short -p no:cacheprovider --output=/tmp/fepi-revision-playwright" pruebas
 ~~~
+
+**Cierre del 11-dic, 17:18 · Agente 2026-12-11 16:31.** Las siete tareas tienen verificación específica. Se libera el turno de pruebas. La implementación se conserva en `66b8084`, las dos pruebas de navegador en `daac7ed` y la corrección de la prueba de calendario en `37d98d2`. No se ha enviado ni integrado la rama.
+
+| Verificación | Primer resultado | Seguimiento |
+| --- | --- | --- |
+| Sistema sin navegador | 991 de 992 en 686 s | Pasaron P-33 y volumen sin alterar sus límites de consultas. HU-4.3 todavía pedía 12 meses en el contrato de agosto. El fallo se reprodujo en serie. |
+| HU-4.3 tras corregir la prueba | 1 de 1 en serie y 67 de 67 en paralelo | El catálogo anual conserva 12 meses, el contrato tiene 5 y el selector ofrece agosto. Se repitió el grupo afectado, sin volver a ejecutar las 992. |
+| Chromium | 70 de 70 en 506 s | Incluye los dos recorridos nuevos de W-57, las seis guías y los recorridos de sprint. El comando global devolvió 1 por el fallo anterior. |
+| Migraciones | Correctas | Coinciden con los modelos y se aplicaron desde cero. |
+| Calculadora | 79 de 79 en 168 s | Chromium local, sin actualizar capturas, página ni resultados. |
+
+Para repetir el grupo afectado desde `sistema/` con una base de prueba independiente:
+
+~~~powershell
+wsl docker compose --profile pruebas run --rm -e BD_NOMBRE=probosque_u12 -e CAPTURAS=0 -e PYTHONDONTWRITEBYTECODE=1 -e PYTEST_ADDOPTS="-p no:cacheprovider --output=/tmp/fepi-revision-playwright" pruebas pytest -p no:xdist -q --tb=short pruebas/test_hu_4_3.py::test_hu_4_3_la_evaluacion_es_por_periodo_y_cada_guardabosque_reporta_desde_el_mes_de_su_firma
+wsl docker compose --profile pruebas run --rm -e BD_NOMBRE=probosque_u12 -e CAPTURAS=0 -e PYTHONDONTWRITEBYTECODE=1 -e PYTEST_ADDOPTS="-p no:cacheprovider --output=/tmp/fepi-revision-playwright" pruebas pytest -n 3 -q --tb=short pruebas/test_hu_4_3.py pruebas/test_hu_4_3_piloto_sin_fechas.py pruebas/test_hu_8_11.py pruebas/test_hu_4_1.py pruebas/test_nucleo_avisos_plazo.py pruebas/test_sprint_3_recorrido_ejecucion.py pruebas/test_sprint_3_recorrido_completo.py pruebas/test_hu_4_1_periodos.py
+~~~
+
+**Reanudación.** Hay 41 tareas por hacer. Reservar en el tablero un turno para [U09](frente_R.md#u09) y otro para [U10](frente_V.md#u10). Comparten servicios de recepción. En un frente independiente se puede tomar [U13](frente_G.md#u13) para que al editar el reporte se acredite la versión nueva sin perder el acuse anterior. Quien tome U17 debe medir con el tiempo de espera ordinario. El éxito con 900 s no permite dar por resuelta la causa de las caídas de procesos. A1 a A8 continúan abiertas. No hay tareas de ejecución en segundo plano.
 
 ## Turnos compartidos
 

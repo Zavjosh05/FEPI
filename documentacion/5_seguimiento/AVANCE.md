@@ -5,10 +5,11 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 
 ## Siguiente paso
 
-> **11-dic-2026 · W-56.** [Plan de interfaz y procesos](REVISION_UI_Y_PROCESOS_11_DIC.md) y
-> [PDF](REVISION_UI_Y_PROCESOS_11_DIC.pdf). Primera tanda implementada en local. U01 a U06 y U12 tienen pruebas específicas en verde.
-> Consultar [el registro de integración](revision_11_dic/frente_K.md#integracion) y el tablero antes de repetir la batería.
-> Para continuar con P0, U09 y U10 comparten `recepcion/servicios.py` y deben ir por turnos. U13 puede avanzar en paralelo.
+> **11-dic-2026 · W-58.** [Plan de interfaz y procesos](REVISION_UI_Y_PROCESOS_11_DIC.md) y
+> [PDF](REVISION_UI_Y_PROCESOS_11_DIC.pdf). Primera tanda verificada en local, 7 de 48 tareas (U01 a U06 y U12).
+> Consultar [resultados y punto de reanudación](revision_11_dic/frente_K.md#integracion) y el tablero.
+> Próximas P0, por turnos en `recepcion/servicios.py` · U09 (documentos generados) y U10 (primera visita de MFS).
+> En paralelo puede avanzar U13 (P1, acuse de actualización de reportes PEG).
 > U07, U08 y U11 siguen sujetas a A3, A4 y A5 respectivamente.
 > Joshua autorizó trabajar aquí (D-150, M-29), en la rama `mejoras-interfaz-procesos`, creada desde `9eb30cc` de `mejoras-operacion` y publicada en
 > GitHub. Los cambios de esta tanda están solo en local. Sin autorización para subir o fusionar.
@@ -348,3 +349,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-70 | HU-4.1 · U12. Los reportes PEG se aceptan desde el mes de firma tanto en el portal como en ventanilla, calendario y evaluación. El piloto permite adelantar meses contratados, sin admitir periodos anteriores (P-96) | Hecho | RU-28. Se reprodujo en los dos modos. Pasaron 10/10 pruebas de meses, duplicados y devoluciones |
 | MO-71 | HU-8.5 y HU-8.7 · Conservar los controles de relevo entre unidades y de aclaración de observaciones en la interfaz y el PDF como recorridos de navegador (W-57) | Hecho | 2/2 en Chromium. Las pruebas comprueban los dos responsables y que el texto del PDF pendiente no respalde el pago |
 | MO-72 | U12 · Ampliar la prueba de firma en agosto para separar catálogo, contrato y meses disponibles (P-96) | Hecho | La diferencia 5 frente a 12 se reprodujo en serie. Pasaron el caso aislado y 67/67 pruebas relacionadas, sin modificar la aplicación |
+| MO-73 | Cierre de la primera tanda del plan del 11-dic en `mejoras-interfaz-procesos`. U01 a U06 y U12 verificadas, 7 de 48. [Evidencia y relevo](revision_11_dic/frente_K.md#integracion) (W-58) | Hecho | 991/992 rápidas con límite temporal de 900 s. Tras corregir una aserción de HU-4.3, 1/1 y 67/67 relacionadas. 70/70 de navegador, migraciones desde cero y 79/79 de la Calculadora. Sin subir |
