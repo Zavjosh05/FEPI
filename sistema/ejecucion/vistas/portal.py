@@ -61,7 +61,7 @@ def enviar(request, folio):
     if exp is None:
         raise Http404("No existe el expediente o no es suyo.")
     form = EnvioForm(request.POST, request.FILES, tipos=comprobaciones.tipos_de_envio(exp),
-                     periodos=comprobaciones.periodos(exp))
+                     periodos=comprobaciones.periodos_disponibles(exp))
     if form.is_valid():
         d = form.cleaned_data
         try:
@@ -97,7 +97,7 @@ def seccion_portal(request, exp, con_cuenta):
     return {"plantilla": "ejecucion/comprobaciones/_portal.html", "contexto": {
         "comprobaciones": list(exp.comprobaciones.select_related("acuse")), "tipos_envio": tipos,
         "puede_enviar": con_cuenta and puede, "motivo_sin_envio": motivo, "con_cuenta": con_cuenta,
-        "form_envio": EnvioForm(tipos=tipos, periodos=comprobaciones.periodos(exp)) if con_cuenta and puede else None,
+        "form_envio": EnvioForm(tipos=tipos, periodos=comprobaciones.periodos_disponibles(exp)) if con_cuenta and puede else None,
         "obligacion_cfg": cfg_obl,
         "calendario_obligaciones": cal_obl,
         "periodos_capturables": [f for f in cal_obl if f["puede_capturar"]],

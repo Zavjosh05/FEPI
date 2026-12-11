@@ -73,8 +73,25 @@ def tipo_de_envio(expediente, clave):
 
 
 def periodos(expediente):
-    """PEG: periodos de los reportes (``Ejercicio.datos["periodos_reportes"]``)."""
-    return [p for p in (expediente.ejercicio.datos or {}).get("periodos_reportes", []) if isinstance(p, dict)]
+    """Meses cubiertos por el contrato, incluidos los futuros para el calendario y las ministraciones."""
+    contrato = getattr(expediente, "contrato", None)
+    if not contrato or not contrato.firmado:
+        return []
+    desde = timezone.localtime(contrato.firmado_en).date()
+    return [p for p in (expediente.ejercicio.datos or {}).get("periodos_reportes", [])
+            if isinstance(p, dict) and date.fromisoformat(p["fin"]) >= desde]
+
+
+def periodo_iniciado(periodo, hoy):
+    from .reportes import piloto_sin_fechas
+
+    return date.fromisoformat(periodo["inicio"]) <= hoy or piloto_sin_fechas()
+
+
+def periodos_disponibles(expediente, hoy=None):
+    """El piloto permite adelantar meses contratados, nunca anteriores a la firma."""
+    hoy = hoy or timezone.localdate()
+    return [p for p in periodos(expediente) if periodo_iniciado(p, hoy)]
 
 
 def puede_enviar(expediente):
@@ -151,6 +168,7 @@ def _fmt(valor):
 
 
 @registra_usuario
+@transaction.atomic
 def registrar_envio(usuario, expediente, tipo, archivo=None, descripcion="", fecha_hecho=None, periodo="",
                     persona_entrega="", momento=None):
     """Registra el envío (portal) o la entrega (ventanilla) con su acuse. Devuelve la ``Comprobacion``."""
@@ -175,14 +193,14 @@ def registrar_envio(usuario, expediente, tipo, archivo=None, descripcion="", fec
     if t.get("pide_periodo"):
         disponibles = {p["clave"]: p for p in periodos(expediente)}
         if periodo not in disponibles:
-            raise ValidationError("Elija el periodo que reporta.")
-        from ejecucion.reportes import piloto_sin_fechas
-
-        if date.fromisoformat(disponibles[periodo]["inicio"]) > hoy and not piloto_sin_fechas():
+            raise ValidationError("Elija un periodo desde el mes de la firma del contrato.")
+        if not periodo_iniciado(disponibles[periodo], hoy):
             raise ValidationError("No se puede reportar un periodo que todavía no empieza.")
         nombre_periodo = disponibles[periodo].get("nombre", periodo)
         from . import reportes  # HU-4.3: un reporte devuelto para corregir se puede volver a enviar
 
+        # Dos envíos simultáneos no deben obtener dos acuses del mismo mes.
+        type(expediente).objects.select_for_update().get(pk=expediente.pk)
         if t.get("un_envio_por_periodo") and reportes.hay_envio_vigente(expediente, tipo, periodo):
             raise ValidationError(f"Ya se entregó el {t['nombre'].lower()} de {nombre_periodo}.")
     else:

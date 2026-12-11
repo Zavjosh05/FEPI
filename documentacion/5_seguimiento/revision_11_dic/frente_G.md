@@ -77,6 +77,8 @@ Con firma en junio, adjuntar mayo produjo acuse aunque Dirección no puede evalu
 **Cómo verificar.** HU-4.1, 4.3 y 8.11. Probar mes anterior, mes de firma, futuro, repetido y devuelto. El mes ajeno no deja registro ni acuse. Mantener aislado el modo piloto.
 
 - 16:55 · Agente 2026-12-11 16:31 · U12 · En curso en `mejoras-interfaz-procesos` desde `dca30e0` con U05 en pruebas. RU-28. Reproducir el envío de mayo con contrato de junio en la base `probosque_u12`. Comparar el portal, ventanilla y el servicio de evaluación en modo normal y piloto.
+- 16:57 · Agente 2026-12-11 16:31 · U12 · Antes de modificar el servicio, `pytest -p no:xdist pruebas/test_hu_4_1_periodos.py` falló 2/2. El POST del portal creó la comprobación de mayo con la firma del 16 de junio tanto en piloto como en modo ordinario. U05 verificada en `1fba000`.
+- 16:58 · Agente 2026-12-11 16:31 · U12 · Hecho. `pytest -p no:xdist -q pruebas/test_hu_4_1_periodos.py pruebas/test_hu_4_3_piloto_sin_fechas.py pruebas/test_hu_8_11.py` 10/10. Se prepara la firma con servicios. El cliente HTTP prueba el portal y la ventanilla, no solo el selector. Mayo no crea reporte ni acuse, junio admite corrección tras devolución. Solo el piloto permite adelantar julio.
 
 <a id="u13"></a>
 

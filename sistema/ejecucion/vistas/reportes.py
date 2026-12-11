@@ -52,7 +52,8 @@ def pagina(request):
         return render(request, "ejecucion/reportes/pagina.html", contexto)
     cfg = reportes.datos_reportes()["programas"][ejercicio.programa.clave]
     hoy = timezone.localdate()
-    todos = [p for p in (ejercicio.datos or {}).get("periodos_reportes", []) if isinstance(p, dict) and reportes._fecha(p["inicio"]) <= hoy]
+    todos = [p for p in (ejercicio.datos or {}).get("periodos_reportes", [])
+             if isinstance(p, dict) and (reportes._fecha(p["inicio"]) <= hoy or reportes.piloto_sin_fechas())]
     clave = request.GET.get("periodo")
     periodo = next((p for p in todos if p["clave"] == clave), None)
     if periodo is None and todos:

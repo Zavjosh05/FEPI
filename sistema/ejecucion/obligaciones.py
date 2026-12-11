@@ -67,7 +67,7 @@ def _estado_periodo_mensual(expediente, periodo_dict, cfg, hoy):
         else:
             estado, etiqueta, color = "entregado", "Entregado (en revisión)", "info"
             puede_capturar = True  # permite actualizar mientras aún no es revisado
-    elif hoy < inicio:
+    elif not comprobaciones.periodo_iniciado(periodo_dict, hoy):
         estado, etiqueta, color = "proximo", "Próximo", "secondary"
         puede_capturar = False
     elif hoy > limite:
@@ -104,13 +104,7 @@ def calendario_obligaciones(expediente, hoy=None):
     periodicidad = cfg.get("periodicidad", "unica")
 
     if periodicidad == "mensual":
-        desde = timezone.localtime(contrato.firmado_en).date()
-        periodos_ej = comprobaciones.periodos(expediente)
-        filas = []
-        for p in periodos_ej:
-            if date.fromisoformat(p["fin"]) >= desde:
-                filas.append(_estado_periodo_mensual(expediente, p, cfg, hoy))
-        return filas
+        return [_estado_periodo_mensual(expediente, p, cfg, hoy) for p in comprobaciones.periodos(expediente)]
 
     # Periodicidad única (p. ej. Informe Final en CC / PSAHEM)
     venc = plazos.vencimiento(expediente, "entrega_comprobacion")

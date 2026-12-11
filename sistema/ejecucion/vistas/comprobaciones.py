@@ -49,7 +49,7 @@ def lista(request):
 def registrar(request, folio):
     exp = expediente_visible(request, folio)
     form = EnvioForm(request.POST, request.FILES, tipos=comprobaciones.tipos_de_envio(exp),
-                     periodos=comprobaciones.periodos(exp), ventanilla=True)
+                     periodos=comprobaciones.periodos_disponibles(exp), ventanilla=True)
     if not form.is_valid():
         messages.error(request, "Revise los datos de la comprobación.")
         return redirect(_destino(folio))
@@ -132,5 +132,5 @@ def contexto_comprobaciones_exp(request, exp):
         "tipos_envio": tipos, "puede_registrar": es_delegacion and puede and bool(tipos), "motivo_sin_envio": motivo,
         "es_delegacion_exp": es_delegacion,
         "prestadores": list(_prestadores(exp)),
-        "form_envio": EnvioForm(tipos=tipos, periodos=comprobaciones.periodos(exp), ventanilla=True),
+        "form_envio": EnvioForm(tipos=tipos, periodos=comprobaciones.periodos_disponibles(exp), ventanilla=True),
     }

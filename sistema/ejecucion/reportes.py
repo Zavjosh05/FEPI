@@ -87,12 +87,7 @@ def piloto_sin_fechas():
 
 def periodos(expediente):
     """Periodos que debe reportar el Guardabosque: los del ejercicio desde el mes de la firma de su contrato."""
-    contrato = getattr(expediente, "contrato", None)
-    firma = contrato if (contrato is not None and contrato.firmado) else None
-    if config(expediente) is None or firma is None:
-        return []
-    desde = timezone.localtime(firma.firmado_en).date()
-    return [p for p in comprobaciones.periodos(expediente) if _fecha(p["fin"]) >= desde]
+    return comprobaciones.periodos(expediente) if config(expediente) else []
 
 
 def periodos_de_ministracion(expediente, numero):

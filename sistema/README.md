@@ -270,6 +270,9 @@ los comentarios, las fotos y el PDF. La comprobación sigue abierta y el acta no
 Para aclararla, vuelva a la verificación, actualice la lista y explique lo ocurrido en Observaciones.
 La revisión con ajuste válido de superficie conserva su cálculo proporcional.
 
+En PEG, la captura y los adjuntos del portal y la ventanilla admiten reportes desde el mes de la firma.
+Solo en el piloto se pueden adelantar meses del contrato. Un adjunto devuelto se puede corregir y reenviar.
+
 ## Estructura
 
 ```
