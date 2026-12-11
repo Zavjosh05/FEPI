@@ -169,11 +169,15 @@ def test_hu_4_3_existe_la_evaluacion_por_guardabosque_y_por_periodo(dos, usuario
 def test_hu_4_3_la_evaluacion_es_por_periodo_y_cada_guardabosque_reporta_desde_el_mes_de_su_firma(contratadas, usuarios):
     with reloj.en("2026-08-03 10:00"):
         _, (exp,) = contratadas("PEG")
-    claves = [p["clave"] for p in reportes.periodos(exp)]
-    assert claves[0] == "2026-08" and claves[-1] == "2026-12" and len(claves) == 5     # 2026-01 a 2026-07 no se le piden
-    assert len(comprobaciones.periodos(exp)) == 12                                    # el ejercicio tiene los 12 meses derivados
+    # El catálogo del ejercicio conserva los doce meses. La entrega y la evaluación empiezan en la firma.
+    ejercicio = [p["clave"] for p in exp.ejercicio.datos["periodos_reportes"]]
+    assert ejercicio == [f"2026-{mes:02}" for mes in range(1, 13)]
+    contrato = ["2026-08", "2026-09", "2026-10", "2026-11", "2026-12"]
+    assert [p["clave"] for p in comprobaciones.periodos(exp)] == contrato
+    assert [p["clave"] for p in reportes.periodos(exp)] == contrato
     with reloj.en("2026-08-20 10:00"):
-        assert [f["periodo"]["clave"] for f in reportes.historial(exp)] == ["2026-08"]  # solo los que ya empezaron
+        assert [p["clave"] for p in comprobaciones.periodos_disponibles(exp)] == ["2026-08"]
+        assert [f["periodo"]["clave"] for f in reportes.historial(exp)] == ["2026-08"]
 
 
 # ----------------------------------------------------------------------------- criterio 2
