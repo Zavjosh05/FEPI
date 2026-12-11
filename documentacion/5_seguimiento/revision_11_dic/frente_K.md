@@ -1,0 +1,105 @@
+# Frente K · Coordinación
+
+[Plan vigente](../REVISION_UI_Y_PROCESOS_11_DIC.md) · [Dependencias y decisiones](../REVISION_UI_Y_PROCESOS_11_DIC.md#p02) · [Tablero único](../../../AGENTS.md#9-tablero) · [Guía de reanudación](../REVISION_UI_Y_PROCESOS_11_DIC.md#p04)
+
+**Pendiente de autorización de inicio.** Esta ficha registra avances técnicos. La reserva de archivos, los mensajes y la autorización de relevo se publican en la sección 9 de AGENTS.md. Una persona por ficha a la vez. Las revisiones originales son antecedentes.
+
+**Ámbito.** Base, decisiones, documentos comunes y cierre. **Primer paso.** Confirmar con Joshua la base y el arranque. Registrar turnos y aclaraciones en AGENTS.md.
+
+## Antes de modificar un archivo
+
+1. Revisar el tablero completo, el siguiente paso y la última tabla de AVANCE.md, git status y git log --oneline -10. Leer la documentación del área y sus decisiones en BITACORA.md.
+2. Comprobar rama y base autorizadas, dependencias, pruebas que estén ejecutándose y cambios propios y ajenos. Para U01 verificar la autorización de Joshua. No cambiar de rama ni integrar por cuenta propia.
+3. Reservar en AGENTS.md la tarea, este archivo y cada ruta exacta. Usar las rutas de la ficha como orientación. Las rutas técnicas se entienden desde sistema/ salvo documentación y herramientas. Si una ruta está ocupada, esperar o elegir otra tarea libre.
+4. Completar la primera entrada antes de editar. Añadir otra tras cada cambio o prueba. Escribir el siguiente paso antes de empezarlo. Para trabajos de varias historias usar Uxx.a, Uxx.b y cerrar cada entrega por separado.
+
+## Registro breve para cada hito
+
+En equipo pequeño, K con Q, B con I, R con V y E con G. Basta una entrada breve en la ficha del frente activo. Para el [lote temprano](../REVISION_UI_Y_PROCESOS_11_DIC.md#lote), registrar por separado el subpaso .a y el .b. La reserva y el traspaso siguen en el tablero.
+
+~~~text
+Fecha y hora / responsable / Uxx y subpaso / estado / rama y HEAD / rutas propias
+Último resultado / prueba y comando / proceso si sigue activo / siguiente paso concreto
+Al cerrar: fallo inicial y resultado final / tramo omitido y prueba que lo cubre / pendientes
+~~~
+
+Para cada error, conservar la prueba que falló antes del cambio y pasó después. Si se prepararon estados con update(), servicios o permitir_sin_terreno, anotar el tramo omitido y la prueba que sí lo verifica. Consultar la [matriz de cobertura](../REVISION_UI_Y_PROCESOS_11_DIC.md#cobertura).
+
+## Detalle opcional durante el trabajo y necesario al traspasar
+
+Usar Pendiente, En curso, En pausa, Bloqueada, Por verificar o Hecho. Si queda poco contexto, guardar el último avance en la ficha y el tablero antes de iniciar otro cambio. Actualizar el dato en cada hito aunque el turno parezca largo.
+
+~~~text
+Hora del centro de México / agente / Uxx y subpaso / estado
+Rama y HEAD al iniciar / último commit verificado / dependencias y decisión citada
+Rutas reservadas / archivos modificados y nuevos / cambios previos que no tocar
+Último resultado comprobado / función o pantalla / evidencia sin datos personales
+Prueba y comando exactos / reloj y cuenta ficticia / inicio / proceso o contenedor / salida
+Fallos y pruebas pendientes / bloqueo y mensaje M-n si corresponde
+Siguiente acción concreta y resultado esperado / fecha de actualización
+~~~
+
+En pausa, pasar el último punto y las rutas pendientes al tablero. Ante un corte abrupto, comparar el registro con git status --short --branch, git diff y git diff --cached limitados a las rutas reservadas. Revisar archivos nuevos y procesos vivos. Nunca limpiar cambios ajenos. Si cambia el responsable, exigir traspaso en el tablero. Un resultado desconocido queda por verificar.
+
+Al terminar, anotar la prueba de la historia y su evidencia. Reservar la actualización de bitácora y avance. Después del commit local verificado, registrar su identificador en el tablero. No subir cambios sin instrucción de Joshua.
+
+## Decisiones por registrar
+
+Consultar las [decisiones](../REVISION_UI_Y_PROCESOS_11_DIC.md#p02). Para cada decisión registrar fecha, responsable, alcance, fundamento y referencia del mensaje o bitácora. Un aplazamiento no equivale a una aprobación.
+
+| Clave | Afecta | Última referencia |
+| --- | --- | --- |
+| A1 | U04 (consulta sin bloqueo técnico) | Pendiente |
+| A2 | U05 (consulta sin bloqueo técnico) | Pendiente |
+| A3 | U07 | Pendiente |
+| A4 | U08 | Pendiente |
+| A5 | U11 | Pendiente |
+| A6 | U30, U31, U33, U37 | Pendiente |
+| A7 | U38 | Pendiente |
+| A8 | U39 y medición inicial de U01 | Pendiente |
+
+## Turnos compartidos
+
+Reservar con cada responsable en el tablero los cambios de archivos comunes, migraciones y documentos. Q confirma la disponibilidad de la base de pruebas. Antes de integrar cotejar los ocho frentes con el [índice de hallazgos](../REVISION_UI_Y_PROCESOS_11_DIC.md#p20).
+
+<a id="u01"></a>
+
+## [U01 · Base común y evidencia inicial](../REVISION_UI_Y_PROCESOS_11_DIC.md#u01)
+
+**P0** · Requiere autorización de inicio · PX-12
+
+Joshua define el inicio y la base. La regla es main, que en esta revisión sigue en b2b9318. El corte 8c1eb9d está en mejoras-operacion. Confirmar integración autorizada o excepción expresa antes de repartir.
+
+**Reservas que conviene revisar.** Plan, AGENTS.md y seguimiento
+
+**Cómo verificar.** Registrar rama, commit, responsables y turnos. Medir el uso antes del rediseño con el protocolo de prueba de uso. Si falta A8, distinguir el ensayo interno.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u39"></a>
+
+## [U39 · Comparar el uso antes y después](../REVISION_UI_Y_PROCESOS_11_DIC.md#u39)
+
+**P3** · Requiere [U21](../REVISION_UI_Y_PROCESOS_11_DIC.md#u21), [U22](../REVISION_UI_Y_PROCESOS_11_DIC.md#u22), [U26](../REVISION_UI_Y_PROCESOS_11_DIC.md#u26), [U30](../REVISION_UI_Y_PROCESOS_11_DIC.md#u30), [U32](../REVISION_UI_Y_PROCESOS_11_DIC.md#u32), [U33](../REVISION_UI_Y_PROCESOS_11_DIC.md#u33), [U35](../REVISION_UI_Y_PROCESOS_11_DIC.md#u35), [U36](../REVISION_UI_Y_PROCESOS_11_DIC.md#u36), [U37](../REVISION_UI_Y_PROCESOS_11_DIC.md#u37), A8 · PX-12
+
+Repetir con folios equivalentes las tareas medidas al inicio. Recoger errores de interpretación, retrocesos, tiempo activo y ayuda por puesto. Distinguir una prueba interna de una con personal real.
+
+**Reservas que conviene revisar.** Protocolo de prueba de uso y registros sin datos personales
+
+**Cómo verificar.** Informar resultados por tarea, muestra y dispositivo. Si falta acceso, registrar la prueba externa pendiente y el ensayo interno por separado. Priorizar tropiezos que cambian el resultado.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u47"></a>
+
+## [U47 · Consolidar documentos y pendientes](../REVISION_UI_Y_PROCESOS_11_DIC.md#u47)
+
+**Cierre** · Requiere [U17](../REVISION_UI_Y_PROCESOS_11_DIC.md#u17), [U26](../REVISION_UI_Y_PROCESOS_11_DIC.md#u26), [U37](../REVISION_UI_Y_PROCESOS_11_DIC.md#u37), [U38](../REVISION_UI_Y_PROCESOS_11_DIC.md#u38)\*, [U39](../REVISION_UI_Y_PROCESOS_11_DIC.md#u39)\*, [U40](../REVISION_UI_Y_PROCESOS_11_DIC.md#u40), [U41](../REVISION_UI_Y_PROCESOS_11_DIC.md#u41), [U42](../REVISION_UI_Y_PROCESOS_11_DIC.md#u42), [U43](../REVISION_UI_Y_PROCESOS_11_DIC.md#u43), [U44](../REVISION_UI_Y_PROCESOS_11_DIC.md#u44), [U45](../REVISION_UI_Y_PROCESOS_11_DIC.md#u45), [U46](../REVISION_UI_Y_PROCESOS_11_DIC.md#u46) · Integración
+
+Reunir evidencias, preguntas abiertas y cobertura omitida por los atajos. Conservar A1 y A2 visibles si siguen pendientes. Sincronizar manual, matriz de actores, siete guías, CRUD, capturas y generador.
+
+**Reservas que conviene revisar.** Manual, guías, capturas, AVANCE.md y BITACORA.md
+
+**Cómo verificar.** Validar documentos y capturas en el corte integrado. Verificar MODO=validar y SIMULAR=1 en pruebas. Si cambió el modelo, regenerar persistencia. No certificar como aprobados los pendientes.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.

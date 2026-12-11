@@ -1,0 +1,146 @@
+# Frente B · Bandeja
+
+[Plan vigente](../REVISION_UI_Y_PROCESOS_11_DIC.md) · [Dependencias y decisiones](../REVISION_UI_Y_PROCESOS_11_DIC.md#p02) · [Tablero único](../../../AGENTS.md#9-tablero) · [Guía de reanudación](../REVISION_UI_Y_PROCESOS_11_DIC.md#p04)
+
+**Pendiente de autorización de inicio.** Esta ficha registra avances técnicos. La reserva de archivos, los mensajes y la autorización de relevo se publican en la sección 9 de AGENTS.md. Una persona por ficha a la vez. Las revisiones originales son antecedentes.
+
+**Ámbito.** Etapas, responsables, plazos, enlaces y permisos. **Primer paso.** Comparar asignaciones de recepción y validación para CC.
+
+## Antes de modificar un archivo
+
+1. Revisar el tablero completo, el siguiente paso y la última tabla de AVANCE.md, git status y git log --oneline -10. Leer la documentación del área y sus decisiones en BITACORA.md.
+2. Comprobar rama y base autorizadas, dependencias, pruebas que estén ejecutándose y cambios propios y ajenos. Para U01 verificar la autorización de Joshua. No cambiar de rama ni integrar por cuenta propia.
+3. Reservar en AGENTS.md la tarea, este archivo y cada ruta exacta. Usar las rutas de la ficha como orientación. Las rutas técnicas se entienden desde sistema/ salvo documentación y herramientas. Si una ruta está ocupada, esperar o elegir otra tarea libre.
+4. Completar la primera entrada antes de editar. Añadir otra tras cada cambio o prueba. Escribir el siguiente paso antes de empezarlo. Para trabajos de varias historias usar Uxx.a, Uxx.b y cerrar cada entrega por separado.
+
+## Registro breve para cada hito
+
+En equipo pequeño, K con Q, B con I, R con V y E con G. Basta una entrada breve en la ficha del frente activo. Para el [lote temprano](../REVISION_UI_Y_PROCESOS_11_DIC.md#lote), registrar por separado el subpaso .a y el .b. La reserva y el traspaso siguen en el tablero.
+
+~~~text
+Fecha y hora / responsable / Uxx y subpaso / estado / rama y HEAD / rutas propias
+Último resultado / prueba y comando / proceso si sigue activo / siguiente paso concreto
+Al cerrar: fallo inicial y resultado final / tramo omitido y prueba que lo cubre / pendientes
+~~~
+
+Para cada error, conservar la prueba que falló antes del cambio y pasó después. Si se prepararon estados con update(), servicios o permitir_sin_terreno, anotar el tramo omitido y la prueba que sí lo verifica. Consultar la [matriz de cobertura](../REVISION_UI_Y_PROCESOS_11_DIC.md#cobertura).
+
+## Detalle opcional durante el trabajo y necesario al traspasar
+
+Usar Pendiente, En curso, En pausa, Bloqueada, Por verificar o Hecho. Si queda poco contexto, guardar el último avance en la ficha y el tablero antes de iniciar otro cambio. Actualizar el dato en cada hito aunque el turno parezca largo.
+
+~~~text
+Hora del centro de México / agente / Uxx y subpaso / estado
+Rama y HEAD al iniciar / último commit verificado / dependencias y decisión citada
+Rutas reservadas / archivos modificados y nuevos / cambios previos que no tocar
+Último resultado comprobado / función o pantalla / evidencia sin datos personales
+Prueba y comando exactos / reloj y cuenta ficticia / inicio / proceso o contenedor / salida
+Fallos y pruebas pendientes / bloqueo y mensaje M-n si corresponde
+Siguiente acción concreta y resultado esperado / fecha de actualización
+~~~
+
+En pausa, pasar el último punto y las rutas pendientes al tablero. Ante un corte abrupto, comparar el registro con git status --short --branch, git diff y git diff --cached limitados a las rutas reservadas. Revisar archivos nuevos y procesos vivos. Nunca limpiar cambios ajenos. Si cambia el responsable, exigir traspaso en el tablero. Un resultado desconocido queda por verificar.
+
+Al terminar, anotar la prueba de la historia y su evidencia. Reservar la actualización de bitácora y avance. Después del commit local verificado, registrar su identificador en el tablero. No subir cambios sin instrucción de Joshua.
+
+## Prueba de navegación de U14
+
+Mantener _sin_prohibidos para el barrido P-33. Añadir una prueba independiente por rol. Cada enlace interno de consulta ofrecido debe llevar al destino permitido, con respuesta final 200 y el contenido esperado. Revisar por separado acciones POST, adjuntos, fragmentos HTMX y rutas sin permiso. Una redirección al inicio de sesión no es un resultado válido para una cuenta autorizada.
+
+<a id="u03"></a>
+
+## [U03 · Asignar por etapa y unidad](../REVISION_UI_Y_PROCESOS_11_DIC.md#u03)
+
+**P0** · Requiere [U01](../REVISION_UI_Y_PROCESOS_11_DIC.md#u01) · RU-30 · PX-01 · PX-03
+
+En CC, tomar en recepción y enviar a Dirección. Usar expediente, etapa y unidad para mostrar responsable, avisos y contadores. Revisar estados que vuelven por defecto a recepción.
+
+**Reservas que conviene revisar.** nucleo/{asignacion,views,avisos}.py
+
+**Cómo verificar.** HU-8.5. Desaparece de mis pendientes al enviar. Dirección ve una validación sin asignar y puede tomarla. Probar devolución, reenvío y dictámenes técnico y jurídico simultáneos.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u14"></a>
+
+## [U14 · Ofrecer solo acciones permitidas](../REVISION_UI_Y_PROCESOS_11_DIC.md#u14)
+
+**P1** · Requiere [U01](../REVISION_UI_Y_PROCESOS_11_DIC.md#u01) para .a y [U03](../REVISION_UI_Y_PROCESOS_11_DIC.md#u03) para .b · RU-03 · RU-04 · PX-05
+
+U14.a al salir de U01. Ocultar Nueva sesión, Elaborar e Incumplimientos donde los permisos actuales los impiden. U14.b tras U03. Unificar acceso a sesiones, acuerdos, cierre y folios en cada etapa.
+
+**Reservas que conviene revisar.** nucleo/models.py y plantillas de sesiones, cierre y contrato
+
+**Cómo verificar.** HU-8.4. Probar los enlaces ofrecidos con la misma cuenta en una prueba separada de P-33. Comprobar destino y acción, también la denegación directa. Sin ampliar permisos ni revelar folios.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u20"></a>
+
+## [U20 · Mantener la acción y los filtros](../REVISION_UI_Y_PROCESOS_11_DIC.md#u20)
+
+**P1** · Requiere [U03](../REVISION_UI_Y_PROCESOS_11_DIC.md#u03) · RU-31 · PX-01
+
+«Tomar» se oculta bajo 1200 px. En escritorio se pierde la búsqueda. Mostrar la acción junto al folio en vista estrecha. Restaurar la lista, el orden y la página sin exponer datos personales.
+
+**Reservas que conviene revisar.** nucleo/views.py y _tabla_bandeja.html
+
+**Cómo verificar.** HU-8.5. Probar 390, 768, 1024, 1199 y 1366 px, teclado y táctil. Filtrar por programa y texto, tomar, volver y comprobar responsable y filtros.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u23"></a>
+
+## [U23 · Dar el mismo significado a cada plazo](../REVISION_UI_Y_PROCESOS_11_DIC.md#u23)
+
+**P1** · Requiere [U03](../REVISION_UI_Y_PROCESOS_11_DIC.md#u03) · RU-06 · PX-08
+
+Separar vencidos del indicador de próximos cinco días. Mostrar fecha local, días hábiles o naturales según la regla y texto además de color. Reutilizar el cálculo en expediente, avisos y portal.
+
+**Reservas que conviene revisar.** nucleo/views.py, _tabla_bandeja.html y _panel_por_vencer.html
+
+**Cómo verificar.** HU-8.5 y 8.11. Probar vencido, hoy, próximo, en tiempo, sin fecha y cerrado. Incluir inhábiles y cambio de año. Comparar cifras y filas. Completar el cruce con PEG al integrar U05 y U22.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u29"></a>
+
+## [U29 · Calcular qué puede hacer cada persona](../REVISION_UI_Y_PROCESOS_11_DIC.md#u29)
+
+**P2** · Requiere [U03](../REVISION_UI_Y_PROCESOS_11_DIC.md#u03), [U14](../REVISION_UI_Y_PROCESOS_11_DIC.md#u14) · RU-07 · RU-30 · RU-32 · PX-01 · PX-02 · PX-03
+
+La primera respuesta de los módulos puede ocultar otra tarea válida. Acordar un resultado común con acción, motivo, actor, plazo, impedimento y destino autorizado. Representar trabajos simultáneos.
+
+**Reservas que conviene revisar.** nucleo/pasos.py, nucleo/avisos.py y módulos de cada etapa
+
+**Cómo verificar.** HU-8.5. Comparar tres puestos antes y después del envío y dos dictámenes paralelos. Cada propuesta conduce a un control permitido o explica la espera. Integrar U15, U16 y U19 al verificar cada programa.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u30"></a>
+
+## [U30 · Convertir la bandeja en lista de tareas](../REVISION_UI_Y_PROCESOS_11_DIC.md#u30)
+
+**P2** · Requiere [U20](../REVISION_UI_Y_PROCESOS_11_DIC.md#u20), [U23](../REVISION_UI_Y_PROCESOS_11_DIC.md#u23), [U29](../REVISION_UI_Y_PROCESOS_11_DIC.md#u29), A6 · RU-06 · RU-30 · RU-31 · PX-01
+
+Agrupar en Puedo actuar, Falta asignar y En espera. Integrar avisos, acceso a tareas por lote y vistas de unidad, enviados y búsqueda. Ordenar por vencimiento sin duplicar folios.
+
+**Reservas que conviene revisar.** nucleo/views.py y plantillas de bandeja
+
+**Cómo verificar.** HU-8.5. Desde sesión nueva y avisos plegados, encontrar y completar la tarea sin URL directa. Comparar latencia y consultas con 36 y 276 solicitudes. Evitar una consulta por folio.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u32"></a>
+
+## [U32 · Confirmar la entrega entre puestos](../REVISION_UI_Y_PROCESOS_11_DIC.md#u32)
+
+**P2** · Requiere [U30](../REVISION_UI_Y_PROCESOS_11_DIC.md#u30), [U31](../REVISION_UI_Y_PROCESOS_11_DIC.md#u31) · RU-24 · RU-27 · RU-30 · PX-03
+
+Indicar acción guardada, comprobante, destino y plazo al entregar. Ofrecer Volver a resultados y Siguiente de mi lista. En Enviados por mí mostrar solo la información autorizada.
+
+**Reservas que conviene revisar.** nucleo/avisos.py y plantillas de confirmación por módulo
+
+**Cómo verificar.** HU-8.5. Entregar, devolver y reenviar. La cuenta anterior sale de pendientes y conserva su comprobante. El nuevo puesto encuentra el folio y la tarea. Verificar también un lote.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.

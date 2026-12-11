@@ -1,0 +1,184 @@
+# Frente R · Recepción
+
+[Plan vigente](../REVISION_UI_Y_PROCESOS_11_DIC.md) · [Dependencias y decisiones](../REVISION_UI_Y_PROCESOS_11_DIC.md#p02) · [Tablero único](../../../AGENTS.md#9-tablero) · [Guía de reanudación](../REVISION_UI_Y_PROCESOS_11_DIC.md#p04)
+
+**Pendiente de autorización de inicio.** Esta ficha registra avances técnicos. La reserva de archivos, los mensajes y la autorización de relevo se publican en la sección 9 de AGENTS.md. Una persona por ficha a la vez. Las revisiones originales son antecedentes.
+
+**Ámbito.** Perfiles, documentos, acuse y registro. **Primer paso.** Reproducir el faltante de CC antes y después de programar la visita.
+
+## Antes de modificar un archivo
+
+1. Revisar el tablero completo, el siguiente paso y la última tabla de AVANCE.md, git status y git log --oneline -10. Leer la documentación del área y sus decisiones en BITACORA.md.
+2. Comprobar rama y base autorizadas, dependencias, pruebas que estén ejecutándose y cambios propios y ajenos. Para U01 verificar la autorización de Joshua. No cambiar de rama ni integrar por cuenta propia.
+3. Reservar en AGENTS.md la tarea, este archivo y cada ruta exacta. Usar las rutas de la ficha como orientación. Las rutas técnicas se entienden desde sistema/ salvo documentación y herramientas. Si una ruta está ocupada, esperar o elegir otra tarea libre.
+4. Completar la primera entrada antes de editar. Añadir otra tras cada cambio o prueba. Escribir el siguiente paso antes de empezarlo. Para trabajos de varias historias usar Uxx.a, Uxx.b y cerrar cada entrega por separado.
+
+## Registro breve para cada hito
+
+En equipo pequeño, K con Q, B con I, R con V y E con G. Basta una entrada breve en la ficha del frente activo. Para el [lote temprano](../REVISION_UI_Y_PROCESOS_11_DIC.md#lote), registrar por separado el subpaso .a y el .b. La reserva y el traspaso siguen en el tablero.
+
+~~~text
+Fecha y hora / responsable / Uxx y subpaso / estado / rama y HEAD / rutas propias
+Último resultado / prueba y comando / proceso si sigue activo / siguiente paso concreto
+Al cerrar: fallo inicial y resultado final / tramo omitido y prueba que lo cubre / pendientes
+~~~
+
+Para cada error, conservar la prueba que falló antes del cambio y pasó después. Si se prepararon estados con update(), servicios o permitir_sin_terreno, anotar el tramo omitido y la prueba que sí lo verifica. Consultar la [matriz de cobertura](../REVISION_UI_Y_PROCESOS_11_DIC.md#cobertura).
+
+## Detalle opcional durante el trabajo y necesario al traspasar
+
+Usar Pendiente, En curso, En pausa, Bloqueada, Por verificar o Hecho. Si queda poco contexto, guardar el último avance en la ficha y el tablero antes de iniciar otro cambio. Actualizar el dato en cada hito aunque el turno parezca largo.
+
+~~~text
+Hora del centro de México / agente / Uxx y subpaso / estado
+Rama y HEAD al iniciar / último commit verificado / dependencias y decisión citada
+Rutas reservadas / archivos modificados y nuevos / cambios previos que no tocar
+Último resultado comprobado / función o pantalla / evidencia sin datos personales
+Prueba y comando exactos / reloj y cuenta ficticia / inicio / proceso o contenedor / salida
+Fallos y pruebas pendientes / bloqueo y mensaje M-n si corresponde
+Siguiente acción concreta y resultado esperado / fecha de actualización
+~~~
+
+En pausa, pasar el último punto y las rutas pendientes al tablero. Ante un corte abrupto, comparar el registro con git status --short --branch, git diff y git diff --cached limitados a las rutas reservadas. Revisar archivos nuevos y procesos vivos. Nunca limpiar cambios ajenos. Si cambia el responsable, exigir traspaso en el tablero. Un resultado desconocido queda por verificar.
+
+Al terminar, anotar la prueba de la historia y su evidencia. Reservar la actualización de bitácora y avance. Después del commit local verificado, registrar su identificador en el tablero. No subir cambios sin instrucción de Joshua.
+
+<a id="u06"></a>
+
+## [U06 · Emitir un solo acuse al completar](../REVISION_UI_Y_PROCESOS_11_DIC.md#u06)
+
+**P0** · Requiere [U01](../REVISION_UI_Y_PROCESOS_11_DIC.md#u01) · RU-24 · PX-03
+
+En CC, registrar con CC-REQ-10 pendiente y programar visita antes de completar. Separar la verificación documental del estado de la visita para emitir el acuse y controlar el envío.
+
+**Reservas que conviene revisar.** recepcion/servicios.py y pruebas/test_hu_1_1.py
+
+**Cómo verificar.** HU-1.1 a 1.3. Probar ambos órdenes de cita y entrega, guardado repetido, límite y día siguiente. Tras aviso de faltantes, impedir el envío sin acuse de recepción válido.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u08"></a>
+
+## [U08 · Completar requisitos institucionales](../REVISION_UI_Y_PROCESOS_11_DIC.md#u08)
+
+**P0** · Requiere [U01](../REVISION_UI_Y_PROCESOS_11_DIC.md#u01), A4 · RU-01 · PX-04
+
+En diez cruces solo hay cero o un requisito. Identificar los generales por perfil y numeral. Detectar una configuración vacía antes de emitir acuse. Actualizar la ficha pública al cargar reglas.
+
+**Reservas que conviene revisar.** reglas/{CC,PSA}.json y datos/textos_requisitos_persona.json
+
+**Cómo verificar.** HU-1.1 y 8.1. Contrastar los 92 cruces con la matriz esperada, convenio y representación incluidos. Probar dependencia e institución en CC y PSAHEM de la ficha al envío.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u09"></a>
+
+## [U09 · Revisar los documentos generados](../REVISION_UI_Y_PROCESOS_11_DIC.md#u09)
+
+**P0** · Requiere [U06](../REVISION_UI_Y_PROCESOS_11_DIC.md#u06) · RU-02 · PX-02
+
+Contrastar los pendientes CC-REQ-02, 05 y 20 con lo realmente generado. Alinear recepción, envío y validación. Distinguir faltantes explícitos de condiciones sin archivo.
+
+**Reservas que conviene revisar.** recepcion/{servicios,views}.py y nucleo/demo.py
+
+**Cómo verificar.** HU-1.2 y 1.4. Probar Los Ocotes y alta nueva hasta Dirección. Inventariar registros heredados. Si requieren corrección, ensayar reversión y repetición sin duplicados antes de aplicarla.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u11"></a>
+
+## [U11 · Resolver una devolución con evidencia](../REVISION_UI_Y_PROCESOS_11_DIC.md#u11)
+
+**P0** · Requiere [U09](../REVISION_UI_Y_PROCESOS_11_DIC.md#u09), A5 · RU-27 · PX-03 · PX-07
+
+CC-REQ-13 se validó con el mismo plano declarado ilegible. Distinguir sustitución y aclaración. Presentar motivo, versión previa y respuesta a quien valida de nuevo.
+
+**Reservas que conviene revisar.** recepcion/{forms,servicios}.py y _fila_requisito.html
+
+**Cómo verificar.** HU-1.4. Enviar solo el estado «Entregado», la misma copia, una nueva y una aclaración autorizada. Comprobar que cada observación tenga resolución trazable antes del reenvío.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u18"></a>
+
+## [U18 · Borrar la captura local al salir](../REVISION_UI_Y_PROCESOS_11_DIC.md#u18)
+
+**P1** · Requiere [U01](../REVISION_UI_Y_PROCESOS_11_DIC.md#u01) · PX-04
+
+Una captura fallida puede quedar cinco minutos en el equipo. Eliminar al salir el estado temporal de esa sesión y aislar al usuario siguiente. Excluir secretos y material de firma de la recuperación.
+
+**Reservas que conviene revisar.** estaticos/js/conservar_formularios.js y salida de sesión
+
+**Cómo verificar.** HU-1.1. Verificar que se recuperen datos y adjuntos tras un error en la misma sesión. Salir y entrar con otra cuenta en el mismo navegador. Comprobar también la caducidad.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u24"></a>
+
+## [U24 · Devolver todos los errores aplicables](../REVISION_UI_Y_PROCESOS_11_DIC.md#u24)
+
+**P1** · Requiere [U08](../REVISION_UI_Y_PROCESOS_11_DIC.md#u08), [U18](../REVISION_UI_Y_PROCESOS_11_DIC.md#u18) · RU-05 · PX-04 · PX-07
+
+Una vez definido el perfil, reunir errores base, dinámicos y documentales en orden de pantalla. Distinguir datos inválidos de faltantes admitidos con aviso. Validar al salir sin perder archivos.
+
+**Reservas que conviene revisar.** recepcion/{views,formularios_dinamicos}.py y registro_formulario.js
+
+**Cómo verificar.** HU-1.1. Combinar CURP, superficie, calidad «Otro» y documento inválido. Un solo envío muestra los errores pertinentes. Corregir uno conserva los demás campos y adjuntos.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u25"></a>
+
+## [U25 · Adaptar la captura al perfil](../REVISION_UI_Y_PROCESOS_11_DIC.md#u25)
+
+**P2** · Requiere [U01](../REVISION_UI_Y_PROCESOS_11_DIC.md#u01) · RU-08 · RU-09 · RU-10 · RU-11 · PX-04 · PX-07
+
+En PEG preseleccionar las opciones únicas y quitar la cita del título. Llenar el municipio por CP solo si está vacío. Asociar etiquetas a los controles, también en FO-PB-502, segunda persona y Comisariado.
+
+**Reservas que conviene revisar.** recepcion/forms.py, registrar.html y registro_formulario.js
+
+**Cómo verificar.** HU-1.1. Cambiar de perfil con HTMX, preservar el municipio editado y comprobar teclado, lector y foco. Mantener D-148. Al integrar U19 y U24, repetir los casos antes de U33.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u33"></a>
+
+## [U33 · Probar el registro en cinco pasos](../REVISION_UI_Y_PROCESOS_11_DIC.md#u33)
+
+**P2** · Requiere [U19](../REVISION_UI_Y_PROCESOS_11_DIC.md#u19), [U24](../REVISION_UI_Y_PROCESOS_11_DIC.md#u24), [U25](../REVISION_UI_Y_PROCESOS_11_DIC.md#u25), A6 · RU-05 · RU-08 · RU-09 · RU-10 · RU-11 · PX-04
+
+Ordenar perfil, persona, predio cuando aplica, documentos y revisión final. Reutilizar datos. Al cambiar perfil anticipar qué adjuntos dejan de aplicar. Firmar solo al enviar.
+
+**Reservas que conviene revisar.** recepcion/templates/recepcion/registrar.html y registro_formulario.js
+
+**Cómo verificar.** HU-1.1. Volver y avanzar conserva campos y archivos aplicables. Antes de enviar se distingue aviso de acuse. Validar las siete guías, incluida CC moral. El borrador persistente queda en U38.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u38"></a>
+
+## [U38 · Evaluar el borrador recuperable](../REVISION_UI_Y_PROCESOS_11_DIC.md#u38)
+
+**P3** · Requiere [U18](../REVISION_UI_Y_PROCESOS_11_DIC.md#u18), [U33](../REVISION_UI_Y_PROCESOS_11_DIC.md#u33), A7 · PX-04
+
+Solo con autorización, especificar quién retoma, vigencia, eliminación y acceso a anexos. No guardar credenciales de firma. Si se rechaza, conservar la captura por pasos y anotar el motivo.
+
+**Reservas que conviene revisar.** Recepción y política de conservación. Diseño condicionado
+
+**Cómo verificar.** HU-1.1. Si se aprueba, probar expirar, reanudar con permiso y rechazar otra cuenta. Mantener el borrador fuera del registro oficial. Separar cualquier migración y probar reversión.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u41"></a>
+
+## [U41 · CC del faltante al cierre](../REVISION_UI_Y_PROCESOS_11_DIC.md#u41)
+
+**Cierre** · Requiere [U02](../REVISION_UI_Y_PROCESOS_11_DIC.md#u02), [U21](../REVISION_UI_Y_PROCESOS_11_DIC.md#u21), [U32](../REVISION_UI_Y_PROCESOS_11_DIC.md#u32), [U34](../REVISION_UI_Y_PROCESOS_11_DIC.md#u34), [U35](../REVISION_UI_Y_PROCESOS_11_DIC.md#u35), [U36](../REVISION_UI_Y_PROCESOS_11_DIC.md#u36) · RU-01 · RU-02 · RU-22 · RU-24 · RU-27 · PX-03
+
+Desde ventanilla, alternar cita y entrega. Sustituir el plano observado y seguir el mismo folio por acta móvil, segunda solicitud y cierre. Añadir variantes independientes de persona moral e institucional.
+
+**Reservas que conviene revisar.** pruebas/e2e/test_guia_cc.py
+
+**Cómo verificar.** Contar un acuse tras completar. Comprobar cambio de versión y que no se avale un resultado contradictorio. Comparar cierre en pantalla y estado persistido.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.

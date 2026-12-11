@@ -5,6 +5,15 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 
 ## Siguiente paso
 
+> **11-dic-2026 · W-55.** [Plan de interfaz y procesos actualizado](REVISION_UI_Y_PROCESOS_11_DIC.md) y
+> [PDF](REVISION_UI_Y_PROCESOS_11_DIC.pdf). Las 48 tareas siguen pendientes. Antes de empezar, Joshua debe indicar
+> la base de trabajo en U01. El proyecto establece `main`, que aún no contiene el corte `8c1eb9d` de
+> `mejoras-operacion`. No cambiar de rama ni fusionar por cuenta propia. Después de U01 se pueden adelantar
+> [once ajustes](REVISION_UI_Y_PROCESOS_11_DIC.md#lote). U04 y U05 tienen una parte técnica que puede resolverse
+> mientras se consultan A1 y A2. Al cerrar cada corrección, [anotar qué cubre la prueba](REVISION_UI_Y_PROCESOS_11_DIC.md#cobertura).
+> Consultar [dependencias y decisiones](REVISION_UI_Y_PROCESOS_11_DIC.md#p02) y las
+> [ocho fichas por frente](REVISION_UI_Y_PROCESOS_11_DIC.md#p03). Reservar en [el tablero](../../AGENTS.md#9-tablero).
+
 > **Desde el 30-nov-2026 se trabaja solo en `main`** (W-29); las ramas `sprint-1` y `sprint-2` quedan congeladas con sus
 > entregas. Las 26 historias están construidas y la documentación de los tres sprints está completa. La rama
 > `integracion-procesos-3fn` (`D-57` a `D-61`) integra `cambios-en-procesos` limpiamente sobre `main` 3FN (`52628d7`,
@@ -28,12 +37,16 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 
 ## Cómo retomar un trabajo interrumpido
 
+Para U01 a U48, seguir el [protocolo de reanudación](REVISION_UI_Y_PROCESOS_11_DIC.md#p04). La última entrada
+de `revision_11_dic/frente_X.md` dice qué se hizo, qué pruebas siguen activas y cuál es el siguiente paso. Si no hubo
+aviso de pausa, contrastar la entrada con el árbol de trabajo y el tablero. Un relevo necesita traspaso explícito.
+
 1. `git status` y `git log --oneline -5` en la rama `main`: lo commiteado está verificado; lo que
    aparezca sin commitear es la tarea que quedó a medias.
 2. Leer «Siguiente paso» y la tabla del sprint en curso: la tarea «En curso» es la que hay que terminar.
-3. Correr las pruebas rápidas (abajo). Si pasan, lo que hay en el árbol sirve: se completa, se verifica y
-   se hace el commit. Si fallan y no se entiende por qué, se descarta solo esa tarea
-   (`git stash` o `git restore`) y se vuelve a empezar: cada tarea es de una historia o menos.
+3. Identificar los cambios propios y comprobar si hay una ejecución activa antes de repetir las pruebas. Si algo
+   falla, registrar el caso, la salida y el paso pendiente. Conservar el trabajo ajeno y el de autoría incierta
+   según la sección 8 de `AGENTS.md`. Cada entrega es de una historia o menos.
 4. Al cerrar un sprint se escribe su resumen en PDF (`python herramientas/generar_resumen.py N`, dentro de la imagen de
    Docker; el texto va en `sprint_N/resumen_contenido.html` y sus datos en `resumen_datos.json`).
 5. Al terminar una tarea, en el mismo commit: marcarla aquí como «Hecho» con su commit, mover «Siguiente
@@ -320,3 +333,5 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-58 | Revisión 10-dic (3): guía de llenado de CC para persona moral con representante legal (`G-20`) | Hecho | `revisar_formulario_registro.py` `MODO=validar` (siete guías con acuse); PDF revisado página por página |
 | MO-59 | Revisión 10-dic (4): script para registrar solicitudes de CC, PS y PEG del día en otra máquina (`G-21`) | Hecho | `SIMULAR=1` con el servicio de pruebas y con la imagen del sitio: 9 de 9 registradas con acuse y deshechas |
 | MO-60 | Revisión 10-dic (5): las solicitudes del script quedan Dictaminadas, listas para la sesión del Comité (`G-22`) | Hecho | `SIMULAR=1` con las dos imágenes (8 de 8) y la cola de «Programación de sesiones» revisada |
+| MO-61 | Plan único del 11-dic con ambas revisiones, 48 tareas, decisiones pendientes, ocho fichas de relevo y PDF (W-54) | Hecho el plan. Implementación pendiente | 32 hallazgos y 12 propuestas con tarea, dependencias sin ciclos y 20 páginas revisadas |
+| MO-62 | Revisión del plan a partir de las notas posteriores (W-55). Lote temprano, criterios de prueba, reparto entre cuatro personas y relevo breve | Hecho el ajuste documental. Sin implementación | 48 tareas con los mismos identificadores, ocho fichas sincronizadas y 22 páginas revisadas |

@@ -1,0 +1,100 @@
+# Frente E · Verificación y pagos
+
+[Plan vigente](../REVISION_UI_Y_PROCESOS_11_DIC.md) · [Dependencias y decisiones](../REVISION_UI_Y_PROCESOS_11_DIC.md#p02) · [Tablero único](../../../AGENTS.md#9-tablero) · [Guía de reanudación](../REVISION_UI_Y_PROCESOS_11_DIC.md#p04)
+
+**Pendiente de autorización de inicio.** Esta ficha registra avances técnicos. La reserva de archivos, los mensajes y la autorización de relevo se publican en la sección 9 de AGENTS.md. Una persona por ficha a la vez. Las revisiones originales son antecedentes.
+
+**Ámbito.** Acta, soportes, ministraciones y cheque. **Primer paso.** Reproducir todos los compromisos incumplidos con un expediente ficticio.
+
+## Antes de modificar un archivo
+
+1. Revisar el tablero completo, el siguiente paso y la última tabla de AVANCE.md, git status y git log --oneline -10. Leer la documentación del área y sus decisiones en BITACORA.md.
+2. Comprobar rama y base autorizadas, dependencias, pruebas que estén ejecutándose y cambios propios y ajenos. Para U01 verificar la autorización de Joshua. No cambiar de rama ni integrar por cuenta propia.
+3. Reservar en AGENTS.md la tarea, este archivo y cada ruta exacta. Usar las rutas de la ficha como orientación. Las rutas técnicas se entienden desde sistema/ salvo documentación y herramientas. Si una ruta está ocupada, esperar o elegir otra tarea libre.
+4. Completar la primera entrada antes de editar. Añadir otra tras cada cambio o prueba. Escribir el siguiente paso antes de empezarlo. Para trabajos de varias historias usar Uxx.a, Uxx.b y cerrar cada entrega por separado.
+
+## Registro breve para cada hito
+
+En equipo pequeño, K con Q, B con I, R con V y E con G. Basta una entrada breve en la ficha del frente activo. Para el [lote temprano](../REVISION_UI_Y_PROCESOS_11_DIC.md#lote), registrar por separado el subpaso .a y el .b. La reserva y el traspaso siguen en el tablero.
+
+~~~text
+Fecha y hora / responsable / Uxx y subpaso / estado / rama y HEAD / rutas propias
+Último resultado / prueba y comando / proceso si sigue activo / siguiente paso concreto
+Al cerrar: fallo inicial y resultado final / tramo omitido y prueba que lo cubre / pendientes
+~~~
+
+Para cada error, conservar la prueba que falló antes del cambio y pasó después. Si se prepararon estados con update(), servicios o permitir_sin_terreno, anotar el tramo omitido y la prueba que sí lo verifica. Consultar la [matriz de cobertura](../REVISION_UI_Y_PROCESOS_11_DIC.md#cobertura).
+
+## Detalle opcional durante el trabajo y necesario al traspasar
+
+Usar Pendiente, En curso, En pausa, Bloqueada, Por verificar o Hecho. Si queda poco contexto, guardar el último avance en la ficha y el tablero antes de iniciar otro cambio. Actualizar el dato en cada hito aunque el turno parezca largo.
+
+~~~text
+Hora del centro de México / agente / Uxx y subpaso / estado
+Rama y HEAD al iniciar / último commit verificado / dependencias y decisión citada
+Rutas reservadas / archivos modificados y nuevos / cambios previos que no tocar
+Último resultado comprobado / función o pantalla / evidencia sin datos personales
+Prueba y comando exactos / reloj y cuenta ficticia / inicio / proceso o contenedor / salida
+Fallos y pruebas pendientes / bloqueo y mensaje M-n si corresponde
+Siguiente acción concreta y resultado esperado / fecha de actualización
+~~~
+
+En pausa, pasar el último punto y las rutas pendientes al tablero. Ante un corte abrupto, comparar el registro con git status --short --branch, git diff y git diff --cached limitados a las rutas reservadas. Revisar archivos nuevos y procesos vivos. Nunca limpiar cambios ajenos. Si cambia el responsable, exigir traspaso en el tablero. Un resultado desconocido queda por verificar.
+
+Al terminar, anotar la prueba de la historia y su evidencia. Reservar la actualización de bitácora y avance. Después del commit local verificado, registrar su identificador en el tablero. No subir cambios sin instrucción de Joshua.
+
+<a id="u04"></a>
+
+## [U04 · Conciliar el acta con el pago](../REVISION_UI_Y_PROCESOS_11_DIC.md#u04)
+
+**P0** · Requiere [U01](../REVISION_UI_Y_PROCESOS_11_DIC.md#u01) · RU-22 · PX-07
+
+Si un compromiso figura como incumplido y sigue sin resolver, conservar la nota, mostrar la discrepancia y evitar que se emita «Cumple» o se avale el pago por omisión. A1 define la consecuencia. No imponer sanciones.
+
+**Reservas que conviene revisar.** ejecucion/{verificador_campo,verificacion}.py y pagos/solicitudes.py
+
+**Cómo verificar.** HU-8.7, 4.2 y 5.1. Comparar lista, acta y soporte en CC, PS, RHF y PSAHEM, con y sin discrepancia. Mantener el ajuste proporcional válido. Aislar la instrucción del Comité.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u15"></a>
+
+## [U15 · Retirar el oficio sugerido a PEG](../REVISION_UI_Y_PROCESOS_11_DIC.md#u15)
+
+**P1** · Requiere [U01](../REVISION_UI_Y_PROCESOS_11_DIC.md#u01) · RU-32 · PX-02
+
+La acción tras la firma conduce a una pestaña sin formulario. Consultar pide_oficio y los soportes reales. Indicar la cuenta, el reporte, la espera o la intervención del CASPEG según el puesto.
+
+**Reservas que conviene revisar.** pagos/{registro,solicitudes}.py
+
+**Cómo verificar.** HU-5.1. Probar contrato firmado con y sin comprobante. Abrir la acción sugerida y completar el control. Confirmar que el oficio se conserva donde sí corresponde.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u36"></a>
+
+## [U36 · Explicar el saldo y cada ministración](../REVISION_UI_Y_PROCESOS_11_DIC.md#u36)
+
+**P2** · Requiere [U04](../REVISION_UI_Y_PROCESOS_11_DIC.md#u04), [U15](../REVISION_UI_Y_PROCESOS_11_DIC.md#u15), [U29](../REVISION_UI_Y_PROCESOS_11_DIC.md#u29) · RU-22 · RU-32 · PX-02 · PX-03 · PX-07
+
+Mostrar soportes pendientes y acción por ministración. En PS y RHF distinguir saldo del vale. En PSAHEM separar aceptación, remisión, emisión, envío y entrega del cheque.
+
+**Reservas que conviene revisar.** Plantillas de pagos, verificación y contrato/planta.py
+
+**Cómo verificar.** HU-3.4, 5.1 a 5.3. Verificar saldo tras entrega parcial y folio tras cada relevo. La solicitud enviada no puede verse pagada. Explicar la espera si falta instrucción del Comité.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u45"></a>
+
+## [U45 · PSAHEM hasta la entrega del cheque](../REVISION_UI_Y_PROCESOS_11_DIC.md#u45)
+
+**Cierre** · Requiere [U04](../REVISION_UI_Y_PROCESOS_11_DIC.md#u04), [U08](../REVISION_UI_Y_PROCESOS_11_DIC.md#u08), [U14](../REVISION_UI_Y_PROCESOS_11_DIC.md#u14), [U19](../REVISION_UI_Y_PROCESOS_11_DIC.md#u19), [U32](../REVISION_UI_Y_PROCESOS_11_DIC.md#u32), [U33](../REVISION_UI_Y_PROCESOS_11_DIC.md#u33), [U36](../REVISION_UI_Y_PROCESOS_11_DIC.md#u36) · RU-01 · RU-03 · RU-22 · PX-03
+
+Seguir un folio con instrucción del Comité, aceptación de Finanzas, remisión de Secretaría Técnica y emisión por la Fiduciaria. Probar por separado una instrucción ausente.
+
+**Reservas que conviene revisar.** pruebas/e2e/test_guia_psa.py (nuevo)
+
+**Cómo verificar.** Exigir soporte válido aun con instrucción. Verificar fechas, acuses y destino al emitir, enviar y entregar. Comprobar cierre y permisos cuando el expediente cambia de unidad.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.

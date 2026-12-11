@@ -1,0 +1,122 @@
+# Frente Q · Calidad
+
+[Plan vigente](../REVISION_UI_Y_PROCESOS_11_DIC.md) · [Dependencias y decisiones](../REVISION_UI_Y_PROCESOS_11_DIC.md#p02) · [Tablero único](../../../AGENTS.md#9-tablero) · [Guía de reanudación](../REVISION_UI_Y_PROCESOS_11_DIC.md#p04)
+
+**Pendiente de autorización de inicio.** Esta ficha registra avances técnicos. La reserva de archivos, los mensajes y la autorización de relevo se publican en la sección 9 de AGENTS.md. Una persona por ficha a la vez. Las revisiones originales son antecedentes.
+
+**Ámbito.** Pruebas compartidas, entorno, Nginx y ejecución final. **Primer paso.** Reproducir la carrera de versión en las tres guías.
+
+## Antes de modificar un archivo
+
+1. Revisar el tablero completo, el siguiente paso y la última tabla de AVANCE.md, git status y git log --oneline -10. Leer la documentación del área y sus decisiones en BITACORA.md.
+2. Comprobar rama y base autorizadas, dependencias, pruebas que estén ejecutándose y cambios propios y ajenos. Para U01 verificar la autorización de Joshua. No cambiar de rama ni integrar por cuenta propia.
+3. Reservar en AGENTS.md la tarea, este archivo y cada ruta exacta. Usar las rutas de la ficha como orientación. Las rutas técnicas se entienden desde sistema/ salvo documentación y herramientas. Si una ruta está ocupada, esperar o elegir otra tarea libre.
+4. Completar la primera entrada antes de editar. Añadir otra tras cada cambio o prueba. Escribir el siguiente paso antes de empezarlo. Para trabajos de varias historias usar Uxx.a, Uxx.b y cerrar cada entrega por separado.
+
+## Registro breve para cada hito
+
+En equipo pequeño, K con Q, B con I, R con V y E con G. Basta una entrada breve en la ficha del frente activo. Para el [lote temprano](../REVISION_UI_Y_PROCESOS_11_DIC.md#lote), registrar por separado el subpaso .a y el .b. La reserva y el traspaso siguen en el tablero.
+
+~~~text
+Fecha y hora / responsable / Uxx y subpaso / estado / rama y HEAD / rutas propias
+Último resultado / prueba y comando / proceso si sigue activo / siguiente paso concreto
+Al cerrar: fallo inicial y resultado final / tramo omitido y prueba que lo cubre / pendientes
+~~~
+
+Para cada error, conservar la prueba que falló antes del cambio y pasó después. Si se prepararon estados con update(), servicios o permitir_sin_terreno, anotar el tramo omitido y la prueba que sí lo verifica. Consultar la [matriz de cobertura](../REVISION_UI_Y_PROCESOS_11_DIC.md#cobertura).
+
+## Detalle opcional durante el trabajo y necesario al traspasar
+
+Usar Pendiente, En curso, En pausa, Bloqueada, Por verificar o Hecho. Si queda poco contexto, guardar el último avance en la ficha y el tablero antes de iniciar otro cambio. Actualizar el dato en cada hito aunque el turno parezca largo.
+
+~~~text
+Hora del centro de México / agente / Uxx y subpaso / estado
+Rama y HEAD al iniciar / último commit verificado / dependencias y decisión citada
+Rutas reservadas / archivos modificados y nuevos / cambios previos que no tocar
+Último resultado comprobado / función o pantalla / evidencia sin datos personales
+Prueba y comando exactos / reloj y cuenta ficticia / inicio / proceso o contenedor / salida
+Fallos y pruebas pendientes / bloqueo y mensaje M-n si corresponde
+Siguiente acción concreta y resultado esperado / fecha de actualización
+~~~
+
+En pausa, pasar el último punto y las rutas pendientes al tablero. Ante un corte abrupto, comparar el registro con git status --short --branch, git diff y git diff --cached limitados a las rutas reservadas. Revisar archivos nuevos y procesos vivos. Nunca limpiar cambios ajenos. Si cambia el responsable, exigir traspaso en el tablero. Un resultado desconocido queda por verificar.
+
+Al terminar, anotar la prueba de la historia y su evidencia. Reservar la actualización de bitácora y avance. Después del commit local verificado, registrar su identificador en el tablero. No subir cambios sin instrucción de Joshua.
+
+## Antes de lanzar una prueba larga
+
+Reservar en AGENTS.md la base de pruebas y los ayudantes que se vayan a editar. Anotar hora, comando, versión y cómo ver el estado antes de esperar. Desde sistema/ revisar los contenedores con wsl docker compose --profile pruebas ps -a. Si hay una ejecución viva, no duplicarla. Distinguir el primer intento de las repeticiones. Ver el [protocolo de verificación](../REVISION_UI_Y_PROCESOS_11_DIC.md#p19) y los [controles de cobertura](../REVISION_UI_Y_PROCESOS_11_DIC.md#cobertura).
+
+## Transiciones preparadas y carga
+
+Revisar _flujo_operacion.py (152), test_recorrido_tropiezos_s2.py (61 y 73), fixtures_m3.py (179) y test_hu_5_1.py (175, 187 y 294). Distinguir la preparación inicial de un cambio de estado que el recorrido dice verificar. Mantener P-33, las pruebas de plegado y la ejecución con PDF_REAL=1 antes de entregar. Medir las guías de MFS, RHF y PSAHEM y ajustar PESADAS según los tiempos.
+
+<a id="u02"></a>
+
+## [U02 · Quitar la carrera al guardar el contrato](../REVISION_UI_Y_PROCESOS_11_DIC.md#u02)
+
+**P0** · Requiere [U01](../REVISION_UI_Y_PROCESOS_11_DIC.md#u01) · RU-21
+
+Esperar el mensaje de guardado y comprobar el identificador de la versión creada antes de cambiar a Jurídica. Revisar el mismo patrón en las demás guías.
+
+**Reservas que conviene revisar.** pruebas/e2e/test_guia_{cc,ps,peg}.py
+
+**Cómo verificar.** HU-3.2. Jurídica abre esa versión. Repetir tres veces en serie y en paralelo incluyendo PS antes de PEG. Registrar cada intento sin pausas fijas ni reintentos ocultos.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u17"></a>
+
+## [U17 · Diagnosticar las caídas en paralelo](../REVISION_UI_Y_PROCESOS_11_DIC.md#u17)
+
+**P1** · Requiere [U02](../REVISION_UI_Y_PROCESOS_11_DIC.md#u02) · RU-21
+
+Medir duración, recursos y salida de P-33 y volumen en paralelo y en serie. Sustituir date.today() de _guia.py por el reloj local del sistema. Medir las guías nuevas y distribuir las más lentas mediante PESADAS.
+
+**Reservas que conviene revisar.** pruebas/conftest.py, test_nucleo_volumen.py y P-33
+
+**Cómo verificar.** Probar a ambos lados de la medianoche UTC y local. Registrar primera ejecución y repeticiones. Separar pruebas solo con evidencia de mayor fiabilidad. Conservar los límites de consultas.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u40"></a>
+
+## [U40 · Declarar la codificación de la Calculadora](../REVISION_UI_Y_PROCESOS_11_DIC.md#u40)
+
+**P3** · Requiere [U01](../REVISION_UI_Y_PROCESOS_11_DIC.md#u01) · RU-20
+
+El HTML ya declara UTF-8 y se ve bien en el navegador. Verificar la cabecera de la página servida por Nginx y corregir solo donde corresponda. Mantener intactos los resultados forestales.
+
+**Reservas que conviene revisar.** docker/nginx.conf y pruebas/test_nucleo_calculadora.py
+
+**Cómo verificar.** Integración de M7. Comprobar cabecera y acentos a través de Nginx, sin modificar descargas ni contenido binario. Repetir las pruebas de la Calculadora si cambia su entrega.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u43"></a>
+
+## [U43 · PS sin el adjunto opcional](../REVISION_UI_Y_PROCESOS_11_DIC.md#u43)
+
+**Cierre** · Requiere [U02](../REVISION_UI_Y_PROCESOS_11_DIC.md#u02), [U07](../REVISION_UI_Y_PROCESOS_11_DIC.md#u07), [U19](../REVISION_UI_Y_PROCESOS_11_DIC.md#u19), [U32](../REVISION_UI_Y_PROCESOS_11_DIC.md#u32), [U33](../REVISION_UI_Y_PROCESOS_11_DIC.md#u33), [U36](../REVISION_UI_Y_PROCESOS_11_DIC.md#u36) · RU-22 · RU-25 · PX-03
+
+Completar la base del predio después de registrar. Seguir el folio por visita, contrato, vale, surtido parcial, verificación, solicitud y cierre. Conservar el caso con polígono inicial.
+
+**Reservas que conviene revisar.** pruebas/e2e/test_guia_ps.py
+
+**Cómo verificar.** La cola muestra la visita una sola vez. Probar saldo y sobrevivencia, rechazo ante discrepancia sin resolver, soporte válido, pago y cierre. Verificar el cambio a Jurídica.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+<a id="u48"></a>
+
+## [U48 · Validar la entrega integrada](../REVISION_UI_Y_PROCESOS_11_DIC.md#u48)
+
+**Cierre** · Requiere [U47](../REVISION_UI_Y_PROCESOS_11_DIC.md#u47) · RU-21 · PX-12
+
+Ejecutar la batería en un corte estable. Comparar primer intento y repeticiones. Confirmar pruebas por rol, seis folios navegados y PDF reales antes de entregar. Informar regresiones y tramos sin comprobar.
+
+**Reservas que conviene revisar.** Batería completa, enlaces por rol y verificación de cierre
+
+**Cómo verificar.** Entregar commit local de referencia, conteos, resultados por programa, riesgos y decisiones pendientes. Con fallos abiertos queda por verificar. La publicación requiere una instrucción de Joshua.
+
+**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
