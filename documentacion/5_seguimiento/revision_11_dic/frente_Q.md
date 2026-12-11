@@ -63,7 +63,9 @@ Esperar el mensaje de guardado y comprobar el identificador de la versión cread
 
 **Cómo verificar.** HU-3.2. Jurídica abre esa versión. Repetir tres veces en serie y en paralelo incluyendo PS antes de PEG. Registrar cada intento sin pausas fijas ni reintentos ocultos.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 16:35 · Agente 2026-12-11 16:31 · U02 · En curso en `mejoras-interfaz-procesos` desde `05b4b25`. RU-21 reprodujo la navegación al destino equivocado antes del relevo. Centralizar la espera en `_guia.py` para CC, PS y PEG. Los otros dos recorridos de HU-3.2 ya esperan el historial. Probar tres series y tres tandas paralelas.
+- 16:37 · Agente 2026-12-11 16:31 · U02 · Por verificar. Se añadió `guardar_version_y_relevar`. En curso `pytest -n 3 --dist=loadfile` y `pytest -p no:xdist` sobre `pruebas/e2e/test_guia_{ps,peg,cc}.py` en ese orden, tres vueltas. Turno de la base predeterminada.
+- 16:52 · Agente 2026-12-11 16:31 · U02 · Hecho en la base predeterminada. PS, PEG y CC en ese orden de argumentos. Paralelo 1, 2 y 3 con 3/3 cada vez (83, 101 y 100 s). Serie 1, 2 y 3 con 3/3 en cada una (178, 173 y 215 s). Sin pausas fijas ni reintentos. Playwright comprobó el relevo, número de versión y contenido. Queda la batería integrada.
 
 <a id="u17"></a>
 

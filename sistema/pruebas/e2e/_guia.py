@@ -13,12 +13,31 @@ from pathlib import Path
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
+from playwright.sync_api import expect
 
 from nucleo.models import Ejercicio, Expediente, Usuario
 
 DATOS = Path(os.environ.get("DATOS_PRUEBA_DIR", "/datos_prueba_programas"))
 SELECTS_DE_LA_BASE = {"ejercicio", "tipo_persona", "modalidad", "municipio", "din_prestador_selector", "visita_tecnico",
                       "f502_dom_colonia_select"}
+
+
+def guardar_version_y_relevar(page, recorrido):
+    """HU-3.2. Comprobar el guardado antes de salir y la misma versión al entrar a Jurídica."""
+    url_modelo = page.url
+    titulo = page.locator("[data-prueba=version-vigente] .titulo-seccion")
+    numero = int(titulo.inner_text().split()[-1]) + 1
+    texto = page.locator("#id_texto").input_value()
+    page.get_by_role("button", name="Guardar versión nueva").click()
+    expect(page.locator("#mensajes .alert-success")).to_contain_text(f"Versión {numero} registrada")
+    expect(page).to_have_url(url_modelo)
+    expect(titulo).to_have_text(f"Versión vigente {numero}")
+
+    recorrido.relevo("juridica")
+    page.goto(url_modelo)
+    expect(titulo).to_have_text(f"Versión vigente {numero}")
+    expect(page.locator("[data-prueba=texto-modelo]")).to_have_text(texto)
+    expect(page.locator("[data-prueba=estado-version]")).to_have_text("Por validar")
 
 
 def carpeta(clave):

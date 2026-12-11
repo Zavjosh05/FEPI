@@ -7,7 +7,7 @@ from playwright.sync_api import expect
 from ejecucion import reportes
 from nucleo.demo import cargar_demo
 from nucleo.models import Expediente
-from pruebas.e2e._guia import archivo, paso, registrar
+from pruebas.e2e._guia import archivo, guardar_version_y_relevar, paso, registrar
 from pruebas.e2e.test_guia_cc import _elegir_texto, _pagar, _solicitar
 from pruebas.e2e.test_recorrido_sprint_2_completo import Recorrido
 from pruebas.fixtures_m4 import _codigos
@@ -120,10 +120,7 @@ def test_guia_peg_un_folio_hasta_la_ministracion_1_en_modo_piloto(datos_e2e, pag
             page.click("button:has-text('Crear plantilla base')")
         texto = page.locator("#id_texto").input_value() or page.locator("[data-prueba=texto-modelo]").inner_text()
         page.fill("#id_texto", texto.replace(contratos.MARCA_BORRADOR, "").strip())
-        page.click("button:has-text('Guardar versión nueva')")
-        url_modelo = page.url
-        r.relevo("juridica")
-        page.goto(url_modelo)
+        guardar_version_y_relevar(page, r)
         page.check("#id_decision_0")
         page.fill("#id_observaciones", v["observaciones"])
         page.click("button:has-text('Registrar la revisión')")

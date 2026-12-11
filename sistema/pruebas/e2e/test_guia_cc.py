@@ -13,7 +13,7 @@ from playwright.sync_api import expect
 
 from nucleo.demo import CONTRASENA_DEMO, cargar_demo
 from nucleo.models import Expediente, Tecnico
-from pruebas.e2e._guia import archivo, captura as datos_guia, paso, registrar
+from pruebas.e2e._guia import archivo, captura as datos_guia, guardar_version_y_relevar, paso, registrar
 from pruebas.e2e.test_recorrido_sprint_2_completo import Recorrido
 from pruebas.fixtures_m4 import _codigos
 
@@ -183,10 +183,7 @@ def test_guia_cc_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
             fila.first.locator("a").click()
         texto = page.locator("#id_texto").input_value() or page.locator("[data-prueba=texto-modelo]").inner_text()
         page.fill("#id_texto", texto.replace(contratos.MARCA_BORRADOR, "").strip())
-        page.click("button:has-text('Guardar versión nueva')")
-        url_modelo = page.url
-        r.relevo("juridica")
-        page.goto(url_modelo)
+        guardar_version_y_relevar(page, r)
         page.check("#id_decision_0")
         page.fill("#id_observaciones", v["observaciones"])
         page.click("button:has-text('Registrar la revisión')")
