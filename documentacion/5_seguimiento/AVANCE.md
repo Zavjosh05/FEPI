@@ -5,9 +5,9 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 
 ## Siguiente paso
 
-> **11-dic-2026 · W-55.** [Plan de interfaz y procesos actualizado](REVISION_UI_Y_PROCESOS_11_DIC.md) y
-> [PDF](REVISION_UI_Y_PROCESOS_11_DIC.pdf). Las 48 tareas siguen pendientes. La base de trabajo de U01 ya está
-> definida (`D-150`): rama `mejoras-interfaz-procesos`, creada desde `9eb30cc` de `mejoras-operacion` y publicada en
+> **11-dic-2026 · W-56.** [Plan de interfaz y procesos](REVISION_UI_Y_PROCESOS_11_DIC.md) y
+> [PDF](REVISION_UI_Y_PROCESOS_11_DIC.pdf). U01 cerrada. Consultar las fichas y la tabla MO para el avance de la primera tanda.
+> Joshua autorizó trabajar aquí (D-150, M-29), en la rama `mejoras-interfaz-procesos`, creada desde `9eb30cc` de `mejoras-operacion` y publicada en
 > GitHub. `main` todavía no la contiene. No cambiar de rama ni fusionar por cuenta propia. Después de U01 se pueden adelantar
 > [once ajustes](REVISION_UI_Y_PROCESOS_11_DIC.md#lote). U04 y U05 tienen una parte técnica que puede resolverse
 > mientras se consultan A1 y A2. Al cerrar cada corrección, [anotar qué cubre la prueba](REVISION_UI_Y_PROCESOS_11_DIC.md#cobertura).
@@ -336,3 +336,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-61 | Plan único del 11-dic con ambas revisiones, 48 tareas, decisiones pendientes, ocho fichas de relevo y PDF (W-54) | Hecho el plan. Implementación pendiente | 32 hallazgos y 12 propuestas con tarea, dependencias sin ciclos y 20 páginas revisadas |
 | MO-62 | Revisión del plan a partir de las notas posteriores (W-55). Lote temprano, criterios de prueba, reparto entre cuatro personas y relevo breve | Hecho el ajuste documental. Sin implementación | 48 tareas con los mismos identificadores, ocho fichas sincronizadas y 22 páginas revisadas |
 | MO-63 | Base de trabajo del plan del 11-dic: rama `mejoras-interfaz-procesos` desde `9eb30cc` (`D-150`) | Hecho | Rama creada y publicada en `origin` |
+| MO-64 | U01 · Inicio autorizado por Joshua sobre `359bd8c` de `mejoras-interfaz-procesos` (D-150, M-29). Fichas activas y referencia interna en el frente K (W-56) | Hecho | Sin diferencias en `sistema/` frente al corte `8c1eb9d`. A1 a A8 siguen abiertas |

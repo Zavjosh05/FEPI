@@ -2,7 +2,7 @@
 
 [Plan vigente](../REVISION_UI_Y_PROCESOS_11_DIC.md) · [Dependencias y decisiones](../REVISION_UI_Y_PROCESOS_11_DIC.md#p02) · [Tablero único](../../../AGENTS.md#9-tablero) · [Guía de reanudación](../REVISION_UI_Y_PROCESOS_11_DIC.md#p04)
 
-**Pendiente de autorización de inicio.** Esta ficha registra avances técnicos. La reserva de archivos, los mensajes y la autorización de relevo se publican en la sección 9 de AGENTS.md. Una persona por ficha a la vez. Las revisiones originales son antecedentes.
+**Inicio autorizado en `mejoras-interfaz-procesos` (D-150, M-29).** Esta ficha registra avances técnicos. La reserva de archivos, los mensajes y la autorización de relevo se publican en la sección 9 de AGENTS.md. Una persona por ficha a la vez. Las revisiones originales son antecedentes.
 
 **Ámbito.** Base, decisiones, documentos comunes y cierre. **Primer paso.** Confirmar con Joshua la base y el arranque. Registrar turnos y aclaraciones en AGENTS.md.
 
@@ -74,7 +74,8 @@ Joshua define el inicio y la base. La regla es main, que en esta revisión sigue
 
 **Cómo verificar.** Registrar rama, commit, responsables y turnos. Medir el uso antes del rediseño con el protocolo de prueba de uso. Si falta A8, distinguir el ensayo interno.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 16:35 · Agente 2026-12-11 16:31 · U01 · Hecho. Base `359bd8c` de `mejoras-interfaz-procesos` (D-150). `git merge-base --is-ancestor 8c1eb9d HEAD` y `git diff --exit-code 8c1eb9d HEAD -- sistema` confirman que se conserva el código revisado. Turno de pruebas reservado en el tablero para Q, B, E, G y R. Siguiente paso U02.
+- 16:35 · Agente 2026-12-11 16:31 · U01 · Ensayo interno previo al rediseño, sin participantes. En CC, «Tomar» visible a 1366 px, ausente a 1199, 1024, 768 y 390 px. Tras enviar a Dirección seguía 1 pendiente de recepción y se mostraban 0 sin asignar en destino. El registro mostró 81 campos y el expediente 12 pestañas. Véase ANTECEDENTES.md. A8 sigue pendiente para medir tiempos y errores con usuarios.
 
 <a id="u39"></a>
 
