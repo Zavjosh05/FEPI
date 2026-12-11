@@ -6,15 +6,18 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 ## Siguiente paso
 
 > **11-dic-2026 · W-56.** [Plan de interfaz y procesos](REVISION_UI_Y_PROCESOS_11_DIC.md) y
-> [PDF](REVISION_UI_Y_PROCESOS_11_DIC.pdf). U01 cerrada. Consultar las fichas y la tabla MO para el avance de la primera tanda.
+> [PDF](REVISION_UI_Y_PROCESOS_11_DIC.pdf). Primera tanda implementada en local. U01 a U06 y U12 tienen pruebas específicas en verde.
+> Consultar [el registro de integración](revision_11_dic/frente_K.md#integracion) y el tablero antes de repetir la batería.
+> Para continuar con P0, U09 y U10 comparten `recepcion/servicios.py` y deben ir por turnos. U13 puede avanzar en paralelo.
+> U07, U08 y U11 siguen sujetas a A3, A4 y A5 respectivamente.
 > Joshua autorizó trabajar aquí (D-150, M-29), en la rama `mejoras-interfaz-procesos`, creada desde `9eb30cc` de `mejoras-operacion` y publicada en
-> GitHub. `main` todavía no la contiene. No cambiar de rama ni fusionar por cuenta propia. Después de U01 se pueden adelantar
-> [once ajustes](REVISION_UI_Y_PROCESOS_11_DIC.md#lote). U04 y U05 tienen una parte técnica que puede resolverse
-> mientras se consultan A1 y A2. Al cerrar cada corrección, [anotar qué cubre la prueba](REVISION_UI_Y_PROCESOS_11_DIC.md#cobertura).
+> GitHub. Los cambios de esta tanda están solo en local. Sin autorización para subir o fusionar.
+> A1 y A2 siguen pendientes de PROBOSQUE. U04 y U05 aplican los controles técnicos y mantienen los supuestos explícitos.
+> Al cerrar cada corrección, [anotar qué cubre la prueba](REVISION_UI_Y_PROCESOS_11_DIC.md#cobertura).
 > Consultar [dependencias y decisiones](REVISION_UI_Y_PROCESOS_11_DIC.md#p02) y las
 > [ocho fichas por frente](REVISION_UI_Y_PROCESOS_11_DIC.md#p03). Reservar en [el tablero](../../AGENTS.md#9-tablero).
 
-> **Desde el 30-nov-2026 se trabaja solo en `main`** (W-29); las ramas `sprint-1` y `sprint-2` quedan congeladas con sus
+> **Regla general de ramas del 30-nov (W-29), con la excepción D-150 para el plan del 11-dic.** Las ramas `sprint-1` y `sprint-2` quedan congeladas con sus
 > entregas. Las 26 historias están construidas y la documentación de los tres sprints está completa. La rama
 > `integracion-procesos-3fn` (`D-57` a `D-61`) integra `cambios-en-procesos` limpiamente sobre `main` 3FN (`52628d7`,
 > 65 → 68 tablas con 6 migraciones estrictamente aditivas), aplica las correcciones `W-01`–`W-04`, ejecuta las decisiones
@@ -343,3 +346,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-68 | HU-1.1 · U06. Tras un aviso de ventanilla se emite un acuse único al completar a tiempo, aun con visita programada o realizada. Se bloquea el envío sin acuse válido (P-94) | Hecho | RU-24. Tres fallos iniciales en las cuatro secuencias de CC. Pasaron las 93 pruebas de recepción, visita y cambios de procesos |
 | MO-69 | HU-4.3 · U05. El calendario D-105 rige el acuse y las vistas de entrega, monitoreo, avisos y evaluación PEG. La ausencia se determina después del último día hábil configurado. En piloto, los devueltos sin corregir y los ausentes quedan fuera del envío anticipado (P-95) | Hecho | RU-23. Pasaron 65/65 pruebas y 2/2 recorridos de navegador. Junio abierto el 1, 2 y 7 de julio y vencido el 8. Segundo corte configurable probado. Sin rectificar registros previos (A2) |
 | MO-70 | HU-4.1 · U12. Los reportes PEG se aceptan desde el mes de firma tanto en el portal como en ventanilla, calendario y evaluación. El piloto permite adelantar meses contratados, sin admitir periodos anteriores (P-96) | Hecho | RU-28. Se reprodujo en los dos modos. Pasaron 10/10 pruebas de meses, duplicados y devoluciones |
+| MO-71 | HU-8.5 y HU-8.7 · Conservar los controles de relevo entre unidades y de aclaración de observaciones en la interfaz y el PDF como recorridos de navegador (W-57) | Hecho | 2/2 en Chromium. Las pruebas comprueban los dos responsables y que el texto del PDF pendiente no respalde el pago |

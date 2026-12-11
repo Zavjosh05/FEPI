@@ -58,6 +58,29 @@ Consultar las [decisiones](../REVISION_UI_Y_PROCESOS_11_DIC.md#p02). Para cada d
 | A7 | U38 | Pendiente |
 | A8 | U39 y medición inicial de U01 | Pendiente |
 
+<a id="integracion"></a>
+
+## Primera tanda del 11 de diciembre
+
+| Tarea | Commit local | Comprobación específica |
+| --- | --- | --- |
+| U01 | `05b4b25` | Rama y referencia interna verificadas contra el corte de la revisión |
+| U02 | `577d297` | 18 recorridos de CC, PS y PEG en serie y en paralelo |
+| U03 | `523ed2a` | 44 pruebas de bandeja, asignación, colas y dictamen |
+| U04 | `7cc021f` | 52 pruebas de verificación y pagos. Se repitieron 6 con PDF real |
+| U05 | `1fba000` | 65 pruebas más 2 recorridos de PEG |
+| U06 | `dca30e0` | 93 pruebas de recepción y visita |
+| U12 | `66b8084` | 10 pruebas del calendario contractual y entrega |
+
+Las pruebas de las filas se solapan. El recuento de la batería integrada se registra por separado.
+
+- 16:57 · Agente 2026-12-11 16:31 · Integración en curso sobre el código de `66b8084`. En `sistema/`, contenedor `probosque-pruebas-run-5488448643bc`. Antes de repetir, consultar `wsl docker ps --filter label=com.docker.compose.service=pruebas` y el tablero. A las 17:01 el contenedor usaba 1.63 GiB de 7.61 GiB y 566 % de CPU con diez procesos. Una comprobación adicional de navegador usaba 287 MiB en otra base.
+- Comando de esta corrida en PowerShell, con un límite temporal de 900 segundos por prueba. Se conservan los umbrales de consultas y la configuración versionada.
+
+~~~powershell
+wsl docker compose --profile pruebas run --rm -e BD_NOMBRE=probosque_integrada_1112_1657 -e CAPTURAS=0 -e PYTHONDONTWRITEBYTECODE=1 -e PYTEST_ADDOPTS="--timeout=900 --tb=short -p no:cacheprovider --output=/tmp/fepi-revision-playwright" pruebas
+~~~
+
 ## Turnos compartidos
 
 Reservar con cada responsable en el tablero los cambios de archivos comunes, migraciones y documentos. Q confirma la disponibilidad de la base de pruebas. Antes de integrar cotejar los ocho frentes con el [índice de hallazgos](../REVISION_UI_Y_PROCESOS_11_DIC.md#p20).
