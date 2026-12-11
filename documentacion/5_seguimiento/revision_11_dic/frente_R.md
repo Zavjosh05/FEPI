@@ -55,7 +55,9 @@ En CC, registrar con CC-REQ-10 pendiente y programar visita antes de completar. 
 
 **Cómo verificar.** HU-1.1 a 1.3. Probar ambos órdenes de cita y entrega, guardado repetido, límite y día siguiente. Tras aviso de faltantes, impedir el envío sin acuse de recepción válido.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 16:51 · Agente 2026-12-11 16:31 · U06 · En curso en `mejoras-interfaz-procesos`, `7cc021f`. RU-24. Probar faltante CC-REQ-10, visita y entrega en los dos órdenes, día límite y siguiente en `probosque_u06`.
+- 16:53 · Agente 2026-12-11 16:31 · U06 · Antes, `pytest -p no:xdist -q pruebas/test_hu_1_1.py -k acuse_independiente` 1/4. Faltó el acuse al entregar con cita o tras la visita y se permitió enviar fuera de plazo. Serializar la emisión por aviso y revisar el acuse al enviar.
+- 16:55 · Agente 2026-12-11 16:31 · U06 · Hecho. `pytest -n 3 -q pruebas/test_hu_1_1.py pruebas/test_hu_1_2.py pruebas/test_hu_1_3.py pruebas/test_cambios_procesos.py` en `probosque_u06` 93/93 en 77 s. Los servicios registran CC con CC-REQ-10 pendiente, asignan y cierran la visita con terreno real de prueba. Se ejercitan los dos órdenes, guardado doble, día límite y posterior. La captura por navegador queda en la guía de CC.
 
 <a id="u08"></a>
 

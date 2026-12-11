@@ -911,17 +911,17 @@ def revisar_requisito(usuario, revision, estado, archivo=None, en_archivo_probos
                 usuario, exp, EtapaCorreccion.REQUISITOS,
                 descripcion_cambio=f"requisito {revision.requisito.clave}",
             )
-        # R-1: si la solicitud se registró con faltantes (sin acuse de recepción) y ya se completó
-        # toda la documentación obligatoria dentro del plazo de 5 días hábiles, emitir el acuse de recepción.
-        if (exp.estado.clave == "recibida"
-                and not exp.acuses.filter(tipo="recepcion").exists()
+        # R-1. El hito documental es el aviso de ventanilla, independiente del avance de la visita.
+        # Bloquear el aviso antes de consultar el acuse evita duplicados al guardar simultáneamente.
+        aviso = exp.acuses.select_for_update().filter(tipo="aviso_faltantes_ventanilla").first()
+        if (aviso and not exp.acuses.filter(tipo="recepcion").exists()
                 and not problemas_para_enviar(exp, ignorar_acuse_recepcion=True)):
             limite, _ = _limite_faltantes_ventanilla(exp)
             if limite is None or timezone.localdate() <= limite:
                 acuse_rec = _emitir_acuse_recepcion(exp, usuario, con_detalle=True, por_complemento=True)
                 Evento.registrar(
                     exp, usuario, "acuse_recepcion",
-                    f"Documentación completada dentro del plazo; acuse de recepción {acuse_rec.folio} emitido.",
+                    f"Documentación completada dentro del plazo y acuse de recepción {acuse_rec.folio} emitido.",
                     acuse=acuse_rec,
                 )
     return revision
@@ -963,13 +963,18 @@ def problemas_para_enviar(expediente, *, ignorar_acuse_recepcion=False):
         problemas.append("Requisitos faltantes: " + ", ".join(faltantes))
     if sin_archivo:
         problemas.append("Requisitos entregados sin archivo digitalizado: " + ", ".join(sin_archivo))
-    if (not ignorar_acuse_recepcion and not problemas and expediente.estado.clave == "recibida"
-            and expediente.acuses.filter(tipo="aviso_faltantes_ventanilla").exists()
-            and not expediente.acuses.filter(tipo="recepcion").exists()):
-        problemas.append(
-            "El plazo para complementar la documentación faltante en ventanilla venció sin emitir acuse de "
-            "recepción; procede tener por desechada la solicitud."
-        )
+    if (not ignorar_acuse_recepcion and not problemas
+            and expediente.acuses.filter(tipo="aviso_faltantes_ventanilla").exists()):
+        limite, _ = _limite_faltantes_ventanilla(expediente)
+        acuses = expediente.acuses.filter(tipo="recepcion")
+        if limite:
+            acuses = acuses.filter(fecha_hora__date__lte=limite)
+        if not acuses.exists():
+            problemas.append(
+                "El plazo para completar los documentos venció sin un acuse de recepción válido."
+                if limite and timezone.localdate() > limite else
+                "Falta emitir el acuse de recepción tras completar la documentación de ventanilla."
+            )
     # Paso 17: cuando exigir_visita_verificada == "antes_de_enviar", el programa con polígono requiere
     # visita técnica verificada y constancia de visita antes de enviar a la Dirección (PEG omite visita).
     if not ignorar_acuse_recepcion and expediente.programa.usa_poligono:

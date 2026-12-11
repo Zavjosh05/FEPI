@@ -226,7 +226,7 @@ def test_hu_1_1_trazabilidad(nueva_solicitud, usuarios):
     assert alta["usuario"] == del_ame and any(c["despues"] == exp.folio for c in alta["cambios"])
 
 
-def _docs_con_un_faltante(cc, tp, mod, pdf):
+def _docs_con_un_faltante(cc, tp, mod, pdf, clave=None):
     from django.utils import timezone
     from recepcion.models import EstadoRevision
 
@@ -235,7 +235,7 @@ def _docs_con_un_faltante(cc, tp, mod, pdf):
     for req in servicios.requisitos_aplicables(cc, tp, mod):
         if req.es_condicional:
             docs[req.clave] = {"estado": EstadoRevision.NO_APLICA}
-        elif omitido is None and req.requiere_documento:
+        elif omitido is None and req.requiere_documento and (clave is None or req.clave == clave):
             omitido = req.clave
             docs[req.clave] = {"estado": EstadoRevision.FALTANTE, "observaciones": "Pendiente de original"}
         else:
@@ -245,6 +245,71 @@ def _docs_con_un_faltante(cc, tp, mod, pdf):
                 "fecha_documento": timezone.localdate() if req.clave == "CC-REQ-07" else None,
             }
     return docs, omitido
+
+
+@pytest.mark.parametrize("entrega", ["antes_de_cita", "con_cita", "tras_visita", "fuera_de_plazo"])
+def test_hu_1_1_acuse_independiente_de_visita(cc, usuarios, nueva_solicitud, pdf, entrega):
+    from datetime import timedelta
+    from decimal import Decimal
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from django.utils import timezone
+    from nucleo import reloj
+    from nucleo.demo import cuadro_en_municipio
+    from nucleo.models import Tecnico
+    from recepcion import campo
+    from recepcion.models import EstadoRevision
+    from .ayudantes_campo import respuestas_campo
+    from .test_hu_8_6 import _png_valido
+
+    deleg = usuarios["del_amecameca"]
+    tecnico = Tecnico.objects.get(usuario=usuarios["tec_amecameca"])
+    with reloj.en("2026-02-16 10:00") as rel:
+        docs, clave = _docs_con_un_faltante(cc, cc.tipos_persona.get(clave="fisica"),
+                                           cc.modalidades.get(clave="reforestacion"), pdf, "CC-REQ-10")
+        assert clave == "CC-REQ-10"
+        exp = nueva_solicitud(superficie_solicitada_ha=Decimal("5"), localidad="Amecameca",
+                              correo="prueba@example.com", documentos_registro=docs, exigir_documentos=True)
+        assert exp.acuses.filter(tipo="aviso_faltantes_ventanilla").count() == 1
+        assert not exp.acuses.filter(tipo="recepcion").exists()
+        geom = cuadro_en_municipio(exp.predio.municipio, 5)
+        servicios.subir_terreno_declarado(deleg, exp, SimpleUploadedFile("terreno.geojson", geom.geojson.encode()))
+        limite, _ = servicios._limite_faltantes_ventanilla(exp)
+        assert limite > timezone.localdate()
+        dia = limite + timedelta(days=int(entrega == "fuera_de_plazo"))
+
+        def completar():
+            rel.ir_a(f"{dia} 12:00")
+            rev = exp.revisiones.get(requisito__clave=clave)
+            servicios.revisar_requisito(deleg, rev, EstadoRevision.ENTREGADO, archivo=pdf("complemento.pdf"))
+            servicios.revisar_requisito(deleg, rev, EstadoRevision.ENTREGADO)
+            esperado = int(dia <= limite)
+            assert exp.acuses.filter(tipo="recepcion").count() == esperado
+            assert exp.eventos.filter(tipo="acuse_recepcion").count() == esperado
+
+        if entrega == "antes_de_cita":
+            completar()
+        visita = campo.programar_visita(deleg, exp, tecnico=tecnico, fecha=timezone.localdate(), lugar="Cabecera")
+        exp.refresh_from_db()
+        assert exp.estado.clave == "visita_programada"
+        if entrega == "con_cita":
+            completar()
+        datos = respuestas_campo(exp)
+        campo.cerrar_visita_campo(
+            tecnico.usuario, visita, fecha_realizada=timezone.localdate(), geom=geom, fotos=[_png_valido()],
+            confirmaciones={k[5:]: v for k, v in datos.items() if k.startswith("conf-")},
+            densidad_pct=datos.get("densidad_pct"), edad_estimada_anios=datos.get("edad_estimada_anios"),
+            tipo_cobertura=datos.get("tipo_cobertura"),
+        )
+        exp.refresh_from_db()
+        if entrega in ("tras_visita", "fuera_de_plazo"):
+            completar()
+        if dia > limite:
+            with pytest.raises(ValidationError, match="acuse de recepción"):
+                servicios.enviar_a_direccion(deleg, exp)
+            assert not exp.acuses.filter(tipo="envio_direccion").exists()
+        else:
+            servicios.enviar_a_direccion(deleg, exp)
+            assert exp.acuses.filter(tipo="recepcion").count() == 1
 
 
 def test_hu_1_1_aviso_faltantes_no_envia_correo_si_falla_la_transaccion(
