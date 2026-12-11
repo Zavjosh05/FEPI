@@ -36,7 +36,7 @@ Tras U01, priorizar las discrepancias del acta, el plazo PEG, los acuses y la as
 
 > **Estado al 11 de diciembre de 2026**
 >
-> W-55 actualiza W-54. Se conservan las 48 tareas y sus identificadores. Esta entrega solo modifica documentación. La implementación sigue pendiente de autorización. Corte revisado en mejoras-operacion, commit 8c1eb9d.
+> W-55 actualiza W-54. Se conservan las 48 tareas y sus identificadores. Corte revisado en mejoras-operacion, commit 8c1eb9d. La implementación avanza en `mejoras-interfaz-procesos` (D-150); el estado de cada tarea está en AVANCE.md y en las fichas. W-59 divide U25 en U25.a y U25.b para revisar los [campos opcionales](revision_11_dic/CAMPOS_OPCIONALES.md) (RU-33).
 
 <a id="p02"></a>
 
@@ -56,6 +56,7 @@ Las tareas U indican dependencias verificadas. Las consultas A1 y A2 dejan avanz
 | A6 | ¿Se aprueban la bandeja, el resumen y el registro por pasos? Validar las partes por separado. Agrupar pestañas solo si mejora la prueba de uso. | Joshua · U30, U31, U33 y U37. Anotar el alcance aprobado. |
 | A7 | ¿Se almacenan borradores en servidor? Acordar titular, permisos, vigencia, anexos y eliminación antes de persistir datos. | Joshua y cliente · U38. Es opcional. |
 | A8 | ¿Hay personal de PROBOSQUE disponible para comparar el uso actual y el propuesto? Preparar casos ficticios equivalentes. | Joshua y cliente · U01 y U39. Registrar si solo hubo ensayo interno. |
+| A9 | ¿Qué campos opcionales se dejan de mostrar? PROBOSQUE confirma los que vienen de un formato oficial o de las ROP. Joshua decide los «datos adicionales del sistema». Ningún campo con uso o fundamento se retira sin esa decisión. | Joshua y PROBOSQUE · U25.b. El inventario y las clases A y B avanzan sin esperar. |
 
 > **Decisiones que se mantienen**
 >
@@ -134,7 +135,7 @@ Los sufijos .a y .b separan entregas del mismo identificador. La primera solo re
 | --- | --- | --- |
 | [U14](#u14).a · B | RU-04 | Usar los permisos vigentes para ocultar acciones no autorizadas. Comprobar el botón con las cuentas que sí y que no pueden usarlo. |
 | [U19](#u19).a · V | RU-16 y 19 | Distinguir correcciones y visitas cerradas. Cambiar el botón entre «Publicar en la cola» y «Asignar» sin alterar los requisitos de terreno. |
-| [U25](#u25) · R | RU-08 a 11 | Preseleccionar opciones únicas, adaptar el título de PEG, completar el municipio vacío por CP y asociar etiquetas. Usar también el cambio de perfil por HTMX. |
+| [U25](#u25).a · R | RU-08 a 11 | Preseleccionar opciones únicas, adaptar el título de PEG, completar el municipio vacío por CP y asociar etiquetas. Usar también el cambio de perfil por HTMX. |
 | [U26](#u26).a · I | RU-13 | Probar que la fecha y el recurso disponible correspondan al tipo de sesión. Mantener las condiciones vigentes del servidor. |
 | [U27](#u27) · I | RU-18 | Proponer el nombre del firmante al cambiar la selección, permitir corregirlo e identificar los marcadores del borrador. |
 | [U28](#u28).a · I | RU-15 | Distinguir las entradas de pagos y filtrar las opciones ajenas al programa. Mantener Firmas para los puestos que intervienen en PEG. |
@@ -142,7 +143,7 @@ Los sufijos .a y .b separan entregas del mismo identificador. La primera solo re
 
 ### Qué sigue dependiendo de otras tareas
 
-U14.b espera U03 para revisar los permisos por etapa. U19.b requiere U07 y U10 para corregir avisos sobre el terreno. U26.b espera U14 para filtrar sesiones. U28.b necesita U14, U15 y U27 para reorganizar el menú. U33 reúne U19, U24 y U25 antes de dividir el registro.
+U14.b espera U03 para revisar los permisos por etapa. U19.b requiere U07 y U10 para corregir avisos sobre el terreno. U26.b espera U14 para filtrar sesiones. U28.b necesita U14, U15 y U27 para reorganizar el menú. U25.b inventaría los campos opcionales y espera A9 solo para retirar campos con fundamento. U33 reúne U19, U24 y U25 antes de dividir el registro.
 
 > **Control de archivos compartidos**
 >
@@ -482,13 +483,15 @@ Una vez definido el perfil, reunir errores base, dinámicos y documentales en or
 
 ### U25 · Adaptar la captura al perfil
 
-**P2** · [Frente R · Recepción](revision_11_dic/frente_R.md#u25) · **Requiere** [U01](#u01)
+**P2** · [Frente R · Recepción](revision_11_dic/frente_R.md#u25) · **Requiere** [U01](#u01) para .a y [U25](#u25).a para .b; A9 solo para retirar campos con fundamento
 
-**Referencias** RU-08 · RU-09 · RU-10 · RU-11 · PX-04 · PX-07 · **Ámbito** `recepcion/forms.py, registrar.html y registro_formulario.js`
+**Referencias** RU-08 · RU-09 · RU-10 · RU-11 · RU-33 · PX-04 · PX-07 · **Ámbito** `recepcion/forms.py, datos/formularios_programas.json, registrar.html y registro_formulario.js`
 
-En PEG preseleccionar las opciones únicas y quitar la cita del título. Llenar el municipio por CP solo si está vacío. Asociar etiquetas a los controles, también en FO-PB-502, segunda persona y Comisariado.
+U25.a · En PEG preseleccionar las opciones únicas y quitar la cita del título. Llenar el municipio por CP solo si está vacío. Asociar etiquetas a los controles, también en FO-PB-502, segunda persona y Comisariado.
 
-**Aceptación.** HU-1.1. Cambiar de perfil con HTMX, preservar el municipio editado y comprobar teclado, lector y foco. Mantener D-148. Al integrar U19 y U24, repetir los casos antes de U33.
+U25.b · [Revisar los campos opcionales](revision_11_dic/CAMPOS_OPCIONALES.md). Clasificar cada uno: condicional, opcional con uso, sin uso ni fundamento, o que debería ser obligatorio. Dejar de mostrar solo los que no tienen uso ni fundamento. Mostrar los condicionales solo cuando aplican y marcarlos obligatorios ahí. Ocultar sin borrar datos guardados. Los demás formularios se inventarían aquí y se ajustan en la tarea que ya toca esa pantalla.
+
+**Aceptación.** HU-1.1. U25.a: cambiar de perfil con HTMX, preservar el municipio editado y comprobar teclado, lector y foco. Mantener D-148. U25.b: cada campo retirado o condicionado deja de aparecer donde no aplica, se exige donde aplica, el servidor lo ignora si llega sin aplicar y el acuse no muestra renglones vacíos. Las siete guías siguen validando. Al integrar U19 y U24, repetir los casos antes de U33.
 
 <a id="u26"></a>
 
@@ -940,11 +943,12 @@ En el corte revisado, 5 de 204 llamadas directas a page.goto en los recorridos a
 | RU-20 | [U40](#u40) | PX-10 | [U12](#u12), [U13](#u13), [U22](#u22), [U46](#u46) |
 | RU-21 | [U02](#u02), [U17](#u17), [U48](#u48) | PX-11 | [U37](#u37) |
 | RU-22 | [U04](#u04), [U36](#u36), [U41](#u41), [U43](#u43), [U44](#u44), [U45](#u45) | PX-12 | [U01](#u01), [U39](#u39), [U48](#u48) |
+| RU-33 | [U25](#u25), [U33](#u33) | | |
 
 ### Cómo registrar los hallazgos
 
-RU identifica hallazgos y PX propuestas. U18 y U27 cubren dos observaciones sin número. P-91 a P-111 no se reservaron. Al confirmar cada problema, enlazar su registro previo o tomar el siguiente P libre de toda la bitácora. Reutilizar P-89 para el terreno de PS.
+RU identifica hallazgos y PX propuestas. U18 y U27 cubren dos observaciones sin número. RU-33 recoge la observación de la revisión del cliente sobre campos opcionales que no se necesitan (W-59). P-91 a P-111 no se reservaron. Al confirmar cada problema, enlazar su registro previo o tomar el siguiente P libre de toda la bitácora. Reutilizar P-89 para el terreno de PS.
 
 > **Fuentes y vigencia**
 >
-> En revision_11_dic/, ANTECEDENTES.md conserva ambas revisiones y NOTAS_SOBRE_EL_PLAN.md documenta la lectura posterior. Este plan sustituye sus órdenes de ejecución. Las reservas y traspasos se publican en AGENTS.md, sección 9.
+> En revision_11_dic/, ANTECEDENTES.md conserva ambas revisiones, NOTAS_SOBRE_EL_PLAN.md documenta la lectura posterior y CAMPOS_OPCIONALES.md planea la revisión de RU-33. Este plan sustituye sus órdenes de ejecución. Las reservas y traspasos se publican en AGENTS.md, sección 9.

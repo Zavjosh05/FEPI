@@ -57,6 +57,7 @@ Consultar las [decisiones](../REVISION_UI_Y_PROCESOS_11_DIC.md#p02). Para cada d
 | A6 | U30, U31, U33, U37 | Pendiente |
 | A7 | U38 | Pendiente |
 | A8 | U39 y medición inicial de U01 | Pendiente |
+| A9 | U25.b (retirar campos opcionales con fundamento) | Pendiente |
 
 <a id="integracion"></a>
 

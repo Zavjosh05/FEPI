@@ -133,13 +133,15 @@ Una vez definido el perfil, reunir errores base, dinámicos y documentales en or
 
 ## [U25 · Adaptar la captura al perfil](../REVISION_UI_Y_PROCESOS_11_DIC.md#u25)
 
-**P2** · Requiere [U01](../REVISION_UI_Y_PROCESOS_11_DIC.md#u01) · RU-08 · RU-09 · RU-10 · RU-11 · PX-04 · PX-07
+**P2** · Requiere [U01](../REVISION_UI_Y_PROCESOS_11_DIC.md#u01) para .a y U25.a para .b (A9 solo para retirar campos con fundamento) · RU-08 · RU-09 · RU-10 · RU-11 · RU-33 · PX-04 · PX-07
 
-En PEG preseleccionar las opciones únicas y quitar la cita del título. Llenar el municipio por CP solo si está vacío. Asociar etiquetas a los controles, también en FO-PB-502, segunda persona y Comisariado.
+U25.a · En PEG preseleccionar las opciones únicas y quitar la cita del título. Llenar el municipio por CP solo si está vacío. Asociar etiquetas a los controles, también en FO-PB-502, segunda persona y Comisariado.
 
-**Reservas que conviene revisar.** recepcion/forms.py, registrar.html y registro_formulario.js
+U25.b · Revisar los campos opcionales según [CAMPOS_OPCIONALES.md](CAMPOS_OPCIONALES.md): llenar el inventario por campo, clasificar (A condicional, B opcional con uso, C sin uso ni fundamento, D debería ser obligatorio) y dejar de mostrar solo la clase C. Empezar por los siete «datos adicionales del sistema». No todos los opcionales sobran: el RFN del prestador de RHF y PSAHEM se usa al registrar el polígono.
 
-**Cómo verificar.** HU-1.1. Cambiar de perfil con HTMX, preservar el municipio editado y comprobar teclado, lector y foco. Mantener D-148. Al integrar U19 y U24, repetir los casos antes de U33.
+**Reservas que conviene revisar.** recepcion/forms.py, datos/formularios_programas.json, registrar.html y registro_formulario.js. U25.b también `revision_11_dic/CAMPOS_OPCIONALES.md`.
+
+**Cómo verificar.** HU-1.1. U25.a: cambiar de perfil con HTMX, preservar el municipio editado y comprobar teclado, lector y foco. Mantener D-148. U25.b: la lista de la sección 7 de CAMPOS_OPCIONALES.md por cada campo cambiado. Al integrar U19 y U24, repetir los casos antes de U33.
 
 **Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
 

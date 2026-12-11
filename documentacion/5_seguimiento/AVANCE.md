@@ -11,6 +11,8 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 > Próximas P0, por turnos en `recepcion/servicios.py` · U09 (documentos generados) y U10 (primera visita de MFS).
 > En paralelo puede avanzar U13 (P1, acuse de actualización de reportes PEG).
 > U07, U08 y U11 siguen sujetas a A3, A4 y A5 respectivamente.
+> W-59 agregó U25.b, la [revisión de campos opcionales](revision_11_dic/CAMPOS_OPCIONALES.md) (RU-33): solo se dejan de mostrar los que no tienen
+> uso ni fundamento; retirar uno con fundamento espera A9.
 > Joshua autorizó trabajar aquí (D-150, M-29), en la rama `mejoras-interfaz-procesos`, creada desde `9eb30cc` de `mejoras-operacion` y publicada en
 > GitHub. Los cambios de esta tanda están solo en local. Sin autorización para subir o fusionar.
 > A1 y A2 siguen pendientes de PROBOSQUE. U04 y U05 aplican los controles técnicos y mantienen los supuestos explícitos.
@@ -350,3 +352,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-71 | HU-8.5 y HU-8.7 · Conservar los controles de relevo entre unidades y de aclaración de observaciones en la interfaz y el PDF como recorridos de navegador (W-57) | Hecho | 2/2 en Chromium. Las pruebas comprueban los dos responsables y que el texto del PDF pendiente no respalde el pago |
 | MO-72 | U12 · Ampliar la prueba de firma en agosto para separar catálogo, contrato y meses disponibles (P-96) | Hecho | La diferencia 5 frente a 12 se reprodujo en serie. Pasaron el caso aislado y 67/67 pruebas relacionadas, sin modificar la aplicación |
 | MO-73 | Cierre de la primera tanda del plan del 11-dic en `mejoras-interfaz-procesos`. U01 a U06 y U12 verificadas, 7 de 48. [Evidencia y relevo](revision_11_dic/frente_K.md#integracion) (W-58) | Hecho | 991/992 rápidas con límite temporal de 900 s. Tras corregir una aserción de HU-4.3, 1/1 y 67/67 relacionadas. 70/70 de navegador, migraciones desde cero y 79/79 de la Calculadora. Sin subir |
+| MO-74 | Plan de la revisión de campos opcionales (W-59, RU-33): U25 se divide en U25.a y U25.b, decisión A9 y [CAMPOS_OPCIONALES.md](revision_11_dic/CAMPOS_OPCIONALES.md) | Hecho el plan. Sin implementación | Conteo inicial: 17 campos base y 46 por programa en el registro, 7 «datos adicionales del sistema»; uso revisado en código |
