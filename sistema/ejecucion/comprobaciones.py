@@ -221,9 +221,16 @@ def registrar_envio(usuario, expediente, tipo, archivo=None, descripcion="", fec
 
 
 def _calificar_plazo(c, expediente, t, hoy):
+    if t.get("pide_periodo"):
+        from .obligaciones import fecha_limite_periodo
+
+        p = next(p for p in periodos(expediente) if p["clave"] == c.periodo)
+        c.vence = fecha_limite_periodo(p)
+        c.en_plazo = hoy <= c.vence
+        c.plazo_texto = f"Fecha límite operativa de entrega (supuesto R-18, D-105) · {c.vence:%d/%m/%Y}"
+        return
     if not t.get("plazo"):
-        c.plazo_texto = "Las reglas no dan un plazo para esta entrega." if not t.get("pide_periodo") else \
-            "Las reglas no dan el día de entrega de cada mes (R-18): se registra sin calificar el plazo."
+        c.plazo_texto = "Las reglas no dan un plazo para esta entrega."
         return
     v = plazos.vencimiento(expediente, t["plazo"])
     if v is None:

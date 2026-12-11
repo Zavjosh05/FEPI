@@ -83,8 +83,8 @@ CALENDARIO = {
                 notificacion="2026-06-22", contrato="2026-06-23", firma="2026-06-26", oficio="2026-06-29", solicitud="2026-07-01",
                 revision="2026-07-03", pago="2026-07-07"),
     "PEG": dict(registro="2026-03-24", tecnico="2026-04-20", juridico="2026-04-27", sesion="2026-06-09", publicacion="2026-06-11",
-                notificacion="2026-06-12", contrato="2026-06-12", firma="2026-06-16", validacion="2026-07-07",
-                solicitud="2026-07-08", revision="2026-07-10", pago="2026-07-14"),
+                notificacion="2026-06-12", contrato="2026-06-12", firma="2026-06-16", validacion="2026-07-09",
+                solicitud="2026-07-10", revision="2026-07-10", pago="2026-07-14"),
 }
 PERIODO_VALIDADO = "2026-06"  # PEG: reportan desde el mes de la firma (Convocatoria base quinta, VII)
 
@@ -357,12 +357,12 @@ def _reportes_junio(u, ejercicio, exps):
     for exp in (san_juan, san_bartolo):
         with paso("2026-07-06", 14):
             reportes.evaluar_periodo(direccion, exp, "2026-06", "cumple")
-    with paso("2026-07-06", 15):
+    with paso("2026-07-08", 15):
         reportes.enviar_evaluacion(direccion, ejercicio, "2026-06")
 
 
 def _evaluaciones(u):
-    """HU-4.3: julio y agosto se evalúan y se envían al CASPEG (6-ago y 4-sep), que los valida el 15-sep; San Juan cobra su segunda
+    """HU-4.3: julio y agosto se evalúan y se envían al CASPEG (10-ago y 8-sep), que los valida el 15-sep; San Juan cobra su segunda
     ministración y San Bartolo, que no entregó agosto, no (idempotente por periodo)."""
     from . import reportes
     from .models import EnvioEvaluacion
@@ -382,11 +382,11 @@ def _evaluaciones(u):
     for exp in (san_juan, san_bartolo):
         with paso("2026-08-06", 14):
             reportes.evaluar_periodo(direccion, exp, "2026-07", "cumple")
-    with paso("2026-08-06", 15):
+    with paso("2026-08-10", 15):
         reportes.enviar_evaluacion(direccion, ejercicio, "2026-07")
     with paso("2026-09-04", 14):
         reportes.evaluar_periodo(direccion, san_juan, "2026-08", "cumple")
-    with paso("2026-09-04", 15):
+    with paso("2026-09-08", 15):
         reportes.enviar_evaluacion(direccion, ejercicio, "2026-08")
     todos = list(exps.values())
     _validar_reportes(u, ejercicio, [("2026-07", "julio", todos), ("2026-08", "agosto", todos)], "2026-09-15")

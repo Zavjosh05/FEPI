@@ -145,20 +145,20 @@ def test_sprint_3_peg_guardabosques_reportan_se_evaluan_y_cobran_dos_ministracio
         _validar(u, a.ejercicio, clave, [a, b], fecha_acuerdo)
         return envio
 
-    junio = periodo("2026-06", [(a, "2026-07-02 10:00"), (b, "2026-07-02 11:00")], "2026-07-03 10:00", "2026-07-06 11:00",
-                    "2026-07-07 11:00")
+    junio = periodo("2026-06", [(a, "2026-07-02 10:00"), (b, "2026-07-02 11:00")], "2026-07-03 10:00", "2026-07-08 11:00",
+                    "2026-07-09 11:00")
     assert (junio.cumplen, junio.no_entregaron) == (2, 0) and junio.acuse.tipo == "evaluacion_reportes"
     for exp in (a, b):
-        with reloj.en("2026-07-08 10:00"):
+        with reloj.en("2026-07-10 10:00"):
             sol = solicitudes.enviar_solicitud(dpf, exp, 1)
             pagos.revisar_solicitud(finanzas, sol, "aceptada")
             sol.refresh_from_db()
             pagos.registrar_pago(finanzas, sol, f"DEP-{exp.pk:04d}", timezone.localdate())
         exp.refresh_from_db()
         assert exp.estado.clave == "pagada" and sol.importe == Decimal("6387.50")
-    julio = periodo("2026-07", [(a, "2026-08-04 10:00"), (b, "2026-08-04 11:00")], "2026-08-05 10:00", "2026-08-06 11:00",
+    julio = periodo("2026-07", [(a, "2026-08-04 10:00"), (b, "2026-08-04 11:00")], "2026-08-05 10:00", "2026-08-08 11:00",
                     "2026-08-10 11:00")
-    agosto = periodo("2026-08", [(a, "2026-09-02 10:00")], "2026-09-03 10:00", "2026-09-04 11:00", "2026-09-10 11:00")
+    agosto = periodo("2026-08", [(a, "2026-09-02 10:00")], "2026-09-03 10:00", "2026-09-08 11:00", "2026-09-10 11:00")
     assert (julio.cumplen, agosto.cumplen, agosto.no_entregaron) == (2, 1, 1)
     with reloj.en("2026-09-11 10:00"):
         sol2 = solicitudes.enviar_solicitud(dpf, a, 2)                   # cumplió julio y agosto, validados por el CASPEG

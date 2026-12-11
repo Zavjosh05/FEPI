@@ -258,10 +258,11 @@ def test_sprint_3_peg_ciclo_de_reportes_por_la_interfaz(  # noqa: F811
                                   "Quórum\nValidación de la evaluación de reportes")
         sesiones.agregar_documento(usuarios["comite"], s, documento_sesion(), "Evaluación de junio")
         sesiones.enviar_convocatoria(usuarios["comite"], s)
+        rel.ir_a("2026-07-01 10:00")
         r.relevo(deleg.username)
         panel = page.locator("[data-prueba=panel-por-vencer]")
         expect(panel).to_contain_text(folio)
-        expect(panel).to_contain_text("30/06/2026")
+        expect(panel).to_contain_text("07/07/2026")
         captura("s3_11_11_bandeja_de_la_delegacion_con_el_aviso_por_vencer")
 
         # ---- 2. El Guardabosque envía su reporte de junio por el portal -------------------------------------------------
@@ -289,7 +290,7 @@ def test_sprint_3_peg_ciclo_de_reportes_por_la_interfaz(  # noqa: F811
         expect(page.locator(".alert-success")).to_contain_text("revisado")
 
         # ---- 4. Dirección de Protección Forestal: evalúa el periodo y lo envía al CASPEG --------------------------------
-        rel.ir_a("2026-07-06 11:00")
+        rel.ir_a("2026-07-08 11:00")
         r.relevo("dir_dpf")
         page.locator("[data-prueba=panel-evaluaciones-por-hacer] a", has_text="Junio").first.click()
         page.wait_for_url("**periodo=2026-06**")
@@ -303,7 +304,7 @@ def test_sprint_3_peg_ciclo_de_reportes_por_la_interfaz(  # noqa: F811
         captura("s3_11_13_evaluacion_del_periodo_enviada_al_caspeg")
 
         # ---- 5. CASPEG (Secretaría Técnica): valida la evaluación con su acuerdo ----------------------------------------
-        rel.ir_a("2026-07-07 11:00")
+        rel.ir_a("2026-07-09 11:00")
         r.relevo("comite")
         page.goto(f"{base}/dictamen/sesiones/{s.pk}/")
         page.select_option("#id_tipo", "validacion_reportes")
@@ -314,15 +315,15 @@ def test_sprint_3_peg_ciclo_de_reportes_por_la_interfaz(  # noqa: F811
         expect(page.locator("#tabla-acuerdos")).to_contain_text("2026-06")
 
         # ---- 6. Dirección: solicita la ministración 1; 7. Finanzas la paga por depósito ---------------------------------
-        rel.ir_a("2026-07-08 10:00")
+        rel.ir_a("2026-07-10 10:00")
         r.relevo("dir_dpf")
         r.abrir(folio, "Contrato firmado")
         r.siguiente_paso("Solicitar la ministración 1")
         expect(page.locator("[data-prueba=solicitud-m1] [data-soporte=evaluacion_reportes]")).to_contain_text("Completo")
         page.click("[data-prueba=form-envio-m1] button")
         expect(page.locator("[data-prueba=envio-solicitud]")).to_contain_text("Enviada a Administración y Finanzas el")
-        rel.ir_a("2026-07-09 10:00")
-        _pagar(r, page, folio, 1, "DEP-2026-0001", "2026-07-09")
+        rel.ir_a("2026-07-13 10:00")
+        _pagar(r, page, folio, 1, "DEP-2026-0001", "2026-07-13")
 
         # ---- 8. El expediente muestra el historial por periodo -----------------------------------------------------------
         r.relevo("dir_dpf")

@@ -44,3 +44,20 @@ def test_hu_4_3_modo_piloto_reporta_evalua_y_envia_sin_esperar_al_periodo(dos, u
         envio = reportes.enviar_evaluacion(dpf, a.ejercicio, "2026-07")
     assert (envio.cumplen, envio.no_entregaron) == (1, 0)
     assert not EvaluacionPeriodo.objects.filter(expediente=b, periodo="2026-07").exists()   # b no queda «no entregó»
+
+
+@pytest.mark.parametrize("piloto", [False, True])
+def test_hu_4_3_no_marcar_ausencia_antes_del_corte_tras_devolucion(dos, usuarios, pdf, settings, piloto):
+    settings.PILOTO_SIN_FECHAS = piloto
+    a, b = dos
+    dpf = usuarios["dir_dpf"]
+    c = _reporte(usuarios, a, "2026-06", pdf, "2026-07-01 10:00")
+    with reloj.en("2026-07-02 12:00"):
+        reportes.revisar(delegado_de(usuarios, a), c, "devuelto", "Corregir el archivo.")
+        with pytest.raises(ValidationError, match="No hay evaluaciones|todavía no termina"):
+            reportes.enviar_evaluacion(dpf, a.ejercicio, "2026-06")
+        assert not EvaluacionPeriodo.objects.filter(expediente__in=[a, b]).exists()
+        assert not reportes.periodos_por_evaluar(dpf)
+    with reloj.en("2026-07-08 12:00"):
+        envio = reportes.enviar_evaluacion(dpf, a.ejercicio, "2026-06")
+        assert envio.no_entregaron == 2

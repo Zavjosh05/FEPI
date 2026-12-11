@@ -56,13 +56,15 @@ def pagina(request):
     clave = request.GET.get("periodo")
     periodo = next((p for p in todos if p["clave"] == clave), None)
     if periodo is None and todos:
-        terminados = [p for p in todos if reportes._fecha(p["fin"]) < hoy]
+        terminados = [p for p in todos if reportes.fecha_limite_periodo(p) < hoy]
         periodo = (terminados or todos)[-1]
     contexto.update({"cfg": cfg, "periodos": todos, "periodo": periodo,
-                     "periodo_terminado": bool(periodo and reportes._fecha(periodo["fin"]) < hoy)})
+                     "limite_entrega": reportes.fecha_limite_periodo(periodo) if periodo else None,
+                     "piloto": reportes.piloto_sin_fechas()})
+    contexto["periodo_terminado"] = bool(periodo and contexto["limite_entrega"] < hoy)
     if periodo is not None and tipo != TipoUnidad.SECRETARIA_COMITE:
         filas = reportes.tabla_del_periodo(ejercicio, periodo["clave"], request.user, hoy)
-        sin_enviar = [f for f in filas if f["envio"] is None]
+        sin_enviar = reportes.filas_sin_enviar(filas, not contexto["periodo_terminado"])
         pendientes = [f for f in sin_enviar if f["estado"] in (reportes.POR_REVISAR, reportes.POR_EVALUAR)]
         contexto.update({"filas": filas, "resumen": reportes.resumen(filas), "pendientes": pendientes, "por_enviar": len(sin_enviar),
                          "puede_enviar": tipo == TipoUnidad.DIRECCION and (contexto["periodo_terminado"] or reportes.piloto_sin_fechas()) and bool(sin_enviar)

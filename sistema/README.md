@@ -1089,7 +1089,7 @@ convierte las primeras hojas a imagen con pypdfium2 (en `requirements-pruebas.tx
   | `fecha_limite_conclusion` | `fecha_limite_conclusion_actividades` (CC 13-nov, PS 30-sep, RHF 30-sep/30-oct) | `firma_contrato` | CC, PS, RHF |
   | `interes_segunda_beneficiaria` | `segunda_persona_beneficiaria_interes` (30 d. háb.) | hito `fallecimiento_titular` (HU-6.1) | todos menos PEG |
   | `subsanar_omisiones` | ninguno (las ROP no fijan días) | hito `aviso_omision` con `datos.vence`: el plazo que fija el área (HU-6.2) | todos |
-  | `reporte_mensual` | `entrega_reporte_mensual` (mensual, sin día) | `firma_contrato`; vence al fin del mes en curso (`periodos_reportes`, decisión propia) | PEG |
+  | `reporte_mensual` | `entrega_reporte_mensual` (mensual, sin día) | `firma_contrato`; vence según el calendario de obligaciones (D-105) | PEG |
 
   Opciones nuevas del servicio: `evento: "plazo:<clave>"`, `vence_en_hito` y `periodos` (ver `nucleo/plazos.py`).
 - **Avisos** (`nucleo/avisos.py`, configurados en `avisos_de_plazo`: uso, estados del expediente y unidades a las que se avisa).
@@ -1156,8 +1156,8 @@ convierte las primeras hojas a imagen con pypdfium2 (en `requirements-pruebas.tx
   la persona, `informe_final`, `entrega_entregable`, `reporte_mensual` con su periodo, `acuse_deposito`, `aviso_cambio_poligono`) y la
   calificación del plazo con `nucleo.plazos`: aviso de término contra la fecha límite de conclusión, Informe Final, Bitácora y solicitud
   de auditoría contra `entrega_comprobacion` (MFS y PSAHEM: «sin plazo en las reglas»), caso fortuito contra los 15 días hábiles desde el
-  siniestro. **Fuera de plazo se registra igual** y queda señalado (acuse, pestaña y portal). Los reportes de PEG se registran sin
-  calificar el plazo: las reglas no dan el día de entrega (R-18).
+  siniestro. **Fuera de plazo se registra igual** y queda señalado (acuse, pestaña y portal). En PEG, el plazo operativo se configura en
+  `datos/ejecucion.json` con `dias_habiles_mes_siguiente`. Por omisión, la entrega se admite en plazo hasta el quinto día hábil del mes siguiente inclusive. Es un supuesto (R-18, D-105). La Dirección puede revisar antes. El envío ordinario al CASPEG y la determinación de ausencias esperan al día siguiente.
 - **Estados.** El aviso de término, el Informe Final, la Bitácora y la solicitud de auditoría pasan el expediente a
   `comprobacion_enviada` (el segundo envío ya no lo cambia); el caso fortuito, a `caso_fortuito` (flujo alterno D; lo resuelve el
   Comité, HU-6.2). Si la primera comprobación llega con el expediente en `pagada`, `cheque_entregado` o `planta_entregada`, **el

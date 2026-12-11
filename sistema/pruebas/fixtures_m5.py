@@ -31,7 +31,7 @@ def validar_reportes(usuarios, expediente, periodos=None, ministracion=1):
     """PEG: cadena completa de la evaluación de reportes (HU-4.3) para los periodos que cubre la ministración dada (o los
     ``periodos`` que se pidan): el Guardabosque entrega su reporte en la Delegación, la Delegación lo revisa, la Dirección de
     Protección Forestal lo evalúa «cumple» y envía la evaluación al CASPEG, y la sesión de seguimiento del CASPEG la valida con
-    su acuerdo (HU-2.4). Todo ocurre el día siguiente al fin del último periodo (reloj simulado)."""
+    su acuerdo (HU-2.4). Todo ocurre el día siguiente al corte del último periodo (reloj simulado)."""
     from datetime import date, datetime, time, timedelta
 
     from django.core.files.uploadedfile import SimpleUploadedFile
@@ -43,7 +43,7 @@ def validar_reportes(usuarios, expediente, periodos=None, ministracion=1):
 
     claves = list(periodos or [p["clave"] for p in reportes.periodos_de_ministracion(expediente, ministracion)])
     assert claves, "la ministración no cubre periodos de reportes"
-    fin = max(date.fromisoformat(p["fin"]) for p in comprobaciones.periodos(expediente) if p["clave"] in claves)
+    fin = max(reportes.fecha_limite_periodo(p) for p in comprobaciones.periodos(expediente) if p["clave"] in claves)
     momento = max(timezone.now(), timezone.make_aware(datetime.combine(fin + timedelta(days=1), time(12, 0))))
     deleg, direccion, ejercicio = delegado_de(usuarios, expediente), usuarios["dir_dpf"], expediente.ejercicio
     with reloj.en(momento):

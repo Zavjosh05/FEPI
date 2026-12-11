@@ -25,8 +25,8 @@ from .fixtures_m5 import *  # noqa: F401,F403
 
 pytestmark = pytest.mark.django_db
 FIRMA = "2026-06-16 10:00"       # la firma de los Guardabosques (Convocatoria): el primer mes que reportan es junio
-JULIO = "2026-07-06 11:00"       # junio ya terminó
-SEPTIEMBRE = "2026-09-04 11:00"  # julio y agosto ya terminaron
+JULIO = "2026-07-08 11:00"       # junio ya terminó
+SEPTIEMBRE = "2026-09-08 11:00"  # julio y agosto ya terminaron
 
 
 @pytest.fixture
@@ -185,9 +185,15 @@ def test_hu_4_3_queda_identificado_quien_no_entrego_su_reporte(dos, usuarios, pd
     monkeypatch.setattr(extensiones, "AL_REPORTE_INCUMPLIDO", [señalados.append])
     ra = _reporte(usuarios, a, "2026-06", pdf, "2026-07-02 10:00")
     periodo = reportes.periodos(a)[0]
-    # durante el periodo todavía no se le puede exigir; al terminar, no entregó
     assert reportes.situacion(b, periodo, date(2026, 6, 20))["estado"] == "sin_reporte"
-    s = reportes.situacion(b, periodo, date(2026, 7, 1))
+    for dia in (1, 2, 7):
+        with reloj.en(f"2026-07-{dia:02} 12:00"):
+            assert reportes.situacion(b, periodo)["estado"] == "sin_reporte"
+            assert reportes.periodos_por_evaluar(dpf) == []
+            with pytest.raises(ValidationError, match="todavía no termina"):
+                reportes.enviar_evaluacion(dpf, a.ejercicio, "2026-06")
+            assert not b.evaluaciones_periodo.exists()
+    s = reportes.situacion(b, periodo, date(2026, 7, 8))
     assert s["estado"] == "no_entrego" and s["automatico"] and s["etiqueta"] == "No entregó" and s["reporte"] is None
     with reloj.en("2026-07-03 10:00"):
         reportes.revisar(delegado_de(usuarios, a), ra, "revisado")
@@ -230,10 +236,10 @@ def test_hu_4_3_la_evaluacion_del_periodo_se_envia_al_caspeg_con_fecha_hora_y_ac
             reportes.enviar_evaluacion(dpf, a.ejercicio, "2026-06")
         with pytest.raises(ValidationError, match="ya se envió"):
             reportes.evaluar_periodo(dpf, a, "2026-06", "no_cumple", "Cambio de opinión")
-    assert envio.enviado_en.date() == date(2026, 7, 6) and envio.enviado_por == dpf and envio.unidad == dpf.unidad
+    assert envio.enviado_en.date() == date(2026, 7, 8) and envio.enviado_por == dpf and envio.unidad == dpf.unidad
     renglones = dict(envio.acuse.contenido["renglones"])
     assert envio.acuse.tipo == "evaluacion_reportes" and envio.acuse.expediente is None and envio.acuse.archivo
-    assert renglones["Periodo evaluado"] == "Junio 2026" and "06/07/2026" in renglones["Fecha y hora del envío"]
+    assert renglones["Periodo evaluado"] == "Junio 2026" and "08/07/2026" in renglones["Fecha y hora del envío"]
     assert renglones["Guardabosques"].startswith("2: 1 cumplen, 0 no cumplen y 1 no entregaron")
     assert {d["clave"] for d in envio.acuse.contenido["detalle"]} == {a.folio, b.folio}
     assert EnvioEvaluacion.objects.filter(ejercicio=a.ejercicio, periodo="2026-06").count() == 1
@@ -250,7 +256,7 @@ def test_hu_4_3_el_caspeg_valida_la_evaluacion_y_la_ministracion_pide_esa_valida
     _junio_completo(usuarios, a, b, pdf)
     ok, detalle, *_ = fuente(a, 1)
     assert not ok and "falta su validación" in detalle                         # enviada al CASPEG, sin acuerdo
-    ac = _validar(usuarios, a.ejercicio, "2026-06", [a, b], "2026-07-07 11:00")
+    ac = _validar(usuarios, a.ejercicio, "2026-06", [a, b], "2026-07-09 11:00")
     ok, detalle, referencia, url = fuente(a, 1)
     assert ok and "Junio 2026" in detalle and referencia == ac.numero and url
     # un acuerdo de otro periodo, o que no incluye al Guardabosque, no valida
@@ -283,12 +289,12 @@ def test_hu_4_3_la_ministracion_se_paga_a_quien_cumplio_y_no_a_quien_no_cumplio_
     for exp in (a, b):
         solicitudes.adjuntar_comprobante(delegado_de(usuarios, exp), exp, pdf("cuenta.pdf"))
     _junio_completo(usuarios, a, b, pdf)
-    _validar(usuarios, a.ejercicio, "2026-06", [a, b], "2026-07-07 11:00")
-    with reloj.en("2026-07-08 10:00"):
+    _validar(usuarios, a.ejercicio, "2026-06", [a, b], "2026-07-09 11:00")
+    with reloj.en("2026-07-10 10:00"):
         sol = solicitudes.enviar_solicitud(dpf, a, 1)                          # cumplió: se solicita
         pagos.revisar_solicitud(finanzas, sol, "aceptada")
         sol.refresh_from_db()
-        pagos.registrar_pago(finanzas, sol, "DEP-0001", date(2026, 7, 8))
+        pagos.registrar_pago(finanzas, sol, "DEP-0001", date(2026, 7, 10))
         with pytest.raises(ValidationError, match="no cumple"):                # no cumplió: queda señalado y no se solicita
             solicitudes.enviar_solicitud(dpf, b, 1)
     # julio: a cumple y b no entregó; agosto: a cumple y b no entregó: la ministración 2 es de a
@@ -297,7 +303,7 @@ def test_hu_4_3_la_ministracion_se_paga_a_quien_cumplio_y_no_a_quien_no_cumplio_
     with reloj.en("2026-08-05 10:00"):
         reportes.revisar(delegado_de(usuarios, a), ra, "revisado")
         reportes.revisar(delegado_de(usuarios, b), rb, "revisado")
-    with reloj.en("2026-08-06 10:00"):
+    with reloj.en("2026-08-08 10:00"):
         for exp in (a, b):
             reportes.evaluar_periodo(dpf, exp, "2026-07", "cumple")
         reportes.enviar_evaluacion(dpf, a.ejercicio, "2026-07")

@@ -6,7 +6,7 @@ Cada mes el Guardabosque entrega su reporte mensual en la Delegación (HU-4.1). 
   zona: «revisado», «revisado con observaciones» o «devuelto para corregir» (el Guardabosque lo vuelve a enviar y el nuevo
   envío es el que cuenta). Lo devuelto se notifica a la persona con sus observaciones.
 - ``evaluar_periodo``: la **Dirección de Protección Forestal** (Instancia Ejecutora) evalúa por Guardabosque y por periodo, a
-  partir de lo que revisó la Delegación: «cumple» o «no cumple» con su motivo. Un periodo ya terminado sin reporte entregado
+  partir de lo que revisó la Delegación: «cumple» o «no cumple» con su motivo. Un plazo de entrega vencido sin reporte
   queda como «no entregó» automáticamente (``situacion``) y se ve en la tabla por periodo (``tabla_del_periodo``).
 - ``enviar_evaluacion``: la Dirección envía la evaluación del periodo al **CASPEG** con fecha, hora y acuse. Por cada
   Guardabosque que no cumplió o no entregó corre ``extensiones.AL_REPORTE_INCUMPLIDO`` (gancho de HU-6.2).
@@ -37,11 +37,12 @@ from nucleo.models import Evento, Expediente, TipoUnidad
 from nucleo.trazabilidad import registra_usuario
 
 from . import comprobaciones
+from .obligaciones import fecha_limite_periodo
 from .models import EnvioEvaluacion, EvaluacionPeriodo, ResultadoEvaluacion, ResultadoRevision
 
 SIN_REPORTE, POR_REVISAR, DEVUELTO, POR_EVALUAR = "sin_reporte", "por_revisar", "devuelto", "por_evaluar"
 ETIQUETAS = {
-    SIN_REPORTE: "El periodo no termina", POR_REVISAR: "Por revisar en la Delegación", DEVUELTO: "Devuelto para corregir",
+    SIN_REPORTE: "En plazo de entrega", POR_REVISAR: "Por revisar en la Delegación", DEVUELTO: "Devuelto para corregir",
     POR_EVALUAR: "Por evaluar", ResultadoEvaluacion.CUMPLE: "Cumple", ResultadoEvaluacion.NO_CUMPLE: "No cumple",
     ResultadoEvaluacion.NO_ENTREGO: "No entregó",
 }
@@ -159,7 +160,7 @@ def situacion(expediente, periodo, hoy=None):
     if ev is not None:
         estado = ev.resultado
     elif c is None:
-        automatico = _fecha(periodo["fin"]) < hoy
+        automatico = fecha_limite_periodo(periodo) < hoy
         estado = ResultadoEvaluacion.NO_ENTREGO if automatico else SIN_REPORTE
     elif rev is None:
         estado = POR_REVISAR
@@ -242,6 +243,12 @@ def por_revisar(usuario):
             .exclude(expediente__estado__final=True).order_by("enviada_en"))
 
 
+def filas_sin_enviar(filas, plazo_abierto):
+    """Antes del corte solo el piloto permite adelantar casos. Nunca convierte devoluciones en ausencias."""
+    return [f for f in filas if f["envio"] is None
+            and (not plazo_abierto or (f["reporte"] is not None and f["estado"] != DEVUELTO))]
+
+
 def periodos_por_evaluar(usuario):
     """Dirección: periodos ya terminados con evaluaciones por hacer o por enviar al CASPEG. ``[{"ejercicio", "periodo",
     "pendientes", "por_enviar"}]``."""
@@ -251,11 +258,11 @@ def periodos_por_evaluar(usuario):
         for p in (ej.datos or {}).get("periodos_reportes", []):
             if not isinstance(p, dict):
                 continue
-            en_curso = _fecha(p["fin"]) >= hoy
+            en_curso = fecha_limite_periodo(p) >= hoy
             if en_curso and not piloto_sin_fechas():
                 continue
             filas = tabla_del_periodo(ej, p["clave"], usuario, hoy)
-            sin_enviar = [f for f in filas if f["envio"] is None and (not en_curso or f["reporte"] is not None)]
+            sin_enviar = filas_sin_enviar(filas, en_curso)
             if not sin_enviar:
                 continue
             pendientes = [f for f in sin_enviar if f["estado"] in (POR_REVISAR, POR_EVALUAR)]
@@ -345,7 +352,7 @@ def evaluar_periodo(usuario, expediente, periodo, resultado, motivo="", momento=
     if p is None:
         raise ValidationError("Ese periodo no lo reporta este Guardabosque (se reporta desde el mes de la firma).")
     if resultado == ResultadoEvaluacion.NO_ENTREGO:
-        raise ValidationError("«No entregó» lo pone el sistema cuando termina el periodo sin reporte.")
+        raise ValidationError("«No entregó» lo pone el sistema cuando vence el plazo sin reporte.")
     if resultado not in (ResultadoEvaluacion.CUMPLE, ResultadoEvaluacion.NO_CUMPLE):
         raise ValidationError("Indique si cumple o no cumple.")
     motivo = (motivo or "").strip()
@@ -357,7 +364,7 @@ def evaluar_periodo(usuario, expediente, periodo, resultado, motivo="", momento=
     if s["envio"] is not None:
         raise ValidationError("La evaluación del periodo ya se envió al CASPEG: no se cambia.")
     if s["reporte"] is None:
-        raise ValidationError(f"No hay reporte de {p['nombre']}: queda como «no entregó» al terminar el periodo; no se evalúa.")
+        raise ValidationError(f"No hay reporte de {p['nombre']}: queda como «no entregó» al vencer el plazo. No se evalúa.")
     if s["revision"] is None:
         raise ValidationError("La Delegación todavía no revisa el reporte de este periodo.")
     if s["revision"].resultado == ResultadoRevision.DEVUELTO:
@@ -390,14 +397,15 @@ def enviar_evaluacion(usuario, ejercicio, periodo, momento=None, expedientes=Non
         raise ValidationError("Ese no es un periodo de reportes del programa.")
     ahora = momento or timezone.now()
     hoy = timezone.localtime(ahora).date()
-    en_curso = _fecha(p["fin"]) >= hoy
+    limite = fecha_limite_periodo(p)
+    en_curso = hoy <= limite
     if en_curso and not piloto_sin_fechas():
-        raise ValidationError(f"{p['nombre']} todavía no termina: la evaluación se envía al CASPEG cuando ya se sabe quién "
-                              "entregó su reporte.")
-    filas = [f for f in tabla_del_periodo(ejercicio, periodo, usuario, hoy) if f["envio"] is None
-             and (expedientes is None or f["expediente"].pk in {e.pk for e in expedientes})
-             # Modo piloto con el periodo en curso: solo quienes ya reportaron (nadie queda «no entregó» antes de tiempo).
-             and (not en_curso or f["reporte"] is not None)]
+        raise ValidationError(f"El plazo de entrega de {p['nombre']} todavía no termina. "
+                              f"Se puede entregar hasta el {limite:%d/%m/%Y} inclusive.")
+    filas = filas_sin_enviar(tabla_del_periodo(ejercicio, periodo, usuario, hoy), en_curso)
+    if expedientes is not None:
+        ids = {e.pk for e in expedientes}
+        filas = [f for f in filas if f["expediente"].pk in ids]
     pendientes = [f for f in filas if f["estado"] in (POR_REVISAR, POR_EVALUAR)]
     if pendientes:
         folios = ", ".join(f["expediente"].folio for f in pendientes[:5]) + ("…" if len(pendientes) > 5 else "")

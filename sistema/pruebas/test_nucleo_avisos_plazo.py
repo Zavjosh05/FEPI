@@ -41,11 +41,11 @@ def test_nucleo_mfs_y_peg_no_traen_esos_plazos(contratadas):
     assert plazos.vencimiento(mfs, "reporte_mensual") is None
 
 
-def test_nucleo_peg_reporte_mensual_vence_al_fin_del_mes(contratadas):
+def test_nucleo_peg_reporte_mensual_vence_en_el_mes_siguiente(contratadas):
     _, (peg,) = contratadas("PEG")
-    with reloj.en("2026-08-27 10:00"):
+    with reloj.en("2026-09-01 10:00"):
         v = plazos.vencimiento(peg, "reporte_mensual", fecha_evento=_momento("2026-07-20 10:00"))
-        assert str(v.vencimiento) == "2026-08-31" and v.decision_propia and v.estado() == "por vencer"
+        assert str(v.vencimiento) == "2026-09-07" and v.decision_propia and v.estado() == "por vencer"
 
 
 def test_nucleo_plazos_que_arrancan_con_un_hito_de_m6(contratadas, usuarios):

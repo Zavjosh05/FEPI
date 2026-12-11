@@ -59,7 +59,10 @@ Usar el calendario configurable D-105 en portal, monitoreo, revisión y envío a
 
 **Cómo verificar.** HU-4.3 y 8.11. Ajustar ambas pruebas con el código en el mismo commit. Probar 1, 2, 7 y 8 de julio de 2026, otro límite configurado y el modo piloto por separado.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 16:47 · Agente 2026-12-11 16:31 · U05 · En curso en `mejoras-interfaz-procesos` desde `523ed2a`. RU-23. Probar D-105 en portal, acuse, avisos, monitoreo y envío a CASPEG. Ajustar fechas de las pruebas y los datos de demostración sin cambiar los plazos de las reglas ni rectificar envíos previos. A2 pendiente.
+- 16:48 · Agente 2026-12-11 16:31 · U05 · Antes, `pytest -p no:xdist pruebas/test_hu_4_3.py pruebas/test_hu_4_3_piloto_sin_fechas.py pruebas/test_hu_8_11.py -k "queda_identificado or corte or quinto_dia"` reprodujo cuatro fallos de fecha o devolución. La quinta prueba usaba una clave inexistente del monitor. Corregirla a `faltas_totales`.
+- 16:52 · Agente 2026-12-11 16:31 · U05 · Primera regresión 63/65. Actualizar la fecha del pago de julio que había quedado antes de su solicitud y la evaluación de octubre que aún coincidía con el límite por el día inhábil de noviembre. Repetir las 65 y los recorridos de navegador.
+- 16:56 · Agente 2026-12-11 16:31 · U05 · Hecho el control de fecha. `pytest -n 4 -q` para HU-4.1, 4.3, piloto, 8.11, avisos y recorridos completos y de ejecución del sprint 3, 65/65. `pytest -p no:xdist -q pruebas/e2e/test_recorrido_sprint_3_completo.py pruebas/e2e/test_recorrido_hu_4_3.py -k 'peg or hu_4_3'` 2/2. Verificado el envío real desde la interfaz. A2 sigue abierta para confirmar el supuesto y resolver antecedentes.
 
 <a id="u12"></a>
 
@@ -73,7 +76,7 @@ Con firma en junio, adjuntar mayo produjo acuse aunque Dirección no puede evalu
 
 **Cómo verificar.** HU-4.1, 4.3 y 8.11. Probar mes anterior, mes de firma, futuro, repetido y devuelto. El mes ajeno no deja registro ni acuse. Mantener aislado el modo piloto.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 16:55 · Agente 2026-12-11 16:31 · U12 · En curso en `mejoras-interfaz-procesos` desde `dca30e0` con U05 en pruebas. RU-28. Reproducir el envío de mayo con contrato de junio en la base `probosque_u12`. Comparar el portal, ventanilla y el servicio de evaluación en modo normal y piloto.
 
 <a id="u13"></a>
 

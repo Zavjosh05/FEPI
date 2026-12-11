@@ -19,7 +19,7 @@ from nucleo.models import Documento, Evento, Expediente, TipoDocumento, TipoUnid
 from nucleo.trazabilidad import registra_usuario
 from portal import cuentas
 
-from . import comprobaciones, reportes
+from . import comprobaciones
 from .models import Comprobacion, MedioEnvio, ResultadoRevision
 
 EXTENSIONES_FOTO = (".jpg", ".jpeg", ".png")
@@ -38,8 +38,11 @@ def config_obligacion(expediente):
     return (datos_obligaciones().get("programas") or {}).get(expediente.programa.clave)
 
 
-def fecha_limite_periodo(periodo_dict, dias_habiles_siguiente=5):
-    """Calcula la fecha límite de entrega de un periodo mensual (por omisión: quinto día hábil del mes siguiente)."""
+def fecha_limite_periodo(periodo_dict, dias_habiles_siguiente=None):
+    """Calendario mensual PEG (D-105). El último día hábil configurado aún admite entrega en plazo."""
+    if dias_habiles_siguiente is None:
+        cfg = datos_obligaciones()["programas"]["PEG"]
+        dias_habiles_siguiente = cfg["dias_habiles_mes_siguiente"]
     fin_mes = date.fromisoformat(periodo_dict["fin"])
     return dias_habiles.sumar_dias_habiles(fin_mes, int(dias_habiles_siguiente))
 
@@ -47,7 +50,7 @@ def fecha_limite_periodo(periodo_dict, dias_habiles_siguiente=5):
 def _estado_periodo_mensual(expediente, periodo_dict, cfg, hoy):
     clave = periodo_dict["clave"]
     inicio = date.fromisoformat(periodo_dict["inicio"])
-    limite = fecha_limite_periodo(periodo_dict, cfg.get("dias_habiles_mes_siguiente", 5))
+    limite = fecha_limite_periodo(periodo_dict)
     envio = (
         expediente.comprobaciones.filter(tipo=cfg["tipo"], periodo=clave)
         .order_by("-enviada_en", "-id")

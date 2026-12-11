@@ -133,7 +133,7 @@
       "entrega_comprobacion": false,
       "fecha_limite_conclusion": false,
       "interes_segunda_beneficiaria": false,
-      "reporte_mensual": {"nombre": "Reporte mensual del Guardabosque", "plazo": "entrega_reporte_mensual", "evento": "firma_contrato", "periodos": "periodos_reportes", "decision_propia": true, "nota": "PEG: reportes mensuales desde la firma (8.1.7 l, línea 8814); las reglas no dan el día de entrega: vence al fin del mes en curso (R-18, por decidir). HU-4.3 registrará los entregados."}
+      "reporte_mensual": {"nombre": "Reporte mensual del Guardabosque", "plazo": "entrega_reporte_mensual", "evento": "firma_contrato", "periodos": "periodos_reportes", "decision_propia": true, "nota": "PEG: reportes mensuales desde la firma (8.1.7 l, línea 8814); las reglas no dan el día de entrega: se usa el calendario configurable de obligaciones periódicas (D-105, supuesto pendiente de confirmación)."}
     }
   },
   "avisos_de_plazo": {

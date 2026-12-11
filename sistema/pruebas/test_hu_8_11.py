@@ -34,11 +34,26 @@ def test_hu_8_11_periodos_desde_firma_y_quinto_dia_habil(contratadas):
     junio = next(f for f in cal if f["clave"] == "2026-06")
     assert junio["fecha_limite"] == dias_habiles.sumar_dias_habiles(date(2026, 6, 30), 5)
     assert junio["estado"] == "por_entregar"
+    assert junio["fecha_limite"] == date(2026, 7, 7)
+    for dia in (1, 2, 7, 8):
+        hoy = date(2026, 7, dia)
+        monitor = obligaciones.analizar_cumplimiento(exp_peg, hoy=hoy)
+        assert monitor["faltas_totales"] == int(dia > 7)
 
     with reloj.en(FIRMA):
         _, (exp_cc,) = contratadas("CC", cuantas=1)
     cal_cc = obligaciones.calendario_obligaciones(exp_cc, hoy=date(2026, 7, 2))
     assert len(cal_cc) == 1 and cal_cc[0]["clave"] == "unico"
+
+
+def test_hu_8_11_corte_configurable_compartido(contratadas, monkeypatch):
+    exp = _peg_firmado(contratadas)
+    periodo = reportes.periodos(exp)[0]
+    monkeypatch.setitem(obligaciones.config_obligacion(exp), "dias_habiles_mes_siguiente", 2)
+    limite = date(2026, 7, 2)
+    assert obligaciones.calendario_obligaciones(exp, limite)[0]["fecha_limite"] == limite
+    assert reportes.situacion(exp, periodo, limite)["estado"] == "sin_reporte"
+    assert reportes.situacion(exp, periodo, date(2026, 7, 3))["estado"] == "no_entrego"
 
 
 def test_hu_8_11_captura_actualizacion_devolucion_y_reenvio_en_portal(client, contratadas, usuarios, cuenta_portal):

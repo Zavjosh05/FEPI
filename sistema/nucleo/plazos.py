@@ -16,8 +16,7 @@ que cambie el programa) a:
 Opcionales de M4 y M6 (S3-02d): ``evento: "plazo:<clave>"`` toma como evento la fecha límite de otro plazo de las
 reglas (la entrega del informe corre desde la fecha límite de conclusión, R-04); ``vence_en_hito: true`` toma el
 vencimiento del ``Hito`` del evento (``datos["vence"]``: el plazo que fija el área al avisar una omisión, HU-6.2);
-``periodos: "<clave en Ejercicio.datos>"`` vence al fin del periodo en curso (reportes mensuales de PEG, decisión propia
-mientras HU-4.3 no registre los entregados).
+``periodos: "<clave en Ejercicio.datos>"`` usa el límite de entrega del calendario de PEG (supuesto D-105).
 
 ``por_modalidad: {"<modalidad>": {...}}`` (HU-4.1) cambia la configuración para las modalidades nombradas: en RHF, la
 Restauración Forestal Integral Modalidad uno concluye en octubre y su entrega de la verificación corre desde ahí (10.1 t,
@@ -274,11 +273,17 @@ def vencimiento(expediente, uso, fecha_evento=None):
 
 
 def _fin_del_periodo(expediente, clave, desde):
-    """Fin del periodo en curso (o del primero que empieza después del evento) de ``Ejercicio.datos[clave]``."""
-    hoy = max(timezone.localdate(), dias_habiles._como_fecha(desde))
+    """Primer plazo abierto desde la firma, incluidos los días de entrega del mes siguiente."""
+    from ejecucion.obligaciones import fecha_limite_periodo
+
+    firma = dias_habiles._como_fecha(desde)
+    hoy = max(timezone.localdate(), firma)
     for p in (expediente.ejercicio.datos or {}).get(clave, []):
-        if isinstance(p, dict) and p.get("fin") and date.fromisoformat(p["fin"]) >= hoy:
-            return date.fromisoformat(p["fin"])
+        if not isinstance(p, dict) or not p.get("fin") or date.fromisoformat(p["fin"]) < firma:
+            continue
+        limite = fecha_limite_periodo(p)
+        if limite >= hoy:
+            return limite
     return None
 
 

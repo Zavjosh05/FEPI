@@ -43,7 +43,7 @@
     <div class="titulo-seccion mb-0">{{ periodo.nombre }}: Guardabosques y su estado ({{ filas|length }})</div>
     <div class="small">{% for r in resumen %}<span class="badge text-bg-{{ r.clase }}" data-resumen="{{ r.estado }}">{{ r.n }} · {{ r.etiqueta }}</span> {% endfor %}</div>
   </div>
-  {% if not periodo_terminado %}<div class="small text-secondary mb-2">{{ periodo.nombre }} todavía no termina: quien no tiene reporte pasa a «No entregó» en cuanto termina, y la evaluación se envía al CASPEG después.</div>{% endif %}
+  <div class="small text-secondary mb-2">Se admite la entrega de {{ periodo.nombre }} hasta el {{ limite_entrega|date:"d/m/Y" }} inclusive (fecha operativa configurable). Las ausencias se determinan después del corte.</div>
   {% if filas %}
   <div class="table-responsive"><table class="table table-sm small align-middle mb-0">
     <thead class="table-light"><tr><th>Guardabosque</th><th>Reporte</th><th>Revisión de la Delegación</th><th>Estado</th>{% if es_direccion %}<th>Evaluación</th>{% endif %}<th>CASPEG</th></tr></thead>
@@ -64,7 +64,7 @@
   <div class="d-flex flex-wrap align-items-center gap-2 mt-3" data-prueba="enviar-al-caspeg">
     <form method="post" action="{% url 'ejecucion:enviar_evaluacion' ejercicio.pk periodo.clave %}">{% csrf_token %}
       <button class="btn btn-primary" type="submit"{% if not puede_enviar %} disabled{% endif %}>Enviar la evaluación de {{ periodo.nombre }} al CASPEG</button></form>
-    <span class="small text-secondary">{% if not periodo_terminado %}Se envía cuando el periodo termina.{% elif pendientes %}Faltan {{ pendientes|length }} Guardabosque(s) por revisar o evaluar.{% elif por_enviar %}Queda con fecha, hora y acuse; quien no entregó pasa a «No entregó» y quien no cumplió queda señalado.{% else %}No hay evaluaciones por enviar.{% endif %}</span>
+    <span class="small text-secondary">{% if not periodo_terminado %}{% if piloto %}En piloto solo se adelantan reportes evaluados.{% else %}Se envía cuando vence el plazo de entrega.{% endif %}{% elif pendientes %}Faltan {{ pendientes|length }} Guardabosque(s) por revisar o evaluar.{% elif por_enviar %}Queda con fecha, hora y acuse; quien no entregó pasa a «No entregó» y quien no cumplió queda señalado.{% else %}No hay evaluaciones por enviar.{% endif %}</span>
   </div>
   <div class="small text-secondary mt-2">{{ cfg.fundamento_evaluacion }}</div>
   {% endif %}

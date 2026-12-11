@@ -205,7 +205,8 @@ def test_hu_4_1_peg_entrega_sus_reportes_mensuales_y_el_acuse_de_deposito(peg_co
             comprobaciones.registrar_envio(guardabosque, exp, "reporte_mensual", pdf("x.pdf"))
         deposito = comprobaciones.registrar_envio(delegado_de(usuarios, exp), exp, "acuse_deposito", pdf("acuse.pdf"),
                                                   fecha_hecho=date(2026, 7, 14))
-    assert julio.periodo == "2026-07" and julio.en_plazo is None and "R-18" in julio.plazo_texto
+    assert julio.periodo == "2026-07" and julio.en_plazo is True and julio.vence == date(2026, 8, 7)
+    assert "07/08/2026" in dict(julio.acuse.contenido["renglones"])["Plazo"]
     assert dict(julio.acuse.contenido["renglones"])["Periodo que reporta"] == "Julio 2026"
     assert Hito.objects.get(expediente=exp, clave="reporte_mensual", datos__periodo="2026-07").datos["periodo"] == "2026-07"
     assert deposito.medio == MedioEnvio.VENTANILLA and deposito.fecha_hecho == date(2026, 7, 14)
