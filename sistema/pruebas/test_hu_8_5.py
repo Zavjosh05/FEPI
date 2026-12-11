@@ -189,3 +189,71 @@ def test_hu_8_5_avisos_plazo_dirigidos_a_persona_asignada(nueva_solicitud, usuar
     # Si el plazo está en ventana por vencer, op1 y el titular sí lo ven
     if avisos_tit:
         assert any(a["expediente"].pk == exp.pk for a in avisos_op1)
+
+
+def test_hu_8_5_relevo_devolucion_y_reenvio(client, nueva_solicitud, usuarios, pdf):
+    from nucleo.demo import completar_requisitos
+    from recepcion.models import EstadoRevision
+
+    exp = nueva_solicitud()
+    deleg, direccion = usuarios["del_amecameca"], usuarios["dir_drff"]
+    tomar = reverse("nucleo:tomar_expediente", args=[exp.folio])
+
+    def bandeja(actor, alcance, **filtros):
+        client.force_login(actor)
+        return client.get(reverse("nucleo:bandeja"), {"alcance": alcance, **filtros})
+
+    client.force_login(deleg)
+    client.post(tomar)
+    assert bandeja(deleg, "mios").context["total_mios"] == 1
+    completar_requisitos(deleg, exp)
+    rec_servicios.enviar_a_direccion(deleg, exp)
+    assert bandeja(deleg, "mios").context["total_mios"] == 0
+    assert bandeja(deleg, "todos", asignado_a=deleg.pk).context["total"] == 0
+    assert next(u.abiertos for u in srv_asig.carga_por_persona(deleg.unidad) if u == deleg) == 0
+    # Una página abierta antes del envío ya no puede tomar la validación.
+    client.post(tomar)
+    assert not exp.asignaciones.filter(etapa=EtapaAsignacion.VALIDACION).exists()
+    libre = bandeja(usuarios["tit_drff"], "sin_asignar")
+    assert libre.context["total_sin_asignar"] == 1
+    assert libre.context["expedientes"][0].asignacion_actual is None
+    assert tomar in bandeja(direccion, "bandeja").content.decode()
+    client.post(tomar)
+    assert bandeja(usuarios["tit_drff"], "sin_asignar").context["total_sin_asignar"] == 0
+    assert bandeja(direccion, "mios").context["expedientes"][0].asignacion_actual.etapa == EtapaAsignacion.VALIDACION
+
+    plano = exp.revisiones.get(requisito__clave="CC-REQ-13")
+    aviso = rec_servicios.validar_expediente(direccion, exp, [plano.pk], observaciones_requisitos={plano.pk: "Ilegible"})
+    assert bandeja(direccion, "mios").context["total_mios"] == 0
+    assert bandeja(deleg, "mios").context["expedientes"][0].asignacion_actual.responsable == deleg
+    rec_servicios.registrar_notificacion(deleg, aviso)
+    plano.refresh_from_db()
+    rec_servicios.revisar_requisito(deleg, plano, EstadoRevision.ENTREGADO, archivo=pdf("plano.pdf"))
+    rec_servicios.enviar_a_direccion(deleg, exp)
+    assert bandeja(direccion, "mios", asignado_a=direccion.pk).context["total"] == 1
+    assert bandeja(deleg, "mios").context["total_mios"] == 0
+
+
+def test_hu_8_5_dictamenes_independientes_y_fin_de_etapa(client, cc, usuarios):
+    from dictamen import juridico, tecnico
+    from .fixtures_m2 import propiedad_en_regla, registrar_validada
+
+    exp = registrar_validada(usuarios, cc)
+    direccion, uj = usuarios["dir_drff"], usuarios["juridica"]
+    url = reverse("nucleo:bandeja")
+
+    def mios(actor):
+        client.force_login(actor)
+        return client.get(url, {"alcance": "mios"}).context["expedientes"]
+
+    for actor in (direccion, uj):
+        client.force_login(actor)
+        client.post(reverse("nucleo:tomar_expediente", args=[exp.folio]))
+    assert mios(direccion)[0].asignacion_actual.etapa == EtapaAsignacion.DICTAMEN_TECNICO
+    assert mios(uj)[0].asignacion_actual.etapa == EtapaAsignacion.DICTAMEN_JURIDICO
+    tecnico.dictaminar(direccion, exp, "factible", "Cumple")
+    assert not mios(direccion) and mios(uj)[0].asignacion_actual.responsable == uj
+    juridico.dictaminar(uj, exp, "procedente", "Vigente", propiedad=propiedad_en_regla(exp))
+    assert not mios(uj)
+    client.force_login(usuarios["comite"])
+    assert reverse("nucleo:tomar_expediente", args=[exp.folio]) not in client.get(url).content.decode()

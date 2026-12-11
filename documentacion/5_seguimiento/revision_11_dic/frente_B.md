@@ -59,7 +59,9 @@ En CC, tomar en recepción y enviar a Dirección. Usar expediente, etapa y unida
 
 **Cómo verificar.** HU-8.5. Desaparece de mis pendientes al enviar. Dirección ve una validación sin asignar y puede tomarla. Probar devolución, reenvío y dictámenes técnico y jurídico simultáneos.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 16:37 · Agente 2026-12-11 16:31 · U03 · En curso en `mejoras-interfaz-procesos`, `05b4b25`. RU-30. Reproducir con CC la toma, envío, devolución, reenvío y dictámenes. Reservados asignación, avisos, bandeja y HU-8.5. Base separada `probosque_u03`.
+- 16:39 · Agente 2026-12-11 16:31 · U03 · Antes del cambio, `pytest -p no:xdist pruebas/test_hu_8_5.py -k 'relevo or independientes'` falló 2/2. Pendientes de recepción 1 tras envío y Jurídica vio `dictamen_tecnico`. Aplicar el mismo filtro en bandeja, carga y avisos.
+- 16:42 · Agente 2026-12-11 16:31 · U03 · Hecho. `pytest -p no:xdist -q pruebas/test_hu_8_5.py pruebas/test_hu_8_5_cola.py pruebas/test_hu_2_1.py` en `probosque_u03`, 44/44 en 105 s. El cliente HTTP toma, filtra y cuenta. Los servicios preparan la visita y el dictamen, sin probar aquí la captura de campo por navegador. Queda la revisión integrada y de volumen.
 
 <a id="u14"></a>
 

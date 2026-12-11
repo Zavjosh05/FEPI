@@ -11,7 +11,7 @@ import json
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Count, Max, Q
+from django.db.models import Case, CharField, Count, Max, OuterRef, Q, Subquery, Value, When
 from django.utils import timezone
 
 from .models import (
@@ -19,6 +19,7 @@ from .models import (
     ClaveRol,
     EtapaAsignacion,
     Evento,
+    Expediente,
     Tecnico,
     TipoTecnico,
     Unidad,
@@ -29,16 +30,20 @@ from .trazabilidad import registra_usuario
 
 EPOCH = datetime(1970, 1, 1, tzinfo=dt_tz.utc)
 
-ESTADOS_POR_ETAPA = {
-    "recibida": EtapaAsignacion.RECEPCION,
-    "faltantes": EtapaAsignacion.RECEPCION,
-    "visita_programada": EtapaAsignacion.VISITA,
-    "visita_realizada": EtapaAsignacion.RECEPCION,
-    "enviada_direccion": EtapaAsignacion.VALIDACION,
-    "validada": EtapaAsignacion.DICTAMEN_TECNICO,
-    "en_ejecucion": EtapaAsignacion.VERIFICACION,
-    "comprobacion_enviada": EtapaAsignacion.VERIFICACION,
-    "reporte_entregado": EtapaAsignacion.REVISION_REPORTES,
+# Las etapas son independientes. Al volver a una etapa se recupera su responsable,
+# pero su asignación no debe contar mientras el expediente esté en otra.
+ETAPAS_POR_UNIDAD = {
+    "delegacion": {
+        EtapaAsignacion.RECEPCION: ("recibida", "faltantes", "visita_realizada"),
+        EtapaAsignacion.VISITA: ("visita_programada",),
+        EtapaAsignacion.VERIFICACION: ("en_ejecucion", "comprobacion_enviada"),
+    },
+    "direccion": {
+        EtapaAsignacion.VALIDACION: ("enviada_direccion",),
+        EtapaAsignacion.DICTAMEN_TECNICO: ("validada",),
+        EtapaAsignacion.REVISION_REPORTES: ("reporte_entregado",),
+    },
+    "juridica": {EtapaAsignacion.DICTAMEN_JURIDICO: ("validada",)},
 }
 
 
@@ -55,11 +60,43 @@ def modo_asignacion(unidad, etapa):
     return (cfg.get("por_tipo_unidad") or {}).get(tipo, {}).get(etapa) or cfg.get("modo_por_omision", "automatica_equitativa")
 
 
+def _etapa_actual(unidad, prefijo=""):
+    """La etapa asignable en esta unidad o NULL si solo se consulta el expediente."""
+    casos = []
+    for etapa, estados in ETAPAS_POR_UNIDAD.get(unidad.tipo if unidad else None, {}).items():
+        condicion = Q(**{prefijo + "estado__clave__in": estados})
+        if etapa in (EtapaAsignacion.DICTAMEN_TECNICO, EtapaAsignacion.DICTAMEN_JURIDICO):
+            condicion &= Q(**{prefijo + etapa.value + "__isnull": True})
+        elif etapa == EtapaAsignacion.VERIFICACION:
+            condicion &= ~Q(**{prefijo + "ejercicio__programa__clave": "PEG"})
+        casos.append(When(condicion, then=Value(etapa.value)))
+    return Case(*casos, output_field=CharField())
+
+
+def con_asignacion_actual(qs, usuario):
+    """Una misma clave (expediente, etapa y unidad) para fila, filtros, contadores y avisos."""
+    actual = Asignacion.objects.filter(
+        expediente_id=OuterRef("pk"), etapa=OuterRef("etapa_actual"), unidad_id=usuario.unidad_id, vigente=True,
+    ).order_by()
+    return qs.annotate(
+        etapa_actual=_etapa_actual(usuario.unidad),
+        responsable_actual_id=Subquery(actual.values("responsable_id")[:1]),
+    )
+
+
 def etapa_de_expediente(expediente, usuario=None):
-    clave = expediente.estado.clave if expediente.estado_id else ""
-    if clave == "validada" and usuario is not None and usuario.tipo_unidad == "juridica":
-        return EtapaAsignacion.DICTAMEN_JURIDICO
-    return ESTADOS_POR_ETAPA.get(clave, EtapaAsignacion.RECEPCION)
+    if usuario is None:
+        # Sin unidad, para consultar una asignación por el estado. En dictamen se prefiere el técnico.
+        return next((etapa for etapas in ETAPAS_POR_UNIDAD.values() for etapa, estados in etapas.items()
+                     if expediente.estado.clave in estados), None)
+    return (Expediente.objects.filter(pk=expediente.pk).annotate(etapa=_etapa_actual(usuario.unidad))
+            .values_list("etapa", flat=True).first())
+
+
+def _asignaciones_abiertas(unidad):
+    return Asignacion.objects.filter(
+        unidad=unidad, vigente=True, etapa=_etapa_actual(unidad, "expediente__"), expediente__estado__final=False,
+    )
 
 
 def asignacion_vigente(expediente, etapa=None):
@@ -115,9 +152,7 @@ def candidatos_para_etapa(unidad, etapa, *, programa=None):
 
 def _clave_equidad(usuario, etapa):
     """(expedientes_abiertos_en_etapa, ultima_fecha_asignacion_en_etapa, usuario.pk)."""
-    abiertos = Asignacion.objects.filter(
-        responsable=usuario, etapa=etapa, vigente=True, expediente__estado__final=False,
-    ).count()
+    abiertos = _asignaciones_abiertas(usuario.unidad).filter(responsable=usuario, etapa=etapa).count()
     ultima = Asignacion.objects.filter(responsable=usuario, etapa=etapa).aggregate(
         m=Max("fecha_asignacion"),
     )["m"]
@@ -217,10 +252,11 @@ def tomar_de_cola(usuario, expediente, etapa=None):
     """La persona toma un expediente sin asignar de su unidad."""
     if not puede_ver_expediente(usuario, expediente):
         raise PermissionDenied("El expediente no pertenece a su unidad.")
-    et = etapa or etapa_de_expediente(expediente, usuario)
     with transaction.atomic():
-        # B-05: bloqueo del expediente para que, si dos personas lo toman a la vez, solo una lo gane
-        type(expediente).objects.select_for_update().filter(pk=expediente.pk).first()
+        expediente = Expediente.objects.select_for_update().get(pk=expediente.pk)
+        et = etapa_de_expediente(expediente, usuario)
+        if not et or (etapa and etapa != et):
+            raise ValidationError("La etapa actual no se puede tomar desde su unidad.")
         prev = asignacion_vigente(expediente, et)
         if prev is not None:
             if prev.responsable_id == usuario.pk:
@@ -236,7 +272,7 @@ def carga_por_persona(unidad, etapa=None):
     """Carga de expedientes abiertos por persona activa en ``unidad`` para el panel del titular."""
     if unidad is None:
         return []
-    filtro_asig = Q(asignaciones_responsable__vigente=True, asignaciones_responsable__expediente__estado__final=False)
+    filtro_asig = Q(asignaciones_responsable__in=_asignaciones_abiertas(unidad))
     if etapa:
         filtro_asig &= Q(asignaciones_responsable__etapa=etapa)
     qs = (

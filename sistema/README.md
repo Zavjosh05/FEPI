@@ -307,6 +307,11 @@ sistema/
 
 ## Estados del trámite (sprints 1 y 2)
 
+En la bandeja, «Mis pendientes», «Sin asignar» y la carga de cada persona corresponden a la etapa actual de su unidad.
+Al enviar un expediente a Dirección, deja de contar en recepción. Si hay una devolución, reaparece con quien lo recibió.
+Los dictámenes técnico y jurídico tienen responsables independientes. «Sin etapa asignable» indica que en ese estado
+la unidad no distribuye el expediente desde la bandeja.
+
 Los estados y las transiciones son datos (`datos/flujo_tramite.json`, editables en el admin). El único
 punto del código que cambia un estado es `Expediente.cambiar_estado(destino, usuario, motivo)`: valida
 contra la tabla (origen, destino, tipo de unidad, programa opcional), revisa que el expediente sea de la

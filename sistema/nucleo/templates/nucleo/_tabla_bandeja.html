@@ -23,7 +23,9 @@
           {% if e.proximo_vencimiento %}<div class="small text-warning-emphasis dato-mono">Vence {{ e.proximo_vencimiento|date:"d/m/Y" }}</div>{% endif %}
         </td>
         <td class="d-none d-xl-table-cell small">
-          {% if e.asignacion_actual %}
+          {% if not e.etapa_actual %}
+            <span class="text-secondary">Sin etapa asignable</span>
+          {% elif e.asignacion_actual %}
             <span class="fw-semibold">{{ e.asignacion_actual.responsable.get_full_name|default:e.asignacion_actual.responsable.username }}</span>
             {% if es_jefe %}
             <details class="mt-1">

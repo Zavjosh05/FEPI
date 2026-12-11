@@ -565,7 +565,7 @@ def ver_bandeja(request):
         elif prioridad == "normal":
             qs = qs.filter(es_refrendo=False)
         if asignado_a.isdigit():
-            qs = qs.filter(asignaciones__vigente=True, asignaciones__responsable_id=int(asignado_a)).distinct()
+            qs = qs.filter(responsable_actual_id=int(asignado_a))
         if plazo == "vencido":
             qs = qs.filter(pk__in=ids_vencidos)
         elif plazo == "por_vencer":
@@ -575,12 +575,12 @@ def ver_bandeja(request):
                            | Q(predio__municipio__nombre__icontains=q))
         return qs
 
-    por_atender = filtrar(bandeja(request.user))
-    todos = filtrar(expedientes_visibles(request.user))
-    mis_pendientes = todos.filter(
-        asignaciones__vigente=True, asignaciones__responsable=request.user, estado__final=False,
-    ).distinct()
-    sin_asignar = por_atender.exclude(asignaciones__vigente=True).distinct() if es_jefe else por_atender.none()
+    por_atender = filtrar(srv_asig.con_asignacion_actual(bandeja(request.user), request.user))
+    todos = filtrar(srv_asig.con_asignacion_actual(expedientes_visibles(request.user), request.user))
+    mis_pendientes = todos.filter(responsable_actual_id=request.user.pk, estado__final=False)
+    sin_asignar = por_atender.filter(
+        etapa_actual__isnull=False, responsable_actual_id__isnull=True,
+    ) if es_jefe else por_atender.none()
     de_mi_unidad = por_atender if es_jefe else por_atender.none()
 
     mapa_alcances = {
@@ -615,13 +615,13 @@ def ver_bandeja(request):
 
     # Anotar la asignación vigente actual en cada expediente de la página
     asigs_pag = {
-        a.expediente_id: a
+        (a.expediente_id, a.etapa): a
         for a in Asignacion.objects.filter(
-            expediente_id__in=[e.pk for e in exp_pagina], vigente=True,
+            expediente_id__in=[e.pk for e in exp_pagina], unidad_id=request.user.unidad_id, vigente=True,
         ).select_related("responsable")
     }
     for e in exp_pagina:
-        e.asignacion_actual = asigs_pag.get(e.pk)
+        e.asignacion_actual = asigs_pag.get((e.pk, e.etapa_actual))
         e.proximo_vencimiento = mapa_venc.get(e.pk)
 
     visibles_base = expedientes_visibles(request.user)
@@ -679,9 +679,11 @@ def asignar_expediente(request, folio):
         return HttpResponseNotAllowed(["POST"])
     exp = get_object_or_404(Expediente, folio=folio)
     modo = (request.POST.get("modo") or "manual").strip()
-    etapa = (request.POST.get("etapa") or srv_asig.etapa_de_expediente(exp, request.user)).strip()
+    etapa = srv_asig.etapa_de_expediente(exp, request.user)
     motivo = (request.POST.get("motivo") or "").strip()
     try:
+        if not etapa or (request.POST.get("etapa") or etapa).strip() != etapa:
+            raise ValidationError("La etapa actual no se puede asignar desde su unidad.")
         if modo == "automatica":
             asig = srv_asig.asignar_automatica_equitativa(request.user, exp, etapa, unidad=request.user.unidad)
             messages.success(request, f"Expediente {exp.folio} asignado automáticamente a {asig.responsable}.")
