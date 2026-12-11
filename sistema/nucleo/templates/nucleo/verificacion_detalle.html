@@ -35,9 +35,20 @@
 </div>
 {% endif %}
 
+{% if pendiente %}
+<div role="alert" class="alert alert-warning" data-prueba="acta-pendiente">
+  <strong>Pendiente de aclaración.</strong> La lista contiene compromisos sin cumplir. Esta acta no respalda el pago.
+  <a href="{% url 'nucleo:acuse' pendiente.acuse.folio %}" target="_blank">Consultar acta {{ pendiente.acuse.folio }}</a>
+  <ul>{% for punto in pendiente.datos.lista_comprobacion %}{% if punto.estado == "no_cumplido" %}
+    <li>{{ punto.titulo }} · {{ punto.nota }}</li>
+  {% endif %}{% endfor %}</ul>
+  Cuando se aclare la situación, actualice la lista y explique la aclaración en Observaciones.
+</div>
+{% endif %}
 {% if puede_registrar %}
 <form method="post" enctype="multipart/form-data" data-prueba="form-verificacion-campo">
   {% csrf_token %}
+  {% if pendiente %}<input type="hidden" name="aclaracion_de" value="{{ pendiente.acuse.folio }}">{% endif %}
   <input type="hidden" name="vertices_json" id="id_vertices_json" value="[]">
 
   <div class="card card-body mb-3">
@@ -49,15 +60,15 @@
         <div class="col-6 col-md-4">
           <select name="comp_estado_{{ it.clave }}" class="form-select form-select-sm" aria-label="Estado {{ it.clave }}" data-comentario-estados="parcial,no_cumplido">
             {% for val, et in estados_comprobacion %}
-            <option value="{{ val }}">{{ et }}</option>
+            <option value="{{ val }}"{% if val == it.estado %} selected{% endif %}>{{ et }}</option>
             {% endfor %}
           </select>
         </div>
         <div class="col-6 col-md-3">
-          <input type="text" name="comp_cant_{{ it.clave }}" class="form-control form-control-sm" maxlength="60" placeholder="Cantidad o %">
+          <input type="text" value="{{ it.cantidad }}" name="comp_cant_{{ it.clave }}" class="form-control form-control-sm" maxlength="60" placeholder="Cantidad o %">
         </div>
         <div class="col-12 col-md-5">
-          <input type="text" name="comp_nota_{{ it.clave }}" class="form-control form-control-sm d-none" maxlength="300" placeholder="Motivo u observación (obligatorio)" data-comentario-campo="1">
+          <input type="text" value="{{ it.nota }}" name="comp_nota_{{ it.clave }}" class="form-control form-control-sm d-none" maxlength="300" placeholder="Motivo u observación (obligatorio)" data-comentario-campo="1">
         </div>
       </div>
     </div>
@@ -83,17 +94,17 @@
     <div class="row g-2">
       <div class="col-12 col-md-4">
         <label class="form-label small" for="id_superficie_verificada">Superficie verificada (ha) *</label>
-        <input type="number" step="0.0001" min="0" name="superficie_verificada" id="id_superficie_verificada" class="form-control form-control-sm" value="{{ compromisos.superficie_aprobada_ha|default:'' }}">
+        <input type="number" step="0.0001" min="0" name="superficie_verificada" id="id_superficie_verificada" class="form-control form-control-sm" value="{% firstof request.POST.superficie_verificada pendiente.datos.superficie compromisos.superficie_aprobada_ha %}">
       </div>
       {% if compromisos.config_verificacion.sobrevivencia %}
       <div class="col-12 col-md-4">
         <label class="form-label small" for="id_sobrevivencia">Sobrevivencia (%) {% if compromisos.sobrevivencia_minima %}*{% endif %}</label>
-        <input type="number" step="0.1" min="0" max="100" name="sobrevivencia" id="id_sobrevivencia" class="form-control form-control-sm">
+        <input type="number" step="0.1" min="0" max="100" name="sobrevivencia" value="{% firstof request.POST.sobrevivencia pendiente.datos.sobrevivencia %}" id="id_sobrevivencia" class="form-control form-control-sm">
       </div>
       {% endif %}
       <div class="col-12 col-md-4">
         <label class="form-label small" for="id_fecha_visita">Fecha de verificación *</label>
-        <input type="date" name="fecha_visita" id="id_fecha_visita" class="form-control form-control-sm" value="{{ hoy_iso }}" required>
+        <input type="date" name="fecha_visita" id="id_fecha_visita" class="form-control form-control-sm" value="{% firstof request.POST.fecha_visita pendiente.datos.fecha_visita hoy_iso %}" required>
       </div>
     </div>
   </div>
@@ -101,7 +112,7 @@
   <div class="card card-body mb-3">
     <div class="col-12 col-md-4">
       <label class="form-label small" for="id_fecha_visita">Fecha de verificación *</label>
-      <input type="date" name="fecha_visita" id="id_fecha_visita" class="form-control form-control-sm" value="{{ hoy_iso }}" required>
+      <input type="date" name="fecha_visita" id="id_fecha_visita" class="form-control form-control-sm" value="{% firstof request.POST.fecha_visita pendiente.datos.fecha_visita hoy_iso %}" required>
     </div>
   </div>
   {% endif %}
@@ -109,7 +120,7 @@
   <div class="card card-body mb-3">
     <div class="fw-semibold small mb-2">3. Fotos de evidencia y observaciones</div>
     <input type="file" name="fotos" accept=".jpg,.jpeg,.png" multiple class="form-control form-control-sm mb-2">
-    <textarea name="observaciones" rows="3" maxlength="2000" class="form-control form-control-sm" placeholder="Observaciones generales de la verificación en campo"></textarea>
+    <textarea name="observaciones" rows="3" maxlength="2000" class="form-control form-control-sm" placeholder="Observaciones generales de la verificación en campo">{{ request.POST.observaciones }}</textarea>
   </div>
 
   <div class="d-grid d-md-flex justify-content-md-end gap-2 mb-4">

@@ -265,6 +265,11 @@ lista de espera y las sustituciones, en «Seguimiento». El panel «Por vencer»
 seguimiento (5 días hábiles o menos). Rutas públicas sin sesión: `/` y `/convocatorias/` (convocatorias vigentes), `/historico/` (histórico 2019–2026), `/contrato/resultados/`, `/padron/`, `/portal/entrar/` y
 `/portal/consulta/`. Rutas operativas adicionales de M8: `/campo/` (técnico de campo móvil), `/verificacion/` (verificador móvil), `/expediente/<folio>/digital/` (expediente digital por etapas y ZIP), `/dictamen/sesiones/programacion/` (programación ponderada del Comité), `/ejecucion/monitoreo/` (monitoreo de reportes periódicos) y `/administracion/` (usuarios, departamentos, programas y convocatorias).
 
+En «Mis verificaciones», un compromiso marcado «No cumplido» deja el acta pendiente de aclaración. Se conservan
+los comentarios, las fotos y el PDF. La comprobación sigue abierta y el acta no respalda una ministración.
+Para aclararla, vuelva a la verificación, actualice la lista y explique lo ocurrido en Observaciones.
+La revisión con ajuste válido de superficie conserva su cálculo proporcional.
+
 ## Estructura
 
 ```

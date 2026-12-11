@@ -162,12 +162,30 @@ def ajustar_monto(expediente, monto):
 
 
 # ----------------------------------------------------------------------------- soporte del pago
+def por_aclarar(expediente):
+    """La última acta pendiente deja de estarlo al registrar la verificación aclarada."""
+    ultimo = expediente.eventos.filter(tipo__in=("verificacion_por_aclarar", "verificacion_campo")).select_related(
+        "acuse").order_by("-pk").first()
+    return ultimo if ultimo and ultimo.tipo == "verificacion_por_aclarar" else None
+
+
+def hay_discrepancia(lista):
+    return any(item.get("estado") == "no_cumplido" for item in lista)
+
+
 def fuente_verificacion(expediente, numero):
     """Soporte «verificacion_campo» de ``pagos.solicitudes.FUENTES``."""
+    pendiente = por_aclarar(expediente)
+    if pendiente:
+        return (False, "Hay compromisos sin cumplir. Se requiere aclarar la lista de campo antes del pago.",
+                pendiente.acuse.folio, reverse("nucleo:acuse", args=[pendiente.acuse.folio]))
     v = vigente(expediente)
     if v is None:
         return (False, "Todavía no se registra la verificación en campo; hasta entonces la ministración no se puede "
                        "solicitar.", "", "")
+    if hay_discrepancia((v.datos or {}).get("lista_comprobacion", [])):
+        return (False, "La lista del acta contiene compromisos sin cumplir. Se requiere aclaración.",
+                (v.datos or {}).get("acta_acuse_folio", ""), reverse("ejecucion:verificacion_archivo", args=[v.pk]))
     if v.resultado == ResultadoVerificacion.INCUMPLIMIENTO and (v.datos or {}).get("aprobada_por_comite"):
         return (True, f"{v.nombre_documento}: sobrevivencia menor a la mínima aprobada por el Comité por causas no imputables "
                       f"(acuerdo {v.datos['aprobada_por_comite']}).", v.acuse.folio if v.acuse else f"Verificación {v.pk}",
@@ -188,12 +206,20 @@ def fuente_verificacion(expediente, numero):
 
 # ----------------------------------------------------------------------------- registro
 @registra_usuario
+@transaction.atomic
 def registrar_verificacion(usuario, expediente, tipo_documento, archivo, fecha_visita=None, superficie_verificada=None,
-                           sobrevivencia=None, observaciones="", incidencias=(), momento=None, tecnico=None):
-    """Registra el resultado de la verificación. ``incidencias``: ``[{"tipo", "descripcion", "archivo"}]``."""
+                           sobrevivencia=None, observaciones="", incidencias=(), momento=None, tecnico=None,
+                           datos_campo=None):
+    """Valida también el acta pendiente. En ese caso no emite resultado ni cambia de estado y devuelve None."""
     exigir_acceso(usuario, expediente)
     exigir_programa(usuario, expediente)
+    type(expediente).objects.select_for_update().get(pk=expediente.pk)
     expediente.refresh_from_db()
+    pendiente = por_aclarar(expediente)
+    if not pendiente and (datos_campo or {}).get("aclaracion_de"):
+        raise ValidationError("El acta ya no está pendiente. Vuelva a consultar el expediente.")
+    if pendiente and (not datos_campo or datos_campo.get("aclaracion_de") != pendiente.acuse.folio):
+        raise ValidationError("Hay un acta pendiente. Revise y aclare la lista en la pantalla de verificación de campo.")
     puede, motivo = puede_registrar(usuario, expediente)
     if not puede:
         raise (ValidationError if expediente.estado.clave != "comprobacion_enviada" or config(expediente) is None
@@ -240,6 +266,10 @@ def registrar_verificacion(usuario, expediente, tipo_documento, archivo, fecha_v
         if doc is None:
             raise ValidationError(f"La incidencia «{tipos_validos[inc['tipo']]}» necesita el documento que la avala.")
         leidas.append((inc["tipo"], inc["descripcion"].strip(), doc, nombre_doc))
+    if datos_campo and hay_discrepancia(datos_campo["lista_comprobacion"]):
+        return None
+    if pendiente and not observaciones.strip():
+        raise ValidationError("Explique en Observaciones cómo se aclararon los compromisos pendientes.")
     motivos = []
     minimo = cfg.get("ajuste_minimo_pct")
     if ajuste is not None and minimo is not None and ajuste < Decimal(str(minimo)):
@@ -279,7 +309,7 @@ def registrar_verificacion(usuario, expediente, tipo_documento, archivo, fecha_v
             superficie_verificada_ha=verificada, ajuste_pct=ajuste, sobrevivencia_pct=sobre, resultado=resultado,
             observaciones=(observaciones or "").strip(), registrada_por=usuario, unidad=usuario.unidad, registrada_en=ahora,
             huella=hashlib.sha256(contenido).hexdigest(), pago_proporcional=bool(cfg.get("pago_proporcional")),
-            datos={"motivos_incumplimiento": motivos})
+            datos={**(datos_campo or {}), "motivos_incumplimiento": motivos})
         if v_plazo is not None:
             v.plazo_texto = f"{v_plazo.nombre}: {v_plazo.texto}"[:300]
             if v_plazo.tiene_fecha:

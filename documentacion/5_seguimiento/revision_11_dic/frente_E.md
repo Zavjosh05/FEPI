@@ -55,7 +55,9 @@ Si un compromiso figura como incumplido y sigue sin resolver, conservar la nota,
 
 **Cómo verificar.** HU-8.7, 4.2 y 5.1. Comparar lista, acta y soporte en CC, PS, RHF y PSAHEM, con y sin discrepancia. Mantener el ajuste proporcional válido. Aislar la instrucción del Comité.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 16:41 · Agente 2026-12-11 16:31 · U04 · En curso en `mejoras-interfaz-procesos` desde `05b4b25`. RU-22. Reproducir con verificador asignado en CC, PS, RHF y PSA. Si hay discrepancia, conservar las observaciones y dejar la comprobación abierta para aclarar sin sancionar (A1).
+- 16:43 · Agente 2026-12-11 16:31 · U04 · Antes del cambio, `pytest -p no:xdist pruebas/test_hu_8_7.py -k discrepancia` falló 4/4. Con un solo punto sin cumplir, los cuatro expedientes pasaron a verificada. Comprobar acta pendiente, aclaración y bloqueo de antecedentes contradictorios.
+- 16:48 · Agente 2026-12-11 16:31 · U04 · Hecho el control técnico. 52/52 en `pytest -p no:xdist pruebas/test_hu_8_7.py pruebas/test_hu_4_2.py pruebas/test_hu_5_1.py` y luego 6/6 en HU-8.7 con `PDF_REAL=1` y comprobaciones adicionales. Los servicios preparan el expediente pagado. Se prueba el POST, la persistencia de evidencia y la fuente de pago independiente. A1 sigue abierta. Siguiente paso, revisión integrada.
 
 <a id="u15"></a>
 

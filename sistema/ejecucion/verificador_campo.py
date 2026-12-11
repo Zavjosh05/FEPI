@@ -116,6 +116,7 @@ def registrar_verificacion_desde_campo(
     lista_comprobacion=None,
     observaciones="",
     fotos=None,
+    aclaracion_de="",
 ):
     """Registra la verificación de campo desde `/verificacion/<folio>/`, emite el PDF «Acta de verificación
     en campo» y alimenta HU-4.2 (``verificacion.registrar_verificacion``)."""
@@ -187,6 +188,11 @@ def registrar_verificacion_desde_campo(
             "nota": nota_item,
         })
 
+    esperados = {item["clave"] for item in compromisos_del_expediente(expediente)["items"]}
+    if len(items_comp) != len(esperados) or {it["clave"] for it in items_comp} != esperados:
+        raise ValidationError("Revise todos los compromisos de la lista antes de guardar.")
+    discrepancia = verificacion.hay_discrepancia(items_comp)
+
     # Validar fotos de evidencia (D-68)
     fotos_validas = []
     for idx, f in enumerate(fotos or [], start=1):
@@ -219,7 +225,7 @@ def registrar_verificacion_desde_campo(
     detalle_acta = [
         {
             "clave": it["clave"] or f"C{i}",
-            "texto": it["titulo"],
+            "texto": it["titulo"] + (f" · {it['nota']}" if it["nota"] else ""),
             "estado": it["estado_etiqueta"] + (f" ({it['cantidad']})" if it["cantidad"] else ""),
         }
         for i, it in enumerate(items_comp, start=1)
@@ -234,17 +240,23 @@ def registrar_verificacion_desde_campo(
     docs_prog = verificacion.documentos(expediente)
     tipo_doc = docs_prog[0][0] if docs_prog else "acta_verificacion"
 
+    tipo_acta = "verificacion_por_aclarar" if discrepancia else "acta_verificacion"
+    if aclaracion_de:
+        pendiente = verificacion.por_aclarar(expediente)
+        if not pendiente or pendiente.acuse.folio != aclaracion_de:
+            raise ValidationError("El acta cambió. Vuelva a consultar la verificación pendiente.")
+        renglones.append(("Acta anterior", aclaracion_de))
     with transaction.atomic():
         acta_acuse = emitir_acuse(
             expediente,
-            "acta_verificacion",
-            "Acta de verificación en campo",
+            tipo_acta,
+            "Verificación pendiente de aclaración" if discrepancia else "Acta de verificación en campo",
             usuario,
             renglones,
             destinatario=expediente.solicitante.nombre,
             detalle=detalle_acta or None,
             encabezado_detalle=["Concepto / Vértice", "Compromiso / Coordenadas", "Resultado / UTM 14N"],
-            nota=(
+            nota="Hay compromisos sin cumplir. Este documento no acredita el pago." if discrepancia else (
                 "Acta de verificación en campo generada por el sistema (versión estándar del sistema). "
                 "Sustenta el ajuste de superficie, la liberación de ministración y el seguimiento de cumplimiento."
             ),
@@ -255,6 +267,11 @@ def registrar_verificacion_desde_campo(
         acta_acuse.archivo.close()
         archivo_acta = ContentFile(pdf_bytes, name=f"acta_verificacion_{expediente.folio}.pdf")
 
+        datos_v = {"lista_comprobacion": items_comp, "acta_acuse_folio": acta_acuse.folio}
+        if aclaracion_de:
+            datos_v["aclaracion_de"] = aclaracion_de
+        if coords:
+            datos_v["coordenadas_verificadas"] = coords
         verif = verificacion.registrar_verificacion(
             usuario,
             expediente,
@@ -264,15 +281,9 @@ def registrar_verificacion_desde_campo(
             superficie_verificada=sup_final,
             sobrevivencia=sobre_final,
             observaciones=observaciones.strip(),
+            datos_campo=datos_v,
         )
-        # Guardar el detalle de la lista de comprobación y coordenadas en verif.datos
-        datos_v = dict(verif.datos or {})
-        datos_v["lista_comprobacion"] = items_comp
-        datos_v["acta_acuse_folio"] = acta_acuse.folio
-        if coords:
-            datos_v["coordenadas_verificadas"] = coords
-        verif.datos = datos_v
-        verif.save(update_fields=["datos"])
+        referencia = f"#{verif.pk}" if verif else acta_acuse.folio
 
         # Guardar fotos de evidencia como documentos del expediente
         fotos_docs = []
@@ -281,12 +292,23 @@ def registrar_verificacion_desde_campo(
             fotos_docs.append(Documento.objects.create(
                 expediente=expediente,
                 tipo=TipoDocumento.OTRO,
-                nombre=f"Evidencia verificación #{verif.pk} ({idx}) · {f.name}",
+                nombre=f"Evidencia verificación {referencia} ({idx}) · {f.name}",
                 archivo=f,
                 registrado_por=usuario,
                 unidad=usuario.unidad or expediente.delegacion,
-                datos={"verificacion_id": verif.pk, "origen": "evidencia_verificacion"},
+                datos={"verificacion_id": verif.pk if verif else None, "acta": acta_acuse.folio,
+                       "origen": "evidencia_verificacion"},
             ))
+
+        if discrepancia:
+            Evento.registrar(
+                expediente, usuario, tipo_acta, "Compromisos pendientes de aclaración. Sin resultado de cumplimiento.",
+                acuse=acta_acuse, datos={**datos_v, "fotos": len(fotos_docs), "observaciones": observaciones.strip(),
+                                       "superficie": str(sup_final) if sup_final is not None else "",
+                                       "sobrevivencia": str(sobre_final) if sobre_final is not None else "",
+                                       "fecha_visita": fecha_visita.isoformat()},
+            )
+            return {"verificacion": None, "acta": acta_acuse, "fotos": fotos_docs, "coordenadas": coords}
 
         Evento.registrar(
             expediente,

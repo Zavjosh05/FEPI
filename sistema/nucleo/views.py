@@ -470,17 +470,18 @@ def vista_verificador_detalle(request, folio):
     comp = verificador_campo.compromisos_del_expediente(exp)
     puede_reg, motivo_no = srv_verif.puede_registrar(request.user, exp)
 
+    pendiente = srv_verif.por_aclarar(exp)
+    anteriores = {i["clave"]: i for i in pendiente.datos["lista_comprobacion"]} if pendiente else {}
+    for it in comp["items"]:
+        ck = it["clave"]
+        if request.method == "POST":
+            it.update(estado=request.POST.get(f"comp_estado_{ck}", ""),
+                      cantidad=request.POST.get(f"comp_cant_{ck}", ""),
+                      nota=request.POST.get(f"comp_nota_{ck}", ""))
+        elif ck in anteriores:
+            it.update(anteriores[ck])
+
     if request.method == "POST":
-        lista_comp = []
-        for it in comp["items"]:
-            ck = it["clave"]
-            lista_comp.append({
-                "clave": ck,
-                "titulo": it["titulo"],
-                "estado": request.POST.get(f"comp_estado_{ck}", "cumplido"),
-                "cantidad": request.POST.get(f"comp_cant_{ck}", ""),
-                "nota": request.POST.get(f"comp_nota_{ck}", ""),
-            })
         try:
             res = verificador_campo.registrar_verificacion_desde_campo(
                 request.user,
@@ -489,14 +490,14 @@ def vista_verificador_detalle(request, folio):
                 superficie_verificada=request.POST.get("superficie_verificada"),
                 vertices_json=request.POST.get("vertices_json"),
                 sobrevivencia=request.POST.get("sobrevivencia"),
-                lista_comprobacion=lista_comp,
+                lista_comprobacion=comp["items"],
+                aclaracion_de=request.POST.get("aclaracion_de", ""),
                 observaciones=request.POST.get("observaciones", ""),
                 fotos=request.FILES.getlist("fotos"),
             )
-            messages.success(
-                request,
-                f"Acta de verificación en campo {res['acta'].folio} generada ({res['verificacion'].get_resultado_display()}).",
-            )
+            if res["verificacion"]:
+                messages.success(request, f"Acta {res['acta'].folio} generada "
+                                 f"({res['verificacion'].get_resultado_display()}).")
             return redirect("nucleo:verificacion_detalle", folio=exp.folio)
         except (ValidationError, PermissionDenied) as exc:
             msgs = exc.messages if hasattr(exc, "messages") else [str(exc)]
@@ -506,6 +507,7 @@ def vista_verificador_detalle(request, folio):
     return render(request, "nucleo/verificacion_detalle.html", {
         "exp": exp,
         "compromisos": comp,
+        "pendiente": pendiente,
         "estados_comprobacion": verificador_campo.ESTADOS_COMPROBACION,
         "puede_registrar": puede_reg,
         "motivo_no": motivo_no,

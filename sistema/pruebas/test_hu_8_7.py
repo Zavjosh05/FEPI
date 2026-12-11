@@ -6,7 +6,7 @@ import struct
 import zlib
 
 import pytest
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
@@ -67,7 +67,7 @@ def test_hu_8_7_acta_verificacion_alimenta_hu_4_2_y_pago_proporcional(client, pa
 
     with reloj.en("2026-11-20 13:00"):
         # Paso 22 (Punto 23): estado parcial/no_cumplido exige comentario obligatorio
-        with pytest.raises(Exception, match="comentario u observación"):
+        with pytest.raises(ValidationError, match="comentario u observación"):
             verificador_campo.registrar_verificacion_desde_campo(
                 ver_ame, exp, fecha_visita=date(2026, 11, 18), superficie_verificada="5.4",
                 lista_comprobacion=[
@@ -112,3 +112,67 @@ def test_hu_8_7_acta_verificacion_alimenta_hu_4_2_y_pago_proporcional(client, pa
     m = montos.monto_si_aprobado(exp)
     assert m.ministraciones[-1].importe == Decimal("2400.00")
     assert "FO-PB-520-B" in json.dumps(acta.contenido, ensure_ascii=False)
+    assert "Faltan 0.6 ha en ladera norte" in str(acta.contenido)
+    assert verificacion.fuente_verificacion(exp, 2)[0]
+
+
+@pytest.mark.parametrize("clave", ["CC", "PS", "RHF", "PSA"])
+def test_hu_8_7_discrepancia_pendiente_y_aclaracion(client, pagada, usuarios, clave):
+    """HU-4.2 y HU-5.1. Se prueba la fuente de campo sin sustituir la instrucción del Comité."""
+    from pagos import solicitudes
+
+    if clave == "PSA":
+        exp = _por_verificar(pagada, usuarios, clave, cuantas=2)[1]
+        sede = "valle"
+    else:
+        exp = _por_verificar(pagada, usuarios, clave, "2026-11-12 10:00", date(2026, 11, 11))
+        sede = "amecameca"
+    ver = usuarios["ver_" + sede]
+    srv_asig.asignar_manual(usuarios["tit_" + sede], exp, EtapaAsignacion.VERIFICACION, ver)
+    url = reverse("nucleo:verificacion_detalle", args=[exp.folio])
+    lista = verificador_campo.compromisos_del_expediente(exp)
+    datos = {"fecha_visita": "2026-11-19", "superficie_verificada": str(lista["superficie_aprobada_ha"])}
+    if clave in ("PS", "RHF"):
+        datos["sobrevivencia"] = "90"
+    for item in lista["items"]:
+        datos["comp_estado_" + item["clave"]] = "cumplido"
+    punto = lista["items"][-1]["clave"]
+    datos["comp_estado_" + punto] = "no_cumplido"
+    datos["comp_nota_" + punto] = "Actividad pendiente de atender"
+    fuente = solicitudes.FUENTES["verificacion_campo"]
+    with reloj.en("2026-11-20 10:00"):
+        client.force_login(ver)
+        pagina = client.post(url, {**datos, "fotos": _png_evidencia()}, follow=True)
+        exp.refresh_from_db()
+        assert exp.estado.clave == "comprobacion_enviada"
+        assert verificacion.vigente(exp) is None
+        assert b"Pendiente de aclaraci" in pagina.content
+        assert b"Actividad pendiente de atender" in client.get(url).content
+        pendiente = exp.acuses.get(tipo="verificacion_por_aclarar")
+        assert "Actividad pendiente de atender" in str(pendiente.contenido)
+        assert not fuente(exp, 2)[0] and "aclar" in fuente(exp, 2)[1]
+        assert not exp.solicitudes_pago.filter(ministracion=2).exists()
+        assert exp.documentos.filter(datos__acta=pendiente.folio).count() == 1
+        with pytest.raises(ValidationError, match="acta pendiente"):
+            verificacion.registrar_verificacion(ver, exp, verificacion.documentos(exp)[0][0], None)
+        datos["aclaracion_de"] = pendiente.folio
+
+        # Una lista incompleta no debe resolver por omisión el compromiso observado.
+        del datos["comp_estado_" + punto]
+        assert client.post(url, datos).status_code == 200
+        assert verificacion.vigente(exp) is None
+        datos["comp_estado_" + punto] = "cumplido"
+        assert client.post(url, datos).status_code == 200
+        assert verificacion.vigente(exp) is None
+        datos["observaciones"] = "Se verificó la actividad pendiente en una segunda revisión."
+        assert client.post(url, datos).status_code == 302
+        exp.refresh_from_db()
+        verif = verificacion.vigente(exp)
+        assert verif.resultado == "cumple"
+        assert fuente(exp, 2)[0]
+        assert "Actividad pendiente de atender" not in str(exp.acuses.get(tipo="acta_verificacion").contenido)
+        assert verif.datos["aclaracion_de"] == pendiente.folio
+        # Un acta antigua contradictoria tampoco puede respaldar una ministración.
+        verif.datos["lista_comprobacion"][-1]["estado"] = "no_cumplido"
+        verif.save(update_fields=["datos"])
+        assert not fuente(exp, 2)[0]
