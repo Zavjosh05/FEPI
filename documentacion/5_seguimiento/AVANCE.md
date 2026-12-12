@@ -10,8 +10,10 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 > Consultar [resultados y punto de reanudación](revision_11_dic/frente_K.md#integracion) y el tablero.
 > 12-dic · U09 hecho en local (P-97, MO-75): los documentos generados ya no bloquean el envío; migración de datos
 > `recepcion/0011` reversible. U10 hecho en local (P-98, MO-76): el ZIP de MFS-REQ-17 es base declarada y la primera
-> visita no pide motivo. Las P0 que quedan (U07, U08 y U11) esperan A3, A4 y A5. Sin decisión pendiente puede
-> avanzar U13 (P1, acuse de actualización de reportes PEG) y el lote temprano (U14.a, U19.a, U25.a, U26.a, U27, U28.a, U40).
+> visita no pide motivo. Las P0 que quedan (U07, U08 y U11) esperan A3, A4 y A5.
+> 12-dic, tarde · Hechos en local U13, U15, U16, U18, U27 y U40, y la primera entrega de U14, U19, U25, U26 y U28
+> (P-99 a P-109, MO-77 a MO-87). Van 15 de 48 tareas completas y cinco a la mitad. **Siguiente, sin decisión pendiente:**
+> U17 (volumen supera 300 s en paralelo), U14.b, U20, U22, U23 y U25.b. U19.b espera U07.
 > W-59 agregó U25.b, la [revisión de campos opcionales](revision_11_dic/CAMPOS_OPCIONALES.md) (RU-33): solo se dejan de mostrar los que no tienen
 > uso ni fundamento; retirar uno con fundamento espera A9.
 > Joshua autorizó trabajar aquí (D-150, M-29), en la rama `mejoras-interfaz-procesos`, creada desde `9eb30cc` de `mejoras-operacion` y publicada en
