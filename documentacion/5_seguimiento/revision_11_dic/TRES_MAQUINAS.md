@@ -18,7 +18,7 @@
 | --- | --- | --- | --- |
 | 1 · [K](frente_K.md), [Q](frente_Q.md), [E](frente_E.md), [G](frente_G.md) | Joshua (12-dic) | [U17](frente_Q.md#u17) · `pruebas/test_nucleo_volumen.py`, `pruebas/test_cierre_tecnico_interfaz.py`, `pruebas/conftest.py` | Medición con el límite ordinario y comparación en serie. Si dura, continuar U22 en rutas del portal sin lanzar otra batería sobre esa base. |
 | 2 · [R](frente_R.md), [V](frente_V.md) | Omar (12-dic) | [U49](frente_R.md#u49) · `recepcion/forms.py`, `recepcion/views.py`, `recepcion/servicios.py`, `recepcion/templates/recepcion/registrar.html`, `pruebas/test_hu_1_1_duplicados.py` (nuevo) | Prueba que detecta los dos folios, control de repetición y validación de PEG. Seguir con U50 y U51 en la misma copia. |
-| 3 · [B](frente_B.md), [I](frente_I.md) | Por asignar | [U14.b](frente_B.md#u14) · `nucleo/models.py`, `pruebas/test_hu_8_4.py` y plantillas de acciones reservadas por nombre | Verificar los permisos por etapa y puesto. Entregar la lista de acciones para U26.b, U28.b, U29 y U35. |
+| 3 · [B](frente_B.md), [I](frente_I.md) | Joshua (12-dic, desde la copia de la máquina 1) | [U14.b](frente_B.md#u14) · `nucleo/models.py`, `pruebas/test_hu_8_4.py` y plantillas de acciones reservadas por nombre | Verificar los permisos por etapa y puesto. Entregar la lista de acciones para U26.b, U28.b, U29 y U35. |
 
 ## Propiedad de rutas y cruces
 
