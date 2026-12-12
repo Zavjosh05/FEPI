@@ -94,7 +94,9 @@ Al editar el reporte de junio del 2 al 3 de julio cambió el archivo, pero el ac
 
 **Cómo verificar.** HU-8.11 y 4.1. Para ambas versiones comparar PDF, fecha, plazo y huella. Preservar el acuse anterior, una obligación y su historial. Repetir tras devolución.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 10:20 (12-dic) · Agente 2026-12-12 04:15 · U13 · En curso en `mejoras-interfaz-procesos`, `8c70d1d`. RU-29. U05 y U12 hechas. Causa: `capturar_o_actualizar_reporte` sustituye archivo, huella y plazo del envío sin revisar, pero el acuse solo se emite en `registrar_envio`. Siguiente paso: prueba que compare archivo, fecha, plazo y huella de cada versión con su acuse.
+- 10:19 · Agente 2026-12-12 04:15 · U13 · Antes, `pytest -p no:xdist pruebas/test_hu_8_11.py` 4/6. Fallaron las dos pruebas nuevas: la actualización no emitió acuse, y una actualización simultánea reemplazó un reporte que la Delegación acababa de revisar.
+- 10:25 · Agente 2026-12-12 04:15 · U13 · Hecho. Después 7/7 en `test_hu_8_11.py` y 80/80 con `-n 3` en HU-4.1, periodos, 4.3, piloto, 8.11, 8.8, portal y recorridos del sprint 3 sin navegador. Cada versión sin revisar emite su acuse con versión, fecha, huella, plazo y referencia a la primera entrega. El anterior no cambia. `enviada_en` conserva la primera entrega y `Comprobacion.versiones` sale del historial, sin cambio de esquema. El plazo se califica una sola vez, antes de emitir. El mismo registro cubre el Informe Final de CC y PSAHEM. Tramo omitido: el contrato se prepara con los ayudantes de M3 y no se abrió en navegador (U46). Pendiente para U22: mostrar los acuses por versión dentro de cada obligación. Supuesto: una actualización después del límite queda «fuera de plazo» y su acuse conserva que la primera fue en plazo (A2).
 
 <a id="u22"></a>
 

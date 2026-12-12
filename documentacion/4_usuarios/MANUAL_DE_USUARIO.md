@@ -940,7 +940,8 @@ apoyo aprobado y cada ministración con su porcentaje, los **plazos con fecha**,
 **Qué puedes enviar.** En el expediente, la sección **Mis envíos a la Delegación** (sección 7.1), con **Enviar a la
 Delegación**; y **Desistimiento o sustitución** (sección 8.1), con **Enviar con acuse**. En PEG envías cada mes tu
 reporte, y la Delegación lo revisa; junto a cada envío ves su revisión y, si te lo devolvieron, puedes corregirlo y
-enviarlo de nuevo.
+enviarlo de nuevo. Mientras no lo revisen puedes actualizarlo: cada versión tiene su propio **acuse**, con la fecha, el
+plazo y la huella del archivo, y los acuses anteriores se conservan.
 
 **Consulta sin cuenta.** En la entrada del portal, **Consultar sin cuenta**: escribe el **Folio del expediente** y el
 **Código de consulta** del acuse y pulsa **Consultar**. Ves solo ese expediente, sus envíos y sus acuses, pero **no

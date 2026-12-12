@@ -10,7 +10,7 @@
         <td class="fw-semibold">{{ c.nombre }}{% if c.periodo %} · {{ c.periodo }}{% endif %}{% if c.fecha_hecho %}<div class="text-secondary fw-normal">Fecha del hecho: {{ c.fecha_hecho|date:"d/m/Y" }}</div>{% endif %}
           {% if c.cambio_estado %}<div class="text-secondary fw-normal">El expediente pasó a «{{ c.nombre_cambio_estado }}».</div>{% endif %}</td>
         <td>{{ c.get_medio_display }}<div class="text-secondary">{% if c.por_portal %}Envía {{ c.persona_entrega }}{% if c.revisada_en %} · revisado por la Delegación el {{ c.revisada_en|date:"d/m/Y H:i" }} h{% else %} · <span class="text-warning-emphasis" data-prueba="por-revisar">por revisar en la Delegación</span>{% endif %}{% else %}Entrega {{ c.persona_entrega }}; recibe {{ c.recibida_por.get_full_name|default:c.recibida_por.username }}{% endif %}</div></td>
-        <td class="text-nowrap" data-prueba="fecha-envio">{{ c.enviada_en|date:"d/m/Y H:i:s" }} h</td>
+        <td class="text-nowrap" data-prueba="fecha-envio">{{ c.enviada_en|date:"d/m/Y H:i:s" }} h{% if c.actualizada_en %}<div class="text-secondary" data-prueba="actualizado">actualizado el {{ c.actualizada_en|date:"d/m/Y H:i" }} h (versión {{ c.version }})</div>{% endif %}</td>
         <td>{% if c.en_plazo is True %}<span class="badge text-bg-success" data-prueba="situacion-plazo">En plazo</span>{% elif c.en_plazo is False %}<span class="badge text-bg-danger" data-prueba="situacion-plazo">Fuera de plazo</span>{% endif %}
           <div class="text-secondary">{{ c.plazo_texto }}</div></td>
         <td class="text-nowrap">{% if c.acuse %}<a href="{% url 'nucleo:acuse' c.acuse.folio %}" target="_blank">{{ c.acuse.folio }}</a>{% endif %}

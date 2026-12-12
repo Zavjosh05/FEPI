@@ -29,7 +29,7 @@
     <tbody>{% for c in por_revisar %}
       <tr data-folio="{{ c.expediente.folio }}" data-comprobacion="{{ c.tipo }}"><td class="fw-semibold text-nowrap"><a href="{% url 'recepcion:expediente' c.expediente.folio %}?pestana=ejecucion">{{ c.expediente.folio }}</a><div class="text-secondary fw-normal">{{ c.expediente.beneficiaria.nombre }}</div></td>
         <td>{{ c.nombre }}{% if c.periodo %} · {{ c.periodo }}{% endif %}{% if c.archivo %}<div><a href="{% url 'ejecucion:archivo' c.pk %}" target="_blank">documento</a></div>{% endif %}</td>
-        <td class="text-nowrap">{{ c.get_medio_display }}<div class="text-secondary">{{ c.enviada_en|date:"d/m/Y H:i" }} h{% if c.acuse %} · <a href="{% url 'nucleo:acuse' c.acuse.folio %}" target="_blank">{{ c.acuse.folio }}</a>{% endif %}</div></td>
+        <td class="text-nowrap">{{ c.get_medio_display }}<div class="text-secondary">{{ c.enviada_en|date:"d/m/Y H:i" }} h{% if c.actualizada_en %} · <span data-prueba="actualizado">actualizado el {{ c.actualizada_en|date:"d/m/Y H:i" }} h (versión {{ c.version }})</span>{% endif %}{% if c.acuse %} · <a href="{% url 'nucleo:acuse' c.acuse.folio %}" target="_blank">{{ c.acuse.folio }}</a>{% endif %}</div></td>
         <td>{% include "ejecucion/reportes/_forma_revision.html" with siguiente=request.get_full_path %}</td></tr>
     {% endfor %}</tbody></table></div>
   {% else %}<div class="small text-secondary">No hay reportes por revisar.</div>{% endif %}

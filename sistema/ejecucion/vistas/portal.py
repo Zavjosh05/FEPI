@@ -48,7 +48,9 @@ def capturar_reporte(request, folio):
     else:
         messages.success(
             request,
-            f"Reporte registrado ({comp.nombre}" + (f" · {comp.periodo}" if comp.periodo else "") + ").",
+            (f"Reporte actualizado (versión {comp.version}, " if comp.version > 1 else "Reporte registrado (")
+            + comp.nombre + (f" · {comp.periodo}" if comp.periodo else "")
+            + f"). Acuse {comp.acuse.folio}.",
         )
     return redirect("portal:expediente", folio)
 

@@ -1,6 +1,8 @@
 """HU-4.1 · Envío de comprobaciones: avisos, informes, bitácoras, solicitudes de auditoría, reportes mensuales y acuses de
 depósito que la persona beneficiaria (o el Guardabosque) envía desde el portal o entrega en la Delegación. Es el mismo
 registro en los dos medios: fecha y hora, acuse, quién lo envió y, en ventanilla, quién lo recibió."""
+from datetime import datetime
+
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
@@ -77,6 +79,37 @@ class Comprobacion(models.Model):
     @property
     def nombre_archivo(self):
         return self.archivo.name.rsplit("/", 1)[-1] if self.archivo else ""
+
+    @property
+    def version(self):
+        return (self.datos or {}).get("version", 1)
+
+    @property
+    def actualizada_en(self):
+        """Última modificación antes de revisarse. ``enviada_en`` conserva la primera entrega."""
+        valor = (self.datos or {}).get("actualizada_en")
+        return datetime.fromisoformat(valor) if valor else None
+
+    @property
+    def versiones(self):
+        """Cada archivo entregado con su fecha, plazo, huella y acuse, desde la primera entrega (RU-29).
+
+        Salen del historial: cada archivo tiene nombre propio. Una versión anterior a este control queda sin acuse."""
+        filas = {}
+        for h in self.history.order_by("history_id"):
+            if h.archivo:
+                filas[str(h.archivo)] = h
+        acuses = Acuse.objects.in_bulk({h.acuse_id for h in filas.values() if h.acuse_id})
+        lista, vistos = [], set()
+        for numero, (archivo, h) in enumerate(filas.items(), start=1):
+            actualizada = (h.datos or {}).get("actualizada_en")
+            lista.append({
+                "numero": numero, "archivo": archivo, "huella": h.huella, "vence": h.vence, "en_plazo": h.en_plazo,
+                "fecha": timezone.localtime(datetime.fromisoformat(actualizada)) if actualizada
+                else timezone.localtime(h.enviada_en if numero == 1 else h.history_date),
+                "acuse": None if h.acuse_id in vistos else acuses.get(h.acuse_id)})
+            vistos.add(h.acuse_id)
+        return lista
 
     @property
     def nombre_cambio_estado(self):

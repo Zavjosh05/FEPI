@@ -227,7 +227,7 @@ def registrar_envio(usuario, expediente, tipo, archivo=None, descripcion="", fec
             fecha_hito = _momento_de(fecha_hecho) if t.get("hito_en_fecha_hecho") and fecha_hecho else ahora
             plazos.registrar_hito(expediente, t["hito"], usuario, fecha_hito, referencia=f"{t['nombre'][:90]}",
                                   datos={"comprobacion": c.pk, "periodo": periodo, "medio": medio})
-        _calificar_plazo(c, expediente, t, hoy)
+        calificar_plazo(c, expediente, t, hoy)
         c.acuse = _acuse(c, expediente, t, usuario, portal, persona, nombre_periodo)
         c.save()
         Evento.registrar(expediente, usuario, "comprobacion",
@@ -238,7 +238,8 @@ def registrar_envio(usuario, expediente, tipo, archivo=None, descripcion="", fec
     return c
 
 
-def _calificar_plazo(c, expediente, t, hoy):
+def calificar_plazo(c, expediente, t, hoy):
+    c.vence = c.en_plazo = None
     if t.get("pide_periodo"):
         from .obligaciones import fecha_limite_periodo
 
@@ -260,11 +261,21 @@ def _calificar_plazo(c, expediente, t, hoy):
         c.en_plazo = hoy <= v.vencimiento
 
 
-def _acuse(c, expediente, t, usuario, portal, persona, nombre_periodo):
+def acuse_de_actualizacion(c, expediente, t, usuario, portal, nombre_periodo, primera, numero, momento):
+    """Acuse de una versión nueva de un envío sin revisar (RU-29). El de la primera entrega queda como se emitió."""
+    folio = f", acuse {primera['acuse'].folio}" if primera["acuse"] else ""
+    plazo = "" if primera["en_plazo"] is None else ", en plazo" if primera["en_plazo"] else ", fuera de plazo"
+    extra = [("Versión", f"{numero} (sustituye a la anterior, que no se había revisado)"),
+             ("Primera entrega", f"{_fmt(primera['fecha'])}{plazo}{folio}")]
+    return _acuse(c, expediente, t, usuario, portal, expediente.beneficiaria.nombre, nombre_periodo, momento, extra)
+
+
+def _acuse(c, expediente, t, usuario, portal, persona, nombre_periodo, momento=None, version=()):
     renglones = [
         ("Comprobación", t["nombre"]), ("Expediente", f"{expediente.folio} · {expediente.programa.nombre}"),
-        ("Persona beneficiaria", expediente.beneficiaria.nombre), ("Medio", c.get_medio_display()),
-        ("Fecha y hora", _fmt(c.enviada_en)),
+        ("Persona beneficiaria", expediente.beneficiaria.nombre),
+        ("Medio", (MedioEnvio.PORTAL if portal else MedioEnvio.VENTANILLA).label),
+        ("Fecha y hora", _fmt(momento or c.enviada_en)), *version,
     ]
     if portal:
         renglones.append(("Envía", f"{persona} (cuenta del portal {usuario.username})"))
@@ -285,6 +296,10 @@ def _acuse(c, expediente, t, usuario, portal, persona, nombre_periodo):
     nota = ("Fuera de plazo: se registra igual y queda señalado." if c.en_plazo is False else
             "El mismo registro vale para lo que se envía por el portal y lo que se entrega en la Delegación.")
     titulo = t["nombre"] if t["nombre"].startswith("Acuse") else f"Acuse de {t['nombre']}"  # no «Acuse de Acuse de…»
+    if version:
+        titulo = f"Acuse de actualización · {t['nombre']}"
+        nota = "Identifica la versión que revisará la Delegación. Los acuses anteriores se conservan." + (
+            " Fuera de plazo: se registra igual y queda señalado." if c.en_plazo is False else "")
     return emitir_acuse(expediente, "comprobacion", titulo[:189], usuario, renglones,
                         destinatario=expediente.delegacion.nombre, nota=nota, referencia=t["clave"])
 

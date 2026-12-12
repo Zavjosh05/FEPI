@@ -179,7 +179,8 @@ def capturar_o_actualizar_reporte(
 ):
     """Captura o actualiza un reporte periódico desde el portal o en Delegación (HU-8.11).
 
-    - Si ya existe un reporte del periodo **sin revisar**, lo actualiza in-place conservando historial.
+    - Si ya existe un reporte del periodo **sin revisar**, lo actualiza in-place conservando historial. La versión nueva
+      lleva su propio acuse (archivo, huella, fecha y plazo); los anteriores no cambian (RU-29).
     - Si el reporte previo fue **devuelto para corregir**, registra un nuevo envío corregido.
     - Si ya fue revisado como aprobado/revisado, rechaza modificaciones.
     - Si no se adjunta archivo firmado, genera automáticamente el PDF estándar del sistema (Paso 21).
@@ -241,7 +242,6 @@ def capturar_o_actualizar_reporte(
         )
         nombre_arch = f"reporte_{expediente.folio}_{periodo_str}.pdf"
 
-    en_plazo = (hoy <= fila["fecha_limite"]) if fila["fecha_limite"] is not None else None
     payload_datos = {
         "actividades": acts_claves,
         "actividades_etiquetas": acts_nombres,
@@ -257,21 +257,32 @@ def capturar_o_actualizar_reporte(
 
     with transaction.atomic():
         if es_actualizacion:
+            # La Delegación pudo revisarlo mientras se editaba: lo revisado ya no se reemplaza.
+            previo = Comprobacion.objects.select_for_update().get(pk=previo.pk)
+            if previo.revision_resultado or previo.revisada_en:
+                raise ValidationError("La Delegación ya lo revisó mientras usted lo editaba. Consulte el resultado.")
+            anteriores = previo.versiones
+            numero = len(anteriores) + 1
             previo.descripcion = resumen or previo.descripcion
-            previo.datos = {**(previo.datos or {}), **payload_datos}
-            previo.en_plazo = en_plazo
-            previo.vence = fila["fecha_limite"]
+            previo.datos = {**(previo.datos or {}), **payload_datos, "version": numero,
+                            "actualizada_en": ahora.isoformat()}
             previo.archivo.save(nombre_arch, ContentFile(pdf_bytes), save=False)
             previo.huella = hashlib.sha256(pdf_bytes).hexdigest()
+            tipo_envio = comprobaciones.tipo_de_envio(expediente, previo.tipo)
+            comprobaciones.calificar_plazo(previo, expediente, tipo_envio, hoy)
+            previo.acuse = comprobaciones.acuse_de_actualizacion(
+                previo, expediente, tipo_envio, usuario, medio == MedioEnvio.PORTAL,
+                fila["nombre"] if previo.periodo else "", anteriores[0], numero, ahora)
             previo._change_reason = f"Reporte actualizado del periodo {fila['nombre']}"
             previo.save()
             comp = previo
+            plazo = f", {comp.situacion_plazo}" if comp.en_plazo is not None else ""
             Evento.registrar(
                 expediente,
                 None if medio == MedioEnvio.PORTAL else usuario,
                 "reporte_actualizado",
-                f"Reporte de {fila['nombre']} actualizado ({'en plazo' if en_plazo else 'fuera de plazo' if en_plazo is False else 'registrado'}).",
-                datos={"comprobacion": comp.pk, "periodo": periodo_str},
+                f"Reporte de {fila['nombre']} actualizado (versión {numero}{plazo}).",
+                acuse=comp.acuse, datos={"comprobacion": comp.pk, "periodo": periodo_str, "version": numero},
             )
         else:
             periodo_arg = "" if periodo_str == "unico" else periodo_str
@@ -284,10 +295,8 @@ def capturar_o_actualizar_reporte(
                 periodo=periodo_arg,
                 momento=ahora,
             )
-            comp.vence = fila["fecha_limite"]
-            comp.en_plazo = en_plazo
-            comp.datos = {**(comp.datos or {}), **payload_datos}
-            comp.save(update_fields=["vence", "en_plazo", "datos"])
+            comp.datos = {**(comp.datos or {}), **payload_datos}  # el plazo ya se calificó antes de emitir el acuse
+            comp.save(update_fields=["datos"])
 
         for idx, f in enumerate(fotos_validas, start=1):
             f.seek(0)

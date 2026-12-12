@@ -2,7 +2,7 @@
   <div class="titulo-seccion">Mis envíos a la Delegación</div>
   {% if comprobaciones %}
   <ul class="small" data-prueba="lista-envios">{% for c in comprobaciones %}
-    <li data-comprobacion="{{ c.tipo }}"><strong>{{ c.nombre }}</strong>{% if c.periodo %} ({{ c.periodo }}){% endif %} · {{ c.get_medio_display|lower }} · {{ c.enviada_en|date:"d/m/Y H:i" }} h
+    <li data-comprobacion="{{ c.tipo }}"><strong>{{ c.nombre }}</strong>{% if c.periodo %} ({{ c.periodo }}){% endif %} · {{ c.get_medio_display|lower }} · {{ c.enviada_en|date:"d/m/Y H:i" }} h{% if c.actualizada_en %} · <span data-prueba="actualizado">actualizado el {{ c.actualizada_en|date:"d/m/Y H:i" }} h (versión {{ c.version }})</span>{% endif %}
       {% if c.en_plazo is True %}<span class="badge text-bg-success">en plazo</span>{% elif c.en_plazo is False %}<span class="badge text-bg-danger">fuera de plazo</span>{% endif %}
       {% if c.acuse %} · acuse <a href="{% url 'portal:acuse' exp.folio c.acuse.folio %}">{{ c.acuse.folio }}</a>{% endif %}
       {% if c.archivo %} · <a href="{% url 'ejecucion_portal:archivo' exp.folio c.pk %}">documento</a>{% endif %}
