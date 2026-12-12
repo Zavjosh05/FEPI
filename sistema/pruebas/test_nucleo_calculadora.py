@@ -35,3 +35,10 @@ def test_nginx_busca_la_direccion_de_web_en_cada_peticion():
     assert "set $django http://web:8000;" in conf and "proxy_pass $django;" in conf
     sin_comentarios = "\n".join(linea.split("#")[0] for linea in conf.splitlines())
     assert "upstream" not in sin_comentarios and "proxy_pass http://" not in sin_comentarios
+
+
+def test_nginx_declara_la_codificacion_de_la_calculadora():
+    """RU-20: la cabecera de la página lleva su juego de caracteres; solo en /calculadora/, sin tocar los archivos."""
+    conf = (SISTEMA / "docker" / "nginx.conf").read_text(encoding="utf-8")
+    bloque = conf.split("location /calculadora/ {", 1)[1].split("}", 1)[0]
+    assert "charset utf-8;" in bloque and conf.count("charset utf-8;") == 1

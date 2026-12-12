@@ -95,7 +95,8 @@ El HTML ya declara UTF-8 y se ve bien en el navegador. Verificar la cabecera de 
 
 **Cómo verificar.** Integración de M7. Comprobar cabecera y acentos a través de Nginx, sin modificar descargas ni contenido binario. Repetir las pruebas de la Calculadora si cambia su entrega.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 10:27 (12-dic) · Agente 2026-12-12 04:15 · U40 · En curso en `mejoras-interfaz-procesos`, `221c85b`. RU-20. Antes, con un Nginx aparte y la configuración del repositorio, `/calculadora/` respondió `text/html` sin juego de caracteres y `test_nginx_declara_la_codificacion_de_la_calculadora` falló.
+- 10:37 · Agente 2026-12-12 04:15 · U40 · Hecho. `charset utf-8;` solo en `/calculadora/`. Con Nginx la página y `index.html` responden `text/html; charset=utf-8`; JSON, PNG y TopoJSON conservan su tipo, y la huella de los cinco archivos comprobados coincide con `docs/calculadora/`. `test_nucleo_calculadora.py` 4/4. La prueba versionada revisa la configuración; la respuesta real se midió con un contenedor temporal. El Nginx levantado toma el cambio al recrearse. Las pruebas de la Calculadora no se corrieron porque su contenido no cambió.
 
 <a id="u43"></a>
 
