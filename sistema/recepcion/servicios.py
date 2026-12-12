@@ -108,6 +108,8 @@ class DatosSolicitud:
     visita_lugar: str = ""
     clave_envio: str = ""  # identidad del envío del formulario (``duplicados``); vacía en los registros por servicio
     huella_envio: str = ""
+    folio_externo: str = ""  # folio anterior que el sistema no tiene (U51): queda por verificar y sin beneficios
+    folio_externo_anio: int = None
     extra: dict = field(default_factory=dict)
 
 
@@ -217,7 +219,7 @@ def _emitir_acuse_recepcion(expediente, usuario, *, datos_firma=None, con_detall
             beneficiaria.nombre + (f" (CURP {beneficiaria.curp})" if beneficiaria.curp else ""))]
           if conf_beneficiaria and beneficiaria else []),
         ("Modalidad", expediente.modalidad.nombre if expediente.modalidad else "—"),
-        ("Refrendo", "Sí" if expediente.es_refrendo else "No"),
+        ("Refrendo", continuidad.texto_antecedente(expediente)),
         ("Superficie solicitada",
          f"{expediente.superficie_solicitada_ha} ha" if expediente.superficie_solicitada_ha else "—"),
         ("Requisitos verificados",
@@ -347,6 +349,11 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
         ant = continuidad.exigir_antecedente(usuario, datos)
         datos.predio_existente = ant["expediente"].predio
         antecedente = {"origen": "sistema", "folio": ant["folio"], "anio": ant["anio"]}
+    elif datos.folio_externo:
+        if datos.es_refrendo or not cfg_prog.get("permite_refrendo", True):
+            raise ValidationError(f"El programa {datos.ejercicio.programa.nombre} no admite un folio anterior por verificar.")
+        antecedente = continuidad.antecedente_externo(usuario, datos)
+    if antecedente:
         datos.datos_solicitud = {**(datos.datos_solicitud or {}), "antecedente": antecedente}
     # Bloqueo de mismo concepto ya apoyado en MFS (ROP 8.1.1.3 c, Paso 07)
     if datos.ejercicio.programa.clave == "MFS" and datos.modalidad is not None:

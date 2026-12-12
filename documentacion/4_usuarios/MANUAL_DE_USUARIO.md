@@ -287,6 +287,8 @@ Pulsa **Registrar solicitud y generar acuse**. Se genera el **folio único** de 
 
 Al registrar, el sistema vuelve a comprobar que el folio sea de un año anterior y que coincidan la persona, el predio y, en PEG, la persona Guardabosque y el órgano de representación. La solicitud nueva tiene su propio folio y queda ligada a la anterior, que no cambia.
 
+**Si el sistema no tiene ese año.** Cuando el registro anterior es de un año sin digitalizar, marca **El folio anterior no está en el sistema** y escribe el folio y el año como aparecen en el documento que entrega la persona. El folio queda **«Por verificar»** en el expediente y en el acuse. Mientras no se coteje, la solicitud se registra como nueva: se capturan todos los datos, se pide toda la documentación y no cuenta como refrendo. El sistema no lo admite si la persona o el predio ya tienen un registro de ese año; en ese caso usa la búsqueda.
+
 **Si el envío se repite.** Si pulsas dos veces, recargas la página o se va la conexión después de enviar, vuelve a enviar el mismo formulario: el sistema te lleva al folio que ya se registró y no crea otro. En **PEG**, una persona Guardabosque solo puede tener una solicitud activa por año en todas las Delegaciones. Si ya la tiene en la tuya, el aviso dice el folio para que la continúes.
 
 > Si el municipio del predio lo atiende otra Delegación, el formulario lo avisa al elegirlo y el sistema no deja

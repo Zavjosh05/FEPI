@@ -40,6 +40,7 @@
     {% if es_refrendo_actual and cfg_programa.permite_refrendo %}
     <div class="border rounded p-3 bg-light mt-3" data-prueba="bloque-registro-anterior">
       <div class="fw-semibold small mb-1">Registro anterior</div>
+      {% if not folio_externo_actual %}
       <div class="small text-secondary mb-2">Búsquelo para no volver a capturar los datos. Solo aparecen las solicitudes de años anteriores de este programa en su Delegación.</div>
       <label class="form-label small" for="id_buscar_antecedente">Folio, CURP, RFC, nombre de la persona o del predio</label>
       <div class="input-group mb-2">
@@ -56,7 +57,17 @@
         {% endif %}
       </div>
       {% endif %}
+      {% endif %}
+      <div class="form-check mb-2">{{ form.folio_externo }} <label class="form-check-label small" for="{{ form.folio_externo.id_for_label }}">{{ form.folio_externo.label }}</label></div>
+      {% if folio_externo_actual %}
+      <div class="alert alert-info small py-2" data-prueba="aviso-folio-externo">Escriba el folio y el año como aparecen en el documento que entrega la persona. El folio queda <strong>«Por verificar»</strong>. Mientras tanto la solicitud se registra como nueva: capture todos los datos y pida toda la documentación.</div>
+      <div class="row g-2">
+        <div class="col-md-8">{% include "recepcion/_campo.html" with campo=form.folio_predio %}</div>
+        <div class="col-md-4">{% include "recepcion/_campo.html" with campo=form.folio_externo_anio %}</div>
+      </div>
+      {% else %}
       {% include "recepcion/_campo.html" with campo=form.folio_predio %}
+      {% endif %}
     </div>
     {% endif %}
     {% if cfg_programa.nota_rfn %}

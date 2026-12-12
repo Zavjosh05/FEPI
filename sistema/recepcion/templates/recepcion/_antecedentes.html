@@ -2,7 +2,7 @@
 {% if error %}
 <div class="alert alert-warning small py-2" data-prueba="aviso-busqueda">{{ error }}</div>
 {% elif not antecedentes %}
-<div class="alert alert-info small py-2" data-prueba="sin-antecedentes">No hay solicitudes de años anteriores de {{ ejercicio.programa.nombre }} en su Delegación que coincidan con «{{ texto }}».</div>
+<div class="alert alert-info small py-2" data-prueba="sin-antecedentes">No hay solicitudes de años anteriores de {{ ejercicio.programa.nombre }} en su Delegación que coincidan con «{{ texto }}». Si el registro es de un año sin digitalizar, marque «El folio anterior no está en el sistema».</div>
 {% else %}
 <ul class="list-group mb-2" data-prueba="bloque-antecedentes">
   {% for a in antecedentes %}

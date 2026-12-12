@@ -103,7 +103,11 @@ Si falta el histórico, ofrecer «Capturar folio anterior» y año. Guardar proc
 
 **Cómo verificar.** HU-1.1. Probar instalación nueva e historial parcial, folio desconocido, año actual o futuro, otro programa, titular distinto y caída del servicio. Cotejar al importar el histórico, registrar quién resolvió y por qué. Comprobar el cambio a alta nueva y que un segundo envío no duplique el folio.
 
-**Pendiente de implementación.** Ver [reproducción y resultados](TRES_MAQUINAS.md#evidencia-del-registro-que-se-debe-convertir-en-pruebas) y [variantes por programa](../REVISION_UI_Y_PROCESOS_11_DIC.md#registro).
+Ver [reproducción y resultados](TRES_MAQUINAS.md#evidencia-del-registro-que-se-debe-convertir-en-pruebas) y [variantes por programa](../REVISION_UI_Y_PROCESOS_11_DIC.md#registro).
+
+- 14:12 (12-dic) · Agente 2026-12-12 13:40 · Máquina 2 · U51 · En curso. RU-35, P-111. Antes, sin historial, la ventanilla rechazaba cualquier folio anterior.
+- 14:14 · Agente 2026-12-12 13:40 · U51.a · Hecho. «El folio anterior no está en el sistema» pide folio y año. Se guardan tal como los entrega la persona, con una clave de búsqueda, el programa, la procedencia «externo» y el estado «Por verificar», en la solicitud y en el evento del registro. Mientras no se coteje, la solicitud queda como nueva (`es_refrendo` en falso): se pide toda la documentación y no cuenta como refrendo. No se admite si el folio, la persona o el predio ya tienen registro de ese año, ni en un año que se declare completo (`anios_con_historial_completo` en `reglas_seguimiento`). Un fallo de la consulta se avisa y no equivale a «sin resultados». Pruebas: `test_hu_1_1_folio_externo.py` y un recorrido de navegador.
+- 14:14 · Agente 2026-12-12 13:40 · U51.b · En espera de A11: quién coteja, con qué evidencia, hasta dónde avanza y cómo se vincula el registro al digitalizarlo. En PEG falta decidir si se recibe el escrito de ratificación mientras el folio está por verificar. La bandeja y el encabezado del expediente (máquina 3) pueden leer `datos_solicitud.antecedente`.
 
 <a id="u06"></a>
 

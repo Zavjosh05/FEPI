@@ -95,7 +95,10 @@ def _contexto_registro(request, form, fuente_datos=None):
         mod = ej.modalidades.filter(pk=mod_val, vigente=True, seleccionable=True).first()
     if ej and mod is None:
         mod = form.fields["modalidad"].queryset.first()
-    es_refrendo = fuente.get("es_refrendo") in ("on", "true", "1", True)
+    marcado = ("on", "true", "1", True)
+    refrendo_marcado = fuente.get("es_refrendo") in marcado
+    folio_externo = refrendo_marcado and fuente.get("folio_externo") in marcado
+    es_refrendo = refrendo_marcado and not folio_externo  # con folio externo se pide todo, como en una solicitud nueva
     con_rep = fuente.get("con_representante_legal") in ("on", "true", "1", True)
     campos_predio, secciones = ([], [])
     requisitos_items = []
@@ -270,7 +273,8 @@ def _contexto_registro(request, form, fuente_datos=None):
         "modalidad_actual": mod,
         "es_nucleo_agrario": bool(tp and tp.clave == "nucleo_agrario"),
         "es_juridica": bool(tp and tp.clave in ("juridica_colectiva", "institucion_educativa_o_osc", "dependencia_publica")),
-        "es_refrendo_actual": es_refrendo,
+        "es_refrendo_actual": refrendo_marcado,
+        "folio_externo_actual": folio_externo,
         "con_rep_actual": con_rep,
         "campos_predio": campos_predio,
         "secciones_programa": secciones,
@@ -425,10 +429,12 @@ def registrar(request):
             form.add_error(None, error_envio)
         elif form.is_valid():
             d = form.cleaned_data
+            # U51: con un folio que el sistema no tiene se registra sin beneficios de refrendo hasta que se coteje.
+            es_refrendo = d["es_refrendo"] and not d["folio_externo"]
             datos_din = formularios_dinamicos.extraer_datos_post(
-                request.POST, d["ejercicio"], modalidad=d.get("modalidad"), es_refrendo=d["es_refrendo"],
+                request.POST, d["ejercicio"], modalidad=d.get("modalidad"), es_refrendo=es_refrendo,
             )
-            if d["es_refrendo"] and d.get("folio_predio"):
+            if es_refrendo and d.get("folio_predio"):
                 datos_din.setdefault("predio_extra", {})["folios_refrendo_anteriores"] = d["folio_predio"]
             else:
                 (datos_din.get("predio_extra") or {}).pop("folios_refrendo_anteriores", None)
@@ -455,7 +461,8 @@ def registrar(request):
                 solicitante_nombre=d["solicitante_nombre"], solicitante_tipo=form.tipo_general(d["tipo_persona"]),
                 localidad=d["localidad"], superficie_solicitada_ha=d["superficie_solicitada_ha"], curp=d["curp"],
                 rfc=d["rfc"], telefono=d["telefono"], correo=d["correo"], representante=d["representante"],
-                con_representante_legal=d["con_representante_legal"], es_refrendo=d["es_refrendo"],
+                con_representante_legal=d["con_representante_legal"], es_refrendo=es_refrendo,
+                folio_externo=d["folio_predio"] if d["folio_externo"] else "", folio_externo_anio=d["folio_externo_anio"],
                 predio_existente=d["predio_existente"], observaciones=d["observaciones"],
                 beneficiaria_nombre=d.get("beneficiaria_nombre", ""), beneficiaria_curp=d.get("beneficiaria_curp", ""),
                 beneficiaria_telefono=d.get("beneficiaria_telefono", ""),
@@ -745,6 +752,7 @@ def solicitud_generada_pdf(request, folio):
         "exp": exp,
         "titulo_doc": titulo_doc,
         "solo_declaratoria": solo_decl,
+        "texto_refrendo": continuidad.texto_antecedente(exp),
         "fecha_local": timezone.localtime(exp.fecha_recepcion),
     })
     pdf_bytes = acuses._pdf(html)

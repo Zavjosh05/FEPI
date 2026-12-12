@@ -34,7 +34,7 @@
     <tr><th>Programa y ejercicio</th><td>{{ exp.ejercicio.programa.nombre }} ({{ exp.ejercicio.programa.clave }}) {{ exp.ejercicio.anio }}</td></tr>
     <tr><th>Tipo de persona</th><td>{{ exp.tipo_persona.nombre }}</td></tr>
     {% if exp.modalidad %}<tr><th>Modalidad / Concepto</th><td>{{ exp.modalidad.nombre }}</td></tr>{% endif %}
-    <tr><th>Refrendo / ratificación</th><td>{% if exp.es_refrendo %}Sí{% else %}No{% endif %}</td></tr>
+    <tr><th>Refrendo / ratificación</th><td>{{ texto_refrendo }}</td></tr>
     {% if exp.superficie_solicitada_ha %}<tr><th>Superficie solicitada</th><td>{{ exp.superficie_solicitada_ha }} ha</td></tr>{% endif %}
   </table>
   <h2>2. Persona solicitante{% if exp.persona_beneficiaria %} y beneficiaria{% endif %}</h2>

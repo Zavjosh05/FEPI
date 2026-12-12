@@ -8,6 +8,10 @@
       <tr><th class="fw-normal text-secondary">Tipo de persona</th><td>{{ exp.tipo_persona.nombre }}</td></tr>
       <tr><th class="fw-normal text-secondary">Modalidad</th><td>{{ exp.modalidad.nombre|default:"—" }}</td></tr>
       <tr><th class="fw-normal text-secondary">Refrendo</th><td>{{ exp.es_refrendo|yesno:"Sí,No" }}</td></tr>
+      {% with ant=exp.datos_solicitud.antecedente %}{% if ant %}
+      <tr><th class="fw-normal text-secondary">Registro anterior</th><td data-prueba="registro-anterior"><span class="dato-mono">{{ ant.folio }}</span> ({{ ant.anio }}){% if ant.origen == "externo" %} <span class="badge text-bg-warning">Por verificar</span>
+        <div class="small text-secondary">Folio que entregó la persona; el sistema no tiene ese registro. No cuenta como refrendo hasta cotejarlo.</div>{% endif %}</td></tr>
+      {% endif %}{% endwith %}
       <tr><th class="fw-normal text-secondary">Con representante legal</th><td>{{ exp.con_representante_legal|yesno:"Sí,No" }}</td></tr>
       <tr><th class="fw-normal text-secondary">Superficie solicitada</th><td>{% if exp.superficie_solicitada_ha %}{{ exp.superficie_solicitada_ha }} ha{% else %}—{% endif %}</td></tr>
       {% if exp.enviado_direccion %}<tr><th class="fw-normal text-secondary">Enviado a la Dirección</th><td>{{ exp.enviado_direccion|date:"d/m/Y H:i:s" }} h</td></tr>{% endif %}

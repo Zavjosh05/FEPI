@@ -6,7 +6,13 @@ el folio exista en un año anterior, que la persona, el predio y (en PEG) el Gua
 del programa lo permita (``antecedentes.evaluar_seguimiento``).
 
 Encontrar un antecedente no acredita el derecho al apoyo; solo explica de dónde salen los datos.
+
+Si el sistema no tiene ese año (U51), se capturan el folio y el año tal como los entrega la persona. Queda «Por
+verificar» en ``datos_solicitud["antecedente"]`` y la solicitud se registra sin los beneficios del refrendo
+(``es_refrendo`` en falso): se pide toda la documentación y no cuenta como refrendo en los dictámenes. El cotejo
+(quién, con qué evidencia y qué pasa después) espera la decisión A11.
 """
+import re
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -254,6 +260,8 @@ def formulario_recuperado(usuario, ejercicio, post):
     if "f502_dom_colonia" in captura.valores:
         datos.pop("f502_dom_colonia_select", None)
     datos["folio_predio"] = antecedente["folio"]
+    for nombre in ("folio_externo", "folio_externo_anio"):
+        datos.pop(nombre, None)
     for clave in documentos_vigentes(antecedente):  # se proponen como «Obra en PROBOSQUE» (valores por omisión)
         for campo in ("doc_estado", "doc_archivo_pb", "doc_fecha"):
             datos.pop(f"{campo}_{clave}", None)
@@ -333,6 +341,78 @@ def exigir_antecedente(usuario, datos):
     return ant
 
 
+# ----------------------------------------------------------------------------- folio que el sistema no tiene (U51)
+def folio_de_busqueda(folio):
+    """El folio sin separadores, acentos ni minúsculas, para encontrarlo al digitalizar ese año."""
+    return re.sub(r"[^A-Z0-9]", "", _plano(folio))
+
+
+def errores_folio_externo(ejercicio, folio, anio, *, modalidad=None):
+    """``{campo: mensaje}`` de lo que se puede revisar sin consultar los registros."""
+    errores = {}
+    clave = ejercicio.programa.clave
+    regla = antecedentes.reglas_seguimiento_de(clave)
+    if modalidad is not None and regla.get("modalidades") and modalidad.clave not in regla["modalidades"]:
+        errores["modalidad"] = (f"En {clave} el refrendo no aplica a «{modalidad.nombre}» (ROP {regla['numeral']}). "
+                                "Desmarque «Es refrendo» o elija otro concepto.")
+    if len(folio_de_busqueda(folio)) < 3:
+        errores["folio_predio"] = "Escriba el folio anterior como aparece en el documento que entrega la persona."
+    if not anio:
+        errores["folio_externo_anio"] = "Escriba el año del folio anterior."
+    elif anio >= ejercicio.anio:
+        errores["folio_externo_anio"] = f"El año del folio debe ser anterior a {ejercicio.anio}."
+    elif regla.get("requiere_anio_inmediato") and anio != ejercicio.anio - 1:
+        errores["folio_externo_anio"] = (
+            f"En {clave} el refrendo es del año inmediato anterior ({ejercicio.anio - 1}) (ROP {regla['numeral']}).")
+    elif ejercicio.anio - anio > regla.get("max_anios_previos", 100):
+        errores["folio_externo_anio"] = (
+            f"En {clave} el antecedente no puede tener más de {regla['max_anios_previos']} años (ROP {regla['numeral']}).")
+    # Los folios que emite este sistema dicen su programa y su año: si no coinciden, es otro registro.
+    propio = re.match(r"\s*([A-Z]+)-(\d{4})-[A-Z]{3}-\d+\s*$", folio.upper())
+    if propio and "folio_predio" not in errores:
+        if propio.group(1) != clave:
+            errores["folio_predio"] = f"El folio es de otro programa ({propio.group(1)})."
+        elif anio and int(propio.group(2)) != anio:
+            errores["folio_predio"] = f"El folio es de {propio.group(2)} y el año capturado es {anio}."
+    if not errores and anio in regla.get("anios_con_historial_completo", []):
+        errores["folio_predio"] = (f"El historial de {anio} de este programa está completo en el sistema: busque el "
+                                   "registro o captúrelo como solicitud nueva.")
+    return errores
+
+
+def antecedente_externo(usuario, datos):
+    """Comprueba el folio externo en el servidor y devuelve lo que se guarda en ``datos_solicitud["antecedente"]``."""
+    ejercicio, anio = datos.ejercicio, datos.folio_externo_anio
+    folio = " ".join((datos.folio_externo or "").replace("\x00", "").split())
+    for campo, mensaje in errores_folio_externo(ejercicio, folio, anio, modalidad=datos.modalidad).items():
+        raise ValidationError(mensaje, code=campo)
+    if Expediente.objects.filter(folio__iexact=folio).exists():
+        raise ValidationError("Ese folio sí está en el sistema. Desmarque «El folio anterior no está en el sistema» y "
+                              "búsquelo.", code="folio_predio")
+    # Una persona o un predio que ya tiene registro de ese año usa ese registro, aunque no proceda el refrendo.
+    conocidos = [a["expediente"].pk for a in antecedentes.buscar_antecedentes(
+        ejercicio.programa, curp=normalizar_curp(datos.beneficiaria_curp or datos.curp),
+        nombre_predio=datos.nombre_predio, municipio=datos.municipio, anio_actual=ejercicio.anio) if a["anio"] == anio]
+    if conocidos:
+        visible = expedientes_visibles(usuario).filter(pk__in=conocidos).first()
+        raise ValidationError(
+            f"El sistema ya tiene un registro de {anio} de esta persona o predio"
+            + (f": {visible.folio}. Búsquelo para continuar." if visible else " en otra Delegación. Pida a la Dirección "
+               "responsable del programa que lo revise."), code="folio_predio")
+    return {"origen": "externo", "estado": "por_verificar", "folio": folio, "folio_busqueda": folio_de_busqueda(folio),
+            "anio": anio, "programa": ejercicio.programa.clave}
+
+
+def texto_antecedente(expediente):
+    """El renglón «Refrendo» del acuse y de la solicitud: distingue el folio externo, que aún no se verifica."""
+    ant = (expediente.datos_solicitud or {}).get("antecedente") or {}
+    if ant.get("origen") == "externo":
+        return (f"Declarado, folio anterior {ant['folio']} ({ant['anio']}), por verificar. Se registra sin los beneficios "
+                "del refrendo.")
+    return "Sí" if expediente.es_refrendo else "No"
+
+
 def mensaje_sin_antecedente(ejercicio, folio):
     return (f"No se encontró en su Delegación una solicitud de {ejercicio.programa.nombre} anterior a {ejercicio.anio} "
-            f"con el folio «{folio or 'sin folio'}».")
+            f"con el folio «{folio or 'sin folio'}». Si es de un año sin digitalizar, marque «El folio anterior no está en "
+            "el sistema».")

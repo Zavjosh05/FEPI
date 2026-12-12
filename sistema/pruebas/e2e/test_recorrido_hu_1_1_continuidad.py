@@ -118,6 +118,45 @@ def test_hu_1_1_recorrido_reintento_tras_perder_la_respuesta(datos_e2e, anterior
     assert Expediente.objects.exclude(pk=exp.pk).count() == 1
 
 
+def test_hu_1_1_recorrido_folio_que_el_sistema_no_tiene(datos_e2e, anterior, page, live_server, entrar):  # noqa: F811
+    """U51: sin historial se captura folio y año; los datos se escriben a mano y el expediente dice «Por verificar»."""
+    exp, envio = anterior("PEG")
+    Expediente.objects.filter(pk=exp.pk).delete()
+    entrar("del_amecameca")
+    page.goto(f"{live_server.url}/recepcion/registrar/?ejercicio={_peg().pk}")
+    page.check("#id_es_refrendo")
+    page.fill("#id_buscar_antecedente", "Ejido sin registro")
+    page.press("#id_buscar_antecedente", "Enter")
+    expect(page.locator("[data-prueba=sin-antecedentes]")).to_contain_text("no está en el sistema")
+    page.focus("#id_folio_externo")
+    page.keyboard.press("Space")
+    expect(page.locator("[data-prueba=aviso-folio-externo]")).to_contain_text("Por verificar")
+    page.get_by_label("Folio anterior, como aparece en el documento").fill("PBQ/0047/25")
+    page.get_by_label("Año del folio anterior").fill("2026")
+    for nombre, valor in envio.datos.items():
+        campo = page.locator(f'#formulario-registro [name="{nombre}"]')
+        if nombre.startswith(("doc_", "firma_")) or campo.count() != 1 or not campo.is_visible():
+            continue
+        tipo = campo.evaluate("e => e.tagName === 'SELECT' ? 'select' : e.type")
+        if tipo == "select":
+            if campo.input_value() != str(valor) and nombre != "ejercicio":
+                campo.select_option(str(valor))
+        elif tipo == "checkbox":
+            campo.check()
+        else:
+            campo.fill(str(valor))
+    _completar(page, envio)
+    boton = page.locator("[data-prueba=boton-registrar-solicitud]")
+    boton.click()
+    expect(page.locator("#mensajes")).to_contain_text("anterior a 2026")
+    assert page.locator("input[type=file]").evaluate_all("es => es.filter(e => e.files.length).length") == len(envio.archivos)
+    page.get_by_label("Año del folio anterior").fill("2025")
+    boton.click()
+    page.wait_for_url(re.compile(r"/recepcion/expediente/PEG-2026-"))
+    expect(page.locator("[data-prueba=registro-anterior]")).to_contain_text("PBQ/0047/25")
+    expect(page.locator("[data-prueba=registro-anterior]")).to_contain_text("Por verificar")
+
+
 def _peg():
     from nucleo.models import Ejercicio
 

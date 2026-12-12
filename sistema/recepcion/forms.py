@@ -71,6 +71,9 @@ class RegistroSolicitudForm(Bs, forms.Form):
         label="Folio de la solicitud del ejercicio anterior", required=False, max_length=40,
         help_text="Se llena al usar un resultado de la búsqueda. Si ya lo conoce, escríbalo (por ejemplo, CC-2025-AME-0001).",
     )
+    folio_externo = forms.BooleanField(
+        label="El folio anterior no está en el sistema (año sin digitalizar)", required=False)
+    folio_externo_anio = forms.IntegerField(label="Año del folio anterior", required=False, min_value=1990)
     municipio = MunicipioDelegacionChoiceField(
         label="Municipio del predio",
         queryset=Municipio.objects.select_related("delegacion").order_by("nombre"),
@@ -146,6 +149,10 @@ class RegistroSolicitudForm(Bs, forms.Form):
             es_ref_activo = permite_ref and (fuente_ref.get("es_refrendo") in ("on", "true", "1", True))
             self.es_refrendo_activo = es_ref_activo
             self.fields["folio_predio"].required = es_ref_activo
+            if es_ref_activo and fuente_ref.get("folio_externo") in ("on", "true", "1", True):
+                self.fields["folio_predio"].label = "Folio anterior, como aparece en el documento"
+                self.fields["folio_predio"].help_text = ""
+                self.fields["folio_externo_anio"].label = "Año del folio anterior *"
             if not es_ref_activo and not self.is_bound:
                 self.initial["folio_predio"] = ""
             self.campos_seccion_2 = formularios_dinamicos.campos_seccion_2_para(ejercicio, self.tipo_persona_actual)
@@ -173,7 +180,8 @@ class RegistroSolicitudForm(Bs, forms.Form):
             "hx-post": reverse("recepcion:campos_registro"), "hx-target": "#formulario-registro",
             "hx-select": "#formulario-registro", "hx-swap": "outerHTML",
         }
-        for nombre_campo in ("ejercicio", "tipo_persona", "modalidad", "es_refrendo", "con_representante_legal"):
+        for nombre_campo in ("ejercicio", "tipo_persona", "modalidad", "es_refrendo", "con_representante_legal",
+                             "folio_externo"):
             self.fields[nombre_campo].widget.attrs.update(htmx_recarga)
 
     def clean(self):
@@ -188,7 +196,18 @@ class RegistroSolicitudForm(Bs, forms.Form):
         if not datos.get("es_refrendo"):
             datos["folio_predio"] = ""
             datos["predio_existente"] = None
+            datos["folio_externo"], datos["folio_externo_anio"] = False, None
+        elif datos.get("folio_externo"):  # U51: el sistema no tiene ese año; el servicio revisa que sea cierto
+            datos["predio_existente"] = None
+            if ej is not None:
+                errores = continuidad.errores_folio_externo(
+                    ej, datos.get("folio_predio") or "", datos.get("folio_externo_anio"),
+                    modalidad=datos.get("modalidad"))
+                for campo, mensaje in errores.items():
+                    if campo not in self.errors:
+                        self.add_error(campo, mensaje)
         else:
+            datos["folio_externo_anio"] = None
             folio = (datos.get("folio_predio") or "").strip()
             if not folio:
                 if "folio_predio" not in self.errors:
