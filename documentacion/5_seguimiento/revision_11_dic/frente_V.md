@@ -4,7 +4,7 @@
 
 **Inicio autorizado en `mejoras-interfaz-procesos` (D-150, M-29).** Esta ficha registra avances técnicos. La reserva de archivos, los mensajes y la autorización de relevo se publican en la sección 9 de AGENTS.md. Una persona por ficha a la vez. Las revisiones originales son antecedentes.
 
-**Ámbito.** Terreno, asignación y visita del técnico. **Primer paso.** Reproducir RHF modalidad dos y PS sin adjunto. Revisar P-89 antes de editar.
+**Ámbito.** Terreno, asignación y visita del técnico. **Máquina 2 · Próximo turno.** U07 espera A3. Conservar la ruta de carga de terreno y retomar U19.b cuando U07 se integre.
 
 ## Antes de modificar un archivo
 
@@ -15,7 +15,7 @@
 
 ## Registro breve para cada hito
 
-En equipo pequeño, K con Q, B con I, R con V y E con G. Basta una entrada breve en la ficha del frente activo. Para el [lote temprano](../REVISION_UI_Y_PROCESOS_11_DIC.md#lote), registrar por separado el subpaso .a y el .b. La reserva y el traspaso siguen en el tablero.
+Seguir el [reparto para tres máquinas](TRES_MAQUINAS.md). En cada hito indicar máquina y revisión de la copia de referencia. Para las entregas .a y .b conservar resultados separados. Las reservas y los traspasos siguen en el tablero único.
 
 ~~~text
 Fecha y hora / responsable / Uxx y subpaso / estado / rama y HEAD / rutas propias

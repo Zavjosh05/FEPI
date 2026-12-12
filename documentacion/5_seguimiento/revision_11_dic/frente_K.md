@@ -4,7 +4,7 @@
 
 **Inicio autorizado en `mejoras-interfaz-procesos` (D-150, M-29).** Esta ficha registra avances técnicos. La reserva de archivos, los mensajes y la autorización de relevo se publican en la sección 9 de AGENTS.md. Una persona por ficha a la vez. Las revisiones originales son antecedentes.
 
-**Ámbito.** Base, decisiones, documentos comunes y cierre. **Primer paso.** Confirmar con Joshua la base y el arranque. Registrar turnos y aclaraciones en AGENTS.md.
+**Ámbito.** Base, decisiones, documentos comunes y cierre. **Máquina 1 · Próximo turno.** Confirmar la misma base en las tres copias y abrir las reservas de U17, U49 y U14.b.
 
 ## Antes de modificar un archivo
 
@@ -15,7 +15,7 @@
 
 ## Registro breve para cada hito
 
-En equipo pequeño, K con Q, B con I, R con V y E con G. Basta una entrada breve en la ficha del frente activo. Para el [lote temprano](../REVISION_UI_Y_PROCESOS_11_DIC.md#lote), registrar por separado el subpaso .a y el .b. La reserva y el traspaso siguen en el tablero.
+Seguir el [reparto para tres máquinas](TRES_MAQUINAS.md). En cada hito indicar máquina y revisión de la copia de referencia. Para las entregas .a y .b conservar resultados separados. Las reservas y los traspasos siguen en el tablero único.
 
 ~~~text
 Fecha y hora / responsable / Uxx y subpaso / estado / rama y HEAD / rutas propias
@@ -58,6 +58,8 @@ Consultar las [decisiones](../REVISION_UI_Y_PROCESOS_11_DIC.md#p02). Para cada d
 | A7 | U38 | Pendiente |
 | A8 | U39 y medición inicial de U01 | Pendiente |
 | A9 | U25.b (retirar campos opcionales con fundamento) | Pendiente |
+| A10 | U49.b · Excepciones, sustituciones y alcance por programa | Pendiente. ROP PEG 8.1.2 k regula la selección por núcleo. |
+| A11 | U51 · Responsable, evidencia y límite mientras se coteja el folio externo | Pendiente. No dar por acreditado el antecedente. |
 
 <a id="integracion"></a>
 
@@ -99,7 +101,11 @@ wsl docker compose --profile pruebas run --rm -e BD_NOMBRE=probosque_u12 -e CAPT
 wsl docker compose --profile pruebas run --rm -e BD_NOMBRE=probosque_u12 -e CAPTURAS=0 -e PYTHONDONTWRITEBYTECODE=1 -e PYTEST_ADDOPTS="-p no:cacheprovider --output=/tmp/fepi-revision-playwright" pruebas pytest -n 3 -q --tb=short pruebas/test_hu_4_3.py pruebas/test_hu_4_3_piloto_sin_fechas.py pruebas/test_hu_8_11.py pruebas/test_hu_4_1.py pruebas/test_nucleo_avisos_plazo.py pruebas/test_sprint_3_recorrido_ejecucion.py pruebas/test_sprint_3_recorrido_completo.py pruebas/test_hu_4_1_periodos.py
 ~~~
 
-**Reanudación.** Hay 41 tareas por hacer. Reservar en el tablero un turno para [U09](frente_R.md#u09) y otro para [U10](frente_V.md#u10). Comparten servicios de recepción. En un frente independiente se puede tomar [U13](frente_G.md#u13) para que al editar el reporte se acredite la versión nueva sin perder el acuse anterior. Quien tome U17 debe medir con el tiempo de espera ordinario. El éxito con 900 s no permite dar por resuelta la causa de las caídas de procesos. A1 a A8 continúan abiertas. No hay tareas de ejecución en segundo plano.
+**Referencia histórica del 11-dic.** Había 41 tareas por hacer. Reservar en el tablero un turno para [U09](frente_R.md#u09) y otro para [U10](frente_V.md#u10). Comparten servicios de recepción. En un frente independiente se puede tomar [U13](frente_G.md#u13) para que al editar el reporte se acredite la versión nueva sin perder el acuse anterior. Quien tome U17 debe medir con el tiempo de espera ordinario. El éxito con 900 s no permite dar por resuelta la causa de las caídas de procesos. A1 a A8 continúan abiertas. No hay tareas de ejecución en segundo plano.
+
+## Corte del 12 de diciembre · W-60
+
+En `892d63b` hay 15 tareas completas, cinco entregas parciales y, con U49 a U51, 31 tareas sin implementar. El [plan de entregas](TRES_MAQUINAS.md) sustituye los turnos del 11 de diciembre. Reservar primero U17, U49 y U14.b en las máquinas 1, 2 y 3 respectivamente. U47 debe recoger la evidencia de los seis reenvíos, la prueba simultánea de PEG y las dos vías de registro anterior, además de los recorridos de cada puesto.
 
 ## Turnos compartidos
 
@@ -111,7 +117,7 @@ Reservar con cada responsable en el tablero los cambios de archivos comunes, mig
 
 **P0** · Requiere autorización de inicio · PX-12
 
-Joshua define el inicio y la base. La regla es main, que en esta revisión sigue en b2b9318. El corte 8c1eb9d está en mejoras-operacion. Confirmar integración autorizada o excepción expresa antes de repartir.
+Joshua define el inicio y la base. D-150 y M-28 confirman mejoras-interfaz-procesos. Mantener la rama autorizada y comprobar la revisión común antes de cada reparto.
 
 **Reservas que conviene revisar.** Plan, AGENTS.md y seguimiento
 

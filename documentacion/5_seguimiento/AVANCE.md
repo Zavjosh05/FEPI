@@ -5,19 +5,11 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 
 ## Siguiente paso
 
-> **11-dic-2026 · W-58.** [Plan de interfaz y procesos](REVISION_UI_Y_PROCESOS_11_DIC.md) y
-> [PDF](REVISION_UI_Y_PROCESOS_11_DIC.pdf). Primera tanda verificada en local, 7 de 48 tareas (U01 a U06 y U12); después U09 y U10.
-> Consultar [resultados y punto de reanudación](revision_11_dic/frente_K.md#integracion) y el tablero.
-> 12-dic · U09 hecho en local (P-97, MO-75): los documentos generados ya no bloquean el envío; migración de datos
-> `recepcion/0011` reversible. U10 hecho en local (P-98, MO-76): el ZIP de MFS-REQ-17 es base declarada y la primera
-> visita no pide motivo. Las P0 que quedan (U07, U08 y U11) esperan A3, A4 y A5.
-> 12-dic, tarde · Hechos en local U13, U15, U16, U18, U27 y U40, y la primera entrega de U14, U19, U25, U26 y U28
-> (P-99 a P-109, MO-77 a MO-87). Van 15 de 48 tareas completas y cinco a la mitad. **Siguiente, sin decisión pendiente:**
-> U17 (volumen supera 300 s en paralelo), U14.b, U20, U22, U23 y U25.b. U19.b espera U07.
-> W-59 agregó U25.b, la [revisión de campos opcionales](revision_11_dic/CAMPOS_OPCIONALES.md) (RU-33): solo se dejan de mostrar los que no tienen
-> uso ni fundamento; retirar uno con fundamento espera A9.
-> Joshua autorizó trabajar aquí (D-150, M-29), en la rama `mejoras-interfaz-procesos`, creada desde `9eb30cc` de `mejoras-operacion` y publicada en
-> GitHub. Los cambios de esta tanda están solo en local. Sin autorización para subir o fusionar.
+> **12-dic-2026 · W-60.** [Plan](REVISION_UI_Y_PROCESOS_11_DIC.md) · [PDF](REVISION_UI_Y_PROCESOS_11_DIC.pdf) · [Tres máquinas](revision_11_dic/TRES_MAQUINAS.md).
+> Código revisado en `892d63b` de `mejoras-interfaz-procesos` (D-150, M-28). Hay 15 de 51 tareas completas, cinco parciales y 31 pendientes. U01 a U06, U09, U10, U12, U13, U15, U16, U18, U27 y U40 están hechas. U14, U19, U25, U26 y U28 tienen la entrega .a.
+> Confirmar en el tablero una única base con W-60. Máquina 1 (K/Q/E/G) toma U17 y U22. Máquina 2 (R/V) comienza con U49, sigue con U50 y U51 y coordina U25.b. Máquina 3 (B/I) toma U14.b, U20, U23 y U29. Integrar las entregas una por una. Sin subida ni fusión automática.
+> P-110 y P-111 se reprodujeron con datos ficticios. [U49 a U51](REVISION_UI_Y_PROCESOS_11_DIC.md#alta) previenen dobles registros, recuperan los datos de años previos y permiten declarar el folio anterior si falta el historial. Están planificadas. A10 y A11 delimitan las excepciones y el cotejo.
+> U07, U08 y U11 esperan A3, A4 y A5. U19.b espera U07. U25.b conserva [la clasificación por utilidad](revision_11_dic/CAMPOS_OPCIONALES.md) y A9. Ver M-32 para la migración `recepcion/0011`, Nginx y las consultas de PEG.
 > A1 y A2 siguen pendientes de PROBOSQUE. U04 y U05 aplican los controles técnicos y mantienen los supuestos explícitos.
 > Al cerrar cada corrección, [anotar qué cubre la prueba](REVISION_UI_Y_PROCESOS_11_DIC.md#cobertura).
 > Consultar [dependencias y decisiones](REVISION_UI_Y_PROCESOS_11_DIC.md#p02) y las
@@ -369,3 +361,6 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-85 | HU-5.1 · U15. Siguiente paso de PEG según lo pendiente y el puesto (P-107) | Hecho | RU-32. Batería: 1020/1021 rápidas, 76/76 de navegador y migraciones correctas; volumen, en serie, 2/2. |
 | MO-86 | HU-8.7 · U16. MFS deja de llegar al verificador de campo (P-108) | Hecho | RU-32. Batería: 1020/1021 rápidas, 76/76 de navegador y migraciones correctas; volumen, en serie, 2/2. |
 | MO-87 | HU-1.1 · U18. Captura local ligada a la cuenta y borrada al salir (P-109) | Hecho | PX-04. Batería: 1020/1021 rápidas, 76/76 de navegador y migraciones correctas; volumen, en serie, 2/2. |
+| MO-88 | W-60 · [Reparto para tres máquinas](revision_11_dic/TRES_MAQUINAS.md) y ampliación del [plan](REVISION_UI_Y_PROCESOS_11_DIC.md#alta) | Hecho el plan | 51 tareas, ocho fichas y PDF. 23 pruebas existentes en verde. La repetición de las seis guías y dos comprobaciones de CC confirman P-110 y P-111. |
+| MO-89 | HU-1.1 · U49 · Prevenir envíos y registros dobles (P-110) | Pendiente · P0 | Máquina 2. Un solo resultado ante reintento y control de guardabosque por ejercicio. A10 para excepciones. |
+| MO-90 | HU-1.1 · U50 y U51 · Recuperar antecedentes y admitir folio externo por falta de historial (P-111) | Pendiente · P1 | Máquina 2. Buscar, confirmar y precargar antes de la captura manual. A11 para el cotejo. Ambas preceden a U33. |

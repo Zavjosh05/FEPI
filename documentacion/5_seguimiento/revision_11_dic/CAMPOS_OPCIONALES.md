@@ -5,6 +5,8 @@
 **11 de diciembre de 2026 · W-59 · Solo planificación.** Corte revisado: `mejoras-interfaz-procesos` en `4323d72`.
 Las rutas técnicas parten de `sistema/`.
 
+**Actualización del 12-dic · W-60.** La [máquina 2](TRES_MAQUINAS.md) conserva esta ficha. U25.a está terminada. Coordinar U25.b con [U49 a U51](../REVISION_UI_Y_PROCESOS_11_DIC.md#alta). La CURP del guardabosque designado identifica a quien se registra. El folio previo se obtiene de la selección o se pide una sola vez con el año si falta el historial. En un alta nueva no corresponde pedirlo. Comprobar estas variantes antes de ocultar campos.
+
 ## 1. La observación
 
 En la revisión del sistema se señaló que hay datos marcados como opcionales que en realidad no se necesitan, y se
@@ -28,7 +30,7 @@ Primera búsqueda de uso, solo en código; falta revisar los usos genéricos que
 | `fsc_entidad_certificadora` | MFS (FSC) | Ninguno fuera de la configuración. Solo se ve en la pestaña «Solicitud» si trae valor. | Candidato a dejar de mostrarse. |
 | `psa_observaciones` | PSAHEM | Ninguno fuera de la configuración. | Candidato. Ya existen las observaciones de la ventanilla. |
 | `registro_plantacion_folio` | CC | Ninguno fuera de la configuración. | Revisar si las ROP o el formato lo piden en plantación. |
-| `prestador_selector`, `psf_nombre`, `psf_rfn` | RHF y PSAHEM | `recepcion/servicios.py` los usa para registrar quién levantó el polígono, y `contrato/firma.py` lee el RFN. | **Se usan.** No se quitan sin resolver ese uso. |
+| `prestador_selector`, `psf_nombre`, `psf_rfn` | RHF y PSAHEM | Tras U10, `recepcion/servicios.py` dejó de leer nombre y RFN para crear el polígono (M-31). `contrato/firma.py` sigue consultando `psf_rfn`. | Conservar el RFN donde corresponde. Rastrear por separado selector y nombre antes de decidir. |
 | `psa_anio_convenio`, `psa_superficie_conafor_ha` | PSAHEM | Se validan, y solo aparecen con fondos concurrentes (`depende_de`). | Condicionales. Se conservan y se marcan obligatorios cuando aplican. |
 | `ps_*_ha` (9 conceptos y 3 de mantenimiento) | PS | Suman la superficie total. Aparecen según la modalidad. | Opcionales con uso: se llenan los conceptos que apliquen. |
 | `peg_criterio_*` | PEG | Suman puntos en `dictamen/tecnico.py`. | Opcionales con uso: no marcarlos es una respuesta válida. |

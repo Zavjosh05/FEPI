@@ -4,7 +4,7 @@
 
 **Inicio autorizado en `mejoras-interfaz-procesos` (D-150, M-29).** Esta ficha registra avances técnicos. La reserva de archivos, los mensajes y la autorización de relevo se publican en la sección 9 de AGENTS.md. Una persona por ficha a la vez. Las revisiones originales son antecedentes.
 
-**Ámbito.** Perfiles, documentos, acuse y registro. **Primer paso.** Reproducir el faltante de CC antes y después de programar la visita.
+**Ámbito.** Perfiles, documentos, acuse y registro. **Máquina 2 · Próximo turno.** U49. Fijar los casos de doble envío y de guardabosque repetido. Continuar con U50 y U51 antes de U33.
 
 ## Antes de modificar un archivo
 
@@ -15,7 +15,7 @@
 
 ## Registro breve para cada hito
 
-En equipo pequeño, K con Q, B con I, R con V y E con G. Basta una entrada breve en la ficha del frente activo. Para el [lote temprano](../REVISION_UI_Y_PROCESOS_11_DIC.md#lote), registrar por separado el subpaso .a y el .b. La reserva y el traspaso siguen en el tablero.
+Seguir el [reparto para tres máquinas](TRES_MAQUINAS.md). En cada hito indicar máquina y revisión de la copia de referencia. Para las entregas .a y .b conservar resultados separados. Las reservas y los traspasos siguen en el tablero único.
 
 ~~~text
 Fecha y hora / responsable / Uxx y subpaso / estado / rama y HEAD / rutas propias
@@ -42,6 +42,60 @@ Siguiente acción concreta y resultado esperado / fecha de actualización
 En pausa, pasar el último punto y las rutas pendientes al tablero. Ante un corte abrupto, comparar el registro con git status --short --branch, git diff y git diff --cached limitados a las rutas reservadas. Revisar archivos nuevos y procesos vivos. Nunca limpiar cambios ajenos. Si cambia el responsable, exigir traspaso en el tablero. Un resultado desconocido queda por verificar.
 
 Al terminar, anotar la prueba de la historia y su evidencia. Reservar la actualización de bitácora y avance. Después del commit local verificado, registrar su identificador en el tablero. No subir cambios sin instrucción de Joshua.
+
+<a id="u49"></a>
+
+## [U49 · Evitar que un segundo envío abra otro expediente](../REVISION_UI_Y_PROCESOS_11_DIC.md#u49)
+
+**P0** · Requiere [U09](../REVISION_UI_Y_PROCESOS_11_DIC.md#u09), [U18](../REVISION_UI_Y_PROCESOS_11_DIC.md#u18) y [U25](../REVISION_UI_Y_PROCESOS_11_DIC.md#u25).a · RU-34 · P-110
+
+U49.a · Dar identidad al envío y devolver el resultado original ante un reintento. U49.b · Para una captura nueva en PEG, cotejar la CURP normalizada del guardabosque designado con solicitudes activas del ejercicio en todas las delegaciones. Evitar dos altas incluso simultáneas. Separar la selección por núcleo (8.1.2 k). A10 delimita excepciones y los otros programas.
+
+**Reservas que conviene revisar.** recepcion/{forms,views,servicios}.py, registrar.html y pruebas HU-1.1
+
+**U49.a · Seis programas.** Separar la identidad de un envío de la identidad de la persona. Conservar la clave de reintento al corregir o reenviar. Asociarla en servidor a la operación y la cuenta autorizada. Ante datos distintos, pedir revisión. Resolver atómicamente la creación y los efectos externos. Una doble pulsación o dos transacciones concurrentes no pueden emitir dos folios.
+
+**U49.b · PEG.** Validar la CURP de la persona beneficiaria, no la del representante ni la cobeneficiaria. Cubrir capturas nuevas en dos sesiones o delegaciones. Restringir el enlace al expediente según permisos. El numeral 8.1.2 k limita la selección por núcleo. La prevención por CURP y ejercicio responde a la petición de Joshua. A10 precisa los estados y excepciones. No imponer unicidad global de CURP, nombre o predio. Inventariar duplicados previos antes de añadir restricciones, sin eliminar ni unir expedientes.
+
+**Cómo verificar.** HU-1.1. Repetir las seis guías y lanzar dos envíos simultáneos. Un expediente y un solo acuse o aviso, sin duplicar archivos, correos ni personas. En PEG probar otra sesión, otro núcleo, homónimos, sustitución y ratificación de otro año. Mostrar cómo retomar sin revelar expedientes ajenos.
+
+**Pendiente de implementación.** Ver [reproducción y resultados](TRES_MAQUINAS.md#evidencia-del-registro-que-se-debe-convertir-en-pruebas) y [variantes por programa](../REVISION_UI_Y_PROCESOS_11_DIC.md#registro).
+
+<a id="u50"></a>
+
+## [U50 · Buscar el antecedente y recuperar la captura](../REVISION_UI_Y_PROCESOS_11_DIC.md#u50)
+
+**P1** · Requiere [U49](../REVISION_UI_Y_PROCESOS_11_DIC.md#u49).a y [U25](../REVISION_UI_Y_PROCESOS_11_DIC.md#u25).a · RU-35 · P-111
+
+Al elegir continuidad, buscar primero dentro del programa y únicamente en años previos. Usar folio o identidad y predio, con la CURP del guardabosque en PEG. Filtrar por permisos. Mostrar año y estado, resolver coincidencias y confirmar el origen antes de precargar todos los datos reutilizables. Comprobar de nuevo al guardar.
+
+**Reservas que conviene revisar.** recepcion/antecedentes.py, forms.py, views.py y registro_formulario.js
+
+**Búsqueda y recuperación.** Aprovechar D-84 y `buscar_antecedentes`. Permitir buscar sin conocer el folio. Solicitar los datos por POST con permisos de ventanilla, sin incluir identificadores personales en URL. Un nombre o una coincidencia parcial solo sugieren candidatos. Al elegir, cotejar titular, predio o núcleo, beneficiaria, periodo, modalidad, estado y regla del programa. Evaluar el seleccionado y no asumir que el más reciente procede.
+
+**Datos recuperados.** Revisar sección por sección persona física o moral, contactos, domicilio, representación vigente, beneficiaria, datos de predio, ubicación, superficie, datos dinámicos y referencias a documentos válidos. Señalar lo faltante o vencido y pedir confirmación ante ediciones. No copiar firmas, privilegios, acuses ni resultados del año anterior. Evitar que una actualización de contacto altere la evidencia histórica. Probar con teclado, errores de validación y recarga parcial.
+
+**Cómo verificar.** HU-1.1. Con cero, uno y varios resultados, verificar titular, predio, programa, año y modalidad. Editar sin perder archivos aplicables ni alterar el original. Comparar la captura completa y revisar documentos vigentes. Excluir firmas, credenciales, resoluciones y pagos. Un folio nuevo enlaza al anterior.
+
+**Pendiente de implementación.** Ver [reproducción y resultados](TRES_MAQUINAS.md#evidencia-del-registro-que-se-debe-convertir-en-pruebas) y [variantes por programa](../REVISION_UI_Y_PROCESOS_11_DIC.md#registro).
+
+<a id="u51"></a>
+
+## [U51 · Capturar el folio previo cuando falta el historial](../REVISION_UI_Y_PROCESOS_11_DIC.md#u51)
+
+**P1** · Requiere [U50](../REVISION_UI_Y_PROCESOS_11_DIC.md#u50) para integrar. A11 para resolver el cotejo · RU-35 · P-111
+
+Si falta el histórico, ofrecer «Capturar folio anterior» y año. Guardar procedencia externa y estado «Por verificar». Permitir completar manualmente los demás datos y conservar el folio original. No inventar expedientes previos ni dar por cumplidos requisitos. Un antecedente conocido e incompatible no admite esta vía.
+
+**Reservas que conviene revisar.** recepcion/{forms,servicios,views}.py y registrar.html
+
+**Origen externo.** Diferenciar un periodo no digitalizado, una carga parcial, un fallo de servicio y un antecedente incompatible. Solo los dos primeros habilitan la captura externa. Conservar un único campo de folio (P-74) más el año. Validar formato compatible con archivos anteriores sin imponer la máscara actual. Guardar la referencia tal como fue entregada, una clave normalizada de búsqueda, el programa y la procedencia. Evitar vínculos automáticos a personas por una coincidencia de texto.
+
+**Seguimiento.** Capturar los datos manualmente y mostrar el cotejo pendiente en expediente y bandeja. Mantener separados el folio actual y el anterior. Sin cotejo, no conceder beneficios de refrendo ni dispensar requisitos. A11 define responsable, evidencia y límite de avance. Tras digitalizar, confirmar el vínculo o dejar la discrepancia razonada con historial, sin generar otra solicitud. Al cambiar a alta nueva ignorar la referencia inactiva.
+
+**Cómo verificar.** HU-1.1. Probar instalación nueva e historial parcial, folio desconocido, año actual o futuro, otro programa, titular distinto y caída del servicio. Cotejar al importar el histórico, registrar quién resolvió y por qué. Comprobar el cambio a alta nueva y que un segundo envío no duplique el folio.
+
+**Pendiente de implementación.** Ver [reproducción y resultados](TRES_MAQUINAS.md#evidencia-del-registro-que-se-debe-convertir-en-pruebas) y [variantes por programa](../REVISION_UI_Y_PROCESOS_11_DIC.md#registro).
 
 <a id="u06"></a>
 
@@ -155,9 +209,9 @@ U25.b · Revisar los campos opcionales según [CAMPOS_OPCIONALES.md](CAMPOS_OPCI
 
 ## [U33 · Probar el registro en cinco pasos](../REVISION_UI_Y_PROCESOS_11_DIC.md#u33)
 
-**P2** · Requiere [U19](../REVISION_UI_Y_PROCESOS_11_DIC.md#u19), [U24](../REVISION_UI_Y_PROCESOS_11_DIC.md#u24), [U25](../REVISION_UI_Y_PROCESOS_11_DIC.md#u25), A6 · RU-05 · RU-08 · RU-09 · RU-10 · RU-11 · PX-04
+**P2** · Requiere [U19](../REVISION_UI_Y_PROCESOS_11_DIC.md#u19), [U24](../REVISION_UI_Y_PROCESOS_11_DIC.md#u24), [U25](../REVISION_UI_Y_PROCESOS_11_DIC.md#u25), [U49](../REVISION_UI_Y_PROCESOS_11_DIC.md#u49), [U50](../REVISION_UI_Y_PROCESOS_11_DIC.md#u50), [U51](../REVISION_UI_Y_PROCESOS_11_DIC.md#u51), A6 · RU-05 · RU-08 · RU-09 · RU-10 · RU-11 · PX-04
 
-Ordenar perfil, persona, predio cuando aplica, documentos y revisión final. Reutilizar datos. Al cambiar perfil anticipar qué adjuntos dejan de aplicar. Firmar solo al enviar.
+Ordenar perfil y búsqueda previa, persona, predio cuando aplica, documentos y revisión final. Integrar la precarga, el folio externo y el aviso de registro existente. Al cambiar perfil anticipar qué adjuntos dejan de aplicar. Firmar solo al enviar.
 
 **Reservas que conviene revisar.** recepcion/templates/recepcion/registrar.html y registro_formulario.js
 

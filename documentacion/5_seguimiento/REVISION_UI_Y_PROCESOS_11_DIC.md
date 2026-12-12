@@ -1,42 +1,40 @@
 # Plan de trabajo de interfaz y procesos · PROBOSQUE 2026
 
-**11 de diciembre de 2026 · W-55 · Actualización de W-54 · Solo planificación**
+**12 de diciembre de 2026 · W-60 · Plan actualizado para tres máquinas**
 
 Este documento sustituye los órdenes de ejecución anteriores. [PDF actualizado](REVISION_UI_Y_PROCESOS_11_DIC.pdf) · [Revisiones originales de referencia](revision_11_dic/ANTECEDENTES.md) · [Notas sobre el plan](revision_11_dic/NOTAS_SOBRE_EL_PLAN.md) · [Tablero de coordinación](../../AGENTS.md#9-tablero).
 
-**Accesos** · [Decisiones](#p02) · [Frentes de trabajo](#p03) · [Cómo retomar](#p04) · [Lote temprano](#lote) · [P0](#p05) · [P1](#p08) · [P2](#p11) · [P3](#p14) · [Cierre](#p15) · [Ejemplo de interfaz](#p17) · [Prueba de uso](#p18) · [Verificación](#p19) · [Cobertura de pruebas](#cobertura) · [Índice RU y PX](#p20)
+**Accesos** · [Tres máquinas](revision_11_dic/TRES_MAQUINAS.md) · [Duplicados y refrendos](#alta) · [Flujo de registro](#registro) · [Decisiones](#p02) · [Frentes de trabajo](#p03) · [Cómo retomar](#p04) · [Orden de entrega](#lote) · [P0](#p05) · [P1](#p08) · [P2](#p11) · [P3](#p14) · [Cierre](#p15) · [Ejemplo de interfaz](#p17) · [Prueba de uso](#p18) · [Verificación](#p19) · [Cobertura de pruebas](#cobertura) · [Índice RU y PX](#p20)
 
 <a id="p01"></a>
 
 ## 1. Interfaz y procesos
 
-**Plan de trabajo** · De la solicitud al cierre del ejercicio 2026
+**Corte del 12 de diciembre** · Rama `mejoras-interfaz-procesos` · D-150 · Código revisado en `892d63b`.
 
-**Primero hay que corregir las decisiones del trámite. Después, la bandeja y el expediente podrán indicar qué falta, quién puede resolverlo y cómo comprobar que el trabajo llegó a su destino.**
+**15 tareas completas, 5 parciales y 31 pendientes.** Se conservan U01 a U48. Las tres tareas nuevas de registro se hacen antes de U33 y del cierre, aunque su número sea mayor.
 
-### Qué requiere atención inmediata
+### Qué cambió desde la primera tanda
 
-Al marcar todos los compromisos como incumplidos, CC, PS, RHF y PSAHEM devolvieron «Cumple». En los tres primeros se pudo enviar la segunda solicitud de pago. En PEG se pudo informar «No entregó» con el plazo aún abierto. En CC se envió un expediente sin acuse de recepción tras programar la visita. Son casos de prueba, sin desembolsos reales.
-
-| Orden | Resultado esperado | Dónde empezar |
+| Estado | Tareas | Resultado |
 | --- | --- | --- |
-| P0 · U01 a U12 | Evitar decisiones incorrectas y trámites sin salida. | [Comenzar por U01](#u01) |
-| P1 · U13 a U24 | Asegurar evidencias, permisos y continuidad. | [Revisar P1](#p08) |
-| P2 · U25 a U36 | Guiar la captura, la decisión y el relevo. | [Probar por puesto](#p11) |
-| P3 · U37 a U40 | Evaluar ajustes que requieren un piloto. | [Registrar decisiones](#p14) |
-| U41 a U48 | Validar los seis programas y el corte integrado. | [Un folio por flujo](#p15) |
+| Hecho · 15 | U01 a U06, U09, U10, U12, U13, U15, U16, U18, U27 y U40 | Incluye documentos generados, primera visita MFS, acuses por versión, permisos y recuperación local por cuenta. |
+| Parcial · 5 | U14, U19, U25, U26 y U28 | Las entregas .a están verificadas. Las .b siguen abiertas. |
+| P0 en espera | U07, U08 y U11 | Necesitan respectivamente A3, A4 y A5. Mantener disponible la carga de terreno. |
+| Nuevo · P0 | [U49](#u49) | Al repetir el registro, los seis programas emitieron dos folios y dos acuses por caso. PEG admitió dos veces al mismo guardabosque. |
+| Nuevo · P1 | [U50](#u50) y [U51](#u51) | Buscar primero, recuperar los datos y ofrecer captura de folio externo si falta historial. CC aceptó un folio del mismo año. |
 
-### Cómo usar este plan
+### Por dónde empezar
 
-Consultar las [decisiones](#p02), el [reparto de archivos](#p03) y los [relevos](#p04). Tras U01 se pueden adelantar [once ajustes](#lote). Revisar el [ejemplo de interfaz](#p17), la [prueba de uso](#p18), los [controles de calidad](#p19), la [cobertura](#cobertura) y el [índice de hallazgos](#p20).
+| Máquina | Primera tarea | Siguiente trabajo independiente |
+| --- | --- | --- |
+| 1 · Coordinación y operación | [U17](#u17) · Aislar el fallo de volumen | [U22](#u22) · Pendientes del portal |
+| 2 · Recepción y campo | [U49](#u49) · Registro doble | [U50](#u50), [U51](#u51) y [U25](#u25).b · Misma ventanilla, por turnos |
+| 3 · Bandeja e interfaz | [U14](#u14).b · Permisos por etapa | [U20](#u20), [U23](#u23) y [U29](#u29) · Filtros, plazos y siguiente acción |
 
-### Qué puede avanzar en paralelo
-
-Tras U01, priorizar las discrepancias del acta, el plazo PEG, los acuses y la asignación. En archivos libres se pueden adelantar los ajustes de interfaz. U29 une las acciones de bandeja y expediente. El cierre exige seis recorridos y verificación integrada.
-
-> **Estado al 11 de diciembre de 2026**
+> **Antes de repartir**
 >
-> W-55 actualiza W-54. Se conservan las 48 tareas y sus identificadores. Corte revisado en mejoras-operacion, commit 8c1eb9d. La implementación avanza en `mejoras-interfaz-procesos` (D-150); el estado de cada tarea está en AVANCE.md y en las fichas. W-59 divide U25 en U25.a y U25.b para revisar los [campos opcionales](revision_11_dic/CAMPOS_OPCIONALES.md) (RU-33).
+> Usar la misma revisión del plan en las tres copias. Consultar el [reparto](#p03), las [entregas](#lote) y los [casos de registro](#registro). Las fichas conservan la evidencia. Las reservas y los relevos se registran en el tablero único.
 
 <a id="p02"></a>
 
@@ -49,7 +47,7 @@ Las tareas U indican dependencias verificadas. Las consultas A1 y A2 dejan avanz
 | Clave | Pregunta que debe resolverse | Quién decide y alcance |
 | --- | --- | --- |
 | A1 | ¿Qué consecuencias tiene un incumplimiento y quién las determina? Mientras se resuelve, evitar que una contradicción se muestre como cumplimiento pleno o avale el pago. | PROBOSQUE · U04 avanza sin sanción automática. |
-| A2 | Confirmar el calendario y la rectificación de envíos previos al CASPEG. Mientras tanto, aplicar el quinto día hábil ya configurable en D-105. Es un supuesto operativo (R-18). | PROBOSQUE · U05 avanza. Mantener el piloto separado. |
+| A2 | Confirmar el calendario y la rectificación de envíos previos al CASPEG. Mientras tanto, aplicar el quinto día hábil ya configurable en D-105. Es un supuesto operativo (R-18). | PROBOSQUE · U05 y U13. Aclarar si una corrección tardía conserva la fecha original para el plazo. |
 | A3 | ¿Se admite programar sin terreno previo? Se propone recuperar la carga posterior para PS y RHF. La medición oficial sigue reservada al técnico (D-72, D-145 y P-89). | Joshua y PROBOSQUE · U07. Mantener la ruta subir_terreno. |
 | A4 | ¿Cómo acredita su representación una dependencia? ¿Qué requisitos generales corresponden a una institución educativa u organización? Usar cada numeral aplicable. | PROBOSQUE · U08. Verificar CC y PSAHEM por separado. |
 | A5 | ¿Cuándo se exige otra copia y cuándo basta una aclaración? ¿Quién acepta la aclaración? Conservar la observación original. | PROBOSQUE · U11. Afecta sustitución y reenvío. |
@@ -57,6 +55,8 @@ Las tareas U indican dependencias verificadas. Las consultas A1 y A2 dejan avanz
 | A7 | ¿Se almacenan borradores en servidor? Acordar titular, permisos, vigencia, anexos y eliminación antes de persistir datos. | Joshua y cliente · U38. Es opcional. |
 | A8 | ¿Hay personal de PROBOSQUE disponible para comparar el uso actual y el propuesto? Preparar casos ficticios equivalentes. | Joshua y cliente · U01 y U39. Registrar si solo hubo ensayo interno. |
 | A9 | ¿Qué campos opcionales se dejan de mostrar? PROBOSQUE confirma los que vienen de un formato oficial o de las ROP. Joshua decide los «datos adicionales del sistema». Ningún campo con uso o fundamento se retira sin esa decisión. | Joshua y PROBOSQUE · U25.b. El inventario y las clases A y B avanzan sin esperar. |
+| A10 | ¿Qué estados permiten volver a solicitar, qué identifica a un núcleo y cómo se tramitan bajas o sustituciones? Para los demás programas, confirmar qué combinaciones de predio, persona y concepto se admiten. | Joshua y PROBOSQUE · U49.b. Avanzan el reenvío único y la prevención de dos altas activas del mismo guardabosque. |
+| A11 | ¿Quién coteja el folio externo, con qué evidencia y hasta dónde avanza mientras se verifica? Tratar por separado los periodos sin digitalizar y los expedientes incompatibles. | Joshua y PROBOSQUE · U51. Avanzan la captura y la identificación del origen. |
 
 > **Decisiones que se mantienen**
 >
@@ -64,32 +64,28 @@ Las tareas U indican dependencias verificadas. Las consultas A1 y A2 dejan avanz
 
 <a id="p03"></a>
 
-## 3. Trabajo en paralelo
+## 3. Trabajo en tres máquinas
 
-**Coordinación** · Ocho frentes permiten repartir tareas sin exigir ocho personas.
+**Una base y un responsable por archivo** · Cada equipo trabaja en una copia independiente de la misma rama. Los ocho frentes se agrupan por las rutas que comparten.
 
-Con cuatro personas, combinar K con Q, B con I, R con V y E con G. Tras U01, empezar respectivamente por U02, U03, U06 y U04. Después atender U05 y U12 en el frente G. Con más personas pueden abrirse otros frentes si las rutas están libres.
-
-| Frente y ficha | Tareas en orden de prioridad | Ámbito principal |
+| Máquina y ficha | Tareas abiertas por frente | Archivos que controla |
 | --- | --- | --- |
-| [K / Coordinación](revision_11_dic/frente_K.md) | [U01](#u01) · [U39](#u39) · [U47](#u47) | Base, decisiones, documentos comunes y cierre. |
-| [Q / Calidad](revision_11_dic/frente_Q.md) | [U02](#u02) · [U17](#u17) · [U40](#u40) · [U43](#u43) · [U48](#u48) | Pruebas compartidas, entorno, Nginx y ejecución final. |
-| [B / Bandeja](revision_11_dic/frente_B.md) | [U03](#u03) · [U14](#u14) · [U20](#u20) · [U23](#u23) · [U29](#u29) · [U30](#u30) · [U32](#u32) | Etapas, responsables, plazos, enlaces y permisos. |
-| [E / Verificación y pagos](revision_11_dic/frente_E.md) | [U04](#u04) · [U15](#u15) · [U36](#u36) · [U45](#u45) | Acta, soportes, ministraciones y cheque. |
-| [G / Reportes y portal](revision_11_dic/frente_G.md) | [U05](#u05) · [U12](#u12) · [U13](#u13) · [U22](#u22) · [U46](#u46) | Calendario, reportes, acuses y CASPEG. |
-| [R / Recepción](revision_11_dic/frente_R.md) | [U06](#u06) · [U08](#u08) · [U09](#u09) · [U11](#u11) · [U18](#u18) · [U24](#u24) · [U25](#u25) · [U33](#u33) · [U38](#u38) · [U41](#u41) | Perfiles, documentos, acuse y registro. |
-| [V / Visita de campo](revision_11_dic/frente_V.md) | [U07](#u07) · [U10](#u10) · [U16](#u16) · [U19](#u19) · [U42](#u42) | Terreno, asignación y visita del técnico. |
-| [I / Interfaz](revision_11_dic/frente_I.md) | [U21](#u21) · [U26](#u26) · [U27](#u27) · [U28](#u28) · [U31](#u31) · [U34](#u34) · [U35](#u35) · [U37](#u37) · [U44](#u44) | Validación, sesiones, contrato, menú y navegación. |
+| 1 · [K](revision_11_dic/frente_K.md) y [Q](revision_11_dic/frente_Q.md) | U17, U39, U43, U47, U48 | Coordinación, pruebas comunes, Docker, integración y documentación general. |
+| 1 · [E](revision_11_dic/frente_E.md) y [G](revision_11_dic/frente_G.md) | U22, U36, U45, U46 | Portal, ejecución, pagos y contrato de planta. |
+| 2 · [R](revision_11_dic/frente_R.md) | U49 a U51, U08, U11, U24, U25.b, U33, U38, U41 | Registro, servicios de recepción, campos dinámicos y datos de formularios. |
+| 2 · [V](revision_11_dic/frente_V.md) | U07, U19.b, U42 | Visita, carga del terreno, mapa y pantallas de campo. |
+| 3 · [B](revision_11_dic/frente_B.md) | U14.b, U20, U23, U29, U30, U32 | Núcleo, asignación, avisos, pasos y bandeja. |
+| 3 · [I](revision_11_dic/frente_I.md) | U21, U26.b, U28.b, U31, U34, U35, U37, U44 | Base, CSS común, expediente, validación, dictamen y menú. |
 
-### Reservas que evitan conflictos
+### Cómo evitar ediciones cruzadas
 
-La sección 9 de AGENTS.md es el único tablero para asignar, pedir, ceder y responder. Registrar allí una tarea, la ficha del frente, las rutas exactas y la hora antes de editar. Una persona por frente activo y una por archivo. Si cambia el alcance, ampliar la reserva primero.
+La máquina 1 mantiene la copia de referencia del tablero. Abrir y confirmar las tres reservas allí antes de repartir el mismo commit. Una copia local del tablero puede estar desactualizada. Si no se puede confirmar una cesión, continuar solo en rutas ya reservadas.
 
-Recepción y Visita comparten recepcion/servicios.py y registrar.html. Bandeja y Visita se turnan nucleo/asignacion.py. Reportes y Bandeja se turnan las plantillas del portal. Interfaz coordina base.html y el CSS común. Quien necesita un archivo ocupado espera la entrega o toma otro caso.
+Cada equipo actualiza sus propias fichas y pruebas. Bitácora, avance, manual, modelos compartidos y migraciones tienen turno individual. Para estos archivos, reservar la versión vigente, terminar la entrega y liberarla antes de la siguiente. Ver [rutas, excepciones y entrega por máquina](revision_11_dic/TRES_MAQUINAS.md).
 
-> **Turnos de integración**
+> **Puntos de encuentro**
 >
-> K coordina los turnos de bitácora, avance, manual y migraciones. Cada autor reserva las rutas necesarias para incluir sus notas en el commit. Q reserva ayudantes comunes y una ejecución por base de pruebas. Con un equipo pequeño basta el registro breve de relevo.
+> La máquina 3 entrega U29 antes de que la 1 conecte pagos. La 2 entrega U11 antes de que la 3 haga U21. Para U32 y U34 cada dueño edita solo su módulo. La 3 verifica el conjunto al recibir las entregas. Las reservas caducan únicamente por liberación o relevo registrado.
 
 <a id="p04"></a>
 
@@ -99,7 +95,7 @@ Recepción y Visita comparten recepcion/servicios.py y registrar.html. Bandeja y
 
 ### Antes de editar
 
-Leer AGENTS.md, el siguiente paso y la última tabla de AVANCE. Revisar git status, git log --oneline -10 y el área. Confirmar rama, dependencias y reserva. En equipos pequeños basta el registro breve en la ficha del frente. El detalle adicional es opcional.
+Leer AGENTS.md, el siguiente paso y la última tabla de AVANCE. Revisar git status, git log --oneline -10 y el área. Confirmar rama, dependencias y reserva. Incluir máquina, revisión común y registro breve en la ficha del frente. El detalle adicional es opcional.
 
 | Cuándo guardar | Qué dejar en la ficha de la tarea |
 | --- | --- |
@@ -125,29 +121,26 @@ El mismo responsable retoma el paso pendiente. Otro necesita traspaso explícito
 
 <a id="lote"></a>
 
-## 5. Once ajustes que pueden adelantarse
+## 5. Orden de entrega y dependencias
 
-**Inicio de los trabajos** · Tras U01, tomar ajustes con rutas libres mientras se resuelven las consultas. Mantener la prioridad de P0.
+**Seguir por columna** · Cada celda es una cola. Se puede pasar a otra tarea libre en cuanto tenga sus dependencias cubiertas. No hay que esperar a que termine toda la fila.
 
-Los sufijos .a y .b separan entregas del mismo identificador. La primera solo requiere U01 y una reserva libre. La segunda conserva las dependencias indicadas en la tarea principal. Cerrar la tarea completa cuando ambas entregas estén verificadas.
+| Etapa | Máquina 1 · K/Q/E/G | Máquina 2 · R/V | Máquina 3 · B/I |
+| --- | --- | --- | --- |
+| Arranque | U17 con el límite ordinario. Después U22. | U49.a reenvío, U49.b PEG. Adelantar el inventario U25.b. | U14.b, U20 y U23. Cerrar U14 para liberar U29. |
+| Entregas de base | Acordar con la 3 los datos de U29 para el portal y los pagos. | U50 y U51. Retomar U07, U08 y U11 en cuanto lleguen A3, A4 y A5. | U29, U26.b, U28.b y U35 tras U14. Entregar a la 1 la interfaz de U29 probada. |
+| Por dependencia | U36 con U29 integrado. Verificar U22 con los plazos de U23. | U19.b tras U07 y U10. U24 tras U08 y U18. Completar U25.b según A9. | U21 tras U11. Con A6, U30 tras U20, U23 y U29. U31 tras U29. |
+| Integración visual | Portal y pagos de U32 y U34. | U33 tras U19, U24, U25, U49 a U51 y A6. Parte de registro de U32 y U34. | U32 tras U30 y U31. U34 tras U28, U31 y U33. U37 tras U31, U32, U34 y A6. |
+| Piloto y recorridos | U39 con A8. U43, U45 y U46. | U38 con U33 y A7. U41 y U42. | U44 y comprobación por puesto. |
+| Cierre | U47 reúne las entregas y U48 valida el mismo corte. | Entregar matriz de registro y evidencias. | Entregar matriz de permisos y evidencias. |
 
-| Entrega | Origen | Cambio comprobable tras autorizar el inicio |
-| --- | --- | --- |
-| [U14](#u14).a · B | RU-04 | Usar los permisos vigentes para ocultar acciones no autorizadas. Comprobar el botón con las cuentas que sí y que no pueden usarlo. |
-| [U19](#u19).a · V | RU-16 y 19 | Distinguir correcciones y visitas cerradas. Cambiar el botón entre «Publicar en la cola» y «Asignar» sin alterar los requisitos de terreno. |
-| [U25](#u25).a · R | RU-08 a 11 | Preseleccionar opciones únicas, adaptar el título de PEG, completar el municipio vacío por CP y asociar etiquetas. Usar también el cambio de perfil por HTMX. |
-| [U26](#u26).a · I | RU-13 | Probar que la fecha y el recurso disponible correspondan al tipo de sesión. Mantener las condiciones vigentes del servidor. |
-| [U27](#u27) · I | RU-18 | Proponer el nombre del firmante al cambiar la selección, permitir corregirlo e identificar los marcadores del borrador. |
-| [U28](#u28).a · I | RU-15 | Distinguir las entradas de pagos y filtrar las opciones ajenas al programa. Mantener Firmas para los puestos que intervienen en PEG. |
-| [U40](#u40) · Q | RU-20 | Verificar la cabecera UTF-8 de la Calculadora a través de Nginx. Evitar cambios de contenido o cálculo. |
+### Condiciones para avanzar
 
-### Qué sigue dependiendo de otras tareas
+Las dependencias completas de cada ficha siguen vigentes. Priorizar una P0 desbloqueada al terminar la entrega actual. U38 y U39 pueden aplazarse con motivo explícito. U41 a U46 incluyen las variantes de [registro](#registro) que correspondan al programa.
 
-U14.b espera U03 para revisar los permisos por etapa. U19.b requiere U07 y U10 para corregir avisos sobre el terreno. U26.b espera U14 para filtrar sesiones. U28.b necesita U14, U15 y U27 para reorganizar el menú. U25.b inventaría los campos opcionales y espera A9 solo para retirar campos con fundamento. U33 reúne U19, U24 y U25 antes de dividir el registro.
-
-> **Control de archivos compartidos**
+> **Criterio para integrar**
 >
-> U19 y U25 comparten registrar.html. U14 y U26 pueden compartir las plantillas del Comité. Reservar cada ruta solo durante el cambio. Incluso con cuatro personas, publicar el relevo en el tablero y comprobar que el resultado anterior sigue funcionando.
+> Una dependencia se libera con el cambio incorporado y probado en la copia de referencia. Registrar el commit en el tablero. Si falla la verificación, detener solo la cadena afectada, conservar la evidencia y mantener libres las demás máquinas.
 
 <a id="p05"></a>
 
@@ -163,7 +156,7 @@ U14.b espera U03 para revisar los permisos por etapa. U19.b requiere U07 y U10 p
 
 **Referencias** PX-12 · **Ámbito** `Plan, AGENTS.md y seguimiento`
 
-Joshua define el inicio y la base. La regla es main, que en esta revisión sigue en b2b9318. El corte 8c1eb9d está en mejoras-operacion. Confirmar integración autorizada o excepción expresa antes de repartir.
+Joshua define el inicio y la base. D-150 y M-28 confirman mejoras-interfaz-procesos. Mantener la rama autorizada y comprobar la revisión común antes de cada reparto.
 
 **Aceptación.** Registrar rama, commit, responsables y turnos. Medir el uso antes del rediseño con el protocolo de prueba de uso. Si falta A8, distinguir el ensayo interno.
 
@@ -593,11 +586,11 @@ Indicar acción guardada, comprobante, destino y plazo al entregar. Ofrecer Volv
 
 ### U33 · Probar el registro en cinco pasos
 
-**P2** · [Frente R · Recepción](revision_11_dic/frente_R.md#u33) · **Requiere** [U19](#u19), [U24](#u24), [U25](#u25), A6
+**P2** · [Frente R · Recepción](revision_11_dic/frente_R.md#u33) · **Requiere** [U19](#u19), [U24](#u24), [U25](#u25), [U49](#u49), [U50](#u50), [U51](#u51), A6
 
 **Referencias** RU-05 · RU-08 · RU-09 · RU-10 · RU-11 · PX-04 · **Ámbito** `recepcion/templates/recepcion/registrar.html y registro_formulario.js`
 
-Ordenar perfil, persona, predio cuando aplica, documentos y revisión final. Reutilizar datos. Al cambiar perfil anticipar qué adjuntos dejan de aplicar. Firmar solo al enviar.
+Ordenar perfil y búsqueda previa, persona, predio cuando aplica, documentos y revisión final. Integrar la precarga, el folio externo y el aviso de registro existente. Al cambiar perfil anticipar qué adjuntos dejan de aplicar. Firmar solo al enviar.
 
 **Aceptación.** HU-1.1. Volver y avanzar conserva campos y archivos aplicables. Antes de enviar se distingue aviso de acuse. Validar las siete guías, incluida CC moral. El borrador persistente queda en U38.
 
@@ -749,7 +742,7 @@ Seguir la guía de modalidad dos desde el acuse y recuperar el terreno. Asignar,
 
 ## 17. PSAHEM, PEG y cierre integrado
 
-**Cierre   /   U45 a U48** · Revisar los casos especiales y reunir la evidencia del mismo corte. Ninguna tarea de esta lista se ha ejecutado.
+**Cierre   /   U45 a U48** · Revisar los casos especiales y reunir la evidencia del mismo corte. U47 reúne los seis recorridos antes de U48.
 
 <a id="u45"></a>
 
@@ -843,6 +836,7 @@ U01 registra la referencia y U39 repite la medición. Dar a cada participante el
 | Puesto | Consigna de prueba | Señal de éxito |
 | --- | --- | --- |
 | Ventanilla | Registrar con un faltante, recuperar la captura y completar dentro del plazo. | Distingue aviso y acuse. |
+| Ventanilla · Continuidad | Recuperar un expediente, registrar un folio externo e intentar repetir una solicitud. | Identifica el origen y evita duplicar el trámite. |
 | Técnico | Localizar una visita, distinguirla de una corrección y confirmar la cita. | Identifica la base y la visita correctas. |
 | Dirección y Jurídica | Encontrar un expediente transferido y explicar qué dictamen falta. | Cada puesto actúa en su propia tarea. |
 | Secretaría Técnica | Encontrar una sesión pasada y revisar el estado del acta. | Reconoce la acción pendiente y el lote. |
@@ -863,7 +857,7 @@ Repetir en escritorio y teléfono, incluir teclado y lector de pantalla y compro
 
 ## 20. Qué debe demostrar la entrega
 
-**Verificación** · Referencia histórica del 11 de diciembre. En esta actualización documental no se volvió a ejecutar el sistema.
+**Verificación** · Referencia histórica del 11 de diciembre. Las cifras de esta tabla son anteriores a W-60.
 
 | Ejecución anterior | Primer intento | Resultado y precaución |
 | --- | --- | --- |
@@ -873,6 +867,8 @@ Repetir en escritorio y teléfono, incluir teclado y lector de pantalla y compro
 | Migraciones y M7 | Migraciones correctas. Calculadora, 79 de 79. | Se comprobó migración desde cero. La Calculadora requirió Chromium disponible. |
 
 Las 21 comprobaciones temporales observaron casos de riesgo. Los 92 cruces verificaron requisitos por modalidad y perfil. Ninguna de esas cifras representa recorridos completos adicionales. La referencia de 1,045 cambia al añadir pruebas.
+
+**Corte del 12 de diciembre.** En la tanda anterior pasaron 1,020 de 1,021 rápidas de primera, 2 de 2 de volumen en serie y 76 de 76 de navegador, con migraciones correctas. U17 sigue abierto. En W-60 se ejecutaron 23 pruebas existentes y las comprobaciones de registro de la sección 23.
 
 ### Antes de cerrar una tarea
 
@@ -907,6 +903,7 @@ En el corte revisado, 5 de 204 llamadas directas a page.goto en los recorridos a
 | [U07](#u07) y [U10](#u10) · Mapa | permitir_sin_terreno y la escritura directa de vertices_json evitan los pasos visibles. | Programar desde la pantalla. Dibujar o importar en el mapa del técnico y verificar el polígono y la constancia. |
 | [U11](#u11) y [U13](#u13) · Copias | Adjuntar siempre un archivo nuevo o comprobar solo el historial oculta una devolución sin resolver. | Probar el mismo documento, la sustitución y la aclaración. Contrastar fecha y huella de cada versión con su acuse. |
 | [U14](#u14) y [U15](#u15) · Acceso | P-33 omite las respuestas distintas de 200. Ocultar el formulario del oficio de PEG deja la sugerencia visible. | Añadir una prueba de enlaces por cuenta. Verificar destino final, permiso y control. Probar aparte rutas restringidas y redirecciones legítimas. |
+| [U49](#u49) a [U51](#u51) · Registro | Un folio único no impide duplicar una solicitud. Probar el buscador aislado no acredita la precarga. | Reenvío y concurrencia, recuperación visible, folio externo y cotejo posterior. Probar también el servidor sin JavaScript. |
 | [U41](#u41) a [U46](#u46) · Relevos | _guia.py registra por cliente Django. Otros recorridos usan servicios para dictámenes o abren avisos al entrar. | Capturar los datos de la guía por navegador, dictaminar por pantalla y verificar la siguiente cuenta. Conservar las pruebas de plegado. |
 
 > **Preparación de datos y rendimiento**
@@ -943,12 +940,86 @@ En el corte revisado, 5 de 204 llamadas directas a page.goto en los recorridos a
 | RU-20 | [U40](#u40) | PX-10 | [U12](#u12), [U13](#u13), [U22](#u22), [U46](#u46) |
 | RU-21 | [U02](#u02), [U17](#u17), [U48](#u48) | PX-11 | [U37](#u37) |
 | RU-22 | [U04](#u04), [U36](#u36), [U41](#u41), [U43](#u43), [U44](#u44), [U45](#u45) | PX-12 | [U01](#u01), [U39](#u39), [U48](#u48) |
-| RU-33 | [U25](#u25), [U33](#u33) | | |
+| RU-33 | [U25](#u25), [U33](#u33) | RU-34 | [U49](#u49), [U46](#u46) |
+| RU-35 | [U50](#u50), [U51](#u51), [U33](#u33) | | |
 
 ### Cómo registrar los hallazgos
 
-RU identifica hallazgos y PX propuestas. U18 y U27 cubren dos observaciones sin número. RU-33 recoge la observación de la revisión del cliente sobre campos opcionales que no se necesitan (W-59). P-91 a P-111 no se reservaron. Al confirmar cada problema, enlazar su registro previo o tomar el siguiente P libre de toda la bitácora. Reutilizar P-89 para el terreno de PS.
+RU identifica hallazgos y PX propuestas. U18 y U27 cubren dos observaciones sin número. RU-33 recoge la observación de la revisión del cliente sobre campos opcionales que no se necesitan (W-59). RU-34 y RU-35 corresponden a P-110 y P-111 (W-60). Al confirmar cada problema, enlazar su registro previo o tomar el siguiente P libre de toda la bitácora. Reutilizar P-89 para el terreno de PS.
 
 > **Fuentes y vigencia**
 >
 > En revision_11_dic/, ANTECEDENTES.md conserva ambas revisiones, NOTAS_SOBRE_EL_PLAN.md documenta la lectura posterior y CAMPOS_OPCIONALES.md planea la revisión de RU-33. Este plan sustituye sus órdenes de ejecución. Las reservas y traspasos se publican en AGENTS.md, sección 9.
+
+<a id="alta"></a>
+
+## 23. Registro doble y refrendo
+
+**Evidencia al 12 de diciembre · HU-1.1** · La máquina 2 toma estas tareas antes de [U33](#u33). La máquina 1 comprueba la integración de los seis programas.
+
+En `892d63b`, dos envíos consecutivos de la misma guía por el cliente de Django produjeron dos folios y dos acuses en cada programa. En CC sin ejercicios anteriores, el registro rechazó un folio externo y admitió uno del mismo año. Son hallazgos reproducidos. Las correcciones siguen pendientes.
+
+<a id="u49"></a>
+
+### U49 · Evitar que un segundo envío abra otro expediente
+
+**P0** · [Frente R · Recepción](revision_11_dic/frente_R.md#u49) · **Requiere** [U09](#u09), [U18](#u18) y [U25](#u25).a
+
+**Referencias** RU-34 · P-110 · **Ámbito** `recepcion/{forms,views,servicios}.py, registrar.html y pruebas HU-1.1`
+
+U49.a · Dar identidad al envío y devolver el resultado original ante un reintento. U49.b · Para una captura nueva en PEG, cotejar la CURP normalizada del guardabosque designado con solicitudes activas del ejercicio en todas las delegaciones. Evitar dos altas incluso simultáneas. Separar la selección por núcleo (8.1.2 k). A10 delimita excepciones y los otros programas.
+
+**Aceptación.** HU-1.1. Repetir las seis guías y lanzar dos envíos simultáneos. Un expediente y un solo acuse o aviso, sin duplicar archivos, correos ni personas. En PEG probar otra sesión, otro núcleo, homónimos, sustitución y ratificación de otro año. Mostrar cómo retomar sin revelar expedientes ajenos.
+
+<a id="u50"></a>
+
+### U50 · Buscar el antecedente y recuperar la captura
+
+**P1** · [Frente R · Recepción](revision_11_dic/frente_R.md#u50) · **Requiere** [U49](#u49).a y [U25](#u25).a
+
+**Referencias** RU-35 · P-111 · **Ámbito** `recepcion/antecedentes.py, forms.py, views.py y registro_formulario.js`
+
+Al elegir continuidad, buscar primero dentro del programa y únicamente en años previos. Usar folio o identidad y predio, con la CURP del guardabosque en PEG. Filtrar por permisos. Mostrar año y estado, resolver coincidencias y confirmar el origen antes de precargar todos los datos reutilizables. Comprobar de nuevo al guardar.
+
+**Aceptación.** HU-1.1. Con cero, uno y varios resultados, verificar titular, predio, programa, año y modalidad. Editar sin perder archivos aplicables ni alterar el original. Comparar la captura completa y revisar documentos vigentes. Excluir firmas, credenciales, resoluciones y pagos. Un folio nuevo enlaza al anterior.
+
+<a id="u51"></a>
+
+### U51 · Capturar el folio previo cuando falta el historial
+
+**P1** · [Frente R · Recepción](revision_11_dic/frente_R.md#u51) · **Requiere** [U50](#u50) para integrar. A11 para resolver el cotejo
+
+**Referencias** RU-35 · P-111 · **Ámbito** `recepcion/{forms,servicios,views}.py y registrar.html`
+
+Si falta el histórico, ofrecer «Capturar folio anterior» y año. Guardar procedencia externa y estado «Por verificar». Permitir completar manualmente los demás datos y conservar el folio original. No inventar expedientes previos ni dar por cumplidos requisitos. Un antecedente conocido e incompatible no admite esta vía.
+
+**Aceptación.** HU-1.1. Probar instalación nueva e historial parcial, folio desconocido, año actual o futuro, otro programa, titular distinto y caída del servicio. Cotejar al importar el histórico, registrar quién resolvió y por qué. Comprobar el cambio a alta nueva y que un segundo envío no duplique el folio.
+
+<a id="registro"></a>
+
+## 24. Ventanilla con y sin historial
+
+**Flujo propuesto** · Consultar antes de volver a capturar. Un antecedente encontrado explica el origen de los datos. Su existencia por sí sola no acredita el derecho al apoyo.
+
+| Pantalla | Qué ve y hace la persona en ventanilla |
+| --- | --- |
+| 1 · Tipo de registro | Elegir programa, ejercicio, perfil y alta o continuidad según las reglas. Buscar por folio o datos mínimos de identidad y predio, aun si la persona no recuerda el folio. |
+| 2 · Resultados | Mostrar coincidencias autorizadas con año, estado y predio o núcleo. Confirmar la identidad. Si hay varias, elegir de forma explícita. Ante error de consulta, permitir reintentar. |
+| 3 · Recuperar datos | Mostrar el origen y una vista previa de todas las secciones aplicables. Confirmar antes de reemplazar datos escritos. Marcar lo que cambió, caducó o falta actualizar. |
+| 3 · Sin historial | Si la instalación carece de ese periodo o tiene carga parcial, capturar un solo folio anterior y año. Conservar el texto, marcar «Por verificar» y permitir la captura manual. |
+| 4 · Revisar y enviar | Revalidar identidad, permisos, requisitos, duplicados y antigüedad en servidor. Distinguir el folio nuevo de la referencia anterior. Si ya existe un registro activo, orientar a retomarlo. |
+
+### Qué significa «continuidad» en cada programa
+
+| Programa | Comprobación del antecedente y excepción |
+| --- | --- |
+| CC | Año inmediato anterior y actividades concluidas. Revisar vigencia y emitir nuevo dictamen jurídico (8.1.1.1 X, 8.1.1.2 X y 10.1 IV). |
+| MFS | Sin refrendo general. Conservar la revisión del mismo concepto y el tratamiento del mantenimiento FSC (8.1.1.3 c). |
+| PS | Mantenimiento en conceptos II y III. Verificar la plantación y antigüedad aplicable (7.2 y FO-PB-501-A). |
+| RHF | Preservación o RFI modalidad 2. Comprobar antigüedad, superficie y PTRFI sin cambios (8.1.1.1 d). |
+| PSAHEM | Año inmediato y mismo polígono. Distinguir fondos concurrentes (8.1.1.1 y FO-PB-501-A III a.2). |
+| PEG | Ratificación, identidad del guardabosque y escrito del órgano vigente. Distinguir una sustitución (8.1.2 k, 9.4.3 b y 8.2). |
+
+> **Procedencia y trazabilidad**
+>
+> Contrastar los numerales de `reglas/` y la configuración de `datos/formularios_programas.json`. Conservar el historial de la solicitud previa. Registrar referencia, origen, responsable y fecha de cada cotejo, con acceso restringido y sin datos personales en URL ni registros técnicos.

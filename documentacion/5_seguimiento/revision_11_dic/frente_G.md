@@ -4,7 +4,7 @@
 
 **Inicio autorizado en `mejoras-interfaz-procesos` (D-150, M-29).** Esta ficha registra avances técnicos. La reserva de archivos, los mensajes y la autorización de relevo se publican en la sección 9 de AGENTS.md. Una persona por ficha a la vez. Las revisiones originales son antecedentes.
 
-**Ámbito.** Calendario, reportes, acuses y CASPEG. **Primer paso.** Contrastar el 1 y el 7 de julio con el piloto apagado. Aplicar D-105 en U05 sin esperar A2.
+**Ámbito.** Calendario, reportes, acuses y CASPEG. **Máquina 1 · Próximo turno.** U22. Comprobar la obligación pendiente del portal tras U13 y acordar los plazos con B.
 
 ## Antes de modificar un archivo
 
@@ -15,7 +15,7 @@
 
 ## Registro breve para cada hito
 
-En equipo pequeño, K con Q, B con I, R con V y E con G. Basta una entrada breve en la ficha del frente activo. Para el [lote temprano](../REVISION_UI_Y_PROCESOS_11_DIC.md#lote), registrar por separado el subpaso .a y el .b. La reserva y el traspaso siguen en el tablero.
+Seguir el [reparto para tres máquinas](TRES_MAQUINAS.md). En cada hito indicar máquina y revisión de la copia de referencia. Para las entregas .a y .b conservar resultados separados. Las reservas y los traspasos siguen en el tablero único.
 
 ~~~text
 Fecha y hora / responsable / Uxx y subpaso / estado / rama y HEAD / rutas propias
@@ -119,6 +119,8 @@ Una entrada por obligación con Adjuntar o Llenar aquí. Mostrar periodo solo si
 **Cierre** · Requiere [U02](../REVISION_UI_Y_PROCESOS_11_DIC.md#u02), [U22](../REVISION_UI_Y_PROCESOS_11_DIC.md#u22), [U32](../REVISION_UI_Y_PROCESOS_11_DIC.md#u32), [U34](../REVISION_UI_Y_PROCESOS_11_DIC.md#u34) · RU-12 · RU-23 · RU-28 · RU-29 · RU-32 · PX-10
 
 Preservar la guía piloto hasta la primera ministración (D-147). Con reloj controlado y piloto apagado, firmar en junio, devolver y corregir un reporte y enviarlo al CASPEG.
+
+**Cruce con recepción.** En U46 probar un guardabosque ya registrado en el ejercicio, otro con nombre similar y una ratificación de año anterior. Distinguir a la persona designada, la cobeneficiaria y el órgano solicitante. Coordinar con R la [matriz de registro](../REVISION_UI_Y_PROCESOS_11_DIC.md#registro).
 
 **Reservas que conviene revisar.** pruebas/e2e/test_guia_peg.py y prueba anual separada
 

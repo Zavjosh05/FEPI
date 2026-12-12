@@ -4,7 +4,7 @@
 
 **Inicio autorizado en `mejoras-interfaz-procesos` (D-150, M-29).** Esta ficha registra avances técnicos. La reserva de archivos, los mensajes y la autorización de relevo se publican en la sección 9 de AGENTS.md. Una persona por ficha a la vez. Las revisiones originales son antecedentes.
 
-**Ámbito.** Validación, sesiones, contrato, menú y navegación. **Primer paso.** Tras U01 se pueden preparar U26.a y U27. Aplicar los permisos actuales y reservar rutas.
+**Ámbito.** Validación, sesiones, contrato, menú y navegación. **Máquina 3 · Próximo turno.** Tomar U26.b, U28.b y U35 tras U14. Recibir U11 de la máquina 2 antes de U21.
 
 ## Antes de modificar un archivo
 
@@ -15,7 +15,7 @@
 
 ## Registro breve para cada hito
 
-En equipo pequeño, K con Q, B con I, R con V y E con G. Basta una entrada breve en la ficha del frente activo. Para el [lote temprano](../REVISION_UI_Y_PROCESOS_11_DIC.md#lote), registrar por separado el subpaso .a y el .b. La reserva y el traspaso siguen en el tablero.
+Seguir el [reparto para tres máquinas](TRES_MAQUINAS.md). En cada hito indicar máquina y revisión de la copia de referencia. Para las entregas .a y .b conservar resultados separados. Las reservas y los traspasos siguen en el tablero único.
 
 ~~~text
 Fecha y hora / responsable / Uxx y subpaso / estado / rama y HEAD / rutas propias
