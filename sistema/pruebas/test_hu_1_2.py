@@ -1,6 +1,9 @@
 """HU-1.2 · Revisión del expediente."""
+import re
+
 import pytest
 from django.core.exceptions import ValidationError
+from django.urls import reverse
 
 from nucleo.demo import completar_requisitos
 from recepcion import servicios
@@ -13,6 +16,12 @@ pytestmark = pytest.mark.django_db
 
 def _claves(exp):
     return set(exp.revisiones.values_list("requisito__clave", flat=True))
+
+
+def _generados(exp):
+    from convocatorias.documentos_formato import claves_generadas_sistema
+
+    return claves_generadas_sistema(exp.programa.clave) & _claves(exp)
 
 
 def test_hu_1_2_criterios_del_modelo(modelo):
@@ -36,7 +45,9 @@ def test_hu_1_2_requisitos_segun_programa_tipo_de_persona_y_modalidad(nueva_soli
 def test_hu_1_2_cada_requisito_queda_entregado_o_faltante(nueva_solicitud, usuarios, pdf):
     """Criterio 1: cada requisito está revisado como entregado (con su archivo digitalizado), faltante o, si es condicional, no aplica."""
     exp = nueva_solicitud()
-    assert exp.revisiones.filter(estado=EstadoRevision.PENDIENTE).count() == exp.revisiones.count()
+    # U09: los documentos que genera el sistema (Solicitud Única, FO-PB-502, declaratoria) ya quedan entregados.
+    generados = _generados(exp)
+    assert exp.revisiones.exclude(requisito__clave__in=generados).exclude(estado=EstadoRevision.PENDIENTE).count() == 0
     completar_requisitos(usuarios["del_amecameca"], exp, faltar=("CC-REQ-08",))
     estados = dict(exp.revisiones.values_list("requisito__clave", "estado"))
     assert EstadoRevision.PENDIENTE not in estados.values()
@@ -162,3 +173,124 @@ def test_hu_1_2_sin_comentario_al_aprobar(client, nueva_solicitud, usuarios, con
     assert 'type="file"' not in resp.content.decode()
     curp.refresh_from_db()
     assert curp.observaciones == ""
+
+
+# ----------------------------------------------------------------------------- U09 · RU-02 documentos generados
+def _revisar_salvo_generados(usuario, exp):
+    """Revisa por pantalla de servicio todo menos los documentos generados y cierra la visita (Paso 17)."""
+    from nucleo.demo import archivo_requisito, cuadro_en_municipio, visita_y_poligono
+
+    generados = _generados(exp)
+    for r in exp.revisiones.select_related("requisito").exclude(requisito__clave__in=generados):
+        if r.requisito.es_condicional:
+            servicios.revisar_requisito(usuario, r, EstadoRevision.NO_APLICA)
+        elif not r.requisito.requiere_documento:
+            servicios.revisar_requisito(usuario, r, EstadoRevision.ENTREGADO)
+        else:
+            servicios.revisar_requisito(usuario, r, EstadoRevision.ENTREGADO, archivo=archivo_requisito(r))
+    visita_y_poligono(usuario, exp, cuadro_en_municipio(exp.predio.municipio, 6.5))
+    return generados
+
+
+def _como_heredado(exp, generados):
+    """Estado de los expedientes registrados antes de U09 (y de Los Ocotes en la demostración): las filas generadas
+    sin revisar. Se prepara con update(); el registro real lo cubre test_hu_1_2_requisito_generado_no_bloquea_envio."""
+    exp.revisiones.filter(requisito__clave__in=generados).update(
+        estado=EstadoRevision.PENDIENTE, revisado_por=None, revisado_en=None, observaciones="")
+
+
+def test_hu_1_2_requisito_generado_no_bloquea_envio(nueva_solicitud, usuarios):
+    """U09 (RU-02): una alta nueva deja entregados los documentos que genera el sistema; el expediente sale de la
+    Delegación y la Dirección los da por válidos sin pedir archivo."""
+    del_ame = usuarios["del_amecameca"]
+    exp = nueva_solicitud(nombre="Alta nueva U09")
+    generados = _revisar_salvo_generados(del_ame, exp)
+    assert generados == {"CC-REQ-02", "CC-REQ-05", "CC-REQ-20"}
+    filas = exp.revisiones.filter(requisito__clave__in=generados)
+    assert all(r.estado == EstadoRevision.ENTREGADO and r.documento_id is None and r.revisado_por == del_ame
+               for r in filas)
+    assert servicios.problemas_para_enviar(exp) == []
+    servicios.enviar_a_direccion(del_ame, exp)
+    evaluacion = {e.revision.requisito.clave: e for e in servicios.evaluar_para_validacion(exp)}
+    assert all(evaluacion[c].valida for c in generados)
+    servicios.validar_expediente(usuarios["dir_drff"], exp)
+    exp.refresh_from_db()
+    assert exp.estado.clave == "validada"
+
+
+def test_hu_1_2_requisito_generado_heredado_se_revisa_y_no_bloquea(client, nueva_solicitud, usuarios, contrasena):
+    """U09 (RU-02): en un expediente como Los Ocotes la fila generada «Sin revisar» muestra su estado real, se puede
+    ver el PDF que genera el sistema y revisar sin archivo; al revisarla el expediente se puede enviar."""
+    del_ame = usuarios["del_amecameca"]
+    exp = nueva_solicitud(nombre="Los Ocotes")
+    generados = _revisar_salvo_generados(del_ame, exp)
+    _como_heredado(exp, generados)
+    assert "Requisitos sin revisar: " in " ".join(servicios.problemas_para_enviar(exp))
+    for e in servicios.evaluar_para_validacion(exp):
+        if e.revision.requisito.clave in generados:
+            assert not e.valida
+
+    client.login(username="del_amecameca", password=contrasena)
+    html = client.get(f"/recepcion/expediente/{exp.folio}/?pestana=requisitos").content.decode()
+    for clave in sorted(generados):
+        rev = exp.revisiones.get(requisito__clave=clave)
+        fila = re.search(r'<tbody id="req-' + str(rev.pk) + r'"[\s\S]*?</tbody>', html).group(0)
+        assert "Sin revisar" in fila and 'data-prueba="ver-generado"' in fila
+        assert "Revisar</button>" in fila and 'type="file"' not in fila
+    # El documento existe: el sistema lo genera a partir del expediente.
+    assert client.get(reverse("recepcion:fo_pb_502_pdf", args=[exp.folio])).content.startswith(b"%PDF")
+    assert client.get(reverse("recepcion:solicitud_generada_pdf", args=[exp.folio])).content.startswith(b"%PDF")
+
+    for clave in sorted(generados):
+        rev = exp.revisiones.get(requisito__clave=clave)
+        resp = client.post(f"/recepcion/expediente/{exp.folio}/requisito/{rev.pk}/", {"estado": "entregado"},
+                           HTTP_HX_REQUEST="true")
+        assert resp.status_code == 200
+        rev.refresh_from_db()
+        assert rev.estado == EstadoRevision.ENTREGADO and rev.documento_id is None
+        fila = resp.content.decode()
+        assert "Generado por el sistema" in fila and "Revisar</button>" not in fila
+    assert servicios.problemas_para_enviar(exp) == []
+    servicios.enviar_a_direccion(del_ame, exp)
+    assert all(e.valida for e in servicios.evaluar_para_validacion(exp))
+
+
+def test_hu_1_2_regularizacion_de_generados_heredados_es_reversible(nueva_solicitud, usuarios, pdf):
+    """U09 (RU-02): la migración de datos pasa a «Entregado» solo las filas generadas sin revisar y sin archivo, deja
+    historial y se puede revertir y repetir sin duplicar eventos. No toca faltantes explícitos ni otros requisitos."""
+    import importlib
+
+    from django.apps import apps
+
+    mig = importlib.import_module("recepcion.migrations.0011_regularizar_requisitos_generados")
+    del_ame = usuarios["del_amecameca"]
+    exp = nueva_solicitud(nombre="Heredado U09")
+    generados = _generados(exp)
+    _como_heredado(exp, generados)
+    servicios.revisar_requisito(del_ame, exp.revisiones.get(requisito__clave="CC-REQ-20"), EstadoRevision.FALTANTE,
+                                observaciones="No firmó la declaratoria")
+    sin_tocar = dict(exp.revisiones.exclude(requisito__clave__in=("CC-REQ-02", "CC-REQ-05"))
+                     .values_list("requisito__clave", "estado"))
+
+    def estados():
+        return dict(exp.revisiones.values_list("requisito__clave", "estado"))
+
+    def eventos():
+        return exp.eventos.filter(tipo="regularizacion_requisito")
+
+    mig.regularizar(apps, None)
+    assert estados()["CC-REQ-02"] == estados()["CC-REQ-05"] == EstadoRevision.ENTREGADO
+    assert {k: v for k, v in estados().items() if k in sin_tocar} == sin_tocar
+    assert eventos().count() == 2
+    ev = eventos().get(datos__requisito="CC-REQ-05")
+    assert "Sin revisar" in ev.descripcion and "Entregado" in ev.descripcion and ev.fecha_hora
+
+    mig.regularizar(apps, None)
+    assert eventos().count() == 2
+
+    mig.revertir(apps, None)
+    assert estados()["CC-REQ-02"] == estados()["CC-REQ-05"] == EstadoRevision.PENDIENTE
+    assert estados()["CC-REQ-20"] == EstadoRevision.FALTANTE and not eventos().exists()
+
+    mig.regularizar(apps, None)
+    assert estados()["CC-REQ-02"] == EstadoRevision.ENTREGADO and eventos().count() == 2

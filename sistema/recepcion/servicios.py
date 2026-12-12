@@ -604,8 +604,19 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
             estado=Estado.objects.get(clave="recibida"), fecha_recepcion=ahora, registrado_por=usuario,
             observaciones=datos.observaciones, datos_solicitud=datos.datos_solicitud or {},
         )
+        # U09 (RU-02): los documentos que genera el sistema con los datos del registro (Solicitud Única, FO-PB-502,
+        # declaratoria) quedan entregados también cuando el registro no trae la sección de documentos (servicios,
+        # demostración); un faltante explícito llega por ``procesados_docs`` y se respeta.
+        from convocatorias.documentos_formato import claves_generadas_sistema
+
+        generados_sistema = claves_generadas_sistema(datos.ejercicio.programa.clave)
         for req in reqs:
             rev = RevisionRequisito.objects.create(expediente=expediente, requisito=req)
+            if req.clave not in procesados_docs and req.clave in generados_sistema:
+                rev.estado = EstadoRevision.ENTREGADO
+                rev.revisado_por = usuario
+                rev.revisado_en = ahora
+                rev.save()
             if req.clave in procesados_docs:
                 info_doc = procesados_docs[req.clave]
                 if info_doc["archivo"] is not None:

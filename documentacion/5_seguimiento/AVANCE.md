@@ -6,9 +6,10 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 ## Siguiente paso
 
 > **11-dic-2026 · W-58.** [Plan de interfaz y procesos](REVISION_UI_Y_PROCESOS_11_DIC.md) y
-> [PDF](REVISION_UI_Y_PROCESOS_11_DIC.pdf). Primera tanda verificada en local, 7 de 48 tareas (U01 a U06 y U12).
+> [PDF](REVISION_UI_Y_PROCESOS_11_DIC.pdf). Primera tanda verificada en local, 7 de 48 tareas (U01 a U06 y U12); después U09.
 > Consultar [resultados y punto de reanudación](revision_11_dic/frente_K.md#integracion) y el tablero.
-> Próximas P0, por turnos en `recepcion/servicios.py` · U09 (documentos generados) y U10 (primera visita de MFS).
+> 12-dic · U09 hecho en local (P-97, MO-75): los documentos generados ya no bloquean el envío; migración de datos
+> `recepcion/0011` reversible. Próxima P0 · U10 (primera visita de MFS, `recepcion/servicios.py` y `recepcion/campo.py`).
 > En paralelo puede avanzar U13 (P1, acuse de actualización de reportes PEG).
 > U07, U08 y U11 siguen sujetas a A3, A4 y A5 respectivamente.
 > W-59 agregó U25.b, la [revisión de campos opcionales](revision_11_dic/CAMPOS_OPCIONALES.md) (RU-33): solo se dejan de mostrar los que no tienen
@@ -353,3 +354,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-72 | U12 · Ampliar la prueba de firma en agosto para separar catálogo, contrato y meses disponibles (P-96) | Hecho | La diferencia 5 frente a 12 se reprodujo en serie. Pasaron el caso aislado y 67/67 pruebas relacionadas, sin modificar la aplicación |
 | MO-73 | Cierre de la primera tanda del plan del 11-dic en `mejoras-interfaz-procesos`. U01 a U06 y U12 verificadas, 7 de 48. [Evidencia y relevo](revision_11_dic/frente_K.md#integracion) (W-58) | Hecho | 991/992 rápidas con límite temporal de 900 s. Tras corregir una aserción de HU-4.3, 1/1 y 67/67 relacionadas. 70/70 de navegador, migraciones desde cero y 79/79 de la Calculadora. Sin subir |
 | MO-74 | Plan de la revisión de campos opcionales (W-59, RU-33): U25 se divide en U25.a y U25.b, decisión A9 y [CAMPOS_OPCIONALES.md](revision_11_dic/CAMPOS_OPCIONALES.md) | Hecho el plan. Sin implementación | Conteo inicial: 17 campos base y 46 por programa en el registro, 7 «datos adicionales del sistema»; uso revisado en código |
+| MO-75 | HU-1.2 · U09. Los documentos generados por el sistema ya no bloquean el envío ni la validación. Las filas heredadas se revisan sin archivo y una migración reversible regulariza las que siguen sin revisar (P-97) | Hecho | RU-02. Batería completa en `probosque_u09_bateria`: 993/995 rápidas (las 2 restantes, P-33 y volumen, por caída del proceso de pruebas) y 69/70 de navegador (el recorrido de HU-1.2 esperaba «1 entregados»; con los tres generados ya entregados son 4, se ajustó la aserción). Migraciones correctas desde cero. En serie: P-33 y el recorrido 2/2; volumen 2/2 con límite de 900 s (283 s, cerca del límite ordinario de 300 s, dato para U17). |

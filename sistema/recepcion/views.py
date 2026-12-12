@@ -752,7 +752,10 @@ def _enriquecer_revision(exp, rev, *, puede_editar=False, puede_autoriz=False):
         or not rev.requisito.requiere_documento
         or sin_archivo_auto
     )
-    rev.puede_revisar_fila = bool(puede_editar and not es_gen and (not ya_cubierto or puede_autoriz))
+    # U09 (RU-02): una fila generada se revisa solo mientras no esté entregada (expedientes anteriores o un faltante
+    # explícito); entregada, el documento lo produce el sistema y no se corrige desde aquí.
+    gen_entregado = es_gen and rev.estado == EstadoRevision.ENTREGADO
+    rev.puede_revisar_fila = bool(puede_editar and not gen_entregado and (not ya_cubierto or puede_autoriz))
     return rev
 
 

@@ -362,7 +362,8 @@ def test_hu_1_2_recorrido_revision_y_envio(datos_e2e, page, live_server, entrar,
     fila.locator("input[name=archivo]").set_input_files(str(archivo))
     fila.locator("button:has-text('Guardar')").click()
     expect(page.locator(f"#req-{curp.pk} [data-prueba=estado-req]")).to_have_text("Entregado")
-    expect(page.locator("[data-prueba=panel-envio]")).to_contain_text("1 entregados")
+    # U09: la Solicitud Única, el FO-PB-502 y la declaratoria (generados por el sistema) ya cuentan como entregados.
+    expect(page.locator("[data-prueba=panel-envio]")).to_contain_text("4 entregados")
     captura("hu_1_2_02_requisito_entregado_htmx")
 
     completar_requisitos(Usuario.objects.get(username="del_amecameca"), exp)
