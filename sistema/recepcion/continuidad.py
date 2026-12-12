@@ -22,7 +22,7 @@ from django.utils import timezone
 
 from nucleo.models import Expediente, expedientes_visibles
 
-from . import antecedentes, formularios_dinamicos
+from . import antecedentes, formularios_dinamicos, geometria
 from .duplicados import normalizar_curp
 
 MINIMO_BUSQUEDA = 4
@@ -89,15 +89,16 @@ def _fin_del_organo(datos):
         return None
 
 
-def evaluar(ejercicio, antecedente, *, modalidad=None, superficie_ha=None, datos_nuevos=None):
-    """Aplica la regla del programa a ese antecedente. ``datos_nuevos`` (al guardar) permite ver si cambió el órgano."""
+def evaluar(ejercicio, antecedente, *, modalidad=None, superficie_ha=None, datos_nuevos=None, poligono=None):
+    """Aplica la regla del programa a ese antecedente. ``datos_nuevos`` y ``poligono`` (al guardar) permiten ver si cambió
+    el órgano o el terreno."""
     exp = antecedente["expediente"]
     previos = exp.datos_solicitud or {}
     fin = _fin_del_organo(datos_nuevos if datos_nuevos is not None else previos)
     presidente = lambda d: normalizar_curp(((d or {}).get("comisariado") or {}).get("presidente_curp"))  # noqa: E731
     antes, ahora = presidente(previos), presidente(datos_nuevos)
     return antecedentes.evaluar_seguimiento(
-        ejercicio, [antecedente], modalidad=modalidad, superficie_ha=superficie_ha,
+        ejercicio, [antecedente], modalidad=modalidad, superficie_ha=superficie_ha, poligono_geom=poligono,
         organo_vigente=fin is None or fin >= timezone.localdate(),
         organo_cambio=bool(antes and ahora and antes != ahora),
         curp=exp.solicitante.curp, nombre_solicitante=exp.solicitante.nombre,
@@ -298,6 +299,18 @@ def _plano(texto):
     return formularios_dinamicos.normalizar_texto(str(texto or ""))
 
 
+def _poligono_adjunto(archivo):
+    """El terreno que se adjunta en el registro; si no se puede leer, lo señala la validación del archivo."""
+    if archivo is None:
+        return None
+    try:
+        return geometria.leer_archivo(archivo)[0]
+    except ValidationError:
+        return None
+    finally:
+        archivo.seek(0)
+
+
 def exigir_antecedente(usuario, datos):
     """Comprueba en el servidor el antecedente de un refrendo capturado en ventanilla y lo devuelve.
 
@@ -335,7 +348,7 @@ def exigir_antecedente(usuario, datos):
                 f"La ratificación es de la misma persona Guardabosque de {exp.folio}. Si el núcleo agrario designa a "
                 "otra persona, desmarque «Es refrendo» y registre una solicitud nueva.", code="beneficiaria_curp")
     ev = evaluar(ejercicio, ant, modalidad=datos.modalidad, superficie_ha=datos.superficie_solicitada_ha,
-                 datos_nuevos=datos.datos_solicitud)
+                 datos_nuevos=datos.datos_solicitud, poligono=_poligono_adjunto(datos.poligono_predio_archivo))
     if not admite(ev):
         raise ValidationError(f"{ev['motivo']} Puede registrarla como solicitud nueva.", code="folio_predio")
     return ant

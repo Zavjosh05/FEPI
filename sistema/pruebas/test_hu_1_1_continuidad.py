@@ -283,6 +283,31 @@ def test_hu_1_1_peg_la_documentacion_anterior_vale_sin_antiguedad_maxima(anterio
     assert revisada.valida and "no fijan antigüedad" in revisada.motivo
 
 
+def test_hu_1_1_psahem_compara_el_poligono_adjunto_con_el_anterior(anterior):
+    """Glosario de PSAHEM: el refrendo mantiene el mismo polígono. Sin archivo adjunto no hay con qué compararlo."""
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from nucleo.demo import cuadro_en_municipio
+    from recepcion.models import Poligono
+
+    exp, _ = anterior("PSA")
+    psa = Ejercicio.objects.get(programa__clave="PSA", anio=2026)
+    municipio = exp.predio.municipio
+    Poligono.objects.create(
+        expediente=exp, geom=cuadro_en_municipio(municipio, 30), superficie_ha=30, levantado_por="delegacion",
+        responsable="Brigada", fecha_levantamiento=exp.fecha_recepcion.date(), origen="dibujo",
+        ubicacion_municipio="dentro", registrado_por=exp.registrado_por)
+
+    def _cotejar(**desplazado):
+        archivo = SimpleUploadedFile("predio.geojson", cuadro_en_municipio(municipio, 30, **desplazado).geojson.encode())
+        return continuidad.exigir_antecedente(
+            exp.registrado_por, _datos(exp, psa, poligono_predio_archivo=archivo)), archivo
+    ant, archivo = _cotejar()
+    assert ant["folio"] == exp.folio and archivo.tell() == 0
+    with pytest.raises(ValidationError, match="polígono es distinto"):
+        _cotejar(desplazamiento_m=(2500, 2500))
+
+
 def test_hu_1_1_rhf_el_refrendo_es_de_preservacion_o_modalidad_dos(anterior):
     """RHF 8.1.1.2 i): no aplica a Modalidad uno ni a Bosques de agua."""
     from recepcion import antecedentes
