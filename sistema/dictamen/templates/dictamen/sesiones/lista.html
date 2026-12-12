@@ -11,6 +11,8 @@
     <a class="btn btn-primary" href="{% url 'dictamen:sesion_nueva' %}?tipo=aprobacion">Nueva sesión de aprobación</a>
     <a class="btn btn-outline-primary" href="{% url 'dictamen:sesion_nueva' %}?tipo=seguimiento">Nueva sesión de seguimiento</a>
   </div>
+  {% else %}
+  <div class="small text-secondary" data-prueba="quien-prepara">La Secretaría Técnica prepara las sesiones.</div>
   {% endif %}
 </div>
 <div class="tarjeta p-0">

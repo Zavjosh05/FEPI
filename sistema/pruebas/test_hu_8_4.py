@@ -10,6 +10,9 @@ from nucleo.models import ClaveRol, RolUsuario, Tecnico, TipoTecnico, TipoUnidad
 from nucleo.trazabilidad import renglones
 from recepcion import servicios as rec_servicios
 
+from .fixtures_m2 import *  # noqa: F401,F403
+from .fixtures_m3 import *  # noqa: F401,F403
+
 
 @pytest.mark.django_db
 def test_hu_8_4_alta_tecnico_y_verificador_entran_a_su_vista_propia(client, usuarios, contrasena):
@@ -231,3 +234,46 @@ def test_hu_8_4_departamentos_y_tabla_permisos(client, usuarios):
     assert permisos.puede(usuarios["del_amecameca"], "autorizar_correccion") is False
     assert permisos.puede(usuarios["ver_amecameca"], "ejecutar_verificacion_campo") is True
     assert permisos.puede(usuarios["tec_amecameca"], "ejecutar_verificacion_campo") is False
+
+
+# ----------------------------------------------------------------------------- acciones ofrecidas (RU-04, U14.a)
+@pytest.mark.django_db
+def test_hu_8_4_preparar_sesiones_solo_se_ofrece_a_la_secretaria_tecnica(client, usuarios, cc):
+    """Lo que la pantalla ofrece coincide con lo que la vista permite, también en la denegación directa."""
+    nueva = reverse("dictamen:sesion_nueva")
+    for nombre in ("comite", "dir_drff", "dir_dpf", "juridica", "admin"):
+        client.force_login(usuarios[nombre])
+        permitido = nombre == "comite"
+        assert client.get(nueva).status_code == (200 if permitido else 403), nombre
+        for ruta in ("dictamen:sesiones", "dictamen:programacion_sesiones"):
+            resp = client.get(reverse(ruta), {"ejercicio": cc.pk})
+            assert resp.status_code == 200
+            html = resp.content.decode()
+            assert (nueva in html) is permitido, (nombre, ruta)
+            assert ("La Secretaría Técnica prepara las sesiones" in html) is not permitido, (nombre, ruta)
+
+
+@pytest.mark.django_db
+def test_hu_8_4_elaborar_el_contrato_solo_se_ofrece_al_area_responsable(client, usuarios, notificadas):
+    _, (exp,) = notificadas("PS")
+    elaborar = reverse("contrato:elaborar", args=[exp.folio])
+    for nombre in ("dir_drff", "juridica", "admin"):
+        client.force_login(usuarios[nombre])
+        permitido = nombre == "dir_drff"
+        assert client.get(elaborar).status_code == (200 if permitido else 403), nombre
+        html = client.get(reverse("contrato:contratos")).content.decode()
+        assert (elaborar in html) is permitido, nombre
+        if nombre == "admin":  # consulta el expediente en lugar de recibir un botón que termina en «Prohibido»
+            destino = reverse("recepcion:expediente", args=[exp.folio])
+            assert destino in html and client.get(destino).status_code == 200
+
+
+@pytest.mark.django_db
+def test_hu_8_4_finanzas_no_recibe_un_enlace_al_catalogo_que_no_puede_abrir(client, usuarios):
+    catalogo = reverse("dictamen:incumplidas")
+    for nombre, permitido in (("juridica", True), ("finanzas", False)):
+        client.force_login(usuarios[nombre])
+        assert client.get(catalogo).status_code == (200 if permitido else 403)
+        contenido = client.get(reverse("seguimiento:incumplimientos")).content.decode().split("<main", 1)[1]
+        assert (f'href="{catalogo}"' in contenido) is permitido
+        assert "Listado de Personas Beneficiarias Incumplidas" in contenido

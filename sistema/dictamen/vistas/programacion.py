@@ -8,6 +8,7 @@ from django.views.decorators.http import require_POST
 from nucleo.models import Ejercicio, Expediente, TipoUnidad
 
 from .. import programacion as srv_prog
+from .. import sesiones as sesiones_srv
 from ..models import EstadoSesion, ProgramacionSesion, SesionComite, TipoSesion
 from .comun import mensajes_error
 
@@ -62,7 +63,7 @@ def cola(request):
         "sesiones_info": sesiones_info,
         "filas_cola": filas_cola,
         "riesgos": riesgos,
-        "es_st": request.user.tipo_unidad == TipoUnidad.SECRETARIA_COMITE,
+        "es_st": sesiones_srv.puede_preparar(request.user),
     })
 
 

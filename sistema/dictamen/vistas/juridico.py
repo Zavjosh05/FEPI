@@ -85,7 +85,7 @@ def dictaminar(request, folio):
 @login_required
 def incumplidas(request):
     tipo = request.user.tipo_unidad
-    if tipo not in (TipoUnidad.JURIDICA, TipoUnidad.DIRECCION, TipoUnidad.SECRETARIA_COMITE) and not request.user.is_superuser:
+    if not juridico.puede_consultar_catalogo(request.user):
         raise PermissionDenied("Catálogo de la Unidad Jurídica.")
     puede_editar = tipo == TipoUnidad.JURIDICA
     form_persona = PersonaIncumplidaForm(prefix="persona")

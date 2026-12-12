@@ -154,6 +154,11 @@ def generar_documentos(usuario, sesion):
     return creados
 
 
+def puede_preparar(usuario):
+    """Crear, convocar y programar sesiones es de la Secretaría Técnica (la vista y la pantalla usan esta comprobación)."""
+    return usuario.tipo_unidad == TipoUnidad.SECRETARIA_COMITE
+
+
 @registra_usuario
 def crear_sesion(usuario, ejercicio, tipo, fecha_hora, lugar, orden_del_dia, caracter=CaracterSesion.ORDINARIA,
                  presupuesto=None, capacidad=None, inmediata=False):

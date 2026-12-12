@@ -19,6 +19,7 @@
       <input type="hidden" name="ejercicio" value="{{ ejercicio.pk }}">
       <button class="btn btn-primary btn-sm" type="submit" data-prueba="btn-programar-sesiones">Programar expedientes</button>
     </form>
+    {% elif not es_st %}<div class="small text-secondary" data-prueba="quien-prepara">La Secretaría Técnica prepara las sesiones.</div>
     {% endif %}
   </div>
 </div>
@@ -47,7 +48,7 @@
     </div>
   </div>
   {% empty %}
-  <div class="col-12"><div class="alert alert-light border small">No hay sesiones de aprobación abiertas para este ejercicio. <a href="{% url 'dictamen:sesion_nueva' %}">Crear sesión</a>.</div></div>
+  <div class="col-12"><div class="alert alert-light border small">No hay sesiones de aprobación abiertas para este ejercicio. {% if es_st %}<a href="{% url 'dictamen:sesion_nueva' %}">Crear sesión</a>.{% endif %}</div></div>
   {% endfor %}
 </div>
 

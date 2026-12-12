@@ -106,6 +106,11 @@ def _exigir_area(usuario, programa):
     exigir_programa(usuario, _ConPrograma(programa))
 
 
+def puede_elaborar(usuario):
+    """El área responsable elabora y envía los contratos (la vista y la pantalla usan esta comprobación)."""
+    return usuario.tipo_unidad == TipoUnidad.DIRECCION
+
+
 def campos_desconocidos(texto):
     return sorted({c for c in _CAMPO.findall(texto or "") if c not in CAMPOS})
 

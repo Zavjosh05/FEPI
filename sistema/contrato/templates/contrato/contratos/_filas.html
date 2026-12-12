@@ -4,6 +4,6 @@
   <tbody>{% for e in filas %}
   <tr><td class="fw-semibold text-nowrap">{{ e.folio }}</td><td>{{ e.solicitante.nombre }}<div class="text-secondary">{{ e.predio.nombre }} · {{ e.predio.municipio.nombre }}</div></td>
     <td>{{ e.ejercicio.programa.clave }} {{ e.ejercicio.anio }}</td>
-    <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% if accion == 'Elaborar' %}{% url 'contrato:elaborar' e.folio %}{% else %}{% url 'recepcion:expediente' e.folio %}?pestana=contrato{% endif %}">{{ accion }}</a></td></tr>
+    <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% if es_area and accion == 'Elaborar' %}{% url 'contrato:elaborar' e.folio %}{% else %}{% url 'recepcion:expediente' e.folio %}?pestana=contrato{% endif %}">{% if es_area %}{{ accion }}{% else %}Ver expediente{% endif %}</a></td></tr>
   {% endfor %}</tbody></table></div>
 {% else %}<div class="small text-secondary">{{ vacio }}</div>{% endif %}

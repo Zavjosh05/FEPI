@@ -119,7 +119,7 @@ def lista(request):
         "por_elaborar": contratos.por_elaborar(request.user).order_by("fecha_recepcion"),
         "por_enviar": contratos.por_enviar(request.user).select_related("contrato"),
         "enviados": contratos.contratos_visibles(request.user).filter(enviado_en__isnull=False).order_by("-enviado_en")[:100],
-        "es_area": request.user.tipo_unidad == TipoUnidad.DIRECCION,
+        "es_area": contratos.puede_elaborar(request.user),
     })
 
 
@@ -127,7 +127,7 @@ def lista(request):
 def elaborar(request, folio):
     exp = expediente_visible(request, folio)
     destino = reverse("recepcion:expediente", args=[folio]) + "?pestana=contrato"
-    if request.user.tipo_unidad != TipoUnidad.DIRECCION:
+    if not contratos.puede_elaborar(request.user):
         raise PermissionDenied("El contrato lo elabora el área responsable del programa.")
     contrato = Contrato.objects.filter(expediente=exp, folio__isnull=False).first()
     elegibles = contratos.modelos_elegibles(exp)

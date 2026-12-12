@@ -75,7 +75,8 @@ U14.a al salir de U01. Ocultar Nueva sesión, Elaborar e Incumplimientos donde l
 
 **Cómo verificar.** HU-8.4. Probar los enlaces ofrecidos con la misma cuenta en una prueba separada de P-33. Comprobar destino y acción, también la denegación directa. Sin ampliar permisos ni revelar folios.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 10:27 (12-dic) · Agente 2026-12-12 04:15 · U14.a · En curso en `mejoras-interfaz-procesos`, `221c85b`. RU-04. Antes fallaron las tres pruebas: «Crear sesión» en la programación, «Elaborar» en los contratos y el enlace al catálogo de incumplidas en Finanzas se ofrecían a cuentas que reciben 403.
+- 10:41 · Agente 2026-12-12 04:15 · U14.a · Hecho. Una sola comprobación por acción para la vista y la pantalla: `sesiones.puede_preparar`, `contratos.puede_elaborar` y `juridico.puede_consultar_catalogo`. Quien no puede ve quién lo hace o «Ver expediente». Permisos sin cambios. Se probó con Comité, DRFF, DPF, Jurídica, Finanzas y administración la pantalla y la denegación directa. `test_hu_8_4.py` en verde y 26/26 con el menú y los recorridos de navegador de HU-2.3, 3.2 y 3.3. Siguiente: U14.b (U03 hecha): permisos por etapa en sesiones, acuerdos, cierre y folios (RU-03).
 
 <a id="u20"></a>
 

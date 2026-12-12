@@ -7,6 +7,7 @@
 </div>
 <div class="tarjeta mb-3" data-prueba="por-elaborar">
   <div class="titulo-seccion">Por elaborar ({{ por_elaborar|length }})</div>
+  {% if por_elaborar and not es_area %}<div class="small text-secondary mb-2" data-prueba="quien-elabora">El contrato lo elabora el área responsable del programa.</div>{% endif %}
   {% include "contrato/contratos/_filas.html" with filas=por_elaborar accion="Elaborar" vacio="No hay solicitudes notificadas por elaborar." %}
 </div>
 <div class="tarjeta mb-3" data-prueba="por-enviar">

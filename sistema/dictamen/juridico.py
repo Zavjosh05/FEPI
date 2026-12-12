@@ -23,6 +23,13 @@ from . import documentos
 from .comun import completar_si_ya_hay_dos, datos_dictamen, exigir_acceso, exigir_unidad
 from .models import DictamenJuridico, PersonaIncumplida, PredioSancionado, ResultadoJuridico
 
+CONSULTAN_CATALOGO = (TipoUnidad.JURIDICA, TipoUnidad.DIRECCION, TipoUnidad.SECRETARIA_COMITE)
+
+
+def puede_consultar_catalogo(usuario):
+    """Quién abre el Listado de Personas Beneficiarias Incumplidas (la vista y los enlaces usan esta comprobación)."""
+    return usuario.tipo_unidad in CONSULTAN_CATALOGO or usuario.is_superuser
+
 
 def _normal(texto):
     texto = unicodedata.normalize("NFKD", texto or "").encode("ascii", "ignore").decode()

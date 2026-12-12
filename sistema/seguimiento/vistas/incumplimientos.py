@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from dictamen.juridico import puede_consultar_catalogo
 from ejecucion.vistas.comun import expediente_visible, mensajes_error, responder_archivo
 from nucleo.models import Programa, TipoUnidad
 
@@ -51,6 +52,7 @@ def pagina(request):
         "avisos": list(AvisoOmision.objects.filter(expediente__in=_visibles(u)).select_related(
             "expediente__ejercicio__programa", "acuse")[:100]),
         "requerimientos": requerimientos, "cuentas": cuentas,
+        "ve_catalogo": puede_consultar_catalogo(u),
         "es_juridica": u.tipo_unidad == TipoUnidad.JURIDICA, "es_finanzas": u.tipo_unidad == TipoUnidad.ADMIN_FINANZAS,
         "form_requerimiento": RequerimientoForm(), "form_deposito": DepositoForm(),
         "form_cuenta": CuentaForm(programas=programas) if u.tipo_unidad == TipoUnidad.ADMIN_FINANZAS else None,

@@ -4,7 +4,7 @@
 {% block contenido %}
 <div class="mb-3">
   <h1 class="h4 mb-0">Incumplimientos y reintegros</h1>
-  <div class="small text-secondary">Omisiones con su plazo, lo que el sistema señaló para confirmar, requerimientos de devolución con monto y cuenta, depósitos y cuentas para reintegros. La cancelación inscribe a la persona en el <a href="{% url 'dictamen:incumplidas' %}">Listado de Personas Beneficiarias Incumplidas</a>.</div>
+  <div class="small text-secondary">Omisiones con su plazo, lo que el sistema señaló para confirmar, requerimientos de devolución con monto y cuenta, depósitos y cuentas para reintegros. La cancelación inscribe a la persona en el {% if ve_catalogo %}<a href="{% url 'dictamen:incumplidas' %}">Listado de Personas Beneficiarias Incumplidas</a>{% else %}Listado de Personas Beneficiarias Incumplidas, que lleva la Unidad Jurídica{% endif %}.</div>
 </div>
 
 {% if senalamientos %}

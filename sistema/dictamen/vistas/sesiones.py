@@ -34,13 +34,13 @@ def lista(request):
     _consulta(request)
     return render(request, "dictamen/sesiones/lista.html", {
         "sesiones": SesionComite.objects.select_related("ejercicio__programa"),
-        "puede_crear": request.user.tipo_unidad == TipoUnidad.SECRETARIA_COMITE,
+        "puede_crear": servicio.puede_preparar(request.user),
     })
 
 
 @login_required
 def nueva(request):
-    if request.user.tipo_unidad != TipoUnidad.SECRETARIA_COMITE:
+    if not servicio.puede_preparar(request.user):
         raise PermissionDenied("La Secretaría Técnica prepara las sesiones.")
     demostracion = servicio.demostracion_activa()
     form = SesionForm(request.POST or None, demostracion=demostracion,
@@ -78,7 +78,7 @@ def nueva(request):
 @login_required
 def detalle(request, pk):
     sesion = _sesion(request, pk)
-    es_st = request.user.tipo_unidad == TipoUnidad.SECRETARIA_COMITE
+    es_st = servicio.puede_preparar(request.user)
     texto_plazo, limite = servicio.anticipacion_requerida(sesion)
     contexto = {
         "sesion": sesion, "es_st": es_st, "documentos": sesion.documentos.all(),
