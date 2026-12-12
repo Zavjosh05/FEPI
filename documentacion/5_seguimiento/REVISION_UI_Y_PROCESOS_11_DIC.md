@@ -1,6 +1,6 @@
 # Plan de trabajo de interfaz y procesos · PROBOSQUE 2026
 
-**12 de diciembre de 2026 · W-60 · Plan actualizado para tres máquinas**
+**12 de diciembre de 2026 · W-60 · Plan actualizado para tres máquinas · W-61 · Cada máquina sube sus commits**
 
 Este documento sustituye los órdenes de ejecución anteriores. [PDF actualizado](REVISION_UI_Y_PROCESOS_11_DIC.pdf) · [Revisiones originales de referencia](revision_11_dic/ANTECEDENTES.md) · [Notas sobre el plan](revision_11_dic/NOTAS_SOBRE_EL_PLAN.md) · [Tablero de coordinación](../../AGENTS.md#9-tablero).
 
@@ -34,7 +34,7 @@ Este documento sustituye los órdenes de ejecución anteriores. [PDF actualizado
 
 > **Antes de repartir**
 >
-> Usar la misma revisión del plan en las tres copias. Consultar el [reparto](#p03), las [entregas](#lote) y los [casos de registro](#registro). Las fichas conservan la evidencia. Las reservas y los relevos se registran en el tablero único.
+> Las tres copias parten de lo último de GitHub en `mejoras-interfaz-procesos`. Consultar el [reparto](#p03), las [entregas](#lote) y los [casos de registro](#registro). Las fichas conservan la evidencia. Las reservas y los relevos se registran en el tablero único y se suben antes de editar.
 
 <a id="p02"></a>
 
@@ -79,9 +79,9 @@ Las tareas U indican dependencias verificadas. Las consultas A1 y A2 dejan avanz
 
 ### Cómo evitar ediciones cruzadas
 
-La máquina 1 mantiene la copia de referencia del tablero. Abrir y confirmar las tres reservas allí antes de repartir el mismo commit. Una copia local del tablero puede estar desactualizada. Si no se puede confirmar una cesión, continuar solo en rutas ya reservadas.
+La copia de referencia es la rama en GitHub. Cada máquina hace y sube sus propios commits: `git pull --rebase` antes de reservar y antes de subir. Una reserva cuenta cuando está subida. Si no se puede confirmar una cesión, continuar solo en rutas ya reservadas.
 
-Cada equipo actualiza sus propias fichas y pruebas. Bitácora, avance, manual, modelos compartidos y migraciones tienen turno individual. Para estos archivos, reservar la versión vigente, terminar la entrega y liberarla antes de la siguiente. Ver [rutas, excepciones y entrega por máquina](revision_11_dic/TRES_MAQUINAS.md).
+Cada equipo actualiza sus propias fichas y pruebas. En bitácora, avance y tablero cada máquina agrega solo sus filas, en el commit de su tarea. Manual, modelos compartidos y migraciones tienen turno individual: reservar, terminar la entrega, subirla y liberar. Ver [rutas, excepciones y entrega por máquina](revision_11_dic/TRES_MAQUINAS.md).
 
 > **Puntos de encuentro**
 >
@@ -140,7 +140,7 @@ Las dependencias completas de cada ficha siguen vigentes. Priorizar una P0 desbl
 
 > **Criterio para integrar**
 >
-> Una dependencia se libera con el cambio incorporado y probado en la copia de referencia. Registrar el commit en el tablero. Si falla la verificación, detener solo la cadena afectada, conservar la evidencia y mantener libres las demás máquinas.
+> Una dependencia se libera cuando su commit, probado, está en GitHub y su autor anota el SHA en el tablero. Quien la usa actualiza su copia y corre las pruebas de cruce. Si falla la verificación, detener solo la cadena afectada, conservar la evidencia y mantener libres las demás máquinas.
 
 <a id="p05"></a>
 
