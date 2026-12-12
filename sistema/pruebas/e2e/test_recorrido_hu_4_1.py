@@ -40,7 +40,11 @@ def test_hu_4_1_recorrido_la_persona_entra_al_portal_envia_un_aviso_y_un_informe
     # Envía el aviso de término de actividades.
     page.click(f"a:has-text('{exp.folio}')")
     expect(page.locator("[data-prueba=mis-envios]")).to_contain_text("Todavía no hay envíos")
+    expect(page.locator("[data-prueba=lo-que-le-toca]")).to_be_visible()
     page.select_option("#form-envio-portal #id_tipo", "aviso_termino")
+    # U22: la fecha del hecho se pide solo para lo que la lleva, con la etiqueta de ese documento.
+    expect(page.locator("#form-envio-portal [data-segun-tipo=fecha_hecho] label")).to_have_text(
+        "Fecha en que concluyeron las actividades")
     page.fill("#form-envio-portal #id_fecha_hecho", ayer)
     page.fill("#form-envio-portal #id_descripcion", "Concluimos la reforestación del predio.")
     page.click("#form-envio-portal button[type=submit]")
@@ -50,6 +54,7 @@ def test_hu_4_1_recorrido_la_persona_entra_al_portal_envia_un_aviso_y_un_informe
 
     # Envía el Informe Final de Actividades con su documento.
     page.select_option("#form-envio-portal #id_tipo", "informe_final")
+    expect(page.locator("#form-envio-portal [data-segun-tipo=fecha_hecho]")).to_be_hidden()
     page.set_input_files("#form-envio-portal input[type=file]", str(informe))
     page.click("#form-envio-portal button[type=submit]")
     expect(page.locator(".alert-success")).to_contain_text("Informe Final de Actividades")
@@ -59,6 +64,7 @@ def test_hu_4_1_recorrido_la_persona_entra_al_portal_envia_un_aviso_y_un_informe
     captura("hu_4_1_04_informe_final_enviado_y_la_lista_de_envios")
 
     # Sus acuses, con la fecha y la hora, se abren desde el portal.
+    page.click("[data-prueba=historial-portal] summary")  # U22: el historial va plegado
     acuses = page.locator("[data-prueba=acuses-portal] a")
     expect(acuses.first).to_be_visible()
     folio_acuse = page.locator("[data-prueba=lista-envios] li a").first.inner_text()

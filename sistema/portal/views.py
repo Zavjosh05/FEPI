@@ -79,13 +79,30 @@ def consulta(request):
     return render(request, "portal/consulta.html", {"error": error})
 
 
+# Plazos que ya no aplican una vez firmado el contrato (RU-12): los de la recepción y los de la firma. La persona solo
+# ve los que siguen abiertos. U23 define el criterio general de los plazos; este es el mínimo para el portal.
+PLAZOS_HASTA_LA_FIRMA = {"faltantes_ventanilla", "faltantes_direccion", "notificacion_faltantes",
+                         "firma_programada", "firma_liberacion", "cita_firma"}
+
+
+def plazos_abiertos(exp, cerrados=()):
+    firmado = getattr(getattr(exp, "contrato", None), "firmado", False)
+    return [v for u, v in plazos.vencimientos(exp).items()
+            if v is not None and v.tiene_fecha and u not in cerrados and not (firmado and u in PLAZOS_HASTA_LA_FIRMA)]
+
+
 def expediente(request, folio):
     exp = _expediente_permitido(request, folio)
-    venc = [v for v in plazos.vencimientos(exp).values() if v is not None and v.tiene_fecha]
     con_cuenta = cuentas.es_externo(request.user)
-    secciones = [render_to_string(s["plantilla"], {**s["contexto"], "exp": exp}, request=request)
-                 for s in (f(request, exp, con_cuenta) for f in extensiones.SECCIONES_PORTAL) if s]
+    datos = [s for s in (f(request, exp, con_cuenta) for f in extensiones.SECCIONES_PORTAL) if s]
+    secciones = [render_to_string(s["plantilla"], {**s["contexto"], "exp": exp}, request=request) for s in datos]
+    # «Lo que le toca» (U22, PX-10): lo que cada sección reporta como pendiente, arriba de todo.
+    pendientes = [p for s in datos for p in s.get("pendientes", [])]
+    proximo = next((s["proximo"] for s in datos if s.get("proximo")), None)
+    cerrados = {u for s in datos for u in s.get("plazos_cerrados", ())}
+    venc = plazos_abiertos(exp, cerrados)
     return render(request, "portal/expediente.html", {
+        "pendientes": pendientes, "proximo": proximo,
         "exp": exp, "monto": montos.monto_si_aprobado(exp), "vencimientos": venc,
         "acuses": exp.acuses.exclude(tipo="alta_portal").order_by("fecha_hora"),
         "notificaciones": exp.notificaciones.filter(notificada_en__isnull=False).order_by("notificada_en"),

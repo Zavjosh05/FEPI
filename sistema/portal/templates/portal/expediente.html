@@ -35,6 +35,25 @@
   </div>
 </div>
 
+{% if pendientes or proximo %}
+<div class="tarjeta mb-3" data-prueba="lo-que-le-toca">
+  <div class="titulo-seccion">Lo que le toca</div>
+  {% if pendientes %}
+  <ul class="list-unstyled mb-0">{% for p in pendientes %}
+    <li class="d-flex flex-wrap align-items-center gap-2 py-1" data-pendiente="{{ p.clave }}" data-estado-pendiente="{{ p.estado }}">
+      <span class="badge text-bg-{{ p.color }}">{% if p.estado == "devuelto" %}Devuelto{% elif p.estado == "vencido" %}Vencido{% else %}Pendiente{% endif %}</span>
+      <span><strong>{{ p.texto }}</strong>{% if p.fecha_limite %}{% if p.estado == "vencido" %} · venció el {% elif p.estado == "devuelto" %} · plazo original: {% else %} · a más tardar el {% endif %}<span class="dato-mono">{{ p.fecha_limite|date:"d/m/Y" }}</span>{% endif %}{% if p.observaciones %}<br><span class="small text-secondary">Observaciones de la Delegación: {{ p.observaciones }}</span>{% endif %}</span>
+      <span class="ms-auto d-flex gap-2">
+        {% if p.llenar %}<a class="btn btn-primary btn-sm" href="?periodo={{ p.periodo|urlencode }}#form-reporte-periodico" data-prueba="llenar-aqui">Llenar aquí</a>{% endif %}
+        {% if p.adjuntar %}<a class="btn btn-outline-primary btn-sm" href="?tipo={{ p.tipo|urlencode }}&amp;periodo={{ p.periodo|urlencode }}#form-envio-portal" data-prueba="adjuntar">Adjuntar archivo</a>{% endif %}
+      </span>
+    </li>{% endfor %}</ul>
+  {% else %}
+  <div data-prueba="nada-pendiente">No tiene nada pendiente por ahora.{% if proximo %} Lo siguiente: <strong>{{ proximo.nombre }}</strong>, a partir del <span class="dato-mono">{{ proximo.inicio|date:"d/m/Y" }}</span>{% if proximo.fecha_limite %} y a más tardar el <span class="dato-mono">{{ proximo.fecha_limite|date:"d/m/Y" }}</span>{% endif %}.{% endif %}</div>
+  {% endif %}
+</div>
+{% endif %}
+
 <div class="row g-3">
   <div class="col-12 col-lg-6">
     <div class="tarjeta">
@@ -50,16 +69,15 @@
   <div class="col-12 col-lg-6">
     <div class="tarjeta">
       <div class="titulo-seccion">Plazos</div>
-      <ul class="small mb-0">{% for v in vencimientos %}<li><strong>{{ v.nombre }}:</strong> {{ v.texto }}</li>{% empty %}<li class="text-secondary">Sin plazos con fecha.</li>{% endfor %}</ul>
+      <ul class="small mb-0" data-prueba="plazos-portal">{% for v in vencimientos %}<li data-plazo="{{ v.uso }}"><strong>{{ v.nombre }}:</strong> {{ v.texto }}</li>{% empty %}<li class="text-secondary">Sin plazos abiertos.</li>{% endfor %}</ul>
     </div>
-    <div class="tarjeta">
-      <div class="titulo-seccion">Notificaciones recibidas</div>
-      <ul class="small mb-0">{% for n in notificaciones %}<li><span class="dato-mono">{{ n.notificada_en|date:"d/m/Y H:i" }}</span> · {{ n.asunto }}</li>{% empty %}<li class="text-secondary">Ninguna todavía.</li>{% endfor %}</ul>
-    </div>
-    <div class="tarjeta">
-      <div class="titulo-seccion">Acuses</div>
+    <details class="tarjeta" data-prueba="historial-portal">
+      <summary class="titulo-seccion mb-0">Historial: notificaciones y acuses ({{ notificaciones|length }} y {{ acuses|length }})</summary>
+      <div class="small fw-semibold mt-2">Notificaciones recibidas</div>
+      <ul class="small mb-2">{% for n in notificaciones %}<li><span class="dato-mono">{{ n.notificada_en|date:"d/m/Y H:i" }}</span> · {{ n.asunto }}</li>{% empty %}<li class="text-secondary">Ninguna todavía.</li>{% endfor %}</ul>
+      <div class="small fw-semibold">Acuses</div>
       <ul class="small mb-0" data-prueba="acuses-portal">{% for a in acuses %}<li><a class="dato-mono fw-semibold" href="{% url 'portal:acuse' exp.folio a.folio %}">{{ a.folio }}</a> <button type="button" class="btn btn-outline-primary btn-sm py-0 px-1 ms-1" data-visor-url="{% url 'portal:acuse' exp.folio a.folio %}" data-visor-nombre="{{ a.folio }}.pdf" data-visor-tipo="pdf" data-prueba="ver-acuse-portal">Ver</button> · {{ a.titulo }} · <span class="dato-mono">{{ a.fecha_hora|date:"d/m/Y H:i" }}</span></li>{% empty %}<li class="text-secondary">Sin acuses.</li>{% endfor %}</ul>
-    </div>
+    </details>
   </div>
 </div>
 {% for s in secciones %}{{ s }}{% endfor %}

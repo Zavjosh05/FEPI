@@ -1,24 +1,34 @@
+{% load static %}
 <div class="tarjeta mt-3" data-prueba="mis-envios">
   <div class="titulo-seccion">Mis envíos a la Delegación</div>
   {% if comprobaciones %}
   <ul class="small" data-prueba="lista-envios">{% for c in comprobaciones %}
-    <li data-comprobacion="{{ c.tipo }}"><strong>{{ c.nombre }}</strong>{% if c.periodo %} ({{ c.periodo }}){% endif %} · {{ c.get_medio_display|lower }} · {{ c.enviada_en|date:"d/m/Y H:i" }} h{% if c.actualizada_en %} · <span data-prueba="actualizado">actualizado el {{ c.actualizada_en|date:"d/m/Y H:i" }} h (versión {{ c.version }})</span>{% endif %}
+    <li data-comprobacion="{{ c.tipo }}" data-situacion="{% if c.revision_resultado == 'devuelto' %}devuelto{% elif c.revision_resultado %}aceptado{% else %}en_revision{% endif %}"><strong>{{ c.nombre }}</strong>{% if c.periodo %} ({{ c.periodo }}){% endif %} · {{ c.get_medio_display|lower }} · {{ c.enviada_en|date:"d/m/Y H:i" }} h{% if c.actualizada_en %} · <span data-prueba="actualizado">actualizado el {{ c.actualizada_en|date:"d/m/Y H:i" }} h (versión {{ c.version }})</span>{% endif %}
+      {% if c.revision_resultado == "devuelto" %}<span class="badge text-bg-warning">Devuelto para corregir</span>{% elif c.revision_resultado %}<span class="badge text-bg-success">Aceptado</span>{% else %}<span class="badge text-bg-info">Recibido, en revisión</span>{% endif %}
       {% if c.en_plazo is True %}<span class="badge text-bg-success">en plazo</span>{% elif c.en_plazo is False %}<span class="badge text-bg-danger">fuera de plazo</span>{% endif %}
       {% if c.acuse %} · acuse <a href="{% url 'portal:acuse' exp.folio c.acuse.folio %}">{{ c.acuse.folio }}</a>{% endif %}
       {% if c.archivo %} · <a href="{% url 'ejecucion_portal:archivo' exp.folio c.pk %}">documento</a>{% endif %}
-      {% if c.revision_resultado %}<div data-prueba="revision-delegacion" data-resultado="{{ c.revision_resultado }}">Revisión de la Delegación: <strong>{{ c.get_resultado_display }}</strong>{% if c.revision_observaciones %}. {{ c.revision_observaciones }}{% endif %}{% if c.revision_resultado == "devuelto" %} Corríjalo y envíelo de nuevo.{% endif %}</div>{% endif %}</li>
+      {% if c.revision_resultado %}<div data-prueba="revision-delegacion" data-resultado="{{ c.revision_resultado }}">Revisión de la Delegación: <strong>{{ c.get_resultado_display }}</strong>{% if c.revision_observaciones %}. {{ c.revision_observaciones }}{% endif %}{% if c.revision_resultado == "devuelto" %} Corríjalo y envíelo de nuevo.{% if puede_enviar %} <a href="?tipo={{ c.tipo|urlencode }}&amp;periodo={{ c.periodo|urlencode }}#form-envio-portal" data-prueba="corregir-envio">Corregir este envío</a>{% endif %}{% endif %}</div>{% endif %}</li>
   {% endfor %}</ul>
+  {% if versiones_anteriores %}
+  <details class="small mb-2" data-prueba="versiones-anteriores">
+    <summary>Versiones anteriores ({{ versiones_anteriores|length }})</summary>
+    <ul class="mb-0">{% for c in versiones_anteriores %}<li><strong>{{ c.nombre }}</strong>{% if c.periodo %} ({{ c.periodo }}){% endif %} · {{ c.enviada_en|date:"d/m/Y H:i" }} h{% if c.revision_resultado %} · {{ c.get_resultado_display|lower }}{% endif %}{% if c.acuse %} · acuse <a href="{% url 'portal:acuse' exp.folio c.acuse.folio %}">{{ c.acuse.folio }}</a>{% endif %}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
   {% else %}<div class="small text-secondary mb-2">Todavía no hay envíos.</div>{% endif %}
 
   {% if puede_enviar %}
   <form method="post" action="{% url 'ejecucion_portal:enviar' exp.folio %}" enctype="multipart/form-data" class="row g-2" id="form-envio-portal">{% csrf_token %}
     <div class="col-12 col-md-6">{{ form_envio.tipo.label_tag }}{{ form_envio.tipo }}</div>
-    {% if form_envio.fecha_hecho %}<div class="col-12 col-md-3">{{ form_envio.fecha_hecho.label_tag }}{{ form_envio.fecha_hecho }}<div class="form-text">{{ form_envio.fecha_hecho.help_text }}</div></div>{% endif %}
-    {% if form_envio.periodo %}<div class="col-12 col-md-3">{{ form_envio.periodo.label_tag }}{{ form_envio.periodo }}</div>{% endif %}
+    {% if form_envio.fecha_hecho %}<div class="col-12 col-md-3" data-segun-tipo="fecha_hecho">{{ form_envio.fecha_hecho.label_tag }}{{ form_envio.fecha_hecho }}<div class="form-text">{{ form_envio.fecha_hecho.help_text }}</div></div>{% endif %}
+    {% if form_envio.periodo %}<div class="col-12 col-md-3" data-segun-tipo="periodo">{{ form_envio.periodo.label_tag }}{{ form_envio.periodo }}</div>{% endif %}
     <div class="col-12 col-md-6">{{ form_envio.archivo.label_tag }}{{ form_envio.archivo }}</div>
     <div class="col-12">{{ form_envio.descripcion.label_tag }}{{ form_envio.descripcion }}</div>
     <div class="col-12"><button class="btn btn-primary" type="submit">Enviar a la Delegación</button></div>
   </form>
+  {{ tipos_envio_js|json_script:"tipos-envio-portal" }}
+  <script src="{% static 'js/portal_envio.js' %}"></script>
   <ul class="small text-secondary mt-2 mb-0">{% for t in tipos_envio %}<li><strong>{{ t.nombre }}</strong>: {{ t.descripcion }}</li>{% endfor %}</ul>
   {% elif not con_cuenta %}
   <div class="small text-secondary" data-prueba="consulta-sin-envio">En la consulta sin cuenta solo se ven los envíos y sus acuses. Para enviar, entre con su cuenta (CURP y contraseña) o entréguelo en la Delegación: queda el mismo registro.</div>
@@ -50,13 +60,13 @@
   </div>
 
   {% if puede_enviar and periodos_capturables %}
-  <form method="post" action="{% url 'ejecucion_portal:capturar_reporte' exp.folio %}" enctype="multipart/form-data" class="row g-2" data-prueba="form-reporte-periodico">
+  <form method="post" action="{% url 'ejecucion_portal:capturar_reporte' exp.folio %}" enctype="multipart/form-data" class="row g-2" data-prueba="form-reporte-periodico" id="form-reporte-periodico">
     {% csrf_token %}
     <div class="col-12 col-md-4">
       <label class="form-label small" for="id_rep_periodo">Periodo a reportar *</label>
       <select name="periodo" id="id_rep_periodo" class="form-select form-select-sm" required>
         {% for f in periodos_capturables %}
-        <option value="{{ f.clave }}">{{ f.nombre }} ({{ f.etiqueta }})</option>
+        <option value="{{ f.clave }}"{% if f.clave == periodo_elegido %} selected{% endif %}>{{ f.nombre }} ({{ f.etiqueta }})</option>
         {% endfor %}
       </select>
     </div>

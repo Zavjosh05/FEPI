@@ -110,7 +110,12 @@ Una entrada por obligación con Adjuntar o Llenar aquí. Mostrar periodo solo si
 
 **Cómo verificar.** HU-4.1 y 8.11. Comparar reporte, depósito y evidencia. Distinguir recibido, en revisión, devuelto y aceptado. Abrir la corrección exacta. Mostrar cuándo se espera el próximo paso.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+**Estado · U22.a hecho (máquina 1, Joshua, base `0ca0d03`, P-116). Falta U22.b.**
+
+- 15:10 · Agente 2026-12-12 14:30 · «Lo que le toca» arriba del expediente del portal: una entrada por obligación abierta (reporte mensual devuelto, vencido o por entregar; otros envíos devueltos) con fecha y botones «Llenar aquí» y «Adjuntar archivo», que abren el formulario con el tipo y el periodo ya elegidos. Si no hay nada, dice lo siguiente y desde cuándo. «Plazos» solo muestra los abiertos: con el contrato firmado se retiran los de recepción y firma, y el plazo general del reporte mensual lo sustituye el calendario (criterio mínimo; U23 define el general). Cada envío dice si está recibido y en revisión, devuelto o aceptado; las versiones anteriores y el historial de notificaciones y acuses van plegados. «Periodo que reporta» y «Fecha del hecho» solo aparecen para lo que los pide (`estaticos/js/portal_envio.js`), y el periodo solo ofrece meses iniciados y no aceptados, también al recibir el envío.
+- 15:10 · Pruebas: `test_portal_u22.py` 5/5; relacionadas 111/111, con los recorridos de navegador de HU-4.1, CC, PS, PEG y sprint 3. `test_recorrido_hu_4_1.py` abre el historial plegado y comprueba la fecha según el tipo. Captura revisada con PEG (junio devuelto, julio y agosto pendientes).
+- 15:40 · Batería completa en paralelo: 1058/1058 rápidas, 78/78 de navegador y migraciones correctas.
+- Queda para U22.b: un solo formulario por obligación (hoy siguen «Mis envíos» y la captura del reporte por separado) y el semáforo común de PX-08 con U23.
 
 <a id="u46"></a>
 
