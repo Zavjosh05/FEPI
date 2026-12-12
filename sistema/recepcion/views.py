@@ -1,5 +1,6 @@
 from datetime import date
 import json
+import uuid
 from pathlib import Path
 
 from django.contrib import messages
@@ -17,7 +18,7 @@ from nucleo.models import (
 from nucleo.pasos import siguiente_paso
 from nucleo.views import _entregar_archivo
 
-from . import formularios_dinamicos, geometria, servicios
+from . import duplicados, formularios_dinamicos, geometria, servicios
 from .forms import (
     AsignarTecnicoForm, PoligonoForm, ReasignarTecnicoForm, RegistroSolicitudForm, ResultadoVisitaForm,
     RevisionForm, TerrenoDeclaradoForm,
@@ -264,8 +265,11 @@ def _contexto_registro(request, form, fuente_datos=None):
         (col_actual and col_actual not in colonias_cp_actual)
         or (len(cp_actual) == 5 and cp_actual.isdigit() and not colonias_cp_actual)
     )
+    # La clave del envío nace con el formulario y solo se conserva por POST (cambio de perfil o corrección de un error).
+    clave_envio = duplicados.clave_valida(request.POST.get("clave_envio")) or str(uuid.uuid4())
     return {
         "form": form,
+        "clave_envio": clave_envio,
         "campos_seccion_2": getattr(form, "campos_seccion_2", {}),
         "colonias_cp_actual": colonias_cp_actual, "municipio_cp_actual": info_cp.get("municipio") or "",
         "colonia_es_otra": colonia_es_otra,
@@ -375,6 +379,45 @@ def _extraer_documentos_registro(request, ejercicio, tipo_persona, modalidad):
     return docs
 
 
+def _respuesta_registro(request, exp, es_ajax):
+    """Avisa cómo quedó el registro (o que el envío era repetido) y lleva al expediente."""
+    acuse = exp.acuses.filter(tipo="recepcion").first()
+    if getattr(exp, "_envio_repetido", False):
+        messages.info(request, f"Esta solicitud ya estaba registrada con el folio {exp.folio}: no se creó otra.")
+    elif acuse is not None:
+        tipo_sello = "firma electrónica e.firma" if acuse.certificado_pem else "sello de integridad"
+        messages.success(
+            request,
+            f"Solicitud {exp.folio} registrada con documentación completa. Acuse {acuse.folio} "
+            f"({tipo_sello} {acuse.certificado_serie}) emitido el {servicios.fmt_fecha_hora(acuse.fecha_hora)}.",
+        )
+    else:
+        aviso = getattr(exp, "_aviso_faltantes", None) or exp.acuses.filter(tipo="aviso_faltantes_ventanilla").first()
+        correo_ok = getattr(exp, "_correo_aviso_enviado", False)
+        correo_dest = getattr(exp, "_correo_aviso_destino", "")
+        if correo_ok:
+            messages.warning(
+                request,
+                f"Solicitud {exp.folio} registrada con requisitos faltantes (sin acuse de recepción). "
+                f"Se generó el Aviso de documentación faltante {aviso.folio} (plazo de 5 días hábiles) "
+                f"y se envió por correo electrónico a {correo_dest}. El acuse de recepción se emitirá al completarlos.",
+            )
+        else:
+            messages.warning(
+                request,
+                f"Solicitud {exp.folio} registrada con requisitos faltantes (sin acuse de recepción). "
+                f"Se generó el Aviso de documentación faltante {aviso.folio} (plazo de 5 días hábiles), "
+                f"pero no fue posible enviarlo por correo: imprímalo y entréguelo en ventanilla.",
+            )
+    if es_ajax:
+        return JsonResponse({
+            "ok": True,
+            "folio": exp.folio,
+            "redirect_url": reverse("recepcion:expediente", args=[exp.folio]),
+        })
+    return redirect("recepcion:expediente", exp.folio)
+
+
 @login_required
 def registrar(request):
     if request.user.tipo_unidad != TipoUnidad.DELEGACION:
@@ -382,7 +425,19 @@ def registrar(request):
     es_ajax = request.headers.get("X-Registro-Ajax") == "1"
     if request.method == "POST":
         form = RegistroSolicitudForm(request.POST, request.FILES, delegacion=request.user.unidad)
-        if form.is_valid():
+        # U49: antes de validar, un envío que ya se registró lleva a su expediente.
+        clave_envio, huella_envio = duplicados.identidad_de_envio(request.POST, request.FILES, request.user)
+        error_envio = None
+        try:
+            repetido = duplicados.expediente_del_envio(request.user, clave_envio, huella_envio)
+        except ValidationError as e:
+            repetido, error_envio = None, e
+        if repetido is not None:
+            repetido._envio_repetido = True
+            return _respuesta_registro(request, repetido, es_ajax)
+        if error_envio is not None:
+            form.add_error(None, error_envio)
+        elif form.is_valid():
             d = form.cleaned_data
             datos_din = formularios_dinamicos.extraer_datos_post(
                 request.POST, d["ejercicio"], modalidad=d.get("modalidad"), es_refrendo=d["es_refrendo"],
@@ -427,46 +482,17 @@ def registrar(request):
                 visita_tecnico=visita_tec,
                 visita_fecha=visita_fecha,
                 visita_lugar=(request.POST.get("visita_lugar") or "").strip(),
+                clave_envio=clave_envio, huella_envio=huella_envio,
             )
             try:
                 exp = servicios.registrar_solicitud(request.user, datos)
             except ValidationError as e:
+                persona_repetida = getattr(e, "code", None) == duplicados.CODIGO_PERSONA_REPETIDA
                 for m in _mensajes_error(e):
-                    form.add_error("municipio" if "municipio que atiende" in m else None, m)
+                    campo = "beneficiaria_curp" if persona_repetida else None
+                    form.add_error("municipio" if "municipio que atiende" in m else campo, m)
             else:
-                acuse = exp.acuses.filter(tipo="recepcion").first()
-                if acuse is not None:
-                    tipo_sello = "firma electrónica e.firma" if acuse.certificado_pem else "sello de integridad"
-                    messages.success(
-                        request,
-                        f"Solicitud {exp.folio} registrada con documentación completa. Acuse {acuse.folio} "
-                        f"({tipo_sello} {acuse.certificado_serie}) emitido el {servicios.fmt_fecha_hora(acuse.fecha_hora)}.",
-                    )
-                else:
-                    aviso = getattr(exp, "_aviso_faltantes", None) or exp.acuses.filter(tipo="aviso_faltantes_ventanilla").first()
-                    correo_ok = getattr(exp, "_correo_aviso_enviado", False)
-                    correo_dest = getattr(exp, "_correo_aviso_destino", "")
-                    if correo_ok:
-                        messages.warning(
-                            request,
-                            f"Solicitud {exp.folio} registrada con requisitos faltantes (sin acuse de recepción). "
-                            f"Se generó el Aviso de documentación faltante {aviso.folio} (plazo de 5 días hábiles) "
-                            f"y se envió por correo electrónico a {correo_dest}. El acuse de recepción se emitirá al completarlos.",
-                        )
-                    else:
-                        messages.warning(
-                            request,
-                            f"Solicitud {exp.folio} registrada con requisitos faltantes (sin acuse de recepción). "
-                            f"Se generó el Aviso de documentación faltante {aviso.folio} (plazo de 5 días hábiles), "
-                            f"pero no fue posible enviarlo por correo: imprímalo y entréguelo en ventanilla.",
-                        )
-                if es_ajax:
-                    return JsonResponse({
-                        "ok": True,
-                        "folio": exp.folio,
-                        "redirect_url": reverse("recepcion:expediente", args=[exp.folio]),
-                    })
-                return redirect("recepcion:expediente", exp.folio)
+                return _respuesta_registro(request, exp, es_ajax)
         if es_ajax:
             return _respuesta_errores_registro_ajax(form)
         for err_gen in form.non_field_errors():

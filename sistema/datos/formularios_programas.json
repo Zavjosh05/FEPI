@@ -520,6 +520,11 @@
       "permite_suplente_segunda_beneficiaria": false,
       "cobeneficiaria_opcional": true,
       "requiere_vigencia_organo": true,
+      "alta_unica": {
+        "etiqueta": "La persona designada como Guardabosque",
+        "estados_que_liberan": ["desechada", "no_factible", "baja", "recurso_liberado"],
+        "nota": "Control por persona y ejercicio en todas las Delegaciones (U49, P-110). Es un supuesto operativo aparte del límite de una persona por núcleo agrario (ROP 8.1.2 k). Los estados que permiten volver a solicitar, las bajas y las sustituciones se confirman con A10."
+      },
       "catalogo_grupos": "grupos_prioritarios",
       "extensiones_permitidas": [".pdf", ".jpg", ".jpeg", ".png"],
       "extensiones_por_requisito": {

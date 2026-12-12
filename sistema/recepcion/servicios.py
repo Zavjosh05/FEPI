@@ -23,7 +23,7 @@ from nucleo.models import (
 
 logger = logging.getLogger(__name__)
 
-from . import formularios_dinamicos, geometria
+from . import duplicados, formularios_dinamicos, geometria
 from .models import (
     EstadoRevision, EstadoVisita, ObservacionValidacion, OrigenObservacion, OrigenPoligono, Poligono,
     ResultadoValidacion, ResultadoVisita, RevisionRequisito, TipoCambio, Validacion, VisitaCampo,
@@ -106,6 +106,8 @@ class DatosSolicitud:
     visita_tecnico: object = None
     visita_fecha: object = None
     visita_lugar: str = ""
+    clave_envio: str = ""  # identidad del envío del formulario (``duplicados``); vacía en los registros por servicio
+    huella_envio: str = ""
     extra: dict = field(default_factory=dict)
 
 
@@ -268,6 +270,8 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
     Con documentación completa emite el acuse de recepción. Si se marca algún requisito como «Faltante» (R-1),
     registra el folio sin acuse de recepción, genera el «Aviso de documentación faltante» con plazo de 5 días
     hábiles y lo envía por correo electrónico; el acuse de recepción se emite al completar los requisitos en plazo.
+
+    Con ``clave_envio``, repetir el envío devuelve el expediente original (``_envio_repetido``) sin crear nada.
     """
     _exigir_unidad(usuario, TipoUnidad.DELEGACION)
     delegacion = usuario.unidad
@@ -545,6 +549,16 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
         poligono_doc_validado = (arch_pol, geom_doc, origen_doc, sup_doc)
 
     with transaction.atomic():
+        # U49: dos envíos simultáneos se atienden uno tras otro; el segundo ya encuentra lo que dejó el primero.
+        duplicados.bloquear_ejercicio(datos.ejercicio)
+        repetido = duplicados.expediente_del_envio(usuario, datos.clave_envio, datos.huella_envio)
+        if repetido is not None:
+            repetido._envio_repetido = True
+            return repetido
+        duplicados.exigir_persona_sin_otra_alta(usuario, datos.ejercicio, datos.beneficiaria_curp)
+        datos_envio = (
+            {"envio": {"clave": datos.clave_envio, "huella": datos.huella_envio}} if datos.clave_envio else {}
+        )
         if datos.predio_existente:
             predio = datos.predio_existente
             if predio.municipio_id != datos.municipio.pk:
@@ -594,7 +608,7 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
         if conf_beneficiaria and datos.beneficiaria_nombre.strip():
             beneficiaria = Persona.objects.create(
                 tipo=conf_beneficiaria.get("tipo_general", "fisica"), nombre=datos.beneficiaria_nombre.strip(),
-                curp=datos.beneficiaria_curp.strip().upper(), telefono=datos.beneficiaria_telefono,
+                curp=duplicados.normalizar_curp(datos.beneficiaria_curp), telefono=datos.beneficiaria_telefono,
                 domicilio=_domicilio_desde_502(datos.datos_solicitud),
             )
         expediente = Expediente.objects.create(
@@ -766,6 +780,7 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                     "aviso_faltantes": aviso.folio,
                     "correo": correo_destino,
                     "fecha_limite": limite.isoformat() if limite else "",
+                    **datos_envio,
                 },
             )
         else:
@@ -788,7 +803,7 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                 expediente, usuario, "registro",
                 f"Solicitud registrada para el predio «{predio.nombre}» ({predio.municipio.nombre}) en {delegacion.nombre}"
                 + (f" con {docs_entregados} requisitos integrados." if procesados_docs else "."),
-                estado_destino=expediente.estado, acuse=acuse,
+                estado_destino=expediente.estado, acuse=acuse, datos=datos_envio,
             )
             expediente._aviso_faltantes = None
             expediente._correo_aviso_enviado = False

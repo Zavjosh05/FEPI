@@ -59,7 +59,11 @@ U49.a · Dar identidad al envío y devolver el resultado original ante un reinte
 
 **Cómo verificar.** HU-1.1. Repetir las seis guías y lanzar dos envíos simultáneos. Un expediente y un solo acuse o aviso, sin duplicar archivos, correos ni personas. En PEG probar otra sesión, otro núcleo, homónimos, sustitución y ratificación de otro año. Mostrar cómo retomar sin revelar expedientes ajenos.
 
-**Pendiente de implementación.** Ver [reproducción y resultados](TRES_MAQUINAS.md#evidencia-del-registro-que-se-debe-convertir-en-pruebas) y [variantes por programa](../REVISION_UI_Y_PROCESOS_11_DIC.md#registro).
+Ver [reproducción y resultados](TRES_MAQUINAS.md#evidencia-del-registro-que-se-debe-convertir-en-pruebas) y [variantes por programa](../REVISION_UI_Y_PROCESOS_11_DIC.md#registro).
+
+- 13:40 (12-dic) · Agente 2026-12-12 13:40 · Máquina 2 · U49 · En curso en `mejoras-interfaz-procesos`, `fe88e2d`. RU-34, P-110. Rutas: `recepcion/{servicios,views,duplicados}.py`, `registrar.html`, `datos/formularios_programas.json` y `pruebas/test_hu_1_1_duplicados.py`.
+- 13:45 · Agente 2026-12-12 13:40 · U49 · Antes, `pytest -n 4 pruebas/test_hu_1_1_duplicados.py` 8/32: los seis programas abrieron dos folios, dos envíos simultáneos dieron dos, y en PEG dos Delegaciones registraron a la misma persona.
+- 14:05 · Agente 2026-12-12 13:40 · U49 · Hecho. **U49.a:** el formulario nace con una clave que se conserva al corregir y al cambiar de perfil; el evento del registro la guarda con la huella de lo enviado. Repetir el envío lleva al folio original. Con otros datos pide revisar y con otra cuenta no revela el folio. Un formulario sin clave se reconoce por la cuenta y su contenido. **U49.b:** en PEG se coteja la CURP normalizada de la persona Guardabosque en todas las Delegaciones (`alta_unica` en `datos/formularios_programas.json`); solo la liberan «desechada», «no factible», «baja» y «recurso liberado» (supuesto hasta A10). Los envíos del mismo ejercicio se atienden en fila dentro de la transacción. Sin cambios de modelo. Después 32/32. Batería completa sobre una copia del árbol: 1050/1051 rápidas (volumen, caída conocida de U17), 78/78 de navegador y migraciones correctas. Inventario de la demostración levantada (solo lectura): ningún Guardabosque repetido. Tramo omitido: la pérdida de la respuesta en el navegador se prueba con U50.
 
 <a id="u50"></a>
 
