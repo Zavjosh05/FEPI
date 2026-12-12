@@ -32,7 +32,8 @@ def test_hu_3_3_recorrido_firma_en_la_delegacion_sin_firma_y_liberacion(  # noqa
     page.fill("#id_firmante_nombre", "Abel Contreras Vega")
     page.set_input_files("#id_archivo", str(firmado))
     captura("hu_3_3_03_formulario_de_firma")
-    page.click("button:has-text('Registrar la firma')")
+    with page.expect_navigation():  # el bloque de verificación ya estaba: esperar la página rechazada
+        page.click("button:has-text('Registrar la firma')")
     expect(page.locator("[data-prueba=verificacion]")).to_be_visible()  # no se recibe sin verificar
     captura("hu_3_3_04_sin_verificar_firmas_y_sello_no_se_recibe")
     page.check("#id_v_firma_persona")

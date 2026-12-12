@@ -210,7 +210,8 @@ def test_sprint_2_ps_de_aprobada_al_pago_por_la_interfaz(  # noqa: F811
     expect(page.locator("[data-prueba=fechas-firma]")).to_contain_text("Vencimiento para liberar el recurso")
     page.fill("#id_firmante_nombre", exp.solicitante.nombre)
     page.set_input_files("#id_archivo", r.pdf("contrato_firmado.pdf"))
-    page.click("button:has-text('Registrar la firma')")
+    with page.expect_navigation():                 # el bloque de verificación ya estaba: esperar la página rechazada
+        page.click("button:has-text('Registrar la firma')")
     expect(page.locator("[data-prueba=verificacion]")).to_be_visible()          # no se recibe sin verificar
     for caja in page.locator("#form-firma input[type=checkbox][id^=id_v_]").all():
         caja.check()
