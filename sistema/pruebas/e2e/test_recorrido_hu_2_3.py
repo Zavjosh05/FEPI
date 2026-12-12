@@ -66,3 +66,36 @@ def test_hu_2_3_recorrido_sesion_de_aprobacion(datos_e2e, page, live_server, ent
     page.click("button:has-text('Registrar acta')")
     expect(page.locator("[data-prueba=acta]")).to_contain_text("Acta registrada")
     captura("hu_2_3_06_acta_y_autorizacion_de_publicacion")
+
+
+def test_hu_2_3_la_fecha_y_el_recurso_siguen_al_tipo_de_sesion(datos_e2e, usuarios, page, live_server, entrar, settings):
+    settings.SESION_INMEDIATA_DEMO = True
+    entrar("comite")
+    page.goto(f"{live_server.url}/dictamen/sesiones/nueva/")
+    fecha, recurso, inmediata = (page.locator(s) for s in ("#id_fecha_hora", "#id_presupuesto", "#id_inmediata"))
+    etiqueta = page.locator("label[for=id_fecha_hora]")
+
+    # Sesión ordinaria: fecha obligatoria y sin recurso.
+    expect(recurso).to_be_disabled()
+    expect(etiqueta).to_contain_text("*")
+    assert fecha.get_attribute("required") is not None
+    fecha.fill("2026-08-20T10:00")
+
+    # Inmediata de aprobación: la fecha es la del momento y se puede indicar el recurso.
+    inmediata.focus()
+    page.keyboard.press("Space")
+    expect(fecha).to_be_disabled()
+    expect(etiqueta).not_to_contain_text("*")
+    expect(recurso).to_be_enabled()
+    recurso.fill("250000")
+
+    # Inmediata de seguimiento: no arma listados, así que no usa el recurso.
+    page.select_option("#id_tipo", "seguimiento")
+    expect(recurso).to_be_disabled()
+
+    # Al volver atrás se conserva lo escrito.
+    page.select_option("#id_tipo", "aprobacion")
+    expect(recurso).to_have_value("250000")
+    inmediata.uncheck()
+    expect(fecha).to_be_enabled()
+    expect(fecha).to_have_value("2026-08-20T10:00")

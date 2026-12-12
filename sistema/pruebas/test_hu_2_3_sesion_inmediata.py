@@ -79,3 +79,22 @@ def test_hu_2_3_errores_de_nueva_sesion_en_aviso_flotante_sin_recuadro_rojo(cc, 
     assert 'class="alert alert-danger">' not in html.split('id="mensajes"')[0]
     assert not SesionComite.objects.exists()
 
+
+def test_hu_2_3_la_fecha_es_obligatoria_cuando_no_hay_sesion_inmediata(usuarios, client, contrasena, settings):
+    """RU-13: el asterisco y el atributo salen en la pantalla; el servidor conserva sus condiciones."""
+    client.login(username="comite", password=contrasena)
+    settings.SESION_INMEDIATA_DEMO = False
+    form = client.get("/dictamen/sesiones/nueva/").context["form"]
+    assert form["fecha_hora"].field.required
+    settings.SESION_INMEDIATA_DEMO = True  # con la demostración depende de la casilla: lo decide la pantalla y lo valida clean()
+    assert not client.get("/dictamen/sesiones/nueva/").context["form"]["fecha_hora"].field.required
+
+
+def test_hu_2_4_la_sesion_inmediata_de_seguimiento_ignora_el_recurso(peg, usuarios, client, contrasena, settings):
+    settings.SESION_INMEDIATA_DEMO = True
+    client.login(username="comite", password=contrasena)
+    r = client.post("/dictamen/sesiones/nueva/", {"ejercicio": peg.pk, "tipo": "seguimiento", "caracter": "ordinaria",
+                                                  "lugar": "Sala", "orden_del_dia": "Acuerdos", "inmediata": "on",
+                                                  "presupuesto": "1000"})
+    s = SesionComite.objects.get()
+    assert r.status_code == 302 and s.presupuesto is None and not s.resoluciones.exists()

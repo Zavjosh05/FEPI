@@ -28,4 +28,27 @@
     <button class="btn btn-primary" type="submit">Crear sesión</button>
   </div>
 </form>
+{% if form.inmediata %}
+<script>
+(function () {
+  // RU-13: la fecha se pide cuando la sesión no es inmediata; el recurso solo sirve en la inmediata de aprobación.
+  // Un campo deshabilitado no se envía, pero conserva lo escrito por si se cambia de opción.
+  var inmediata = document.getElementById("id_inmediata"), tipo = document.getElementById("id_tipo");
+  var fecha = document.getElementById("id_fecha_hora"), recurso = document.getElementById("id_presupuesto");
+  var etiqueta = document.querySelector("label[for='id_fecha_hora']");
+  if (!inmediata || !tipo || !fecha || !recurso || !etiqueta) return;
+  var marca = etiqueta.appendChild(document.createElement("span"));
+  function sincronizar() {
+    fecha.disabled = inmediata.checked;
+    fecha.required = !inmediata.checked;
+    marca.textContent = inmediata.checked ? " (se usa la del momento)" : " *";
+    recurso.disabled = !(inmediata.checked && tipo.value === "aprobacion");
+  }
+  inmediata.addEventListener("change", sincronizar);
+  tipo.addEventListener("change", sincronizar);
+  window.addEventListener("pageshow", sincronizar);
+  sincronizar();
+})();
+</script>
+{% endif %}
 {% endblock %}

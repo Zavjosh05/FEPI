@@ -69,7 +69,8 @@ U26.a tras U01. Activar recurso solo para sesión inmediata y exigir fecha cuand
 
 **Cómo verificar.** HU-2.3, 2.4 y 8.10. Cambiar tipo e inmediatez, comprobar campos y rechazo en servidor. Al guardar el acta debe desaparecer el aviso de esa sesión.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 10:27 (12-dic) · Agente 2026-12-12 04:15 · U26.a · En curso en `mejoras-interfaz-procesos`, `221c85b`. RU-13. Antes, el recurso estaba siempre activo, la fecha no llevaba asterisco y nada cambiaba al pasar a seguimiento (prueba del formulario y recorrido de navegador, 2 fallos).
+- 10:41 · Agente 2026-12-12 04:15 · U26.a · Hecho. Sin sesión inmediata la fecha es obligatoria en pantalla y en servidor; con ella se deshabilita y se usa la del momento. El recurso solo se activa en la inmediata de aprobación, porque en seguimiento no se arman listados. Lo escrito se conserva al cambiar de opción. Las condiciones del servidor siguen igual (inmediata fuera de la demostración 403, recurso ignorado en seguimiento). Comprobado con teclado. Siguiente: U26.b espera U14.b.
 
 <a id="u27"></a>
 

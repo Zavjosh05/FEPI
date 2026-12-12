@@ -427,7 +427,8 @@ Usuario de ejemplo: `comite`. En el menú, **Dictamen y Comité → Sesiones del
    plataforma digital y orden del día (un punto por renglón). Pulsa **Crear sesión**. Con la demostración activa
    aparece la casilla **Sesión inmediata (solo demostración)**: la sesión se celebra en ese momento, el sistema arma los
    listados, genera los documentos y envía la convocatoria, y la sesión y el acta quedan marcadas como **Sesión
-   demostrativa** porque no cumplen la anticipación de las reglas (`D-142`).
+   demostrativa** porque no cumplen la anticipación de las reglas (`D-142`). Al marcarla se usa la fecha del momento, y si la
+   sesión es de aprobación se activa **Recurso disponible**.
 2. **Agregar documento**: al menos uno. **Generar orden del día y listado propuesto** crea los dos en PDF.
 3. **Enviar convocatoria a los integrantes**: el sistema exige la anticipación de las reglas (en CC, 3 días hábiles
    antes de la sesión, 24 horas si es extraordinaria; en PEG, 5 días hábiles o 1 día) y genera el acuse con la
