@@ -1,3 +1,4 @@
+{% load expedientes_tags %}
 {% if filas %}
 <div class="table-responsive">
 <table class="table table-sm small align-middle mb-0">
@@ -5,16 +6,16 @@
   <tbody>
   {% for f in filas %}{% with n=f.n %}
   <tr id="notificacion-{{ n.pk }}" data-notificacion="{{ n.pk }}" data-tipo="{{ n.tipo }}"{% if f.abierta %} class="table-warning"{% endif %}>
-    <td class="text-nowrap"><a href="{% url 'recepcion:expediente' n.expediente.folio %}?pestana=contrato">{{ n.expediente.folio }}</a>
+    <td class="text-nowrap">{% folio_expediente n.expediente "contrato" %}
       <div class="text-secondary">{{ n.expediente.predio.nombre }} · {{ n.expediente.predio.municipio.nombre }}</div></td>
     <td><strong>{{ n.tipo_texto }}</strong><div class="text-secondary">{{ n.asunto }}</div>
       <div class="text-secondary">Persona: {{ n.destinatario.nombre }} · {{ n.delegacion.nombre }}</div></td>
-    <td class="text-nowrap">{{ n.enviada_en|date:"d/m/Y H:i:s" }} h{% if n.acuse_envio %}<div><a href="{% url 'nucleo:acuse' n.acuse_envio.folio %}" target="_blank">{{ n.acuse_envio.folio }}</a></div>{% endif %}</td>
+    <td class="text-nowrap">{{ n.enviada_en|date:"d/m/Y H:i:s" }} h{% if n.acuse_envio %}<div>{% folio_acuse n.acuse_envio %}</div>{% endif %}</td>
     <td>
       {% if n.notificada_en %}
       <div class="text-nowrap" data-prueba="notificada">{{ n.notificada_en|date:"d/m/Y H:i:s" }} h</div>
       <div class="text-secondary">{{ n.get_medio_display }}{% if n.notificada_por %} · {{ n.notificada_por.get_full_name|default:n.notificada_por.username }}{% endif %}</div>
-      {% if n.acuse_notificacion %}<a href="{% url 'nucleo:acuse' n.acuse_notificacion.folio %}" target="_blank">{{ n.acuse_notificacion.folio }}</a>{% endif %}
+      {% if n.acuse_notificacion %}{% folio_acuse n.acuse_notificacion %}{% endif %}
       {% elif f.puede_entregar %}
       <details{% if f.abierta %} open{% endif %}>
         <summary class="btn btn-sm btn-outline-primary">Registrar entrega</summary>

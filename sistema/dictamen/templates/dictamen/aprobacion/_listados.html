@@ -1,3 +1,4 @@
+{% load expedientes_tags %}
 {% load static %}
 {% load moneda %}
 <div class="tarjeta" data-prueba="listados">
@@ -33,7 +34,7 @@
     {% for r in filas %}
     <tr data-folio="{{ r.expediente.folio }}">
       <td class="fw-semibold">{{ r.orden|default:"—" }}{% if r.ajustada %} <span class="badge text-bg-warning">ajustado</span>{% endif %}</td>
-      <td class="text-nowrap"><a href="{% url 'recepcion:expediente' r.expediente.folio %}?pestana=dictamenes">{{ r.expediente.folio }}</a></td>
+      <td class="text-nowrap">{% folio_expediente r.expediente "dictamenes" %}</td>
       <td>{{ r.expediente.solicitante.nombre }}<div class="text-secondary">{{ r.expediente.predio.nombre }}</div>
         {% if r.motivo_ajuste %}<div class="text-warning-emphasis">Constancia: {{ r.motivo_ajuste }} (propuesta: {{ r.get_resultado_propuesto_display }}{% if r.orden_propuesto %}, lugar {{ r.orden_propuesto }}{% endif %})</div>{% endif %}</td>
       <td>{{ r.expediente.dictamen_tecnico.superficie_factible_ha|default:"—" }} ha{% if r.monto %}<div>{{ r.monto|moneda }}</div>{% endif %}</td>
@@ -65,7 +66,7 @@
   <div class="titulo-seccion">Acta de la sesión</div>
   {% if sesion.estado == "celebrada" %}
   <div class="alert alert-success small mb-0">Acta registrada el <strong>{{ sesion.acta_fecha|date:"d/m/Y H:i:s" }} h</strong> · acuse
-    <a href="{% url 'nucleo:acuse' sesion.acuse_acta.folio %}" target="_blank">{{ sesion.acuse_acta.folio }}</a>.
+    {% folio_acuse sesion.acuse_acta %}.
     Autorización de publicación: <strong>{{ sesion.autoriza_publicacion|yesno:"Sí,No" }}</strong>{% if sesion.autoriza_publicacion %} (Delegaciones Regionales Forestales y página de PROBOSQUE, 9.4.3 fr. III){% endif %}.
     {% if detalle_acta.asistentes %}<div data-prueba="acta-asistentes">Asistentes: {{ detalle_acta.asistentes }}</div>{% endif %}
     {% if detalle_acta.quorum %}<div>Quórum: {{ detalle_acta.quorum }}</div>{% endif %}

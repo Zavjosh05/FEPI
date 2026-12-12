@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load expedientes_tags %}
 {% block titulo %}Publicación {{ sesion.numero }}{% endblock %}
 {% block contenido %}
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
@@ -32,7 +33,7 @@
       <div class="titulo-seccion mb-1">Publicada</div>
       <div>Fecha y hora: <strong>{{ pub.publicada_en|date:"d/m/Y H:i:s" }} h</strong></div>
       <div>Por: {{ pub.publicada_por.get_full_name|default:pub.publicada_por.username }} · {{ pub.publicada_por.unidad.nombre }}</div>
-      <div>Acuse: <a href="{% url 'nucleo:acuse' pub.acuse.folio %}" target="_blank">{{ pub.acuse.folio }}</a></div>
+      <div>Acuse: {% folio_acuse pub.acuse %}</div>
       <div class="small mt-1">{{ pub.lugares }}</div>
       <div class="mt-2" data-prueba="situacion-fecha"><span class="badge {% if pub.dentro_de_fecha is None %}text-bg-secondary{% elif pub.dentro_de_fecha %}text-bg-success{% else %}text-bg-danger{% endif %}">Fecha de la convocatoria</span> {{ pub.situacion_fecha }}</div>
       <div class="small mt-2"><a href="{% url 'contrato:resultados_programa' pub.ejercicio.programa.clave pub.ejercicio.anio %}">Ver la página pública de resultados</a></div>
@@ -44,7 +45,7 @@
         <tbody>
         {% for n in notificaciones %}
         <tr><td class="text-nowrap">{{ n.expediente.folio }}</td><td>{{ n.tipo_texto }}</td>
-          <td class="text-nowrap">{{ n.enviada_en|date:"d/m/Y H:i" }}{% if n.acuse_envio %}<div><a href="{% url 'nucleo:acuse' n.acuse_envio.folio %}" target="_blank">{{ n.acuse_envio.folio }}</a></div>{% endif %}</td>
+          <td class="text-nowrap">{{ n.enviada_en|date:"d/m/Y H:i" }}{% if n.acuse_envio %}<div>{% folio_acuse n.acuse_envio %}</div>{% endif %}</td>
           <td class="text-nowrap">{% if n.notificada_en %}{{ n.notificada_en|date:"d/m/Y H:i" }}{% else %}<span class="text-warning-emphasis">Por notificar</span>{% endif %}</td></tr>
         {% endfor %}
         </tbody>

@@ -1,3 +1,4 @@
+{% load expedientes_tags %}
 {% load moneda %}
 <div class="row g-3 mb-3">
   <div class="col-12 col-lg-7">
@@ -9,7 +10,7 @@
       <table class="table table-sm small mb-0">
         <thead class="table-light"><tr><th>Lugar</th><th>Folio</th><th>Persona solicitante</th><th>Predio</th><th class="text-end">Monto</th></tr></thead>
         <tbody>{% for x in lista_espera %}
-          <tr><td>{{ x.lugar }}</td><td class="text-nowrap"><a href="{% url 'recepcion:expediente' x.expediente.folio %}?pestana=dictamenes">{{ x.expediente.folio }}</a></td>
+          <tr><td>{{ x.lugar }}</td><td class="text-nowrap">{% folio_expediente x.expediente "dictamenes" %}</td>
               <td>{{ x.expediente.solicitante.nombre }}</td><td>{{ x.expediente.predio.nombre }}</td><td class="text-end text-nowrap">{{ x.monto|moneda }}</td></tr>
         {% empty %}<tr><td colspan="5" class="text-secondary">No hay solicitudes en lista de espera.</td></tr>{% endfor %}</tbody>
       </table>
@@ -21,7 +22,7 @@
       <div class="titulo-seccion">Movimientos de los listados del ejercicio</div>
       <ul class="small mb-0">{% for m in movimientos %}
         <li><span class="badge {% if m.movimiento == 'sale' %}text-bg-dark{% else %}text-bg-success{% endif %}">{% if m.movimiento == 'sale' %}Sale{% else %}Entra{% endif %}</span>
-          <a href="{% url 'recepcion:expediente' m.expediente.folio %}?pestana=dictamenes">{{ m.expediente.folio }}</a> {{ m.expediente.solicitante.nombre }}
+          {% folio_expediente m.expediente "dictamenes" %} {{ m.expediente.solicitante.nombre }}
           {% if m.lugar_lista_espera %}(lugar {{ m.lugar_lista_espera }}){% endif %} · {{ m.monto|moneda }} · {% if m.acuerdo %}acuerdo {{ m.acuerdo.numero }}{% else %}{{ m.motivo }}{% endif %} · {{ m.fecha_hora|date:"d/m/Y H:i" }}</li>
       {% empty %}<li class="text-secondary">Aún no hay bajas ni reasignaciones.</li>{% endfor %}</ul>
     </div>
@@ -39,7 +40,7 @@
       <td>{% for k, t in tipos_acuerdo.items %}{% if k == a.tipo %}{{ t.nombre }}{% endif %}{% endfor %}
         {% if a.ministracion %}<div>Ministración {{ a.ministracion }}</div>{% endif %}{% if a.periodo %}<div>Periodo {{ a.periodo }}</div>{% endif %}</td>
       <td>{% if a.causa %}<div class="text-secondary">Causa: {{ a.causa }}</div>{% endif %}{{ a.descripcion }}</td>
-      <td>{% for e in a.expedientes.all %}<a class="d-block text-nowrap" href="{% url 'recepcion:expediente' e.folio %}?pestana=dictamenes">{{ e.folio }}</a>{% endfor %}
+      <td>{% for e in a.expedientes.all %}{% folio_expediente e "dictamenes" "d-block text-nowrap" %}{% endfor %}
         {% for m in a.movimientos.all %}<div class="text-nowrap {% if m.movimiento == 'sale' %}text-danger{% else %}text-success{% endif %}">{% if m.movimiento == 'sale' %}sale{% else %}entra{% endif %} {{ m.expediente.folio }}</div>{% endfor %}</td>
       <td class="text-nowrap">{% if a.monto_liberado is not None %}<div>Libera {{ a.monto_liberado|moneda }}</div>{% endif %}{% if a.monto_reasignado is not None %}<div>Reasigna {{ a.monto_reasignado|moneda }}</div>{% endif %}</td>
       <td>{{ a.unidad_responsable }}</td>

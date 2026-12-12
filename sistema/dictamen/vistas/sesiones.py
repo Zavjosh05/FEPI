@@ -32,8 +32,12 @@ def _sesion(request, pk):
 @login_required
 def lista(request):
     _consulta(request)
+    sesiones = SesionComite.objects.select_related("ejercicio__programa")
+    if request.user.tipo_unidad == TipoUnidad.DIRECCION:
+        # Cada Dirección ve las sesiones de sus programas (U14.b, RU-03): las demás enlazaban folios que no abre.
+        sesiones = sesiones.filter(ejercicio__programa__in=request.user.unidad.programas.all())
     return render(request, "dictamen/sesiones/lista.html", {
-        "sesiones": SesionComite.objects.select_related("ejercicio__programa"),
+        "sesiones": sesiones,
         "puede_crear": servicio.puede_preparar(request.user),
     })
 
