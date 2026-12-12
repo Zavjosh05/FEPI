@@ -45,7 +45,7 @@
       <span><strong>{{ p.texto }}</strong>{% if p.fecha_limite %}{% if p.estado == "vencido" %} · venció el {% elif p.estado == "devuelto" %} · plazo original: {% else %} · a más tardar el {% endif %}<span class="dato-mono">{{ p.fecha_limite|date:"d/m/Y" }}</span>{% endif %}{% if p.observaciones %}<br><span class="small text-secondary">Observaciones de la Delegación: {{ p.observaciones }}</span>{% endif %}</span>
       <span class="ms-auto d-flex gap-2">
         {% if p.llenar %}<a class="btn btn-primary btn-sm" href="?periodo={{ p.periodo|urlencode }}#form-reporte-periodico" data-prueba="llenar-aqui">Llenar aquí</a>{% endif %}
-        {% if p.adjuntar %}<a class="btn btn-outline-primary btn-sm" href="?tipo={{ p.tipo|urlencode }}&amp;periodo={{ p.periodo|urlencode }}#form-envio-portal" data-prueba="adjuntar">Adjuntar archivo</a>{% endif %}
+        {% if p.adjuntar %}<a class="btn btn-outline-primary btn-sm" href="{% if p.formulario == 'reporte' %}?periodo={{ p.periodo|urlencode }}#id_rep_archivo{% else %}?tipo={{ p.tipo|urlencode }}&amp;periodo={{ p.periodo|urlencode }}#form-envio-portal{% endif %}" data-prueba="adjuntar">Adjuntar archivo</a>{% endif %}
       </span>
     </li>{% endfor %}</ul>
   {% else %}

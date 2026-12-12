@@ -909,31 +909,31 @@
     },
     {
      "clave": "tipo",
-     "campo": "Envío · Tipo",
+     "campo": "Lo que le toca",
      "obligatorio": true,
-     "valor": "Reporte mensual",
+     "valor": "«Adjuntar archivo» en el reporte del primer mes",
      "archivo": false,
-     "nota": ""
+     "nota": "abre el formulario del calendario de reportes; ahí también se puede llenar en lugar de adjuntar"
     },
     {
      "clave": "periodo",
-     "campo": "Periodo que reporta",
+     "campo": "Periodo a reportar",
      "obligatorio": true,
-     "valor": "El primero de la lista",
+     "valor": "El primero de la lista (ya viene elegido)",
      "archivo": false,
      "nota": "modo piloto: no hace falta esperar a que empiece"
     },
     {
      "clave": "archivo",
-     "campo": "Archivo",
+     "campo": "Formato firmado",
      "obligatorio": true,
      "valor": "02_reporte_mensual_por_el_portal/reporte_mensual_junio_PEG.pdf",
      "archivo": true,
      "nota": ""
     }
    ],
-   "boton": "Enviar",
-   "resultado": "El reporte aparece en la lista de envíos."
+   "boton": "Guardar y enviar reporte",
+   "resultado": "«Reporte registrado» y el reporte aparece en la lista de envíos."
   },
   {
    "id": "revision_reporte",

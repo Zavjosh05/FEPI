@@ -8,7 +8,7 @@
       {% if c.en_plazo is True %}<span class="badge text-bg-success">en plazo</span>{% elif c.en_plazo is False %}<span class="badge text-bg-danger">fuera de plazo</span>{% endif %}
       {% if c.acuse %} · acuse <a href="{% url 'portal:acuse' exp.folio c.acuse.folio %}">{{ c.acuse.folio }}</a>{% endif %}
       {% if c.archivo %} · <a href="{% url 'ejecucion_portal:archivo' exp.folio c.pk %}">documento</a>{% endif %}
-      {% if c.revision_resultado %}<div data-prueba="revision-delegacion" data-resultado="{{ c.revision_resultado }}">Revisión de la Delegación: <strong>{{ c.get_resultado_display }}</strong>{% if c.revision_observaciones %}. {{ c.revision_observaciones }}{% endif %}{% if c.revision_resultado == "devuelto" %} Corríjalo y envíelo de nuevo.{% if puede_enviar %} <a href="?tipo={{ c.tipo|urlencode }}&amp;periodo={{ c.periodo|urlencode }}#form-envio-portal" data-prueba="corregir-envio">Corregir este envío</a>{% endif %}{% endif %}</div>{% endif %}</li>
+      {% if c.revision_resultado %}<div data-prueba="revision-delegacion" data-resultado="{{ c.revision_resultado }}">Revisión de la Delegación: <strong>{{ c.get_resultado_display }}</strong>{% if c.revision_observaciones %}. {{ c.revision_observaciones }}{% endif %}{% if c.revision_resultado == "devuelto" %} Corríjalo y envíelo de nuevo.{% if puede_enviar %} <a href="{% if reporte_aparte and c.tipo == obligacion_cfg.tipo %}?periodo={{ c.periodo|urlencode }}#form-reporte-periodico{% else %}?tipo={{ c.tipo|urlencode }}&amp;periodo={{ c.periodo|urlencode }}#form-envio-portal{% endif %}" data-prueba="corregir-envio">Corregir este envío</a>{% endif %}{% endif %}</div>{% endif %}</li>
   {% endfor %}</ul>
   {% if versiones_anteriores %}
   <details class="small mb-2" data-prueba="versiones-anteriores">
@@ -18,7 +18,8 @@
   {% endif %}
   {% else %}<div class="small text-secondary mb-2">Todavía no hay envíos.</div>{% endif %}
 
-  {% if puede_enviar %}
+  {% if puede_enviar and form_envio %}
+  {% if reporte_aparte %}<div class="small fw-semibold mb-1" data-prueba="otros-documentos">Enviar otro documento{% if obligacion_cfg %} (el {{ obligacion_cfg.nombre|lower }} se entrega abajo, en su calendario){% endif %}</div>{% endif %}
   <form method="post" action="{% url 'ejecucion_portal:enviar' exp.folio %}" enctype="multipart/form-data" class="row g-2" id="form-envio-portal">{% csrf_token %}
     <div class="col-12 col-md-6">{{ form_envio.tipo.label_tag }}{{ form_envio.tipo }}</div>
     {% if form_envio.fecha_hecho %}<div class="col-12 col-md-3" data-segun-tipo="fecha_hecho">{{ form_envio.fecha_hecho.label_tag }}{{ form_envio.fecha_hecho }}<div class="form-text">{{ form_envio.fecha_hecho.help_text }}</div></div>{% endif %}
@@ -62,6 +63,8 @@
   {% if puede_enviar and periodos_capturables %}
   <form method="post" action="{% url 'ejecucion_portal:capturar_reporte' exp.folio %}" enctype="multipart/form-data" class="row g-2" data-prueba="form-reporte-periodico" id="form-reporte-periodico">
     {% csrf_token %}
+    <div class="col-12 small fw-semibold">Entregar o corregir un reporte</div>
+    <div class="col-12 small text-secondary" data-prueba="llenar-o-adjuntar">Llene el resumen aquí o adjunte el formato firmado: basta con uno. Si corrige un periodo devuelto, se guarda como una versión nueva con su propio acuse.</div>
     <div class="col-12 col-md-4">
       <label class="form-label small" for="id_rep_periodo">Periodo a reportar *</label>
       <select name="periodo" id="id_rep_periodo" class="form-select form-select-sm" required>
@@ -92,11 +95,11 @@
     </div>
     {% endif %}
     <div class="col-12">
-      <label class="form-label small" for="id_rep_resumen">Resumen de actividades *</label>
+      <label class="form-label small" for="id_rep_resumen">Resumen de actividades (si no adjunta el formato firmado)</label>
       <textarea name="resumen" id="id_rep_resumen" rows="2" class="form-control form-control-sm" maxlength="2000" placeholder="Describa las actividades realizadas en el periodo"></textarea>
     </div>
     <div class="col-12 col-md-6">
-      <label class="form-label small" for="id_rep_archivo">Formato firmado (opcional — si se omite, el sistema genera el PDF estándar)</label>
+      <label class="form-label small" for="id_rep_archivo">Formato firmado (si no lo adjunta, el sistema genera el PDF estándar con el resumen)</label>
       <input type="file" name="archivo" id="id_rep_archivo" accept=".pdf,.jpg,.jpeg,.png" class="form-control form-control-sm">
     </div>
     <div class="col-12 col-md-6">

@@ -110,12 +110,15 @@ Una entrada por obligación con Adjuntar o Llenar aquí. Mostrar periodo solo si
 
 **Cómo verificar.** HU-4.1 y 8.11. Comparar reporte, depósito y evidencia. Distinguir recibido, en revisión, devuelto y aceptado. Abrir la corrección exacta. Mostrar cuándo se espera el próximo paso.
 
-**Estado · U22.a hecho (máquina 1, Joshua, base `0ca0d03`, P-116). Falta U22.b.**
+**Estado · U22.a y U22.b hechos (máquina 1, Joshua; P-116 y P-118). Solo queda el semáforo común con U23.**
 
 - 15:10 · Agente 2026-12-12 14:30 · «Lo que le toca» arriba del expediente del portal: una entrada por obligación abierta (reporte mensual devuelto, vencido o por entregar; otros envíos devueltos) con fecha y botones «Llenar aquí» y «Adjuntar archivo», que abren el formulario con el tipo y el periodo ya elegidos. Si no hay nada, dice lo siguiente y desde cuándo. «Plazos» solo muestra los abiertos: con el contrato firmado se retiran los de recepción y firma, y el plazo general del reporte mensual lo sustituye el calendario (criterio mínimo; U23 define el general). Cada envío dice si está recibido y en revisión, devuelto o aceptado; las versiones anteriores y el historial de notificaciones y acuses van plegados. «Periodo que reporta» y «Fecha del hecho» solo aparecen para lo que los pide (`estaticos/js/portal_envio.js`), y el periodo solo ofrece meses iniciados y no aceptados, también al recibir el envío.
 - 15:10 · Pruebas: `test_portal_u22.py` 5/5; relacionadas 111/111, con los recorridos de navegador de HU-4.1, CC, PS, PEG y sprint 3. `test_recorrido_hu_4_1.py` abre el historial plegado y comprueba la fecha según el tipo. Captura revisada con PEG (junio devuelto, julio y agosto pendientes).
 - 15:40 · Batería completa en paralelo: 1058/1058 rápidas, 78/78 de navegador y migraciones correctas.
 - Queda para U22.b: un solo formulario por obligación (hoy siguen «Mis envíos» y la captura del reporte por separado) y el semáforo común de PX-08 con U23.
+- 17:20 · Agente 2026-12-12 16:20 · U22.b (base `4cf0dbe`, P-118). Un solo formulario por obligación: con calendario mensual (PEG), el reporte se llena o se adjunta en el formulario del calendario, que ya aceptaba el formato firmado sin resumen; «Adjuntar archivo» y «Corregir este envío» llevan ahí con el mes elegido. El formulario general ya no ofrece el reporte y queda como «Enviar otro documento» (acuse del depósito, evidencias). El servidor sigue aceptando el reporte por la vía general (pruebas y entregas anteriores). La guía de PEG (paso 14), sus datos y su PDF se regeneraron; el recorrido del sprint 3 entrega el reporte por el botón de «Lo que le toca».
+- 17:20 · Pruebas: `test_portal_u22.py` 6/6 (nueva: adjuntar el formato basta sin resumen); relacionadas 102/102. Batería completa: 1118/1118 rápidas, 81/81 de navegador y migraciones correctas.
+- Queda: el semáforo común de PX-08, que define U23 (máquina 3).
 
 <a id="u46"></a>
 

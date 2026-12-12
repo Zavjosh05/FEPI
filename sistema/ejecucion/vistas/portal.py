@@ -129,6 +129,8 @@ def _pendientes(exp, cal_obl, cfg_obl, envios, tipos, puede):
             "observaciones": f["observaciones"] if f["estado"] == "devuelto" else "",
             "tipo": tipo_obl, "periodo": periodo, "llenar": mensual and puede,
             "adjuntar": puede and tipo_obl in nombres,
+            # U22.b: el reporte periódico se llena o se adjunta en su propio formulario; lo demás, en el general.
+            "formulario": "reporte" if mensual else "envio",
         })
     # Otros envíos devueltos (acuse del depósito, evidencias…): corregir el mismo documento.
     for c in envios:
@@ -137,7 +139,7 @@ def _pendientes(exp, cal_obl, cfg_obl, envios, tipos, puede):
                 "clave": f"{c.tipo}:{c.periodo}", "estado": "devuelto", "color": "warning", "fecha_limite": None,
                 "texto": f"Corregir {nombres.get(c.tipo, c.nombre)}" + (f" ({c.periodo})" if c.periodo else ""),
                 "observaciones": c.revision_observaciones, "tipo": c.tipo, "periodo": c.periodo, "llenar": False,
-                "adjuntar": puede and c.tipo in nombres,
+                "adjuntar": puede and c.tipo in nombres, "formulario": "envio",
             })
     orden = {"devuelto": 0, "vencido": 1, "por_entregar": 2}
     pendientes.sort(key=lambda p: (orden.get(p["estado"], 3), p["fecha_limite"] or date.max))
@@ -162,18 +164,25 @@ def seccion_portal(request, exp, con_cuenta):
         cerrados.add("reporte_mensual")
     elif cal_obl and all(f["estado"] == "entregado" and not f["puede_capturar"] for f in cal_obl):
         cerrados.add("entrega_comprobacion")
+    # U22.b: un solo formulario por obligación. Con calendario mensual, el reporte se llena o se adjunta en el formulario
+    # del calendario y el general queda para los demás documentos. El servidor sigue aceptando ambas vías.
+    if cfg_obl and cfg_obl.get("periodicidad") == "mensual" and cal_obl:
+        generales = [t for t in tipos if t["clave"] != cfg_obl.get("tipo")]
+    else:
+        generales = tipos
     inicial = {}
-    if request.GET.get("tipo") in {t["clave"] for t in tipos}:
+    if request.GET.get("tipo") in {t["clave"] for t in generales}:
         inicial = {"tipo": request.GET["tipo"], "periodo": request.GET.get("periodo", "")}
     return {"plantilla": "ejecucion/comprobaciones/_portal.html", "pendientes": pendientes, "proximo": proximo,
             "plazos_cerrados": cerrados, "contexto": {
         "comprobaciones": vigentes, "versiones_anteriores": [c for c in todos if c not in vigentes],
-        "tipos_envio": tipos,
+        "tipos_envio": generales,
         "tipos_envio_js": {t["clave"]: {"periodo": bool(t.get("pide_periodo")), "fecha_hecho": t.get("fecha_hecho") or ""}
-                           for t in tipos},
+                           for t in generales},
         "puede_enviar": con_cuenta and puede, "motivo_sin_envio": motivo, "con_cuenta": con_cuenta,
-        "form_envio": EnvioForm(initial=inicial, tipos=tipos, periodos=_periodos_para_envio(exp, cal_obl))
-        if con_cuenta and puede else None,
+        "form_envio": EnvioForm(initial=inicial, tipos=generales, periodos=_periodos_para_envio(exp, cal_obl))
+        if con_cuenta and puede and generales else None,
+        "reporte_aparte": generales is not tipos,
         "obligacion_cfg": cfg_obl,
         "calendario_obligaciones": cal_obl,
         "periodos_capturables": [f for f in cal_obl if f["puede_capturar"]],

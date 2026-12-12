@@ -4,7 +4,9 @@
 * Un envío devuelto lleva a corregir exactamente ese documento y periodo; los aceptados dejan de pedirse.
 * «Plazos» solo muestra los abiertos: los de la firma desaparecen con el contrato firmado y el plazo general del reporte
   mensual lo sustituye el calendario.
-* «Periodo que reporta» solo se ofrece con meses iniciados y no aceptados; el historial de acuses va plegado."""
+* «Periodo que reporta» solo se ofrece con meses iniciados y no aceptados; el historial de acuses va plegado.
+* U22.b: un solo formulario por obligación. El reporte mensual se llena o se adjunta en el formulario de su calendario;
+  el general queda para los demás documentos."""
 import re
 
 import pytest
@@ -49,7 +51,8 @@ def test_u22_lo_que_le_toca_va_primero_con_fecha_y_las_dos_formas_de_entregar(cl
     assert 'data-pendiente="reporte_mensual:2026-06"' in toca and 'data-estado-pendiente="por_entregar"' in toca
     assert "a más tardar el" in toca and "07/07/2026" in toca
     assert 'href="?periodo=2026-06#form-reporte-periodico"' in toca
-    assert 'href="?tipo=reporte_mensual&amp;periodo=2026-06#form-envio-portal"' in toca
+    assert 'href="?periodo=2026-06#id_rep_archivo"' in toca      # U22.b: adjuntar también en el formulario del reporte
+    assert "#form-envio-portal" not in toca
 
 
 def test_u22_solo_plazos_abiertos_y_historial_plegado(client, contratadas, cuenta_portal):
@@ -83,6 +86,7 @@ def test_u22_devuelto_lleva_a_corregir_ese_periodo_y_aceptado_deja_de_pedirse(cl
     assert "Precisar el paraje del segundo recorrido." in toca
     assert "plazo original:" in toca and "a más tardar" not in toca.split("Corregir el reporte de")[1].split("data-pendiente")[0]
     assert 'data-situacion="devuelto"' in html and 'data-prueba="corregir-envio"' in html
+    assert 'href="?periodo=2026-06#form-reporte-periodico" data-prueba="corregir-envio"' in html
     assert '<option value="2026-06" selected>' in con_periodo
 
     with reloj.en("2026-07-04 10:00"):
@@ -98,13 +102,15 @@ def test_u22_devuelto_lleva_a_corregir_ese_periodo_y_aceptado_deja_de_pedirse(cl
     assert 'data-prueba="versiones-anteriores"' in html
 
 
-def test_u22_el_periodo_solo_se_ofrece_para_el_reporte_mensual(client, contratadas, cuenta_portal):
+def test_u22_b_el_reporte_mensual_se_entrega_solo_en_su_formulario(client, contratadas, cuenta_portal):
     exp, persona = _peg_con_cuenta(contratadas, cuenta_portal)
     client.login(username=persona.username, password=CONTRASENA_PORTAL)
     with reloj.en("2026-07-02 10:00"):
         html = _portal(client, exp, "?tipo=acuse_deposito")
-    assert 'data-segun-tipo="periodo"' in html and 'id="tipos-envio-portal"' in html
-    assert re.search(r'"reporte_mensual": \{"periodo": true', html)
+    general = html[html.index('id="form-envio-portal"'):html.index("</form>", html.index('id="form-envio-portal"'))]
+    assert 'value="reporte_mensual"' not in general and 'data-segun-tipo="periodo"' not in general
+    assert '"reporte_mensual"' not in html.split('id="tipos-envio-portal"')[1].split("</script>")[0]
+    assert 'data-prueba="otros-documentos"' in html and 'data-prueba="llenar-o-adjuntar"' in html
     assert re.search(r'"acuse_deposito": \{"periodo": false, "fecha_hecho": "Fecha del dep', html)
     assert re.search(r'<option value="acuse_deposito" selected>', html)
     assert "js/portal_envio.js" in html
@@ -120,3 +126,14 @@ def test_u22_la_consulta_sin_cuenta_no_ofrece_botones_de_envio(client, contratad
     toca = _bloque(html, "lo-que-le-toca")
     assert 'data-pendiente="reporte_mensual:2026-06"' in toca
     assert 'data-prueba="llenar-aqui"' not in toca and 'data-prueba="adjuntar"' not in toca
+
+
+def test_u22_b_adjuntar_el_formato_firmado_basta_sin_escribir_el_resumen(client, contratadas, cuenta_portal, pdf):
+    exp, persona = _peg_con_cuenta(contratadas, cuenta_portal)
+    client.login(username=persona.username, password=CONTRASENA_PORTAL)
+    with reloj.en("2026-07-02 10:00"):
+        resp = client.post(reverse("ejecucion_portal:capturar_reporte", args=[exp.folio]),
+                           {"periodo": "2026-06", "archivo": pdf("reporte_junio.pdf")}, follow=True)
+    assert "Reporte registrado" in resp.content.decode()
+    comp = exp.comprobaciones.get(tipo="reporte_mensual", periodo="2026-06")
+    assert comp.archivo and comp.acuse

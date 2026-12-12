@@ -167,10 +167,11 @@ def test_guia_peg_un_folio_hasta_la_ministracion_1_en_modo_piloto(datos_e2e, pag
     page.fill("#confirmacion", v["contrasena"])
     page.click("button[type=submit]")
     page.click(f"a:has-text('{folio}')")
-    _elegir_texto(page.locator("#form-envio-portal #id_tipo"), v["tipo"])
-    page.select_option("#form-envio-portal #id_periodo", periodo)
-    page.set_input_files("#form-envio-portal input[type=file]", archivo(CLAVE, v["archivo"]))
-    page.click("#form-envio-portal button[type=submit]")
+    page.click(f"[data-pendiente='reporte_mensual:{periodo}'] [data-prueba=adjuntar]")   # U22.b: su propio formulario
+    expect(page.locator("#id_rep_periodo")).to_have_value(periodo)
+    page.set_input_files("#id_rep_archivo", archivo(CLAVE, v["archivo"]))
+    page.click("#form-reporte-periodico button[type=submit]")
+    expect(page.locator(".alert-success")).to_contain_text("Reporte registrado")
     expect(page.locator("[data-prueba=lista-envios] li")).to_have_count(1)
     page.click("button:has-text('Salir')")
 
