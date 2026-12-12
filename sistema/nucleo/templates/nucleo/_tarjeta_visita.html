@@ -1,0 +1,28 @@
+  <div class="col-12 col-md-6">
+    <div class="card card-body h-100">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+        <div>
+          <span class="badge text-bg-dark">{{ v.expediente.ejercicio.programa.clave }}</span>
+          <strong class="dato-mono ms-1">{{ v.expediente.folio }}</strong>
+        </div>
+        <span class="badge text-bg-{% if v.verificada %}success{% elif v.estado == 'asignada' %}warning{% else %}secondary{% endif %}">{{ v.get_estado_display }}</span>
+      </div>
+      <div class="fw-semibold">{{ v.expediente.predio.nombre }} · {{ v.expediente.predio.municipio.nombre }}</div>
+      {% if v.motivo_correccion_tipo %}<div class="small" data-prueba="visita-correccion">Corrección del polígono: {{ v.texto_motivo_correccion }}</div>{% endif %}
+      <div class="small text-secondary mt-1">
+        <div><strong>Cita:</strong> {{ v.fecha_programada|date:"d/m/Y" }} · <strong>Lugar:</strong> {{ v.lugar_reunion }}</div>
+        <div><strong>Solicitante:</strong> {{ v.expediente.solicitante.nombre }}{% if v.expediente.solicitante.telefono %} · Tel. {{ v.expediente.solicitante.telefono }}{% endif %}</div>
+      </div>
+      <div class="mt-2 pt-2 border-top d-flex flex-wrap justify-content-end gap-2">
+        {% if v.estado == 'asignada' and v.tomada_en %}
+        <form method="post" action="{% url 'nucleo:campo_liberar' v.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-outline-secondary" data-prueba="liberar-visita-{{ v.pk }}">Devolver a la cola</button>
+        </form>
+        {% endif %}
+        <a class="btn btn-sm {% if v.estado == 'asignada' %}btn-success{% else %}btn-outline-secondary{% endif %}" href="{% url 'nucleo:campo_visita' v.pk %}" data-prueba="abrir-visita-{{ v.pk }}">
+          {% if v.estado == 'asignada' %}Abrir visita y levantar polígono{% else %}Ver visita cerrada{% endif %}
+        </a>
+      </div>
+    </div>
+  </div>

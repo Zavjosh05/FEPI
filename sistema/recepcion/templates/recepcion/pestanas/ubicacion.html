@@ -120,7 +120,7 @@
             <div class="col-md-3">{% include "recepcion/_campo.html" with campo=form_asignar_visita.fecha_programada %}</div>
             <div class="col-md-4">{% include "recepcion/_campo.html" with campo=form_asignar_visita.lugar_reunion %}</div>
           </div>
-          <button class="btn btn-primary btn-sm" type="submit">{% if levantamiento_verificado %}Pedir corrección y asignar visita{% else %}Asignar visita de campo{% endif %}</button>
+          <button class="btn btn-primary btn-sm" type="submit" data-texto-cola="{% if levantamiento_verificado %}Pedir corrección y publicar en la cola{% else %}Publicar en la cola{% endif %}">{% if levantamiento_verificado %}Pedir corrección y asignar visita{% else %}Asignar visita de campo{% endif %}</button>
         </form>
         {% elif visita_actual.tecnico %}
         <form class="border rounded p-3 mt-3" method="post" action="{% url 'recepcion:reasignar_visita' exp.folio visita_actual.pk %}" data-prueba="form-reasignar-visita">

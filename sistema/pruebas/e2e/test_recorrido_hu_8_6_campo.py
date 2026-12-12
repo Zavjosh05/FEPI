@@ -120,3 +120,28 @@ def test_hu_8_6_recorrido_importar_csv_y_coordenada_utm(datos_e2e, page, live_se
     visita.refresh_from_db()
     assert visita.poligono is not None
     assert abs(float(visita.poligono.superficie_ha) - 9.9881) < 0.05
+
+
+def test_hu_1_3_el_boton_de_la_visita_dice_si_publica_o_asigna(datos_e2e, page, live_server, entrar):
+    """RU-19: el botón nombra lo que va a pasar según quién hará la visita, sin cambiar lo que se exige del terreno."""
+    from decimal import Decimal
+
+    cc = Ejercicio.objects.get(programa__clave="CC", anio=2026)
+    exp = servicios.registrar_solicitud(
+        Usuario.objects.get(username="del_amecameca"),
+        servicios.DatosSolicitud(
+            ejercicio=cc, municipio=Municipio.objects.get(nombre="Amecameca"), nombre_predio="Predio en cola",
+            tipo_persona=cc.tipos_persona.get(clave="fisica"),
+            modalidad=cc.modalidades.filter(vigente=True, seleccionable=True).first(),
+            solicitante_nombre="Mario Campo", solicitante_tipo="fisica", localidad="Amecameca",
+            superficie_solicitada_ha=Decimal("5.0000"),
+        ),
+    )
+    entrar("del_amecameca")
+    page.goto(f"{live_server.url}/recepcion/expediente/{exp.folio}/?pestana=ubicacion")
+    boton = page.locator("[data-prueba=form-asignar-visita] button[type=submit]")
+    expect(boton).to_have_text("Asignar visita de campo")
+    page.check("#modo-visita-cola")
+    expect(boton).to_have_text("Publicar en la cola")
+    page.check("#modo-visita-tecnico")
+    expect(boton).to_have_text("Asignar visita de campo")

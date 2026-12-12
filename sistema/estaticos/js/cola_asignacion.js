@@ -5,9 +5,12 @@
     var form = fs.closest("form");
     if (!form || form.dataset.colaLista === "1") return;
     form.dataset.colaLista = "1";
+    var boton = form.querySelector("button[data-texto-cola]");
+    var textoAsignar = boton ? boton.textContent : "";
     function aplicar() {
       var marcado = form.querySelector("input[name=modo]:checked");
       var cola = marcado && marcado.value === "cola";
+      if (boton) boton.textContent = cola ? boton.dataset.textoCola : textoAsignar;  // RU-19
       form.querySelectorAll("[data-solo-modo=tecnico]").forEach(function (bloque) {
         bloque.hidden = cola;
         bloque.querySelectorAll("select, input").forEach(function (campo) {

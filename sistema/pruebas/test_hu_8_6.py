@@ -180,3 +180,28 @@ def test_hu_8_6_visita_reasignada_sale_como_reasignada_y_sin_enlace(client, nuev
     assert f"/campo/visita/{visita.pk}/" not in html
     for pk in re.findall(r"/campo/visita/(\d+)/", html):
         assert client.get(f"/campo/visita/{pk}/").status_code == 200
+
+
+def test_hu_8_6_las_visitas_abiertas_y_cerradas_van_separadas_y_la_correccion_dice_su_motivo(
+        client, nueva_solicitud, usuarios):
+    """RU-16: arriba lo que falta por hacer, con la cita más próxima primero; una corrección no parece un duplicado."""
+    exp, cerrada, tec_u = _asignar_visita_a_tec_amecameca(nueva_solicitud, usuarios)
+    tec = Tecnico.objects.get(usuario=tec_u)
+    cerrada.estado, cerrada.resultado = "realizada", ResultadoVisita.COINCIDE
+    cerrada.save()
+    lejana = exp.visitas_campo.create(
+        tecnico=tec, fecha_programada=date(2026, 4, 20), lugar_reunion="Cabecera", asignada_por=usuarios["del_amecameca"],
+        motivo_correccion_tipo="cambio_lindero", motivo_correccion="Se movió la cerca norte")
+    otro = nueva_solicitud(nombre="Predio Cita Próxima")
+    proxima = servicios.asignar_tecnico(usuarios["del_amecameca"], otro, tec, date(2026, 4, 2), "Cabecera",
+                                        permitir_sin_terreno=True)
+
+    client.force_login(tec_u)
+    resp = client.get(reverse("nucleo:campo_inicio"))
+    assert [v.pk for v in resp.context["por_hacer"]] == [proxima.pk, lejana.pk]
+    assert [v.pk for v in resp.context["cerradas"]] == [cerrada.pk]
+    html = resp.content.decode()
+    abiertas, plegadas = html.split('data-prueba="visitas-cerradas"')
+    assert f"abrir-visita-{lejana.pk}" in abiertas and f"abrir-visita-{cerrada.pk}" in plegadas
+    assert "Corrección del polígono: Cambio de lindero: Se movió la cerca norte" in abiertas
+    assert "Corrección del polígono" not in plegadas and "Por hacer (2)" in html and "Cerradas (1)" in html

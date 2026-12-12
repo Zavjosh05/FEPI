@@ -102,7 +102,9 @@ U19.a tras U01. Nombrar Publicar o Asignar según el modo. Separar visitas abier
 
 **Cómo verificar.** HU-1.3 y 8.6. Una cita vacía queda pendiente hasta la publicación real. Comprobar aviso, fecha, responsable y orden por cita. En PEG no debe aparecer la visita.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 10:46 (12-dic) · Agente 2026-12-12 04:15 · U19.a · En curso en `mejoras-interfaz-procesos`, `6e4c879`. RU-16 y RU-19. Antes fallaron las dos pruebas nuevas: una sola lista de visitas sin motivo de la corrección y el botón «Asignar visita de campo» también al publicar en la cola.
+- 10:49 · Agente 2026-12-12 04:15 · U19.a · Hecho. `/campo/` separa «Por hacer» (cita más próxima arriba) y «Cerradas» (plegada), y la corrección dice su motivo. El botón de «Ubicación» dice «Publicar en la cola» o «Asignar visita de campo» según el modo. Los requisitos del terreno no cambiaron. Tramo omitido: en la prueba, la visita cerrada y la corrección se preparan directamente en la base; el cierre desde el mapa lo cubren los recorridos de HU-8.6.
+- 11:13 · Agente 2026-12-12 04:15 · U19.a · Batería completa de la tanda: 1016/1017 rápidas, 74/74 de navegador y migraciones correctas; volumen, en serie, 2/2. Siguiente: U19.b espera U07 (decisión A3).
 
 <a id="u42"></a>
 

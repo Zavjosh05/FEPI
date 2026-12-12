@@ -363,3 +363,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-81 | HU-2.3 · U26.a. Fecha y recurso según el tipo de sesión (P-103). Falta U26.b | Hecho .a | RU-13. Formulario, servidor y recorrido de navegador. |
 | MO-82 | HU-3.2 y 3.3 · U27. Nombre propuesto de quien firma y campos del modelo identificados (P-104) | Hecho | RU-18. Pruebas de 3.2 y 3.3 completas y recorrido de navegador. |
 | MO-83 | HU-1.1 · U25.a. Registro adaptado al perfil (P-105). Falta U25.b | Hecho .a | RU-08 a RU-11. Batería completa de la tanda: 1016/1017 rápidas, 74/74 de navegador y migraciones correctas; volumen, en serie, 2/2. |
+| MO-84 | HU-1.3 y 8.6 · U19.a. Visitas abiertas y cerradas, correcciones y botón según el modo (P-106). Falta U19.b | Hecho .a | RU-16 y RU-19. Batería completa de la tanda: 1016/1017 rápidas, 74/74 de navegador y migraciones correctas; volumen, en serie, 2/2. |

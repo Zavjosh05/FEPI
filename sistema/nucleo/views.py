@@ -130,9 +130,12 @@ def cambiar_contrasena(request):
 def vista_campo_tecnico(request):
     """Vista móvil del técnico de campo: solo sus visitas asignadas (HU-8.4 / HU-8.6)."""
     from recepcion import campo as srv_campo
+    from recepcion.models import EstadoVisita
 
+    visitas = list(srv_campo.visitas_de_tecnico(request.user))  # por cita, la más próxima primero
+    cerradas = [v for v in visitas if v.estado != EstadoVisita.ASIGNADA]
     return render(request, "nucleo/campo_inicio.html", {
-        "visitas": srv_campo.visitas_de_tecnico(request.user),
+        "por_hacer": [v for v in visitas if v.estado == EstadoVisita.ASIGNADA], "cerradas": cerradas[::-1],
         "reasignadas": srv_campo.visitas_reasignadas_de(request.user),
         "cola": srv_campo.estado_cola(request.user),
         "disponibles": srv_campo.visitas_disponibles(request.user),
