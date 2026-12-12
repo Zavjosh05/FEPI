@@ -145,7 +145,9 @@ U25.b · Revisar los campos opcionales según [CAMPOS_OPCIONALES.md](CAMPOS_OPCI
 
 **Cómo verificar.** HU-1.1. U25.a: cambiar de perfil con HTMX, preservar el municipio editado y comprobar teclado, lector y foco. Mantener D-148. U25.b: la lista de la sección 7 de CAMPOS_OPCIONALES.md por cada campo cambiado. Al integrar U19 y U24, repetir los casos antes de U33.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 10:46 (12-dic) · Agente 2026-12-12 04:15 · U25.a · En curso en `mejoras-interfaz-procesos`, `6e4c879`. RU-08 a RU-11. Antes fallaron siete pruebas nuevas: opciones únicas de PEG, título de la sección 7, etiquetas en cuatro perfiles y municipio por código postal.
+- 10:52 · Agente 2026-12-12 04:15 · U25.a · Hecho. Con una sola opción, tipo de persona y modalidad llegan elegidos, también al cambiar de programa por HTMX. El título de la sección 7 menciona la cita solo si el programa lleva visita. Se asociaron las 40 etiquetas sueltas (FO-PB-502, segunda persona, Comisariado y Guardabosque) y una prueba revisa todos los campos en CC, MFS y PEG. El código postal propone el municipio: llena el campo vacío o su propia propuesta anterior, y respeta lo escrito aunque cambie el perfil. El recorrido usa la etiqueta para llevar el foco y escribe con el teclado. D-148 sin cambios. No se probó con un lector de pantalla real.
+- 11:13 · Agente 2026-12-12 04:15 · U25.a · Batería completa de la tanda: 1016/1017 rápidas, 74/74 de navegador y migraciones correctas; volumen, en serie, 2/2. Pendiente de decidir con PROBOSQUE: si la leyenda «supuesto sin anexo en Gaceta» de la declaratoria de PEG debe verse en ventanilla (RU-09). Siguiente: U25.b, según CAMPOS_OPCIONALES.md; revisar también M-31.
 
 <a id="u33"></a>
 

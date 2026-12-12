@@ -132,6 +132,13 @@ class RegistroSolicitudForm(Bs, forms.Form):
             qs_mod = ejercicio.modalidades.filter(vigente=True, seleccionable=True)
             self.fields["modalidad"].queryset = qs_mod
             self.fields["modalidad"].required = qs_mod.exists()
+            if not self.is_bound:
+                # RU-08: con una sola opción no hay nada que elegir (PEG). Vale también al cambiar de programa, cuando
+                # llega el valor del anterior, que aquí no existe.
+                for nombre, opciones in (("tipo_persona", qs_tp), ("modalidad", qs_mod)):
+                    unica = list(opciones[:2])
+                    if len(unica) == 1:
+                        self.initial[nombre] = unica[0].pk
             permite_ref = bool(self.config_programa.get("permite_refrendo", True))
             if not permite_ref:
                 self.fields["es_refrendo"].initial = False

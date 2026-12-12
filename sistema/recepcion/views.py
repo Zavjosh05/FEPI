@@ -267,7 +267,7 @@ def _contexto_registro(request, form, fuente_datos=None):
     return {
         "form": form,
         "campos_seccion_2": getattr(form, "campos_seccion_2", {}),
-        "colonias_cp_actual": colonias_cp_actual,
+        "colonias_cp_actual": colonias_cp_actual, "municipio_cp_actual": info_cp.get("municipio") or "",
         "colonia_es_otra": colonia_es_otra,
         "cp_sin_catalogo": bool(len(cp_actual) == 5 and cp_actual.isdigit() and not colonias_cp_actual),
         "delegacion": request.user.unidad,

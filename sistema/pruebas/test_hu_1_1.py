@@ -1,8 +1,12 @@
 """HU-1.1 · Registro de la solicitud (criterios tomados de modelo.json)."""
+import re
+from html.parser import HTMLParser
+
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.urls import reverse
 
-from nucleo.models import Expediente, Municipio, Predio
+from nucleo.models import Ejercicio, Expediente, Municipio, Predio
 from recepcion import servicios
 
 from .conftest import historia
@@ -925,6 +929,84 @@ def test_hu_1_1_superficie_menor_al_minimo_mfs(catalogos):
     assert any("fuera del rango" in e.lower() for e in errs)
 
 
+# ----------------------------------------------------------------------------- captura según el perfil (U25.a)
+def _seleccionado(html, nombre):
+    """Opciones marcadas del selector ``nombre`` (valor y texto)."""
+    bloque = re.search(rf'<select[^>]*name="{nombre}".*?</select>', html, re.S).group(0)
+    return re.findall(r'<option value="([^"]+)"[^>]*\bselected\b[^>]*>([^<]*)<', bloque)
 
 
+def test_hu_1_1_las_opciones_unicas_llegan_elegidas_tambien_al_cambiar_de_programa(client, usuarios, cc):
+    """RU-08: en PEG solo hay un tipo de persona y una modalidad; con varias opciones se sigue pidiendo elegir."""
+    peg = Ejercicio.objects.get(programa__clave="PEG", anio=2026)
+    client.force_login(usuarios["del_amecameca"])
+    html = client.get(reverse("recepcion:registrar"), {"ejercicio": peg.pk}).content.decode()
+    tipo, modalidad = _seleccionado(html, "tipo_persona"), _seleccionado(html, "modalidad")
+    assert len(tipo) == 1 and len(modalidad) == 1
 
+    # Al venir de otro programa (HTMX) llegan sus valores, que aquí no existen.
+    fisica = cc.tipos_persona.get(clave="fisica")
+    html = client.post(reverse("recepcion:campos_registro"), {
+        "ejercicio": peg.pk, "tipo_persona": fisica.pk, "modalidad": ""}).content.decode()
+    assert _seleccionado(html, "tipo_persona") == tipo and _seleccionado(html, "modalidad") == modalidad
+
+    html = client.post(reverse("recepcion:campos_registro"), {
+        "ejercicio": cc.pk, "tipo_persona": tipo[0][0], "modalidad": modalidad[0][0]}).content.decode()
+    assert not _seleccionado(html, "tipo_persona") and not _seleccionado(html, "modalidad")
+    html = client.post(reverse("recepcion:campos_registro"), {
+        "ejercicio": cc.pk, "tipo_persona": fisica.pk}).content.decode()
+    assert [v for v, _ in _seleccionado(html, "tipo_persona")] == [str(fisica.pk)]  # lo elegido se conserva
+
+
+def test_hu_1_1_el_titulo_de_la_declaratoria_solo_menciona_la_cita_si_hay_visita(client, usuarios, cc):
+    """RU-09."""
+    peg = Ejercicio.objects.get(programa__clave="PEG", anio=2026)
+    client.force_login(usuarios["del_amecameca"])
+    for ejercicio, con_cita in ((cc, True), (peg, False)):
+        html = client.get(reverse("recepcion:registrar"), {"ejercicio": ejercicio.pk}).content.decode()
+        titulo = re.search(r'>(7\. Declaratoria[^<]*)<', html).group(1)
+        assert ("cita de visita" in titulo) is con_cita and ('data-prueba="bloque-cita-visita"' in html) is con_cita
+
+
+class _Controles(HTMLParser):
+    """Controles visibles del formulario de registro y a qué campo apunta cada etiqueta."""
+
+    def __init__(self, html):
+        super().__init__()
+        self.dentro, self.ids, self.etiquetas, self.controles = False, [], [], []
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        self.dentro = self.dentro or a.get("id") == "formulario-registro"
+        if not self.dentro:
+            return
+        if a.get("id"):
+            self.ids.append(a["id"])
+        if tag == "label":
+            self.etiquetas.append(a.get("for"))
+        elif tag in ("input", "select", "textarea") and a.get("type") != "hidden":
+            self.controles.append(a)
+
+    def handle_endtag(self, tag):
+        if tag == "form":
+            self.dentro = False
+
+
+@pytest.mark.parametrize("programa, tipo", [("CC", "fisica"), ("CC", "nucleo_agrario"), ("MFS", "nucleo_agrario"), ("PEG", "")])
+def test_hu_1_1_cada_campo_tiene_su_etiqueta(client, usuarios, catalogos, programa, tipo):
+    """RU-11: un lector de pantalla nombra cada campo, también en el FO-PB-502, la segunda persona y el Comisariado."""
+    ejercicio = Ejercicio.objects.get(programa__clave=programa, anio=2026)
+    client.force_login(usuarios["del_amecameca"])
+    datos = {"ejercicio": ejercicio.pk}
+    if tipo:
+        datos["tipo_persona"] = ejercicio.tipos_persona.get(clave=tipo).pk
+    html = client.post(reverse("recepcion:campos_registro"), datos).content.decode()
+    f = _Controles(html)
+    assert len(f.controles) > 20 and None not in f.etiquetas
+    assert len(f.ids) == len(set(f.ids)), [i for i in f.ids if f.ids.count(i) > 1]
+    sin_nombre = [c.get("name") for c in f.controles
+                  if c.get("id") not in f.etiquetas and not c.get("aria-label") and not c.get("placeholder")]
+    assert not sin_nombre, sin_nombre
+    if programa == "CC" and tipo == "nucleo_agrario":
+        assert {"com_tesorero_curp", "seg_ben_nombre", "f502_nombres"} <= {c.get("name") for c in f.controles}

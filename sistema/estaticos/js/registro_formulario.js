@@ -369,6 +369,16 @@
     sincronizarColoniaOtra(form, false);
   }
 
+  // RU-10: el código postal propone el municipio del domicilio. Solo llena el campo vacío o el que llenó antes;
+  // lo que escribió la persona no se toca.
+  function proponerMunicipio(form, municipio) {
+    const inp = form.querySelector('input[name="f502_dom_municipio"]');
+    if (!inp || (inp.value.trim() && inp.value !== inp.dataset.propuestoPorCp)) return;
+    inp.value = municipio || "";
+    inp.dataset.propuestoPorCp = inp.value;
+    if (inp.value) inp.classList.remove("is-invalid");
+  }
+
   function cargarColoniasParaCp(inpCp) {
     if (!inpCp) return;
     const form = inpCp.closest("form");
@@ -393,6 +403,7 @@
       .then(function (data) {
         if (sel.dataset.cpCargado !== cp) return;
         repoblarColonias(form, Array.isArray(data.colonias) ? data.colonias : [], true);
+        proponerMunicipio(form, data.municipio);
       })
       .catch(function () {
         if (sel.dataset.cpCargado !== cp) return;
