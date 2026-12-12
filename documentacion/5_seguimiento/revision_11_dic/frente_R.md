@@ -115,7 +115,9 @@ Una captura fallida puede quedar cinco minutos en el equipo. Eliminar al salir e
 
 **Cómo verificar.** HU-1.1. Verificar que se recuperen datos y adjuntos tras un error en la misma sesión. Salir y entrar con otra cuenta en el mismo navegador. Comprobar también la caducidad.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 11:18 (12-dic) · Agente 2026-12-12 04:15 · U18 · En curso en `mejoras-interfaz-procesos`, `e14b99d`. PX-04. Antes, el certificado de e.firma volvía al formulario tras un error, y una captura guardada por otra cuenta se recuperó en la sesión siguiente.
+- 11:43 · Agente 2026-12-12 04:15 · U18 · La batería dio 70/76 en navegador: «Salir» esperaba al borrado y, al navegar enseguida, la salida se perdía. Corregido: la salida es inmediata, el borrado va en paralelo y la pantalla de entrada borra lo que quede.
+- 11:55 · Agente 2026-12-12 04:15 · U18 · Hecho. La captura lleva la cuenta, otra cuenta no la recupera, caduca a los cinco minutos y sirve una vez. Quedan fuera contraseña, `.cer`, `.key` y token. Sin sesión no se guarda nada. Vale también en el portal. Comprobado con error del servidor, sin conexión, al salir, con otra cuenta y caducada. Batería: 1020/1021 rápidas, 76/76 de navegador y migraciones correctas; volumen, en serie, 2/2. Las rápidas corrieron antes del último ajuste, que solo tocó `conservar_formularios.js` y su recorrido. Límite conocido: si se cierra el navegador tras un envío sin conexión, la captura queda en el equipo hasta que se abra de nuevo el sistema; ahí se borra.
 
 <a id="u24"></a>
 

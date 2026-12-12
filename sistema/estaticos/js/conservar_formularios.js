@@ -3,7 +3,9 @@
 // Al enviar un formulario POST se guarda en este navegador (IndexedDB, solo hasta la siguiente página y a lo más
 // 5 minutos) lo que la persona capturó: textos, opciones y archivos elegidos. Si la página que vuelve trae un error
 // (aviso rojo, campo marcado o errores del formulario), se devuelve todo al mismo formulario para corregir solo lo
-// indicado; si el envío salió bien, se borra. Nunca se guardan contraseñas, llaves privadas (.key) ni el token CSRF.
+// indicado; si el envío salió bien, se borra. Nunca se guardan contraseñas, certificados (.cer), llaves privadas (.key)
+// ni el token CSRF. Lo guardado lleva la cuenta que lo capturó (data-cuenta en <body>): otra cuenta no lo recupera, y se
+// borra al pulsar «Salir» (U18).
 // Los formularios con HTMX (filas de requisitos) se atienden en memoria: si la fila vuelve con error, se le
 // regresan sus archivos. El registro de solicitudes tiene su propio envío en segundo plano (P-47) y no pasa por aquí.
 (function () {
@@ -33,6 +35,18 @@
     });
   }
 
+  function cuenta() { return (document.body && document.body.dataset.cuenta) || ""; }
+
+  function borrar() {
+    return abrir().then(function (db) {
+      return new Promise(function (ok) {
+        var tx = db.transaction(ALMACEN, "readwrite");
+        tx.objectStore(ALMACEN).clear();
+        tx.oncomplete = tx.onerror = function () { db.close(); ok(); };
+      });
+    }).catch(function () {});
+  }
+
   // Lee lo guardado y lo borra en la misma operación: sirve una sola vez.
   function tomar() {
     return abrir().then(function (db) {
@@ -57,7 +71,7 @@
     if (el.type === "password" || el.name === "csrfmiddlewaretoken") return true;
     if (el.type !== "file") return false;
     var acepta = (el.getAttribute("accept") || "").toLowerCase();
-    return acepta.indexOf(".key") !== -1 || /(^|_)(key|llave)/i.test(el.name);
+    return /\.(key|cer|crt)\b/.test(acepta) || /(^|_)(key|llave|cer|certificado)(_|$)/i.test(el.name);
   }
 
   function capturar(form) {
@@ -145,10 +159,17 @@
   // envío, no se hace nada.
   window.addEventListener("submit", function (evt) {
     var form = evt.target;
-    if (evt.defaultPrevented || !form || form.tagName !== "FORM" || !elegible(form, evt.submitter)) return;
+    if (evt.defaultPrevented || !form || form.tagName !== "FORM") return;
+    if (form.hasAttribute("data-borra-captura")) {
+      // «Salir»: se borra lo que quedara en este equipo sin retrasar la salida. Si la página se cierra antes de terminar,
+      // lo borra la pantalla de entrada al cargar (``tomar``).
+      borrar();
+      return;
+    }
+    if (!cuenta() || !elegible(form, evt.submitter)) return;   // sin sesión no se guarda nada en el equipo
     var mismos = Array.prototype.filter.call(document.querySelectorAll("form"), function (f) { return accion(f) === accion(form); });
     var registro = {
-      t: Date.now(), pagina: ruta(), accion: accion(form), indice: Math.max(0, mismos.indexOf(form)),
+      t: Date.now(), cuenta: cuenta(), pagina: ruta(), accion: accion(form), indice: Math.max(0, mismos.indexOf(form)),
       campos: capturar(form),
     };
     if (!registro.campos.length) return;
@@ -171,7 +192,7 @@
 
   function alCargar() {
     tomar().then(function (d) {
-      if (!d || Date.now() - d.t > VIGENCIA_MS) return;
+      if (!d || Date.now() - d.t > VIGENCIA_MS || !d.cuenta || d.cuenta !== cuenta()) return;
       var aqui = ruta();
       if (aqui !== d.pagina && aqui !== d.accion) return;
       if (!hayError()) return;
@@ -181,7 +202,7 @@
       var n = restaurar(form, d.campos);
       avisar("Se conservaron los datos" + (n ? " y los archivos" : "") + " que había capturado: corrija lo indicado y " +
         "vuelva a enviar." + (Array.prototype.some.call(form.elements, sensible) ?
-        " Por seguridad, la contraseña y la llave privada (.key) se eligen de nuevo." : ""));
+        " Por seguridad, la contraseña, el certificado (.cer) y la llave privada (.key) se eligen de nuevo." : ""));
     });
   }
 

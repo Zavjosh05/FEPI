@@ -14,6 +14,7 @@ from portal.models import CodigoConsulta, CuentaExterna
 from .fixtures_m2 import *  # noqa: F401,F403
 from .fixtures_m3 import *  # noqa: F401,F403
 from .fixtures_m3 import delegado_de, elementos_propios
+from .fixtures_m4 import cuenta_portal  # noqa: F401
 
 pytestmark = pytest.mark.django_db
 CONTRASENA = "Bosque-Seguro-2026"
@@ -158,3 +159,15 @@ def test_portal_consulta_sin_cuenta_muestra_solo_ese_expediente(firmado, usuario
     assert exp.estado.nombre in client.get(f"/portal/expediente/{exp.folio}/").content.decode()
     assert client.get(f"/portal/expediente/{otro.folio}/").status_code == 404
     assert client.get("/bandeja/").status_code == 302 and "/entrar/" in client.get("/bandeja/")["Location"]
+
+
+def test_u18_el_portal_y_el_sistema_ligan_la_captura_local_a_la_cuenta(client, contratadas, cuenta_portal, usuarios):
+    """Lo que guarda ``conservar_formularios.js`` lleva la cuenta y se borra con «Salir»; sin sesión no hay cuenta."""
+    _, (exp,) = contratadas("CC")
+    persona = cuenta_portal(exp)
+    for url in ("/portal/entrar/", "/entrar/"):
+        assert 'data-cuenta=""' in client.get(url).content.decode()
+    for usuario, url, salir in ((persona, "/portal/", "/portal/salir/"), (usuarios["juridica"], "/bandeja/", "/salir/")):
+        client.force_login(usuario)
+        html = client.get(url, follow=True).content.decode()
+        assert f'data-cuenta="{usuario.pk}"' in html and f'action="{salir}" data-borra-captura' in html

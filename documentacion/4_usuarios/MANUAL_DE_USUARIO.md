@@ -207,7 +207,8 @@ abres una pantalla que no le toca a tu unidad, aparece **Acceso no permitido** c
   aviso de lo que se esperaba. El servidor vuelve a revisarlo al guardar (D-68).
 - **Si un envío falla, no se pierde lo capturado.** La página vuelve con el error y el formulario conserva los datos y
   los archivos que ya habías elegido; un aviso azul lo indica. Solo corriges lo señalado y vuelves a enviar. Por
-  seguridad, la contraseña y la llave privada (`.key`) de la e.firma siempre se eligen de nuevo.
+  seguridad, la contraseña, el certificado (`.cer`) y la llave privada (`.key`) de la e.firma siempre se eligen de nuevo.
+  Lo conservado es solo para tu cuenta, dura cinco minutos y se borra al pulsar **Salir**.
 
 ### El expediente
 

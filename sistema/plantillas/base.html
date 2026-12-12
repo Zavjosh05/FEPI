@@ -9,7 +9,7 @@
   {% block estilos %}{% endblock %}
   <link rel="stylesheet" href="{% static 'css/probosque.css' %}">
 </head>
-<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' data-mapa-teselas="{{ MAPA_TESELAS_URL }}">
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}' data-mapa-teselas="{{ MAPA_TESELAS_URL }}" data-cuenta="{{ user.pk|default:'' }}">
 <div class="franja-institucional" aria-hidden="true"></div>
 <nav class="navbar navbar-expand-xl navbar-dark barra-probosque">
   <div class="container-fluid contenedor">
@@ -75,7 +75,7 @@
           <div class="fw-semibold">{{ user.get_full_name|default:user.username }}</div>
           <div class="text-truncate unidad-barra" data-prueba="unidad" title="{{ unidad_actual.nombre }}">{{ unidad_actual.nombre|default:"Sin unidad" }}</div>
         </div>
-        <form method="post" action="{% url 'nucleo:salir' %}">{% csrf_token %}
+        <form method="post" action="{% url 'nucleo:salir' %}" data-borra-captura>{% csrf_token %}
           <button class="btn btn-sm btn-outline-light" type="submit">Salir</button>
         </form>
       </div>

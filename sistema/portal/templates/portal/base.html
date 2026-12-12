@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
   <link rel="stylesheet" href="{% static 'css/probosque.css' %}">
 </head>
-<body>
+<body data-cuenta="{{ user.pk|default:'' }}">
 <div class="franja-institucional" aria-hidden="true"></div>
 <nav class="navbar navbar-dark barra-probosque" data-prueba="barra-portal">
   <div class="container-fluid contenedor">
@@ -26,10 +26,10 @@
     {% if user.is_authenticated and user.cuenta_externa %}
     <div class="d-flex align-items-center gap-3 text-white small">
       <span class="fw-semibold">{{ user.cuenta_externa.persona.nombre }}</span>
-      <form method="post" action="{% url 'portal:salir' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-light" type="submit">Salir</button></form>
+      <form method="post" action="{% url 'portal:salir' %}" data-borra-captura>{% csrf_token %}<button class="btn btn-sm btn-outline-light" type="submit">Salir</button></form>
     </div>
     {% elif request.session.portal_consulta %}
-    <form method="post" action="{% url 'portal:salir' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-light" type="submit">Terminar la consulta</button></form>
+    <form method="post" action="{% url 'portal:salir' %}" data-borra-captura>{% csrf_token %}<button class="btn btn-sm btn-outline-light" type="submit">Terminar la consulta</button></form>
     {% else %}
     <span class="etiqueta-ejercicio d-none d-sm-inline-block">PORTAL EXTERNO · 2026</span>
     {% endif %}
