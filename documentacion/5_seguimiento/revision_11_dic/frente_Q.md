@@ -85,7 +85,13 @@ Medir duración, recursos y salida de P-33 y volumen en paralelo y en serie. Sus
 
 **Cómo verificar.** Probar a ambos lados de la medianoche UTC y local. Registrar primera ejecución y repeticiones. Separar pruebas solo con evidencia de mayor fiabilidad. Conservar los límites de consultas.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+**Estado · Hecho (máquina 1, Joshua, base `d68e068`, P-112).**
+
+- 13:05 · Agente 2026-12-12 12:55 · En serie y solas: volumen 195 s, P-33 186 s y tablas largas 31 s; con 10 procesos pasan del límite de 300 s y el límite en modo «thread» tumba el proceso. cProfile: 106 s de 320 s en `leer_json` de `datos/formularios_programas.json` (12,638 lecturas; ~6 ms cada una porque el código se lee desde la carpeta de Windows montada; decodificar cuesta 0.26 ms).
+- 13:40 · Cambios: `nucleo/catalogos.datos_formularios` guarda el texto por proceso y decodifica en cada llamada (copia propia, sin compartir objetos). `_guia.py` y los recorridos HU-5.2 y HU-5.3 usan `timezone.localdate()` en vez de `date.today()` (UTC en el contenedor). Prueba nueva `test_pruebas_reloj_local.py`. En serie: volumen 100 s, P-33 59 s, tablas 14 s; mismas consultas por página. 5/5.
+- 13:45 · Batería completa en paralelo en segundo plano (rápidas `-n 10` y navegador `-n 4`, con `--durations`). Primera corrida: 1022/1023 rápidas en 8 min 14 s; volumen volvió a tumbar su proceso («node down») y P-33 tardó 227 s (59 s sola). Navegador 76/76 en 7 min; las guías de CC, PS y PEG, de 50 a 66 s, son las más lentas. Migraciones correctas. Un segundo perfil de volumen ya no muestra lecturas de disco relevantes: el resto es espera de la base (132 mil consultas), que con 10 procesos se triplica.
+- 14:35 · `conftest.py`: las `PESADAS` tienen 900 s de límite (antes solo con PDF_REAL=1) y se agregan las guías de navegador (`e2e/test_guia_`) para que arranquen primero. No se separa ninguna prueba a serie: con el límite basta. Batería completa repetida en segundo plano.
+- 14:50 · Segunda corrida completa: 1023/1023 rápidas en 8 min 04 s (volumen 316 s y P-33 221 s, ya dentro del límite), 76/76 de navegador en 6 min 40 s y migraciones correctas. Límites de consultas sin cambio. Ambos lados de la medianoche: `test_pruebas_reloj_local.py` comprueba con `reloj.en` que a las 19:30 de México el día UTC ya es el siguiente y que ninguna prueba usa `date.today()` ni `datetime.now()`.
 
 <a id="u40"></a>
 

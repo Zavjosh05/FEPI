@@ -1,7 +1,7 @@
 """HU-5.2 · Recorrido del pago de la ministración: Administración y Finanzas devuelve y acepta la solicitud, registra el pago
 con su fecha y la persona recibe el aviso por la Delegación; en PSAHEM la Secretaría Técnica solicita el pago a la Fiduciaria."""
-from datetime import date
 
+from django.utils import timezone
 from playwright.sync_api import expect
 
 from pruebas.fixtures_m2 import psa, peg, validada  # noqa: F401
@@ -41,7 +41,7 @@ def test_hu_5_2_recorrido_revision_pago_aviso_y_remision_a_la_fiduciaria(  # noq
     expect(page.locator("[data-prueba=form-pago-m1]")).to_be_visible()
     captura("hu_5_2_04_solicitud_aceptada_lista_para_registrar_el_pago")
     page.fill("#id_referencia", "SPEI-2026-0001")
-    page.fill("#id_fecha_pago", date.today().isoformat())
+    page.fill("#id_fecha_pago", timezone.localdate().isoformat())
     page.click("[data-prueba=form-pago-m1] button:has-text('Registrar el pago')")
     expect(page.locator("[data-prueba=pago-m1]")).to_contain_text("Pagada")
     expect(page.locator("[data-prueba=fecha-pago]")).to_be_visible()

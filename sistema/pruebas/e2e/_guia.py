@@ -7,12 +7,12 @@ Cada recorrido lee los valores y los archivos de ``datos_prueba_programas/<CLAVE
 import json
 import os
 import re
-from datetime import date
 from pathlib import Path
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
+from django.utils import timezone
 from playwright.sync_api import expect
 
 from nucleo.models import Ejercicio, Expediente, Usuario
@@ -95,7 +95,9 @@ def registrar(clave):
         elif nombre in SELECTS_DE_LA_BASE:
             datos[nombre] = _opcion(html, nombre, v)
         elif v == "{hoy}":
-            datos[nombre] = date.today().isoformat()
+            # El día local del sistema, como lo valida el servidor: date.today() es el de UTC en el contenedor y de las
+            # 18:00 a la medianoche de México ya es «mañana» (U17).
+            datos[nombre] = timezone.localdate().isoformat()
         elif nombre in datos:
             previo = datos[nombre]
             datos[nombre] = (previo + [v]) if isinstance(previo, list) else [previo, v]

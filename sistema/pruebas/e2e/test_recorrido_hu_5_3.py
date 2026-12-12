@@ -1,7 +1,7 @@
 """HU-5.3 · Recorrido de la entrega de cheques de PSAHEM: la Fiduciaria emite y envía el cheque, la Delegación lo entrega a la
 persona y se ve el vencimiento del cobro en 3 meses."""
-from datetime import date
 
+from django.utils import timezone
 from playwright.sync_api import expect
 
 from pruebas.fixtures_m2 import psa, peg, validada  # noqa: F401
@@ -20,7 +20,7 @@ def test_hu_5_3_recorrido_emision_envio_y_entrega_del_cheque(  # noqa: F811
     captura("hu_5_3_01_bandeja_de_la_fiduciaria_pagos_por_emitir")
     page.goto(pestana)
     page.fill("#id_numero", "CHQ-FIPASAHEM-0001")
-    page.fill("#id_fecha_emision", date.today().isoformat())
+    page.fill("#id_fecha_emision", timezone.localdate().isoformat())
     page.click("[data-prueba=form-emision-m1] button:has-text('Emitir el cheque')")
     expect(page.locator("[data-prueba=cheque-m1]")).to_contain_text("CHQ-FIPASAHEM-0001")
     captura("hu_5_3_02_cheque_emitido_a_nombre_de_la_persona_y_de_su_ministracion")

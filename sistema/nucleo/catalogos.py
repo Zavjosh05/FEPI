@@ -45,7 +45,19 @@ def _sistema(ruta):
 
 
 def datos_formularios():
-    return leer_json(settings.DATOS_DIR / "formularios_programas.json")
+    """``datos/formularios_programas.json``: el texto se lee del disco una vez por proceso y se decodifica en cada
+    llamada, así que cada quien recibe su propia copia y puede modificarla (``config_programa`` arma diccionarios a
+    partir de ella). Se consulta miles de veces por trámite; leerlo del disco cada vez costaba ~6 ms en las pruebas, que
+    leen el código desde la carpeta de Windows montada en Docker (U17)."""
+    return json.loads(_texto_json(str(settings.DATOS_DIR / "formularios_programas.json")))
+
+
+@lru_cache(maxsize=4)
+def _texto_json(ruta):
+    ruta = Path(ruta)
+    if not ruta.exists():
+        raise CommandError(f"No existe el archivo {ruta}")
+    return ruta.read_text(encoding="utf-8")
 
 
 # ----------------------------------------------------------------------------- municipios
