@@ -13,12 +13,13 @@ from django.views.decorators.http import require_POST
 
 from nucleo.etapas import riel_etapas
 from nucleo.models import (
-    Estado, Expediente, Municipio, Persona, Tecnico, TipoPersonaGeneral, TipoTecnico, TipoUnidad, expedientes_visibles,
+    Ejercicio, Estado, Expediente, Municipio, Persona, Tecnico, TipoPersonaGeneral, TipoTecnico, TipoUnidad,
+    expedientes_visibles,
 )
 from nucleo.pasos import siguiente_paso
 from nucleo.views import _entregar_archivo
 
-from . import duplicados, formularios_dinamicos, geometria, servicios
+from . import continuidad, duplicados, formularios_dinamicos, geometria, servicios
 from .forms import (
     AsignarTecnicoForm, PoligonoForm, ReasignarTecnicoForm, RegistroSolicitudForm, ResultadoVisitaForm,
     RevisionForm, TerrenoDeclaradoForm,
@@ -111,7 +112,6 @@ def _contexto_registro(request, form, fuente_datos=None):
             evaluar_casillas_formato,
             texto_requisito_para_persona,
         )
-        from . import antecedentes as srv_ant
 
         campos_predio, secciones = formularios_dinamicos.campos_dinamicos_para(ej, modalidad=mod, es_refrendo=es_refrendo)
         reqs_aplicables = list(servicios.requisitos_aplicables(ej, tp, mod))
@@ -129,25 +129,11 @@ def _contexto_registro(request, form, fuente_datos=None):
         claves_gen = claves_generadas_sistema(cl_prog)
         claves_sin_arch = claves_sin_archivo_registro(cl_prog)
 
-        # En refrendo, buscar documentos legales vigentes en PROBOSQUE (Paso 07 + Paso 12)
+        # En refrendo, la documentación legal vigente del registro anterior elegido se propone como «Obra en PROBOSQUE»
         docs_en_probosque = {}
         if es_refrendo:
-            curp_q = (fuente.get("curp") or "").strip().upper()
-            nombre_pred_q = (fuente.get("nombre_predio") or "").strip()
-            pred_pk = _pk_entero(fuente.get("predio_existente"))
-            pred_obj = Predio.objects.filter(pk=pred_pk).first() if pred_pk else None
-            mun_pk = _pk_entero(fuente.get("municipio"))
-            mun_obj = Municipio.objects.filter(pk=mun_pk).first() if mun_pk else None
-            ants = srv_ant.buscar_antecedentes(
-                ej.programa,
-                predio=pred_obj,
-                curp=curp_q,
-                nombre_predio=nombre_pred_q,
-                municipio=mun_obj,
-                anio_actual=ej.anio,
-            )
-            if ants:
-                docs_en_probosque = srv_ant.documentos_en_probosque_vigentes(ej, ants)
+            docs_en_probosque = continuidad.documentos_vigentes(
+                continuidad.elegido(request.user, ej, fuente.get("folio_predio")))
 
         def _item_requisito(req, *, opcional_casilla=False):
             exts, desc_ext, _ = formularios_dinamicos.extensiones_para_requisito(ej, req)
@@ -160,7 +146,7 @@ def _contexto_registro(request, form, fuente_datos=None):
             permite_arch_siempre = formularios_dinamicos.permite_archivo_probosque_siempre(ej, req)
             prev_pb = docs_en_probosque.get(req.clave)
             en_arch_default = bool(prev_pb) and (f"doc_estado_{req.clave}" not in fuente)
-            fecha_prev_default = prev_pb["fecha_documento"].isoformat() if (prev_pb and prev_pb.get("fecha_documento")) else ""
+            fecha_prev_default = prev_pb["fecha"].isoformat() if prev_pb else ""
             estado_default = "entregado" if (oblig or prev_pb) else ""
             estado_prev = fuente.get(f"doc_estado_{req.clave}", estado_default)
             if not oblig and estado_prev == "no_aplica":
@@ -487,9 +473,8 @@ def registrar(request):
             try:
                 exp = servicios.registrar_solicitud(request.user, datos)
             except ValidationError as e:
-                persona_repetida = getattr(e, "code", None) == duplicados.CODIGO_PERSONA_REPETIDA
+                campo = e.code if getattr(e, "code", None) in form.fields else None  # el campo que explica el error
                 for m in _mensajes_error(e):
-                    campo = "beneficiaria_curp" if persona_repetida else None
                     form.add_error("municipio" if "municipio que atiende" in m else campo, m)
             else:
                 return _respuesta_registro(request, exp, es_ajax)
@@ -508,8 +493,22 @@ def campos_registro(request):
     """Actualiza el formulario y la lista de requisitos al cambiar programa, tipo de persona, modalidad o refrendo."""
     if request.user.tipo_unidad != TipoUnidad.DELEGACION:
         raise PermissionDenied("Solo la Delegación registra solicitudes en ventanilla.")
-    form = RegistroSolicitudForm(initial=request.POST.dict(), delegacion=request.user.unidad)
-    return render(request, "recepcion/registrar.html", _contexto_registro(request, form, fuente_datos=request.POST))
+    datos, recuperado = request.POST, None
+    if request.POST.get("recuperar_folio"):  # U50: confirmó «Usar estos datos» en la vista previa del registro anterior
+        try:
+            datos, antecedente, captura = continuidad.formulario_recuperado(
+                request.user, _ejercicio_del_registro(request), request.POST)
+            recuperado = {"folio": antecedente["folio"], "anio": antecedente["anio"], "avisos": captura.avisos}
+        except ValidationError as e:
+            recuperado = {"error": " ".join(_mensajes_error(e))}
+    form = RegistroSolicitudForm(initial=datos.dict(), delegacion=request.user.unidad)
+    return render(request, "recepcion/registrar.html",
+                  {**_contexto_registro(request, form, fuente_datos=datos), "antecedente_recuperado": recuperado})
+
+
+def _ejercicio_del_registro(request):
+    pk = _pk_entero(request.POST.get("ejercicio"))
+    return Ejercicio.objects.select_related("programa").filter(pk=pk).first() if pk else None
 
 
 @login_required
@@ -582,28 +581,39 @@ def buscar_delegacion_municipio(request):
 
 
 @login_required
+@require_POST
 def antecedentes_registro(request):
-    """Fragmento HTMX: antecedentes de años anteriores del predio o CURP y si procede seguimiento (Paso 07)."""
-    from nucleo.models import Ejercicio
-    from . import antecedentes as srv_ant
+    """Fragmento HTMX: registros de años anteriores del programa que coinciden con la búsqueda (U50).
 
-    pk_ej = _pk_entero(request.GET.get("ejercicio"))
-    ej = Ejercicio.objects.select_related("programa").filter(pk=pk_ej).first() if pk_ej else None
-    if ej is None:
-        return render(request, "recepcion/_antecedentes.html", {"antecedentes": []})
-    pk_mun = _pk_entero(request.GET.get("municipio"))
-    pk_mod = _pk_entero(request.GET.get("modalidad"))
-    mun = Municipio.objects.filter(pk=pk_mun).first() if pk_mun else None
-    mod = ej.modalidades.filter(pk=pk_mod).first() if pk_mod else None
-    curp = (request.GET.get("curp") or "").strip().upper()
-    nombre_predio = (request.GET.get("nombre_predio") or "").strip()
-    ants = srv_ant.buscar_antecedentes(
-        ej.programa, curp=curp, nombre_predio=nombre_predio, municipio=mun, anio_actual=ej.anio,
-    )
-    ev = srv_ant.evaluar_seguimiento(ej, ants, modalidad=mod, curp=curp) if ants else None
-    return render(request, "recepcion/_antecedentes.html", {
-        "ejercicio": ej, "antecedentes": ants, "evaluacion": ev,
-    })
+    Va por POST para que la CURP, el nombre o el folio no queden en la dirección ni en los registros del servidor."""
+    if request.user.tipo_unidad != TipoUnidad.DELEGACION:
+        raise PermissionDenied("Solo la Delegación registra solicitudes en ventanilla.")
+    ej = _ejercicio_del_registro(request)
+    ctx = {"ejercicio": ej, "antecedentes": [], "texto": (request.POST.get("buscar_antecedente") or "").strip()}
+    if ej is not None:
+        pk_mod = _pk_entero(request.POST.get("modalidad"))
+        mod = ej.modalidades.filter(pk=pk_mod).first() if pk_mod else None
+        try:
+            ctx["antecedentes"], ctx["hay_mas"] = continuidad.buscar(request.user, ej, ctx["texto"], modalidad=mod)
+        except ValidationError as e:
+            ctx["error"] = " ".join(_mensajes_error(e))
+    return render(request, "recepcion/_antecedentes.html", ctx)
+
+
+@login_required
+@require_POST
+def antecedente_vista(request):
+    """Fragmento HTMX: los datos que se recuperarían del registro anterior elegido, antes de confirmar (U50)."""
+    if request.user.tipo_unidad != TipoUnidad.DELEGACION:
+        raise PermissionDenied("Solo la Delegación registra solicitudes en ventanilla.")
+    ej = _ejercicio_del_registro(request)
+    try:
+        if ej is None:
+            raise ValidationError("Elija el programa antes de recuperar los datos.")
+        ctx = continuidad.vista_previa(request.user, ej, request.POST)
+    except ValidationError as e:
+        ctx = {"error": " ".join(_mensajes_error(e))}
+    return render(request, "recepcion/_antecedente_vista.html", ctx)
 
 
 @login_required

@@ -81,7 +81,11 @@ Al elegir continuidad, buscar primero dentro del programa y únicamente en años
 
 **Cómo verificar.** HU-1.1. Con cero, uno y varios resultados, verificar titular, predio, programa, año y modalidad. Editar sin perder archivos aplicables ni alterar el original. Comparar la captura completa y revisar documentos vigentes. Excluir firmas, credenciales, resoluciones y pagos. Un folio nuevo enlaza al anterior.
 
-**Pendiente de implementación.** Ver [reproducción y resultados](TRES_MAQUINAS.md#evidencia-del-registro-que-se-debe-convertir-en-pruebas) y [variantes por programa](../REVISION_UI_Y_PROCESOS_11_DIC.md#registro).
+Ver [reproducción y resultados](TRES_MAQUINAS.md#evidencia-del-registro-que-se-debe-convertir-en-pruebas) y [variantes por programa](../REVISION_UI_Y_PROCESOS_11_DIC.md#registro).
+
+- 14:05 (12-dic) · Agente 2026-12-12 13:40 · Máquina 2 · U50 · En curso en `mejoras-interfaz-procesos`, `0ca0d03`. RU-35, P-111. Antes: un folio del mismo 2026 se aceptaba como refrendo, la búsqueda de antecedentes no estaba en la pantalla y mandaba la CURP en la dirección, y marcar «Es refrendo» con un antecedente terminaba en error 500.
+- 14:06 · Agente 2026-12-12 13:40 · U50 · Hecho. Al marcar «Es refrendo» se busca por folio, CURP, RFC, persona o predio (POST, solo años anteriores del programa y de la Delegación). Cada resultado se evalúa por separado. «Ver datos» muestra lo que se copia, lo que se reemplaza y lo que venció; «Usar estos datos» llena el formulario y conserva los archivos. Al guardar se comprueban año, persona, predio, Guardabosque, órgano y regla del programa. La vigencia de la documentación se revisa requisito por requisito. El registro anterior no cambia y el nuevo guarda el enlace. Módulo nuevo `recepcion/continuidad.py`; sin cambios de modelo. Pruebas: `test_hu_1_1_continuidad.py` y el recorrido `e2e/test_recorrido_hu_1_1_continuidad.py`, que pierde la respuesta del servidor y reintenta (tramo que faltaba en U49).
+- 14:06 · Agente 2026-12-12 13:40 · U50 · Límites: los datos de contacto que cambian se actualizan en la persona titular, con historial (M-18); la captura, el acuse y los documentos anteriores no se tocan. El polígono de PSAHEM se compara en la visita, no en la ventanilla.
 
 <a id="u51"></a>
 

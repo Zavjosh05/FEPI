@@ -220,9 +220,38 @@
         dt.items.add(archivo);
       });
       inp.files = dt.files;
+      // Si ya había un archivo elegido, vale el archivo y no «Ya obra en PROBOSQUE» (U50).
+      const enArchivo = form.querySelector(
+        'input[name="' + escaparSelector(nombre.replace("doc_archivo_", "doc_archivo_pb_")) + '"][type="checkbox"]');
+      if (enArchivo && enArchivo.checked) {
+        enArchivo.checked = false;
+        enArchivo.dispatchEvent(new Event("change", { bubbles: true }));
+      }
       inp.dispatchEvent(new Event("change", { bubbles: true }));
     });
   }
+
+  // Búsqueda del registro anterior (U50): Enter busca en lugar de enviar el formulario; un fallo de la consulta se
+  // avisa para reintentar y no se confunde con «sin resultados».
+  document.addEventListener("keydown", function (evt) {
+    if (evt.key !== "Enter" || !evt.target || evt.target.id !== "id_buscar_antecedente") return;
+    evt.preventDefault();
+    const boton = document.getElementById("boton-buscar-antecedente");
+    if (boton) boton.click();
+  });
+
+  function avisarFalloBusqueda(evt) {
+    const zona = evt.detail && evt.detail.target;
+    if (!zona || zona.id !== "resultados-antecedentes") return;
+    zona.textContent = "";
+    const aviso = document.createElement("div");
+    aviso.className = "alert alert-danger small py-2";
+    aviso.dataset.prueba = "fallo-busqueda";
+    aviso.textContent = "No se pudo consultar los registros anteriores. Pulse «Buscar» para intentar de nuevo.";
+    zona.appendChild(aviso);
+  }
+  document.body.addEventListener("htmx:responseError", avisarFalloBusqueda);
+  document.body.addEventListener("htmx:sendError", avisarFalloBusqueda);
 
   function actualizarBloqueoDelegacion() {
     const cont = document.getElementById("formulario-registro");
@@ -499,6 +528,13 @@
     sincronizarCamposDependientes();
   });
   document.body.addEventListener("htmx:afterSettle", function () {
+    const aviso = document.querySelector("#formulario-registro [data-enfocar='1']");
+    if (aviso) {
+      delete aviso.dataset.enfocar;
+      aviso.focus({ preventScroll: true });
+      // Tras reemplazar el formulario, el navegador ajusta la posición: se centra el aviso después de ese ajuste.
+      window.requestAnimationFrame(function () { aviso.scrollIntoView({ block: "center" }); });
+    }
     restaurarArchivosGuardados();
     actualizarBloqueoDelegacion();
     iniciarColoniasRegistro();

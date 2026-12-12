@@ -10,7 +10,7 @@ from nucleo.models import (
     Ejercicio, Expediente, Modalidad, Municipio, Predio, Tecnico, TipoPersona, TipoPersonaGeneral, TipoTecnico,
 )
 
-from . import formularios_dinamicos
+from . import continuidad, formularios_dinamicos
 from .models import EstadoRevision, LevantadoPor, ResultadoVisita
 
 
@@ -69,7 +69,7 @@ class RegistroSolicitudForm(Bs, forms.Form):
     con_representante_legal = forms.BooleanField(label="Se solicita por medio de representante legal", required=False)
     folio_predio = forms.CharField(
         label="Folio de la solicitud del ejercicio anterior", required=False, max_length=40,
-        help_text="Capture el folio de la solicitud anterior de este programa (por ejemplo, CC-2025-AME-0001).",
+        help_text="Se llena al usar un resultado de la búsqueda. Si ya lo conoce, escríbalo (por ejemplo, CC-2025-AME-0001).",
     )
     municipio = MunicipioDelegacionChoiceField(
         label="Municipio del predio",
@@ -195,15 +195,17 @@ class RegistroSolicitudForm(Bs, forms.Form):
                     self.add_error("folio_predio", "Capture el folio de la solicitud del ejercicio anterior.")
                 datos["predio_existente"] = None
             elif ej is not None:
-                qs_prog = Expediente.objects.filter(ejercicio__programa=ej.programa).select_related("predio")
-                exp_prev = (
-                    qs_prog.filter(ejercicio__anio__lt=ej.anio, folio__iexact=folio).first()
-                    or qs_prog.filter(folio__iexact=folio).first()
-                )
+                # Solo años anteriores (P-111). El servicio vuelve a comprobar persona, predio y regla del programa.
+                qs_prog = Expediente.objects.filter(ejercicio__programa=ej.programa, folio__iexact=folio)
+                if self.delegacion is not None:
+                    qs_prog = qs_prog.filter(delegacion=self.delegacion)
+                exp_prev = qs_prog.filter(ejercicio__anio__lt=ej.anio).select_related("predio").first()
                 if exp_prev is None:
+                    actual = qs_prog.filter(ejercicio__anio=ej.anio).first()
                     self.add_error(
                         "folio_predio",
-                        f"No existe una solicitud anterior de {ej.programa.nombre} con el folio «{folio}».",
+                        f"El folio {actual.folio} es de {ej.anio}, el mismo ejercicio. El refrendo se apoya en una "
+                        "solicitud de un año anterior." if actual else continuidad.mensaje_sin_antecedente(ej, folio),
                     )
                     datos["predio_existente"] = None
                 else:

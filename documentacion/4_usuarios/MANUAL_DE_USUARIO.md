@@ -262,7 +262,7 @@ Usuario de ejemplo: `del_amecameca`. En la bandeja, pulsa **Registrar solicitud*
 **Programa y ejercicio** solo ofrece los programas que están en su periodo ese día, y debajo dice cuándo recibe solicitudes el programa elegido (por ejemplo, «El programa recibe solicitudes del 27/01/2026 al 31/12/2026»). Si el programa aún no empieza o ya terminó, el sistema no registra la solicitud y explica por qué. El formulario se adapta dinámicamente al programa elegido (`sistema/datos/formularios_programas.json`) y fusiona la captura de datos con la revisión y carga de documentos:
 
 - **Datos específicos del programa**: programa y ejercicio, tipo de persona, modalidad, si es refrendo (solo en los programas que lo admiten; MFS no admite refrendo) y si se solicita por medio de representante legal (no aplica en PEG).
-- **Datos del predio y calidad jurídica**: folio de predio ya registrado (cotejando CURP de titularidad), municipio (con contorno del municipio en mapa), nombre del predio, superficie solicitada en hectáreas, localidad o paraje, calidad jurídica coherente con el tipo de persona y campos específicos del programa (por ejemplo, certificación FSC en PSAHEM con tope de hasta 450 ha en Cuenca Alta).
+- **Datos del predio y calidad jurídica**: municipio (con contorno del municipio en mapa), nombre del predio, superficie solicitada en hectáreas, localidad o paraje, calidad jurídica coherente con el tipo de persona y campos específicos del programa (por ejemplo, certificación FSC en PSAHEM con tope de hasta 450 ha en Cuenca Alta).
 - **Datos generales de la persona solicitante y formatos oficiales**:
   - En CC, PS, RHF y PSAHEM sigue el formato **FO-PB-501-A (Versión 15)** y en MFS el **FO-PB-501-B (Versión 6)** (con sus 8 grupos prioritarios), más el formato **FO-PB-502** completo (nombre, nacimiento, sexo, entidad, domicilio con código postal del Estado de México `50000–57999`, teléfonos a 10 dígitos, correo y aviso de privacidad), validados de forma cruzada con la CURP y su dígito verificador RENAPO. El **código postal** llena la lista de colonias y propone el **municipio** del domicilio; si ya escribiste otro, se respeta.
   - Al salir del campo **CURP**, el sistema avisa si el dígito verificador es incorrecto; con una CURP válida muestra la **sugerencia** de fecha de nacimiento, sexo y entidad (el botón **«Usar sugerencia»** llena solo los campos vacíos del FO-PB-502, nunca lo ya capturado) y un **aviso no bloqueante** si las iniciales de la CURP no coinciden con el nombre y apellidos del FO-PB-502 (también en las CURP del Comisariado y de la segunda persona beneficiaria). El aviso se actualiza al corregir el nombre.
@@ -277,6 +277,17 @@ Usuario de ejemplo: `del_amecameca`. En la bandeja, pulsa **Registrar solicitud*
 Pulsa **Registrar solicitud y generar acuse**. Se genera el **folio único** de la solicitud (por ejemplo `CC-2026-AME-0001`), el expediente queda en «Solicitud recibida» y se emite el **acuse de recepción** (o el **aviso de documentación faltante** si se marcaron faltantes) en PDF con su código de verificación y el botón **Mandar a imprimir acuse** (sección 12.1).
 
 ![Registro dinámico por programa con documentos obligatorios y firma electrónica](capturas/01_registro_dinamico_documentos.png)
+
+**Recuperar el registro anterior (refrendo, mantenimiento o ratificación).** Al marcar **Es refrendo** aparece el bloque **Registro anterior**:
+
+1. Busca por folio, CURP, RFC, nombre de la persona o del predio. Salen las solicitudes de años anteriores de ese programa en tu Delegación, con su año, estado y si el refrendo procede según las reglas. Encontrar un registro no da derecho al apoyo.
+2. Pulsa **Ver datos**. La vista previa muestra lo que se va a copiar, qué dato ya escrito se reemplaza y qué venció o falta actualizar.
+3. Pulsa **Usar estos datos**. Se llena el formulario y se conservan los archivos que ya habías elegido. La documentación legal vigente queda propuesta como «Ya obra en PROBOSQUE», requisito por requisito.
+4. Revisa y corrige lo que cambió. La declaratoria, el aviso de privacidad, la firma, la cita y los documentos del año se capturan de nuevo.
+
+Al registrar, el sistema vuelve a comprobar que el folio sea de un año anterior y que coincidan la persona, el predio y, en PEG, la persona Guardabosque y el órgano de representación. La solicitud nueva tiene su propio folio y queda ligada a la anterior, que no cambia.
+
+**Si el envío se repite.** Si pulsas dos veces, recargas la página o se va la conexión después de enviar, vuelve a enviar el mismo formulario: el sistema te lleva al folio que ya se registró y no crea otro. En **PEG**, una persona Guardabosque solo puede tener una solicitud activa por año en todas las Delegaciones. Si ya la tiene en la tuya, el aviso dice el folio para que la continúes.
 
 > Si el municipio del predio lo atiende otra Delegación, el formulario lo avisa al elegirlo y el sistema no deja
 > registrar: dice qué Delegación corresponde.

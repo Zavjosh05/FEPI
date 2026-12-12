@@ -21,7 +21,6 @@ from nucleo.models import Ejercicio, Evento, Expediente, expedientes_visibles
 from . import formularios_dinamicos
 
 CAMPOS_FUERA_DE_HUELLA = ("csrfmiddlewaretoken", "clave_envio")
-CODIGO_PERSONA_REPETIDA = "persona_repetida"
 
 
 def clave_valida(clave):
@@ -100,5 +99,5 @@ def exigir_persona_sin_otra_alta(usuario, ejercicio, beneficiaria_curp):
                    "Dirección responsable del programa que indique cómo continuarla.")
     raise ValidationError(
         f"{regla['etiqueta']} solo puede tener una solicitud activa en {ejercicio.anio}. {detalle}",
-        code=CODIGO_PERSONA_REPETIDA,
+        code="beneficiaria_curp",  # el campo del formulario donde se muestra
     )

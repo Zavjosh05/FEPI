@@ -178,7 +178,6 @@ def test_nucleo_robustez_htmx_parciales_con_datos_invalidos(client, usuarios, cc
     pruebas_get = [
         reverse("recepcion:delegacion_municipio") + "?municipio=no_numero",
         reverse("recepcion:delegacion_municipio") + "?municipio=-999",
-        reverse("recepcion:antecedentes_registro") + "?ejercicio=abc&municipio=xyz&modalidad=bad&curp=" + ("A" * 500),
         reverse("recepcion:registrar") + "?ejercicio=abc&tipo_persona=xyz&modalidad=bad",
         reverse("convocatorias:lista") + "?programa=NOEXISTE&municipio=abc",
         reverse("historico:indice") + "?anio=no_anio&programa=XXX",
@@ -186,6 +185,12 @@ def test_nucleo_robustez_htmx_parciales_con_datos_invalidos(client, usuarios, cc
     for url in pruebas_get:
         r = client.get(url)
         assert r.status_code in ESTADOS_ACEPTABLES, f"GET {url} -> {r.status_code}"
+
+    for nombre in ("antecedentes_registro", "antecedente_vista"):
+        for ejercicio in ("abc", str(cc.pk)):
+            r = client.post(reverse(f"recepcion:{nombre}"), {
+                "ejercicio": ejercicio, "modalidad": "bad", "buscar_antecedente": "A" * 500, "folio_elegido": "'\x00<b>"})
+            assert r.status_code in ESTADOS_ACEPTABLES, f"POST {nombre} -> {r.status_code}"
 
     r_htmx = client.post(reverse("recepcion:campos_registro"), {
         "ejercicio": "abc",

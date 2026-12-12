@@ -1,0 +1,30 @@
+{% comment %}U50 · Vista previa de lo que se recupera del registro anterior, antes de reemplazar lo escrito.{% endcomment %}
+{% if error %}
+<div class="alert alert-warning small py-2" data-prueba="aviso-busqueda">{{ error }}</div>
+{% else %}
+<div class="border rounded bg-white p-3 mb-2 small" data-prueba="vista-antecedente">
+  <div class="fw-semibold">Datos de {{ antecedente.folio }} ({{ antecedente.anio }}, {{ antecedente.estado_nombre }})</div>
+  <div class="{% if evaluacion.procede %}text-success{% else %}text-danger{% endif %} mb-2">{{ evaluacion.motivo }}</div>
+  {% for titulo, filas in secciones %}
+  <div class="fw-semibold mt-2">{{ titulo }}</div>
+  <dl class="row mb-0">
+    {% for f in filas %}
+    <dt class="col-sm-4 fw-normal text-secondary">{{ f.etiqueta }}</dt>
+    <dd class="col-sm-8 mb-1">{{ f.texto }}{% if f.reemplaza %} <span class="text-danger" data-prueba="reemplaza">Reemplaza «{{ f.reemplaza }}»</span>{% endif %}</dd>
+    {% endfor %}
+  </dl>
+  {% endfor %}
+  {% if avisos %}
+  <div class="fw-semibold mt-2">Falta actualizar</div>
+  <ul class="mb-0">{% for a in avisos %}<li>{{ a }}</li>{% endfor %}</ul>
+  {% endif %}
+  <div class="text-secondary mt-2">No se copian la declaratoria, el aviso de privacidad, la firma, la cita ni los documentos de este año. El registro anterior no cambia.</div>
+  <div class="d-flex flex-wrap gap-2 mt-3">
+    <button type="button" class="btn btn-primary btn-sm" data-prueba="recuperar-antecedente"
+            hx-post="{% url 'recepcion:campos_registro' %}" hx-vals='{"recuperar_folio": "{{ antecedente.folio|escapejs }}"}'
+            hx-target="#formulario-registro" hx-select="#formulario-registro" hx-swap="outerHTML">Usar estos datos</button>
+    <button type="button" class="btn btn-outline-secondary btn-sm" hx-post="{% url 'recepcion:antecedentes_registro' %}"
+            hx-target="#resultados-antecedentes" hx-swap="innerHTML">Volver a los resultados</button>
+  </div>
+</div>
+{% endif %}

@@ -37,6 +37,28 @@
       <div class="form-check">{{ form.con_representante_legal }} <label class="form-check-label" for="{{ form.con_representante_legal.id_for_label }}">{{ form.con_representante_legal.label }}</label></div>
       {% endif %}
     </div>
+    {% if es_refrendo_actual and cfg_programa.permite_refrendo %}
+    <div class="border rounded p-3 bg-light mt-3" data-prueba="bloque-registro-anterior">
+      <div class="fw-semibold small mb-1">Registro anterior</div>
+      <div class="small text-secondary mb-2">Búsquelo para no volver a capturar los datos. Solo aparecen las solicitudes de años anteriores de este programa en su Delegación.</div>
+      <label class="form-label small" for="id_buscar_antecedente">Folio, CURP, RFC, nombre de la persona o del predio</label>
+      <div class="input-group mb-2">
+        <input type="search" name="buscar_antecedente" id="id_buscar_antecedente" class="form-control" autocomplete="off" maxlength="200">
+        <button type="button" class="btn btn-outline-primary" id="boton-buscar-antecedente" data-prueba="buscar-antecedente"
+                hx-post="{% url 'recepcion:antecedentes_registro' %}" hx-target="#resultados-antecedentes" hx-swap="innerHTML">Buscar</button>
+      </div>
+      <div id="resultados-antecedentes" aria-live="polite" data-prueba="resultados-antecedentes"></div>
+      {% if antecedente_recuperado %}
+      <div class="alert {% if antecedente_recuperado.error %}alert-danger{% else %}alert-success{% endif %} small py-2" data-prueba="antecedente-recuperado" tabindex="-1" data-enfocar="1">
+        {% if antecedente_recuperado.error %}{{ antecedente_recuperado.error }}{% else %}
+        <strong>Datos recuperados de {{ antecedente_recuperado.folio }} ({{ antecedente_recuperado.anio }}).</strong> Revíselos y corrija lo que cambió. La declaratoria, el aviso de privacidad, los documentos de este año y la firma se capturan de nuevo.
+        {% if antecedente_recuperado.avisos %}<ul class="mb-0 mt-1">{% for a in antecedente_recuperado.avisos %}<li>{{ a }}</li>{% endfor %}</ul>{% endif %}
+        {% endif %}
+      </div>
+      {% endif %}
+      {% include "recepcion/_campo.html" with campo=form.folio_predio %}
+    </div>
+    {% endif %}
     {% if cfg_programa.nota_rfn %}
     <div class="small text-secondary mt-2"><span class="badge text-bg-light border">RFN / Técnicos</span> {{ cfg_programa.nota_rfn }}</div>
     {% endif %}
@@ -441,9 +463,6 @@
     <div class="titulo-seccion">4. Datos generales del predio y ubicación municipal ({{ cfg_programa.formato|default:"FO-PB-501-A" }} · Apartado II)</div>
     <div class="row g-3">
       <div class="col-12 col-lg-7">
-        {% if es_refrendo_actual and cfg_programa.permite_refrendo %}
-        {% include "recepcion/_campo.html" with campo=form.folio_predio %}
-        {% endif %}
         <div class="mb-3">
           <label class="form-label" for="{{ form.municipio.id_for_label }}">{{ form.municipio.label }}{% if form.municipio.field.required %} *{% endif %}</label>
           <select name="municipio" id="{{ form.municipio.id_for_label }}" class="form-select {% if form.municipio.errors %}is-invalid{% endif %}"
@@ -663,7 +682,7 @@
                   </div>
                   {% if item.doc_anterior_probosque %}
                   <div class="w-100 small text-success">
-                    Cumplido con expediente anterior <strong>{{ item.doc_anterior_probosque.folio }}</strong> ({{ item.doc_anterior_probosque.anio }}){% if item.doc_anterior_probosque.documento_id %} · <a href="{% url 'nucleo:documento' item.doc_anterior_probosque.documento_id %}" target="_blank" rel="noopener">Ver documento anterior</a>{% endif %}.
+                    Cumplido con expediente anterior <strong>{{ item.doc_anterior_probosque.expediente_folio }}</strong> ({{ item.doc_anterior_probosque.anio }}){% if item.doc_anterior_probosque.documento_id %} · <a href="{% url 'nucleo:documento' item.doc_anterior_probosque.documento_id %}" target="_blank" rel="noopener">Ver documento anterior</a>{% endif %}.
                   </div>
                   {% endif %}
                 </div>

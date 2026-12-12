@@ -76,9 +76,14 @@ def buscar_antecedentes(programa, *, predio=None, curp="", nombre_predio="", mun
     if not filtro:
         return []
 
+    return describir(
+        Expediente.objects.filter(ejercicio__programa=programa, ejercicio__anio__lt=anio_actual).filter(filtro))
+
+
+def describir(expedientes):
+    """Los datos de cada expediente anterior que usan las reglas de seguimiento, del más reciente al más antiguo."""
     qs = (
-        Expediente.objects.filter(ejercicio__programa=programa, ejercicio__anio__lt=anio_actual)
-        .filter(filtro)
+        Expediente.objects.filter(pk__in=list(expedientes.values_list("pk", flat=True)))
         .select_related("ejercicio__programa", "predio__municipio", "solicitante", "persona_beneficiaria", "estado", "modalidad")
         .prefetch_related("documentos__requisito", "poligonos", "revisiones__requisito")
         .order_by("-ejercicio__anio", "-id")
@@ -88,12 +93,18 @@ def buscar_antecedentes(programa, *, predio=None, curp="", nombre_predio="", mun
         est = exp.estado.clave
         fecha_legal = _fecha_doc_legal(exp)
         pol = exp.poligonos.filter(vigente=True).first() or exp.poligonos.first()
+        # La vigencia es de cada documento: su fecha de expedición; si no se capturó, la de la documentación legal del
+        # expediente y, en último caso, la de entrega.
+        fechas_doc = {r.requisito_id: r.fecha_documento for r in exp.revisiones.all()}
+        fecha_general = (exp.datos_solicitud or {}).get("fecha_documentacion_legal")
         docs_legales = [
             {
                 "requisito_clave": d.requisito.clave if d.requisito_id else "",
                 "documento": d,
-                "fecha": timezone.localtime(d.fecha_entrega).date(),
+                "fecha": (fechas_doc.get(d.requisito_id) or (fecha_legal if fecha_general else None)
+                          or timezone.localtime(d.fecha_entrega).date()),
                 "expediente_folio": exp.folio,
+                "anio": exp.ejercicio.anio,
             }
             for d in exp.documentos.all()
             if d.requisito_id and d.requisito.es_documento_legal
@@ -127,17 +138,15 @@ def documentos_en_probosque_vigentes(antecedentes, *, fecha_referencia=None, max
 
     vigentes = {}
     for ant in antecedentes:
-        fecha_legal = ant.get("fecha_doc_legal")
-        if fecha_legal and fecha_legal < limite:
-            continue
         for item in ant.get("docs_legales", []):
             clave = item["requisito_clave"]
-            if clave and clave not in vigentes:
+            if clave and clave not in vigentes and item["fecha"] >= limite:
                 vigentes[clave] = {
                     "documento_id": item["documento"].pk,
                     "documento_nombre": item["documento"].nombre,
                     "expediente_folio": item["expediente_folio"],
-                    "fecha": fecha_legal or item["fecha"],
+                    "anio": item["anio"],
+                    "fecha": item["fecha"],
                 }
     return vigentes
 
@@ -181,8 +190,9 @@ def evaluar_seguimiento(
         antecedentes, fecha_referencia=hoy, max_anios=cfg.get("vigencia_doc_legal_anios", 3),
     )
 
-    def _res(procede, motivo, *, bloquea=False, num=None):
+    def _res(procede, motivo, *, bloquea=False, num=None, causa=""):
         return {
+            "causa": causa,
             "procede": procede,
             "bloquea_solicitud": bloquea,
             "etiqueta": cfg.get("etiqueta", "Seguimiento"),
@@ -202,6 +212,12 @@ def evaluar_seguimiento(
 
     mod_clave = (getattr(modalidad, "clave", modalidad) or "").lower()
     mod_nombre = (getattr(modalidad, "nombre", "") or str(modalidad or "")).lower()
+
+    # Conceptos a los que se limita el seguimiento (RHF: Preservación y RFI Modalidad dos; PS: mantenimiento).
+    modalidades = cfg.get("modalidades")
+    if modalidades and mod_clave and mod_clave not in modalidades:
+        return _res(False, f"No procede: en {clave} el seguimiento no aplica a «{getattr(modalidad, 'nombre', mod_clave)}» "
+                           f"(ROP {clave} {numeral}).")
 
     # MFS: NO hay refrendo; mismo concepto es inelegible (8.1.1.3 c); sí procede mantenimiento FSC (conceptos 13/14)
     if clave == "MFS":
@@ -246,7 +262,8 @@ def evaluar_seguimiento(
         if ant["anio"] != anio_actual - 1:
             return _res(False, f"No procede el refrendo: debe haber sido beneficiado en {anio_actual - 1}, no en {ant['anio']} (ROP PSAHEM {numeral}).")
         if not _doc_vigente(ant["fecha_doc_legal"], hoy, 3):
-            return _res(False, f"No procede reutilizar documentación legal: supera la antigüedad máxima de 3 años (ROP PSAHEM {numeral}).")
+            return _res(False, f"No procede reutilizar documentación legal: supera la antigüedad máxima de 3 años (ROP PSAHEM {numeral}).",
+                        causa="documentos")
         if poligono_geom is not None and ant.get("poligono_geom") is not None:
             from . import geometria
             tras = geometria.traslape_pct(poligono_geom, ant["poligono_geom"])
@@ -278,6 +295,7 @@ def evaluar_seguimiento(
             return _res(
                 False,
                 f"No procede el refrendo de CC con documentación en archivo: su documentación legal ({ant['fecha_doc_legal']:%d/%m/%Y}) rebasa los 3 años de antigüedad (ROP CC {numeral}).",
+                causa="documentos",
             )
         return _res(
             True,

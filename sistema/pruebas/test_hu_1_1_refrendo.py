@@ -164,8 +164,8 @@ def test_hu_1_1_refrendo_peg_procede_y_no_procede(con_antecedentes, client, usua
 
     # Fragmento HTMX /recepcion/registrar/antecedentes/ responde con el antecedente
     client.force_login(usuarios["del_amecameca"])
-    html = client.get(reverse("recepcion:antecedentes_registro"), {
-        "ejercicio": peg.pk, "curp": "SJUJ760606HMCSJN09",
+    html = client.post(reverse("recepcion:antecedentes_registro"), {
+        "ejercicio": peg.pk, "buscar_antecedente": "SJUJ760606HMCSJN09",
     }).content.decode()
     assert 'data-prueba="bloque-antecedentes"' in html
     assert ants[0]["folio"] in html

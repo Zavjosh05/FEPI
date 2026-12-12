@@ -1,0 +1,338 @@
+"""HU-1.1 · Continuidad de un registro anterior (U50, P-111, RU-35).
+
+Al marcar «Es refrendo», la ventanilla busca el registro de años anteriores del mismo programa, confirma cuál es y
+recupera sus datos en el formulario nuevo. El expediente anterior no cambia. Al guardar se vuelve a comprobar todo: que
+el folio exista en un año anterior, que la persona, el predio y (en PEG) el Guardabosque sean los mismos, y que la regla
+del programa lo permita (``antecedentes.evaluar_seguimiento``).
+
+Encontrar un antecedente no acredita el derecho al apoyo; solo explica de dónde salen los datos.
+"""
+from dataclasses import dataclass, field
+from datetime import date
+
+from django.core.exceptions import ValidationError
+from django.db.models import Q
+from django.utils import timezone
+
+from nucleo.models import Expediente, expedientes_visibles
+
+from . import antecedentes, formularios_dinamicos
+from .duplicados import normalizar_curp
+
+MINIMO_BUSQUEDA = 4
+MAXIMO_RESULTADOS = 20
+
+_F502 = {
+    "nombres": "Nombre(s)", "primer_apellido": "Primer apellido", "segundo_apellido": "Segundo apellido",
+    "fecha_nacimiento": "Fecha de nacimiento", "sexo": "Sexo", "estado_civil": "Estado civil",
+    "grado_estudios": "Grado de estudios", "tipo_identificacion": "Tipo de identificación",
+    "folio_identificacion": "Clave o folio de identificación", "nacionalidad": "Nacionalidad",
+    "entidad_nacimiento": "Entidad de nacimiento", "telefono_fijo": "Teléfono fijo",
+    "telefono_celular": "Teléfono celular", "correo": "Correo electrónico", "red_social": "Red social",
+    "dom_cp": "Código postal", "dom_colonia": "Colonia o localidad", "dom_calle": "Calle",
+    "dom_num_ext": "Número exterior", "dom_num_int": "Número interior", "dom_entre_calle": "Entre calle",
+    "dom_y_calle": "Y calle", "dom_referencia": "Referencia", "dom_localidad": "Localidad",
+    "dom_municipio": "Municipio", "dom_entidad": "Entidad",
+}
+_CATALOGO_502 = {"sexo": "sexos", "estado_civil": "estados_civiles", "grado_estudios": "grados_estudio",
+                 "tipo_identificacion": "tipos_identificacion", "entidad_nacimiento": "entidades_federativas"}
+_CARGOS = {"presidente": "Presidente(a)", "secretario": "Secretario(a)", "tesorero": "Tesorero(a)"}
+_PARTES_NOMBRE = {"nombre": "nombre(s)", "primer_apellido": "primer apellido", "segundo_apellido": "segundo apellido",
+                  "curp": "CURP"}
+
+
+# ----------------------------------------------------------------------------- buscar
+def _anteriores(usuario, ejercicio):
+    """Solicitudes de años anteriores del mismo programa que la cuenta puede ver."""
+    visibles = expedientes_visibles(usuario).filter(
+        ejercicio__programa=ejercicio.programa, ejercicio__anio__lt=ejercicio.anio)
+    return Expediente.objects.filter(pk__in=visibles.values("pk"))
+
+
+def buscar(usuario, ejercicio, texto, modalidad=None):
+    """Coincidencias por folio, CURP, RFC, nombre de la persona o del predio, cada una con su propia evaluación."""
+    texto = " ".join((texto or "").replace("\x00", "").split())
+    if len(texto) < MINIMO_BUSQUEDA:
+        raise ValidationError(f"Escriba al menos {MINIMO_BUSQUEDA} letras o números para buscar.")
+    curp = normalizar_curp(texto)
+    filtro = (
+        Q(folio__icontains=texto) | Q(solicitante__curp__iexact=curp) | Q(persona_beneficiaria__curp__iexact=curp)
+        | Q(solicitante__rfc__iexact=curp) | Q(solicitante__nombre__icontains=texto)
+        | Q(persona_beneficiaria__nombre__icontains=texto) | Q(predio__nombre__icontains=texto)
+    )
+    encontrados = antecedentes.describir(_anteriores(usuario, ejercicio).filter(filtro)[:MAXIMO_RESULTADOS + 1])
+    for ant in encontrados:
+        ant["evaluacion"] = evaluar(ejercicio, ant, modalidad=modalidad)
+        ant["se_puede_elegir"] = admite(ant["evaluacion"])
+    return encontrados[:MAXIMO_RESULTADOS], len(encontrados) > MAXIMO_RESULTADOS
+
+
+def elegido(usuario, ejercicio, folio):
+    """El antecedente con ese folio exacto, o None si no existe, no es de un año anterior o la cuenta no lo ve."""
+    folio = (folio or "").replace("\x00", "").strip()
+    if not folio or ejercicio is None:
+        return None
+    return next(iter(antecedentes.describir(_anteriores(usuario, ejercicio).filter(folio__iexact=folio))), None)
+
+
+def _fin_del_organo(datos):
+    valor = ((datos or {}).get("predio_extra") or {}).get("vigencia_representacion_fin")
+    try:
+        return date.fromisoformat(str(valor)[:10]) if valor else None
+    except ValueError:
+        return None
+
+
+def evaluar(ejercicio, antecedente, *, modalidad=None, superficie_ha=None, datos_nuevos=None):
+    """Aplica la regla del programa a ese antecedente. ``datos_nuevos`` (al guardar) permite ver si cambió el órgano."""
+    exp = antecedente["expediente"]
+    previos = exp.datos_solicitud or {}
+    fin = _fin_del_organo(datos_nuevos if datos_nuevos is not None else previos)
+    presidente = lambda d: normalizar_curp(((d or {}).get("comisariado") or {}).get("presidente_curp"))  # noqa: E731
+    antes, ahora = presidente(previos), presidente(datos_nuevos)
+    return antecedentes.evaluar_seguimiento(
+        ejercicio, [antecedente], modalidad=modalidad, superficie_ha=superficie_ha,
+        organo_vigente=fin is None or fin >= timezone.localdate(),
+        organo_cambio=bool(antes and ahora and antes != ahora),
+        curp=exp.solicitante.curp, nombre_solicitante=exp.solicitante.nombre,
+    )
+
+
+def admite(evaluacion):
+    """La documentación vencida se vuelve a entregar: no impide el refrendo, solo impide reutilizarla."""
+    return evaluacion["procede"] or evaluacion.get("causa") == "documentos"
+
+
+def documentos_vigentes(antecedente):
+    """``{clave del requisito: documento}`` de la documentación legal que sigue vigente, requisito por requisito."""
+    return antecedentes.documentos_en_probosque_vigentes([antecedente]) if antecedente else {}
+
+
+# ----------------------------------------------------------------------------- recuperar
+@dataclass
+class Captura:
+    """Lo que se recupera: ``valores`` por nombre de campo del formulario, agrupado para mostrarlo."""
+
+    valores: dict = field(default_factory=dict)
+    secciones: list = field(default_factory=list)  # [(título, [(campo, etiqueta, texto)])]
+    avisos: list = field(default_factory=list)
+
+    def seccion(self, titulo, campos):
+        """``campos``: (nombre del campo, etiqueta, valor[, texto que se muestra])."""
+        filas = []
+        for nombre, etiqueta, valor, *texto in campos:
+            if valor in (None, "", False, []):
+                continue
+            self.valores[nombre] = valor
+            filas.append((nombre, etiqueta, str(texto[0] if texto else valor)))
+        if filas:
+            self.secciones.append((titulo, filas))
+        return bool(filas)
+
+
+def _etiquetas(catalogo):
+    return {c["clave"]: c["etiqueta"] for c in catalogo}
+
+
+def _fecha(valor):
+    """«2027-05-31» como «31/05/2027»; lo que no es fecha queda igual."""
+    try:
+        return f"{date.fromisoformat(str(valor)[:10]):%d/%m/%Y}"
+    except ValueError:
+        return valor
+
+
+def captura_de(exp, ejercicio, *, modalidad=None, antecedente=None):
+    """Datos reutilizables de ``exp`` para el formulario de ``ejercicio``.
+
+    Quedan fuera los consentimientos, la firma, la cita, los documentos del ejercicio, las observaciones, los dictámenes
+    y los pagos. ``modalidad`` es la que ya eligió la ventanilla; si no hay, se propone la anterior."""
+    c, datos = Captura(), exp.datos_solicitud or {}
+    cfg = formularios_dinamicos.config_programa(ejercicio)
+    cat = formularios_dinamicos.catalogos_generales()
+    titular, predio = exp.solicitante, exp.predio
+    tipo = ejercicio.tipos_persona.filter(clave=exp.tipo_persona.clave, vigente=True).first()
+    if modalidad is None and exp.modalidad_id:
+        modalidad = ejercicio.modalidades.filter(
+            clave=exp.modalidad.clave, vigente=True, seleccionable=True).first()
+    c.seccion("Programa", [
+        ("tipo_persona", "Tipo de persona", tipo.pk if tipo else "", tipo.nombre if tipo else ""),
+        ("modalidad", "Modalidad", modalidad.pk if modalidad else "", modalidad.nombre if modalidad else ""),
+        ("con_representante_legal", "Por medio de representante legal",
+         "on" if exp.con_representante_legal and cfg.get("permite_representante_legal", True) else "", "Sí"),
+    ])
+    grupos = datos.get("grupos_prioritarios") or ([datos["grupo_prioritario"]] if datos.get("grupo_prioritario") else [])
+    nombres_grupo = _etiquetas(formularios_dinamicos.grupos_prioritarios_para(ejercicio))
+    grupos = [g for g in grupos if g in nombres_grupo]
+    calidad = datos.get("calidad_juridica", "")
+    c.seccion("Persona solicitante", [
+        ("solicitante_nombre", "Nombre o razón social", titular.nombre),
+        ("curp", "CURP", titular.curp), ("rfc", "RFC", titular.rfc),
+        ("telefono", "Teléfono", titular.telefono), ("correo", "Correo electrónico", titular.correo),
+        ("calidad_juridica", "Calidad jurídica", calidad, _etiquetas(cat.get("calidades_juridicas", [])).get(calidad, calidad)),
+        ("calidad_juridica_otro", "Calidad jurídica (otro)", datos.get("calidad_juridica_otro")),
+        ("grupos_prioritarios", "Grupos prioritarios", grupos, ", ".join(nombres_grupo[g] for g in grupos)),
+        ("representante", "Representante", titular.representante),
+        ("representante_curp", "CURP del representante", datos.get("representante_curp")),
+    ])
+    com = datos.get("comisariado") or {}
+    c.seccion("Comisariado", [
+        (f"com_{cargo}_{parte}", f"{cargo_txt}, {parte_txt}", com.get(f"{cargo}_{parte}"))
+        for cargo, cargo_txt in _CARGOS.items() for parte, parte_txt in _PARTES_NOMBRE.items()
+    ])
+    segunda = datos.get("segunda_beneficiaria") or {}
+    c.seccion("Segunda persona beneficiaria", [
+        ("seg_ben_cargo", "Cargo en el Comisariado", segunda.get("cargo_comisariado")),
+        *[(f"seg_ben_{parte}", txt.capitalize() if parte != "curp" else txt, segunda.get(parte))
+          for parte, txt in _PARTES_NOMBRE.items()],
+    ])
+    if exp.persona_beneficiaria_id:
+        ben = exp.persona_beneficiaria
+        c.seccion("Persona beneficiaria", [
+            ("beneficiaria_nombre", "Nombre", ben.nombre), ("beneficiaria_curp", "CURP", ben.curp),
+            ("beneficiaria_telefono", "Teléfono", ben.telefono)])
+    f502 = datos.get("fo_pb_502") or {}
+
+    def _texto_502(clave):
+        valor = f502.get(clave)
+        if clave == "fecha_nacimiento":
+            return _fecha(valor)
+        return _etiquetas(cat.get(_CATALOGO_502.get(clave), [])).get(valor, valor)
+
+    hay_502 = c.seccion("Registro de información y domicilio", [
+        (f"f502_{clave}", etiqueta, f502.get(clave), _texto_502(clave)) for clave, etiqueta in _F502.items()])
+    if not hay_502:
+        c.avisos.append("El registro anterior no tiene los datos del Registro de Información ni el domicilio: captúrelos.")
+
+    campos_predio, secciones = formularios_dinamicos.campos_dinamicos_para(ejercicio, modalidad=modalidad, es_refrendo=True)
+    hoy = timezone.localdate()
+
+    def _dinamicos(campos, valores):
+        filas = []
+        for campo in campos:
+            valor = (valores or {}).get(campo["clave"])
+            if campo.get("vence") and valor and str(valor)[:10] < hoy.isoformat():
+                c.avisos.append(f"Venció el {_fecha(valor)}: {campo['etiqueta']}. "
+                                "Captúrelo de nuevo.")
+                continue
+            texto = "Sí" if valor is True else dict(campo.get("opciones") or []).get(valor, valor)
+            filas.append((f"din_{campo['clave']}", campo["etiqueta"], "on" if valor is True else valor,
+                          _fecha(texto) if campo["tipo"] == "date" else texto))
+        return filas
+
+    c.seccion("Predio", [
+        ("municipio", "Municipio", predio.municipio_id, predio.municipio.nombre),
+        ("nombre_predio", "Nombre del predio", predio.nombre), ("localidad", "Localidad o paraje", predio.localidad),
+        ("superficie_solicitada_ha", "Superficie solicitada (ha)",
+         str(exp.superficie_solicitada_ha.normalize().__format__("f")) if exp.superficie_solicitada_ha else ""),
+        *_dinamicos(campos_predio, datos.get("predio_extra")),
+    ])
+    c.seccion("Datos del programa", _dinamicos([x for s in secciones for x in s["campos"]], datos.get("programa_extra")))
+
+    antecedente = antecedente or next(iter(antecedentes.describir(Expediente.objects.filter(pk=exp.pk))), None)
+    vigentes = documentos_vigentes(antecedente)
+    for doc in antecedente["docs_legales"]:
+        if doc["requisito_clave"] not in vigentes:
+            c.avisos.append(f"{doc['requisito_clave']}: el documento es del {doc['fecha']:%d/%m/%Y} y ya no está "
+                            "vigente. Adjunte uno actualizado.")
+    return c
+
+
+def formulario_recuperado(usuario, ejercicio, post):
+    """``(datos del formulario ya llenos, antecedente, captura)`` al confirmar «Usar estos datos»."""
+    antecedente = elegido(usuario, ejercicio, post.get("recuperar_folio"))
+    if antecedente is None:
+        raise ValidationError("No se encontró ese registro anterior. Busque de nuevo.")
+    datos = post.copy()
+    captura = captura_de(antecedente["expediente"], ejercicio, modalidad=_modalidad_elegida(ejercicio, post),
+                         antecedente=antecedente)
+    for nombre, valor in captura.valores.items():
+        if isinstance(valor, list):
+            datos.setlist(nombre, valor)
+        else:
+            datos[nombre] = valor
+    if "f502_dom_colonia" in captura.valores:
+        datos.pop("f502_dom_colonia_select", None)
+    datos["folio_predio"] = antecedente["folio"]
+    for clave in documentos_vigentes(antecedente):  # se proponen como «Obra en PROBOSQUE» (valores por omisión)
+        for campo in ("doc_estado", "doc_archivo_pb", "doc_fecha"):
+            datos.pop(f"{campo}_{clave}", None)
+    return datos, antecedente, captura
+
+
+def _modalidad_elegida(ejercicio, post):
+    pk = str(post.get("modalidad") or "")
+    return ejercicio.modalidades.filter(pk=pk, vigente=True, seleccionable=True).first() if pk.isdigit() else None
+
+
+def vista_previa(usuario, ejercicio, post):
+    """Antecedente y captura para confirmar, con lo que ya estaba escrito y se reemplazaría."""
+    antecedente = elegido(usuario, ejercicio, post.get("folio_elegido"))
+    if antecedente is None:
+        raise ValidationError("No se encontró ese registro anterior. Busque de nuevo.")
+    modalidad = _modalidad_elegida(ejercicio, post)
+    captura = captura_de(antecedente["expediente"], ejercicio, modalidad=modalidad, antecedente=antecedente)
+    solo_texto = {"tipo_persona", "modalidad", "municipio", "grupos_prioritarios", "con_representante_legal"}
+    secciones = []
+    for titulo, filas in captura.secciones:
+        salida = []
+        for nombre, etiqueta, texto in filas:
+            escrito = (post.get(nombre) or "").strip() if nombre not in solo_texto else ""
+            cambia = bool(escrito) and _plano(escrito) != _plano(captura.valores[nombre])
+            salida.append({"etiqueta": etiqueta, "texto": texto, "reemplaza": escrito if cambia else ""})
+        secciones.append((titulo, salida))
+    return {"antecedente": antecedente, "secciones": secciones, "avisos": captura.avisos,
+            "evaluacion": evaluar(ejercicio, antecedente, modalidad=modalidad)}
+
+
+# ----------------------------------------------------------------------------- comprobar al guardar
+def _plano(texto):
+    return formularios_dinamicos.normalizar_texto(str(texto or ""))
+
+
+def exigir_antecedente(usuario, datos):
+    """Comprueba en el servidor el antecedente de un refrendo capturado en ventanilla y lo devuelve.
+
+    Los errores llevan ``code`` con el campo del formulario que los explica."""
+    ejercicio = datos.ejercicio
+    folio = ((datos.datos_solicitud or {}).get("predio_extra") or {}).get("folios_refrendo_anteriores", "").strip()
+    ant = elegido(usuario, ejercicio, folio)
+    if ant is None and not folio and datos.predio_existente is not None:
+        ant = next(iter(antecedentes.describir(
+            _anteriores(usuario, ejercicio).filter(predio=datos.predio_existente)[:1])), None)
+    if ant is None:
+        raise ValidationError(mensaje_sin_antecedente(ejercicio, folio), code="folio_predio")
+    exp = ant["expediente"]
+    titular = exp.solicitante
+
+    def _distinto(nuevo, previo):
+        return bool(_plano(nuevo) and _plano(previo) and _plano(nuevo) != _plano(previo))
+
+    if datos.municipio.pk != exp.predio.municipio_id or _distinto(datos.nombre_predio, exp.predio.nombre):
+        raise ValidationError(
+            f"El predio no coincide con el de {exp.folio} ({exp.predio.nombre}, {exp.predio.municipio.nombre}). Si es "
+            "otro predio, regístrelo como solicitud nueva.", code="nombre_predio")
+    por_clave = [(normalizar_curp(datos.curp), normalizar_curp(titular.curp)),
+                 (normalizar_curp(datos.rfc), normalizar_curp(titular.rfc))]
+    claves = [(a, b) for a, b in por_clave if a and b]
+    otra_persona = any(a != b for a, b in claves) if claves else _distinto(datos.solicitante_nombre, titular.nombre)
+    if otra_persona:
+        raise ValidationError(
+            f"La persona solicitante no coincide con la titular de {exp.folio}. Un cambio de titular se registra como "
+            "solicitud nueva.", code="solicitante_nombre")
+    if exp.persona_beneficiaria_id:
+        antes, ahora = normalizar_curp(exp.persona_beneficiaria.curp), normalizar_curp(datos.beneficiaria_curp)
+        if antes and ahora and antes != ahora:
+            raise ValidationError(
+                f"La ratificación es de la misma persona Guardabosque de {exp.folio}. Si el núcleo agrario designa a "
+                "otra persona, desmarque «Es refrendo» y registre una solicitud nueva.", code="beneficiaria_curp")
+    ev = evaluar(ejercicio, ant, modalidad=datos.modalidad, superficie_ha=datos.superficie_solicitada_ha,
+                 datos_nuevos=datos.datos_solicitud)
+    if not admite(ev):
+        raise ValidationError(f"{ev['motivo']} Puede registrarla como solicitud nueva.", code="folio_predio")
+    return ant
+
+
+def mensaje_sin_antecedente(ejercicio, folio):
+    return (f"No se encontró en su Delegación una solicitud de {ejercicio.programa.nombre} anterior a {ejercicio.anio} "
+            f"con el folio «{folio or 'sin folio'}».")

@@ -23,7 +23,7 @@ from nucleo.models import (
 
 logger = logging.getLogger(__name__)
 
-from . import duplicados, formularios_dinamicos, geometria
+from . import continuidad, duplicados, formularios_dinamicos, geometria
 from .models import (
     EstadoRevision, EstadoVisita, ObservacionValidacion, OrigenObservacion, OrigenPoligono, Poligono,
     ResultadoValidacion, ResultadoVisita, RevisionRequisito, TipoCambio, Validacion, VisitaCampo,
@@ -341,23 +341,13 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
         )
         if errores_formato:
             raise ValidationError(errores_formato)
-    # En refrendo con ejercicios anteriores cargados en BD, verificar el folio/expediente previo (M-07)
+    # Refrendo capturado en ventanilla: el folio es de un año anterior, de la misma persona y predio, y procede (U50)
+    antecedente = None
     if datos.es_refrendo and datos.validar_formato_estricto:
-        folio_prev = ((datos.datos_solicitud or {}).get("predio_extra") or {}).get("folios_refrendo_anteriores", "").strip()
-        hay_ej_previo = Ejercicio.objects.filter(
-            programa=datos.ejercicio.programa, anio__lt=datos.ejercicio.anio,
-        ).exists()
-        if hay_ej_previo:
-            qs_prev = Expediente.objects.filter(
-                ejercicio__programa=datos.ejercicio.programa, ejercicio__anio__lt=datos.ejercicio.anio,
-            )
-            existe_folio = bool(folio_prev) and qs_prev.filter(folio__iexact=folio_prev).exists()
-            existe_predio = datos.predio_existente is not None and qs_prev.filter(predio=datos.predio_existente).exists()
-            if not (existe_folio or existe_predio):
-                raise ValidationError(
-                    f"Refrendo: no se encontró el expediente anterior «{folio_prev or 'sin folio'}» del predio en "
-                    f"ejercicios previos de {datos.ejercicio.programa.nombre}."
-                )
+        ant = continuidad.exigir_antecedente(usuario, datos)
+        datos.predio_existente = ant["expediente"].predio
+        antecedente = {"origen": "sistema", "folio": ant["folio"], "anio": ant["anio"]}
+        datos.datos_solicitud = {**(datos.datos_solicitud or {}), "antecedente": antecedente}
     # Bloqueo de mismo concepto ya apoyado en MFS (ROP 8.1.1.3 c, Paso 07)
     if datos.ejercicio.programa.clave == "MFS" and datos.modalidad is not None:
         from . import antecedentes as srv_ant
@@ -484,7 +474,7 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                         if fecha_doc > hoy:
                             errores_docs.append(f"{req.clave}: la fecha de la documentación que obra en PROBOSQUE no puede ser futura.")
                             continue
-                    elif not (minima_refrendo and fecha_doc and fecha_doc >= minima_refrendo):
+                    elif not fecha_doc or fecha_doc > hoy or (minima_refrendo and fecha_doc < minima_refrendo):
                         errores_docs.append(f"{req.clave}: la documentación en archivo de PROBOSQUE no está vigente o falta su fecha.")
                         continue
                 elif archivo is None:
@@ -559,6 +549,8 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
         datos_envio = (
             {"envio": {"clave": datos.clave_envio, "huella": datos.huella_envio}} if datos.clave_envio else {}
         )
+        if antecedente:
+            datos_envio["antecedente"] = antecedente
         if datos.predio_existente:
             predio = datos.predio_existente
             if predio.municipio_id != datos.municipio.pk:
@@ -831,9 +823,15 @@ def fecha_minima_vigente(expediente):
 
 
 def documentacion_vigente(expediente, fecha_documento):
-    """En un refrendo, la documentación que obra en PROBOSQUE vale si no tiene más de N años (reglas)."""
+    """En un refrendo, la documentación que obra en PROBOSQUE vale si no tiene más de N años (reglas).
+
+    Si las reglas no fijan antigüedad (PEG 8.1.2 k: basta el escrito de ratificación), vale con su fecha."""
+    if fecha_documento is None:
+        return False
     minima = fecha_minima_vigente(expediente)
-    return minima is not None and fecha_documento is not None and fecha_documento >= minima
+    if minima is None:
+        return fecha_documento <= timezone.localtime(expediente.fecha_recepcion).date()
+    return fecha_documento >= minima
 
 
 def puede_usar_archivo_probosque(revision):
@@ -890,8 +888,9 @@ def revisar_requisito(usuario, revision, estado, archivo=None, en_archivo_probos
                 elif not documentacion_vigente(exp, fecha_documento):
                     plazo = vigencia_refrendo(exp)
                     raise ValidationError(
-                        f"La documentación que obra en PROBOSQUE tiene más de {plazo.texto_plazo if plazo else '—'}; "
-                        "debe entregarse de nuevo.")
+                        f"La documentación que obra en PROBOSQUE tiene más de {plazo.texto_plazo}; debe entregarse de nuevo."
+                        if plazo and fecha_documento else
+                        "Indique la fecha de la documentación que obra en PROBOSQUE; no puede ser futura.")
                 revision.en_archivo_probosque = True
                 revision.fecha_documento = fecha_documento
             elif archivo is None and revision.documento_id is None and revision.requisito.requiere_documento:
@@ -1627,7 +1626,7 @@ def evaluar_para_validacion(expediente):
             elif documentacion_vigente(expediente, r.fecha_documento):
                 resultado.append(RevisionEvaluada(
                     r, True, f"Refrendo: documentación de {r.fecha_documento:%d/%m/%Y}, vigente "
-                             f"(hasta {plazo.texto_plazo})"))
+                             + (f"(hasta {plazo.texto_plazo})" if plazo else "(las reglas no fijan antigüedad)")))
             else:
                 resultado.append(RevisionEvaluada(
                     r, False, f"Refrendo: documentación de {r.fecha_documento:%d/%m/%Y} con más de "

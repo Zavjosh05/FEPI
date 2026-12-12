@@ -32,7 +32,7 @@ RE_CORREO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 CURP_ALFABETO = "0123456789ABCDEFGHIJKLMNÑOPQRSTUVWXYZ"
 
 
-def _normalizar_texto(texto):
+def normalizar_texto(texto):
     s = unicodedata.normalize("NFKD", texto or "").encode("ascii", "ignore").decode("ascii")
     return " ".join(s.upper().split())
 
@@ -499,9 +499,9 @@ def validar_curp(curp, *, fecha_nacimiento=None, sexo=None, entidad_nacimiento=N
         errores.append(f"El sexo capturado ({sexo.upper()}) no coincide con el sexo en la CURP ({sexo_curp}).")
     if entidad_nacimiento:
         ent_limpia = entidad_nacimiento.strip().upper()
-        mapa_ent = {_normalizar_texto(e["etiqueta"]): e["clave"] for e in catalogos_generales().get("entidades_federativas", [])}
+        mapa_ent = {normalizar_texto(e["etiqueta"]): e["clave"] for e in catalogos_generales().get("entidades_federativas", [])}
         claves_validas = {e["clave"] for e in catalogos_generales().get("entidades_federativas", [])}
-        clave_ent = ent_limpia if ent_limpia in claves_validas else mapa_ent.get(_normalizar_texto(entidad_nacimiento))
+        clave_ent = ent_limpia if ent_limpia in claves_validas else mapa_ent.get(normalizar_texto(entidad_nacimiento))
         if clave_ent and clave_ent != ent_curp:
             errores.append(
                 f"La entidad de nacimiento ({entidad_nacimiento}) no coincide con la clave de entidad en la CURP ({ent_curp})."
@@ -778,10 +778,10 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
             permite_suplente = bool(cfg.get("permite_suplente_segunda_beneficiaria"))
             nombres_com = set()
             for pref in ("presidente", "secretario", "tesorero"):
-                n_c = _normalizar_texto(f"{com.get(f'{pref}_nombre', '')} {com.get(f'{pref}_primer_apellido', '')}")
+                n_c = normalizar_texto(f"{com.get(f'{pref}_nombre', '')} {com.get(f'{pref}_primer_apellido', '')}")
                 if n_c:
                     nombres_com.add(n_c)
-            nombre_seg_norm = _normalizar_texto(f"{seg_nom} {seg_ap1}")
+            nombre_seg_norm = normalizar_texto(f"{seg_nom} {seg_ap1}")
             es_suplente = permite_suplente and seg_cargo == "suplente"
             if not es_suplente and nombres_com and nombre_seg_norm not in nombres_com:
                 extra_txt = " o marque que es suplente del Comisariado (MFS)" if permite_suplente else ""
@@ -870,7 +870,7 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
         if not RE_CP.match(cp_txt):
             errores.append("El código postal del domicilio debe tener 5 dígitos.")
         else:
-            ent_dom = _normalizar_texto(f502.get("dom_entidad") or "Estado de México")
+            ent_dom = normalizar_texto(f502.get("dom_entidad") or "Estado de México")
             if "MEXICO" in ent_dom and "CIUDAD" not in ent_dom:
                 cp_num = int(cp_txt)
                 if not (50000 <= cp_num <= 57999):
@@ -890,8 +890,8 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
     # Cotejo nombre de persona física contra FO-PB-502 (M-02)
     if es_fisica and solicitante_nombre and (f502.get("nombres") or "").strip() and (f502.get("primer_apellido") or "").strip():
         partes_502 = [f502.get("nombres", ""), f502.get("primer_apellido", ""), f502.get("segundo_apellido", "")]
-        nom_502 = _normalizar_texto(" ".join(p for p in partes_502 if p.strip()))
-        nom_sol = _normalizar_texto(solicitante_nombre)
+        nom_502 = normalizar_texto(" ".join(p for p in partes_502 if p.strip()))
+        nom_sol = normalizar_texto(solicitante_nombre)
         if nom_502 and nom_sol and set(nom_502.split()) != set(nom_sol.split()):
             errores.append(
                 f"El nombre de la persona solicitante («{solicitante_nombre}») no coincide con el capturado en "
