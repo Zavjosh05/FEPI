@@ -277,3 +277,33 @@ def test_hu_8_4_finanzas_no_recibe_un_enlace_al_catalogo_que_no_puede_abrir(clie
         contenido = client.get(reverse("seguimiento:incumplimientos")).content.decode().split("<main", 1)[1]
         assert (f'href="{catalogo}"' in contenido) is permitido
         assert "Listado de Personas Beneficiarias Incumplidas" in contenido
+
+
+# ----------------------------------------------------------------------------- menú por puesto y programa (RU-15, U28.a)
+def _menu(client, usuario):
+    client.force_login(usuario)
+    enlaces = []
+    for m in client.get(reverse("nucleo:bandeja")).context["menu_extra"]:
+        enlaces += m["hijos"] if m.get("grupo") else [m]
+    return enlaces
+
+
+@pytest.mark.django_db
+def test_hu_8_4_el_menu_distingue_los_pagos_y_oculta_los_vales_donde_no_aplican(client, usuarios):
+    esperado = {  # usuario: (entradas de pagos, ve Vales, ve Firmas)
+        # Un solo enlace de pagos conserva el nombre corto; con varios, cada uno dice qué hace.
+        "admin": (["Solicitudes de pago", "Revisión de pagos"], True, True),
+        "dir_drff": (["Pagos"], True, True),
+        "dir_dpf": (["Pagos"], False, True),      # solo PEG: firma sí, planta no
+        "del_amecameca": (["Solicitudes de pago"], True, True),
+        "juridica": (["Pagos"], False, False),
+        "finanzas": (["Revisión de pagos"], False, False),
+    }
+    for nombre, (pagos, vales, firmas) in esperado.items():
+        enlaces = _menu(client, usuarios[nombre])
+        nombres = [e["nombre"] for e in enlaces]
+        assert len(nombres) == len(set(nombres)), (nombre, nombres)
+        assert [n for n in nombres if "pago" in n.lower()] == pagos, nombre
+        assert ("Vales" in nombres, "Firmas" in nombres) == (vales, firmas), nombre
+        for e in enlaces:
+            assert client.get(e["url"]).status_code == 200, (nombre, e["nombre"])

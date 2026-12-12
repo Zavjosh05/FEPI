@@ -212,7 +212,8 @@ def registrar():
         {"nombre": "Modelos", "url": "contrato:modelos", "grupo": "Publicación y contrato", "tipos": [T.DIRECCION, T.JURIDICA]},
         {"nombre": "Contratos", "url": "contrato:contratos", "grupo": "Publicación y contrato", "tipos": [T.DIRECCION, T.JURIDICA]},
         {"nombre": "Firmas", "url": "contrato:firmas", "grupo": "Publicación y contrato", "tipos": [T.DELEGACION, T.DIRECCION]},
-        {"nombre": "Vales", "url": "contrato:vales", "grupo": "Publicación y contrato", "tipos": [T.DELEGACION, T.DIRECCION]},
+        {"nombre": "Vales", "url": "contrato:vales", "grupo": "Publicación y contrato", "tipos": [T.DELEGACION, T.DIRECCION],
+         "aplica": planta.unidad_usa_vales},
         {"nombre": "Planta", "url": "contrato:vivero", "grupo": "Publicación y contrato", "tipos": [T.VIVERO]},
     ])
     extensiones.DEMOS.append(cargar_demo)

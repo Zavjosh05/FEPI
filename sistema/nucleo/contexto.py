@@ -19,9 +19,11 @@ def armar_menu(usuario, unidad, url_activa=""):
     for m in MENU:
         if not (m.get("tipos") is None or tipo in m["tipos"] or (usuario.is_superuser and unidad is None and not m.get("estricto"))):
             continue
+        if m.get("aplica") and not m["aplica"](unidad):
+            continue
         nombre_url = m["url"].split(":")[-1]
         entrada = {"nombre": m["nombre"], "url": reverse(m["url"]), "nombre_url": nombre_url,
-                   "activo": nombre_url == url_activa}
+                   "activo": nombre_url == url_activa, "corto": m.get("corto", m["nombre"])}
         if m.get("grupo") in grupos:
             grupos[m["grupo"]].append(entrada)
         else:
@@ -29,7 +31,7 @@ def armar_menu(usuario, unidad, url_activa=""):
     menu = []
     for nombre, hijos in grupos.items():
         if len(hijos) == 1:
-            menu.append(hijos[0])
+            menu.append({**hijos[0], "nombre": hijos[0]["corto"]})
         elif hijos:
             menu.append({"nombre": nombre, "grupo": True, "hijos": hijos, "activo": any(h["activo"] for h in hijos)})
     return menu + sueltos

@@ -11,6 +11,8 @@ aquí en su ``AppConfig.ready()`` para sumar lo suyo sin que el núcleo dependa 
 - MENU: dicts ``{"nombre", "url", "grupo", "tipos": [tipos de unidad] | None}`` para la barra superior. ``grupo`` es el
   módulo (uno de ``GRUPOS_MENU``) bajo el que se despliega el enlace; sin grupo, el enlace va suelto. ``estricto`` impide que el superusuario sin unidad lo vea. Cada unidad ve solo
   los grupos y enlaces que le tocan; un grupo con un solo enlace para esa unidad se muestra como enlace simple.
+  ``corto`` (opcional) es el nombre de ese enlace simple, cuando no hay otro del que distinguirlo.
+  ``aplica`` (opcional) es ``fn(unidad) -> bool`` para ocultar lo que ninguno de los programas de la unidad usa.
 - GRUPOS_MENU: orden de los grupos del menú.
 - REVISIONES_PLAZO: funciones ``(fecha) -> int`` que corre ``manage.py revisar_plazos``.
 - DEMOS: funciones ``() -> int`` que agregan datos de demostración (``manage.py cargar_demo``).

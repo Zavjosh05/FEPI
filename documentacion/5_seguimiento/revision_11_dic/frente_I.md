@@ -97,7 +97,9 @@ U28.a tras U01. Distinguir Solicitudes de pago y Revisión de pagos. Ocultar Val
 
 **Cómo verificar.** HU-8.4. Contrastar roles múltiples, administración, DPF, Delegación y Finanzas. Probar menú desplegable con teclado y validar cada destino y su acción.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 10:27 (12-dic) · Agente 2026-12-12 04:15 · U28.a · En curso en `mejoras-interfaz-procesos`, `221c85b`. RU-15. Antes falló la prueba del menú: administración veía dos entradas «Pagos» y la DPF (solo PEG) veía «Vales».
+- 10:37 · Agente 2026-12-12 04:15 · U28.a · Primera versión: «Solicitudes de pago» como enlace simple sacó el botón «Salir» de la ventana a 1366 px en las Direcciones (`test_menu_por_modulo.py`, 2 fallos). Se conserva el nombre corto «Pagos» cuando es el único enlace del grupo.
+- 10:41 · Agente 2026-12-12 04:15 · U28.a · Hecho. «Solicitudes de pago» y «Revisión de pagos» donde hay más de un enlace; «Vales» se oculta a la Dirección cuyos programas no entregan planta (dato de `datos/contrato.json`); «Firmas» sigue en la DPF. Cada enlace de seis cuentas abre su pantalla. `test_menu_por_modulo.py` completo a 1366 px. Siguiente: U28.b espera U14.b y U15.
 
 <a id="u31"></a>
 

@@ -46,6 +46,14 @@ def config_vale(expediente):
     return cfg if isinstance(cfg, dict) else None
 
 
+def unidad_usa_vales(unidad):
+    """Menú: una Dirección ve «Vales» si alguno de sus programas entrega planta; la Delegación atiende todos los programas."""
+    if unidad is None or unidad.tipo != TipoUnidad.DIRECCION:
+        return True
+    reglas = datos_contrato()["vale_de_planta"]
+    return any(isinstance(reglas.get(clave), dict) for clave in unidad.programas.values_list("clave", flat=True))
+
+
 def aplica(expediente):
     """(True, "") si el expediente tiene derecho a planta; si no, (False, razón citando la regla)."""
     cfg = config_vale(expediente)

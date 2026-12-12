@@ -188,8 +188,8 @@ El menú superior se agrupa por módulo y cambia según la unidad (solo ves lo q
 | **Recepción** | Registrar solicitud (Delegación) |
 | **Dictamen y Comité** | Sesiones del Comité, Incumplidas |
 | **Listados** | Listado preliminar (Dirección, Unidad Jurídica y Secretaría Técnica), Candidatos y Beneficiarios (también la Delegación) |
-| **Publicación y contrato** | Publicación, Notificaciones, Modelos, Contratos, Firmas, Vales, Planta (Vivero) |
-| **Pagos** | Pagos, Cheques |
+| **Publicación y contrato** | Publicación, Notificaciones, Modelos, Contratos, Firmas, Vales (si tu Dirección tiene programas con planta), Planta (Vivero) |
+| **Pagos** | Solicitudes de pago, Revisión de pagos (Administración y Finanzas), Cheques. Si tu unidad solo tiene uno, dice **Pagos** |
 | **Ejecución y verificación** | Ejecución, Evaluación de reportes |
 | **Seguimiento y cierre** | Seguimiento, Incumplimientos y reintegros, Cierre del ejercicio |
 
@@ -615,7 +615,7 @@ dice.
 
 ### 6.1 Oficio y solicitud de pago (HU-5.1)
 
-Todo se ve en la pestaña **Pagos** del expediente y en el menú **Pagos → Pagos**.
+Todo se ve en la pestaña **Pagos** del expediente y en el menú **Pagos → Solicitudes de pago** (en la Dirección, **Pagos**).
 
 1. **Oficio de la Delegación.** Con el contrato firmado, la Delegación pulsa **Emitir el oficio de solicitud de
    pago** (también en el panel «Contratos firmados por emitir el oficio de solicitud de pago»). El PDF lleva la
@@ -639,7 +639,7 @@ reportes (sección 7) y solo se solicita cuando la anterior está pagada.
 
 ### 6.2 Revisión y pago por Administración y Finanzas (HU-5.2)
 
-Usuario de ejemplo: `finanzas`. En **Pagos → Pagos** (o en la pestaña **Pagos** del expediente):
+Usuario de ejemplo: `finanzas`. En **Pagos → Revisión de pagos** (o en la pestaña **Pagos** del expediente):
 
 1. **Aceptar la solicitud**: vuelve a comprobar los soportes y el importe; se paga solo lo comprobado. O
    **Devolver con observaciones** (obligatorias): el expediente vuelve a «Contrato firmado · en ejecución», la

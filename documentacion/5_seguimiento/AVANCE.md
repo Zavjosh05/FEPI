@@ -359,3 +359,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-77 | HU-8.11 · U13. Cada versión de un reporte tiene su acuse; el de la primera entrega se conserva (P-99) | Hecho | RU-29. 7/7 en HU-8.11 y 80/80 relacionadas. Batería completa al cerrar la tanda. |
 | MO-78 | M7 · U40. Cabecera UTF-8 en la Calculadora (P-100) | Hecho | RU-20. 4/4 y respuesta real de Nginx con el contenido idéntico. |
 | MO-79 | HU-8.4 · U14.a. Acciones ofrecidas según el permiso vigente (P-101). Falta U14.b | Hecho .a | RU-04. Seis cuentas, pantalla y denegación directa. |
+| MO-80 | HU-8.4 · U28.a. Menú de pagos y vales según el puesto y el programa (P-102). Falta U28.b | Hecho .a | RU-15. Seis cuentas y barra a 1366 px. |
