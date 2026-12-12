@@ -60,6 +60,12 @@ def modo_asignacion(unidad, etapa):
     return (cfg.get("por_tipo_unidad") or {}).get(tipo, {}).get(etapa) or cfg.get("modo_por_omision", "automatica_equitativa")
 
 
+def _programas_con_visita():
+    from ejecucion.verificacion import programas_con_visita  # configuración del módulo M4
+
+    return programas_con_visita()
+
+
 def _etapa_actual(unidad, prefijo=""):
     """La etapa asignable en esta unidad o NULL si solo se consulta el expediente."""
     casos = []
@@ -68,7 +74,7 @@ def _etapa_actual(unidad, prefijo=""):
         if etapa in (EtapaAsignacion.DICTAMEN_TECNICO, EtapaAsignacion.DICTAMEN_JURIDICO):
             condicion &= Q(**{prefijo + etapa.value + "__isnull": True})
         elif etapa == EtapaAsignacion.VERIFICACION:
-            condicion &= ~Q(**{prefijo + "ejercicio__programa__clave": "PEG"})
+            condicion &= Q(**{prefijo + "ejercicio__programa__clave__in": _programas_con_visita()})
         casos.append(When(condicion, then=Value(etapa.value)))
     return Case(*casos, output_field=CharField())
 
@@ -104,6 +110,16 @@ def asignacion_vigente(expediente, etapa=None):
     return expediente.asignaciones.select_related("responsable", "unidad", "asignada_por").filter(
         etapa=et, vigente=True,
     ).first()
+
+
+def _validar_etapa_del_programa(expediente, etapa):
+    if etapa != EtapaAsignacion.VERIFICACION:
+        return
+    from ejecucion.verificacion import motivo_sin_visita
+
+    motivo = motivo_sin_visita(expediente)
+    if motivo:
+        raise ValidationError(motivo)
 
 
 def _validar_responsable_elegible(expediente, unidad, etapa, responsable):
@@ -168,6 +184,7 @@ def asignar_manual(actor, expediente, etapa, responsable, *, unidad=None, motivo
         raise PermissionDenied("El expediente no pertenece a su unidad.")
     if etapa not in set(EtapaAsignacion.values):
         raise ValidationError(f"Etapa de asignación no válida: {etapa}.")
+    _validar_etapa_del_programa(expediente, etapa)
     unidad_eff = unidad or responsable.unidad or actor.unidad or expediente.delegacion
     _validar_responsable_elegible(expediente, unidad_eff, etapa, responsable)
 
@@ -223,6 +240,7 @@ def asignar_automatica_equitativa(actor, expediente, etapa, *, unidad=None, cand
     """Asigna a quien tenga menos expedientes abiertos en esa etapa; desempata por quien lleva más tiempo sin recibir uno."""
     if etapa not in set(EtapaAsignacion.values):
         raise ValidationError(f"Etapa de asignación no válida: {etapa}.")
+    _validar_etapa_del_programa(expediente, etapa)
     unidad_eff = unidad or (actor.unidad if actor and actor.unidad_id else None) or expediente.delegacion
     lista = list(candidatos) if candidatos is not None else candidatos_para_etapa(
         unidad_eff, etapa, programa=expediente.programa,
@@ -306,8 +324,8 @@ def verificaciones_disponibles(usuario):
         return []
     if modo_asignacion(usuario.unidad, EtapaAsignacion.VERIFICACION) != "cola":
         return []
-    qs = (Expediente.objects.filter(delegacion_id=usuario.unidad_id, estado__clave__in=ESTADOS_COLA_VERIFICACION)
-          .exclude(ejercicio__programa__clave="PEG")
+    qs = (Expediente.objects.filter(delegacion_id=usuario.unidad_id, estado__clave__in=ESTADOS_COLA_VERIFICACION,
+                                     ejercicio__programa__clave__in=_programas_con_visita())
           .exclude(asignaciones__vigente=True, asignaciones__etapa=EtapaAsignacion.VERIFICACION)
           .select_related("ejercicio__programa", "predio__municipio", "solicitante", "estado").distinct())
     base = Tecnico.objects.filter(usuario=usuario).select_related("municipio_base").first()
@@ -330,7 +348,8 @@ def tomar_verificacion(usuario, expediente):
         raise ValidationError("La verificación de esta unidad no está en modo «cola».")
     with transaction.atomic():
         exp = Expediente.objects.select_for_update().get(pk=expediente.pk)
-        if exp.delegacion_id != usuario.unidad_id or exp.estado.clave not in ESTADOS_COLA_VERIFICACION:
+        if (exp.delegacion_id != usuario.unidad_id or exp.estado.clave not in ESTADOS_COLA_VERIFICACION
+                or exp.programa.clave not in _programas_con_visita()):
             raise ValidationError("Esta verificación no está disponible para su Delegación.")
         prev = asignacion_vigente(exp, EtapaAsignacion.VERIFICACION)
         if prev is not None:

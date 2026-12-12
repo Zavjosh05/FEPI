@@ -51,10 +51,6 @@ COMPROMISOS_POR_PROGRAMA = {
         {"clave": "cobertura_hidrologica", "titulo": "Conservación de la cobertura forestal en la cuenca aprobada"},
         {"clave": "actividades_contrato", "titulo": "Cumplimiento de acciones de protección pactadas en el Contrato de Adhesión"},
     ],
-    "MFS": [
-        {"clave": "entregable_tecnico", "titulo": "Entrega y validez técnica del estudio, bitácora o certificado FSC comprometido"},
-        {"clave": "actividades_contrato", "titulo": "Cumplimiento de las metas establecidas en el Contrato de Adhesión"},
-    ],
 }
 
 
@@ -62,7 +58,8 @@ def expedientes_de_verificador(usuario):
     """Expedientes asignados a ``usuario`` para verificación en campo (o todos los de verificación si es admin)."""
     qs = expedientes_visibles(usuario).filter(
         estado__clave__in=("en_ejecucion", "comprobacion_enviada", "verificada"),
-    ).exclude(ejercicio__programa__clave="PEG").order_by("estado__orden", "fecha_recepcion")
+        ejercicio__programa__clave__in=verificacion.programas_con_visita(),
+    ).order_by("estado__orden", "fecha_recepcion")
     if getattr(usuario, "es_administrador", False) or getattr(usuario, "es_titular", False):
         return qs
     return qs.filter(
@@ -78,6 +75,9 @@ def obtener_expediente_verificador(usuario, folio):
     ).filter(folio=folio).first()
     if exp is None:
         raise PermissionDenied("Expediente no encontrado o sin acceso.")
+    motivo = verificacion.motivo_sin_visita(exp)
+    if motivo and expedientes_visibles(usuario).filter(pk=exp.pk).exists():
+        raise PermissionDenied(motivo)
     if getattr(usuario, "es_administrador", False) or getattr(usuario, "es_titular", False):
         return exp
     tiene_asig = Asignacion.objects.filter(

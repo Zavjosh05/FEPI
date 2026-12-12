@@ -83,6 +83,21 @@ def vigente(expediente):
     return expediente.verificaciones.order_by("-registrada_en", "-id").first()
 
 
+def programas_con_visita():
+    """Programas cuya verificación hace la Delegación en campo. En MFS el área responsable revisa el entregable y PEG no
+    tiene verificación: no se reparten ni se listan para el verificador (RU-32)."""
+    return [clave for clave, cfg in datos_verificacion()["programas"].items() if cfg["registra"] == "delegacion"]
+
+
+def motivo_sin_visita(expediente):
+    """Por qué el expediente no es para el verificador de campo; vacío si sí lo es."""
+    if expediente.programa.clave in programas_con_visita():
+        return ""
+    if config(expediente) is None:
+        return f"{expediente.programa.nombre} no tiene verificación en campo."
+    return f"En {expediente.programa.nombre} no hay visita de verificación: el entregable lo revisa la Dirección responsable."
+
+
 def puede_registrar(usuario, expediente):
     """(True, "") o (False, motivo)."""
     cfg = config(expediente)

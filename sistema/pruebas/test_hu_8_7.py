@@ -11,6 +11,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
 from ejecucion import verificacion, verificador_campo
+from ejecucion.registro import siguiente_paso as ejecucion_siguiente_paso
 from nucleo import asignacion as srv_asig, montos, reloj
 from nucleo.models import EtapaAsignacion
 
@@ -176,3 +177,48 @@ def test_hu_8_7_discrepancia_pendiente_y_aclaracion(client, pagada, usuarios, cl
         verif.datos["lista_comprobacion"][-1]["estado"] = "no_cumplido"
         verif.save(update_fields=["datos"])
         assert not fuente(exp, 2)[0]
+
+
+def test_hu_8_7_mfs_no_llega_al_verificador_y_se_resuelve_en_la_direccion(client, pagada, usuarios, monkeypatch):
+    """RU-32: en MFS el área responsable revisa el entregable (``datos/ejecucion.json``, ``registra``): ni se asigna ni se
+    lista como verificación en campo. CC, que sí lleva visita, sigue llegando al verificador."""
+    from nucleo.models import Asignacion
+
+    mfs = _por_verificar(pagada, usuarios, "MFS")
+    cc = _por_verificar(pagada, usuarios, "CC", "2026-11-12 10:00", date(2026, 11, 11))
+    cuentas = {e.pk: (usuarios["ver_amecameca"], usuarios["tit_amecameca"]) for e in (mfs, cc)
+               if e.delegacion.clave == "AMECAMECA"}
+    assert mfs.pk in cuentas and cc.pk in cuentas
+    ver, tit = cuentas[mfs.pk]
+
+    with pytest.raises(ValidationError, match="revisa la Dirección"):
+        srv_asig.asignar_manual(tit, mfs, EtapaAsignacion.VERIFICACION, ver, unidad=mfs.delegacion)
+    with pytest.raises(ValidationError, match="revisa la Dirección"):
+        srv_asig.asignar_automatica_equitativa(tit, mfs, EtapaAsignacion.VERIFICACION, unidad=mfs.delegacion)
+    srv_asig.asignar_manual(tit, cc, EtapaAsignacion.VERIFICACION, ver, unidad=cc.delegacion)
+
+    # Una asignación anterior a este control tampoco lo pone en la lista, y el detalle dice quién lo atiende.
+    Asignacion.objects.create(expediente=mfs, etapa=EtapaAsignacion.VERIFICACION, unidad=mfs.delegacion, responsable=ver,
+                              asignada_por=tit, vigente=True)
+    for usuario in (ver, tit, usuarios["admin"]):
+        assert [e.pk for e in verificador_campo.expedientes_de_verificador(usuario)] == [cc.pk], usuario
+    with pytest.raises(PermissionDenied, match="revisa la Dirección"):
+        verificador_campo.obtener_expediente_verificador(ver, mfs.folio)
+    assert srv_asig.etapa_de_expediente(mfs, tit) is None
+    assert srv_asig.etapa_de_expediente(cc, tit) == EtapaAsignacion.VERIFICACION
+    assert not srv_asig._asignaciones_abiertas(mfs.delegacion).filter(expediente=mfs).exists()
+
+    # Tampoco en la cola de verificadores.
+    cfg = dict(srv_asig.config_asignacion())
+    cfg["por_tipo_unidad"] = {**cfg["por_tipo_unidad"], "delegacion": {"verificacion": "cola"}}
+    monkeypatch.setattr(srv_asig, "config_asignacion", lambda: cfg)
+    Asignacion.objects.all().delete()
+    assert [e.pk for e in srv_asig.verificaciones_disponibles(ver)] == [cc.pk]
+    with pytest.raises(ValidationError, match="no está disponible"):
+        srv_asig.tomar_verificacion(ver, mfs)
+
+    # La Dirección lo resuelve con su bitácora.
+    with reloj.en("2026-11-13 10:00"):
+        assert verificacion.puede_registrar(usuarios["dir_drff"], mfs)[0]
+        paso = ejecucion_siguiente_paso(usuarios["dir_drff"], mfs)
+    assert paso["texto"] == "Revisar el entregable y registrar el resultado"

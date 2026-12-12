@@ -88,7 +88,9 @@ Una asignación manual por servicio colocó MFS en la lista del verificador sin 
 
 **Cómo verificar.** HU-8.5, 8.7 y 4.2. MFS se resuelve en Dirección mediante bitácora, solicitud o plan de auditoría. Comprobar la lista del verificador con un expediente que sí le corresponda.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 11:18 (12-dic) · Agente 2026-12-12 04:15 · U16 · En curso en `mejoras-interfaz-procesos`, `e14b99d`. RU-32. Antes, `asignar_manual` aceptó un MFS en la etapa de verificación y quedó en la lista del verificador.
+- 11:21 · Agente 2026-12-12 04:15 · U16 · Hecho. Reparto, cola, lista, detalle y etapa de la bandeja usan la configuración `registra` de `datos/ejecucion.json`. MFS no se asigna al verificador y, si ya lo estaba, no se lista; el detalle dice que lo revisa la Dirección. CC sigue llegando al verificador en la misma prueba, y la Dirección recibe «Revisar el entregable y registrar el resultado». La visita técnica inicial de MFS no cambió.
+- 11:55 · Agente 2026-12-12 04:15 · U16 · Batería: 1020/1021 rápidas, 76/76 de navegador y migraciones correctas; volumen, en serie, 2/2. Las asignaciones antiguas de MFS en esa etapa se conservan en la base, sin efecto. Falta el recorrido por navegador (U42).
 
 <a id="u19"></a>
 
