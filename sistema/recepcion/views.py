@@ -868,6 +868,8 @@ def contexto_expediente(request, exp):
         "puede_poligono": puede_pol_normal or puede_pol_autoriz,
         "transiciones_motivo": [t for t in exp.transiciones_posibles(usuario) if t.requiere_motivo],
         "poligonos": list(exp.poligonos.select_related("registrado_por", "prestador")),
+        # U10: la visita es corrección (con motivo) solo si hay un levantamiento verificado, no una base declarada.
+        "levantamiento_verificado": servicios.levantamiento_verificado(exp) if exp.programa.usa_poligono else None,
         "validaciones": list(exp.validaciones.prefetch_related("faltantes__requisito",
                                                                "observaciones_requisitos__revision__requisito")),
         "aviso": servicios.aviso_vigente(exp) if exp.estado.clave == "faltantes" else None,

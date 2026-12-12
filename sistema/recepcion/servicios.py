@@ -382,6 +382,7 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
     reqs = list(requisitos_aplicables(datos.ejercicio, datos.tipo_persona, datos.modalidad))
     procesados_docs = {}
     poligono_en_registro = None
+    clave_poligono_registro = ""
     if datos.exigir_documentos or datos.documentos_registro:
         from convocatorias.documentos_formato import clasificar_requisitos_registro
 
@@ -505,6 +506,7 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                     _, _, extra_req = formularios_dinamicos.extensiones_para_requisito(datos.ejercicio, req)
                     if extra_req.get("validar_poligono") and datos.ejercicio.programa.usa_poligono:
                         poligono_en_registro = archivo
+                        clave_poligono_registro = req.clave
             procesados_docs[req.clave] = {
                 "estado": EstadoRevision.ENTREGADO, "archivo": archivo, "en_archivo_probosque": en_archivo,
                 "fecha_documento": fecha_doc, "observaciones": "",
@@ -634,28 +636,17 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                 rev.revisado_en = ahora
                 rev.save()
         if poligono_en_registro is not None:
-            poligono_en_registro.seek(0)
-            geom_reg, origen_reg = geometria.leer_archivo(poligono_en_registro)
-            prog_extra = (datos.datos_solicitud or {}).get("programa_extra") or {}
-            psf_nom = prog_extra.get("psf_nombre") or str(usuario)
-            psf_rfn = prog_extra.get("psf_rfn") or "-".join(
-                x for x in (
-                    prog_extra.get("psf_rfn_libro"), prog_extra.get("psf_rfn_tipo"),
-                    prog_extra.get("psf_rfn_volumen"), prog_extra.get("psf_rfn_numero"),
-                    prog_extra.get("psf_rfn_anio"),
-                ) if x
-            )
-            lev_por = "prestador" if (psf_rfn and formularios_dinamicos.permite_prestador_externo(datos.ejercicio)) else "delegacion"
-            prest_obj = None
-            if lev_por == "prestador":
-                prest_obj, _ = Persona.objects.get_or_create(
-                    rfn=psf_rfn[:40], tipo="prestador", defaults={"nombre": psf_nom[:250]},
+            # U10 (RU-26, D-72, D-145): el archivo del predio que entrega la persona (MFS-REQ-17 en MFS-ETF) es la base
+            # declarada de la primera visita; el levantamiento oficial lo fija la constancia del técnico. No se
+            # registra como polígono vigente. Si el requisito no figura en ``requisitos_terreno`` se carga además como
+            # terreno declarado para que la visita lo encuentre.
+            claves_terreno = formularios_dinamicos.config_visita_campo(datos.ejercicio).get("requisitos_terreno") or []
+            if clave_poligono_registro not in claves_terreno:
+                poligono_en_registro.seek(0)
+                subir_terreno_declarado(
+                    usuario, expediente, poligono_en_registro,
+                    descripcion=f"Archivo del requisito {clave_poligono_registro} entregado en el registro.",
                 )
-            poligono_en_registro.seek(0)
-            registrar_poligono(
-                usuario, expediente, geom_reg, origen_reg, lev_por, psf_nom, hoy,
-                prestador=prest_obj, archivo=poligono_en_registro,
-            )
         if poligono_doc_validado is not None:
             arch_pol, _geom_doc, _origen_doc, _sup_doc = poligono_doc_validado
             arch_pol.seek(0)
@@ -1033,6 +1024,20 @@ def enviar_a_direccion(usuario, expediente):
 # ----------------------------------------------------------------------------- HU-1.3 polígono
 def poligono_vigente(expediente):
     return expediente.poligonos.filter(vigente=True).first()
+
+
+def levantamiento_verificado(expediente):
+    """U10 (RU-26) · Polígono vigente que fijó la constancia de una visita verificada, o ``None``. Solo corregir este
+    levantamiento exige motivo; un polígono sin visita (registrado antes de U10 con el archivo de la persona) es base
+    declarada y la primera visita lo sustituye."""
+    pol = poligono_vigente(expediente)
+    if pol is None:
+        return None
+    verificada = expediente.visitas_campo.filter(
+        estado=EstadoVisita.REALIZADA, poligono=pol,
+        resultado__in=(ResultadoVisita.COINCIDE, ResultadoVisita.CON_DIFERENCIAS),
+    ).exists()
+    return pol if verificada else None
 
 
 def vista_previa_poligono(usuario, expediente, geom):
@@ -1492,6 +1497,9 @@ def registrar_resultado_visita(usuario, visita, fecha_realizada, resultado, *, g
         )
 
     geom_decl, _ = geometria_terreno_declarado(exp)
+    if not (motivo_cambio or "").strip() and poligono_vigente(exp) is not None and levantamiento_verificado(exp) is None:
+        # U10: el vigente es una base sin visita (expediente anterior a U10); no hay corrección que justificar.
+        motivo_cambio = "Primer levantamiento en campo; sustituye la base declarada sin visita."
     with transaction.atomic():
         pol = registrar_poligono(
             usuario, exp, geom, origen, levantado_por, visita.tecnico.nombre, fecha_realizada,

@@ -81,10 +81,10 @@
 
       {% if puede_programar %}
         {% if not visita_actual or visita_actual.estado != "asignada" %}
-        <form class="border rounded p-3 mt-3" method="post" action="{% url 'nucleo:programar_visita' exp.folio %}" data-prueba="{% if vigente %}form-pedir-correccion{% else %}form-asignar-visita{% endif %}">
+        <form class="border rounded p-3 mt-3" method="post" action="{% url 'nucleo:programar_visita' exp.folio %}" data-prueba="{% if levantamiento_verificado %}form-pedir-correccion{% else %}form-asignar-visita{% endif %}">
           {% csrf_token %}
-          <div class="fw-semibold small mb-2">{% if vigente %}Pedir corrección del polígono{% else %}Asignar técnico del catálogo para visita de campo{% endif %}</div>
-          {% if vigente %}
+          <div class="fw-semibold small mb-2">{% if levantamiento_verificado %}Pedir corrección del polígono{% else %}Asignar técnico del catálogo para visita de campo{% endif %}</div>
+          {% if levantamiento_verificado %}
           <p class="small text-secondary mb-2">El técnico levantará un polígono nuevo en una visita nueva; el motivo le llega precargado.</p>
           <div class="row g-2 mb-1">
             <div class="col-md-5">
@@ -120,7 +120,7 @@
             <div class="col-md-3">{% include "recepcion/_campo.html" with campo=form_asignar_visita.fecha_programada %}</div>
             <div class="col-md-4">{% include "recepcion/_campo.html" with campo=form_asignar_visita.lugar_reunion %}</div>
           </div>
-          <button class="btn btn-primary btn-sm" type="submit">{% if vigente %}Pedir corrección y asignar visita{% else %}Asignar visita de campo{% endif %}</button>
+          <button class="btn btn-primary btn-sm" type="submit">{% if levantamiento_verificado %}Pedir corrección y asignar visita{% else %}Asignar visita de campo{% endif %}</button>
         </form>
         {% elif visita_actual.tecnico %}
         <form class="border rounded p-3 mt-3" method="post" action="{% url 'recepcion:reasignar_visita' exp.folio visita_actual.pk %}" data-prueba="form-reasignar-visita">

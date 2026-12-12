@@ -249,11 +249,12 @@ def archivos_de_visita(visita):
 
 @registra_usuario
 def programar_visita(usuario, exp, *, tecnico, fecha, lugar, motivo_correccion_tipo="", motivo_correccion=""):
-    """B-03 · Asigna la visita de campo desde «Ubicación». Si el expediente ya tiene polígono vigente, la visita es una
-    corrección: exige su motivo, que queda precargado para el técnico en /campo/ (B-02)."""
+    """B-03 · Asigna la visita de campo desde «Ubicación». Si el expediente ya tiene un levantamiento verificado, la
+    visita es una corrección: exige su motivo, que queda precargado para el técnico en /campo/ (B-02). U10: un polígono
+    vigente sin visita (base declarada) no convierte la primera visita en corrección."""
     motivo_tipo = motivo_det = ""
     hay_vigente = servicios.poligono_vigente(exp) is not None
-    if hay_vigente:
+    if servicios.levantamiento_verificado(exp) is not None:
         motivo_tipo, motivo_det = validar_motivo_correccion(motivo_correccion_tipo, motivo_correccion)
     with transaction.atomic():
         # En una corrección la base es el polígono vigente: no se exige otra vez el terreno declarado
@@ -273,8 +274,8 @@ def programar_visita(usuario, exp, *, tecnico, fecha, lugar, motivo_correccion_t
 
 
 def requiere_motivo_correccion(visita):
-    """B-02 · Si el expediente ya tiene polígono vigente, la visita es una corrección y lleva motivo."""
-    return servicios.poligono_vigente(visita.expediente) is not None
+    """B-02 · Si el expediente ya tiene un levantamiento verificado, la visita es una corrección y lleva motivo (U10)."""
+    return servicios.levantamiento_verificado(visita.expediente) is not None
 
 
 def texto_motivo(tipo, detalle):
@@ -789,7 +790,7 @@ def publicar_en_cola(usuario, exp, *, fecha, lugar, motivo_correccion_tipo="", m
         raise ValidationError("El expediente ya tiene una visita de campo por realizar.")
     hay_vigente = servicios.poligono_vigente(exp) is not None
     motivo_tipo = motivo_det = ""
-    if hay_vigente:
+    if servicios.levantamiento_verificado(exp) is not None:   # U10: solo se corrige un levantamiento verificado
         motivo_tipo, motivo_det = validar_motivo_correccion(motivo_correccion_tipo, motivo_correccion)
     doc_terreno = servicios.documento_terreno_de(exp)
     if doc_terreno is None and not hay_vigente:
