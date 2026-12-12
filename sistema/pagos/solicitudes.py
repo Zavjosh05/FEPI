@@ -275,6 +275,17 @@ def pide_oficio(programa):
     return "oficio_delegacion" in claves
 
 
+def falta_comprobante(expediente):
+    """Si la primera ministración pide el comprobante de la cuenta y todavía no se recibe."""
+    return (any(fuente_de(s["clave"]) == "comprobante_cuenta" for s in soportes_requeridos(expediente, 1))
+            and not comprobantes_de(expediente).exists())
+
+
+def espera_evaluacion(fila):
+    """PEG: la ministración espera la evaluación de los reportes; lo que sigue lo dice Ejecución (``paso_de_reportes``)."""
+    return any(fuente_de(s["clave"]) == "evaluacion_reportes" for s in fila["faltan"])
+
+
 def sin_oficio(usuario):
     """Para la Delegación: contratos firmados cuyo oficio de solicitud de pago aún no se emite, en los programas que lo
     piden y mientras quede algo por pagar."""

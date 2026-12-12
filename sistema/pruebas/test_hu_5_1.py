@@ -296,3 +296,78 @@ def test_hu_5_1_oficios_por_emitir_solo_donde_el_pago_lo_pide_y_queda_por_pagar(
     assert cc not in solicitudes.sin_oficio(deleg_cc)
     with pytest.raises(ValidationError, match="ya no tiene recurso por pagar"):
         solicitudes.emitir_oficio(deleg_cc, cc)
+
+
+def test_hu_5_1_el_siguiente_paso_de_peg_no_sugiere_el_oficio(client, contratadas, usuarios, pdf):
+    """RU-32: en PEG no hay oficio. Se pide la cuenta, luego el reporte y, en la Dirección, lo que falta de la evaluación;
+    el control de cada paso está en la pantalla a la que lleva."""
+    from ejecucion import comprobaciones, reportes
+    from nucleo import pasos, reloj
+
+    from .test_hu_4_3 import _validar
+
+    with reloj.en("2026-06-16 10:00"):
+        _, (exp,) = contratadas("PEG")
+    deleg, dpf = delegado_de(usuarios, exp), usuarios["dir_dpf"]
+
+    def paso(usuario, cuando):
+        with reloj.en(cuando):
+            exp.refresh_from_db()
+            return pasos.siguiente_paso(usuario, exp)
+
+    def abrir(usuario, cuando, p):
+        client.force_login(usuario)
+        with reloj.en(cuando):
+            resp = client.get(p["url"])
+        assert resp.status_code == 200
+        return resp.content.decode()
+
+    # Firmado y sin comprobante de la cuenta
+    p = paso(deleg, "2026-06-17 10:00")
+    assert p["texto"] == "Recibir el comprobante de la cuenta bancaria"
+    assert 'id="form-comprobante"' in abrir(deleg, "2026-06-17 10:00", p)
+    with reloj.en("2026-06-17 10:00"):
+        solicitudes.adjuntar_comprobante(deleg, exp, pdf("cuenta.pdf"), "Estado de cuenta")
+
+    # Con la cuenta: falta el reporte del mes
+    p = paso(deleg, "2026-07-01 10:00")
+    assert p["texto"].lower().startswith("recibir el reporte de junio")
+    assert "07/07/2026" in p["ayuda"] and 'id="form-entrega"' in abrir(deleg, "2026-07-01 10:00", p)
+    p = paso(dpf, "2026-07-01 10:00")
+    assert "pendiente" in p["texto"].lower() and "Solicitar la ministración" not in p["texto"]
+    abrir(dpf, "2026-07-01 10:00", p)
+
+    with reloj.en("2026-07-02 10:00"):
+        c = comprobaciones.registrar_envio(deleg, exp, "reporte_mensual", pdf("junio.pdf"), periodo="2026-06")
+    assert paso(deleg, "2026-07-02 11:00")["texto"].startswith("Revisar el reporte recibido")
+    assert "Delegación" in paso(dpf, "2026-07-02 11:00")["ayuda"]
+    with reloj.en("2026-07-03 10:00"):
+        reportes.revisar(deleg, c, "revisado")
+    assert paso(dpf, "2026-07-03 11:00")["texto"].lower().startswith("evaluar el reporte de junio")
+    assert "Dirección" in paso(deleg, "2026-07-03 11:00")["ayuda"]
+
+    # Evaluado: se envía cuando vence el plazo
+    with reloj.en("2026-07-03 12:00"):
+        reportes.evaluar_periodo(dpf, exp, "2026-06", "cumple")
+    assert "07/07/2026" in paso(dpf, "2026-07-06 10:00")["ayuda"]
+    p = paso(dpf, "2026-07-08 10:00")
+    assert p["texto"].lower().startswith("enviar la evaluación de junio")
+    assert "/enviar/" in abrir(dpf, "2026-07-08 10:00", p)
+    with reloj.en("2026-07-08 10:00"):
+        reportes.enviar_evaluacion(dpf, exp.ejercicio, "2026-06")
+
+    # Enviado: interviene el CASPEG y después la Dirección solicita el pago
+    for usuario in (deleg, dpf):
+        assert "CASPEG" in paso(usuario, "2026-07-08 11:00")["ayuda"]
+    assert paso(usuarios["comite"], "2026-07-08 11:00")["texto"].lower().startswith("validar la evaluación de junio")
+    _validar(usuarios, exp.ejercicio, "2026-06", [exp], "2026-07-10 10:00")
+    assert paso(dpf, "2026-07-20 10:00")["texto"] == "Solicitar la ministración 1"
+
+
+def test_hu_5_1_el_oficio_se_sigue_sugiriendo_donde_lo_piden_las_reglas(contratadas, usuarios):
+    from nucleo import pasos
+
+    for programa in ("CC", "MFS"):  # en PS, antes va el vale de planta
+        _, (exp,) = contratadas(programa)
+        assert solicitudes.pide_oficio(exp.programa)
+        assert pasos.siguiente_paso(delegado_de(usuarios, exp), exp)["texto"] == "Emitir el oficio de solicitud de pago"

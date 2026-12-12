@@ -68,7 +68,50 @@ def siguiente_paso(usuario, exp):
         if v is not None and v.resultado != "incumplimiento" and not verificacion.ministraciones_pendientes(exp):
             return {"texto": "Dar por concluidas las actividades", "url": _pestana(exp),
                     "ayuda": "Verificado el cumplimiento y pagadas las ministraciones."}
-    return None
+    return paso_de_reportes(usuario, exp)
+
+
+def paso_de_reportes(usuario, exp):
+    """PEG (RU-32): qué falta del primer periodo sin validar y quién lo tiene. Quien no puede actuar recibe un enlace de
+    consulta con la espera; las acciones de revisar y evaluar ya salieron antes en ``siguiente_paso``."""
+    from . import comprobaciones, reportes
+    from .obligaciones import fecha_limite_periodo
+
+    tipo = usuario.tipo_unidad
+    if (reportes.config(exp) is None or not comprobaciones.puede_enviar(exp)[0]
+            or tipo not in (TipoUnidad.DELEGACION, TipoUnidad.DIRECCION, TipoUnidad.SECRETARIA_COMITE)):
+        return None
+    s = next((f for f in reportes.historial(exp) if f["validacion"] is None), None)
+    if s is None:
+        return None
+    mes, limite = s["periodo"]["nombre"], fecha_limite_periodo(s["periodo"])
+    tabla = reverse("ejecucion:reportes") + f"?ejercicio={exp.ejercicio_id}&periodo={s['periodo']['clave']}"
+    if tipo == TipoUnidad.SECRETARIA_COMITE:
+        if s["envio"] is None:
+            return None
+        return {"texto": f"Validar la evaluación de {mes}", "url": reverse("dictamen:sesiones"),
+                "ayuda": "Con un acuerdo de validación de reportes en una sesión de seguimiento del CASPEG."}
+    if s["envio"] is not None:
+        return {"texto": f"Ver la evaluación de {mes}", "url": _pestana(exp),
+                "ayuda": "Ya se envió: espera el acuerdo del CASPEG para solicitar la ministración."}
+    vencido = timezone.localdate() > limite
+    if tipo == TipoUnidad.DELEGACION:
+        if s["evaluacion"] is not None or s["estado"] == reportes.POR_EVALUAR:
+            return {"texto": f"Ver el reporte de {mes}", "url": _pestana(exp),
+                    "ayuda": "Ya lo revisó: espera la evaluación de la Dirección y su envío al CASPEG."}
+        return {"texto": f"Recibir el reporte de {mes}", "url": _pestana(exp),
+                "ayuda": f"La persona lo envía por el portal o lo entrega aquí. El plazo "
+                         f"{'terminó' if vencido else 'termina'} el {limite:%d/%m/%Y}."}
+    if s["estado"] == reportes.POR_REVISAR:
+        return {"texto": f"Ver el reporte de {mes}", "url": _pestana(exp), "ayuda": "Espera la revisión de la Delegación."}
+    if vencido:  # evaluado, o sin reporte: queda «no entregó» al enviar
+        return {"texto": f"Enviar la evaluación de {mes} al CASPEG", "url": tabla,
+                "ayuda": f"El plazo de entrega terminó el {limite:%d/%m/%Y}. El envío incluye a todos los Guardabosques del mes."}
+    if s["evaluacion"] is not None:
+        return {"texto": f"Ver la evaluación de {mes}", "url": tabla,
+                "ayuda": f"Se envía al CASPEG cuando termine el plazo de entrega, el {limite:%d/%m/%Y}."}
+    return {"texto": f"Ver el reporte pendiente de {mes}", "url": _pestana(exp),
+            "ayuda": f"Lo entrega el Guardabosque a más tardar el {limite:%d/%m/%Y}."}
 
 
 def panel_por_revisar(request):

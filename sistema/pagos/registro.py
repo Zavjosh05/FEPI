@@ -63,13 +63,16 @@ def siguiente_paso(usuario, exp):
         if aviso is not None:
             return {"texto": "Notificar el pago a la persona beneficiaria", "url": reverse("contrato:notificaciones"),
                     "ayuda": "Registre la fecha, la hora y el medio de la notificación."}
-    if tipo == TipoUnidad.DELEGACION and firmado and solicitudes.oficio_de(exp) is None and estado not in (
-            "sin_firma_en_plazo", "recurso_liberado", "baja"):
+    por_pagar = tipo == TipoUnidad.DELEGACION and firmado and estado not in solicitudes.SIN_PAGO_PENDIENTE
+    if por_pagar and not solicitudes.pide_oficio(exp.programa) and solicitudes.falta_comprobante(exp):
+        return {"texto": "Recibir el comprobante de la cuenta bancaria", "url": _pestana(exp),
+                "ayuda": "Es soporte de la primera ministración. Este programa no lleva oficio de la Delegación."}
+    if por_pagar and solicitudes.pide_oficio(exp.programa) and solicitudes.oficio_de(exp) is None:
         return {"texto": "Emitir el oficio de solicitud de pago", "url": _pestana(exp),
                 "ayuda": "El contrato ya está firmado: el oficio de la Delegación es soporte de la solicitud de pago."}
     if tipo == TipoUnidad.DIRECCION and estado in solicitudes.ESTADOS_PARA_SOLICITAR:
         fila = solicitudes.siguiente_por_solicitar(exp)
-        if fila is not None and fila["puede"]:
+        if fila is not None and fila["puede"] and not solicitudes.espera_evaluacion(fila):
             devuelta = fila["solicitud"] is not None and fila["solicitud"].estado == "devuelta"
             return {"texto": (f"Corregir y reenviar la ministración {fila['numero']}" if devuelta
                               else f"Solicitar la ministración {fila['numero']}"), "url": _pestana(exp),

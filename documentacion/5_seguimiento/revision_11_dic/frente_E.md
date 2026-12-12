@@ -71,7 +71,9 @@ La acción tras la firma conduce a una pestaña sin formulario. Consultar pide_o
 
 **Cómo verificar.** HU-5.1. Probar contrato firmado con y sin comprobante. Abrir la acción sugerida y completar el control. Confirmar que el oficio se conserva donde sí corresponde.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 11:18 (12-dic) · Agente 2026-12-12 04:15 · U15 · En curso en `mejoras-interfaz-procesos`, `e14b99d`. RU-32. Antes, la prueba nueva recibió «Emitir el oficio de solicitud de pago» en un PEG recién firmado, y «Solicitar la ministración 1» en la Dirección sin evaluación.
+- 11:21 · Agente 2026-12-12 04:15 · U15 · Hecho. En PEG la Delegación ve la cuenta, luego el reporte con su plazo; la Dirección, evaluar, enviar al CASPEG o la espera; y la Secretaría Técnica, validar. Quien solo espera recibe un enlace de consulta que dice quién lo tiene. Se abrió cada pantalla sugerida y se comprobó el control de cuenta, entrega y envío. El oficio se conserva donde las reglas lo piden (CC y MFS en la prueba).
+- 11:55 · Agente 2026-12-12 04:15 · U15 · Batería: 1020/1021 rápidas, 76/76 de navegador y migraciones correctas; volumen, en serie, 2/2. Tramo omitido: el contrato se prepara con los ayudantes de M3 y la validación del CASPEG con servicios; el recorrido por navegador queda para U46.
 
 <a id="u36"></a>
 
