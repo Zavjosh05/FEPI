@@ -266,12 +266,6 @@
      "enviar": "2027-05-31"
     },
     {
-     "name": "din_consejo_vigilancia_presidente",
-     "etiqueta": "Presidente(a) del Consejo de Vigilancia (opcional)",
-     "mostrar": "Dejar vacío",
-     "enviar": null
-    },
-    {
      "name": "observaciones",
      "etiqueta": "Observaciones de la ventanilla",
      "mostrar": "Dejar vacío",
@@ -328,18 +322,6 @@
      "name": "din_peg_registrar_cobeneficiaria",
      "etiqueta": "Se registra persona cobeneficiaria (8.1.6 h)",
      "mostrar": "Sin marcar",
-     "enviar": null
-    },
-    {
-     "name": "din_peg_cobeneficiaria_nombre",
-     "etiqueta": "Nombre de la persona cobeneficiaria",
-     "mostrar": "Dejar vacío",
-     "enviar": null
-    },
-    {
-     "name": "din_peg_cobeneficiaria_curp",
-     "etiqueta": "CURP de la persona cobeneficiaria (se valida si se captura)",
-     "mostrar": "Dejar vacío",
      "enviar": null
     }
    ]
@@ -518,7 +500,7 @@
    ]
   },
   {
-   "seccion": "7. Declaratoria oficial, cita de visita técnica y firma electrónica (e.firma)",
+   "seccion": "7. Declaratoria oficial y firma electrónica (e.firma)",
    "campos": [
     {
      "name": "declaratoria_aceptada",

@@ -161,12 +161,6 @@
      "value": "mujeres_cuidadoras"
     },
     {
-     "name": "calidad_juridica_otro",
-     "etiqueta": "Otro (especificar si eligió «Otro»)",
-     "tipo": "text",
-     "obligatorio": false
-    },
-    {
      "name": "solicitante_nombre",
      "etiqueta": "Nombre de la persona solicitante",
      "tipo": "text",
@@ -763,12 +757,6 @@
        "t": "Sí"
       }
      ]
-    },
-    {
-     "name": "din_tipo_certificado",
-     "etiqueta": "Tipo de certificado",
-     "tipo": "text",
-     "obligatorio": false
     },
     {
      "name": "observaciones",
@@ -1462,12 +1450,6 @@
      "tipo": "checkbox",
      "obligatorio": false,
      "value": "afromexicanas"
-    },
-    {
-     "name": "calidad_juridica_otro",
-     "etiqueta": "Otro (especificar si eligió «Otro»)",
-     "tipo": "text",
-     "obligatorio": false
     },
     {
      "name": "solicitante_nombre",
@@ -2798,12 +2780,6 @@
      "value": "mujeres_cuidadoras"
     },
     {
-     "name": "calidad_juridica_otro",
-     "etiqueta": "Otro (especificar si eligió «Otro»)",
-     "tipo": "text",
-     "obligatorio": false
-    },
-    {
      "name": "solicitante_nombre",
      "etiqueta": "Nombre de la persona solicitante",
      "tipo": "text",
@@ -3402,12 +3378,6 @@
      ]
     },
     {
-     "name": "din_tipo_certificado",
-     "etiqueta": "Tipo de certificado",
-     "tipo": "text",
-     "obligatorio": false
-    },
-    {
      "name": "din_otro_programa_apoyo",
      "etiqueta": "¿El predio se encuentra beneficiado por otro programa federal, estatal o municipal con el mismo propósito?",
      "tipo": "select",
@@ -3422,12 +3392,6 @@
        "t": "Sí"
       }
      ]
-    },
-    {
-     "name": "din_otro_programa_donde",
-     "etiqueta": "¿Dónde / qué programa?",
-     "tipo": "text",
-     "obligatorio": false
     },
     {
      "name": "observaciones",
@@ -4053,12 +4017,6 @@
      "tipo": "checkbox",
      "obligatorio": false,
      "value": "mujeres_cuidadoras"
-    },
-    {
-     "name": "calidad_juridica_otro",
-     "etiqueta": "Otro (especificar si eligió «Otro»)",
-     "tipo": "text",
-     "obligatorio": false
     },
     {
      "name": "solicitante_nombre",
@@ -4741,12 +4699,6 @@
        "t": "Sí"
       }
      ]
-    },
-    {
-     "name": "din_tipo_certificado",
-     "etiqueta": "Tipo de certificado",
-     "tipo": "text",
-     "obligatorio": false
     },
     {
      "name": "observaciones",
@@ -5434,12 +5386,6 @@
      "value": "mujeres_cuidadoras"
     },
     {
-     "name": "calidad_juridica_otro",
-     "etiqueta": "Otro (especificar si eligió «Otro»)",
-     "tipo": "text",
-     "obligatorio": false
-    },
-    {
      "name": "solicitante_nombre",
      "etiqueta": "Nombre del ejido o comunidad",
      "tipo": "text",
@@ -6107,12 +6053,6 @@
      ]
     },
     {
-     "name": "din_tipo_certificado",
-     "etiqueta": "Tipo de certificado (indique FSC si aplica para monto/superficie FSC)",
-     "tipo": "text",
-     "obligatorio": false
-    },
-    {
      "name": "observaciones",
      "etiqueta": "Observaciones de la ventanilla",
      "tipo": "textarea",
@@ -6139,18 +6079,6 @@
        "t": "Sí"
       }
      ]
-    },
-    {
-     "name": "din_psa_anio_convenio",
-     "etiqueta": "Año de convenio PSA-CONAFOR",
-     "tipo": "number",
-     "obligatorio": false
-    },
-    {
-     "name": "din_psa_superficie_conafor_ha",
-     "etiqueta": "Superficie en convenio PSA-CONAFOR (ha)",
-     "tipo": "number",
-     "obligatorio": false
     },
     {
      "name": "din_prestador_selector",
@@ -7059,12 +6987,6 @@
      "obligatorio": true
     },
     {
-     "name": "din_consejo_vigilancia_presidente",
-     "etiqueta": "Presidente(a) del Consejo de Vigilancia (opcional)",
-     "tipo": "text",
-     "obligatorio": false
-    },
-    {
      "name": "observaciones",
      "etiqueta": "Observaciones de la ventanilla",
      "tipo": "textarea",
@@ -7122,18 +7044,6 @@
      "name": "din_peg_registrar_cobeneficiaria",
      "etiqueta": "Se registra persona cobeneficiaria (8.1.6 h)",
      "tipo": "checkbox",
-     "obligatorio": false
-    },
-    {
-     "name": "din_peg_cobeneficiaria_nombre",
-     "etiqueta": "Nombre de la persona cobeneficiaria",
-     "tipo": "text",
-     "obligatorio": false
-    },
-    {
-     "name": "din_peg_cobeneficiaria_curp",
-     "etiqueta": "CURP de la persona cobeneficiaria (se valida si se captura)",
-     "tipo": "text",
      "obligatorio": false
     }
    ],
@@ -7614,7 +7524,7 @@
    ]
   },
   {
-   "titulo": "7. Declaratoria oficial, cita de visita técnica y firma electrónica (e.firma)",
+   "titulo": "7. Declaratoria oficial y firma electrónica (e.firma)",
    "campos": [
     {
      "name": "declaratoria_aceptada",
@@ -7815,12 +7725,6 @@
      "tipo": "checkbox",
      "obligatorio": false,
      "value": "mujeres_cuidadoras"
-    },
-    {
-     "name": "calidad_juridica_otro",
-     "etiqueta": "Otro (especificar si eligió «Otro»)",
-     "tipo": "text",
-     "obligatorio": false
     },
     {
      "name": "solicitante_nombre",
@@ -8419,12 +8323,6 @@
        "t": "Sí"
       }
      ]
-    },
-    {
-     "name": "din_tipo_certificado",
-     "etiqueta": "Tipo de certificado",
-     "tipo": "text",
-     "obligatorio": false
     },
     {
      "name": "observaciones",

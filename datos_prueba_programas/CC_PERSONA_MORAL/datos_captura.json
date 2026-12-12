@@ -118,12 +118,6 @@
      "enviar": "mujeres_cuidadoras"
     },
     {
-     "name": "calidad_juridica_otro",
-     "etiqueta": "Otro (especificar si eligió «Otro»)",
-     "mostrar": "Dejar vacío",
-     "enviar": null
-    },
-    {
      "name": "solicitante_nombre",
      "etiqueta": "Denominación o razón social",
      "mostrar": "Reforestadora Sierra Nevada, S.A. de C.V.",
@@ -402,12 +396,6 @@
      "etiqueta": "¿El predio cuenta con certificación?",
      "mostrar": "No",
      "enviar": "no"
-    },
-    {
-     "name": "din_tipo_certificado",
-     "etiqueta": "Tipo de certificado",
-     "mostrar": "Dejar vacío",
-     "enviar": null
     },
     {
      "name": "observaciones",

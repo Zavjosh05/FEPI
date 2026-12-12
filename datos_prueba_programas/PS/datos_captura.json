@@ -118,12 +118,6 @@
      "enviar": null
     },
     {
-     "name": "calidad_juridica_otro",
-     "etiqueta": "Otro (especificar si eligió «Otro»)",
-     "mostrar": "Dejar vacío",
-     "enviar": null
-    },
-    {
      "name": "solicitante_nombre",
      "etiqueta": "Nombre de la persona solicitante",
      "mostrar": "María Guadalupe Ramírez Flores",
@@ -404,22 +398,10 @@
      "enviar": "no"
     },
     {
-     "name": "din_tipo_certificado",
-     "etiqueta": "Tipo de certificado",
-     "mostrar": "Dejar vacío",
-     "enviar": null
-    },
-    {
      "name": "din_otro_programa_apoyo",
      "etiqueta": "¿El predio se encuentra beneficiado por otro programa federal, estatal o municipal con el mismo propósito?",
      "mostrar": "No",
      "enviar": "no"
-    },
-    {
-     "name": "din_otro_programa_donde",
-     "etiqueta": "¿Dónde / qué programa?",
-     "mostrar": "Dejar vacío",
-     "enviar": null
     },
     {
      "name": "observaciones",

@@ -1015,6 +1015,9 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
             prog_extra["peg_cobeneficiaria_nombre"] = ""
             prog_extra["peg_cobeneficiaria_curp"] = ""
         else:
+            if (estricto and prog_extra.get("peg_registrar_cobeneficiaria")
+                    and not (prog_extra.get("peg_cobeneficiaria_nombre") or "").strip()):
+                errores.append("Marcó que se registra una persona cobeneficiaria: escriba su nombre (ROP PEG 8.1.6 h).")
             cob_curp = (prog_extra.get("peg_cobeneficiaria_curp") or "").strip().upper()
             if cob_curp:
                 errores.extend(validar_curp(cob_curp))

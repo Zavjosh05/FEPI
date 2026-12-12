@@ -49,9 +49,12 @@ class _Lector(HTMLParser):
         self.select = self.opcion = None
         self.ultima_etiqueta = ""
         self.requisito = None
+        self.ocultos = []  # un valor por <div> abierto: los campos que no aplican al perfil van en un <div hidden> (U25.b)
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        if tag == "div":
+            self.ocultos.append("hidden" in a)
         clase = (a.get("class") or "").split()
         if "titulo-seccion" in clase:
             self.modo, self.texto = "seccion", ""
@@ -63,7 +66,8 @@ class _Lector(HTMLParser):
         elif tag in ("input", "select", "textarea"):
             tipo = a.get("type", "text") if tag == "input" else tag
             nombre = a.get("name")
-            if not nombre or tipo in ("hidden", "submit", "button") or nombre == "csrfmiddlewaretoken":
+            if (not nombre or tipo in ("hidden", "submit", "button") or nombre == "csrfmiddlewaretoken"
+                    or any(self.ocultos)):
                 return
             campo = {"k": "campo", "name": nombre, "id": a.get("id"), "tipo": tipo, "requerido": "required" in a,
                      "aria": a.get("aria-label"), "etiqueta_previa": self.ultima_etiqueta, "opciones": [],
@@ -78,6 +82,8 @@ class _Lector(HTMLParser):
             self.select["opciones"].append(self.opcion)
 
     def handle_endtag(self, tag):
+        if tag == "div" and self.ocultos:
+            self.ocultos.pop()
         if self.modo == "seccion" and tag == "div":
             self.items.append({"k": "seccion", "titulo": " ".join(self.texto.split())})
             self.modo = None
@@ -189,7 +195,7 @@ def validar():
     from django.core.files.uploadedfile import SimpleUploadedFile
     from django.db import transaction
 
-    from nucleo.models import Expediente
+    from nucleo.models import Estado, Expediente
 
     gen = _generador()
     formulario = json.loads(SALIDA_JSON.read_text(encoding="utf-8"))
@@ -217,6 +223,12 @@ def validar():
                 datos[nombre] = valor
         antes = Expediente.objects.count()
         with transaction.atomic():
+            # La base puede tener ya registrada a la persona de la guía (PEG admite una solicitud activa por persona,
+            # P-113): se aparta aquí dentro y vuelve a quedar como estaba al deshacer la transacción.
+            if datos.get("beneficiaria_curp"):
+                Expediente.objects.filter(
+                    ejercicio=ejercicio, persona_beneficiaria__curp__iexact=datos["beneficiaria_curp"],
+                ).update(estado=Estado.objects.get(clave="desechada"))
             r = cliente.post("/recepcion/registrar/", {**datos, **archivos}, HTTP_HOST="localhost")
             nuevo = Expediente.objects.order_by("-pk").first() if Expediente.objects.count() > antes else None
             if r.status_code == 302 and nuevo is not None and nuevo.acuses.filter(tipo="recepcion").exists():

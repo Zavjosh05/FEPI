@@ -60,7 +60,9 @@ def test_hu_1_1_recorrido_campos_dependientes_peg_y_ps(datos_e2e, page, live_ser
 
     cal_otro = page.locator("#id_calidad_otro")
     expect(cal_otro).to_be_disabled()
+    expect(cal_otro).to_be_hidden()  # U25.b: lo condicional aparece solo cuando aplica
     page.select_option("#id_calidad_juridica", "otro")
+    expect(cal_otro).to_be_visible()
     expect(cal_otro).to_be_enabled()
     cal_otro.fill("Usufructuario")
     page.select_option("#id_calidad_juridica", "propietario")
@@ -69,7 +71,9 @@ def test_hu_1_1_recorrido_campos_dependientes_peg_y_ps(datos_e2e, page, live_ser
 
     donde = page.locator("#din_otro_programa_donde")
     expect(donde).to_be_disabled()
+    expect(donde).to_be_hidden()
     page.select_option("#din_otro_programa_apoyo", "si")
+    expect(page.get_by_label("¿Dónde / qué programa? *")).to_be_visible()
     expect(donde).to_be_enabled()
     donde.fill("CONAFOR")
     page.select_option("#din_otro_programa_apoyo", "no")

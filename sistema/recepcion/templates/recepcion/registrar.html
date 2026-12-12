@@ -101,8 +101,8 @@
           {% endfor %}
         </div>
       </div>
-      <div class="col-md-4 mb-2">
-        <label class="form-label small" for="id_calidad_otro">Otro (especificar si eligió «Otro»)</label>
+      <div class="col-md-4 mb-2" data-ocultar-dependiente="1"{% if datos_din.calidad_juridica != "otro" %} hidden{% endif %}>
+        <label class="form-label small" for="id_calidad_otro">Especifique la calidad jurídica *</label>
         <input type="text" name="calidad_juridica_otro" id="id_calidad_otro" class="form-control" value="{{ datos_din.calidad_juridica_otro }}"
                data-depende-campo="calidad_juridica" data-depende-valor="otro"
                {% if datos_din.calidad_juridica != "otro" %}disabled{% endif %}>
@@ -523,8 +523,8 @@
         {% if campos_predio %}
         <div class="row g-2 mt-1">
           {% for c in campos_predio %}
-          <div class="col-sm-6 mb-2">
-            <label class="form-label small" for="din_{{ c.clave }}">{{ c.etiqueta }}{% if c.obligatorio %} *{% endif %}</label>
+          <div class="col-sm-6 mb-2"{% if c.ocultar_si_no_aplica %} data-ocultar-dependiente="1"{% if not c.dependencia_activa %} hidden{% endif %}{% endif %}>
+            <label class="form-label small" for="din_{{ c.clave }}">{{ c.etiqueta }}{% if c.obligatorio or c.obligatorio_si_aplica %} *{% endif %}</label>
             {% if c.tipo == "select" %}
             <select name="din_{{ c.clave }}" id="din_{{ c.clave }}" class="form-select form-select-sm">
               {% for ov, ot in c.opciones %}
@@ -597,7 +597,7 @@
       </div>
       {% else %}
       <div class="{% if c.ocultar_si_no_aplica %}col-md-6{% else %}col-md-4{% endif %} mb-2"{% if c.ocultar_si_no_aplica %} data-ocultar-dependiente="1"{% if not c.dependencia_activa %} hidden{% endif %}{% endif %}>
-        <label class="form-label small" for="din_{{ c.clave }}">{{ c.etiqueta }}{% if c.obligatorio %} *{% endif %}</label>
+        <label class="form-label small" for="din_{{ c.clave }}">{{ c.etiqueta }}{% if c.obligatorio or c.obligatorio_si_aplica %} *{% endif %}</label>
         <input type="{% if c.tipo == 'number' or c.tipo == 'integer' %}number{% elif c.tipo == 'email' %}email{% elif c.tipo == 'date' %}date{% else %}text{% endif %}"
                {% if c.tipo == "number" %}step="0.0001"{% endif %}
                {% if c.min != None %}min="{{ c.min }}"{% endif %}

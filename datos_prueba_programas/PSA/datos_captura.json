@@ -118,12 +118,6 @@
      "enviar": "mujeres_cuidadoras"
     },
     {
-     "name": "calidad_juridica_otro",
-     "etiqueta": "Otro (especificar si eligió «Otro»)",
-     "mostrar": "Dejar vacío",
-     "enviar": null
-    },
-    {
      "name": "solicitante_nombre",
      "etiqueta": "Nombre del ejido o comunidad",
      "mostrar": "Ejido Monte Alto Valle de Bravo",
@@ -470,12 +464,6 @@
      "enviar": "no"
     },
     {
-     "name": "din_tipo_certificado",
-     "etiqueta": "Tipo de certificado (indique FSC si aplica para monto/superficie FSC)",
-     "mostrar": "Dejar vacío",
-     "enviar": null
-    },
-    {
      "name": "observaciones",
      "etiqueta": "Observaciones de la ventanilla",
      "mostrar": "Dejar vacío",
@@ -491,18 +479,6 @@
      "etiqueta": "¿Es beneficiario de fondos concurrentes de PSA-CONAFOR?",
      "mostrar": "No",
      "enviar": "no"
-    },
-    {
-     "name": "din_psa_anio_convenio",
-     "etiqueta": "Año de convenio PSA-CONAFOR",
-     "mostrar": "Dejar vacío",
-     "enviar": null
-    },
-    {
-     "name": "din_psa_superficie_conafor_ha",
-     "etiqueta": "Superficie en convenio PSA-CONAFOR (ha)",
-     "mostrar": "Dejar vacío",
-     "enviar": null
     },
     {
      "name": "din_prestador_selector",
