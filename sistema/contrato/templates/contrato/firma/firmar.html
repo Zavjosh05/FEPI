@@ -78,6 +78,22 @@
         sync();
       })();
       </script>
+      {{ nombres_firmantes|json_script:"nombres-firmantes" }}
+      <script>
+      (function () {
+        // RU-18: propone el nombre según quién firma; si la persona lo corrigió, se respeta.
+        var nombre = document.getElementById("id_firmante_nombre"), datos = document.getElementById("nombres-firmantes");
+        if (!nombre || !datos) return;
+        var sugeridos = JSON.parse(datos.textContent), propuesto = "";
+        function proponer() {
+          var opcion = document.querySelector("input[name='firmante']:checked");
+          if (!opcion || (nombre.value.trim() && nombre.value !== propuesto)) return;
+          propuesto = nombre.value = sugeridos[opcion.value] || "";
+        }
+        document.querySelectorAll("input[name='firmante']").forEach(function (el) { el.addEventListener("change", proponer); });
+        proponer();
+      })();
+      </script>
       {% endif %}
     </div>
   </div>

@@ -18,6 +18,8 @@ from django.core.files.base import ContentFile
 from django.db import transaction
 from django.template.loader import render_to_string
 from django.utils import timezone
+from django.utils.html import format_html
+from django.utils.safestring import mark_safe
 
 from dictamen.comun import exigir_programa, exigir_unidad
 from dictamen.seguimiento import exigir_vigente
@@ -127,6 +129,17 @@ def _validar_texto(texto):
 def llenar(texto, datos):
     """Llena los campos «{{campo}}» con los datos (un campo sin dato queda como «—»)."""
     return _CAMPO.sub(lambda m: str(datos.get(m.group(1)) or "—"), texto)
+
+
+def resaltar_campos(texto):
+    """El texto del modelo para verlo en pantalla, con cada «{{campo}}» resaltado y el dato que lo sustituye (RU-18)."""
+    partes, fin = [], 0
+    for m in _CAMPO.finditer(texto or ""):
+        partes += [("{}", (texto[fin:m.start()],)),
+                   ('<mark data-campo="{}" title="{}">{}</mark>', (m.group(1), CAMPOS.get(m.group(1), ""), m.group(0)))]
+        fin = m.end()
+    partes.append(("{}", ((texto or "")[fin:],)))
+    return mark_safe("".join(format_html(formato, *valores) for formato, valores in partes))
 
 
 # ----------------------------------------------------------------------------- modelos

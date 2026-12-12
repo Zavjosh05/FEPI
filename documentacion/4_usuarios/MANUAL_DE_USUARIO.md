@@ -529,7 +529,7 @@ con fondos concurrentes) ni del Adendum, así que el sistema trabaja con **model
 1. La Dirección entra a **Publicación y contrato → Modelos** y registra el modelo (**Registrar modelo**) o parte de la
    **plantilla base propia** con **Crear plantilla base**. La plantilla trae la marca «BORRADOR – modelo por
    validar»; hay que quitarla (con **Guardar versión nueva**) antes de usarla. El texto usa campos entre llaves
-   dobles; un campo desconocido se rechaza.
+   dobles, que la pantalla resalta y el sistema sustituye por los datos de cada solicitud; un campo desconocido se rechaza.
 2. La Unidad Jurídica (`juridica`) abre el modelo, lo revisa y pulsa **Registrar la revisión**: lo **valida** o lo
    devuelve con observaciones. Queda fecha, hora, quién y las observaciones. Un texto que todavía lleva la marca
    «BORRADOR» no se valida; al validar la plantilla base, la marca sale de su nombre y de las pantallas.
@@ -554,7 +554,8 @@ muestra los contratos **por firmar** con **dos fechas**: la **fecha programada d
 liberar el recurso**, con los días hábiles que faltan. Pulsa **Registrar la firma** e indica:
 
 - **Fecha y hora de la firma** (por omisión, ahora; no puede ser futura ni anterior al envío del contrato).
-- **Firma**: quién firma (la persona o su representante) y **Nombre de quien firma**.
+- **Firma**: quién firma (la persona o su representante) y **Nombre de quien firma**. El sistema propone el nombre registrado de la persona
+  beneficiaria o de su representante; corrígelo si firma alguien más.
 - **Modalidad de registro**: **Firma autógrafa digitalizada** o **Firma electrónica local (e.firma X.509: `.cer`, `.key` y contraseña)**. El bloque de e.firma indica **«Debe firmar»** con el nombre y el RFC/CURP de cada persona autorizada (persona beneficiaria, representante legal o integrantes del comisariado); si alguna no tiene RFC ni CURP capturado, lo advierte (D-66). Al elegir e.firma, el sistema valida localmente que el certificado X.509 esté vigente, autorice firma digital o no repudio (`KeyUsage`), haya sido emitido por una **Autoridad Certificadora (AC) de confianza** (`EFIRMA_AC_DIR`, rechazando certificados autofirmados o de emisores desconocidos) y que su **RFC o CURP coincida con el de la persona beneficiaria, su representante legal (con `representante_curp`) o un integrante del comisariado** —la segunda persona beneficiaria únicamente puede firmar cuando el Comité ya aprobó su sustitución como titular (HU-6.1)—; firma la cadena original con **RSA-SHA256** y guarda el certificado público para verificación independiente (la consulta de revocación OCSP/CRL en línea ante el SAT queda fuera de alcance en operación local).
   - **Procedimiento en ventanilla (e.firma personal e intransferible):** la e.firma es personal; al registrar la firma en ventanilla, la persona titular (beneficiaria, representante legal o integrante del comisariado) escribe directamente su propia contraseña y el sistema utiliza el archivo `.key` y la contraseña únicamente en memoria sin guardarlos jamás. En una etapa posterior se habilitará la firma directa desde el portal de personas beneficiarias.
 - **Contrato firmado, digitalizado (PDF, JPG o PNG)**, obligatorio.

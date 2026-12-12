@@ -318,3 +318,19 @@ def test_hu_3_2_trazabilidad_del_modelo_y_del_contrato(en_delegacion, usuarios):
     assert filas and all(f["usuario"] == usuarios["dir_drff"] for f in filas)
     assert any(f["registro"] == "Versión del modelo de contrato" and f["usuario"] == usuarios["juridica"]
                for f in _filas_de(exp, "Versión del modelo de contrato"))
+
+
+def test_hu_3_2_el_modelo_identifica_los_campos_que_sustituye_el_sistema(client, usuarios, notificadas, modelo_validado):
+    """RU-18: cada marcador del borrador se reconoce y dice qué dato lo sustituye; el contrato final no lleva ninguno."""
+    _, (exp,) = notificadas("PS")
+    m = contratos.registrar_modelo(direccion_de(usuarios, exp.ejercicio), exp.ejercicio, "contrato_adhesion", "Con <marcas>",
+                                   "Contrato <b>{{folio_contrato}}</b> de {{ persona }}.\nMonto: {{monto_total}}")
+    client.force_login(direccion_de(usuarios, exp.ejercicio))
+    html = client.get(f"/contrato/modelos/{m.pk}/").content.decode()
+    assert html.count("<mark data-campo=") == 3
+    assert '<mark data-campo="persona" title="Persona beneficiaria">{{ persona }}</mark>' in html
+    assert "Contrato &lt;b&gt;" in html and "El sistema sustituye los campos resaltados" in html
+
+    contratos.validar_version(usuarios["juridica"], m.vigente)
+    c = contratos.elaborar_contrato(direccion_de(usuarios, exp.ejercicio), exp, m)
+    assert "{{" not in c.texto and exp.solicitante.nombre in c.texto and c.folio in c.texto

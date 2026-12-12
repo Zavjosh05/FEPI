@@ -459,3 +459,26 @@ def test_hu_3_3_la_pantalla_de_firma_dice_quien_debe_firmar_con_efirma(en_delega
     exp.solicitante.rfc = "COVA850415AB1"
     exp.solicitante.save(update_fields=["rfc"])
     assert f"{exp.solicitante.nombre} (RFC COVA850415AB1" in firma.firmantes_autorizados(exp)
+
+
+def test_hu_3_3_la_pantalla_propone_el_nombre_de_quien_firma(en_delegacion, usuarios, client):
+    """RU-18: el nombre sugerido sale del expediente; en PEG firma el Guardabosque, no quien representa al núcleo."""
+    _, (exp,) = en_delegacion("PS")
+    exp.solicitante.representante = "Rosa Maya Luna"
+    exp.solicitante.save()
+    client.force_login(delegado_de(usuarios, exp))
+    resp = client.get(f"/contrato/contratos/{exp.folio}/firmar/")
+    assert resp.context["nombres_firmantes"] == {"persona": exp.solicitante.nombre, "representante": "Rosa Maya Luna"}
+    assert 'id="nombres-firmantes"' in resp.content.decode()
+
+    _, (peg,) = en_delegacion("PEG")
+    nombres = firma.nombres_sugeridos(peg)
+    assert nombres["persona"] == peg.beneficiaria.nombre
+    if peg.persona_beneficiaria_id:
+        assert nombres["representante"] == ""
+
+
+def test_hu_3_3_la_sugerencia_no_cambia_lo_que_se_registra(en_delegacion, usuarios, pdf):
+    _, (exp,) = en_delegacion("PS")
+    f = firmar(usuarios, exp, pdf, firmante="representante", firmante_nombre="Otra Persona Autorizada")
+    assert f.firmante_nombre == "Otra Persona Autorizada"

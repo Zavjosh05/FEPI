@@ -68,7 +68,7 @@ def modelo(request, pk):
     es_area = request.user.tipo_unidad == TipoUnidad.DIRECCION
     es_uj = request.user.tipo_unidad == TipoUnidad.JURIDICA
     return render(request, "contrato/contratos/modelo.html", {
-        "m": m, "vigente": vigente, "versiones": m.versiones.select_related("creada_por", "revisada_por"),
+        "m": m, "vigente": vigente, "texto_resaltado": contratos.resaltar_campos(vigente.texto), "versiones": m.versiones.select_related("creada_por", "revisada_por"),
         "form_texto": TextoModeloForm(initial={"texto": vigente.texto}), "form_revision": RevisionForm(),
         "puede_modificar": es_area, "puede_revisar": es_uj and vigente.estado == EstadoVersion.PENDIENTE,
         "campos": contratos.CAMPOS,

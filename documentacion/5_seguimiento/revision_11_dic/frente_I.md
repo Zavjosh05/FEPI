@@ -84,7 +84,8 @@ Identificar en borradores los marcadores que el sistema sustituirá. Proponer el
 
 **Cómo verificar.** HU-3.2 y 3.3. Cambiar firmante, revisar sustitución final y probar firma autógrafa y electrónica. Verificar que la sugerencia no altera los cotejos existentes.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 10:27 (12-dic) · Agente 2026-12-12 04:15 · U27 · En curso en `mejoras-interfaz-procesos`, `221c85b`. RU-18. Antes, el nombre de quien firma quedaba vacío y los marcadores del modelo no se distinguían del texto (2 pruebas y 1 recorrido en rojo).
+- 10:41 · Agente 2026-12-12 04:15 · U27 · Hecho. La pantalla propone el nombre de la persona beneficiaria o de su representante al elegir quién firma; lo corregido a mano se respeta. En PEG propone al Guardabosque y no al representante del núcleo. Los campos que sustituye el sistema salen resaltados con el dato que les toca y el contrato elaborado no conserva ninguno. Los cotejos de e.firma, los puntos de verificación y la credencial de PEG no cambiaron (`test_hu_3_2.py` y `test_hu_3_3.py` completos).
 
 <a id="u28"></a>
 

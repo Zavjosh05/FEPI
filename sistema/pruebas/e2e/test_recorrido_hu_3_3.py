@@ -67,3 +67,24 @@ def test_hu_3_3_recorrido_firma_en_la_delegacion_sin_firma_y_liberacion(  # noqa
     page.click("#form-liberar button")
     expect(page.locator("[data-prueba=liberacion]")).to_contain_text("Recurso liberado")
     captura("hu_3_3_09_recurso_liberado_con_motivo_y_acuse")
+
+
+def test_hu_3_3_el_nombre_de_quien_firma_se_propone_y_se_puede_corregir(  # noqa: F811
+        datos_e2e, en_delegacion, usuarios, page, live_server, entrar):
+    _, (exp,) = en_delegacion("PS")
+    exp.solicitante.representante = "Rosa Maya Luna"
+    exp.solicitante.save()
+    entrar(delegado_de(usuarios, exp).username)
+    page.goto(f"{live_server.url}/contrato/contratos/{exp.folio}/firmar/")
+    nombre = page.locator("#id_firmante_nombre")
+    expect(nombre).to_have_value(exp.solicitante.nombre)
+    page.check("input[name=firmante][value=representante]")
+    expect(nombre).to_have_value("Rosa Maya Luna")
+
+    # Lo corregido a mano no se reemplaza al cambiar de opción.
+    nombre.fill("Rosa Maya de la Luna")
+    page.check("input[name=firmante][value=persona]")
+    expect(nombre).to_have_value("Rosa Maya de la Luna")
+    nombre.fill("")
+    page.check("input[name=firmante][value=representante]")
+    expect(nombre).to_have_value("Rosa Maya Luna")

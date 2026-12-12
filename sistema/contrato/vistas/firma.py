@@ -79,7 +79,7 @@ def firmar(request, folio):
         "exp": exp, "form": form, "puede": puede, "contrato": getattr(exp, "contrato", None),
         "programada": programada, "liberacion": liberacion, "formalizacion": formalizacion,
         "faltan": firma.dias_que_faltan(liberacion),
-        "firmantes_autorizados": firma.firmantes_autorizados(exp),
+        "firmantes_autorizados": firma.firmantes_autorizados(exp), "nombres_firmantes": firma.nombres_sugeridos(exp),
         "sin_firma": Contrato.objects.filter(expediente=exp, senalado_en__isnull=False).first(),
     })
 

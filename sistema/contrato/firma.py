@@ -190,6 +190,18 @@ def firmantes_autorizados(expediente):
     return firma_electronica.describir_firmantes(_identidades_firmantes_contrato(expediente))
 
 
+def nombres_sugeridos(expediente):
+    """Nombre que se propone según quién firma; se puede corregir y no cambia lo que se coteja (RU-18).
+
+    Cuando hay una persona beneficiaria propia (Guardabosque en PEG) firma ella: quien representa a la persona solicitante
+    es representante del núcleo agrario, no suyo, y no se propone."""
+    representante = ""
+    if not expediente.persona_beneficiaria_id:
+        legal = (expediente.datos_solicitud or {}).get("representante_legal")
+        representante = expediente.solicitante.representante or (legal.get("nombre", "") if isinstance(legal, dict) else "")
+    return {Firmante.PERSONA.value: expediente.beneficiaria.nombre, Firmante.REPRESENTANTE.value: representante or ""}
+
+
 @registra_usuario
 def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, archivo, verificacion,
                     elementos=None, observaciones="", momento=None, tipo_firma=TipoFirma.AUTOGRAFA,
