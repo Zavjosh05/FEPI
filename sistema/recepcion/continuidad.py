@@ -9,18 +9,24 @@ Encontrar un antecedente no acredita el derecho al apoyo; solo explica de dónde
 
 Si el sistema no tiene ese año (U51), se capturan el folio y el año tal como los entrega la persona. Queda «Por
 verificar» en ``datos_solicitud["antecedente"]`` y la solicitud se registra sin los beneficios del refrendo
-(``es_refrendo`` en falso): se pide toda la documentación y no cuenta como refrendo en los dictámenes. El cotejo
-(quién, con qué evidencia y qué pasa después) espera la decisión A11.
+(``es_refrendo`` en falso): se pide toda la documentación y no cuenta como refrendo en los dictámenes. La Dirección lo
+coteja antes de validar el expediente (``resolver_antecedente``, A11): si todo coincide, la solicitud se reconoce como
+refrendo; si no coincide, no hay historial o no hace falta, sigue como nueva. El acuse solo acredita la recepción.
 """
 import re
 from dataclasses import dataclass, field
 from datetime import date
 
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from nucleo.models import Expediente, expedientes_visibles
+from nucleo import archivos
+from nucleo.models import (
+    Documento, Evento, Expediente, TipoDocumento, TipoUnidad, expedientes_visibles, puede_ver_expediente,
+)
+from nucleo.trazabilidad import registra_usuario
 
 from . import antecedentes, formularios_dinamicos, geometria
 from .duplicados import normalizar_curp
@@ -419,9 +425,99 @@ def antecedente_externo(usuario, datos):
             "anio": anio, "programa": ejercicio.programa.clave}
 
 
+# A11 · El cotejo lo resuelve la Dirección que valida. Es un supuesto operativo: ningún numeral describe el procedimiento;
+# el Manual General (Unidad Jurídica, función 19) faculta a Jurídica para cotejar archivos y datos.
+RESULTADOS_COTEJO = {
+    "coincide": "Coincide: se reconoce como refrendo",
+    "no_coincide": "No coincide: sigue como solicitud nueva",
+    "sin_historial": "Sin historial: sigue como solicitud nueva",
+    "como_nueva": "Sin cotejar: se evalúa como solicitud nueva",
+}
+EVIDENCIAS_COTEJO = {
+    "expediente_fisico": "Expediente físico", "expediente_digital": "Expediente digital", "padron": "Padrón de personas beneficiarias",
+    "resolucion": "Resolución o acuerdo del Comité", "constancia": "Constancia oficial",
+    "juridica": "Cotejo formal de la Unidad Jurídica",
+}
+PUNTOS_COTEJO = {
+    "persona": "La persona o el núcleo agrario", "predio": "El predio", "concepto": "El concepto o la modalidad",
+    "resultado": "Recibió el apoyo y concluyó sus compromisos", "vigencias": "Las vigencias de representación y documentos",
+}
+
+
+def antecedente_por_verificar(expediente):
+    """Lo capturado del folio externo que aún no se coteja, o None."""
+    ant = (expediente.datos_solicitud or {}).get("antecedente") or {}
+    return ant if ant.get("origen") == "externo" and ant.get("estado") == "por_verificar" else None
+
+
+def registro_digitalizado(expediente):
+    """El expediente del sistema con ese folio, si ya se digitalizó el año, sin importar cómo se escribieron los separadores."""
+    ant = (expediente.datos_solicitud or {}).get("antecedente") or {}
+    if ant.get("origen") != "externo":
+        return None
+    previos = Expediente.objects.filter(
+        ejercicio__programa=expediente.ejercicio.programa, ejercicio__anio=ant["anio"]).exclude(pk=expediente.pk)
+    return next((e for e in previos.only("pk", "folio") if folio_de_busqueda(e.folio) == ant["folio_busqueda"]), None)
+
+
+@registra_usuario
+def resolver_antecedente(usuario, expediente, resultado, *, evidencia="", puntos=(), motivo="", archivo=None):
+    """La Dirección del programa asienta el resultado del cotejo. Queda una sola vez, con evidencia, usuario y fecha."""
+    ant = antecedente_por_verificar(expediente)
+    if ant is None:
+        raise ValidationError("Este expediente no tiene un folio anterior por verificar.")
+    if usuario.tipo_unidad != TipoUnidad.DIRECCION or not puede_ver_expediente(usuario, expediente):
+        raise PermissionDenied("El cotejo del folio anterior le corresponde a la Dirección responsable del programa.")
+    if expediente.estado.clave != "enviada_direccion":
+        raise ValidationError(f"El expediente está «{expediente.estado}»; el folio anterior se coteja al revisarlo en la Dirección.")
+    motivo = " ".join((motivo or "").split())
+    if resultado not in RESULTADOS_COTEJO:
+        raise ValidationError("Elija el resultado del cotejo.")
+    if not motivo:
+        raise ValidationError("Escriba el motivo del resultado.")
+    if resultado in ("coincide", "no_coincide") and evidencia not in EVIDENCIAS_COTEJO:
+        raise ValidationError("Elija el documento con el que se cotejó.")
+    if resultado == "coincide":
+        faltan = [t for k, t in PUNTOS_COTEJO.items() if k not in puntos]
+        if faltan:
+            raise ValidationError("Para reconocer el refrendo debe coincidir todo. Falta confirmar: " + "; ".join(faltan) + ".")
+    if archivo is not None:
+        archivos.exigir_formato(archivo, [".pdf", ".jpg", ".jpeg", ".png"], "La evidencia del cotejo")
+    ahora = timezone.now()
+    with transaction.atomic():
+        doc = None
+        if archivo is not None:
+            doc = Documento.objects.create(
+                expediente=expediente, tipo=TipoDocumento.OTRO, clave="cotejo_antecedente",
+                nombre=f"Evidencia del cotejo · {archivo.name}", archivo=archivo, registrado_por=usuario, unidad=usuario.unidad)
+        digital = registro_digitalizado(expediente)
+        cotejo = {
+            "resultado": RESULTADOS_COTEJO[resultado].split(":")[0], "motivo": motivo,
+            "evidencia": EVIDENCIAS_COTEJO.get(evidencia, "Sin documento de cotejo"),
+            "puntos": [k for k in PUNTOS_COTEJO if k in puntos], "usuario": str(usuario),
+            "fecha": f"{timezone.localtime(ahora):%d/%m/%Y %H:%M}", "documento": doc.pk if doc else None,
+            "vinculado": digital.folio if digital else "",
+        }
+        antes = expediente.es_refrendo
+        expediente.datos_solicitud = {
+            **expediente.datos_solicitud, "antecedente": {**ant, "estado": resultado, "cotejo": cotejo}}
+        expediente.es_refrendo = resultado == "coincide"
+        expediente._change_reason = f"Cotejo del folio anterior: {cotejo['resultado']}"
+        expediente.save(update_fields=["datos_solicitud", "es_refrendo"])
+        Evento.registrar(
+            expediente, usuario, "cotejo_antecedente",
+            f"Folio anterior {ant['folio']} ({ant['anio']}) cotejado: {RESULTADOS_COTEJO[resultado]}. {motivo}",
+            datos={"antes": {"estado": "por_verificar", "es_refrendo": antes},
+                   "despues": {"estado": resultado, "es_refrendo": expediente.es_refrendo}, **cotejo})
+    return expediente
+
+
 def texto_antecedente(expediente):
     """El renglón «Refrendo» del acuse y de la solicitud: distingue el folio externo, que aún no se verifica."""
     ant = (expediente.datos_solicitud or {}).get("antecedente") or {}
+    if ant.get("origen") == "externo" and ant.get("estado") != "por_verificar":
+        return (f"{'Sí' if expediente.es_refrendo else 'No'}, folio anterior {ant['folio']} ({ant['anio']}): "
+                f"{ant['cotejo']['resultado'].lower()}")
     if ant.get("origen") == "externo":
         return (f"Declarado, folio anterior {ant['folio']} ({ant['anio']}), por verificar. Se registra sin los beneficios "
                 "del refrendo.")

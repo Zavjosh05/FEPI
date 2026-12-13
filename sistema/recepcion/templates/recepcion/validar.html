@@ -9,6 +9,40 @@
   </div>
   <a class="btn btn-outline-secondary btn-sm" href="{% url 'recepcion:expediente' exp.folio %}?pestana=requisitos">Ver expediente</a>
 </div>
+{% if antecedente %}
+<form method="post" enctype="multipart/form-data" action="{% url 'recepcion:resolver_antecedente' exp.folio %}" class="tarjeta mb-3" data-prueba="cotejo-folio-anterior">
+  {% csrf_token %}
+  <div class="titulo-seccion mb-1">Folio anterior por verificar: <span class="dato-mono">{{ antecedente.folio }}</span> ({{ antecedente.anio }})</div>
+  <p class="small text-secondary">La solicitud se integró como nueva. Resuelva el folio antes de validar. Si no necesita el refrendo para cumplir, elija «Sin cotejar».{% if registro_digitalizado %} <strong>Ese año ya está en el sistema: {{ registro_digitalizado.folio }}.</strong>{% endif %}</p>
+  <div class="row g-3">
+    <div class="col-md-6">
+      <label class="form-label small" for="cotejo-resultado">Resultado *</label>
+      <select name="resultado" id="cotejo-resultado" class="form-select form-select-sm" required>
+        <option value="">Elija el resultado…</option>
+        {% for k, t in resultados_cotejo %}<option value="{{ k }}">{{ t }}</option>{% endfor %}
+      </select>
+      <label class="form-label small mt-2" for="cotejo-evidencia">Se cotejó con</label>
+      <select name="evidencia" id="cotejo-evidencia" class="form-select form-select-sm">
+        <option value="">Sin documento</option>
+        {% for k, t in evidencias_cotejo %}<option value="{{ k }}">{{ t }}</option>{% endfor %}
+      </select>
+      <label class="form-label small mt-2" for="cotejo-archivo">Copia de la evidencia (opcional)</label>
+      <input type="file" name="archivo" id="cotejo-archivo" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png">
+    </div>
+    <div class="col-md-6">
+      <fieldset>
+        <legend class="form-label small mb-1 float-none w-auto">Para reconocer el refrendo debe coincidir todo</legend>
+        {% for k, t in puntos_cotejo %}
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="puntos" value="{{ k }}" id="punto-{{ k }}"><label class="form-check-label small" for="punto-{{ k }}">{{ t }}</label></div>
+        {% endfor %}
+      </fieldset>
+      <label class="form-label small mt-2" for="cotejo-motivo">Motivo *</label>
+      <input type="text" name="motivo" id="cotejo-motivo" class="form-control form-control-sm" maxlength="500" required>
+    </div>
+  </div>
+  <button class="btn btn-primary btn-sm mt-3" type="submit">Guardar resultado</button>
+</form>
+{% endif %}
 <form method="post" class="tarjeta">
   {% csrf_token %}
   {% if consistencia_datos %}

@@ -126,7 +126,7 @@ def _contexto_registro(request, form, fuente_datos=None):
                 tipo_persona=tp,
                 con_representante_legal=con_rep,
                 modalidad=mod,
-                es_refrendo=es_refrendo,
+                es_refrendo=es_refrendo or folio_externo,  # PEG: el escrito de ratificación se recibe en espera del cotejo
             )
         )
         claves_gen = claves_generadas_sistema(cl_prog)
@@ -1303,6 +1303,13 @@ def validar(request, folio):
         })
     filas_val.sort(key=lambda f: f["respuesta"] is None)  # lo que se devolvió, primero
     contexto["filas"] = filas_val
+    ant = continuidad.antecedente_por_verificar(exp)
+    if ant:
+        contexto.update({
+            "antecedente": ant, "registro_digitalizado": continuidad.registro_digitalizado(exp),
+            "resultados_cotejo": continuidad.RESULTADOS_COTEJO.items(),
+            "evidencias_cotejo": continuidad.EVIDENCIAS_COTEJO.items(), "puntos_cotejo": continuidad.PUNTOS_COTEJO.items(),
+        })
     from django.utils import timezone
     from nucleo import plazos
 
@@ -1311,6 +1318,23 @@ def validar(request, folio):
     if venc and venc.tiene_fecha:
         contexto["limite_si_hoy"] = venc.vencimiento
     return render(request, "recepcion/validar.html", contexto)
+
+
+@login_required
+@require_POST
+def resolver_antecedente(request, folio):
+    """La Dirección asienta el cotejo del folio anterior que el sistema no tenía (U51.b, A11)."""
+    exp = _expediente(request, folio)
+    try:
+        continuidad.resolver_antecedente(
+            request.user, exp, request.POST.get("resultado", ""), evidencia=request.POST.get("evidencia", ""),
+            puntos=request.POST.getlist("puntos"), motivo=request.POST.get("motivo", ""), archivo=request.FILES.get("archivo"))
+    except ValidationError as e:
+        for m in _mensajes_error(e):
+            messages.error(request, m)
+    else:
+        messages.success(request, "Folio anterior resuelto. Ya puede validar el expediente.")
+    return redirect("recepcion:validar", folio)
 
 
 @login_required

@@ -402,7 +402,7 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
             tipo_persona=datos.tipo_persona,
             con_representante_legal=datos.con_representante_legal,
             modalidad=datos.modalidad,
-            es_refrendo=datos.es_refrendo,
+            es_refrendo=datos.es_refrendo or bool(datos.folio_externo),
         )
         errores_docs = []
         minima_refrendo = _fecha_minima_refrendo_para(datos.ejercicio, hoy) if datos.es_refrendo else None
@@ -1832,6 +1832,9 @@ def validar_expediente(usuario, expediente, faltantes_ids=(), observaciones="", 
             resultado[e.revision.pk] = (False, "", "")
     faltantes = [pk for pk, (falta, _, _) in resultado.items() if falta]
     if not faltantes:
+        if continuidad.antecedente_por_verificar(expediente):  # U51.b, A11
+            raise ValidationError("Antes de validar, resuelva el folio anterior por verificar: si coincide, se reconoce "
+                                  "como refrendo; si no, la solicitud sigue como nueva.")
         observaciones = ""
     else:
         observaciones = (observaciones or "").strip()
@@ -1842,15 +1845,15 @@ def validar_expediente(usuario, expediente, faltantes_ids=(), observaciones="", 
     ahora = timezone.now()
 
     def guardar_observaciones(val):
-        for e in evaluacion:
-            falta, origen, texto = resultado[e.revision.pk]
-            ObservacionValidacion.objects.create(validacion=val, revision=e.revision, faltante=falta, origen=origen,
         for pk, resp in respuestas.items():
             falta, _, texto = resultado.get(pk, (False, "", ""))
             resp.resolucion = ResolucionRespuesta.RECHAZADA if falta else ResolucionRespuesta.ACEPTADA
             resp.motivo_resolucion = texto if falta else motivos.get(pk, "")
             resp.resuelta_por, resp.resuelta_en = usuario, ahora
             resp.save()
+        for e in evaluacion:
+            falta, origen, texto = resultado[e.revision.pk]
+            ObservacionValidacion.objects.create(validacion=val, revision=e.revision, faltante=falta, origen=origen,
                                                  observacion=texto if falta else "")
 
     with transaction.atomic():
