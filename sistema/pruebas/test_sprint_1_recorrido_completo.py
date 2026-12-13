@@ -126,7 +126,9 @@ def test_sprint_1_una_solicitud_recorre_recepcion_validacion_dictamenes_y_aproba
     assert en_bandeja_de(exp, usuarios) == {"del_amecameca"}        # regresa a la Delegación
     recepcion.registrar_notificacion(deleg, aviso)                  # por conducto de la Delegación
     plano.refresh_from_db()
-    recepcion.revisar_requisito(deleg, plano, EstadoRevision.ENTREGADO, archivo=pdf("plano_corregido.pdf"))
+    corregido = pdf("plano_corregido.pdf")
+    corregido = type(corregido)(corregido.name, corregido.read() + b"\n% con coordenadas")  # no es la copia devuelta
+    recepcion.revisar_requisito(deleg, plano, EstadoRevision.ENTREGADO, archivo=corregido)
     recepcion.enviar_a_direccion(deleg, exp)
     recepcion.validar_expediente(direccion, exp)
     exp.refresh_from_db()

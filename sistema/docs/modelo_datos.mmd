@@ -50,6 +50,8 @@ erDiagram
   CuentaReintegro |o--o{ Requerimiento : cuenta
   Documento |o--o{ DictamenJuridico : documento
   Documento |o--o{ DictamenTecnico : documento
+  Documento |o--o{ RespuestaObservacion : documento
+  Documento |o--o{ RespuestaObservacion : documento_anterior
   Documento |o--o{ RevisionRequisito : documento
   Documento |o--o{ VisitaCampo : documento_terreno
   Ejercicio |o--o{ Convocatoria : ejercicio
@@ -118,6 +120,7 @@ erDiagram
   Notificacion |o--o{ Pago : aviso
   Notificacion |o--o{ Requerimiento : notificacion
   Notificacion ||--o| Validacion : notificacion
+  ObservacionValidacion ||--o| RespuestaObservacion : observacion
   Persona |o--o{ Expediente : persona_beneficiaria
   Persona |o--o{ Notificacion : destinatario
   Persona |o--o{ PersonaIncumplida : persona
@@ -1138,6 +1141,20 @@ erDiagram
     texto motivo_cambio
     int registrado_por_id FK
     fecha_hora registrado_en
+  }
+  RespuestaObservacion {
+    int id PK
+    int observacion_id FK
+    texto tipo
+    texto texto
+    int documento_anterior_id FK
+    int documento_id FK
+    int registrada_por_id FK
+    fecha_hora registrada_en
+    texto resolucion
+    texto motivo_resolucion
+    int resuelta_por_id FK
+    fecha_hora resuelta_en
   }
   RevisionRequisito {
     int id PK

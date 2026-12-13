@@ -5012,6 +5012,206 @@
   },
   {
    "app": "recepcion",
+   "modelo": "RespuestaObservacion",
+   "tabla": "recepcion_respuestaobservacion",
+   "verbose": "respuesta a una observación",
+   "verbose_plural": "respuestas a observaciones",
+   "doc": "HU-1.4 · U11 (A5): cómo se atendió una observación de la Dirección y qué se resolvió. La observación original no cambia. Si la respuesta se rechaza, el aviso nuevo trae otra observación con su propia respuesta.",
+   "orden": [
+    "observacion__revision__requisito__orden",
+    "id"
+   ],
+   "columnas": [
+    {
+     "nombre": "id",
+     "columna": "id",
+     "tipo_django": "BigAutoField",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": true,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "ID"
+    },
+    {
+     "nombre": "observacion",
+     "columna": "observacion_id",
+     "tipo_django": "OneToOneField",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": true,
+     "descripcion": "",
+     "verbose": "observacion",
+     "fk": {
+      "tabla": "recepcion_observacionvalidacion",
+      "modelo": "ObservacionValidacion",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": true
+     }
+    },
+    {
+     "nombre": "tipo",
+     "columna": "tipo",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(20)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "tipo",
+     "max": 20,
+     "opciones": [
+      "documento",
+      "aclaracion"
+     ]
+    },
+    {
+     "nombre": "texto",
+     "columna": "texto",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Aclaración: dónde está en el documento lo que se observó.",
+     "verbose": "texto"
+    },
+    {
+     "nombre": "documento_anterior",
+     "columna": "documento_anterior_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "El documento que se devolvió.",
+     "verbose": "documento anterior",
+     "fk": {
+      "tabla": "nucleo_documento",
+      "modelo": "Documento",
+      "al_borrar": "SET_NULL",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "documento",
+     "columna": "documento_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "El documento que lo sustituye; en una aclaración, el mismo.",
+     "verbose": "documento",
+     "fk": {
+      "tabla": "nucleo_documento",
+      "modelo": "Documento",
+      "al_borrar": "SET_NULL",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "registrada_por",
+     "columna": "registrada_por_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "registrada por",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "registrada_en",
+     "columna": "registrada_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "registrada en",
+     "omision": "now()"
+    },
+    {
+     "nombre": "resolucion",
+     "columna": "resolucion",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(20)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "resolucion",
+     "max": 20,
+     "omision": "pendiente",
+     "opciones": [
+      "pendiente",
+      "aceptada",
+      "rechazada"
+     ]
+    },
+    {
+     "nombre": "motivo_resolucion",
+     "columna": "motivo_resolucion",
+     "tipo_django": "TextField",
+     "tipo_bd": "text",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Por qué la Dirección aceptó o rechazó la respuesta.",
+     "verbose": "motivo resolucion"
+    },
+    {
+     "nombre": "resuelta_por",
+     "columna": "resuelta_por_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "resuelta por",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "resuelta_en",
+     "columna": "resuelta_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "resuelta en"
+    }
+   ],
+   "muchos_a_muchos": [],
+   "restricciones": [],
+   "indices": [],
+   "historial": true,
+   "tabla_historial": "recepcion_historicalrespuestaobservacion",
+   "area": 2,
+   "sprint": 3
+  },
+  {
+   "app": "recepcion",
    "modelo": "RevisionRequisito",
    "tabla": "recepcion_revisionrequisito",
    "verbose": "revisión de requisito",
@@ -15673,7 +15873,7 @@
    "numero": 2,
    "titulo": "Expediente y recepción",
    "modulo": "M1 · HU-1.1 a HU-1.4",
-   "texto": "El expediente único por predio: la solicitud, la revisión de cada requisito con su documento, los polígonos (el vigente y los anteriores), la validación con su aviso de faltantes y la observación de la Dirección en cada requisito (`ObservacionValidacion`), los acuses y la bitácora. La notificación por conducto de la Delegación (`Notificacion`, con el envío y la notificación a la persona) y los hitos que arrancan plazos (`Hito`: publicación, firma, entrega del Vale o del cheque) son del núcleo y los usan todos los módulos."
+   "texto": "El expediente único por predio: la solicitud, la revisión de cada requisito con su documento, los polígonos (el vigente y los anteriores), la validación con su aviso de faltantes y la observación de la Dirección en cada requisito (`ObservacionValidacion`) con la respuesta que la atiende y cómo se resolvió (`RespuestaObservacion`), los acuses y la bitácora. La notificación por conducto de la Delegación (`Notificacion`, con el envío y la notificación a la persona) y los hitos que arrancan plazos (`Hito`: publicación, firma, entrega del Vale o del cheque) son del núcleo y los usan todos los módulos."
   },
   {
    "numero": 3,

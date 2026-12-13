@@ -171,7 +171,7 @@ CC-REQ-13 se validó con el mismo plano declarado ilegible. Distinguir sustituci
 
 **Cómo verificar.** HU-1.4. Enviar solo el estado «Entregado», la misma copia, una nueva y una aclaración autorizada. Comprobar que cada observación tenga resolución trazable antes del reenvío.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 14:10 (13-dic) · Agente 2026-12-13 12:05 (máquina 2, Omar) · U11 · Hecho en `mejoras-interfaz-procesos` (P-130). `revisar_requisito(..., aclaracion=)` crea o corrige la respuesta; `problemas_para_enviar` detiene el reenvío si falta alguna; `validar_expediente(..., aceptaciones=)` la acepta o la rechaza. **Para U21 (máquina 3):** `servicios.respuestas_por_resolver(expediente)` da lo pendiente por requisito y `RevisionRequisito.observacion_por_resolver`, la observación abierta. Se tocaron `validar.html` y `pestanas/validacion.html` con reserva. Pruebas: `test_hu_1_4_devoluciones.py` 7/7 (solo el estado, misma copia con otro nombre, copia nueva, aclaración aceptada y rechazada, trazabilidad y pantallas).
 
 <a id="u18"></a>
 

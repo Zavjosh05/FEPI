@@ -3,6 +3,7 @@ escritos aquí: todo sale del Ejercicio (cargado de reglas/<CLAVE>.json)."""
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
+import hashlib
 import logging
 
 from django.conf import settings
@@ -26,7 +27,8 @@ logger = logging.getLogger(__name__)
 from . import continuidad, duplicados, formularios_dinamicos, geometria
 from .models import (
     EstadoRevision, EstadoVisita, ObservacionValidacion, OrigenObservacion, OrigenPoligono, Poligono,
-    ResultadoValidacion, ResultadoVisita, RevisionRequisito, TipoCambio, Validacion, VisitaCampo,
+    ResolucionRespuesta, RespuestaObservacion, ResultadoValidacion, ResultadoVisita, RevisionRequisito, TipoCambio,
+    TipoRespuesta, Validacion, VisitaCampo,
 )
 
 ESTADOS_EDITABLES_DELEGACION = {"recibida", "visita_programada", "visita_realizada", "faltantes"}
@@ -865,9 +867,59 @@ def puede_usar_archivo_probosque(revision):
     return exp.es_refrendo and revision.requisito.aplica_en_refrendo is False
 
 
+def _contenido(archivo):
+    """SHA-256 del contenido de un archivo, sin mover su posición."""
+    h = hashlib.sha256()
+    archivo.seek(0)
+    for parte in iter(lambda: archivo.read(65536), b""):
+        h.update(parte)
+    archivo.seek(0)
+    return h.hexdigest()
+
+
+def _responder_observacion(usuario, revision, obs, anterior, archivo, aclaracion):
+    """U11 (A5): deja asentado cómo se atiende una observación de la Dirección.
+
+    Un defecto real se atiende con otro documento. La aclaración sirve cuando el documento entregado ya prueba lo
+    observado; la Dirección la acepta o la rechaza. Ni cambiar el estado ni repetir el mismo archivo la resuelven."""
+    clave = revision.requisito.clave
+    texto = " ".join((aclaracion or "").split())
+    sustituido = revision.documento_id is not None and revision.documento_id != getattr(anterior, "pk", None)
+    es_documento = archivo is not None or (
+        revision.estado == EstadoRevision.ENTREGADO and (revision.en_archivo_probosque or sustituido))
+    if archivo is not None and anterior is not None and anterior.archivo:
+        try:
+            with anterior.archivo.open("rb") as f:
+                igual = _contenido(f) == _contenido(archivo)
+        except OSError:  # el archivo devuelto ya no está en el almacén: no hay con qué comparar
+            igual = False
+        if igual:
+            raise ValidationError(
+                f"{clave}: es el mismo archivo que devolvió la Dirección. Adjunte la copia corregida. Si el documento ya "
+                "es correcto, escriba la aclaración sin adjuntarlo de nuevo.")
+    if not es_documento and not texto:
+        raise ValidationError(
+            f"{clave}: la Dirección observó «{obs.observacion}». Adjunte el documento corregido"
+            + (" o escriba en qué página y párrafo se encuentra lo que pide." if anterior is not None or
+               not revision.requisito.requiere_documento else "."))
+    datos = {
+        "tipo": TipoRespuesta.DOCUMENTO if es_documento else TipoRespuesta.ACLARACION, "texto": texto,
+        "documento_anterior": anterior, "registrada_por": usuario, "registrada_en": timezone.now(),
+        "documento": revision.documento,
+    }
+    previa = getattr(obs, "respuesta", None)
+    if previa is not None:  # se corrige antes de reenviar: el historial conserva la primera
+        datos["documento_anterior"] = previa.documento_anterior
+        for k, v in datos.items():
+            setattr(previa, k, v)
+        previa.save()
+        return previa
+    return RespuestaObservacion.objects.create(observacion=obs, **datos)
+
+
 @registra_usuario
 def revisar_requisito(usuario, revision, estado, archivo=None, en_archivo_probosque=False, fecha_documento=None,
-                      observaciones=""):
+                      observaciones="", aclaracion=""):
     """La Delegación marca el requisito como entregado (con su archivo), faltante o no aplica."""
     exp = revision.expediente
     _exigir_unidad(usuario, TipoUnidad.DELEGACION)
@@ -895,6 +947,10 @@ def revisar_requisito(usuario, revision, estado, archivo=None, en_archivo_probos
             raise ValidationError("Escriba qué falta o por qué no cumple este requisito.")
     else:
         observaciones = ""
+    obs_direccion = revision.observacion_por_resolver if estado != EstadoRevision.FALTANTE else None
+    anterior = revision.documento
+    if obs_direccion is not None and getattr(obs_direccion, "respuesta", None) is not None:
+        anterior = obs_direccion.respuesta.documento_anterior
     with transaction.atomic():
         revision.en_archivo_probosque = False
         revision.fecha_documento = None
@@ -941,11 +997,18 @@ def revisar_requisito(usuario, revision, estado, archivo=None, en_archivo_probos
         revision.observaciones = observaciones
         revision.revisado_por = usuario
         revision.revisado_en = timezone.now()
+        respuesta = None
+        if obs_direccion is not None:
+            respuesta = _responder_observacion(usuario, revision, obs_direccion, anterior, archivo, aclaracion)
         revision.save()
         Evento.registrar(exp, usuario, "revision_requisito",
                          f"{revision.requisito.clave}: {revision.get_estado_display()}"
-                         + (" (documentación en archivo de PROBOSQUE)" if revision.en_archivo_probosque else ""),
-                         datos={"requisito": revision.requisito.clave, "estado": estado})
+                         + (" (documentación en archivo de PROBOSQUE)" if revision.en_archivo_probosque else "")
+                         + (f". Atiende la observación de la Dirección: {respuesta.get_tipo_display().lower()}"
+                            if respuesta else ""),
+                         datos={"requisito": revision.requisito.clave, "estado": estado,
+                                **({"respuesta": respuesta.tipo, "aclaracion": respuesta.texto,
+                                    "observacion": obs_direccion.observacion} if respuesta else {})})
         if con_autorizacion:
             srv_corr.consumir_autorizacion(
                 usuario, exp, EtapaCorreccion.REQUISITOS,
@@ -1003,6 +1066,12 @@ def problemas_para_enviar(expediente, *, ignorar_acuse_recepcion=False):
         problemas.append("Requisitos faltantes: " + ", ".join(faltantes))
     if sin_archivo:
         problemas.append("Requisitos entregados sin archivo digitalizado: " + ", ".join(sin_archivo))
+    if expediente.estado.clave == "faltantes":  # U11: cada observación de la Dirección lleva su respuesta
+        sin_respuesta = [
+            r.requisito.clave for r in revisiones if r.estado != EstadoRevision.FALTANTE
+            and (obs := r.observacion_por_resolver) is not None and getattr(obs, "respuesta", None) is None]
+        if sin_respuesta:
+            problemas.append("Observaciones de la Dirección sin documento nuevo ni aclaración: " + ", ".join(sin_respuesta))
     if (not ignorar_acuse_recepcion and not problemas
             and expediente.acuses.filter(tipo="aviso_faltantes_ventanilla").exists()):
         limite, _ = _limite_faltantes_ventanilla(expediente)
@@ -1028,9 +1097,28 @@ def problemas_para_enviar(expediente, *, ignorar_acuse_recepcion=False):
 
 
 def detalle_requisitos(expediente):
+    con_observaciones = expediente.validaciones.filter(resultado=ResultadoValidacion.FALTANTES).exists()
+
+    def _respuesta(r):
+        obs = r.observacion_por_resolver if con_observaciones else None
+        resp = getattr(obs, "respuesta", None) if obs else None
+        if resp is None:
+            return ""
+        return f". Atiende la observación: {resp.get_tipo_display().lower()}" + (f" («{resp.texto}»)" if resp.texto else "")
+
     return [{"clave": r.requisito.clave, "texto": r.requisito.titulo,
-             "estado": r.get_estado_display() + (" (archivo PROBOSQUE)" if r.en_archivo_probosque else "")}
+             "estado": r.get_estado_display() + (" (archivo PROBOSQUE)" if r.en_archivo_probosque else "")
+             + _respuesta(r)}
             for r in expediente.revisiones.select_related("requisito")]
+
+
+def respuestas_por_resolver(expediente):
+    """``{id de la revisión: respuesta}`` de lo que la Delegación contestó y la Dirección aún no resuelve."""
+    pendientes = (RespuestaObservacion.objects
+                  .filter(observacion__revision__expediente=expediente, resolucion=ResolucionRespuesta.PENDIENTE)
+                  .select_related("observacion__revision__requisito", "observacion__validacion", "documento",
+                                  "documento_anterior", "registrada_por"))
+    return {r.observacion.revision_id: r for r in pendientes}
 
 
 @registra_usuario
@@ -1697,7 +1785,8 @@ def evaluar_para_validacion(expediente):
 
 
 @registra_usuario
-def validar_expediente(usuario, expediente, faltantes_ids=(), observaciones="", observaciones_requisitos=None):
+def validar_expediente(usuario, expediente, faltantes_ids=(), observaciones="", observaciones_requisitos=None,
+                       aceptaciones=None):
     """La Dirección valida el expediente o emite el aviso de faltantes con fecha límite.
 
     Cada requisito queda con su resultado y su observación (``ObservacionValidacion``):
@@ -1707,6 +1796,8 @@ def validar_expediente(usuario, expediente, faltantes_ids=(), observaciones="", 
       no es válido (ilegible, incompleto, no vigente…). Sin ella no se emite el aviso;
     - los válidos guardan la nota de la Dirección, si la escribió, o el resultado de la evaluación.
     ``observaciones_requisitos``: {id de la revisión: texto}. ``observaciones``: observación general del aviso.
+    ``aceptaciones``: {id de la revisión: por qué se acepta la aclaración}. Una aclaración se acepta con su motivo; si el
+    requisito vuelve a quedar como faltante, se rechaza con la observación nueva (U11, A5).
     """
     _exigir_unidad(usuario, TipoUnidad.DIRECCION)
     _exigir_acceso(usuario, expediente)
@@ -1728,6 +1819,13 @@ def validar_expediente(usuario, expediente, faltantes_ids=(), observaciones="", 
     if sin_observacion:
         raise ValidationError("Escriba la observación de cada requisito que señala como faltante (qué falta o por qué "
                               "no es válido): " + ", ".join(sin_observacion) + ".")
+    respuestas = respuestas_por_resolver(expediente)
+    motivos = {int(k): " ".join((v or "").split()) for k, v in (aceptaciones or {}).items()}
+    sin_motivo = [r.observacion.revision.requisito.clave for pk, r in respuestas.items()
+                  if r.tipo == TipoRespuesta.ACLARACION and pk not in resultado and not motivos.get(pk)]
+    if sin_motivo:
+        raise ValidationError("Escriba por qué acepta la aclaración de cada requisito, o márquelo como faltante: "
+                              + ", ".join(sin_motivo) + ".")
     for e in evaluacion:
         if e.revision.pk not in resultado:
             # Paso 22 (Punto 23): en los requisitos válidos no se aceptan comentarios libres.
@@ -1747,6 +1845,12 @@ def validar_expediente(usuario, expediente, faltantes_ids=(), observaciones="", 
         for e in evaluacion:
             falta, origen, texto = resultado[e.revision.pk]
             ObservacionValidacion.objects.create(validacion=val, revision=e.revision, faltante=falta, origen=origen,
+        for pk, resp in respuestas.items():
+            falta, _, texto = resultado.get(pk, (False, "", ""))
+            resp.resolucion = ResolucionRespuesta.RECHAZADA if falta else ResolucionRespuesta.ACEPTADA
+            resp.motivo_resolucion = texto if falta else motivos.get(pk, "")
+            resp.resuelta_por, resp.resuelta_en = usuario, ahora
+            resp.save()
                                                  observacion=texto if falta else "")
 
     with transaction.atomic():

@@ -41,6 +41,7 @@
   <td colspan="4" class="p-0 border-0">
     {% if r.observaciones %}<div class="small text-secondary px-2 pb-1">Observaciones: {{ r.observaciones }}</div>{% endif %}
     {% if obs_dir and r.estado == "faltante" %}<div class="small text-danger px-2 pb-1" data-prueba="observacion-direccion">Observación de la Dirección ({{ obs_dir.validacion.fecha_hora|date:"d/m/Y" }}): {{ obs_dir.observacion }}</div>{% endif %}
+    {% if r.respuesta %}<div class="small text-secondary px-2 pb-1" data-prueba="respuesta-observacion">Cómo se atendió: {{ r.respuesta.get_tipo_display|lower }}{% if r.respuesta.texto %}. «{{ r.respuesta.texto }}»{% endif %}. La Dirección lo revisa al recibir el expediente.</div>{% endif %}
     {% if error_fila %}<div class="alert alert-danger py-1 px-2 small mx-2 mb-1" data-prueba="error-req">{{ error_fila }}</div>{% endif %}
     {% if r.puede_revisar_fila %}
     <div class="collapse {% if error_fila %}show{% endif %}" id="form-req-{{ r.pk }}">
@@ -65,6 +66,13 @@
         <input type="date" name="fecha_documento" id="fdoc-{{ r.pk }}" class="form-control form-control-sm w-auto" value="{{ r.fecha_documento|date:'Y-m-d' }}" aria-label="Fecha de expedición del documento">
         {% endif %}
         <input type="text" name="observaciones" class="form-control form-control-sm {% if r.estado != 'faltante' %}d-none{% endif %}" style="max-width: 16rem" placeholder="Motivo o qué falta (obligatorio)" value="{% if r.estado == 'faltante' %}{{ r.observaciones }}{% endif %}" data-comentario-campo="1"{% if r.estado == 'faltante' %} required{% endif %}>
+        {% if r.por_resolver %}
+        <div class="w-100">
+          <label class="form-label small mb-1" for="aclara-{{ r.pk }}">Aclaración</label>
+          <textarea name="aclaracion" id="aclara-{{ r.pk }}" rows="2" maxlength="1000" class="form-control form-control-sm" aria-describedby="aclara-ayuda-{{ r.pk }}">{{ r.respuesta.texto }}</textarea>
+          <div class="form-text" id="aclara-ayuda-{{ r.pk }}">Si el documento está incompleto, ilegible o vencido, adjunte otro. Escriba una aclaración solo si ya es correcto: señale la página y el párrafo.</div>
+        </div>
+        {% endif %}
         <button class="btn btn-sm btn-primary" type="submit">Guardar</button>
       </form>
     </div>

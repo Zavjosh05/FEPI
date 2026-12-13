@@ -262,6 +262,7 @@ class RevisionForm(forms.Form):
     en_archivo_probosque = forms.BooleanField(required=False)
     fecha_documento = forms.DateField(required=False)
     observaciones = forms.CharField(required=False, max_length=500)
+    aclaracion = forms.CharField(required=False, max_length=1000)
 
 
 class PoligonoForm(Bs, forms.Form):

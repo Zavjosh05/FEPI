@@ -366,6 +366,8 @@ es más vieja, se marca como faltante.
 **Del lado de la Delegación: atender el aviso.** El aviso va dirigido a la persona solicitante por conducto de la
 Delegación:
 
+**Responder a una observación.** Cambiar el estado a «Entregado» o volver a adjuntar la misma copia no la resuelve. Si el documento está incompleto, ilegible o vencido, adjunta el corregido. Si ya es correcto, escribe una **aclaración** que diga en qué página y párrafo está lo que se pide. Al validar de nuevo, la Dirección ve primero lo devuelto, con el documento anterior y tu respuesta. Para aceptar una aclaración escribe por qué; si no la acepta, marca **Faltante** y su nueva observación.
+
 1. En la pestaña **Validación** aparece el aviso con cada faltante, su observación y la fecha límite (la observación
    también aparece en el requisito, en la pestaña **Requisitos**). Cuando lo entregues, pulsa **Registrar notificación
    a la persona solicitante**: queda la fecha y la hora con su acuse.

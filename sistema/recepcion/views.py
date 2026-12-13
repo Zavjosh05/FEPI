@@ -801,7 +801,11 @@ def _enriquecer_revision(exp, rev, *, puede_editar=False, puede_autoriz=False):
     # U09 (RU-02): una fila generada se revisa solo mientras no esté entregada (expedientes anteriores o un faltante
     # explícito); entregada, el documento lo produce el sistema y no se corrige desde aquí.
     gen_entregado = es_gen and rev.estado == EstadoRevision.ENTREGADO
-    rev.puede_revisar_fila = bool(puede_editar and not gen_entregado and (not ya_cubierto or puede_autoriz))
+    # U11: mientras no se reenvíe, la respuesta a una observación de la Dirección se puede completar o corregir.
+    rev.por_resolver = rev.observacion_por_resolver if exp.estado.clave == "faltantes" else None
+    rev.respuesta = getattr(rev.por_resolver, "respuesta", None) if rev.por_resolver else None
+    rev.puede_revisar_fila = bool(
+        puede_editar and ((not gen_entregado and (not ya_cubierto or puede_autoriz)) or rev.por_resolver))
     return rev
 
 
@@ -918,7 +922,8 @@ def contexto_expediente(request, exp):
         # U10: la visita es corrección (con motivo) solo si hay un levantamiento verificado, no una base declarada.
         "levantamiento_verificado": servicios.levantamiento_verificado(exp) if exp.programa.usa_poligono else None,
         "validaciones": list(exp.validaciones.prefetch_related("faltantes__requisito",
-                                                               "observaciones_requisitos__revision__requisito")),
+                                                               "observaciones_requisitos__revision__requisito",
+                                                               "observaciones_requisitos__respuesta__resuelta_por")),
         "aviso": servicios.aviso_vigente(exp) if exp.estado.clave == "faltantes" else None,
         "limite_recepcion": servicios.plazo_recepcion(exp),
         "vigencia_refrendo": servicios.vigencia_refrendo(exp) if exp.es_refrendo else None,
@@ -948,7 +953,8 @@ def revisar_requisito(request, folio, pk):
         try:
             servicios.revisar_requisito(request.user, revision, d["estado"], archivo=d.get("archivo"),
                                         en_archivo_probosque=d["en_archivo_probosque"],
-                                        fecha_documento=d.get("fecha_documento"), observaciones=d["observaciones"])
+                                        fecha_documento=d.get("fecha_documento"), observaciones=d["observaciones"],
+                                        aclaracion=d["aclaracion"])
         except (ValidationError, PermissionDenied) as e:
             error = " ".join(_mensajes_error(e))
         revision.refresh_from_db()
@@ -1251,6 +1257,8 @@ def validar(request, folio):
         notas = {e.revision.pk: request.POST.get(f"observacion_{e.revision.pk}", "") for e in evaluacion}
         contexto["notas"] = notas
         contexto["marcados"] = {int(m) for m in marcados if str(m).isdigit()}
+        aceptaciones = {e.revision.pk: request.POST.get(f"aceptacion_{e.revision.pk}", "") for e in evaluacion}
+        contexto["aceptaciones"] = aceptaciones
         if accion == "validar" and (marcados or automaticos):
             messages.error(request, "Hay requisitos faltantes o no válidos: emita el aviso de faltantes.")
         elif accion == "faltantes" and not (marcados or automaticos):
@@ -1258,7 +1266,7 @@ def validar(request, folio):
         else:
             try:
                 val = servicios.validar_expediente(request.user, exp, marcados, request.POST.get("observaciones", ""),
-                                                   observaciones_requisitos=notas)
+                                                   observaciones_requisitos=notas, aceptaciones=aceptaciones)
             except (ValidationError, PermissionDenied) as e:
                 for m in _mensajes_error(e):
                     messages.error(request, m)
@@ -1276,8 +1284,10 @@ def validar(request, folio):
     contexto["evaluacion"] = servicios.evaluar_para_validacion(exp)
     notas, marcados = contexto.get("notas", {}), contexto.get("marcados", set())
     filas_val = []
+    respuestas = servicios.respuestas_por_resolver(exp)
     for e in contexto["evaluacion"]:
-        if e.revision.estado == EstadoRevision.NO_APLICA:
+        respuesta = respuestas.get(e.revision.pk)
+        if e.revision.estado == EstadoRevision.NO_APLICA and respuesta is None:
             continue
         es_gen, url_gen, nom_gen = _info_documento_generado(exp, e.revision.requisito.clave)
         filas_val.append({
@@ -1288,7 +1298,10 @@ def validar(request, folio):
             "es_generado_sistema": es_gen,
             "url_generado": url_gen,
             "nombre_generado": nom_gen,
+            "respuesta": respuesta,
+            "aceptacion": contexto.get("aceptaciones", {}).get(e.revision.pk, ""),
         })
+    filas_val.sort(key=lambda f: f["respuesta"] is None)  # lo que se devolvió, primero
     contexto["filas"] = filas_val
     from django.utils import timezone
     from nucleo import plazos

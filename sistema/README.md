@@ -307,7 +307,7 @@ sistema/
 │                      pagos.json, dias_inhabiles_2026.json, formularios_programas.json, tecnicos.json, convocatorias_2026.json,
 │                      historico_programas.json, ac_confianza/
 ├── especificacion/    modelo.json, necesidades_v12.json y el texto de las ROP 2026
-├── docs/              modelo_datos.md y .mmd (diagrama entidad-relación por áreas, nueve secciones, 78 tablas)
+├── docs/              modelo_datos.md y .mmd (diagrama entidad-relación por áreas, nueve secciones, 79 tablas)
 ├── herramientas/      preparar_municipios.py (convierte la capa de IDEFOR a GeoJSON), diagrama_er.py y regenerar_modelo_datos.py
 └── pruebas/           pytest (test_nucleo_*, test_hu_1_1 a test_hu_8_11, recorridos completos test_sprint_*_recorrido_*,
                        test_cierre_tecnico_interfaz.py, fixtures_m2 a m5) y e2e/ (Playwright, incluidos test_flujo_completo_{cc,mfs,ps,rhf,psa,peg}.py)

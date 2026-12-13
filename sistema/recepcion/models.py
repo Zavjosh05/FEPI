@@ -55,7 +55,16 @@ class RevisionRequisito(models.Model):
     def observacion_direccion(self):
         """Última observación de la Dirección sobre este requisito en un aviso de faltantes (HU-1.4), o None."""
         return (self.observaciones_direccion.filter(faltante=True, validacion__resultado="faltantes")
-                .select_related("validacion").order_by("-validacion__fecha_hora", "-id").first())
+                .select_related("validacion", "respuesta").order_by("-validacion__fecha_hora", "-id").first())
+
+    @property
+    def observacion_por_resolver(self):
+        """La observación de la Dirección que aún no se acepta (sin respuesta o con la respuesta por revisar), o None."""
+        obs = self.observacion_direccion
+        if obs is None:
+            return None
+        respuesta = getattr(obs, "respuesta", None)
+        return obs if respuesta is None or respuesta.resolucion == ResolucionRespuesta.PENDIENTE else None
 
 
 class LevantadoPor(models.TextChoices):
@@ -189,6 +198,49 @@ class ObservacionValidacion(models.Model):
 
     def __str__(self):
         return f"{self.revision.requisito.clave}: {'Faltante' if self.faltante else 'Válido'} · {self.observacion[:60]}"
+
+
+class TipoRespuesta(models.TextChoices):
+    DOCUMENTO = "documento", "Documento nuevo o corregido"
+    ACLARACION = "aclaracion", "Aclaración"
+
+
+class ResolucionRespuesta(models.TextChoices):
+    PENDIENTE = "pendiente", "Por revisar en la Dirección"
+    ACEPTADA = "aceptada", "Aceptada"
+    RECHAZADA = "rechazada", "Rechazada"
+
+
+class RespuestaObservacion(models.Model):
+    """HU-1.4 · U11 (A5): cómo se atendió una observación de la Dirección y qué se resolvió.
+
+    La observación original no cambia. Si la respuesta se rechaza, el aviso nuevo trae otra observación con su propia
+    respuesta."""
+
+    observacion = models.OneToOneField(ObservacionValidacion, on_delete=models.PROTECT, related_name="respuesta")
+    tipo = models.CharField(max_length=20, choices=TipoRespuesta.choices)
+    texto = models.TextField(blank=True, help_text="Aclaración: dónde está en el documento lo que se observó.")
+    documento_anterior = models.ForeignKey(Documento, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                                           help_text="El documento que se devolvió.")
+    documento = models.ForeignKey(Documento, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+                                  help_text="El documento que lo sustituye; en una aclaración, el mismo.")
+    registrada_por = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    registrada_en = models.DateTimeField(default=timezone.now)
+    resolucion = models.CharField(max_length=20, choices=ResolucionRespuesta.choices,
+                                  default=ResolucionRespuesta.PENDIENTE)
+    motivo_resolucion = models.TextField(blank=True, help_text="Por qué la Dirección aceptó o rechazó la respuesta.")
+    resuelta_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
+                                     related_name="+")
+    resuelta_en = models.DateTimeField(null=True, blank=True)
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ["observacion__revision__requisito__orden", "id"]
+        verbose_name = "respuesta a una observación"
+        verbose_name_plural = "respuestas a observaciones"
+
+    def __str__(self):
+        return f"{self.observacion.revision.requisito.clave}: {self.get_tipo_display()} · {self.get_resolucion_display()}"
 
 
 class EstadoVisita(models.TextChoices):

@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.gis.admin import GISModelAdmin
 from simple_history.admin import SimpleHistoryAdmin
 
-from .models import ObservacionValidacion, Poligono, RevisionRequisito, Validacion
+from .models import ObservacionValidacion, Poligono, RespuestaObservacion, RevisionRequisito, Validacion
 
 
 @admin.register(RevisionRequisito)
@@ -26,3 +26,9 @@ class ValidacionAdmin(SimpleHistoryAdmin):
 class ObservacionValidacionAdmin(SimpleHistoryAdmin):
     list_display = ["validacion", "revision", "faltante", "origen", "observacion"]
     list_filter = ["faltante", "origen"]
+
+
+@admin.register(RespuestaObservacion)
+class RespuestaObservacionAdmin(SimpleHistoryAdmin):
+    list_display = ["observacion", "tipo", "resolucion", "registrada_por", "registrada_en", "resuelta_por"]
+    list_filter = ["tipo", "resolucion"]

@@ -2,7 +2,7 @@
 
 Diagrama entidad-relación del Sistema de programas, generado a partir de los modelos de Django con
 `herramientas/diagrama_er.py` (no se dibuja a mano: si cambia un modelo, se vuelve a generar). Son
-78 tablas propias en nueve apps (`nucleo`, `recepcion`, `dictamen`, `contrato`, `pagos`, `portal`, `ejecucion`,
+79 tablas propias en nueve apps (`nucleo`, `recepcion`, `dictamen`, `contrato`, `pagos`, `portal`, `ejecucion`,
 `seguimiento` y `convocatorias`) sobre PostgreSQL + PostGIS, en nueve áreas (secciones 1 a 9). El diagrama
 completo, con todos los campos, está en [`modelo_datos.mmd`](modelo_datos.mmd).
 
@@ -204,7 +204,8 @@ erDiagram
 
 El expediente único por predio: la solicitud, la revisión de cada requisito con su documento, los
 polígonos (el vigente y los anteriores), la validación con su aviso de faltantes y la observación de la Dirección
-en cada requisito (`ObservacionValidacion`), los acuses y la bitácora.
+en cada requisito (`ObservacionValidacion`) con la respuesta que la atiende y cómo se resolvió
+(`RespuestaObservacion`), los acuses y la bitácora.
 La notificación por conducto de la Delegación (`Notificacion`, con el envío y la notificación a la persona) y
 los hitos que arrancan plazos (`Hito`: publicación, firma, entrega del Vale o del cheque) son del núcleo y
 los usan todos los módulos.
@@ -217,6 +218,8 @@ erDiagram
   Acuse |o--o{ Notificacion : acuse_notificacion
   Acuse |o--o{ Validacion : acuse
   Acuse |o--o{ VisitaCampo : constancia
+  Documento |o--o{ RespuestaObservacion : documento
+  Documento |o--o{ RespuestaObservacion : documento_anterior
   Documento |o--o{ RevisionRequisito : documento
   Documento |o--o{ VisitaCampo : documento_terreno
   Ejercicio |o--o{ Ejercicio : generado_de
@@ -240,6 +243,7 @@ erDiagram
   Municipio |o--o{ Unidad : municipio
   Municipio ||--o{ Predio : municipio
   Notificacion ||--o| Validacion : notificacion
+  ObservacionValidacion ||--o| RespuestaObservacion : observacion
   Persona |o--o{ Expediente : persona_beneficiaria
   Persona |o--o{ Notificacion : destinatario
   Persona |o--o{ Poligono : prestador
@@ -462,6 +466,18 @@ erDiagram
     fecha fecha_levantamiento
     texto origen
     int anterior_id FK
+  }
+  RespuestaObservacion {
+    int id PK
+    int observacion_id FK
+    texto tipo
+    texto texto
+    int documento_anterior_id FK
+    int documento_id FK
+    fecha_hora registrada_en
+    texto resolucion
+    texto motivo_resolucion
+    fecha_hora resuelta_en
   }
   RevisionRequisito {
     int id PK
