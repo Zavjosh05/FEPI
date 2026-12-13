@@ -283,8 +283,7 @@
             {"clave": "sup_pfc_maderable_ha", "etiqueta": "Plantación Forestal Comercial Maderable (ha)", "tipo": "number", "obligatorio": true, "suma_superficie": true, "min": 0, "modalidades": ["plantacion_maderable"]},
             {"clave": "sup_pfc_navidena_ha", "etiqueta": "Plantación Forestal Comercial Navideña (ha)", "tipo": "number", "obligatorio": true, "suma_superficie": true, "min": 0, "modalidades": ["plantacion_navidena"]},
             {"clave": "sup_reforestacion_ha", "etiqueta": "Reforestación (ha)", "tipo": "number", "obligatorio": true, "suma_superficie": true, "min": 0, "modalidades": ["reforestacion"]},
-            {"clave": "anio_establecimiento", "etiqueta": "Año de establecimiento de la plantación o reforestación", "tipo": "integer", "obligatorio": true, "min": 1950, "max_regla": "anio_menos_edad_minima", "ayuda": "Se valida contra la edad mínima establecida en las Reglas de Operación del ejercicio."},
-            {"clave": "registro_plantacion_folio", "etiqueta": "Folio de registro de plantación o bitácora (si es PFC)", "tipo": "text", "obligatorio": false, "modalidades": ["plantacion_maderable", "plantacion_navidena"]}
+            {"clave": "anio_establecimiento", "etiqueta": "Año de establecimiento de la plantación o reforestación", "tipo": "integer", "obligatorio": true, "min": 1950, "max_regla": "anio_menos_edad_minima", "ayuda": "Se valida contra la edad mínima establecida en las Reglas de Operación del ejercicio."}
           ]
         }
       ]
@@ -456,9 +455,10 @@
             {"clave": "rhf_preservacion_2023_ha", "etiqueta": "Preservación de Reforestaciones 2023 (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0, "modalidades": ["preservacion_reforestaciones"]},
             {"clave": "rhf_preservacion_2024_ha", "etiqueta": "Preservación de Reforestaciones 2024 (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0, "modalidades": ["preservacion_reforestaciones"]},
             {"clave": "rhf_preservacion_2025_ha", "etiqueta": "Preservación de Reforestaciones 2025 (ha)", "tipo": "number", "obligatorio": false, "suma_superficie": true, "min": 0, "modalidades": ["preservacion_reforestaciones"]},
-            {"clave": "prestador_selector", "etiqueta": "Prestador de Servicios Forestales con RFN para PTRFI (dato adicional del sistema, opcional)", "tipo": "tecnico_rfn", "obligatorio": false, "dato_adicional_sistema": true, "modalidades": ["rfi_modalidad_uno", "rfi_modalidad_dos"]},
-            {"clave": "psf_nombre", "etiqueta": "Nombre del Prestador (dato adicional del sistema, opcional)", "tipo": "text", "obligatorio": false, "dato_adicional_sistema": true, "modalidades": ["rfi_modalidad_uno", "rfi_modalidad_dos"]},
-            {"clave": "psf_rfn", "etiqueta": "Clave RFN del Prestador (dato adicional del sistema, opcional)", "tipo": "text", "obligatorio": false, "dato_adicional_sistema": true, "modalidades": ["rfi_modalidad_uno", "rfi_modalidad_dos"]}
+            {"clave": "prestador_ptrfi", "etiqueta": "¿Un prestador con RFN elabora o actualiza el PTRFI?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": false, "ayuda": "El proyecto puede elaborarlo un prestador de servicios forestales inscrito en el Registro Forestal Nacional (ROP RHF 8.1.1.2 i).", "modalidades": ["rfi_modalidad_uno", "rfi_modalidad_dos"]},
+            {"clave": "prestador_selector", "etiqueta": "Prestador del catálogo", "tipo": "tecnico_rfn", "obligatorio": false, "ocultar_si_no_aplica": true, "depende_de": {"campo": "prestador_ptrfi", "valor": "si"}, "modalidades": ["rfi_modalidad_uno", "rfi_modalidad_dos"]},
+            {"clave": "psf_nombre", "etiqueta": "Nombre del prestador", "tipo": "text", "obligatorio": false, "obligatorio_si_aplica": true, "ocultar_si_no_aplica": true, "depende_de": {"campo": "prestador_ptrfi", "valor": "si"}, "modalidades": ["rfi_modalidad_uno", "rfi_modalidad_dos"]},
+            {"clave": "psf_rfn", "etiqueta": "Registro Forestal Nacional (RFN)", "tipo": "text", "obligatorio": false, "obligatorio_si_aplica": true, "ocultar_si_no_aplica": true, "depende_de": {"campo": "prestador_ptrfi", "valor": "si"}, "modalidades": ["rfi_modalidad_uno", "rfi_modalidad_dos"]}
           ]
         }
       ]
@@ -499,14 +499,16 @@
       "secciones": [
         {
           "titulo": "III.a) PSAHEM — Convocatoria estatal y Fondos Concurrentes (FO-PB-501-A)",
-          "descripcion": "Indique si es beneficiario de fondos concurrentes de PSA-CONAFOR y, en su caso, el asesor técnico independiente con RFN o registro CONAFOR.",
+          "descripcion": "Indique si es beneficiario de fondos concurrentes de PSA-CONAFOR y quién dará la asesoría técnica.",
           "campos": [
             {"clave": "psa_fondos_concurrentes", "etiqueta": "¿Es beneficiario de fondos concurrentes de PSA-CONAFOR?", "tipo": "select", "opciones": [["no", "No"], ["si", "Sí"]], "obligatorio": true},
             {"clave": "psa_anio_convenio", "etiqueta": "Año de convenio PSA-CONAFOR", "tipo": "integer", "obligatorio": false, "obligatorio_si_aplica": true, "ocultar_si_no_aplica": true, "min": 2015, "max_regla": "anio_ejercicio", "depende_de": {"campo": "psa_fondos_concurrentes", "valor": "si"}},
             {"clave": "psa_superficie_conafor_ha", "etiqueta": "Superficie en convenio PSA-CONAFOR (ha)", "tipo": "number", "obligatorio": false, "obligatorio_si_aplica": true, "ocultar_si_no_aplica": true, "min": 0, "depende_de": {"campo": "psa_fondos_concurrentes", "valor": "si"}},
-            {"clave": "prestador_selector", "etiqueta": "Asesor Técnico externo con RFN / CONAFOR (dato adicional del sistema, opcional)", "tipo": "tecnico_rfn", "obligatorio": false, "dato_adicional_sistema": true},
-            {"clave": "psf_nombre", "etiqueta": "Nombre del Asesor Técnico (dato adicional del sistema, opcional)", "tipo": "text", "obligatorio": false, "dato_adicional_sistema": true},
-            {"clave": "psf_rfn", "etiqueta": "Clave RFN o Registro CONAFOR (dato adicional del sistema, opcional)", "tipo": "text", "obligatorio": false, "dato_adicional_sistema": true},
+            {"clave": "asesoria_tecnica", "etiqueta": "¿Quién dará la asesoría técnica?", "tipo": "select", "opciones": [["por_definir", "Se definirá después"], ["probosque", "Personal técnico de PROBOSQUE"], ["externo", "Asesor técnico externo"]], "obligatorio": false, "ayuda": "La asesoría la da la Delegación o un asesor externo (ROP PSAHEM 7.1.2)."},
+            {"clave": "prestador_selector", "etiqueta": "Asesor del catálogo", "tipo": "tecnico_rfn", "obligatorio": false, "ocultar_si_no_aplica": true, "depende_de": {"campo": "asesoria_tecnica", "valor": "externo"}},
+            {"clave": "psf_nombre", "etiqueta": "Nombre del asesor técnico", "tipo": "text", "obligatorio": false, "obligatorio_si_aplica": true, "ocultar_si_no_aplica": true, "depende_de": {"campo": "asesoria_tecnica", "valor": "externo"}},
+            {"clave": "psf_rfn", "etiqueta": "Registro Forestal Nacional (RFN)", "tipo": "text", "al_menos_uno": "registro_asesor", "obligatorio": false, "ocultar_si_no_aplica": true, "depende_de": {"campo": "asesoria_tecnica", "valor": "externo"}},
+            {"clave": "psf_registro_conafor", "etiqueta": "Inscripción como asesor en la CONAFOR", "tipo": "text", "al_menos_uno": "registro_asesor", "ayuda": "Capture el RFN o esta inscripción, con la capacidad que corresponda.", "obligatorio": false, "ocultar_si_no_aplica": true, "depende_de": {"campo": "asesoria_tecnica", "valor": "externo"}},
             {"clave": "psa_observaciones", "etiqueta": "Observaciones específicas PSAHEM", "tipo": "textarea", "obligatorio": false}
           ]
         }

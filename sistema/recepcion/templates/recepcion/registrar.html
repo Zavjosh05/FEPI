@@ -571,9 +571,9 @@
         </div>
       </div>
       {% elif c.tipo == "tecnico_rfn" %}
-      <div class="col-12 mb-2">
+      <div class="col-12 mb-2"{% if c.ocultar_si_no_aplica %} data-ocultar-dependiente="1"{% if not c.dependencia_activa %} hidden{% endif %}{% endif %}>
         <label class="form-label small fw-semibold" for="din_{{ c.clave }}">{{ c.etiqueta }}</label>
-        <select name="din_{{ c.clave }}" id="din_{{ c.clave }}" class="form-select form-select-sm" data-selector-prestador="1">
+        <select name="din_{{ c.clave }}" id="din_{{ c.clave }}" class="form-select form-select-sm" data-selector-prestador="1"{% if c.depende_de %} data-depende-campo="din_{{ c.depende_de.campo }}" data-depende-valor="{{ c.depende_de.valor }}"{% endif %}>
           <option value="">— Seleccione del catálogo de Prestadores / Asesores Técnicos (RFN) —</option>
           {% for p in prestadores_rfn %}
           <option value="{{ p.pk }}" {% if c.valor|stringformat:"s" == p.pk|stringformat:"s" %}selected{% endif %}>[RFN {{ p.rfn }}] {{ p.nombre }}</option>
@@ -589,6 +589,7 @@
           <option value="{{ ov }}" {% if c.valor == ov %}selected{% endif %}>{{ ot }}</option>
           {% endfor %}
         </select>
+        {% if c.ayuda %}<div class="form-text">{{ c.ayuda }}</div>{% endif %}
       </div>
       {% elif c.tipo == "textarea" %}
       <div class="col-12 mb-2">

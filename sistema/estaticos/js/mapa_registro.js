@@ -154,7 +154,8 @@
       if (!p) return;
       const mapaCampos = {
         din_psf_nombre: p.nombre,
-        din_psf_rfn: p.rfn || p.registro_conafor,
+        din_psf_rfn: p.rfn,
+        din_psf_registro_conafor: p.registro_conafor,
         din_psf_rfn_libro: p.rfn_libro,
         din_psf_rfn_tipo: p.rfn_tipo,
         din_psf_rfn_volumen: p.rfn_volumen,

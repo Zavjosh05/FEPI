@@ -19,6 +19,9 @@ CONDICIONALES = [
     ("PSA", "din_psa_fondos_concurrentes", "si", "din_psa_superficie_conafor_ha"),
     ("PEG", "din_peg_registrar_cobeneficiaria", "on", "din_peg_cobeneficiaria_nombre"),
     ("CC", "calidad_juridica", "otro", "calidad_juridica_otro"),
+    ("RHF", "din_prestador_ptrfi", "si", "din_psf_nombre"),
+    ("RHF", "din_prestador_ptrfi", "si", "din_psf_rfn"),
+    ("PSA", "din_asesoria_tecnica", "externo", "din_psf_nombre"),
 ]
 
 
@@ -59,7 +62,21 @@ def test_hu_1_1_el_servidor_exige_el_campo_donde_aplica_y_lo_ignora_donde_no(gui
     assert "9876" not in str(Expediente.objects.get(folio=r.json()["folio"]).datos_solicitud)
 
 
-@pytest.mark.parametrize("programa, campo", [("MFS", "fsc_entidad_certificadora"), ("PEG", "consejo_vigilancia_presidente")])
+def test_hu_1_1_psahem_el_asesor_externo_acredita_rfn_o_conafor(guia):  # noqa: F811
+    """PSAHEM 7.1.2: basta uno de los dos. Sin asesor externo, lo que llegue no se guarda."""
+    _, envio = guia("PSA")
+    asesor = {"din_asesoria_tecnica": "externo", "din_psf_nombre": "Ing. Laura Ríos Peña",
+              "nombre_predio": "Predio con asesor", "coincidencia_motivo": "Otro predio"}
+    r = envio.repetir(ajax=True, **asesor)
+    assert r.status_code == 422 and "Registro Forestal Nacional (RFN)» o «Inscripción como asesor" in str(r.json())
+    r = envio.repetir(ajax=True, **asesor, din_psf_registro_conafor="CONAFOR-SA-1234")
+    assert r.status_code == 200, r.json()
+    extra = Expediente.objects.get(folio=r.json()["folio"]).datos_solicitud["programa_extra"]
+    assert extra["psf_registro_conafor"] == "CONAFOR-SA-1234" and extra["asesoria_tecnica"] == "externo"
+
+
+@pytest.mark.parametrize("programa, campo", [("MFS", "fsc_entidad_certificadora"), ("PEG", "consejo_vigilancia_presidente"),
+                                            ("CC", "registro_plantacion_folio")])
 def test_hu_1_1_los_campos_sin_uso_ni_fundamento_ya_no_se_piden(client, usuarios, programa, campo):
     """Ningún numeral ni formato oficial los pide y ningún proceso los lee. Si llegan en el envío, no se guardan."""
     ej = Ejercicio.objects.get(programa__clave=programa, anio=2026)

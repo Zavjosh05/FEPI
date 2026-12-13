@@ -979,6 +979,7 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
                     )
 
     # 7. Campos dinámicos de Sección III (incluyendo RFN obligatorio en MFS ETF y límites dinámicos B-01)
+    grupos_vistos = set()
     for sec in secciones:
         for c in sec["campos"]:
             if not dependencia_activa(c, prog_extra, por_omision_si_falta=True):
@@ -986,6 +987,12 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
             val = prog_extra.get(c["clave"], "")
             if estricto and c.get("obligatorio") and not str(val).strip():
                 errores.append(f"Falta completar: «{c['etiqueta']}».")
+            grupo = c.get("al_menos_uno")  # PSAHEM 7.1.2: el asesor externo acredita RFN o inscripción en la CONAFOR
+            if estricto and grupo and grupo not in grupos_vistos:
+                grupos_vistos.add(grupo)
+                opciones = [x for x in sec["campos"] if x.get("al_menos_uno") == grupo]
+                if not any(str(prog_extra.get(x["clave"], "")).strip() for x in opciones):
+                    errores.append("Falta completar: " + " o ".join(f"«{x['etiqueta']}»" for x in opciones) + ".")
             if c["tipo"] == "integer" and str(val).strip():
                 try:
                     n = int(val)

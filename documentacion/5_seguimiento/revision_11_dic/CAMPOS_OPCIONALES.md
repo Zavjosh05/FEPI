@@ -136,7 +136,7 @@ demostración usada, las dos personas de PEG ya estaban registradas y el control
 | `beneficiaria_telefono` | Sección 2 · PEG | PEG 8.1.1.2 b | Contacto | Guías 1/1 | B | Se conserva | Se conserva |
 | `observaciones` | Sección 4 · siempre | Formatos A y B, «Observaciones» | Expediente | Guías 0/7 | B | Se conserva | Se conserva |
 | `CC · tipo_certificado` | Sección 4 · si el predio está certificado | Formato A, II «Tipo» | `nucleo/reglas.py` (montos FSC) | Guías 0/1 | A | **U25.b:** solo aparece si la respuesta es «Sí», con asterisco | Aplicado en U25.b (D-151) |
-| `CC · registro_plantacion_folio` | Sección 5 · plantaciones de CC | Formato A, IV.10 pide el documento, no el folio | Ninguno fuera de la pestaña «Solicitud» | Guías 0/1 | B | Se conserva hasta A9: el registro de plantación sí tiene fundamento | A9 |
+| `CC · registro_plantacion_folio` | Sección 5 · plantaciones de CC | Formato A, IV.10 pide el documento, no el folio | Ninguno fuera de la pestaña «Solicitud» | Guías 0/1 | B | Se conserva hasta A9: el registro de plantación sí tiene fundamento | Aplicado con A9 (D-153) |
 | `MFS · predios_adicionales` | Sección 4 · MFS | Formato B, II «Nombre del Predio o predios» | Pestaña «Solicitud» | Guías 0/1 | B | Se conserva | Se conserva |
 | `MFS · prestador_selector` | Sección 5 · estudios técnicos (ETF) | Ayuda de captura | Llena los datos del prestador | Guías 1/1 | B | Se conserva | Se conserva |
 | `MFS · psf_nombre` | Sección 5 · estudios técnicos (ETF) | Formato B, III a | Contrato de servicios técnicos y cotejo del RFN | Guías 1/1 | A | Ya se muestra y se exige solo en ETF | Ya aplicaba |
@@ -167,15 +167,15 @@ demostración usada, las dos personas de PEG ya estaban registradas y el control
 | `RHF · rhf_preservacion_2023_ha` | Sección 5 · según el concepto | Formato A, III b.3 | Suma la superficie total | Guías 0/1 | B | Se llenan los que apliquen; la suma debe dar el total | Se conserva |
 | `RHF · rhf_preservacion_2024_ha` | Sección 5 · según el concepto | Formato A, III b.3 | Suma la superficie total | Guías 0/1 | B | Se llenan los que apliquen; la suma debe dar el total | Se conserva |
 | `RHF · rhf_preservacion_2025_ha` | Sección 5 · según el concepto | Formato A, III b.3 | Suma la superficie total | Guías 0/1 | B | Se llenan los que apliquen; la suma debe dar el total | Se conserva |
-| `RHF · prestador_selector` | Sección 5 | No está en el formato A. RHF 8.1.1.2 i: el PTRFI «podrá ser elaborado» por un prestador con RFN | Llena nombre y RFN | Guías 0/1 | B | Sin uso, pero con mención en las ROP. Se conserva hasta A9 | A9 |
-| `RHF · psf_nombre` | Sección 5 | No está en el formato A. RHF 8.1.1.2 i: el PTRFI «podrá ser elaborado» por un prestador con RFN | Ninguno: el contrato solo pide el RFN en MFS | Guías 0/1 | B | Sin uso, pero con mención en las ROP. Se conserva hasta A9 | A9 |
-| `RHF · psf_rfn` | Sección 5 | No está en el formato A. RHF 8.1.1.2 i: el PTRFI «podrá ser elaborado» por un prestador con RFN | Ninguno: el contrato solo pide el RFN en MFS | Guías 0/1 | B | Sin uso, pero con mención en las ROP. Se conserva hasta A9 | A9 |
+| `RHF · prestador_selector` | Sección 5 | No está en el formato A. RHF 8.1.1.2 i: el PTRFI «podrá ser elaborado» por un prestador con RFN | Llena nombre y RFN | Guías 0/1 | B | Sin uso, pero con mención en las ROP. Se conserva hasta A9 | Aplicado con A9 (D-153) |
+| `RHF · psf_nombre` | Sección 5 | No está en el formato A. RHF 8.1.1.2 i: el PTRFI «podrá ser elaborado» por un prestador con RFN | Ninguno: el contrato solo pide el RFN en MFS | Guías 0/1 | B | Sin uso, pero con mención en las ROP. Se conserva hasta A9 | Aplicado con A9 (D-153) |
+| `RHF · psf_rfn` | Sección 5 | No está en el formato A. RHF 8.1.1.2 i: el PTRFI «podrá ser elaborado» por un prestador con RFN | Ninguno: el contrato solo pide el RFN en MFS | Guías 0/1 | B | Sin uso, pero con mención en las ROP. Se conserva hasta A9 | Aplicado con A9 (D-153) |
 | `PSA · tipo_certificado` | Sección 4 · si el predio está certificado | Formato A, II «Tipo» | `nucleo/reglas.py` (montos FSC) | Guías 0/1 | A | **U25.b:** solo aparece si la respuesta es «Sí», con asterisco | Aplicado en U25.b (D-151) |
 | `PSA · psa_anio_convenio` | Sección 5 · con fondos concurrentes | Formato A, III a.2 | Regla de refrendo de PSAHEM | Guías 0/1 | A | **U25.b:** solo aparece con fondos concurrentes, con asterisco | Aplicado en U25.b (D-151) |
 | `PSA · psa_superficie_conafor_ha` | Sección 5 · con fondos concurrentes | Formato A, III a.2 | Validación del registro | Guías 0/1 | A | **U25.b:** solo aparece con fondos concurrentes, con asterisco | Aplicado en U25.b (D-151) |
-| `PSA · prestador_selector` | Sección 5 | No está en el formato A. PSAHEM 7.1.2: asesor técnico externo con RFN o registro CONAFOR | Llena nombre y RFN | Guías 0/1 | B | Sin uso, pero con mención en las ROP. Se conserva hasta A9 | A9 |
-| `PSA · psf_nombre` | Sección 5 | No está en el formato A. PSAHEM 7.1.2: asesor técnico externo con RFN o registro CONAFOR | Ninguno: el contrato solo pide el RFN en MFS | Guías 0/1 | B | Sin uso, pero con mención en las ROP. Se conserva hasta A9 | A9 |
-| `PSA · psf_rfn` | Sección 5 | No está en el formato A. PSAHEM 7.1.2: asesor técnico externo con RFN o registro CONAFOR | Ninguno: el contrato solo pide el RFN en MFS | Guías 0/1 | B | Sin uso, pero con mención en las ROP. Se conserva hasta A9 | A9 |
+| `PSA · prestador_selector` | Sección 5 | No está en el formato A. PSAHEM 7.1.2: asesor técnico externo con RFN o registro CONAFOR | Llena nombre y RFN | Guías 0/1 | B | Sin uso, pero con mención en las ROP. Se conserva hasta A9 | Aplicado con A9 (D-153) |
+| `PSA · psf_nombre` | Sección 5 | No está en el formato A. PSAHEM 7.1.2: asesor técnico externo con RFN o registro CONAFOR | Ninguno: el contrato solo pide el RFN en MFS | Guías 0/1 | B | Sin uso, pero con mención en las ROP. Se conserva hasta A9 | Aplicado con A9 (D-153) |
+| `PSA · psf_rfn` | Sección 5 | No está en el formato A. PSAHEM 7.1.2: asesor técnico externo con RFN o registro CONAFOR | Ninguno: el contrato solo pide el RFN en MFS | Guías 0/1 | B | Sin uso, pero con mención en las ROP. Se conserva hasta A9 | Aplicado con A9 (D-153) |
 | `PSA · psa_observaciones` | Sección 5 · PSAHEM | Formato A, III a.3 «Observaciones» | Pestaña «Solicitud» | Guías 0/1 | B | Se conserva. La primera lectura lo daba por candidato a retirarse, pero lo pide el formato oficial | Se conserva |
 | `PEG · consejo_vigilancia_presidente` | Sección 4 · PEG | Ninguno: las ROP de PEG no mencionan al Consejo de Vigilancia | Ninguno fuera de la pestaña «Solicitud» | Guías 0/1 | C | **U25.b:** se deja de mostrar | Aplicado en U25.b (D-151) |
 | `PEG · peg_criterio_indigena` | Sección 5 · PEG | PEG 8.1.2 a) | Puntaje en `dictamen/tecnico.py` | Guías 1/1 | B | Casilla: no marcarla es una respuesta | Se conserva |
@@ -207,7 +207,10 @@ promedio de las modalidades del programa.
 | PSAHEM | 94 → 90 | 96 → 92 | 105 → 101 | 78 → 74 | 76 → 72 |
 | PEG | | | 79 → 78 | | |
 
-### Pendiente de A9
+### Resuelto con A9 (13-dic, D-153)
+
+CC deja de pedir el folio. RHF y PSAHEM muestran los datos del prestador o asesor solo cuando participa, y ahí los exigen.
+En PSAHEM basta el RFN o la inscripción en la CONAFOR. Lo que sigue es el motivo por el que esperaron la decisión.
 
 - **RHF y PSAHEM, prestador o asesor con RFN (6 campos).** El formato A no los pide y ningún proceso los lee: el contrato
   solo coteja el RFN en MFS. RHF 8.1.1.2 i dice que el PTRFI «podrá ser elaborado» por un prestador con RFN, y PSAHEM 7.1.2
