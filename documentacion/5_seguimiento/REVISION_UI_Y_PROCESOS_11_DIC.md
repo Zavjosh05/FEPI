@@ -10,27 +10,28 @@ Este documento sustituye los órdenes de ejecución anteriores. [PDF actualizado
 
 ## 1. Interfaz y procesos
 
-**Corte del 12 de diciembre** · Rama `mejoras-interfaz-procesos` · D-150 · Código revisado en `892d63b`.
+**Corte del 13 de diciembre** · Rama `mejoras-interfaz-procesos` · D-150 y D-152.
 
-**15 tareas completas, 5 parciales y 31 pendientes.** Se conservan U01 a U48. Las tres tareas nuevas de registro se hacen antes de U33 y del cierre, aunque su número sea mayor.
+**30 tareas completas, 3 parciales y 18 pendientes.** Se conservan U01 a U51. U33 queda hecha como piloto: falta la prueba de uso con personal (A8).
 
-### Qué cambió desde la primera tanda
+### Qué cambió desde el corte anterior
 
 | Estado | Tareas | Resultado |
 | --- | --- | --- |
-| Hecho · 15 | U01 a U06, U09, U10, U12, U13, U15, U16, U18, U27 y U40 | Incluye documentos generados, primera visita MFS, acuses por versión, permisos y recuperación local por cuenta. |
-| Parcial · 5 | U14, U19, U25, U26 y U28 | Las entregas .a están verificadas. Las .b siguen abiertas. |
-| P0 en espera | U07, U08 y U11 | Necesitan respectivamente A3, A4 y A5. Mantener disponible la carga de terreno. |
-| Nuevo · P0 | [U49](#u49) | Al repetir el registro, los seis programas emitieron dos folios y dos acuses por caso. PEG admitió dos veces al mismo guardabosque. |
-| Nuevo · P1 | [U50](#u50) y [U51](#u51) | Buscar primero, recuperar los datos y ofrecer captura de folio externo si falta historial. CC aceptó un folio del mismo año. |
+| Hecho antes · 15 | U01 a U06, U09, U10, U12, U13, U15, U16, U18, U27 y U40 | Documentos generados, primera visita de MFS, acuses por versión, permisos y recuperación local por cuenta. |
+| Hecho · máquinas 1 y 3 · 5 | U14, U17, U20, U22 y U23 | Pruebas en paralelo, portal, permisos por etapa, bandeja y plazos. |
+| Hecho · máquina 2 · 10 | U07, U08, U11, U19, U24, U25, U33, U49, U50 y U51 | Visita sin terreno previo, perfiles institucionales, devoluciones con respuesta, errores en un solo envío, registro por pasos y continuidad. |
+| Parcial · 3 | U26, U28 y U29 | U26 y U28 tienen la entrega .a. U29 ya une núcleo, recepción, pagos y ejecución; falta el cruce de los seis programas (máquina 3). |
+| Decisiones aplicadas | A3, A4, A5, A6, A9, A10 y A11 | Aprobadas por Joshua (D-152). Lo que dejan a PROBOSQUE va como supuesto configurable. |
+| Siguen abiertas | A1, A2, A7 y A8 | Consecuencias de un incumplimiento, calendario de PEG, borradores y prueba con personal. |
 
 ### Por dónde empezar
 
 | Máquina | Primera tarea | Siguiente trabajo independiente |
 | --- | --- | --- |
-| 1 · Coordinación y operación | [U17](#u17) · Aislar el fallo de volumen | [U22](#u22) · Pendientes del portal |
-| 2 · Recepción y campo | [U49](#u49) · Registro doble | [U50](#u50), [U51](#u51) y [U25](#u25).b · Misma ventanilla, por turnos |
-| 3 · Bandeja e interfaz | [U14](#u14).b · Permisos por etapa | [U20](#u20), [U23](#u23) y [U29](#u29) · Filtros, plazos y siguiente acción |
+| 1 · Coordinación y operación | [U36](#u36) · Saldo, soportes y relevo de ministraciones | Portal y pagos de [U32](#u32) y [U34](#u34) |
+| 2 · Recepción y campo | [U41](#u41) y [U42](#u42) · Recorridos de CC y MFS, cuando cierren U21, U32, U34, U35 y U36 | [U38](#u38) si se aprueba A7 |
+| 3 · Bandeja e interfaz | Cierre de [U29](#u29), [U26](#u26).b, [U28](#u28).b y [U35](#u35) | [U21](#u21), ya con U11; [U30](#u30) y [U31](#u31) con A6 |
 
 > **Antes de repartir**
 >

@@ -5,11 +5,10 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 
 ## Siguiente paso
 
-> **12-dic-2026 · W-60.** [Plan](REVISION_UI_Y_PROCESOS_11_DIC.md) · [PDF](REVISION_UI_Y_PROCESOS_11_DIC.pdf) · [Tres máquinas](revision_11_dic/TRES_MAQUINAS.md).
-> Código revisado en `892d63b` de `mejoras-interfaz-procesos` (D-150, M-28). Hay 15 de 51 tareas completas, cinco parciales y 31 pendientes. U01 a U06, U09, U10, U12, U13, U15, U16, U18, U27 y U40 están hechas. U14, U19, U25, U26 y U28 tienen la entrega .a.
-> Confirmar en el tablero una única base con W-60. Máquina 1 (K/Q/E/G) toma U17 y U22. Máquina 2 (R/V) comienza con U49, sigue con U50 y U51 y coordina U25.b. Máquina 3 (B/I) toma U14.b, U20, U23 y U29. Cada máquina sube sus propios commits a la rama (W-61): reservar subiendo la fila del tablero, `git pull --rebase` antes de subir, sin force-push ni paso a `main`. Falta que Joshua asigne la persona de cada máquina.
-> P-110 y P-111 se reprodujeron con datos ficticios. [U49 a U51](REVISION_UI_Y_PROCESOS_11_DIC.md#alta) previenen dobles registros, recuperan los datos de años previos y permiten declarar el folio anterior si falta el historial. Están planificadas. A10 y A11 delimitan las excepciones y el cotejo.
-> U07, U08 y U11 esperan A3, A4 y A5. U19.b espera U07. U25.b conserva [la clasificación por utilidad](revision_11_dic/CAMPOS_OPCIONALES.md) y A9. Ver M-32 para la migración `recepcion/0011`, Nginx y las consultas de PEG.
+> **13-dic-2026.** [Plan](REVISION_UI_Y_PROCESOS_11_DIC.md) · [PDF](REVISION_UI_Y_PROCESOS_11_DIC.pdf) · [Tres máquinas](revision_11_dic/TRES_MAQUINAS.md).
+> Rama `mejoras-interfaz-procesos` (D-150, M-28). Hay 30 de 51 tareas completas, tres parciales (U26, U28 y U29) y 18 pendientes. La máquina 2 aplicó A3 a A6 y A9 a A11 (D-152): U07, U08, U11, U19.b, U24, U25, U33 (piloto), U49 a U51 y U29 en recepción.
+> Siguiente. Máquina 1: U36. Máquina 3: cierre de U29 con los seis programas, U26.b, U28.b y U35; U21 ya tiene U11, y U30 y U31 tienen A6. Máquina 2: U41 y U42 cuando cierren sus dependencias.
+> Al actualizar, `docker compose up --build`: hay una migración aditiva (`recepcion/0012`) y el arranque vuelve a cargar las reglas.
 > A1 y A2 siguen pendientes de PROBOSQUE. U04 y U05 aplican los controles técnicos y mantienen los supuestos explícitos.
 > Al cerrar cada corrección, [anotar qué cubre la prueba](REVISION_UI_Y_PROCESOS_11_DIC.md#cobertura).
 > Consultar [dependencias y decisiones](REVISION_UI_Y_PROCESOS_11_DIC.md#p02) y las

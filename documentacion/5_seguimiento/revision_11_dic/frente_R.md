@@ -4,7 +4,7 @@
 
 **Inicio autorizado en `mejoras-interfaz-procesos` (D-150, M-29).** Esta ficha registra avances técnicos. La reserva de archivos, los mensajes y la autorización de relevo se publican en la sección 9 de AGENTS.md. Una persona por ficha a la vez. Las revisiones originales son antecedentes.
 
-**Ámbito.** Perfiles, documentos, acuse y registro. **Máquina 2 · Próximo turno.** U49. Fijar los casos de doble envío y de guardabosque repetido. Continuar con U50 y U51 antes de U33.
+**Ámbito.** Perfiles, documentos, acuse y registro. **Máquina 2 · Próximo turno.** U41, cuando cierren U21, U32, U34, U35 y U36. U38 solo si se aprueba A7.
 
 ## Antes de modificar un archivo
 
