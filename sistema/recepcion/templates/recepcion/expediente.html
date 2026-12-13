@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static plazos_tags %}
 {% block titulo %}{{ exp.folio }}{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/operacion.css' %}">{% if pestana == "ubicacion" %}
 <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
@@ -38,6 +38,14 @@
       </div>{% endif %}
     </div>
   </div>
+  {% plazos_expediente request.user exp as plazos_visibles %}
+  {% if plazos_visibles %}
+  <ul class="list-unstyled small mb-0 mt-2" aria-label="Plazos de esta unidad" data-prueba="plazos-expediente">
+    {% for f in plazos_visibles %}
+    <li>{{ f.vencimiento.nombre }} · {% include "nucleo/_estado_plazo.html" with indicador=f.indicador only %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
   <div class="riel-etapas" aria-label="Etapas del trámite" data-prueba="riel-etapas">
     {% for etapa in riel_etapas %}
     <div class="riel-paso {{ etapa.clase }}" data-etapa="{{ etapa.numero }}">

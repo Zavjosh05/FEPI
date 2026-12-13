@@ -1,15 +1,16 @@
 <details class="tarjeta mb-3 aviso-bandeja border-warning" data-prueba="panel-por-vencer">
   <summary class="titulo-seccion">
-    <span>Por vencer <span class="badge text-bg-warning dato-mono ms-1">{{ panel.total }}</span></span>
-    <span class="chip-alerta ms-auto">≤ 5 DÍAS HÁBILES</span>
+    <span>Plazos de ejecución y seguimiento</span>
+    <span class="badge text-bg-danger ms-1">Vencidos · {{ panel.vencidos }}</span>
+    <span class="badge text-bg-warning ms-1">Por vencer · {{ panel.proximos }}</span>
   </summary>
-  <div class="small text-secondary mb-2">Plazos de ejecución y seguimiento que vencen en 5 días hábiles o menos, o ya vencieron. Solo es aviso: el sistema no cambia nada por sí mismo.</div>
+  <div class="small text-secondary mb-2">Se cuenta cada plazo por separado. Los próximos incluyen hoy y los siguientes cinco días hábiles. Un aviso no cambia el estado del expediente.</div>
   <div class="table-responsive">
     <table class="table table-sm small mb-0">
       <tbody>{% for f in panel.filas %}<tr>
         <td class="dato-mono fw-semibold text-nowrap"><a href="{{ f.url }}">{{ f.folio }}</a></td>
         <td>{{ f.nombre }}</td>
-        <td class="text-nowrap text-end"><span class="badge {% if f.situacion == 'vencido' %}text-bg-danger{% else %}text-bg-warning{% endif %}">{{ f.situacion }}</span> <span class="dato-mono ms-1">{{ f.vence|date:"d/m/Y" }}</span></td>
+        <td class="text-end">{% include "nucleo/_estado_plazo.html" with indicador=f.indicador only %}</td>
       </tr>{% endfor %}</tbody>
     </table>
   </div>

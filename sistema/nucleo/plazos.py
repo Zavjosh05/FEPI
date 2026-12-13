@@ -61,6 +61,49 @@ NOMBRES_EVENTO = {
 }
 
 
+@dataclass(frozen=True)
+class IndicadorFecha:
+    clave: str
+    texto: str
+    color: str
+    fecha: date | None
+
+    @property
+    def situacion(self):
+        # «Hoy» sigue dentro del aviso de proximidad de la bitácora (P-08).
+        if self.clave == "sin_fecha":
+            return SIN_FECHA
+        if self.clave in ("hoy", "por_vencer"):
+            return "por vencer"
+        return "vencido" if self.clave == "vencido" else "en plazo"
+
+
+def indicador_fecha(fecha, *, hoy=None, unidad="dias_habiles", inhabiles=None):
+    """U23. La ventana de aviso es de cinco hábiles. La distancia se expresa en la unidad del plazo."""
+    if fecha is None:
+        return IndicadorFecha("sin_fecha", "Sin fecha", "secondary", None)
+    hoy = hoy or timezone.localdate()
+    if fecha == hoy:
+        return IndicadorFecha("hoy", "Vence hoy", "warning", fecha)
+
+    habiles = dias_habiles.dias_habiles_entre(hoy, fecha, inhabiles)
+    naturales = unidad in ("dias_naturales", "meses", "anios")
+    dias = abs((fecha - hoy).days if naturales else habiles)
+    if naturales:
+        cantidad = "1 día natural" if dias == 1 else f"{dias} días naturales"
+    else:
+        cantidad = "1 día hábil" if dias == 1 else f"{dias} días hábiles"
+
+    # Entre el viernes y el domingo no transcurre un día hábil, pero el viernes ya pasó.
+    if fecha < hoy:
+        texto = f"Venció hace {cantidad}" if dias else "Venció"
+        return IndicadorFecha("vencido", texto, "danger", fecha)
+    if habiles <= 5:
+        texto = f"Vence en {cantidad}" if dias else "Por vencer"
+        return IndicadorFecha("por_vencer", texto, "warning", fecha)
+    return IndicadorFecha("en_tiempo", f"En tiempo · {cantidad}", "success", fecha)
+
+
 @dataclass
 class Vencimiento:
     uso: str
@@ -127,15 +170,16 @@ class Vencimiento:
             texto += f", sin pasar del {self.tope:%d/%m/%Y}"
         return texto + ")"
 
+    def indicador(self, hoy=None, inhabiles=None):
+        unidad = self.config.get("unidad") or getattr(self.plazo, "unidad", None)
+        return indicador_fecha(self.vencimiento, hoy=hoy, unidad=unidad, inhabiles=inhabiles)
+
     def estado(self, hoy=None, inhabiles=None):
         """«sin fecha todavía», «sin plazo en las reglas», «en plazo», «por vencer» (5 días hábiles o menos) o
         «vencido»."""
         if not self.tiene_fecha:
             return SIN_PLAZO if self.sin_plazo_en_reglas else SIN_FECHA
-        hoy = hoy or timezone.localdate()
-        if hoy > self.vencimiento:
-            return "vencido"
-        return "por vencer" if dias_habiles.dias_habiles_entre(hoy, self.vencimiento, inhabiles) <= 5 else "en plazo"
+        return self.indicador(hoy, inhabiles).situacion
 
 
 # ----------------------------------------------------------------------------- configuración

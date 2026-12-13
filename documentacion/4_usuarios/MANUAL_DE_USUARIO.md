@@ -144,10 +144,11 @@ La pantalla de entrada tiene dos columnas. A la izquierda está el acceso del pe
 
 ![Bandeja de la Delegación](../3_sprints/sprint_1/capturas/hu_1_1_02_bandeja_delegacion.png)
 
-Arriba hay tres tarjetas con el resumen de tu unidad:
+Arriba hay cuatro tarjetas con el resumen de tu unidad.
 
 - **Expedientes en mi etapa**: cuántos le toca atender a tu unidad.
-- **Plazos por vencer** (≤ 5 días): cuántos plazos vencen pronto o ya vencieron, con el folio del más próximo.
+- **Plazos vencidos** cuenta las obligaciones cuya fecha límite ya pasó.
+- **Plazos por vencer** incluye las que vencen hoy o en los próximos cinco días hábiles. Pulsa el enlace de cada tarjeta para abrir la lista correspondiente.
 - **Avisos y tareas**: cuántos paneles de pendientes hay, con un enlace a ellos.
 
 La lista va en una sola tarjeta. Su cabecera es una barra de filtros en una línea:
@@ -170,12 +171,19 @@ tiene a su cargo.
   reportes por periodo», «Pagos por solicitar a la Fiduciaria» y «Vales de Planta vigentes por surtir».
 - **Acuerdos del Comité** que le toca cumplir a tu unidad (sección 4.4).
 
-#### El aviso «Por vencer»
+#### El aviso «Plazos de ejecución y seguimiento»
 
-Avisa los plazos de ejecución y seguimiento que vencen en **5 días hábiles o menos**, o que ya vencieron: la fecha
-límite de conclusión, la entrega de comprobaciones, los reportes mensuales, el aviso de caso fortuito, las omisiones
-por subsanar, el cobro de un cheque, entre otros. Cada renglón trae el folio (que abre el expediente), el plazo, su
-situación (**por vencer** o **vencido**) y la fecha. **Solo es aviso**: el sistema no cambia nada por sí mismo.
+Cada obligación aparece con su fecha límite y el tiempo que falta o que ha pasado. El último día todavía se puede
+entregar en plazo. La ventana de aviso es de cinco días hábiles. Para contar los días que faltan se usa la unidad
+del plazo. El sistema indica si son hábiles o naturales.
+
+Un mismo folio puede tener dos obligaciones, por ejemplo, la conclusión de actividades ya vencida y un informe
+próximo a vencer. Las tarjetas cuentan plazos y la tabla muestra una fila por expediente. En el filtro **Plazo**,
+elige el grupo que quieres revisar. Abre el expediente para ver todos los plazos que te corresponden, incluidos los
+que todavía están en tiempo. Los avisos no cambian el estado del expediente.
+
+En Guardabosques, cada mes pendiente conserva su propia fecha hasta la entrega. En el portal, una devolución
+muestra la fecha original y la acción para corregir el reporte.
 
 ![Bandeja de la Delegación con el aviso por vencer](../3_sprints/sprint_3/capturas/s3_11_11_bandeja_de_la_delegacion_con_el_aviso_por_vencer.png)
 

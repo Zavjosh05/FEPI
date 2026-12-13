@@ -20,14 +20,19 @@
     </div>
     <div class="kpi-valor" id="kpi-por-atender">{{ total_por_atender }}</div>
   </div>
-  <div class="kpi-tarjeta{% if por_vencer %} kpi-ambar{% endif %}" data-prueba="kpi-por-vencer">
+  <div class="kpi-tarjeta{% if por_vencer.vencidos %} kpi-guinda{% endif %}" data-prueba="kpi-vencidos">
     <div>
-      <div class="d-flex align-items-center gap-2">
-        <span class="kpi-etiqueta">Plazos por vencer</span><span class="chip-alerta">≤ 5 DÍAS</span>
-      </div>
-      <div class="kpi-ayuda">{% with f=por_vencer.filas.0 %}{% if f %}<a class="kpi-enlace dato-mono" href="{{ f.url }}">{{ f.folio }}</a> · {{ f.vence|date:"d/m/Y" }}{% else %}Ningún plazo vence en 5 días hábiles{% endif %}{% endwith %}</div>
+      <div class="kpi-etiqueta">Plazos vencidos</div>
+      <div class="kpi-ayuda"><a class="kpi-enlace" href="?alcance=todos&amp;plazo=vencido">Ver expedientes vencidos</a></div>
     </div>
-    <div class="kpi-valor">{{ por_vencer.total|default:0 }}</div>
+    <div class="kpi-valor">{{ por_vencer.vencidos|default:0 }}</div>
+  </div>
+  <div class="kpi-tarjeta{% if por_vencer.proximos %} kpi-ambar{% endif %}" data-prueba="kpi-por-vencer">
+    <div>
+      <div class="kpi-etiqueta">Plazos por vencer</div>
+      <div class="kpi-ayuda"><a class="kpi-enlace" href="?alcance=todos&amp;plazo=por_vencer">Hoy o en hasta 5 días hábiles</a></div>
+    </div>
+    <div class="kpi-valor">{{ por_vencer.proximos|default:0 }}</div>
   </div>
   <div class="kpi-tarjeta kpi-guinda">
     <div>
@@ -75,7 +80,7 @@
     <label class="visually-hidden" for="filtro-plazo">Plazo</label>
     <select class="form-select" name="plazo" id="filtro-plazo">
       <option value="">Plazo: Todos</option>
-      <option value="por_vencer" {% if filtros.plazo == "por_vencer" %}selected{% endif %}>Por vencer o vencido</option>
+      <option value="por_vencer" {% if filtros.plazo == "por_vencer" %}selected{% endif %}>Hoy o en hasta 5 días hábiles</option>
       <option value="vencido" {% if filtros.plazo == "vencido" %}selected{% endif %}>Solo vencidos</option>
     </select>
     <label class="visually-hidden" for="filtro-prioridad">Prioridad</label>

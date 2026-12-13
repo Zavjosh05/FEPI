@@ -108,6 +108,10 @@ Separar vencidos del indicador de próximos cinco días. Mostrar fecha local, d�
 **Cómo verificar.** HU-8.5 y 8.11. Probar vencido, hoy, próximo, en tiempo, sin fecha y cerrado. Incluir inhábiles y cambio de año. Comparar cifras y filas. Completar el cruce con PEG al integrar U05 y U22.
 
 **Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 18:13 · Agente 2026-12-12 18:10 (máquina 3, Joshua) · U23 en curso. Base `3946046`, reserva `1428658`. Prueba inicial en WSL desde sistema con `docker compose --profile pruebas run --rm pruebas pytest pruebas/test_hu_8_5_plazos.py -q`. Comparar en CC el filtro con dos plazos de un folio y en PEG el cruce del 7 al 8 de julio con el portal. Falta implementar y probar el conjunto.
+- U23 · Con la base fallaron las diez pruebas nuevas (faltaban el indicador y los dos contadores). Ya están el cálculo, los filtros y la presentación. Siguiente verificación desde sistema en el servicio de pruebas con `pytest -q pruebas/test_hu_8_5_plazos.py pruebas/test_nucleo_avisos_plazo.py pruebas/test_portal_u22.py`. Pendientes revisión del manual y batería.
+- 18:17 · U23 · 64/64 en 32.82 s en cuatro procesos, incluidas HU-8.5, portal U22 y bordes de calendario. Se simplificó la carga de entregas y se añadió un caso de cierre. Repetir el cruce con el recorrido PEG de sprint 3 antes de publicar.
+- 18:18 · U23 · Hecho (P-120, MO-98). 64/64 específicas y después 24/24 con cierre de expediente y recorrido PEG en navegador. Batería completa al cerrar la tanda. Un aviso por obligación, una fila de bandeja por folio. Las pruebas de CC y PEG preparan la firma con servicios. La de PEG en navegador recorre la entrega mensual. El criterio de cinco días hábiles se conserva. No se alteran sanciones ni fechas de las reglas.
 
 <a id="u29"></a>
 

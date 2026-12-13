@@ -20,7 +20,12 @@
         <td class="d-none d-sm-table-cell"><span class="chip-programa chip-programa-{{ e.ejercicio.programa.clave }}" title="{{ e.ejercicio.programa.nombre }} {{ e.ejercicio.anio }}">{{ e.ejercicio.programa.clave }}</span></td>
         <td>
           <span class="badge text-bg-{{ e.estado.color }}">{{ e.estado.nombre }}</span>
-          {% if e.proximo_vencimiento %}<div class="small text-warning-emphasis dato-mono">Vence {{ e.proximo_vencimiento|date:"d/m/Y" }}</div>{% endif %}
+          {% if e.plazo_visible %}
+          <div class="small mt-1">
+            {% include "nucleo/_estado_plazo.html" with indicador=e.plazo_visible.indicador only %}
+            <div class="text-secondary">{{ e.plazo_visible.vencimiento.nombre }}</div>
+          </div>
+          {% endif %}
         </td>
         <td class="d-none d-xl-table-cell small">
           {% if not e.etapa_actual %}

@@ -543,20 +543,14 @@ def ver_bandeja(request):
     orden = request.GET.get("orden", "plazo").strip()
     q = request.GET.get("q", "").strip()
 
-    avisos_plazo = srv_avisos.por_vencer(request.user)
-    request._avisos_plazo_cache = avisos_plazo
+    plazos_visibles = srv_avisos.plazos_visibles(request.user)
+    request._avisos_plazo_cache = [f for f in plazos_visibles if f["situacion"] in srv_avisos.SITUACIONES]
+    # Un folio puede tener un plazo vencido y otro próximo. El filtro decide qué fecha se muestra y ordena.
+    situacion = {"vencido": "vencido", "por_vencer": "por vencer"}.get(plazo)
     mapa_venc = {}
-    ids_por_vencer = set()
-    ids_vencidos = set()
-    for fila in avisos_plazo:
-        epk = fila["expediente"].pk
-        v = fila["vencimiento"].vencimiento
-        if epk not in mapa_venc or v < mapa_venc[epk]:
-            mapa_venc[epk] = v
-        if fila["situacion"] == "vencido":
-            ids_vencidos.add(epk)
-        else:
-            ids_por_vencer.add(epk)
+    for fila in plazos_visibles:
+        if not situacion or fila["situacion"] == situacion:
+            mapa_venc.setdefault(fila["expediente"].pk, fila)
 
     def filtrar(qs):
         if programa:
@@ -571,10 +565,8 @@ def ver_bandeja(request):
             qs = qs.filter(es_refrendo=False)
         if asignado_a.isdigit():
             qs = qs.filter(responsable_actual_id=int(asignado_a))
-        if plazo == "vencido":
-            qs = qs.filter(pk__in=ids_vencidos)
-        elif plazo == "por_vencer":
-            qs = qs.filter(pk__in=(ids_por_vencer | ids_vencidos))
+        if situacion:
+            qs = qs.filter(pk__in=mapa_venc.keys())
         if q:
             qs = qs.filter(Q(folio__icontains=q) | Q(predio__nombre__icontains=q) | Q(solicitante__nombre__icontains=q)
                            | Q(predio__municipio__nombre__icontains=q))
@@ -611,7 +603,7 @@ def ver_bandeja(request):
         lejos = _date(9999, 12, 31)
         lista_ordenada = sorted(
             qs.order_by("estado__orden", "fecha_recepcion"),
-            key=lambda e: (mapa_venc.get(e.pk, lejos), e.estado.orden, e.fecha_recepcion),
+            key=lambda e: (mapa_venc[e.pk]["indicador"].fecha if e.pk in mapa_venc else lejos, e.estado.orden, e.fecha_recepcion),
         )
 
     tam_pag = int(srv_asig.config_asignacion().get("paginacion_bandeja", 25))
@@ -627,7 +619,7 @@ def ver_bandeja(request):
     }
     for e in exp_pagina:
         e.asignacion_actual = asigs_pag.get((e.pk, e.etapa_actual))
-        e.proximo_vencimiento = mapa_venc.get(e.pk)
+        e.plazo_visible = mapa_venc.get(e.pk)
 
     visibles_base = expedientes_visibles(request.user)
     municipios_filtro = Municipio.objects.filter(predios__expedientes__in=visibles_base).distinct().order_by("nombre")

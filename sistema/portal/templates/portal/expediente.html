@@ -1,5 +1,5 @@
 {% extends "portal/base.html" %}
-{% load moneda %}
+{% load moneda plazos_tags %}
 {% block titulo %}{{ exp.folio }}{% endblock %}
 {% block contenido %}
 {% if con_cuenta %}<a class="small fw-semibold" href="{% url 'portal:inicio' %}">← Mis expedientes</a>{% endif %}
@@ -41,8 +41,10 @@
   {% if pendientes %}
   <ul class="list-unstyled mb-0">{% for p in pendientes %}
     <li class="d-flex flex-wrap align-items-center gap-2 py-1" data-pendiente="{{ p.clave }}" data-estado-pendiente="{{ p.estado }}">
-      <span class="badge text-bg-{{ p.color }}">{% if p.estado == "devuelto" %}Devuelto{% elif p.estado == "vencido" %}Vencido{% else %}Pendiente{% endif %}</span>
-      <span><strong>{{ p.texto }}</strong>{% if p.fecha_limite %}{% if p.estado == "vencido" %} · venció el {% elif p.estado == "devuelto" %} · plazo original: {% else %} · a más tardar el {% endif %}<span class="dato-mono">{{ p.fecha_limite|date:"d/m/Y" }}</span>{% endif %}{% if p.observaciones %}<br><span class="small text-secondary">Observaciones de la Delegación: {{ p.observaciones }}</span>{% endif %}</span>
+      {% plazo_pendiente exp p as indicador %}
+      {% if indicador %}{% include "nucleo/_estado_plazo.html" with indicador=indicador solo_etiqueta=True only %}
+      {% else %}<span class="badge text-bg-{{ p.color }}">{% if p.estado == "devuelto" %}Devuelto{% else %}Pendiente{% endif %}</span>{% endif %}
+      <span><strong>{{ p.texto }}</strong>{% if p.fecha_limite %}{% if p.estado == "vencido" %} · fecha límite {% elif p.estado == "devuelto" %} · plazo original: {% else %} · a más tardar el {% endif %}<span class="dato-mono">{{ p.fecha_limite|date:"d/m/Y" }}</span>{% endif %}{% if p.observaciones %}<br><span class="small text-secondary">Observaciones de la Delegación: {{ p.observaciones }}</span>{% endif %}</span>
       <span class="ms-auto d-flex gap-2">
         {% if p.llenar %}<a class="btn btn-primary btn-sm" href="?periodo={{ p.periodo|urlencode }}#form-reporte-periodico" data-prueba="llenar-aqui">Llenar aquí</a>{% endif %}
         {% if p.adjuntar %}<a class="btn btn-outline-primary btn-sm" href="{% if p.formulario == 'reporte' %}?periodo={{ p.periodo|urlencode }}#id_rep_archivo{% else %}?tipo={{ p.tipo|urlencode }}&amp;periodo={{ p.periodo|urlencode }}#form-envio-portal{% endif %}" data-prueba="adjuntar">Adjuntar archivo</a>{% endif %}
@@ -69,7 +71,7 @@
   <div class="col-12 col-lg-6">
     <div class="tarjeta">
       <div class="titulo-seccion">Plazos</div>
-      <ul class="small mb-0" data-prueba="plazos-portal">{% for v in vencimientos %}<li data-plazo="{{ v.uso }}"><strong>{{ v.nombre }}:</strong> {{ v.texto }}</li>{% empty %}<li class="text-secondary">Sin plazos abiertos.</li>{% endfor %}</ul>
+      <ul class="small mb-0" data-prueba="plazos-portal">{% for v in vencimientos %}<li data-plazo="{{ v.uso }}"><strong>{{ v.nombre }}:</strong> {{ v.texto }} {% include "nucleo/_estado_plazo.html" with indicador=v.indicador solo_etiqueta=True only %}</li>{% empty %}<li class="text-secondary">Sin plazos abiertos.</li>{% endfor %}</ul>
     </div>
     <details class="tarjeta" data-prueba="historial-portal">
       <summary class="titulo-seccion mb-0">Historial: notificaciones y acuses ({{ notificaciones|length }} y {{ acuses|length }})</summary>

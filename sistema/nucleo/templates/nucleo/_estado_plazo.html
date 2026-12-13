@@ -1,0 +1,2 @@
+<span class="badge text-bg-{{ indicador.color }} text-wrap" data-plazo-estado="{{ indicador.clave }}">{{ indicador.texto }}</span>
+{% if indicador.fecha and not solo_etiqueta %}<time class="dato-mono text-nowrap" datetime="{{ indicador.fecha|date:'Y-m-d' }}">{{ indicador.fecha|date:"d/m/Y" }}</time>{% endif %}
