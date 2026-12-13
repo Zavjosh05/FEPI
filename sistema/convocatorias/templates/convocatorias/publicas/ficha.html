@@ -56,9 +56,7 @@
         <div class="col-md-5">
           <label class="form-label small mb-1" for="sel-perfil">Soy:</label>
           <select class="form-select form-select-sm" id="sel-perfil" name="perfil">
-            <option value="fisica" {% if perfil == "fisica" %}selected{% endif %}>Persona física</option>
-            <option value="nucleo_agrario" {% if perfil == "nucleo_agrario" %}selected{% endif %}>Núcleo agrario (ejido o comunidad)</option>
-            <option value="juridica_colectiva" {% if perfil == "juridica_colectiva" %}selected{% endif %}>Persona jurídico colectiva (sociedad)</option>
+            {% for clave, nombre in perfiles %}<option value="{{ clave }}" {% if perfil == clave %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
           </select>
         </div>
         <div class="col-md-4">

@@ -31,6 +31,13 @@ def normalizar_tipo_persona_clave(tipo_persona):
     return "fisica"
 
 
+def _texto_por_persona(entrada, tipo_persona):
+    """El texto del perfil exacto (institución, dependencia) o, si no lo hay, el de su grupo."""
+    por = entrada.get("por_persona") or {}
+    exacta = str(getattr(tipo_persona, "clave", tipo_persona) or "").lower()
+    return por[exacta] if exacta in por else por.get(normalizar_tipo_persona_clave(tipo_persona))
+
+
 def texto_requisito_para_persona(requisito_o_clave, tipo_persona, texto_default=""):
     """Devuelve el texto del requisito redactado para el tipo de persona o el texto de las Reglas si no hay propio (A-08)."""
     clave = getattr(requisito_o_clave, "clave", requisito_o_clave) or ""
@@ -38,8 +45,7 @@ def texto_requisito_para_persona(requisito_o_clave, tipo_persona, texto_default=
     entrada = textos_requisitos_por_persona().get(clave)
     if not entrada:
         return fallback
-    tp_norm = normalizar_tipo_persona_clave(tipo_persona)
-    return (entrada.get("por_persona") or {}).get(tp_norm) or fallback
+    return _texto_por_persona(entrada, tipo_persona) or fallback
 
 
 def texto_casilla_para_persona(claves_requisitos, tipo_persona):
@@ -51,7 +57,7 @@ def texto_casilla_para_persona(claves_requisitos, tipo_persona):
         entrada = tabla.get(rk)
         if not entrada:
             continue
-        t = (entrada.get("por_persona") or {}).get(tp_norm)
+        t = _texto_por_persona(entrada, tipo_persona)
         if t and t not in textos:
             textos.append(t)
     # Si la casilla agrupa un requisito exclusivo de núcleo agrario (p. ej. CC-REQ-09) y uno de físicas/jurídicas
@@ -154,7 +160,10 @@ def evaluar_casillas_formato(
         if progs_casilla and clave not in progs_casilla:
             activa = False
             razon = raw.get("razon_inactiva") or f"No aplica para {clave}"
-        elif raw.get("solo_representante") and not con_representante_legal:
+        elif tp in raw.get("excepto", []):
+            activa = False
+            razon = raw.get("razon_excepto") or raw.get("razon_inactiva") or "No aplica para este tipo de persona"
+        elif raw.get("solo_representante") and not con_representante_legal and tp not in raw.get("siempre_para", []):
             activa = False
             razon = raw.get("razon_inactiva") or "Solo cuando se solicita mediante representante legal"
         elif raw.get("solo_refrendo") and not es_refrendo:

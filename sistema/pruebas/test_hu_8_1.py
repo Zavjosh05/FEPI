@@ -110,13 +110,15 @@ def test_hu_8_1_el_logo_lleva_a_la_pagina_principal(client, catalogos, usuarios)
 def test_hu_8_1_ficha_trae_data_aplica_para_cc_mfs_y_peg(client, catalogos):
     from convocatorias import documentos_formato
 
+    generales = ("fisica", "nucleo_agrario", "juridica_colectiva")
+    perfiles = {"CC": (*generales, "institucion_educativa_o_osc", "dependencia_publica")}  # U08
     for clave in ("CC", "MFS", "PEG"):
         html = client.get(reverse("convocatorias:ficha", args=[clave])).content.decode()
         # Verificar cada casilla contra el cálculo directo de documentos_formato.py
         _, _, base_casillas, _ = documentos_formato.evaluar_casillas_formato(clave, tipo_persona="fisica")
         for c in base_casillas:
             esperados = []
-            for p in ("fisica", "nucleo_agrario", "juridica_colectiva"):
+            for p in perfiles.get(clave, generales):
                 for rep_val, rep_flag in ((False, "0"), (True, "1")):
                     _, _, ev, _ = documentos_formato.evaluar_casillas_formato(
                         clave, tipo_persona=p, con_representante_legal=rep_val,

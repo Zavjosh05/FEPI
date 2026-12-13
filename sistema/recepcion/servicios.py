@@ -384,6 +384,11 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
     #   acuse de recepción; se emite «Aviso de documentación faltante» con plazo de 5 días hábiles (topado al cierre
     #   de la Convocatoria) y se envía por correo electrónico; el acuse de recepción se emite al completar en plazo.
     reqs = list(requisitos_aplicables(datos.ejercicio, datos.tipo_persona, datos.modalidad))
+    if datos.exigir_documentos and not any(r.requiere_documento for r in reqs):
+        # U08: sin requisitos no hay nada que cotejar; no se emite un acuse que los dé por completos.
+        raise ValidationError(
+            f"{datos.ejercicio} no tiene documentos configurados para «{datos.tipo_persona.nombre}». No se registró la "
+            "solicitud: pida a la persona administradora que revise las reglas del programa.", code="tipo_persona")
     procesados_docs = {}
     poligono_en_registro = None
     clave_poligono_registro = ""

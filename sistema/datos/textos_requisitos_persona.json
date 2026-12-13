@@ -1,5 +1,5 @@
 {
-  "nota": "Redacción por tipo de persona para requisitos que mezclan perfiles en las Reglas de Operación 2026 (A-08). No modifica sistema/reglas/*.json; cada entrada conserva el numeral y la línea exactos de las ROP.",
+  "nota": "Redacción por tipo de persona para requisitos que mezclan perfiles en las Reglas de Operación 2026 (A-08). No modifica sistema/reglas/*.json; cada entrada conserva el numeral y la línea exactos de las ROP. Las claves «institucion_educativa_o_osc» y «dependencia_publica» prevalecen sobre «juridica_colectiva»; un texto vacío indica que ese requisito no es de ese perfil (U08, A4).",
   "requisitos": {
     "CC-REQ-03": {
       "numeral": "8.1.1.2, fr. III",
@@ -16,7 +16,8 @@
       "por_persona": {
         "fisica": "Persona física: formato FO-PB-502 con los datos obligatorios de la persona solicitante; los de la segunda persona beneficiaria se integran si adquiere la titularidad del apoyo (8.1.1.2, fr. IV).",
         "juridica_colectiva": "Persona jurídico colectiva: formato FO-PB-502 con los datos obligatorios de la persona representante y de la solicitante (8.1.1.2, fr. IV).",
-        "nucleo_agrario": "Núcleo agrario: formato FO-PB-502 requisitado con los datos de Presidencia, Secretaría y Tesorería del Órgano del Comisariado y de la segunda persona beneficiaria (8.1.1.2, fr. IV)."
+        "nucleo_agrario": "Núcleo agrario: formato FO-PB-502 requisitado con los datos de Presidencia, Secretaría y Tesorería del Órgano del Comisariado y de la segunda persona beneficiaria (8.1.1.2, fr. IV).",
+        "dependencia_publica": "Dependencia pública: formato FO-PB-502 con los datos obligatorios de la persona servidora pública que firma (8.1.1.2, fr. IV)."
       }
     },
     "CC-REQ-09": {
@@ -32,7 +33,9 @@
       "por_persona": {
         "fisica": "Persona física: acreditar la propiedad o posesión del predio con documento legible (escritura pública, inmatriculación administrativa, sentencia ejecutoriada, usucapión, sucesión ad perpetuam, traslado de dominio, contrato privado de compraventa, certificado parcelario, cesión de derechos o constancia de posesión vigente) (8.1.1.2, fr. VII b).",
         "juridica_colectiva": "Persona jurídico colectiva: acreditar la propiedad o posesión del predio a nombre de la sociedad u organización con escritura pública, inmatriculación administrativa, sentencia ejecutoriada, traslado de dominio, contrato de compraventa o constancia de posesión vigente (8.1.1.2, fr. VII b).",
-        "nucleo_agrario": "Núcleo agrario: acreditar la propiedad o posesión del terreno con Carpeta Básica, resolución ejecutoriada, registro del PHINA o ADDATE/ADDATBC (8.1.1.2, fr. VII a)."
+        "nucleo_agrario": "Núcleo agrario: acreditar la propiedad o posesión del terreno con Carpeta Básica, resolución ejecutoriada, registro del PHINA o ADDATE/ADDATBC (8.1.1.2, fr. VII a).",
+        "dependencia_publica": "Dependencia pública: documento legible que acredite que el predio es propiedad de la dependencia o de su gobierno (8.1.1.2, fr. VII b).",
+        "institucion_educativa_o_osc": "Institución u organización: documento legible de propiedad o posesión del predio, a su nombre o al de los titulares con quienes tiene convenio (8.1.1.2, fr. VII b)."
       }
     },
     "CC-REQ-12": {
@@ -49,7 +52,8 @@
       "linea": 4351,
       "por_persona": {
         "fisica": "Persona física con representante legal: poder notarial vigente o carta poder simple en original actualizada para el ejercicio fiscal, con copia legible de las identificaciones oficiales vigentes de quienes participan (8.1.1.2, fr. VIII b y XI).",
-        "juridica_colectiva": "Persona jurídico colectiva con representante legal: poder notarial vigente con facultades de administración y/o dominio (o carta poder en conjuntos prediales) y copia legible de las identificaciones oficiales vigentes (8.1.1.2, fr. VIII b y XI)."
+        "juridica_colectiva": "Persona jurídico colectiva con representante legal: poder notarial vigente con facultades de administración y/o dominio (o carta poder en conjuntos prediales) y copia legible de las identificaciones oficiales vigentes (8.1.1.2, fr. VIII b y XI).",
+        "dependencia_publica": ""
       }
     },
     "MFS-REQ-03": {
@@ -254,7 +258,8 @@
       "por_persona": {
         "fisica": "Persona física: formato FO-PB-502 con la información obligatoria de la persona solicitante (8.1.1.2, fr. III).",
         "juridica_colectiva": "Persona jurídico colectiva: formato FO-PB-502 con la información obligatoria de la persona representante y solicitante (8.1.1.2, fr. III).",
-        "nucleo_agrario": "Núcleo agrario: formato FO-PB-502 con la información de Presidencia, Secretaría y Tesorería del Comisariado (8.1.1.2, fr. III)."
+        "nucleo_agrario": "Núcleo agrario: formato FO-PB-502 con la información de Presidencia, Secretaría y Tesorería del Comisariado (8.1.1.2, fr. III).",
+        "dependencia_publica": "Dependencia pública: formato FO-PB-502 con los datos obligatorios de la persona servidora pública que firma (8.1.1.2, fr. III)."
       }
     },
     "PSA-REQ-09": {
@@ -270,7 +275,9 @@
       "por_persona": {
         "fisica": "Persona física: documento legible que acredite la propiedad o posesión del predio (escritura pública, inmatriculación administrativa, sentencia ejecutoriada, usucapión, sucesión ad perpetuam, traslado de dominio, contrato privado de compraventa, certificado parcelario, cesión de derechos o constancia de posesión vigente con ubicación, medidas, colindancias y superficie total) (8.1.1.2, fr. VI b).",
         "juridica_colectiva": "Persona jurídico colectiva: documento legible a nombre de la sociedad u organización que acredite la propiedad o posesión del predio (escritura pública, inmatriculación administrativa, sentencia ejecutoriada, traslado de dominio, contrato de compraventa o constancia de posesión vigente) (8.1.1.2, fr. VI b).",
-        "nucleo_agrario": "Núcleo agrario: PHINA, Carpeta Básica, resolución ejecutoriada o ADDATE/ADDATBC (8.1.1.2, fr. VI a)."
+        "nucleo_agrario": "Núcleo agrario: PHINA, Carpeta Básica, resolución ejecutoriada o ADDATE/ADDATBC (8.1.1.2, fr. VI a).",
+        "dependencia_publica": "Dependencia pública: documento legible que acredite que el predio es propiedad de la dependencia o de su gobierno (8.1.1.2, fr. VI b).",
+        "institucion_educativa_o_osc": "Institución u organización: documento legible de propiedad o posesión del predio, a su nombre o al de los titulares con quienes tiene convenio (8.1.1.2, fr. VI b)."
       }
     },
     "PSA-REQ-12": {
@@ -279,7 +286,8 @@
       "por_persona": {
         "fisica": "Persona física: plano o croquis de localización (o captura de Google Earth) del área propuesta, con al menos una coordenada de vértice o esquina, firmado por la persona propietaria, posesionaria o representante legal (8.1.1.2, fr. VI).",
         "juridica_colectiva": "Persona jurídico colectiva: plano o croquis de localización (o captura de Google Earth) del área propuesta, con al menos una coordenada de vértice o esquina, firmado por la persona representante legal (8.1.1.2, fr. VI).",
-        "nucleo_agrario": "Núcleo agrario: plano o croquis de localización (o captura de Google Earth) del área propuesta, con al menos una coordenada de vértice o esquina, firmado y sellado por el Órgano del Comisariado (8.1.1.2, fr. VI)."
+        "nucleo_agrario": "Núcleo agrario: plano o croquis de localización (o captura de Google Earth) del área propuesta, con al menos una coordenada de vértice o esquina, firmado y sellado por el Órgano del Comisariado (8.1.1.2, fr. VI).",
+        "dependencia_publica": "Dependencia pública: plano o croquis de localización con al menos una coordenada de un vértice, firmado por quien representa a la dependencia (8.1.1.2, fr. VI)."
       }
     },
     "PSA-REQ-15": {
@@ -287,7 +295,8 @@
       "linea": 1665,
       "por_persona": {
         "fisica": "Persona física con representante legal: poder notarial vigente o carta poder simple en original vigente (en conjuntos prediales), con copia simple de las identificaciones oficiales vigentes de quienes participan (8.1.1.2, fr. VII b).",
-        "juridica_colectiva": "Persona jurídico colectiva con representante legal: documento vigente que acredite la representación legal con facultades de administración y/o dominio e identificaciones oficiales vigentes (8.1.1.2, fr. VII b)."
+        "juridica_colectiva": "Persona jurídico colectiva con representante legal: documento vigente que acredite la representación legal con facultades de administración y/o dominio e identificaciones oficiales vigentes (8.1.1.2, fr. VII b).",
+        "dependencia_publica": ""
       }
     },
     "PEG-REQ-02": {
@@ -295,6 +304,50 @@
       "linea": 8532,
       "por_persona": {
         "nucleo_agrario": "Núcleo agrario: acreditar la legal propiedad o posesión del terreno forestal mediante Carpeta Básica o ADDATE/ADDATBC; si la documentación ya obra en archivos físicos o digitales de PROBOSQUE se tiene por cumplida indicando su fecha (8.1.1.2 a, fr. II)."
+      }
+    },
+    "CC-REQ-18": {
+      "numeral": "8.1.1.2, fr. VIII b",
+      "linea": 4356,
+      "por_persona": {
+        "institucion_educativa_o_osc": "Institución u organización: acta constitutiva, estatutos o documento con que se constituyó, protocolizado y con facultades de administración. Si la institución es pública, la ley, decreto o acuerdo que la creó (8.1.1.2, fr. VIII b).",
+        "dependencia_publica": ""
+      }
+    },
+    "CC-REQ-22": {
+      "numeral": "8.1.1.1, lineamiento VIII",
+      "linea": 4183,
+      "por_persona": {
+        "institucion_educativa_o_osc": "Institución u organización: documento que muestre que administra directamente el terreno, o convenio con los titulares exclusivo para este programa, con vigencia, superficie y ubicación y el plano firmado. Sus actividades no tienen fines de lucro (8.1.1.1, lineamiento VIII)."
+      }
+    },
+    "CC-REQ-27": {
+      "numeral": "8.1.1.1, lineamiento IX; 8.1.1.2, fr. VIII b",
+      "linea": 4351,
+      "por_persona": {
+        "dependencia_publica": "Dependencia pública: nombramiento vigente de quien firma con el fundamento de sus facultades de administración o dominio, o poder suficiente. No basta el nombramiento solo (8.1.1.1, lineamiento IX; 8.1.1.2, fr. VIII b)."
+      }
+    },
+    "PSA-REQ-16": {
+      "numeral": "8.1.1.2, fr. VII b",
+      "linea": 1670,
+      "por_persona": {
+        "institucion_educativa_o_osc": "Institución u organización: acta constitutiva, estatutos o documento con que se constituyó, protocolizado y con facultades de administración. Si la institución es pública, la ley, decreto o acuerdo que la creó (8.1.1.2, fr. VII b).",
+        "dependencia_publica": ""
+      }
+    },
+    "PSA-REQ-18": {
+      "numeral": "8.1.2, lineamiento 17",
+      "linea": 1834,
+      "por_persona": {
+        "institucion_educativa_o_osc": "Institución u organización: documento que muestre que administra directamente el terreno, o convenio con los titulares exclusivo para este programa, con vigencia, superficie y ubicación. Sus actividades no tienen fines de lucro (8.1.2, lineamiento 17)."
+      }
+    },
+    "PSA-REQ-20": {
+      "numeral": "8.1.2, lineamiento 3; 8.1.1.2, fr. VII b",
+      "linea": 1665,
+      "por_persona": {
+        "dependencia_publica": "Dependencia pública: nombramiento vigente de quien firma con el fundamento de sus facultades de administración o dominio, o poder suficiente. No basta el nombramiento solo (8.1.2, lineamiento 3; 8.1.1.2, fr. VII b)."
       }
     }
   }

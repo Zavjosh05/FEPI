@@ -214,7 +214,9 @@
       "tipos_persona": [
         "fisica",
         "juridica_colectiva",
-        "nucleo_agrario"
+        "nucleo_agrario",
+        "institucion_educativa_o_osc",
+        "dependencia_publica"
       ],
       "modalidades": [],
       "aplica_en_refrendo": true,
@@ -230,7 +232,9 @@
       "tipos_persona": [
         "fisica",
         "juridica_colectiva",
-        "nucleo_agrario"
+        "nucleo_agrario",
+        "institucion_educativa_o_osc",
+        "dependencia_publica"
       ],
       "modalidades": [],
       "aplica_en_refrendo": true,
@@ -245,7 +249,9 @@
       "tipos_persona": [
         "fisica",
         "juridica_colectiva",
-        "nucleo_agrario"
+        "nucleo_agrario",
+        "institucion_educativa_o_osc",
+        "dependencia_publica"
       ],
       "modalidades": [],
       "aplica_en_refrendo": null,
@@ -261,7 +267,8 @@
       "texto": "Opcional (cuando así lo determinen viable las personas solicitantes físicas o jurídico colectivas): carta poder alterna en la que especifiquen que, por causas de fuerza mayor, desde el momento de la solicitud otorgan poder amplio y cumplido a la persona que determinen. Debe presentarse en original vigente, debidamente requisitada, signada por la persona otorgante, el apoderado y sus dos testigos, anexando copias simples de las identificaciones oficiales vigentes y legibles de quienes participan; aplica únicamente al ejercicio fiscal en curso.",
       "tipos_persona": [
         "fisica",
-        "juridica_colectiva"
+        "juridica_colectiva",
+        "institucion_educativa_o_osc"
       ],
       "modalidades": [],
       "aplica_en_refrendo": null,
@@ -278,7 +285,9 @@
       "tipos_persona": [
         "fisica",
         "juridica_colectiva",
-        "nucleo_agrario"
+        "nucleo_agrario",
+        "institucion_educativa_o_osc",
+        "dependencia_publica"
       ],
       "modalidades": [],
       "aplica_en_refrendo": true,
@@ -293,7 +302,9 @@
       "tipos_persona": [
         "fisica",
         "juridica_colectiva",
-        "nucleo_agrario"
+        "nucleo_agrario",
+        "institucion_educativa_o_osc",
+        "dependencia_publica"
       ],
       "modalidades": [],
       "aplica_en_refrendo": false,
@@ -309,7 +320,9 @@
       "tipos_persona": [
         "fisica",
         "juridica_colectiva",
-        "nucleo_agrario"
+        "nucleo_agrario",
+        "institucion_educativa_o_osc",
+        "dependencia_publica"
       ],
       "modalidades": [],
       "aplica_en_refrendo": false,
@@ -325,7 +338,9 @@
       "tipos_persona": [
         "fisica",
         "juridica_colectiva",
-        "nucleo_agrario"
+        "nucleo_agrario",
+        "institucion_educativa_o_osc",
+        "dependencia_publica"
       ],
       "modalidades": [],
       "aplica_en_refrendo": true,
@@ -354,7 +369,9 @@
       "texto": "Personas físicas y/o jurídico colectivas: documento legible que acredite la propiedad o posesión del predio que se destinará al Programa (inmatriculación administrativa, escritura pública, sentencia ejecutoriada emitida por autoridad competente, usucapión, sucesión ad perpetuam, traslado de dominio, contrato privado de compraventa, certificado parcelario, cesión de derechos agrarios o parcelarios) o constancia de posesión vigente para el ejercicio fiscal correspondiente, emitida y firmada por los integrantes del Órgano de representación del Núcleo Agrario (Presidente(a), Secretario(a) y Tesorero(a)) o, en su caso, por el Secretario del Ayuntamiento según la ubicación del predio y el régimen de propiedad. Las constancias deben contener la ubicación del predio, medidas y colindancias y la superficie total; en predios particulares, solo valen cuando el predio no es parte de la superficie de núcleos agrarios. No se aceptan constancias o certificados de uso común de ejidatarios o comuneros, salvo acta de asamblea vigente inscrita o en trámite ante el RAN que autorice las actividades.",
       "tipos_persona": [
         "fisica",
-        "juridica_colectiva"
+        "juridica_colectiva",
+        "institucion_educativa_o_osc",
+        "dependencia_publica"
       ],
       "modalidades": [],
       "aplica_en_refrendo": null,
@@ -369,7 +386,8 @@
       "texto": "Contrato de usufructo o arrendamiento del predio: debe estar vigente conforme a los plazos de ejecución del Programa, sin exceder un plazo máximo de 5 años (Código Civil del Estado de México), acompañado del instrumento legal que acredite la propiedad o posesión, y su objeto deberá ser acorde al programa.",
       "tipos_persona": [
         "fisica",
-        "juridica_colectiva"
+        "juridica_colectiva",
+        "institucion_educativa_o_osc"
       ],
       "modalidades": [],
       "aplica_en_refrendo": null,
@@ -385,7 +403,9 @@
       "tipos_persona": [
         "fisica",
         "juridica_colectiva",
-        "nucleo_agrario"
+        "nucleo_agrario",
+        "institucion_educativa_o_osc",
+        "dependencia_publica"
       ],
       "modalidades": [],
       "aplica_en_refrendo": null,
@@ -428,7 +448,8 @@
       "texto": "Personas físicas y/o jurídico colectivas, cuando se solicite a través de representante legal: documento vigente que acredite la representación legal, en su caso con facultades de administración y/o dominio. Para conjuntos prediales puede ser copia del poder notarial o carta poder simple en original vigente, debidamente requisitada, con copia simple de cada una de las identificaciones oficiales vigentes de las personas que participan.",
       "tipos_persona": [
         "fisica",
-        "juridica_colectiva"
+        "juridica_colectiva",
+        "institucion_educativa_o_osc"
       ],
       "modalidades": [],
       "aplica_en_refrendo": null,
@@ -443,7 +464,8 @@
       "clave": "PSA-REQ-16",
       "texto": "Personas jurídico colectivas, exceptuando núcleos agrarios: copia del Acta Constitutiva, escritura, estatutos o documento legal con que se constituyó, protocolizado ante Notario Público, que contenga facultades de administración.",
       "tipos_persona": [
-        "juridica_colectiva"
+        "juridica_colectiva",
+        "institucion_educativa_o_osc"
       ],
       "modalidades": [],
       "aplica_en_refrendo": null,
@@ -459,7 +481,9 @@
       "tipos_persona": [
         "fisica",
         "juridica_colectiva",
-        "nucleo_agrario"
+        "nucleo_agrario",
+        "institucion_educativa_o_osc",
+        "dependencia_publica"
       ],
       "modalidades": [],
       "aplica_en_refrendo": null,
@@ -495,7 +519,9 @@
       "tipos_persona": [
         "fisica",
         "juridica_colectiva",
-        "nucleo_agrario"
+        "nucleo_agrario",
+        "institucion_educativa_o_osc",
+        "dependencia_publica"
       ],
       "modalidades": [
         "fondos_concurrentes"
@@ -507,6 +533,20 @@
       "linea": 1683,
       "condicion": "La persona es beneficiaria de pago por servicios ambientales de la CONAFOR en un convenio vigente de MLPSA-FC con PROBOSQUE",
       "opcional": true
+    },
+    {
+      "clave": "PSA-REQ-20",
+      "texto": "Dependencias de la Administración Pública propietarias del predio: documento vigente que acredite a la persona que firma, con facultades de administración o dominio. Nombramiento vigente acompañado del fundamento de sus facultades (ley, reglamento o acuerdo), o poder suficiente.",
+      "tipos_persona": [
+        "dependencia_publica"
+      ],
+      "modalidades": [],
+      "aplica_en_refrendo": null,
+      "es_documento_legal": true,
+      "formato": null,
+      "numeral": "8.1.2, Lineamientos generales, fr. 3; 8.1.1.2, fr. VII b)",
+      "linea": 1665,
+      "supuesto": "Las reglas piden acreditar la representación sin nombrar un instrumento para las dependencias. El nombramiento o poder es un supuesto por confirmar con la Unidad Jurídica (A4)."
     }
   ],
   "reglas_generales_requisitos": [

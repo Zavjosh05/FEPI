@@ -119,7 +119,7 @@ def solicitud_unica_informativa_pdf(request, clave):
         modalidades = list(conv.ejercicio.modalidades.filter(vigente=True).order_by("id"))
 
     perfil_pdf = request.GET.get("perfil", "").strip()
-    if perfil_pdf not in PERFILES_FICHA:
+    if perfil_pdf not in perfiles_de(conv):
         perfil_pdf = ""
 
     # Casillas de la sección IV de datos/formatos_documentos.json que corresponden a este programa
@@ -203,6 +203,20 @@ def solicitud_unica_informativa_pdf(request, clave):
 
 
 PERFILES_FICHA = ("fisica", "nucleo_agrario", "juridica_colectiva")
+NOMBRES_PERFIL = {
+    "fisica": "Persona física", "nucleo_agrario": "Núcleo agrario (ejido o comunidad)",
+    "juridica_colectiva": "Persona jurídico colectiva (sociedad)",
+    "institucion_educativa_o_osc": "Institución educativa u organización sin fines de lucro",
+    "dependencia_publica": "Dependencia pública propietaria del predio",
+}
+
+
+def perfiles_de(convocatoria):
+    """Los perfiles de la ficha: los tres generales y los institucionales que admiten las reglas del programa (U08)."""
+    propios = set()
+    if convocatoria.ejercicio_id:
+        propios = set(convocatoria.ejercicio.tipos_persona.filter(vigente=True).values_list("clave", flat=True))
+    return tuple(c for c in NOMBRES_PERFIL if c in PERFILES_FICHA or c in propios)
 
 _APARTADOS_CRITERIOS_MFS = {
     "todos": "Criterios generales",
@@ -304,8 +318,8 @@ def _criterios_priorizacion_de(clave_programa):
     }
 
 
-def _casillas_con_combinaciones(clave_programa, *, perfil, rep_legal, modalidad=""):
-    """Evalúa las casillas del formato para el perfil actual y las seis combinaciones perfil×representante (T-03)."""
+def _casillas_con_combinaciones(clave_programa, *, perfil, rep_legal, modalidad="", perfiles=PERFILES_FICHA):
+    """Evalúa las casillas del formato para el perfil actual y cada combinación perfil×representante (T-03)."""
     fmt_clave, fmt_nombre, casillas, generados = documentos_formato.evaluar_casillas_formato(
         clave_programa,
         tipo_persona=perfil,
@@ -314,7 +328,7 @@ def _casillas_con_combinaciones(clave_programa, *, perfil, rep_legal, modalidad=
     )
     aplica_por_num = {c["numero"]: [] for c in casillas}
     razones_por_num = {c["numero"]: {} for c in casillas}
-    for p in PERFILES_FICHA:
+    for p in perfiles:
         for rep_val, rep_flag in ((False, "0"), (True, "1")):
             combo = f"{p}-{rep_flag}"
             _, _, ev, _ = documentos_formato.evaluar_casillas_formato(
@@ -336,7 +350,7 @@ def _casillas_con_combinaciones(clave_programa, *, perfil, rep_legal, modalidad=
         c["razones_json"] = json.dumps(razones_por_num[num], ensure_ascii=False)
         detalles_p = {
             p: documentos_formato.texto_casilla_para_persona(c.get("requisitos") or [], p)
-            for p in PERFILES_FICHA
+            for p in perfiles
         }
         c["detalle_actual"] = detalles_p.get(perfil, "")
         c["detalles_json"] = json.dumps(detalles_p, ensure_ascii=False)
@@ -364,7 +378,8 @@ def ficha_convocatoria(request, clave, anio=None):
             conv = get_object_or_404(qs)
 
     perfil = request.GET.get("perfil", "fisica").strip() or "fisica"
-    if perfil not in PERFILES_FICHA:
+    perfiles = perfiles_de(conv)
+    if perfil not in perfiles:
         perfil = "fisica"
     rep_legal = request.GET.get("rep", "") == "1"
     concepto = request.GET.get("concepto", "").strip()
@@ -373,6 +388,7 @@ def ficha_convocatoria(request, clave, anio=None):
     fmt_clave, fmt_nombre, casillas, generados = _casillas_con_combinaciones(
         conv.programa.clave,
         perfil=perfil,
+        perfiles=perfiles,
         rep_legal=rep_legal,
         modalidad=concepto,
     )
@@ -386,6 +402,7 @@ def ficha_convocatoria(request, clave, anio=None):
         "estado": conv.estado_publico(hoy),
         "hoy": hoy,
         "perfil": perfil,
+        "perfiles": [(p, NOMBRES_PERFIL[p]) for p in perfiles],
         "rep_legal": rep_legal,
         "concepto": concepto,
         "formato_clave": fmt_clave,

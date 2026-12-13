@@ -141,7 +141,7 @@ En diez cruces solo hay cero o un requisito. Identificar los generales por perfi
 
 **Cómo verificar.** HU-1.1 y 8.1. Contrastar los 92 cruces con la matriz esperada, convenio y representación incluidos. Probar dependencia e institución en CC y PSAHEM de la ficha al envío.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 12:45 (13-dic) · Agente 2026-12-13 12:05 (máquina 2, Omar) · U08 · Hecho (P-128). Antes, diez cruces con cero o un requisito. Ahora ningún cruce baja de diez reglas. `reglas/{CC,PSA}.json` suman los dos perfiles a los requisitos generales y un requisito nuevo de representación para la dependencia (CC-REQ-27, PSA-REQ-20, con su nota de supuesto). Los textos por persona aceptan el perfil exacto y un texto vacío indica que no le corresponde. `convocatorias/` (vistas y ficha) toma los perfiles de las reglas cargadas. El arranque vuelve a cargar las reglas: no hay migración. Los expedientes institucionales ya registrados conservan sus revisiones; la demostración no tiene ninguno. Pruebas: `test_hu_1_1_instituciones.py` 10/10.
 
 <a id="u09"></a>
 

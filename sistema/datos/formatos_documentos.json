@@ -110,10 +110,10 @@
           "es_documento_legal": true,
           "razon_inactiva": "",
           "requisitos": {
-            "CC": ["CC-REQ-09", "CC-REQ-10"],
+            "CC": ["CC-REQ-09", "CC-REQ-10", "CC-REQ-22"],
             "PS": ["PS-REQ-09", "PS-REQ-10"],
             "RHF": ["RHF-REQ-09", "RHF-REQ-10"],
-            "PSA": ["PSA-REQ-09", "PSA-REQ-10"]
+            "PSA": ["PSA-REQ-09", "PSA-REQ-10", "PSA-REQ-18"]
           }
         },
         {
@@ -153,6 +153,8 @@
           "etiqueta": "7",
           "titulo": "Personas jurídicas colectivas: documento que acredite su legal constitución",
           "tipos_persona": ["juridica_colectiva"],
+          "excepto": ["dependencia_publica"],
+          "razon_excepto": "La dependencia acredita a quien firma con nombramiento o poder (documento 8)",
           "solo_representante": false,
           "opcional": false,
           "es_documento_legal": true,
@@ -169,14 +171,15 @@
           "etiqueta": "8",
           "titulo": "Representante legal: poder notarial o documento que acredite la representación e identificación oficial",
           "tipos_persona": ["todos"],
+          "siempre_para": ["dependencia_publica"],
           "solo_representante": true,
           "opcional": false,
           "razon_inactiva": "Solo cuando se solicita mediante representante legal",
           "requisitos": {
-            "CC": ["CC-REQ-17"],
+            "CC": ["CC-REQ-17", "CC-REQ-27"],
             "PS": ["PS-REQ-17"],
             "RHF": ["RHF-REQ-19"],
-            "PSA": ["PSA-REQ-15"]
+            "PSA": ["PSA-REQ-15", "PSA-REQ-20"]
           }
         },
         {
