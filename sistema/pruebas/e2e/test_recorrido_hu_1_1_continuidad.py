@@ -152,7 +152,8 @@ def test_hu_1_1_recorrido_folio_que_el_sistema_no_tiene(datos_e2e, anterior, pag
     boton = page.locator("[data-prueba=boton-registrar-solicitud]")
     boton.click()
     expect(page.locator("#mensajes")).to_contain_text("anterior a 2026")
-    assert page.locator("input[type=file]").evaluate_all("es => es.filter(e => e.files.length).length") == len(envio.archivos)
+    assert page.locator("input[type=file]").evaluate_all(
+        "es => es.filter(e => e.files.length).length") == len(envio.archivos) + 1  # con el escrito de ratificación
     page.get_by_label("Año del folio anterior").fill("2025")
     boton.click()
     page.wait_for_url(re.compile(r"/recepcion/expediente/PEG-2026-"))

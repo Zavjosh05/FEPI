@@ -270,58 +270,59 @@ def _emitir_acuse_recepcion(expediente, usuario, *, datos_firma=None, con_detall
     )
 
 
-@registra_usuario
-def registrar_solicitud(usuario, datos: DatosSolicitud):
-    """Registra la solicitud a nombre del predio en la Delegación del usuario.
+@dataclass
+class CapturaRevisada:
+    """Lo que encontró ``revisar_captura``: errores con el campo en ``code`` y los documentos ya clasificados."""
 
-    Con documentación completa emite el acuse de recepción. Si se marca algún requisito como «Faltante» (R-1),
-    registra el folio sin acuse de recepción, genera el «Aviso de documentación faltante» con plazo de 5 días
-    hábiles y lo envía por correo electrónico; el acuse de recepción se emite al completar los requisitos en plazo.
+    ahora: object
+    hoy: date
+    errores: list = field(default_factory=list)
+    documentos: dict = field(default_factory=dict)
+    poligono: object = None
+    clave_poligono: str = ""
+    terreno: tuple = None
 
-    Con ``clave_envio``, repetir el envío devuelve el expediente original (``_envio_repetido``) sin crear nada.
-    """
-    _exigir_unidad(usuario, TipoUnidad.DELEGACION)
-    delegacion = usuario.unidad
-    if not datos.ejercicio.tiene_reglas:
-        raise ValidationError(f"{datos.ejercicio} aún no tiene reglas cargadas; no se pueden recibir solicitudes.")
-    hoy = timezone.localdate()
-    if datos.ejercicio.en_vigor(hoy) is False:
-        cuando = "aún no empieza" if hoy < datos.ejercicio.fecha_inicio else "ya terminó"
+
+def _revisar_terreno(datos):
+    """Valida el polígono de la sección «Documentos» y devuelve ``(archivo, geometría, origen, superficie)``, o None."""
+    # Paso 13 (DEC-4): validación del polígono subido en la sección «Documentos» (opcional en CC/PS/RHF/PSA,
+    # obligatorio en MFS-ETF vía casilla 8). Valida formato, geometría, superficie mínima, municipio y Delegación.
+    if datos.poligono_predio_archivo is None:
+        return None
+    if not datos.ejercicio.programa.usa_poligono:
+        raise ValidationError("Este programa no utiliza polígono del predio.")
+    from nucleo import archivos as nucleo_archivos
+
+    arch_pol = datos.poligono_predio_archivo
+    nucleo_archivos.exigir_formato(arch_pol, [".geojson", ".json", ".kml", ".zip"], "Polígono del predio")
+    geom_doc, origen_doc = geometria.leer_archivo(arch_pol)
+    geometria.revisar_validez(geom_doc)
+    geometria.validar_ubicacion_delegacion(geom_doc, datos.municipio)
+    sup_doc = geometria.superficie_ha(geom_doc)
+    rango_doc = reglas.rango_superficie(
+        datos.ejercicio, datos.modalidad,
+        condiciones=reglas.condiciones_desde_datos(datos.ejercicio, datos.datos_solicitud or {}),
+    )
+    min_ha = rango_doc.get("minima_ha")
+    excl = bool(rango_doc.get("minima_exclusiva"))
+    if min_ha is not None and (sup_doc <= min_ha if excl else sup_doc < min_ha):
+        num_txt = f" (ROP {rango_doc['numeral']})" if rango_doc.get("numeral") else ""
+        op_txt = "mayor a" if excl else "de al menos"
         raise ValidationError(
-            f"{datos.ejercicio.programa.nombre} {datos.ejercicio.anio} {cuando}: el programa va "
-            f"{datos.ejercicio.periodo_texto} y hoy es {hoy:%d/%m/%Y}. No se reciben solicitudes fuera de ese periodo.")
-    corresponde = delegacion_que_corresponde(datos.municipio)
-    if corresponde != delegacion:
-        destino = corresponde.nombre if corresponde else "ninguna Delegación (municipio sin asignar)"
-        detalle_oficina = ""
-        if corresponde:
-            tel = corresponde.telefono or "S/N"
-            dom = corresponde.domicilio or corresponde.sede or ""
-            detalle_oficina = f" Dirección: {dom} Teléfono: {tel}." if dom else f" Teléfono: {tel}."
-        raise ValidationError(
-            f"El predio está en {datos.municipio.nombre}, municipio que atiende {destino}.{detalle_oficina} "
-            f"La solicitud debe presentarse en esa Delegación, no en {delegacion.nombre} "
-            "(ROP, numeral 8.1.3 Modalidades de registro)."
+            f"Polígono del predio: su superficie ({sup_doc} ha) es menor al mínimo permitido "
+            f"({op_txt} {min_ha} ha{num_txt})."
         )
-    if datos.modalidad is not None and datos.modalidad.ejercicio_id != datos.ejercicio.pk:
-        raise ValidationError("La modalidad no pertenece al programa elegido.")
-    if datos.modalidad is not None and not datos.ejercicio.modalidades.filter(
-            pk=datos.modalidad.pk, vigente=True, seleccionable=True).exists():
-        raise ValidationError(f"«{datos.modalidad.nombre}» no se elige al registrar la solicitud "
-                              "(es un régimen de pago, el refrendo u otro caso que el sistema maneja aparte).")
-    if not reglas.tipos_persona_seleccionables(datos.ejercicio).filter(pk=datos.tipo_persona.pk).exists():
-        raise ValidationError(f"«{datos.tipo_persona.nombre}» no presenta la solicitud en este programa.")
-    cfg_prog = formularios_dinamicos.config_programa(datos.ejercicio)
-    if datos.es_refrendo and not cfg_prog.get("permite_refrendo", True):
-        raise ValidationError(f"El programa {datos.ejercicio.programa.nombre} no admite solicitudes de refrendo.")
-    if datos.con_representante_legal and not cfg_prog.get("permite_representante_legal", True):
-        raise ValidationError(
-            f"El programa {datos.ejercicio.programa.nombre} no admite registro mediante representante legal."
-        )
-    conf_beneficiaria = reglas.persona_beneficiaria_distinta(datos.ejercicio)
-    if conf_beneficiaria and conf_beneficiaria.get("obligatoria") and not datos.beneficiaria_nombre.strip():
-        raise ValidationError(f"Falta la persona beneficiaria: {conf_beneficiaria['etiqueta']}.")
+    arch_pol.seek(0)
+    return arch_pol, geom_doc, origen_doc, sup_doc
 
+
+def revisar_captura(datos):
+    """Revisa juntos los datos de los formatos, los documentos y el terreno, sin guardar nada (U24, RU-05).
+
+    La ventanilla también la usa cuando faltan datos básicos, para que un solo envío señale todo lo que se puede revisar."""
+    ahora = timezone.now()
+    hoy = timezone.localtime(ahora).date()
+    errores = []
     # Determinar si PSA-REQ-17 (certificado FSC) viene entregado en esta solicitud (A-04)
     cert_fsc_entregado = True
     if datos.ejercicio.programa.clave == "PSA" and (datos.exigir_documentos or datos.documentos_registro):
@@ -333,8 +334,6 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
         )
 
     # Validación de campos dinámicos y consistencia de formatos (FO-PB-501-A, FO-PB-501-B, FO-PB-502, PEG)
-    ahora = timezone.now()
-    hoy = timezone.localtime(ahora).date()
     if datos.datos_solicitud or datos.validar_formato_estricto:
         errores_formato = formularios_dinamicos.validar_datos_solicitud(
             datos.ejercicio, datos.tipo_persona, datos.modalidad, datos.superficie_solicitada_ha,
@@ -346,51 +345,8 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
             correo=datos.correo, fecha_referencia=hoy, estricto=datos.validar_formato_estricto,
             certificado_fsc_entregado=cert_fsc_entregado,
         )
-        if errores_formato:
-            raise ValidationError(errores_formato)
-    # Refrendo capturado en ventanilla: el folio es de un año anterior, de la misma persona y predio, y procede (U50)
-    antecedente = None
-    if datos.es_refrendo and datos.validar_formato_estricto:
-        ant = continuidad.exigir_antecedente(usuario, datos)
-        datos.predio_existente = ant["expediente"].predio
-        antecedente = {"origen": "sistema", "folio": ant["folio"], "anio": ant["anio"]}
-    elif datos.folio_externo:
-        if datos.es_refrendo or not cfg_prog.get("permite_refrendo", True):
-            raise ValidationError(f"El programa {datos.ejercicio.programa.nombre} no admite un folio anterior por verificar.")
-        antecedente = continuidad.antecedente_externo(usuario, datos)
-    if antecedente:
-        datos.datos_solicitud = {**(datos.datos_solicitud or {}), "antecedente": antecedente}
-    # Bloqueo de mismo concepto ya apoyado en MFS (ROP 8.1.1.3 c, Paso 07)
-    if datos.ejercicio.programa.clave == "MFS" and datos.modalidad is not None:
-        from . import antecedentes as srv_ant
-
-        ants_mfs = srv_ant.buscar_antecedentes(
-            datos.ejercicio.programa,
-            predio=datos.predio_existente,
-            curp=datos.curp,
-            nombre_predio=datos.nombre_predio,
-            municipio=datos.municipio,
-            anio_actual=datos.ejercicio.anio,
-        )
-        if ants_mfs:
-            ev_mfs = srv_ant.evaluar_seguimiento(
-                datos.ejercicio, ants_mfs, modalidad=datos.modalidad,
-                curp=datos.curp, nombre_solicitante=datos.solicitante_nombre,
-            )
-            if ev_mfs.get("bloquea_solicitud"):
-                raise ValidationError(ev_mfs["motivo"])
-
-    # Revisión documental integrada en ventanilla (R-1, decisión del 5-dic-2026):
-    # - Si todos los requisitos obligatorios están completos: se registra con folio y se emite el acuse de recepción.
-    # - Si alguno se marca «Faltante»: se registra la solicitud con folio y estado «Solicitud recibida» sin emitir
-    #   acuse de recepción; se emite «Aviso de documentación faltante» con plazo de 5 días hábiles (topado al cierre
-    #   de la Convocatoria) y se envía por correo electrónico; el acuse de recepción se emite al completar en plazo.
+        errores += [ValidationError(str(e), code=e.campo or None) for e in errores_formato]
     reqs = list(requisitos_aplicables(datos.ejercicio, datos.tipo_persona, datos.modalidad))
-    if datos.exigir_documentos and not any(r.requiere_documento for r in reqs):
-        # U08: sin requisitos no hay nada que cotejar; no se emite un acuse que los dé por completos.
-        raise ValidationError(
-            f"{datos.ejercicio} no tiene documentos configurados para «{datos.tipo_persona.nombre}». No se registró la "
-            "solicitud: pida a la persona administradora que revise las reglas del programa.", code="tipo_persona")
     procesados_docs = {}
     poligono_en_registro = None
     clave_poligono_registro = ""
@@ -522,38 +478,126 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                 "estado": EstadoRevision.ENTREGADO, "archivo": archivo, "en_archivo_probosque": en_archivo,
                 "fecha_documento": fecha_doc, "observaciones": "",
             }
-        if errores_docs:
-            raise ValidationError(errores_docs)
+        errores += [ValidationError(e) for e in errores_docs]
+    terreno = None
+    try:
+        terreno = _revisar_terreno(datos)
+    except ValidationError as e:
+        errores += [ValidationError(m, code="poligono_predio_archivo") for m in e.messages]
+    return CapturaRevisada(ahora, hoy, errores, procesados_docs, poligono_en_registro, clave_poligono_registro, terreno)
 
-    # Paso 13 (DEC-4): validación del polígono subido en la sección «Documentos» (opcional en CC/PS/RHF/PSA,
-    # obligatorio en MFS-ETF vía casilla 8). Valida formato, geometría, superficie mínima, municipio y Delegación.
-    poligono_doc_validado = None
-    if datos.poligono_predio_archivo is not None:
-        if not datos.ejercicio.programa.usa_poligono:
-            raise ValidationError("Este programa no utiliza polígono del predio.")
-        from nucleo import archivos as nucleo_archivos
 
-        arch_pol = datos.poligono_predio_archivo
-        nucleo_archivos.exigir_formato(arch_pol, [".geojson", ".json", ".kml", ".zip"], "Polígono del predio")
-        geom_doc, origen_doc = geometria.leer_archivo(arch_pol)
-        geometria.revisar_validez(geom_doc)
-        geometria.validar_ubicacion_delegacion(geom_doc, datos.municipio)
-        sup_doc = geometria.superficie_ha(geom_doc)
-        rango_doc = reglas.rango_superficie(
-            datos.ejercicio, datos.modalidad,
-            condiciones=reglas.condiciones_desde_datos(datos.ejercicio, datos.datos_solicitud or {}),
+@registra_usuario
+def registrar_solicitud(usuario, datos: DatosSolicitud):
+    """Registra la solicitud a nombre del predio en la Delegación del usuario.
+
+    Con documentación completa emite el acuse de recepción. Si se marca algún requisito como «Faltante» (R-1),
+    registra el folio sin acuse de recepción, genera el «Aviso de documentación faltante» con plazo de 5 días
+    hábiles y lo envía por correo electrónico; el acuse de recepción se emite al completar los requisitos en plazo.
+
+    Con ``clave_envio``, repetir el envío devuelve el expediente original (``_envio_repetido``) sin crear nada.
+    """
+    _exigir_unidad(usuario, TipoUnidad.DELEGACION)
+    delegacion = usuario.unidad
+    if not datos.ejercicio.tiene_reglas:
+        raise ValidationError(f"{datos.ejercicio} aún no tiene reglas cargadas; no se pueden recibir solicitudes.")
+    hoy = timezone.localdate()
+    if datos.ejercicio.en_vigor(hoy) is False:
+        cuando = "aún no empieza" if hoy < datos.ejercicio.fecha_inicio else "ya terminó"
+        raise ValidationError(
+            f"{datos.ejercicio.programa.nombre} {datos.ejercicio.anio} {cuando}: el programa va "
+            f"{datos.ejercicio.periodo_texto} y hoy es {hoy:%d/%m/%Y}. No se reciben solicitudes fuera de ese periodo.")
+    corresponde = delegacion_que_corresponde(datos.municipio)
+    if corresponde != delegacion:
+        destino = corresponde.nombre if corresponde else "ninguna Delegación (municipio sin asignar)"
+        detalle_oficina = ""
+        if corresponde:
+            tel = corresponde.telefono or "S/N"
+            dom = corresponde.domicilio or corresponde.sede or ""
+            detalle_oficina = f" Dirección: {dom} Teléfono: {tel}." if dom else f" Teléfono: {tel}."
+        raise ValidationError(
+            f"El predio está en {datos.municipio.nombre}, municipio que atiende {destino}.{detalle_oficina} "
+            f"La solicitud debe presentarse en esa Delegación, no en {delegacion.nombre} "
+            "(ROP, numeral 8.1.3 Modalidades de registro)."
         )
-        min_ha = rango_doc.get("minima_ha")
-        excl = bool(rango_doc.get("minima_exclusiva"))
-        if min_ha is not None and (sup_doc <= min_ha if excl else sup_doc < min_ha):
-            num_txt = f" (ROP {rango_doc['numeral']})" if rango_doc.get("numeral") else ""
-            op_txt = "mayor a" if excl else "de al menos"
-            raise ValidationError(
-                f"Polígono del predio: su superficie ({sup_doc} ha) es menor al mínimo permitido "
-                f"({op_txt} {min_ha} ha{num_txt})."
+    if datos.modalidad is not None and datos.modalidad.ejercicio_id != datos.ejercicio.pk:
+        raise ValidationError("La modalidad no pertenece al programa elegido.")
+    if datos.modalidad is not None and not datos.ejercicio.modalidades.filter(
+            pk=datos.modalidad.pk, vigente=True, seleccionable=True).exists():
+        raise ValidationError(f"«{datos.modalidad.nombre}» no se elige al registrar la solicitud "
+                              "(es un régimen de pago, el refrendo u otro caso que el sistema maneja aparte).")
+    if not reglas.tipos_persona_seleccionables(datos.ejercicio).filter(pk=datos.tipo_persona.pk).exists():
+        raise ValidationError(f"«{datos.tipo_persona.nombre}» no presenta la solicitud en este programa.")
+    cfg_prog = formularios_dinamicos.config_programa(datos.ejercicio)
+    if datos.es_refrendo and not cfg_prog.get("permite_refrendo", True):
+        raise ValidationError(f"El programa {datos.ejercicio.programa.nombre} no admite solicitudes de refrendo.")
+    if datos.con_representante_legal and not cfg_prog.get("permite_representante_legal", True):
+        raise ValidationError(
+            f"El programa {datos.ejercicio.programa.nombre} no admite registro mediante representante legal."
+        )
+    conf_beneficiaria = reglas.persona_beneficiaria_distinta(datos.ejercicio)
+    if conf_beneficiaria and conf_beneficiaria.get("obligatoria") and not datos.beneficiaria_nombre.strip():
+        raise ValidationError(f"Falta la persona beneficiaria: {conf_beneficiaria['etiqueta']}.")
+
+    # Se revisan juntos los datos, los documentos y el terreno, para señalar de una vez todo lo que falta (U24).
+    revisado = revisar_captura(datos)
+    errores_captura = revisado.errores
+    ahora, hoy = revisado.ahora, revisado.hoy
+    # Refrendo capturado en ventanilla: el folio es de un año anterior, de la misma persona y predio, y procede (U50)
+    antecedente = None
+    if datos.es_refrendo and datos.validar_formato_estricto:
+        try:
+            ant = continuidad.exigir_antecedente(usuario, datos)
+        except ValidationError as e:
+            errores_captura.extend(e.error_list)
+        else:
+            datos.predio_existente = ant["expediente"].predio
+            antecedente = {"origen": "sistema", "folio": ant["folio"], "anio": ant["anio"]}
+    elif datos.folio_externo:
+        if datos.es_refrendo or not cfg_prog.get("permite_refrendo", True):
+            raise ValidationError(f"El programa {datos.ejercicio.programa.nombre} no admite un folio anterior por verificar.")
+        try:
+            antecedente = continuidad.antecedente_externo(usuario, datos)
+        except ValidationError as e:
+            errores_captura.extend(e.error_list)
+    if antecedente:
+        datos.datos_solicitud = {**(datos.datos_solicitud or {}), "antecedente": antecedente}
+    # Bloqueo de mismo concepto ya apoyado en MFS (ROP 8.1.1.3 c, Paso 07)
+    if datos.ejercicio.programa.clave == "MFS" and datos.modalidad is not None:
+        from . import antecedentes as srv_ant
+
+        ants_mfs = srv_ant.buscar_antecedentes(
+            datos.ejercicio.programa,
+            predio=datos.predio_existente,
+            curp=datos.curp,
+            nombre_predio=datos.nombre_predio,
+            municipio=datos.municipio,
+            anio_actual=datos.ejercicio.anio,
+        )
+        if ants_mfs:
+            ev_mfs = srv_ant.evaluar_seguimiento(
+                datos.ejercicio, ants_mfs, modalidad=datos.modalidad,
+                curp=datos.curp, nombre_solicitante=datos.solicitante_nombre,
             )
-        arch_pol.seek(0)
-        poligono_doc_validado = (arch_pol, geom_doc, origen_doc, sup_doc)
+            if ev_mfs.get("bloquea_solicitud"):
+                errores_captura.append(ValidationError(ev_mfs["motivo"], code="modalidad"))
+
+    # Revisión documental integrada en ventanilla (R-1, decisión del 5-dic-2026):
+    # - Si todos los requisitos obligatorios están completos: se registra con folio y se emite el acuse de recepción.
+    # - Si alguno se marca «Faltante»: se registra la solicitud con folio y estado «Solicitud recibida» sin emitir
+    #   acuse de recepción; se emite «Aviso de documentación faltante» con plazo de 5 días hábiles (topado al cierre
+    #   de la Convocatoria) y se envía por correo electrónico; el acuse de recepción se emite al completar en plazo.
+    reqs = list(requisitos_aplicables(datos.ejercicio, datos.tipo_persona, datos.modalidad))
+    if datos.exigir_documentos and not any(r.requiere_documento for r in reqs):
+        # U08: sin requisitos no hay nada que cotejar; no se emite un acuse que los dé por completos.
+        raise ValidationError(
+            f"{datos.ejercicio} no tiene documentos configurados para «{datos.tipo_persona.nombre}». No se registró la "
+            "solicitud: pida a la persona administradora que revise las reglas del programa.", code="tipo_persona")
+    if errores_captura:
+        raise ValidationError(errores_captura)
+    procesados_docs = revisado.documentos
+    poligono_en_registro, clave_poligono_registro = revisado.poligono, revisado.clave_poligono
+    poligono_doc_validado = revisado.terreno
 
     with transaction.atomic():
         # U49: dos envíos simultáneos se atienden uno tras otro; el segundo ya encuentra lo que dejó el primero.

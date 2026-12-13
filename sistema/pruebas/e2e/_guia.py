@@ -76,7 +76,7 @@ def registrar(clave):
     datos_guia = captura(clave)
     campos = [c for s in datos_guia["registro"] for c in s["campos"]]
     valor = {c["name"]: c.get("enviar") for c in campos}
-    ejercicio = Ejercicio.objects.get(programa__clave=clave, anio=2026)
+    ejercicio = Ejercicio.objects.get(programa__clave=clave.split("_")[0], anio=2026)  # CC_PERSONA_MORAL es de CC
     cliente = Client()
     cliente.force_login(Usuario.objects.get(username=datos_guia["usuario_ventanilla"]))
     html = cliente.post("/recepcion/registrar/campos/", {"ejercicio": ejercicio.pk}, HTTP_HOST="localhost").content.decode()

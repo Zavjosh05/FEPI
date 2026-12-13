@@ -458,6 +458,7 @@ def ejecutar_tramos_envio_y_validacion(ctx):
         contenido_sub = shp_zip.read_bytes() if rev.requisito.clave == "MFS-REQ-17" else (
             jpg_foto.read_bytes() if rev.requisito.clave == "PEG-REQ-17" else doc_pdf.read_bytes()
         )
+        contenido_sub += b"\n"  # otra copia: la Dirección no acepta la misma que devolvió (U11)
         ext_sub = ".zip" if rev.requisito.clave == "MFS-REQ-17" else (".jpg" if rev.requisito.clave == "PEG-REQ-17" else ".pdf")
         recepcion.revisar_requisito(
             u_del, rev, EstadoRevision.ENTREGADO,

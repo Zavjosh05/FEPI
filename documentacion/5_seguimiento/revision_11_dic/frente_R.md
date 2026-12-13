@@ -202,7 +202,7 @@ Una vez definido el perfil, reunir errores base, dinámicos y documentales en or
 
 **Cómo verificar.** HU-1.1. Combinar CURP, superficie, calidad «Otro» y documento inválido. Un solo envío muestra los errores pertinentes. Corregir uno conserva los demás campos y adjuntos.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 16:20 (13-dic) · Agente 2026-12-13 12:05 (máquina 2, Omar) · U24 · Hecho (P-133). `formularios_dinamicos.ErrorDato` lleva el campo de cada mensaje; `revisar_captura` junta formatos, documentos y terreno; `_anotar_errores` los reparte. Se ajustaron dos ayudantes comunes de recorridos por U11 y la guía moral (`_flujo_ventanilla.py` y `_guia.py`, de la máquina 1; avisado en el tablero).
 
 <a id="u25"></a>
 

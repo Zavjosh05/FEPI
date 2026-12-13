@@ -1,5 +1,6 @@
 from datetime import date
 import json
+import re
 import uuid
 from pathlib import Path
 
@@ -20,8 +21,8 @@ from nucleo.pasos import pasos_expediente
 from nucleo.views import _entregar_archivo
 
 from . import continuidad, duplicados, formularios_dinamicos, geometria, servicios
-from .forms import (
 from .pasos import estado_visita
+from .forms import (
     AsignarTecnicoForm, PoligonoForm, ReasignarTecnicoForm, RegistroSolicitudForm, ResultadoVisitaForm,
     RevisionForm, TerrenoDeclaradoForm,
 )
@@ -61,7 +62,6 @@ def _mensajes_error(error):
     return error.messages if hasattr(error, "messages") else [str(error)]
 
 
-def _pk_entero(valor):
 # U19 · Dónde va la visita: (texto, color, ayuda)
 ESTADOS_VISITA = {
     "no_aplica": ("No aplica", "secondary", ""),
@@ -72,6 +72,7 @@ ESTADOS_VISITA = {
 }
 
 
+def _pk_entero(valor):
     """Convierte un parámetro de URL/POST a entero positivo o devuelve None sin lanzar ValueError (Paso 16)."""
     try:
         n = int(str(valor).strip())
@@ -327,8 +328,6 @@ def _contexto_registro(request, form, fuente_datos=None):
 def _respuesta_errores_registro_ajax(form):
     """Devuelve los errores de validación del registro en JSON por campo ``{campo: [mensajes]}``
     para mostrarlos en el aviso flotante con enlaces y foco al primer error sin perder archivos (P-47, Paso 15)."""
-    import re
-
     field_errors = {}
     field_labels = {}
     for nombre, errores in form.errors.items():
@@ -350,6 +349,10 @@ def _respuesta_errores_registro_ajax(form):
     return JsonResponse({
         "ok": False,
         "non_field_errors": non_field,
+    for nombre, mensajes in getattr(form, "errores_captura", {}).items():
+        # el aviso ya lleva la etiqueta del campo: no se repite en «Falta completar»
+        field_errors.setdefault(nombre, []).extend(
+            "Falta completar este dato." if m.startswith("Falta completar") and "» o «" not in m else m for m in mensajes)
         "field_errors": field_errors,
         "field_labels": field_labels,
     }, status=422)
@@ -422,6 +425,90 @@ def _respuesta_registro(request, exp, es_ajax):
 @login_required
 def registrar(request):
     if request.user.tipo_unidad != TipoUnidad.DELEGACION:
+def _datos_del_registro(request, form, clave_envio, huella_envio):
+    """Lo capturado como ``DatosSolicitud``. Con el formulario incompleto usa lo que sí se pudo leer; None si ni siquiera se
+    sabe el programa o el tipo de persona."""
+    d = {nombre: "" for nombre in form.fields} | {"superficie_solicitada_ha": None, "folio_externo_anio": None,
+                                                 "predio_existente": None} | form.cleaned_data
+    if not (d["ejercicio"] and d["tipo_persona"]):
+        return None
+    for nombre in ("es_refrendo", "folio_externo", "con_representante_legal"):
+        d[nombre] = bool(d[nombre])
+    d["modalidad"], d["municipio"] = d["modalidad"] or None, d["municipio"] or None
+    # U51: con un folio que el sistema no tiene se registra sin beneficios de refrendo hasta que se coteje.
+    es_refrendo = d["es_refrendo"] and not d["folio_externo"]
+    datos_din = formularios_dinamicos.extraer_datos_post(
+        request.POST, d["ejercicio"], modalidad=d.get("modalidad"), es_refrendo=es_refrendo,
+    )
+    if es_refrendo and d.get("folio_predio"):
+        datos_din.setdefault("predio_extra", {})["folios_refrendo_anteriores"] = d["folio_predio"]
+    else:
+        (datos_din.get("predio_extra") or {}).pop("folios_refrendo_anteriores", None)
+    docs_reg = _extraer_documentos_registro(request, d["ejercicio"], d["tipo_persona"], d.get("modalidad"))
+    datos_firma = {
+        "firmante_nombre": (request.POST.get("firma_firmante_nombre") or str(request.user)).strip(),
+        "firmante_rfc_curp": (request.POST.get("firma_rfc_curp") or "").strip(),
+        "archivo_cer": request.FILES.get("firma_cer"),
+        "archivo_key": request.FILES.get("firma_key"),
+        "contrasena_efirma": request.POST.get("firma_contrasena") or "",
+    }
+    visita_tec_pk = _pk_entero(request.POST.get("visita_tecnico"))
+    visita_tec = Tecnico.objects.filter(pk=visita_tec_pk, activo=True).first() if visita_tec_pk else None
+    visita_fecha_raw = (request.POST.get("visita_fecha") or "").strip()
+    visita_fecha = None
+    if visita_fecha_raw:
+        try:
+            visita_fecha = date.fromisoformat(visita_fecha_raw)
+        except ValueError:
+            visita_fecha = None
+    return servicios.DatosSolicitud(
+        ejercicio=d["ejercicio"], municipio=d["municipio"], nombre_predio=d["nombre_predio"],
+        tipo_persona=d["tipo_persona"], modalidad=d.get("modalidad"),
+        solicitante_nombre=d["solicitante_nombre"], solicitante_tipo=form.tipo_general(d["tipo_persona"]),
+        localidad=d["localidad"], superficie_solicitada_ha=d["superficie_solicitada_ha"], curp=d["curp"],
+        rfc=d["rfc"], telefono=d["telefono"], correo=d["correo"], representante=d["representante"],
+        con_representante_legal=d["con_representante_legal"], es_refrendo=es_refrendo,
+        folio_externo=d["folio_predio"] if d["folio_externo"] else "", folio_externo_anio=d["folio_externo_anio"],
+        predio_existente=d["predio_existente"], observaciones=d["observaciones"],
+        beneficiaria_nombre=d.get("beneficiaria_nombre", ""), beneficiaria_curp=d.get("beneficiaria_curp", ""),
+        beneficiaria_telefono=d.get("beneficiaria_telefono", ""),
+        datos_solicitud=datos_din,
+        documentos_registro=docs_reg,
+        exigir_documentos=True,
+        validar_formato_estricto=True,
+        datos_firma=datos_firma,
+        # sin municipio no hay contra qué ubicar el polígono
+        poligono_predio_archivo=request.FILES.get("poligono_predio_archivo") if d["municipio"] else None,
+        visita_tecnico=visita_tec,
+        visita_fecha=visita_fecha,
+        visita_lugar=(request.POST.get("visita_lugar") or "").strip(),
+        clave_envio=clave_envio, huella_envio=huella_envio,
+        reingreso_acuerdo=d["reingreso_acuerdo"], reingreso_causa=d["reingreso_causa"],
+        coincidencia_motivo=d["coincidencia_motivo"],
+    )
+
+
+def _anotar_errores(form, errores, solo_nuevos=False):
+    """Pone cada error en el campo que lo explica: los del formulario base o los de los formatos (``errores_captura``).
+
+    Con ``solo_nuevos`` no repite un campo que el formulario base ya señaló."""
+    form.errores_captura = getattr(form, "errores_captura", {})
+    ya_senalados = set(form.errors) if solo_nuevos else set()
+    for e in errores:
+        campo = getattr(e, "code", None) or ""
+        for m in _mensajes_error(e):
+            if "municipio que atiende" in m:
+                campo = "municipio"
+            if campo in form.fields:
+                if campo not in ya_senalados:
+                    form.add_error(campo, m)
+            elif re.match(r"(f502|com|seg_ben|din)_|calidad_juridica|grupos_prioritarios|representante_curp|declaratoria_aceptada"
+                          r"|poligono_predio_archivo|visita_", campo):
+                form.errores_captura.setdefault(campo, []).append(m)
+            else:
+                form.add_error(None, m)
+
+
         raise PermissionDenied("Solo la Delegación registra solicitudes en ventanilla.")
     es_ajax = request.headers.get("X-Registro-Ajax") == "1"
     if request.method == "POST":
@@ -439,72 +526,28 @@ def registrar(request):
         if error_envio is not None:
             form.add_error(None, error_envio)
         elif form.is_valid():
-            d = form.cleaned_data
-            # U51: con un folio que el sistema no tiene se registra sin beneficios de refrendo hasta que se coteje.
-            es_refrendo = d["es_refrendo"] and not d["folio_externo"]
-            datos_din = formularios_dinamicos.extraer_datos_post(
-                request.POST, d["ejercicio"], modalidad=d.get("modalidad"), es_refrendo=es_refrendo,
-            )
-            if es_refrendo and d.get("folio_predio"):
-                datos_din.setdefault("predio_extra", {})["folios_refrendo_anteriores"] = d["folio_predio"]
-            else:
-                (datos_din.get("predio_extra") or {}).pop("folios_refrendo_anteriores", None)
-            docs_reg = _extraer_documentos_registro(request, d["ejercicio"], d["tipo_persona"], d.get("modalidad"))
-            datos_firma = {
-                "firmante_nombre": (request.POST.get("firma_firmante_nombre") or str(request.user)).strip(),
-                "firmante_rfc_curp": (request.POST.get("firma_rfc_curp") or "").strip(),
-                "archivo_cer": request.FILES.get("firma_cer"),
-                "archivo_key": request.FILES.get("firma_key"),
-                "contrasena_efirma": request.POST.get("firma_contrasena") or "",
-            }
-            visita_tec_pk = _pk_entero(request.POST.get("visita_tecnico"))
-            visita_tec = Tecnico.objects.filter(pk=visita_tec_pk, activo=True).first() if visita_tec_pk else None
-            visita_fecha_raw = (request.POST.get("visita_fecha") or "").strip()
-            visita_fecha = None
-            if visita_fecha_raw:
-                try:
-                    visita_fecha = date.fromisoformat(visita_fecha_raw)
-                except ValueError:
-                    visita_fecha = None
-            datos = servicios.DatosSolicitud(
-                ejercicio=d["ejercicio"], municipio=d["municipio"], nombre_predio=d["nombre_predio"],
-                tipo_persona=d["tipo_persona"], modalidad=d.get("modalidad"),
-                solicitante_nombre=d["solicitante_nombre"], solicitante_tipo=form.tipo_general(d["tipo_persona"]),
-                localidad=d["localidad"], superficie_solicitada_ha=d["superficie_solicitada_ha"], curp=d["curp"],
-                rfc=d["rfc"], telefono=d["telefono"], correo=d["correo"], representante=d["representante"],
-                con_representante_legal=d["con_representante_legal"], es_refrendo=es_refrendo,
-                folio_externo=d["folio_predio"] if d["folio_externo"] else "", folio_externo_anio=d["folio_externo_anio"],
-                predio_existente=d["predio_existente"], observaciones=d["observaciones"],
-                beneficiaria_nombre=d.get("beneficiaria_nombre", ""), beneficiaria_curp=d.get("beneficiaria_curp", ""),
-                beneficiaria_telefono=d.get("beneficiaria_telefono", ""),
-                datos_solicitud=datos_din,
-                documentos_registro=docs_reg,
-                exigir_documentos=True,
-                validar_formato_estricto=True,
-                datos_firma=datos_firma,
-                poligono_predio_archivo=request.FILES.get("poligono_predio_archivo"),
-                visita_tecnico=visita_tec,
-                visita_fecha=visita_fecha,
-                visita_lugar=(request.POST.get("visita_lugar") or "").strip(),
-                clave_envio=clave_envio, huella_envio=huella_envio,
-                reingreso_acuerdo=d["reingreso_acuerdo"], reingreso_causa=d["reingreso_causa"],
-                coincidencia_motivo=d["coincidencia_motivo"],
-            )
+            datos = _datos_del_registro(request, form, clave_envio, huella_envio)
             try:
                 exp = servicios.registrar_solicitud(request.user, datos)
             except ValidationError as e:
-                campo = e.code if getattr(e, "code", None) in form.fields else None  # el campo que explica el error
-                for m in _mensajes_error(e):
-                    form.add_error("municipio" if "municipio que atiende" in m else campo, m)
+                _anotar_errores(form, e.error_list)
             else:
                 return _respuesta_registro(request, exp, es_ajax)
         if es_ajax:
             return _respuesta_errores_registro_ajax(form)
         for err_gen in form.non_field_errors():
+        else:
+            # U24: aunque falten datos básicos, se señala también lo demás que ya se puede revisar.
+            datos = _datos_del_registro(request, form, clave_envio, huella_envio)
+            if datos is not None:
+                _anotar_errores(form, servicios.revisar_captura(datos).errores, solo_nuevos=True)
             messages.error(request, err_gen)
     else:
         form = RegistroSolicitudForm(initial={"ejercicio": request.GET.get("ejercicio")}, delegacion=request.user.unidad)
     return render(request, "recepcion/registrar.html", _contexto_registro(request, form))
+        for mensajes in getattr(form, "errores_captura", {}).values():  # sin JavaScript van en el aviso general
+            for m in mensajes:
+                messages.error(request, m)
 
 
 @login_required
@@ -879,6 +922,7 @@ def _pagina_expediente(request, exp, pestana, form_poligono=None, errores_poligo
         contexto["visitas_campo"] = list(exp.visitas_campo.select_related("tecnico", "poligono", "asignada_por", "registrada_por"))
         contexto["form_terreno"] = TerrenoDeclaradoForm(auto_id="id_terreno_%s")
         contexto["form_asignar_visita"] = AsignarTecnicoForm(expediente=exp, auto_id="id_visita_%s")
+        contexto["estado_visita"] = ESTADOS_VISITA[estado_visita(exp)[0]]
         if visita_act and visita_act.estado == EstadoVisita.ASIGNADA:
             contexto["form_reasignar_visita"] = ReasignarTecnicoForm(expediente=exp, auto_id="id_reasig_%s")
             contexto["form_resultado_visita"] = ResultadoVisitaForm(auto_id="id_resvis_%s")
@@ -922,7 +966,7 @@ def contexto_expediente(request, exp):
     return {
         "exp": exp,
         "revisiones": revisiones,
-        contexto["estado_visita"] = ESTADOS_VISITA[estado_visita(exp)[0]]
+    pasos = pasos_expediente(usuario, exp)  # una sola consulta para el botón y las demás tareas (U29)
         "resumen": {e: sum(1 for r in todas_revisiones if r.estado == e) for e in EstadoRevision.values},
         "problemas_envio": servicios.problemas_para_enviar(exp),
         "puede_editar_requisitos": puede_editar_req,
@@ -943,7 +987,8 @@ def contexto_expediente(request, exp):
         .order_by("fecha_hora", "id"),     # cronológico; en un mismo instante, el orden en que se registraron (P-23)
         "es_delegacion": es_delegacion,
         "es_direccion": es_direccion,
-        "siguiente_paso": siguiente_paso(usuario, exp),
+        "siguiente_paso": pasos[0] if pasos and pasos[0]["permitido"] else None,
+        "otros_pasos": pasos[1:] if pasos and pasos[0]["permitido"] else pasos,
         "riel_etapas": riel_etapas(exp.estado),
         "sin_poligono": exp.programa.usa_poligono and not any(p.vigente for p in exp.poligonos.all()),
         "consistencia_datos": formularios_dinamicos.validar_consistencia_expediente(exp),
@@ -966,7 +1011,6 @@ def revisar_requisito(request, folio, pk):
             servicios.revisar_requisito(request.user, revision, d["estado"], archivo=d.get("archivo"),
                                         en_archivo_probosque=d["en_archivo_probosque"],
                                         fecha_documento=d.get("fecha_documento"), observaciones=d["observaciones"],
-    pasos = pasos_expediente(usuario, exp)  # una sola consulta para el botón y las demás tareas (U29)
                                         aclaracion=d["aclaracion"])
         except (ValidationError, PermissionDenied) as e:
             error = " ".join(_mensajes_error(e))

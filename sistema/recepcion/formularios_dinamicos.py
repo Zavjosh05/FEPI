@@ -687,15 +687,37 @@ def extraer_datos_post(post_data, ejercicio, modalidad=None, es_refrendo=False):
     return datos_res
 
 
+class ErrorDato(str):
+    """Mensaje de validación que sabe a qué campo del formulario pertenece."""
+
+    def __new__(cls, mensaje, campo=""):
+        error = super().__new__(cls, mensaje)
+        error.campo = campo
+        return error
+
+
+class Errores(list):
+    """Lista de ``ErrorDato`` sin mensajes repetidos en el mismo campo."""
+
+    def append(self, mensaje, campo=""):
+        if not any(e == mensaje and e.campo in ("", campo) for e in self):
+            super().append(ErrorDato(mensaje, campo or getattr(mensaje, "campo", "")))
+
+    def extend(self, mensajes, campo=""):
+        for m in mensajes:
+            self.append(m, campo)
+
+
 def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solicitada_ha, datos_solicitud, *,
                             es_refrendo=False, con_representante_legal=False, curp="", rfc="",
                             beneficiaria_curp="", solicitante_nombre="", localidad="", telefono="",
                             correo="", fecha_referencia=None, estricto=True, certificado_fsc_entregado=True):
     """Valida todos los campos de los formatos A/B/502/PEG y las consistencias cruzadas entre datos.
 
-    Devuelve lista de errores (vacía si todo es válido y consistente).
+    Devuelve lista de errores (vacía si todo es válido y consistente). Cada uno dice en ``campo`` el dato del formulario
+    que lo explica (U24).
     """
-    errores = []
+    errores = Errores()
     if not datos_solicitud:
         return errores
     cfg = config_programa(ejercicio)
@@ -712,20 +734,21 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
     calidades_validas = {c["clave"] for c in calidades_para_tipo_persona(tipo_persona)}
     if estricto and not es_peg:
         if not calidad:
-            errores.append("Seleccione la calidad jurídica de la persona solicitante (apartado I.1).")
+            errores.append("Seleccione la calidad jurídica de la persona solicitante (apartado I.1).", campo="calidad_juridica")
         elif calidades_validas and calidad not in calidades_validas:
             etiquetas = ", ".join(c["etiqueta"] for c in calidades_para_tipo_persona(tipo_persona))
             errores.append(
-                f"La calidad jurídica «{calidad}» no corresponde al tipo de persona elegido (permitidas: {etiquetas})."
+                f"La calidad jurídica «{calidad}» no corresponde al tipo de persona elegido (permitidas: {etiquetas}).",
+                campo="calidad_juridica",
             )
     elif calidad and calidades_validas and calidad not in calidades_validas:
-        errores.append(f"La calidad jurídica «{calidad}» no es coherente con el tipo de persona elegido.")
+        errores.append(f"La calidad jurídica «{calidad}» no es coherente con el tipo de persona elegido.", campo="calidad_juridica")
     if calidad == "otro" and not (datos_solicitud.get("calidad_juridica_otro") or "").strip():
-        errores.append("Seleccionó «Otro» en calidad jurídica (I.1): especifique cuál.")
+        errores.append("Seleccionó «Otro» en calidad jurídica (I.1): especifique cuál.", campo="calidad_juridica_otro")
 
     # 0.b Localidad del predio obligatoria en formatos oficiales (M-01)
     if estricto and not (localidad or "").strip() and not es_peg:
-        errores.append("Capture la localidad o paraje del predio (apartado II, Datos del predio).")
+        errores.append("Capture la localidad o paraje del predio (apartado II, Datos del predio).", campo="localidad")
 
     # 0.c Grupos prioritarios (lista múltiple; catálogo del formato A=7, B=8; «ninguno» excluyente; Paso 09)
     grupos_validos = {g["clave"] for g in grupos_prioritarios_para(ejercicio)}
@@ -738,12 +761,12 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
     else:
         grupos_sel = [str(x).strip() for x in raw_gp if str(x).strip()]
     if estricto and not es_peg and not grupos_sel:
-        errores.append("Seleccione al menos una opción en grupos prioritarios (apartado I.4).")
+        errores.append("Seleccione al menos una opción en grupos prioritarios (apartado I.4).", campo="grupos_prioritarios")
     if "ninguno" in grupos_sel and len(grupos_sel) > 1:
-        errores.append("La opción «Ninguno» en grupos prioritarios es excluyente: no puede combinarse con otros grupos.")
+        errores.append("La opción «Ninguno» en grupos prioritarios es excluyente: no puede combinarse con otros grupos.", campo="grupos_prioritarios")
     for g_clave in grupos_sel:
         if grupos_validos and g_clave not in grupos_validos:
-            errores.append(f"El grupo prioritario «{g_clave}» no pertenece al catálogo del formato {cfg.get('formato')}.")
+            errores.append(f"El grupo prioritario «{g_clave}» no pertenece al catálogo del formato {cfg.get('formato')}.", campo="grupos_prioritarios")
 
     # 1. Comisariado (Presidente, Secretario, Tesorero) + CURPs en Núcleos Agrarios (M-05)
     com = datos_solicitud.get("comisariado") or {}
@@ -753,19 +776,20 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
                 if not (com.get(f"{pref}_nombre") or "").strip() or not (com.get(f"{pref}_primer_apellido") or "").strip():
                     errores.append(
                         f"Núcleo agrario: capture el nombre y primer apellido del {cargo} del Comisariado "
-                        f"(apartado I.3 de {cfg.get('formato', 'Solicitud Única')})."
+                        f"(apartado I.3 de {cfg.get('formato', 'Solicitud Única')}).",
+                        campo=f"com_{pref}_nombre",
                     )
                 if not (com.get(f"{pref}_curp") or "").strip():
-                    errores.append(f"Núcleo agrario: capture la CURP del {cargo} del Comisariado.")
+                    errores.append(f"Núcleo agrario: capture la CURP del {cargo} del Comisariado.", campo=f"com_{pref}_curp")
             if (com.get(f"{pref}_curp") or "").strip():
-                errores.extend(validar_curp(com[f"{pref}_curp"]))
+                errores.extend(validar_curp(com[f"{pref}_curp"]), campo=f"com_{pref}_curp")
 
     # CURP del representante legal (M-05)
     rep_curp = (datos_solicitud.get("representante_curp") or "").strip().upper()
     if estricto and (con_representante_legal or es_juridica) and not es_peg and not rep_curp:
-        errores.append("Capture la CURP de la persona representante legal.")
+        errores.append("Capture la CURP de la persona representante legal.", campo="representante_curp")
     if rep_curp:
-        errores.extend(validar_curp(rep_curp))
+        errores.extend(validar_curp(rep_curp), campo="representante_curp")
 
     # 2. Segunda persona beneficiaria en TODOS los tipos de persona de CC/PS/RHF/MFS/PSA (A-02)
     seg = datos_solicitud.get("segunda_beneficiaria") or {}
@@ -776,7 +800,8 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
         seg_cargo = (seg.get("cargo_comisariado") or "").strip()
         if estricto and (not seg_nom or not seg_ap1):
             errores.append(
-                f"Designe a la segunda persona beneficiaria (nombre y primer apellido, apartado I.3 de {cfg.get('formato')})."
+                f"Designe a la segunda persona beneficiaria (nombre y primer apellido, apartado I.3 de {cfg.get('formato')}).",
+                campo="seg_ben_nombre",
             )
         if es_nucleo and seg_nom and seg_ap1:
             permite_suplente = bool(cfg.get("permite_suplente_segunda_beneficiaria"))
@@ -791,22 +816,24 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
                 extra_txt = " o marque que es suplente del Comisariado (MFS)" if permite_suplente else ""
                 errores.append(
                     "En núcleos agrarios, la segunda persona beneficiaria debe ser integrante del Comisariado "
-                    f"(Presidente, Secretario o Tesorero{extra_txt}, ROP 8.1.1.2 fr. III)."
+                    f"(Presidente, Secretario o Tesorero{extra_txt}, ROP 8.1.1.2 fr. III).",
+                    campo="seg_ben_nombre",
                 )
     if seg.get("curp"):
-        errores.extend(validar_curp(seg["curp"]))
+        errores.extend(validar_curp(seg["curp"]), campo="seg_ben_curp")
 
     # 3. FO-PB-502 completo (M-01) y consistencia cruzada CURP / RFC / nombre / entidad / CP / teléfonos (M-02)
     campos_s2 = campos_seccion_2_para(ejercicio, tipo_persona)
     f502 = datos_solicitud.get("fo_pb_502") or {}
     if es_peg:
-        curp_objetivo = beneficiaria_curp
+        curp_objetivo, campo_curp = beneficiaria_curp, "beneficiaria_curp"
     elif es_fisica:
-        curp_objetivo = curp
+        curp_objetivo, campo_curp = curp, "curp"
     elif es_nucleo:
         curp_objetivo = (com.get("presidente_curp") or rep_curp or curp)
+        campo_curp = "com_presidente_curp"
     else:
-        curp_objetivo = (rep_curp or curp)
+        curp_objetivo, campo_curp = (rep_curp or curp), "representante_curp"
 
     if estricto and cfg.get("requiere_fo_pb_502"):
         obligatorios_502 = [
@@ -835,17 +862,18 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
         ]
         for clave_f, etiqueta_f in obligatorios_502:
             if not (f502.get(clave_f) or "").strip():
-                errores.append(f"Falta completar: {etiqueta_f}.")
+                campo_f = "f502_dom_colonia_select" if clave_f == "dom_colonia" else f"f502_{clave_f}"
+                errores.append(f"Falta completar: {etiqueta_f}.", campo=campo_f)
         # Segundo apellido, teléfono fijo, red social y número interior son opcionales (A-01 / DEC-2):
         # si van vacíos no requieren casilla «No tiene» y el FO-PB-502 imprime igual.
         num_int = (f502.get("dom_num_int") or "").strip()
         if num_int:
             if len(num_int) > 30:
-                errores.append("El número interior del domicilio no debe exceder 30 caracteres.")
+                errores.append("El número interior del domicilio no debe exceder 30 caracteres.", campo="f502_dom_num_int")
             elif not re.match(r"^[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ\s\-\.#/]+$", num_int):
-                errores.append("El número interior contiene caracteres no válidos.")
+                errores.append("El número interior contiene caracteres no válidos.", campo="f502_dom_num_int")
         if not f502.get("aviso_privacidad_aceptado"):
-            errores.append("Debe confirmar la aceptación del Aviso de Privacidad del formato FO-PB-502.")
+            errores.append("Debe confirmar la aceptación del Aviso de Privacidad del formato FO-PB-502.", campo="f502_aviso_privacidad")
     elif estricto and es_peg:
         # En PEG no aplica FO-PB-502 (M-09), pero sí los datos básicos del Guardabosque y el correo obligatorio (A-01, R-1)
         for clave_f, etiqueta_f in [
@@ -855,41 +883,42 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
             ("dom_cp", "Código postal del domicilio del Guardabosque"),
         ]:
             if not (f502.get(clave_f) or "").strip():
-                errores.append(f"Falta completar: {etiqueta_f}.")
+                errores.append(f"Falta completar: {etiqueta_f}.", campo=f"f502_{clave_f}")
     if estricto and campos_s2.get("correo", {}).get("obligatorio"):
         correo_oblig = (correo or f502.get("correo") or "").strip()
         if not correo_oblig:
-            errores.append("Capture un correo electrónico de contacto para el envío de avisos.")
+            errores.append("Capture un correo electrónico de contacto para el envío de avisos.", campo="correo")
         elif not RE_CORREO.match(correo_oblig):
-            errores.append("El correo electrónico de contacto no tiene un formato válido.")
+            errores.append("El correo electrónico de contacto no tiene un formato válido.", campo="correo")
 
     if correo and not RE_CORREO.match(correo.strip()):
-        errores.append("El correo electrónico de contacto no tiene un formato válido.")
+        errores.append("El correo electrónico de contacto no tiene un formato válido.", campo="correo")
 
     if f502.get("correo") and not RE_CORREO.match(f502["correo"].strip()):
-        errores.append("El correo electrónico en FO-PB-502 no tiene un formato válido.")
+        errores.append("El correo electrónico en FO-PB-502 no tiene un formato válido.", campo="f502_correo")
 
     if f502.get("dom_cp"):
         cp_txt = f502["dom_cp"].strip()
         if not RE_CP.match(cp_txt):
-            errores.append("El código postal del domicilio debe tener 5 dígitos.")
+            errores.append("El código postal del domicilio debe tener 5 dígitos.", campo="f502_dom_cp")
         else:
             ent_dom = normalizar_texto(f502.get("dom_entidad") or "Estado de México")
             if "MEXICO" in ent_dom and "CIUDAD" not in ent_dom:
                 cp_num = int(cp_txt)
                 if not (50000 <= cp_num <= 57999):
                     errores.append(
-                        f"El código postal {cp_txt} no corresponde al rango del Estado de México (50000 a 57999)."
+                        f"El código postal {cp_txt} no corresponde al rango del Estado de México (50000 a 57999).",
+                        campo="f502_dom_cp",
                     )
 
-    for tel_val, tel_et in [
-        (telefono, "Teléfono de contacto"),
-        (f502.get("telefono_fijo"), "Teléfono fijo (FO-PB-502)"),
-        (f502.get("telefono_celular"), "Teléfono celular (FO-PB-502)"),
+    for tel_val, tel_et, tel_campo in [
+        (telefono, "Teléfono de contacto", "telefono"),
+        (f502.get("telefono_fijo"), "Teléfono fijo (FO-PB-502)", "f502_telefono_fijo"),
+        (f502.get("telefono_celular"), "Teléfono celular (FO-PB-502)", "f502_telefono_celular"),
     ]:
         err_tel = _validar_telefono(tel_val, tel_et)
         if err_tel:
-            errores.append(err_tel)
+            errores.append(err_tel, campo=tel_campo)
 
     # Cotejo nombre de persona física contra FO-PB-502 (M-02)
     if es_fisica and solicitante_nombre and (f502.get("nombres") or "").strip() and (f502.get("primer_apellido") or "").strip():
@@ -899,7 +928,8 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
         if nom_502 and nom_sol and set(nom_502.split()) != set(nom_sol.split()):
             errores.append(
                 f"El nombre de la persona solicitante («{solicitante_nombre}») no coincide con el capturado en "
-                f"FO-PB-502 («{' '.join(p for p in partes_502 if p.strip())}»)."
+                f"FO-PB-502 («{' '.join(p for p in partes_502 if p.strip())}»).",
+                campo="solicitante_nombre",
             )
 
     if curp_objetivo:
@@ -910,39 +940,40 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
             entidad_nacimiento=f502.get("entidad_nacimiento"),
             exigir_mayor_edad=es_peg,
             fecha_referencia=hoy,
-        ))
+        ), campo=campo_curp)
     elif estricto and (
         campos_s2.get("curp", {}).get("obligatorio")
         or campos_s2.get("beneficiaria_curp", {}).get("obligatorio")
     ):
         etiqueta = "del Guardabosque" if es_peg else "de la persona solicitante"
-        errores.append(f"Capture la CURP actualizada {etiqueta}.")
+        errores.append(f"Capture la CURP actualizada {etiqueta}.", campo=campo_curp)
     if rfc:
-        errores.extend(validar_rfc(rfc, curp=curp if es_fisica else "", es_fisica=es_fisica))
+        errores.extend(validar_rfc(rfc, curp=curp if es_fisica else "", es_fisica=es_fisica), campo="rfc")
 
     # 4. Declaratoria oficial literal (A-03)
     if estricto and not datos_solicitud.get("declaratoria_aceptada"):
-        errores.append(f"Debe confirmar la «{cfg.get('declaratoria_titulo', 'Declaratoria de no litigio')}».")
+        errores.append(f"Debe confirmar la «{cfg.get('declaratoria_titulo', 'Declaratoria de no litigio')}».", campo="declaratoria_aceptada")
 
     # 5. Campos dinámicos del predio (Sección II) y vigencia del órgano en PEG (M-09)
     predio_extra = datos_solicitud.get("predio_extra") or {}
     if estricto:
         for c in campos_predio:
             if c.get("obligatorio") and not str(predio_extra.get(c["clave"], "")).strip():
-                errores.append(f"Falta completar en datos del predio: «{c['etiqueta']}».")
+                errores.append(f"Falta completar en datos del predio: «{c['etiqueta']}».", campo=f"din_{c['clave']}")
     if predio_extra.get("predio_certificado") == "si" and not (predio_extra.get("tipo_certificado") or "").strip():
-        errores.append("Indicó que el predio está certificado: especifique el tipo de certificado.")
+        errores.append("Indicó que el predio está certificado: especifique el tipo de certificado.", campo="din_tipo_certificado")
     if predio_extra.get("otro_programa_apoyo") == "si" and not (predio_extra.get("otro_programa_donde") or "").strip():
-        errores.append("Indicó que recibe otro apoyo federal/estatal/municipal: especifique en qué programa o dependencia.")
+        errores.append("Indicó que recibe otro apoyo federal/estatal/municipal: especifique en qué programa o dependencia.", campo="din_otro_programa_donde")
     if cfg.get("requiere_vigencia_organo"):
         ini = _parse_fecha(predio_extra.get("vigencia_representacion_inicio"))
         fin = _parse_fecha(predio_extra.get("vigencia_representacion_fin"))
         if ini and fin and fin < ini:
-            errores.append("La fecha de término de vigencia del Órgano de Representación no puede ser anterior al inicio.")
+            errores.append("La fecha de término de vigencia del Órgano de Representación no puede ser anterior al inicio.", campo="din_vigencia_representacion_fin")
         if fin and fin < hoy:
             errores.append(
                 f"La representación del Órgano del Comisariado venció el {fin:%d/%m/%Y} y debe estar vigente en la "
-                f"fecha de recepción ({hoy:%d/%m/%Y}, ROP PEG 8.1.1.2)."
+                f"fecha de recepción ({hoy:%d/%m/%Y}, ROP PEG 8.1.1.2).",
+                campo="din_vigencia_representacion_fin",
             )
 
     # 6. Superficie solicitada contra rango (incluyendo FSC en PSAHEM, A-04) y desglose obligatorio (M-11)
@@ -951,7 +982,7 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
     if cfg.get("usa_superficie"):
         sup = _parse_decimal(superficie_solicitada_ha)
         if estricto and (sup is None or sup <= 0):
-            errores.append("Capture la superficie solicitada (ha) mayor a cero.")
+            errores.append("Capture la superficie solicitada (ha) mayor a cero.", campo="superficie_solicitada_ha")
         if sup is not None and sup > 0:
             conds = reglas.condiciones_desde_datos(
                 ejercicio, datos_solicitud, certificado_entregado=certificado_fsc_entregado,
@@ -961,21 +992,24 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
             if dentro is False:
                 errores.append(
                     f"La superficie solicitada ({sup} ha) está fuera del rango permitido por las reglas del programa "
-                    f"({rango['texto']}, {rango['numeral']})."
+                    f"({rango['texto']}, {rango['numeral']}).",
+                    campo="superficie_solicitada_ha",
                 )
             # Consistencia con desglose de superficie (M-11)
             campos_suma = [c for sec in secciones for c in sec["campos"] if c.get("suma_superficie")]
             valores_suma = [_parse_decimal(prog_extra.get(c["clave"])) for c in campos_suma]
+            campo_suma = f"din_{campos_suma[0]['clave']}" if campos_suma else "superficie_solicitada_ha"
             capturados = [v for v in valores_suma if v is not None]
             exige_suma = any(clave_mod in (sec.get("exigir_suma_desglose_en_modalidades") or []) for sec in secciones)
             if estricto and exige_suma and not capturados:
-                errores.append("Capture el desglose de superficie por concepto/año correspondiente a la modalidad elegida.")
+                errores.append("Capture el desglose de superficie por concepto/año correspondiente a la modalidad elegida.", campo=campo_suma)
             if capturados:
                 total_desglose = sum(capturados, Decimal("0"))
                 if abs(total_desglose - sup) > Decimal("0.01"):
                     errores.append(
                         f"La suma del desglose de superficie ({total_desglose} ha) no coincide con la superficie total "
-                        f"solicitada ({sup} ha)."
+                        f"solicitada ({sup} ha).",
+                        campo=campo_suma,
                     )
 
     # 7. Campos dinámicos de Sección III (incluyendo RFN obligatorio en MFS ETF y límites dinámicos B-01)
@@ -986,34 +1020,34 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
                 continue
             val = prog_extra.get(c["clave"], "")
             if estricto and c.get("obligatorio") and not str(val).strip():
-                errores.append(f"Falta completar: «{c['etiqueta']}».")
+                errores.append(f"Falta completar: «{c['etiqueta']}».", campo=f"din_{c['clave']}")
             grupo = c.get("al_menos_uno")  # PSAHEM 7.1.2: el asesor externo acredita RFN o inscripción en la CONAFOR
             if estricto and grupo and grupo not in grupos_vistos:
                 grupos_vistos.add(grupo)
                 opciones = [x for x in sec["campos"] if x.get("al_menos_uno") == grupo]
                 if not any(str(prog_extra.get(x["clave"], "")).strip() for x in opciones):
-                    errores.append("Falta completar: " + " o ".join(f"«{x['etiqueta']}»" for x in opciones) + ".")
+                    errores.append("Falta completar: " + " o ".join(f"«{x['etiqueta']}»" for x in opciones) + ".", campo=f"din_{c['clave']}")
             if c["tipo"] == "integer" and str(val).strip():
                 try:
                     n = int(val)
                 except ValueError:
-                    errores.append(f"«{c['etiqueta']}» debe ser un número entero.")
+                    errores.append(f"«{c['etiqueta']}» debe ser un número entero.", campo=f"din_{c['clave']}")
                 else:
                     if c.get("min") is not None and n < c["min"]:
-                        errores.append(f"«{c['etiqueta']}» no puede ser menor a {c['min']}.")
+                        errores.append(f"«{c['etiqueta']}» no puede ser menor a {c['min']}.", campo=f"din_{c['clave']}")
                     if c.get("max") is not None and n > c["max"]:
-                        errores.append(f"«{c['etiqueta']}» no puede ser mayor a {c['max']}.")
+                        errores.append(f"«{c['etiqueta']}» no puede ser mayor a {c['max']}.", campo=f"din_{c['clave']}")
     if prog_extra.get("psf_telefono"):
         err_t = _validar_telefono(prog_extra["psf_telefono"], "Teléfono del Prestador")
         if err_t:
-            errores.append(err_t)
+            errores.append(err_t, campo="din_psf_telefono")
 
     # 8. Si PSAHEM indica fondos concurrentes, pedir año y superficie
     if prog_extra.get("psa_fondos_concurrentes") == "si":
         if not str(prog_extra.get("psa_anio_convenio", "")).strip():
-            errores.append("Indicó fondos concurrentes PSA-CONAFOR: capture el año del convenio.")
+            errores.append("Indicó fondos concurrentes PSA-CONAFOR: capture el año del convenio.", campo="din_psa_anio_convenio")
         if not str(prog_extra.get("psa_superficie_conafor_ha", "")).strip():
-            errores.append("Indicó fondos concurrentes PSA-CONAFOR: capture la superficie en convenio (ha).")
+            errores.append("Indicó fondos concurrentes PSA-CONAFOR: capture la superficie en convenio (ha).", campo="din_psa_superficie_conafor_ha")
 
     # 9. En PEG: validar CURP de cobeneficiaria solo si está activa (A-06, M-02) y fijar criterios automáticos g) e i) (M-10)
     if es_peg:
@@ -1028,10 +1062,10 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
         else:
             if (estricto and prog_extra.get("peg_registrar_cobeneficiaria")
                     and not (prog_extra.get("peg_cobeneficiaria_nombre") or "").strip()):
-                errores.append("Marcó que se registra una persona cobeneficiaria: escriba su nombre (ROP PEG 8.1.6 h).")
+                errores.append("Marcó que se registra una persona cobeneficiaria: escriba su nombre (ROP PEG 8.1.6 h).", campo="din_peg_cobeneficiaria_nombre")
             cob_curp = (prog_extra.get("peg_cobeneficiaria_curp") or "").strip().upper()
             if cob_curp:
-                errores.extend(validar_curp(cob_curp))
+                errores.extend(validar_curp(cob_curp), campo="din_peg_cobeneficiaria_curp")
         auto = calcular_criterios_automaticos_peg(
             curp=beneficiaria_curp, fecha_nacimiento=f502.get("fecha_nacimiento"),
             sexo=f502.get("sexo"), fecha_referencia=hoy,
