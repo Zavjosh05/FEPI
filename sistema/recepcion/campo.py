@@ -253,12 +253,10 @@ def programar_visita(usuario, exp, *, tecnico, fecha, lugar, motivo_correccion_t
     visita es una corrección: exige su motivo, que queda precargado para el técnico en /campo/ (B-02). U10: un polígono
     vigente sin visita (base declarada) no convierte la primera visita en corrección."""
     motivo_tipo = motivo_det = ""
-    hay_vigente = servicios.poligono_vigente(exp) is not None
     if servicios.levantamiento_verificado(exp) is not None:
         motivo_tipo, motivo_det = validar_motivo_correccion(motivo_correccion_tipo, motivo_correccion)
     with transaction.atomic():
-        # En una corrección la base es el polígono vigente: no se exige otra vez el terreno declarado
-        visita = servicios.asignar_tecnico(usuario, exp, tecnico, fecha, lugar, permitir_sin_terreno=hay_vigente)
+        visita = servicios.asignar_tecnico(usuario, exp, tecnico, fecha, lugar)
         if motivo_tipo:
             visita.motivo_correccion_tipo = motivo_tipo
             visita.motivo_correccion = motivo_det
@@ -788,15 +786,13 @@ def publicar_en_cola(usuario, exp, *, fecha, lugar, motivo_correccion_tipo="", m
         raise ValidationError(f"El expediente está «{exp.estado}»; no se puede asignar visita de campo.")
     if exp.visitas_campo.filter(estado=EstadoVisita.ASIGNADA).exists():
         raise ValidationError("El expediente ya tiene una visita de campo por realizar.")
-    hay_vigente = servicios.poligono_vigente(exp) is not None
     motivo_tipo = motivo_det = ""
     if servicios.levantamiento_verificado(exp) is not None:   # U10: solo se corrige un levantamiento verificado
         motivo_tipo, motivo_det = validar_motivo_correccion(motivo_correccion_tipo, motivo_correccion)
     doc_terreno = servicios.documento_terreno_de(exp)
-    if doc_terreno is None and not hay_vigente:
-        raise ValidationError(
-            "Antes de publicar la visita debe estar cargado el archivo del terreno declarado (croquis, plano o polígono)."
-        )
+    problema = servicios.problema_base_visita(exp)
+    if problema:
+        raise ValidationError(problema)
     if fecha is None:
         raise ValidationError({"fecha_programada": "Indique la fecha propuesta de la visita de campo."})
     if not (lugar or "").strip():

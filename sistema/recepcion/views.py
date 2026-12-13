@@ -858,6 +858,7 @@ def _pagina_expediente(request, exp, pestana, form_poligono=None, errores_poligo
         doc_terreno = servicios.documento_terreno_de(exp)
         visita_act = servicios.visita_actual(exp)
         contexto["doc_terreno"] = doc_terreno
+        contexto["problema_base_visita"] = servicios.problema_base_visita(exp)
         contexto["cfg_visita"] = formularios_dinamicos.config_visita_campo(exp.ejercicio)
         contexto["visita_actual"] = visita_act
         contexto["visitas_campo"] = list(exp.visitas_campo.select_related("tecnico", "poligono", "asignada_por", "registrada_por"))
@@ -1123,7 +1124,7 @@ def subir_terreno(request, folio):
         for m in _mensajes_error(e):
             messages.error(request, m)
     else:
-        messages.success(request, "Archivo del terreno declarado cargado; ya puede asignar técnico para la visita de campo.")
+        messages.success(request, "Archivo del terreno declarado cargado. La visita lo usa como referencia; la medición oficial es la del técnico.")
     return redirect(destino)
 
 

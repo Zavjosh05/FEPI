@@ -194,6 +194,7 @@
     "requisitos_permite_archivo_probosque": [],
     "requisitos_representante_legal": [],
     "requisitos_condicionales_en_registro": [],
+    "visita_sin_terreno_previo": false,
     "requisitos_terreno": [],
     "admite_croquis_referencia": false,
     "visita_campo": {
@@ -242,8 +243,8 @@
   },
   "programas": {
     "CC": {
-      "formato": "FO-PB-501-A",
       "segunda_solicitud": "Revise que no sea un área con otro apoyo por captura de carbono.",
+      "formato": "FO-PB-501-A",
       "nombre_formato": "Solicitud Única FO-PB-501-A (versión 15) + FO-PB-502 (versión 14)",
       "requiere_fo_pb_502": true,
       "usa_superficie": true,
@@ -289,8 +290,8 @@
       ]
     },
     "MFS": {
-      "formato": "FO-PB-501-B",
       "segunda_solicitud": "Quien ya recibió el apoyo del mismo concepto no es elegible, aunque cambie de predio (ROP 8.1.1.3 c).",
+      "formato": "FO-PB-501-B",
       "nombre_formato": "Solicitud Única de Manejo Forestal Sustentable FO-PB-501-B (versión 6) + FO-PB-502 (versión 14)",
       "requiere_fo_pb_502": true,
       "usa_superficie": true,
@@ -356,8 +357,8 @@
       ]
     },
     "PS": {
-      "formato": "FO-PB-501-A",
       "segunda_solicitud": "Varios conceptos o superficies caben en una sola solicitud (FO-PB-501-A). Revise que el área no tenga otro apoyo ambiental.",
+      "formato": "FO-PB-501-A",
       "nombre_formato": "Solicitud Única FO-PB-501-A (versión 15) + FO-PB-502 (versión 14)",
       "requiere_fo_pb_502": true,
       "usa_superficie": true,
@@ -377,6 +378,7 @@
       "extensiones_por_requisito": {},
       "requisitos_con_vigencia": ["PS-REQ-07"],
       "requisitos_representante_legal": ["PS-REQ-17", "PS-REQ-18"],
+      "visita_sin_terreno_previo": true,
       "requisitos_terreno": [],
       "admite_croquis_referencia": true,
       "campos_predio": [
@@ -410,9 +412,9 @@
       ]
     },
     "RHF": {
+      "segunda_solicitud": "Varios conceptos o superficies caben en una sola solicitud (FO-PB-501-A). Revise que el área no tenga otro apoyo ambiental.",
       "formato": "FO-PB-501-A",
       "nombre_formato": "Solicitud Única FO-PB-501-A (versión 15) + FO-PB-502 (versión 14)",
-      "segunda_solicitud": "Varios conceptos o superficies caben en una sola solicitud (FO-PB-501-A). Revise que el área no tenga otro apoyo ambiental.",
       "requiere_fo_pb_502": true,
       "usa_superficie": true,
       "usa_poligono": true,
@@ -434,6 +436,7 @@
       },
       "requisitos_con_vigencia": ["RHF-REQ-07"],
       "requisitos_representante_legal": ["RHF-REQ-19"],
+      "visita_sin_terreno_previo": true,
       "requisitos_terreno": ["RHF-REQ-22", "RHF-REQ-23"],
       "admite_croquis_referencia": true,
       "campos_predio": [
@@ -461,10 +464,10 @@
       ]
     },
     "PSA": {
+      "segunda_solicitud": "Revise que el área no tenga otro pago por servicios ambientales, salvo los convenios permitidos.",
       "formato": "FO-PB-501-A",
       "nombre_formato": "Solicitud Única FO-PB-501-A (versión 15) + FO-PB-502 (versión 14)",
       "requiere_fo_pb_502": true,
-      "segunda_solicitud": "Revise que el área no tenga otro pago por servicios ambientales, salvo los convenios permitidos.",
       "usa_superficie": true,
       "usa_poligono": true,
       "usa_rfn": true,
@@ -510,10 +513,10 @@
       ]
     },
     "PEG": {
+      "segunda_solicitud": "Se selecciona a una persona por núcleo agrario (ROP 8.1.2 k).",
       "formato": "SOLICITUD-PEG",
       "nombre_formato": "Solicitud Única PEG (Núcleo Agrario + Guardabosque)",
       "requiere_fo_pb_502": false,
-      "segunda_solicitud": "Se selecciona a una persona por núcleo agrario (ROP 8.1.2 k).",
       "usa_superficie": false,
       "usa_poligono": false,
       "visita_campo": {"exigir_visita_verificada": "no"},
@@ -546,10 +549,10 @@
       },
       "requisitos_con_vigencia": ["PEG-REQ-08", "PEG-REQ-10", "PEG-REQ-12"],
       "requisitos_obligatorios_registro": ["PEG-REQ-02", "PEG-REQ-17"],
+      "requisitos_obligatorios_refrendo": ["PEG-REQ-18"],
       "requisitos_permite_archivo_probosque": ["PEG-REQ-02"],
       "requisitos_representante_legal": [],
       "campos_seccion_2": {
-      "requisitos_obligatorios_refrendo": ["PEG-REQ-18"],
         "por_omision": {
           "solicitante_nombre": {"visible": true, "obligatorio": true, "etiqueta": "Nombre del ejido o comunidad"},
           "curp": {"visible": false, "obligatorio": false},

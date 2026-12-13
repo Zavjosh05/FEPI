@@ -188,6 +188,7 @@ def config_visita_campo(ejercicio_o_clave):
     visita.setdefault("exigir_visita_verificada", "antes_de_dictamen")
     visita.setdefault("umbral_diferencia_superficie_pct", 10)
     visita["requisitos_terreno"] = list(cfg.get("requisitos_terreno") or [])
+    visita["sin_terreno_previo"] = bool(cfg.get("visita_sin_terreno_previo", False))
     visita["admite_croquis_referencia"] = bool(cfg.get("admite_croquis_referencia", False))
     return visita
 
@@ -345,10 +346,10 @@ def permite_archivo_probosque_siempre(ejercicio, requisito):
 def es_requisito_obligatorio_en_registro(ejercicio, requisito, *, con_representante_legal=False, es_refrendo=False):
     """Indica si el requisito es obligatorio para el perfil actual (si falta, queda marcado como faltante con plazo)."""
     cfg = config_programa(ejercicio)
-    if requisito.clave in set(cfg.get("requisitos_obligatorios_registro", [])):
     if es_refrendo and cfg.get("requisitos_obligatorios_refrendo"):
         # PEG 8.1.2 k: al ratificar se pide «únicamente» el escrito; lo demás obra en PROBOSQUE y se actualiza si cambió.
         return requisito.clave in cfg["requisitos_obligatorios_refrendo"]
+    if requisito.clave in set(cfg.get("requisitos_obligatorios_registro", [])):
         return True
     if con_representante_legal and requisito.clave in set(cfg.get("requisitos_representante_legal", [])):
         return True

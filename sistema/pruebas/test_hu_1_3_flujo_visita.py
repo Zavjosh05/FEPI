@@ -4,6 +4,7 @@ from decimal import Decimal
 
 import pytest
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 
 from nucleo.demo import completar_requisitos, cuadro_en_municipio
 from nucleo.models import Ejercicio, Municipio, Tecnico, TipoTecnico
@@ -39,6 +40,8 @@ def test_hu_1_3_flujo_registro_acuse_visita_constancia(catalogos, usuarios, cc):
             visita_tecnico=tec,
             visita_fecha=date(2026, 3, 20),
             visita_lugar="Cabecera municipal Amecameca",
+            poligono_predio_archivo=SimpleUploadedFile(
+                "predio.geojson", cuadro_en_municipio(mun, 8).geojson.encode()),
         ),
     )
     assert exp.estado.clave == "visita_programada"

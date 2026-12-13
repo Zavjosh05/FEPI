@@ -567,15 +567,15 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
         datos_envio = (
             {"envio": {"clave": datos.clave_envio, "huella": datos.huella_envio}} if datos.clave_envio else {}
         )
+        otras = {k: v for k, v in (("reingreso", reingreso), ("segunda_solicitud", distinta)) if v}
+        if otras:
+            datos_envio.update(otras)
+            datos.datos_solicitud = {**(datos.datos_solicitud or {}), **otras}
         if antecedente:
             datos_envio["antecedente"] = antecedente
         if datos.predio_existente:
             predio = datos.predio_existente
             if predio.municipio_id != datos.municipio.pk:
-        otras = {k: v for k, v in (("reingreso", reingreso), ("segunda_solicitud", distinta)) if v}
-        if otras:
-            datos_envio.update(otras)
-            datos.datos_solicitud = {**(datos.datos_solicitud or {}), **otras}
                 raise ValidationError("El predio ya registrado está en otro municipio.")
             solicitante = predio.titular
             # M-18: cotejar CURP del titular y actualizar datos de contacto con historial si coincide
@@ -805,10 +805,12 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                 and datos.visita_fecha is not None
                 and (datos.visita_lugar or "").strip()
             ):
+                if problema_base_visita(expediente):
+                    raise ValidationError(
+                        "Para dejar la cita desde el registro adjunte el polígono o croquis del predio. También puede "
+                        "quitar la cita y programarla después en «Ubicación».", code="visita_tecnico")
                 visita_programada = asignar_tecnico(
-                    usuario, expediente, datos.visita_tecnico, datos.visita_fecha, datos.visita_lugar,
-                    permitir_sin_terreno=True,
-                )
+                    usuario, expediente, datos.visita_tecnico, datos.visita_fecha, datos.visita_lugar)
             acuse = _emitir_acuse_recepcion(
                 expediente, usuario, datos_firma=datos.datos_firma or None,
                 con_detalle=bool(procesados_docs), visita_cita=visita_programada,
@@ -1324,12 +1326,35 @@ def subir_terreno_declarado(usuario, expediente, archivo, descripcion=""):
             registrado_por=usuario, unidad=usuario.unidad,
             datos={"descripcion": (descripcion or "").strip()},
         )
+        # U07: la visita que se programó sin archivo lo recibe en cuanto llega.
+        for visita in expediente.visitas_campo.filter(estado=EstadoVisita.ASIGNADA, documento_terreno__isnull=True):
+            visita.documento_terreno = doc
+            visita._change_reason = "Terreno declarado cargado después de programar la visita"
+            visita.save(update_fields=["documento_terreno"])
         Evento.registrar(
             expediente, usuario, "terreno_declarado",
             f"Archivo del terreno declarado cargado ({archivo.name}).",
             datos={"documento": doc.pk},
         )
     return doc
+
+
+def problema_base_visita(expediente):
+    """U07 · Qué falta para programar la visita, o "" si ya se puede. Vale igual al asignar, publicar en la cola o citar
+    desde el registro.
+
+    Las Delegaciones levantan la poligonal después de recibir la solicitud (ROP 10.1). En PS y RHF basta con poder
+    localizar el predio (``visita_sin_terreno_previo``, A3); los demás programas piden antes el plano o archivo de su
+    requisito. La medición oficial es siempre la del técnico."""
+    if documento_terreno_de(expediente) is not None or poligono_vigente(expediente) is not None:
+        return ""
+    if not formularios_dinamicos.config_visita_campo(expediente.ejercicio).get("sin_terreno_previo"):
+        return ("Antes de programar la visita debe estar cargado el archivo del terreno declarado (croquis, plano o "
+                "polígono). Adjúntelo en «Ubicación».")
+    if not (expediente.predio.localidad or "").strip():
+        return ("El predio no tiene localidad ni paraje para ubicarlo. Pida un croquis con referencias y adjúntelo en "
+                "«Ubicación» como terreno declarado.")
+    return ""
 
 
 def _validar_tecnico_visita(expediente, tecnico):
@@ -1395,7 +1420,9 @@ def visitas_por_realizar(usuario):
 @registra_usuario
 def asignar_tecnico(usuario, expediente, tecnico, fecha_programada, lugar_reunion, *, documento_terreno=None,
                     permitir_sin_terreno=False):
-    """Asigna un técnico del catálogo para la visita de campo del expediente (HU-1.3, Cambio 1, Paso 17)."""
+    """Asigna un técnico del catálogo para la visita de campo del expediente (HU-1.3, Cambio 1, Paso 17).
+
+    ``permitir_sin_terreno`` solo lo usan los ayudantes de prueba que preparan visitas sin pasar por la pantalla."""
     _exigir_unidad(usuario, TipoUnidad.DELEGACION)
     _exigir_acceso(usuario, expediente)
     if not expediente.programa.usa_poligono:
@@ -1403,11 +1430,9 @@ def asignar_tecnico(usuario, expediente, tecnico, fecha_programada, lugar_reunio
     if expediente.estado.clave not in ESTADOS_POLIGONO:
         raise ValidationError(f"El expediente está «{expediente.estado}»; no se puede asignar visita de campo.")
     doc_terreno = documento_terreno or documento_terreno_de(expediente)
-    if doc_terreno is None and not permitir_sin_terreno:
-        raise ValidationError(
-            "Antes de asignar un técnico para la visita de campo debe estar cargado el archivo del terreno "
-            "declarado (croquis, plano o polígono)."
-        )
+    problema = problema_base_visita(expediente) if doc_terreno is None and not permitir_sin_terreno else ""
+    if problema:
+        raise ValidationError(problema)
     _validar_tecnico_visita(expediente, tecnico)
     if fecha_programada is None:
         raise ValidationError("Indique la fecha programada de la visita de campo.")

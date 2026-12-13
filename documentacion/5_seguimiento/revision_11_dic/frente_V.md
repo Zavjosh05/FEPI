@@ -55,7 +55,7 @@ PS sin polígono y la guía RHF modalidad dos quedan detenidas tras el acuse. Co
 
 **Cómo verificar.** HU-1.3 y 8.6. Probar las tres entradas con y sin terreno. Recuperar un folio ya creado. Comprobar MFS-FSC, Bosques de Agua y Preservación de Reforestaciones como casos de riesgo.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 12:55 (13-dic) · Agente 2026-12-13 12:05 (máquina 2, Omar) · U07 · Hecho en `mejoras-interfaz-procesos` (P-129). `problema_base_visita` unifica la cita del registro, la asignación y la cola. PS y RHF (Modalidad uno y dos, Bosques de Agua y Preservación) se programan sin archivo si el predio se puede localizar; MFS-ETF, MFS-FSC, CC y PSAHEM no. `subir_terreno` vuelve a tener pantalla y la visita abierta recibe el archivo. `permitir_sin_terreno` queda solo para ayudantes de prueba. Pruebas: `test_hu_1_3_sin_terreno.py`, con las tres entradas por servicio y la carga por la pantalla. Sigue U19.b.
 
 <a id="u10"></a>
 

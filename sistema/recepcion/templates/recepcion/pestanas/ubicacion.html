@@ -27,7 +27,16 @@
               <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-visor-url="{% url 'nucleo:documento' doc_terreno.pk %}" data-visor-nombre="{{ doc_terreno.archivo.name }}">{{ doc_terreno.nombre }}</button>
             </div>
             {% else %}
-            <div class="small text-secondary mb-2">Sin terreno declarado adjunto desde el registro. El polígono definitivo lo levanta el técnico en la visita de campo.</div>
+            <div class="small mb-2" data-prueba="sin-terreno">{% if problema_base_visita %}<span class="badge text-bg-warning">Falta</span> {{ problema_base_visita }}{% else %}<span class="text-secondary">No se entregó. La visita se puede programar así: el técnico localiza el predio en {{ exp.predio.localidad }}, {{ exp.predio.municipio.nombre }}, y levanta el polígono.</span>{% endif %}</div>
+            {% if puede_programar %}
+            <form method="post" enctype="multipart/form-data" action="{% url 'recepcion:subir_terreno' exp.folio %}" data-prueba="form-subir-terreno">
+              {% csrf_token %}
+              <label class="form-label small mb-1" for="{{ form_terreno.archivo.id_for_label }}">Subir terreno declarado</label>
+              {{ form_terreno.archivo }}
+              <div class="form-text">PDF, JPG, PNG, GeoJSON, KML o Shapefile (.zip). Sirve de referencia para la visita.</div>
+              <button class="btn btn-outline-primary btn-sm mt-2" type="submit">Adjuntar</button>
+            </form>
+            {% endif %}
             {% endif %}
           </div>
         </div>
