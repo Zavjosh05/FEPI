@@ -11,8 +11,11 @@ from django.utils import timezone
 
 from nucleo.catalogos import datos_formularios
 from nucleo.models import Documento, Expediente, TipoDocumento
+from nucleo.montos import ORDEN_APROBADA, SIN_APOYO
 
 ESTADOS_CONCLUIDOS = {"concluida", "ejercicio_cerrado", "verificada", "pagada", "cheque_entregado"}
+# Sin apoyo otorgado: rechazadas, en espera o cuyo recurso se liberó antes de recibirlo. No son antecedente de refrendo.
+ESTADOS_SIN_APOYO = SIN_APOYO | {"sin_firma_en_plazo"}
 ESTADOS_INCUMPLIMIENTO = {"cancelada", "en_devolucion", "reintegrada", "suspendida", "omisiones_por_subsanar"}
 
 
@@ -85,7 +88,7 @@ def describir(expedientes):
     qs = (
         Expediente.objects.filter(pk__in=list(expedientes.values_list("pk", flat=True)))
         .select_related("ejercicio__programa", "predio__municipio", "solicitante", "persona_beneficiaria", "estado", "modalidad")
-        .prefetch_related("documentos__requisito", "poligonos", "revisiones__requisito")
+        .prefetch_related("documentos__requisito", "poligonos", "revisiones__requisito", "solicitudes_pago__pago")
         .order_by("-ejercicio__anio", "-id")
     )
     resultados = []
@@ -120,6 +123,8 @@ def describir(expedientes):
             "estado_nombre": exp.estado.nombre,
             "concluyo": est in ESTADOS_CONCLUIDOS,
             "incumplio": est in ESTADOS_INCUMPLIMIENTO,
+            "fue_beneficiaria": exp.estado.orden >= ORDEN_APROBADA and est not in ESTADOS_SIN_APOYO,
+            "recibio_pago": any(getattr(s, "pago", None) is not None for s in exp.solicitudes_pago.all()),
             "en_incumplidas": _esta_en_incumplidas(exp.solicitante.curp, exp.solicitante.nombre),
             "fecha_doc_legal": fecha_legal,
             "poligono_geom": pol.geom if pol else None,
@@ -129,12 +134,17 @@ def describir(expedientes):
 
 
 def documentos_en_probosque_vigentes(antecedentes, *, fecha_referencia=None, max_anios=3):
-    """Mapea ``req_clave -> info`` para documentos legales de expedientes previos con antigüedad <= ``max_anios``."""
+    """Mapea ``req_clave -> info`` para documentos legales de expedientes previos con antigüedad <= ``max_anios``.
+
+    ``max_anios=None``: las reglas no fijan antigüedad (PEG 8.1.2 k)."""
     hoy = fecha_referencia or timezone.localdate()
-    try:
-        limite = hoy.replace(year=hoy.year - max_anios)
-    except ValueError:
-        limite = hoy.replace(year=hoy.year - max_anios, day=28)
+    if max_anios is None:
+        limite = date.min
+    else:
+        try:
+            limite = hoy.replace(year=hoy.year - max_anios)
+        except ValueError:
+            limite = hoy.replace(year=hoy.year - max_anios, day=28)
 
     vigentes = {}
     for ant in antecedentes:
@@ -187,7 +197,7 @@ def evaluar_seguimiento(
     anio_actual = ejercicio.anio
     folios = [a["folio"] for a in antecedentes]
     docs_prob = documentos_en_probosque_vigentes(
-        antecedentes, fecha_referencia=hoy, max_anios=cfg.get("vigencia_doc_legal_anios", 3),
+        antecedentes, fecha_referencia=hoy, max_anios=cfg.get("vigencia_doc_legal_anios"),
     )
 
     def _res(procede, motivo, *, bloquea=False, num=None, causa=""):
@@ -235,6 +245,9 @@ def evaluar_seguimiento(
                 num="conceptos 13 y 14",
             )
         for ant in antecedentes:
+            # Una solicitud rechazada no es un beneficio: solo cuenta el apoyo otorgado o ya pagado (8.1.1.3 c).
+            if not (ant["fue_beneficiaria"] or ant["recibio_pago"]):
+                continue
             if ant["modalidad_clave"] and mod_clave and ant["modalidad_clave"].lower() == mod_clave:
                 return _res(
                     False,
@@ -246,6 +259,13 @@ def evaluar_seguimiento(
             False,
             f"MFS no cuenta con refrendo: toda solicitud se registra como nueva (ROP MFS {numeral}).",
         )
+
+    # Los demás programas continúan un apoyo recibido: una solicitud desechada, no factible, en espera, dada de baja o sin
+    # concluir su trámite no es antecedente. Los fondos concurrentes de PSAHEM se acreditan con el convenio.
+    if antecedentes and not antecedentes[0]["fue_beneficiaria"] and not (clave == "PSA" and fondos_concurrentes and anio_convenio):
+        ant = antecedentes[0]
+        return _res(False, f"No procede: la solicitud {ant['folio']} de {ant['anio']} quedó «{ant['estado_nombre']}» y no "
+                           f"recibió el apoyo (ROP {clave} {numeral}).")
 
     # PSAHEM: fondos concurrentes CONAFOR o refrendo del año inmediato anterior con mismo polígono y doc <= 3 años
     if clave == "PSA":
@@ -359,6 +379,9 @@ def evaluar_seguimiento(
         ant = antecedentes[0]
         if ant["incumplio"]:
             return _res(False, f"No procede ratificación: el antecedente {ant['folio']} tuvo incumplimiento (ROP PEG {numeral}).")
+        if ant["anio"] != anio_actual - 1:
+            return _res(False, f"No procede la ratificación: es para el año siguiente a la participación ({anio_actual - 1}), "
+                               f"y {ant['folio']} es de {ant['anio']} (ROP PEG 8.1.2 k).", num="8.1.2 k)")
         return _res(
             True,
             f"Procede ratificación del Guardabosque con escrito del órgano vigente (antecedente {ant['folio']}; ROP PEG {numeral}).",

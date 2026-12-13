@@ -48,6 +48,7 @@
     "PEG": {
       "permite": true,
       "etiqueta": "Ratificación de Guardabosque",
+      "requiere_anio_inmediato": true,
       "requiere_organo_vigente": true,
       "invalida_si_cambia_organo": true,
       "numeral": "8.1.2 k); 9.4.3 b); 8.2"
@@ -242,6 +243,7 @@
   "programas": {
     "CC": {
       "formato": "FO-PB-501-A",
+      "segunda_solicitud": "Revise que no sea un área con otro apoyo por captura de carbono.",
       "nombre_formato": "Solicitud Única FO-PB-501-A (versión 15) + FO-PB-502 (versión 14)",
       "requiere_fo_pb_502": true,
       "usa_superficie": true,
@@ -288,6 +290,7 @@
     },
     "MFS": {
       "formato": "FO-PB-501-B",
+      "segunda_solicitud": "Quien ya recibió el apoyo del mismo concepto no es elegible, aunque cambie de predio (ROP 8.1.1.3 c).",
       "nombre_formato": "Solicitud Única de Manejo Forestal Sustentable FO-PB-501-B (versión 6) + FO-PB-502 (versión 14)",
       "requiere_fo_pb_502": true,
       "usa_superficie": true,
@@ -354,6 +357,7 @@
     },
     "PS": {
       "formato": "FO-PB-501-A",
+      "segunda_solicitud": "Varios conceptos o superficies caben en una sola solicitud (FO-PB-501-A). Revise que el área no tenga otro apoyo ambiental.",
       "nombre_formato": "Solicitud Única FO-PB-501-A (versión 15) + FO-PB-502 (versión 14)",
       "requiere_fo_pb_502": true,
       "usa_superficie": true,
@@ -408,6 +412,7 @@
     "RHF": {
       "formato": "FO-PB-501-A",
       "nombre_formato": "Solicitud Única FO-PB-501-A (versión 15) + FO-PB-502 (versión 14)",
+      "segunda_solicitud": "Varios conceptos o superficies caben en una sola solicitud (FO-PB-501-A). Revise que el área no tenga otro apoyo ambiental.",
       "requiere_fo_pb_502": true,
       "usa_superficie": true,
       "usa_poligono": true,
@@ -459,6 +464,7 @@
       "formato": "FO-PB-501-A",
       "nombre_formato": "Solicitud Única FO-PB-501-A (versión 15) + FO-PB-502 (versión 14)",
       "requiere_fo_pb_502": true,
+      "segunda_solicitud": "Revise que el área no tenga otro pago por servicios ambientales, salvo los convenios permitidos.",
       "usa_superficie": true,
       "usa_poligono": true,
       "usa_rfn": true,
@@ -507,6 +513,7 @@
       "formato": "SOLICITUD-PEG",
       "nombre_formato": "Solicitud Única PEG (Núcleo Agrario + Guardabosque)",
       "requiere_fo_pb_502": false,
+      "segunda_solicitud": "Se selecciona a una persona por núcleo agrario (ROP 8.1.2 k).",
       "usa_superficie": false,
       "usa_poligono": false,
       "visita_campo": {"exigir_visita_verificada": "no"},
@@ -523,8 +530,8 @@
       "requiere_vigencia_organo": true,
       "alta_unica": {
         "etiqueta": "La persona designada como Guardabosque",
-        "estados_que_liberan": ["desechada", "no_factible", "baja", "recurso_liberado"],
-        "nota": "Control por persona y ejercicio en todas las Delegaciones (U49, P-110). Es un supuesto operativo aparte del límite de una persona por núcleo agrario (ROP 8.1.2 k). Los estados que permiten volver a solicitar, las bajas y las sustituciones se confirman con A10."
+        "estados_con_acuerdo": ["desechada", "no_factible", "baja", "recurso_liberado"],
+        "nota": "Control por persona y ejercicio en todas las Delegaciones (U49, P-110), aparte del límite de una persona por núcleo agrario (ROP 8.1.2 k). Ninguna disposición autoriza el reingreso automático: en estos estados otra solicitud necesita el acuerdo del CASPEG (9.4.3) y la causa atendida. Supuesto operativo por confirmar con PROBOSQUE (A10)."
       },
       "catalogo_grupos": "grupos_prioritarios",
       "extensiones_permitidas": [".pdf", ".jpg", ".jpeg", ".png"],
@@ -542,6 +549,7 @@
       "requisitos_permite_archivo_probosque": ["PEG-REQ-02"],
       "requisitos_representante_legal": [],
       "campos_seccion_2": {
+      "requisitos_obligatorios_refrendo": ["PEG-REQ-18"],
         "por_omision": {
           "solicitante_nombre": {"visible": true, "obligatorio": true, "etiqueta": "Nombre del ejido o comunidad"},
           "curp": {"visible": false, "obligatorio": false},

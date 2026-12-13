@@ -1,5 +1,6 @@
 """HU-1.1 · U50 (P-111, RU-35): buscar el registro anterior, recuperar sus datos y volver a comprobarlo al guardar."""
 import re
+import uuid
 
 import pytest
 from django.core.exceptions import ValidationError
@@ -39,6 +40,8 @@ def anterior(guia):  # noqa: F811
 
 
 def _refrendo(envio, exp, **cambios):
+    if exp.programa.clave == "PEG":
+        cambios.setdefault("con_archivo", ["doc_archivo_PEG-REQ-18"])  # el escrito de ratificación
     return envio.repetir(ajax=True, es_refrendo="on", folio_predio=exp.folio, **cambios)
 
 
@@ -281,6 +284,38 @@ def test_hu_1_1_peg_la_documentacion_anterior_vale_sin_antiguedad_maxima(anterio
     nuevo = Expediente.objects.get(folio=r.json()["folio"])
     revisada = next(e for e in servicios.evaluar_para_validacion(nuevo) if e.revision.requisito.clave == "PEG-REQ-03")
     assert revisada.valida and "no fijan antigüedad" in revisada.motivo
+
+
+def test_hu_1_1_peg_la_ratificacion_solo_pide_el_escrito(anterior, client):
+    """8.1.2 k: «únicamente presentando un escrito de ratificación». Lo demás ya obra en PROBOSQUE."""
+    exp, envio = anterior("PEG")
+    docs = {k: "" for k in envio.datos if k.startswith("doc_")}
+    archivos = [k for k in envio.archivos if k.startswith("doc_archivo_")]
+    r = envio.repetir(ajax=True, es_refrendo="on", folio_predio=exp.folio, sin_archivo=archivos, **docs)
+    assert r.status_code == 422 and list(r.json()["field_errors"]) == ["doc_archivo_PEG-REQ-18"], r.json()
+
+
+@pytest.mark.parametrize("programa, anio, estado", [
+    ("PEG", 2024, "ejercicio_cerrado"), ("PEG", 2025, "desechada"), ("PSA", 2025, "desechada"),
+    ("RHF", 2025, "no_factible"), ("PS", 2025, "lista_espera"), ("CC", 2025, "desechada"), ("PSA", 2025, "baja"),
+])
+def test_hu_1_1_una_solicitud_sin_apoyo_no_es_antecedente(anterior, programa, anio, estado):
+    exp, envio = anterior(programa, anio=anio, estado=estado)
+    ej = Ejercicio.objects.get(programa__clave=programa, anio=2026)
+    modalidad = {"RHF": "rfi_modalidad_dos", "PS": "mantenimiento_plantaciones"}.get(programa)
+    ev = continuidad.evaluar(ej, continuidad.elegido(exp.registrado_por, ej, exp.folio),
+                             modalidad=ej.modalidades.get(clave=modalidad) if modalidad else None)
+    assert not continuidad.admite(ev) and exp.folio in ev["motivo"], ev["motivo"]
+
+
+@pytest.mark.parametrize("estado, bloquea", [("desechada", False), ("no_factible", False), ("ejercicio_cerrado", True)])
+def test_hu_1_1_mfs_solo_el_apoyo_recibido_impide_el_mismo_concepto(anterior, estado, bloquea):
+    """8.1.1.3 c): es inelegible quien «fue beneficiario», no quien tuvo una solicitud rechazada."""
+    _, envio = anterior("MFS", estado=estado)
+    r = envio.repetir(ajax=True, clave_envio=str(uuid.uuid4()))
+    assert (r.status_code == 422) is bloquea, r.json()
+    if bloquea:
+        assert "mismo concepto" in str(r.json())
 
 
 def test_hu_1_1_psahem_compara_el_poligono_adjunto_con_el_anterior(anterior):

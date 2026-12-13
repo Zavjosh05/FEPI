@@ -346,6 +346,9 @@ def es_requisito_obligatorio_en_registro(ejercicio, requisito, *, con_representa
     """Indica si el requisito es obligatorio para el perfil actual (si falta, queda marcado como faltante con plazo)."""
     cfg = config_programa(ejercicio)
     if requisito.clave in set(cfg.get("requisitos_obligatorios_registro", [])):
+    if es_refrendo and cfg.get("requisitos_obligatorios_refrendo"):
+        # PEG 8.1.2 k: al ratificar se pide «únicamente» el escrito; lo demás obra en PROBOSQUE y se actualiza si cambió.
+        return requisito.clave in cfg["requisitos_obligatorios_refrendo"]
         return True
     if con_representante_legal and requisito.clave in set(cfg.get("requisitos_representante_legal", [])):
         return True

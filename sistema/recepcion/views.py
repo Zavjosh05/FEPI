@@ -476,6 +476,8 @@ def registrar(request):
                 visita_fecha=visita_fecha,
                 visita_lugar=(request.POST.get("visita_lugar") or "").strip(),
                 clave_envio=clave_envio, huella_envio=huella_envio,
+                reingreso_acuerdo=d["reingreso_acuerdo"], reingreso_causa=d["reingreso_causa"],
+                coincidencia_motivo=d["coincidencia_motivo"],
             )
             try:
                 exp = servicios.registrar_solicitud(request.user, datos)

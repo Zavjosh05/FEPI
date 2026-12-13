@@ -433,7 +433,7 @@
           "tipos_persona": ["nucleo_agrario", "todos"],
           "solo_representante": false,
           "solo_refrendo": true,
-          "opcional": true,
+          "opcional": false,
           "razon_inactiva": "Solo cuando se solicita ratificación de Guardabosque del ejercicio anterior",
           "requisitos": {"PEG": ["PEG-REQ-18"]}
         },

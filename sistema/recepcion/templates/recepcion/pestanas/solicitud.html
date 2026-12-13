@@ -8,6 +8,14 @@
       <tr><th class="fw-normal text-secondary">Tipo de persona</th><td>{{ exp.tipo_persona.nombre }}</td></tr>
       <tr><th class="fw-normal text-secondary">Modalidad</th><td>{{ exp.modalidad.nombre|default:"—" }}</td></tr>
       <tr><th class="fw-normal text-secondary">Refrendo</th><td>{{ exp.es_refrendo|yesno:"Sí,No" }}</td></tr>
+      {% with re=exp.datos_solicitud.reingreso %}{% if re %}
+      <dt class="col-sm-4">Solicitud anterior del mismo año</dt>
+      <dd class="col-sm-8" data-prueba="dato-reingreso">{{ re.folio }}. Acuerdo del CASPEG: {{ re.acuerdo }}. Causa atendida: {{ re.causa }}</dd>
+      {% endif %}{% endwith %}
+      {% with otra=exp.datos_solicitud.segunda_solicitud %}{% if otra %}
+      <dt class="col-sm-4">Otras solicitudes del mismo año</dt>
+      <dd class="col-sm-8" data-prueba="dato-segunda-solicitud">{{ otra.folios|join:", " }}. Se distingue en: {{ otra.motivo }}</dd>
+      {% endif %}{% endwith %}
       {% with ant=exp.datos_solicitud.antecedente %}{% if ant %}
       <tr><th class="fw-normal text-secondary">Registro anterior</th><td data-prueba="registro-anterior"><span class="dato-mono">{{ ant.folio }}</span> ({{ ant.anio }}){% if ant.origen == "externo" %} <span class="badge text-bg-warning">Por verificar</span>
         <div class="small text-secondary">Folio que entregó la persona; el sistema no tiene ese registro. No cuenta como refrendo hasta cotejarlo.</div>{% endif %}</td></tr>

@@ -47,6 +47,13 @@
     const fieldErrors = data.field_errors && typeof data.field_errors === "object" ? data.field_errors : {};
     const fieldLabels = data.field_labels && typeof data.field_labels === "object" ? data.field_labels : {};
 
+    // Un bloque que solo se usa cuando el servidor lo pide (A10) se abre antes de señalar sus campos.
+    Object.keys(fieldErrors).forEach(function (nombre) {
+      const campo = form.querySelector('[name="' + escaparSelector(nombre) + '"]');
+      const bloque = campo && campo.closest("[data-mostrar-con-error]");
+      if (bloque) bloque.hidden = false;
+    });
+
     const resumen = nonField.slice();
     const nota = "Sus datos y archivos seleccionados se conservan; corrija únicamente lo indicado y vuelva a enviar.";
 

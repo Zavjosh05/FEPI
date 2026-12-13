@@ -308,7 +308,11 @@ Al registrar, el sistema vuelve a comprobar que el folio sea de un año anterior
 
 **Si el sistema no tiene ese año.** Cuando el registro anterior es de un año sin digitalizar, marca **El folio anterior no está en el sistema** y escribe el folio y el año como aparecen en el documento que entrega la persona. La bandeja muestra **«Folio anterior · Por verificar»**. El encabezado del expediente incluye el folio y el año declarados. El acuse también señala que el cotejo está pendiente. Mientras no se coteje, la solicitud se registra como nueva: se capturan todos los datos, se pide toda la documentación y no cuenta como refrendo. El sistema no lo admite si la persona o el predio ya tienen un registro de ese año; en ese caso usa la búsqueda.
 
-**Si el envío se repite.** Si pulsas dos veces, recargas la página o se va la conexión después de enviar, vuelve a enviar el mismo formulario: el sistema te lleva al folio que ya se registró y no crea otro. En **PEG**, una persona Guardabosque solo puede tener una solicitud activa por año en todas las Delegaciones. Si ya la tiene en la tuya, el aviso dice el folio para que la continúes.
+**Si el envío se repite.** Si pulsas dos veces, recargas la página o se va la conexión después de enviar, vuelve a enviar el mismo formulario: el sistema te lleva al folio que ya se registró y no crea otro. En **PEG**, una persona Guardabosque solo puede tener una solicitud activa por año en todas las Delegaciones. Si ya la tiene en la tuya, el aviso dice el folio para que la continúes. Si la anterior terminó sin apoyo (desechada, no factible, baja o recurso liberado), para registrar otra se capturan el **acuerdo del CASPEG** y cómo se atendió la causa.
+
+**Si la persona o el predio ya tienen otra solicitud este año.** El sistema la muestra y abre el bloque **Otra solicitud en el mismo año**. Si es la misma, continúala desde la bandeja. Si es otro predio o concepto, escribe en qué se distingue y vuelve a enviar; la explicación queda en el expediente.
+
+**Ratificación de PEG.** Solo es obligatorio el **escrito de ratificación** firmado por el órgano de representación vigente. El registro anterior debe ser del año pasado y haber recibido el apoyo.
 
 > Si el municipio del predio lo atiende otra Delegación, el formulario lo avisa al elegirlo y el sistema no deja
 > registrar: dice qué Delegación corresponde.

@@ -110,6 +110,9 @@ class DatosSolicitud:
     huella_envio: str = ""
     folio_externo: str = ""  # folio anterior que el sistema no tiene (U51): queda por verificar y sin beneficios
     folio_externo_anio: int = None
+    reingreso_acuerdo: str = ""  # PEG: acuerdo del CASPEG que permite otra solicitud en el mismo año (A10)
+    reingreso_causa: str = ""
+    coincidencia_motivo: str = ""  # en qué se distingue de otra solicitud de la misma persona o predio (A10)
     extra: dict = field(default_factory=dict)
 
 
@@ -552,7 +555,10 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
         if repetido is not None:
             repetido._envio_repetido = True
             return repetido
-        duplicados.exigir_persona_sin_otra_alta(usuario, datos.ejercicio, datos.beneficiaria_curp)
+        reingreso = duplicados.exigir_persona_sin_otra_alta(
+            usuario, datos.ejercicio, datos.beneficiaria_curp, acuerdo=datos.reingreso_acuerdo, causa=datos.reingreso_causa)
+        # Con el reingreso ya autorizado no se vuelve a preguntar por el mismo núcleo.
+        distinta = duplicados.revisar_coincidencias(usuario, datos) if datos.validar_formato_estricto and not reingreso else None
         datos_envio = (
             {"envio": {"clave": datos.clave_envio, "huella": datos.huella_envio}} if datos.clave_envio else {}
         )
@@ -561,6 +567,10 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
         if datos.predio_existente:
             predio = datos.predio_existente
             if predio.municipio_id != datos.municipio.pk:
+        otras = {k: v for k, v in (("reingreso", reingreso), ("segunda_solicitud", distinta)) if v}
+        if otras:
+            datos_envio.update(otras)
+            datos.datos_solicitud = {**(datos.datos_solicitud or {}), **otras}
                 raise ValidationError("El predio ya registrado está en otro municipio.")
             solicitante = predio.titular
             # M-18: cotejar CURP del titular y actualizar datos de contacto con historial si coincide

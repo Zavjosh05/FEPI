@@ -92,6 +92,11 @@ class RegistroSolicitudForm(Bs, forms.Form):
     beneficiaria_telefono = forms.CharField(label="Teléfono", max_length=40, required=False)
     telefono = forms.CharField(label="Teléfono", max_length=40, required=False)
     correo = forms.EmailField(label="Correo electrónico", required=False)
+    # A10: solo se muestran si ya hay otra solicitud del mismo año (``duplicados``).
+    reingreso_acuerdo = forms.CharField(label="Acuerdo del CASPEG (número y fecha)", max_length=200, required=False)
+    reingreso_causa = forms.CharField(label="Cómo se atendió la causa de la solicitud anterior", max_length=500,
+                                      required=False)
+    coincidencia_motivo = forms.CharField(label="En qué se distingue de la otra solicitud", max_length=500, required=False)
     observaciones = forms.CharField(label="Observaciones de la ventanilla", required=False, max_length=2000,
                                     widget=forms.Textarea(attrs={"rows": 2}))
 

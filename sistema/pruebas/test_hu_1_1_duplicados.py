@@ -39,10 +39,12 @@ class _Envio:
                 self.archivos[k] = (v.name, v.read())
                 v.seek(0)
 
-    def repetir(self, usuario=None, ajax=False, sin_archivo=None, **cambios):
+    def repetir(self, usuario=None, ajax=False, sin_archivo=None, con_archivo=None, **cambios):
         c = Client()
         c.force_login(Usuario.objects.get(username=usuario or self.usuario))
-        archivos = {k: SimpleUploadedFile(n, b) for k, (n, b) in self.archivos.items() if k != sin_archivo}
+        archivos = {k: SimpleUploadedFile(n, b) for k, (n, b) in self.archivos.items()
+                    if k not in ([sin_archivo] if isinstance(sin_archivo, str) else sin_archivo or ())}
+        archivos |= {k: SimpleUploadedFile(f"{k}.pdf", b"%PDF-1.4 prueba") for k in con_archivo or ()}
         extra = {"HTTP_X_REGISTRO_AJAX": "1"} if ajax else {}
         r = c.post("/recepcion/registrar/", {**self.datos, **archivos, **cambios}, HTTP_HOST="localhost", **extra)
         r.cliente = c
@@ -113,10 +115,10 @@ def test_hu_1_1_la_clave_del_envio_se_conserva_al_corregir(guia, client, usuario
     # Con error no queda registro; corregido, se registra una vez; repetido, devuelve el mismo folio.
     exp, envio = guia("CC")
     total = Expediente.objects.count()
-    mala = envio.repetir(ajax=True, clave_envio=primera, superficie_solicitada_ha="0", nombre_predio="Predio corregido")
+    mala = envio.repetir(ajax=True, clave_envio=primera, superficie_solicitada_ha="0", nombre_predio="Predio corregido", coincidencia_motivo="Otro predio")
     assert mala.status_code == 422 and Expediente.objects.count() == total
-    buena = envio.repetir(ajax=True, clave_envio=primera, nombre_predio="Predio corregido").json()
-    otra_vez = envio.repetir(ajax=True, clave_envio=primera, nombre_predio="Predio corregido").json()
+    buena = envio.repetir(ajax=True, clave_envio=primera, nombre_predio="Predio corregido", coincidencia_motivo="Otro predio").json()
+    otra_vez = envio.repetir(ajax=True, clave_envio=primera, nombre_predio="Predio corregido", coincidencia_motivo="Otro predio").json()
     assert buena["ok"] and buena["folio"] == otra_vez["folio"] != exp.folio
     assert Expediente.objects.count() == total + 1
 
@@ -141,9 +143,10 @@ def test_hu_1_1_la_clave_de_otra_cuenta_no_muestra_su_expediente(guia):
 
 
 def test_hu_1_1_una_segunda_captura_distinta_si_se_registra(guia):
-    """Otro predio de la misma persona, en un formulario nuevo, es otra solicitud: A10 no está resuelta para CC."""
+    """Otro predio de la misma persona, en un formulario nuevo, es otra solicitud si se dice en qué se distingue (A10)."""
     exp, envio = guia("CC", str(uuid.uuid4()))
-    r = envio.repetir(clave_envio=str(uuid.uuid4()), nombre_predio="Segundo predio de la misma persona")
+    r = envio.repetir(clave_envio=str(uuid.uuid4()), nombre_predio="Segundo predio de la misma persona",
+                      coincidencia_motivo="Otro predio")
     assert r.status_code == 302 and not r.url.rstrip("/").endswith(exp.folio)
     assert Expediente.objects.count() == 2
 
@@ -152,6 +155,7 @@ def test_hu_1_1_repetir_un_registro_con_faltantes_no_repite_el_aviso(guia, djang
     _, envio = guia("CC")
     clave, faltante = str(uuid.uuid4()), next(k for k in envio.archivos if k.startswith("doc_archivo_"))
     cambios = {"clave_envio": clave, "nombre_predio": "Predio con faltante", "sin_archivo": faltante,
+               "coincidencia_motivo": "Otro predio",
                faltante.replace("archivo", "estado"): "faltante"}
     mail.outbox.clear()
     with django_capture_on_commit_callbacks(execute=True):
@@ -226,20 +230,62 @@ def test_hu_1_1_peg_admite_homonimos_y_otros_papeles(usuarios):
     assert otro.pk
 
 
-@pytest.mark.parametrize("estado, libera", [
+@pytest.mark.parametrize("estado, con_acuerdo", [
     ("desechada", True), ("no_factible", True), ("baja", True), ("recurso_liberado", True),
     ("recibida", False), ("lista_espera", False), ("ejercicio_cerrado", False), ("cancelada", False),
 ])
-def test_hu_1_1_peg_solo_una_solicitud_terminada_sin_apoyo_libera_al_guardabosque(usuarios, estado, libera):
+def test_hu_1_1_peg_otra_solicitud_del_anio_necesita_acuerdo_del_caspeg(usuarios, estado, con_acuerdo):
+    """A10: ningún estado libera por sí solo. El acuerdo tampoco abre una segunda alta si la primera sigue activa."""
     u = usuarios["del_amecameca"]
     exp = servicios.registrar_solicitud(u, _datos_peg())
     assert Estado.objects.filter(clave=estado).exists(), estado
     Expediente.objects.filter(pk=exp.pk).update(estado=Estado.objects.get(clave=estado))
-    if libera:
-        assert servicios.registrar_solicitud(u, _datos_peg()).pk != exp.pk
-    else:
-        with pytest.raises(ValidationError, match=exp.folio):
-            servicios.registrar_solicitud(u, _datos_peg())
+    with pytest.raises(ValidationError, match=exp.folio) as e:
+        servicios.registrar_solicitud(u, _datos_peg())
+    assert e.value.code == ("reingreso_acuerdo" if con_acuerdo else "beneficiaria_curp")
+    acuerdo = {"reingreso_acuerdo": "CASPEG-05/2026 del 10/11/2026", "reingreso_causa": "Entregó el acta inscrita en el RAN"}
+    if not con_acuerdo:
+        with pytest.raises(ValidationError, match="solicitud activa"):
+            servicios.registrar_solicitud(u, _datos_peg(**acuerdo))
+        return
+    nueva = servicios.registrar_solicitud(u, _datos_peg(**acuerdo))
+    guardado = nueva.eventos.get(tipo="registro").datos["reingreso"]
+    assert guardado == {"folio": exp.folio, "estado": estado, "acuerdo": acuerdo["reingreso_acuerdo"],
+                        "causa": acuerdo["reingreso_causa"]}
+    exp.refresh_from_db()
+    assert exp.estado.clave == estado  # el fallo anterior no cambia
+
+
+def test_hu_1_1_peg_el_acuerdo_no_vale_para_una_persona_incumplida(usuarios):
+    from dictamen.models import PersonaIncumplida
+
+    u = usuarios["del_amecameca"]
+    exp = servicios.registrar_solicitud(u, _datos_peg())
+    Expediente.objects.filter(pk=exp.pk).update(estado=Estado.objects.get(clave="baja"))
+    PersonaIncumplida.objects.create(nombre=exp.persona_beneficiaria.nombre, curp=GUARDABOSQUE, activa=True)
+    with pytest.raises(ValidationError, match="Incumplidas"):
+        servicios.registrar_solicitud(u, _datos_peg(reingreso_acuerdo="CASPEG-05/2026", reingreso_causa="Atendida"))
+
+
+@pytest.mark.parametrize("programa", ["CC", "PS", "RHF", "PSA", "MFS"])
+def test_hu_1_1_otra_solicitud_de_la_misma_persona_dice_en_que_se_distingue(guia, programa):
+    """A10: no hay límite anual por persona; la coincidencia se muestra y la decisión queda en el historial."""
+    exp, envio = guia(programa)
+    antes = _conteos()
+    r = envio.repetir(ajax=True, nombre_predio="Predio Dos")
+    error = str(r.json()["field_errors"]["coincidencia_motivo"])
+    assert r.status_code == 422 and exp.folio in error and exp.predio.nombre in error and _conteos() == antes
+    r = envio.repetir(ajax=True, nombre_predio="Predio Dos", coincidencia_motivo="Es otro predio, sin traslape")
+    assert r.status_code == 200, r.json()
+    nueva = Expediente.objects.get(folio=r.json()["folio"])
+    assert nueva.eventos.get(tipo="registro").datos["segunda_solicitud"] == {
+        "folios": [exp.folio], "motivo": "Es otro predio, sin traslape"}
+
+
+def test_hu_1_1_una_solicitud_terminada_no_cuenta_como_coincidencia(guia):
+    exp, envio = guia("CC")
+    Expediente.objects.filter(pk=exp.pk).update(estado=Estado.objects.get(clave="desechada"))
+    assert envio.repetir(ajax=True, nombre_predio="Predio Dos").status_code == 200
 
 
 def test_hu_1_1_peg_la_ratificacion_de_otro_anio_no_se_bloquea(usuarios):
@@ -277,7 +323,8 @@ def _a_la_vez(*tareas):
 def test_hu_1_1_dos_envios_simultaneos_dan_un_folio(guia):
     _, envio = guia("CC")
     total, clave = Expediente.objects.count(), str(uuid.uuid4())
-    salidas = _a_la_vez(*[lambda: envio.repetir(ajax=True, clave_envio=clave, nombre_predio="Predio doble").json()] * 2)
+    salidas = _a_la_vez(*[lambda: envio.repetir(ajax=True, clave_envio=clave, nombre_predio="Predio doble",
+                                              coincidencia_motivo="Otro predio").json()] * 2)
     assert [s["ok"] for s in salidas] == [True, True] and len({s["folio"] for s in salidas}) == 1
     assert Expediente.objects.count() == total + 1
     assert Acuse.objects.filter(expediente__folio=salidas[0]["folio"]).count() == 1

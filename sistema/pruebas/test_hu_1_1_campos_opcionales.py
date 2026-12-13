@@ -53,7 +53,8 @@ def test_hu_1_1_el_servidor_exige_el_campo_donde_aplica_y_lo_ignora_donde_no(gui
     r = envio.repetir(ajax=True, nombre_predio="Predio con condicional", **{control: valor, campo: ""})
     assert r.status_code == 422, r.json()
     assert Expediente.objects.count() == total
-    r = envio.repetir(ajax=True, nombre_predio="Predio sin condicional", **{campo: "9876"})
+    r = envio.repetir(ajax=True, nombre_predio="Predio sin condicional", coincidencia_motivo="Otro predio",
+                      **{campo: "9876"})
     assert r.status_code == 200, r.json()
     assert "9876" not in str(Expediente.objects.get(folio=r.json()["folio"]).datos_solicitud)
 

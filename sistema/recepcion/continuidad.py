@@ -112,7 +112,10 @@ def admite(evaluacion):
 
 def documentos_vigentes(antecedente):
     """``{clave del requisito: documento}`` de la documentación legal que sigue vigente, requisito por requisito."""
-    return antecedentes.documentos_en_probosque_vigentes([antecedente]) if antecedente else {}
+    if not antecedente:
+        return {}
+    regla = antecedentes.reglas_seguimiento_de(antecedente["expediente"].programa.clave)
+    return antecedentes.documentos_en_probosque_vigentes([antecedente], max_anios=regla.get("vigencia_doc_legal_anios"))
 
 
 # ----------------------------------------------------------------------------- recuperar

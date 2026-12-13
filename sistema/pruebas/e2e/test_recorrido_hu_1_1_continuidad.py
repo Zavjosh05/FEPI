@@ -24,6 +24,9 @@ def _completar(page, envio, saltar=()):
             campo = page.locator(f'input[type=file][name="{nombre}"]')
             if campo.count():
                 campo.set_input_files(_archivo(envio, nombre))
+    escrito = page.locator('input[type=file][name="doc_archivo_PEG-REQ-18"]')
+    if escrito.count():  # lo único obligatorio al ratificar (8.1.2 k)
+        escrito.set_input_files({"name": "ratificacion.pdf", "mimeType": "application/pdf", "buffer": b"%PDF-1.4 prueba"})
     for nombre, valor in envio.datos.items():
         if nombre.startswith("doc_fecha_"):
             campo = page.locator(f'input[name="{nombre}"]')
