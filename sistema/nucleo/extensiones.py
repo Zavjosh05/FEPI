@@ -22,8 +22,10 @@ aquí en su ``AppConfig.ready()`` para sumar lo suyo sin que el núcleo dependa 
   plazo que no se registran como ``Hito`` (``nucleo.plazos``). Lo normal es registrar un Hito.
 - SUPERFICIE_APROBADA: funciones ``(expediente) -> Decimal | None`` con la superficie que cuenta para el
   monto (``nucleo.montos``); la primera que no dé None gana (M2: la superficie factible del dictamen).
-- SIGUIENTES_PASOS: funciones ``(usuario, expediente) -> {"texto", "url", "ayuda"} | None`` con el botón
-  del siguiente paso que se muestra en el expediente (``nucleo.pasos``); gana la primera que responda.
+- SIGUIENTES_PASOS: funciones (usuario, expediente) que devuelven None, un paso o una lista de pasos.
+  Cada módulo comprueba sus permisos y propone texto, actor, ayuda, plazo (fecha o None), permitido, url
+  y bloqueo. Una espera incluye el motivo en bloqueo y va sin url. Se admiten los pasos anteriores
+  con texto, url y ayuda opcional. El núcleo conserva todas las respuestas (nucleo.pasos).
 - AL_FIRMAR: funciones ``(firma) -> None`` que corren cuando la Delegación registra la firma del contrato
   (HU-3.3); M3.4 las usa para dejar el Vale de Planta entregado antes de la firma en el estado que toca.
 - AL_LIBERAR_RECURSO: funciones ``(expediente, usuario) -> None`` que corren cuando el área responsable confirma

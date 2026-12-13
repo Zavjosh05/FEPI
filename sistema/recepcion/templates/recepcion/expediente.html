@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static plazos_tags %}
+{% load static plazos_tags pasos_tags %}
 {% block titulo %}{{ exp.folio }}{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/operacion.css' %}">{% if pestana == "ubicacion" %}
 <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
@@ -37,6 +37,19 @@
         <a class="btn btn-guinda btn-sm btn-siguiente-paso" href="{{ siguiente_paso.url }}">{{ siguiente_paso.texto }}</a>
         {% if siguiente_paso.ayuda %}<div class="small text-secondary mt-1">{{ siguiente_paso.ayuda }}</div>{% endif %}
       </div>{% endif %}
+      {% pasos_adicionales request.user exp siguiente_paso as otros %}
+      {% for paso in otros %}
+        {% if paso.permitido %}
+        <div data-prueba="paso-adicional">
+          <a class="btn btn-outline-primary btn-sm" href="{{ paso.url }}">{{ paso.texto }}</a>
+          <div class="small text-secondary mt-1">{{ paso.ayuda }}</div>
+        </div>
+        {% else %}
+        <div class="small text-secondary" data-prueba="paso-en-espera">
+          <strong>{{ paso.actor }}</strong> · {{ paso.bloqueo }}
+        </div>
+        {% endif %}
+      {% endfor %}
     </div>
   </div>
   {% plazos_expediente request.user exp as plazos_visibles %}

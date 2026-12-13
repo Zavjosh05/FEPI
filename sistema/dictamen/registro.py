@@ -63,13 +63,26 @@ def siguiente_paso(usuario, exp):
     from django.urls import reverse
 
     from .models import DictamenJuridico, DictamenTecnico
+    from .tecnico import fecha_limite_dictamen
 
     estado, tipo = exp.estado.clave, usuario.tipo_unidad
     if estado == "validada":
-        if tipo == TipoUnidad.DIRECCION and not DictamenTecnico.objects.filter(expediente=exp).exists():
-            return {"texto": "Elaborar el dictamen técnico", "url": reverse("dictamen:tecnico", args=[exp.folio])}
-        if tipo == TipoUnidad.JURIDICA and not DictamenJuridico.objects.filter(expediente=exp).exists():
-            return {"texto": "Elaborar el dictamen jurídico", "url": reverse("dictamen:juridico", args=[exp.folio])}
+        pasos = []
+        for modelo, unidad, vista, nombre in (
+            (DictamenTecnico, TipoUnidad.DIRECCION, "dictamen:tecnico", "técnico"),
+            (DictamenJuridico, TipoUnidad.JURIDICA, "dictamen:juridico", "jurídico"),
+        ):
+            if modelo.objects.filter(expediente=exp).exists():
+                continue
+            propio = tipo == unidad
+            pasos.append({
+                "texto": f"Elaborar el dictamen {nombre}", "actor": unidad.label,
+                "ayuda": "El expediente está validado. Ambos dictámenes pueden elaborarse en paralelo.",
+                "plazo": fecha_limite_dictamen(exp)[0] if modelo is DictamenTecnico else None,
+                "permitido": propio, "url": reverse(vista, args=[exp.folio]) if propio else None,
+                "bloqueo": "" if propio else f"Está pendiente el dictamen {nombre}.",
+            })
+        return pasos
     if estado == "dictaminada" and tipo == TipoUnidad.SECRETARIA_COMITE:
         url, sesion = url_llevar_a_sesion(exp.ejercicio)
         return {"texto": "Llevar a sesión de aprobación", "url": url,

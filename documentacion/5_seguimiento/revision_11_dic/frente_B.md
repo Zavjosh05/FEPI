@@ -4,7 +4,7 @@
 
 **Inicio autorizado en `mejoras-interfaz-procesos` (D-150, M-29).** Esta ficha registra avances técnicos. La reserva de archivos, los mensajes y la autorización de relevo se publican en la sección 9 de AGENTS.md. Una persona por ficha a la vez. Las revisiones originales son antecedentes.
 
-**Ámbito.** Etapas, responsables, plazos, enlaces y permisos. **Máquina 3 · Próximo turno.** U29. U14.b, U20, U23 y M-38 resueltos. Entregar el contrato de acciones a las otras máquinas.
+**Ámbito.** Etapas, responsables, plazos, enlaces y permisos. **Máquina 3 · Próximo turno.** Continuar en [U26.b](frente_I.md#u26), luego U28.b y U35. En este frente, U29.a entrega el contrato a las máquinas 1 y 2. Queda el cruce con sus adaptadores. U30 depende además de A6.
 
 ## Antes de modificar un archivo
 
@@ -98,6 +98,7 @@ U14.a al salir de U01. Ocultar Nueva sesión, Elaborar e Incumplimientos donde l
 - M-38 · En la base faltaba la marca de antecedente en CC y PEG (dos fallos). Ya se añadió a la tabla y al encabezado. Ejecutar `pytest pruebas/test_hu_1_1_aviso_externo.py pruebas/test_hu_1_1_folio_externo.py`. Se incluye la primera ejecución de U20 en navegador para confirmar la ausencia de «Tomar» en pantalla estrecha.
 - 18:23 · M-38 · Hecho (P-121, MO-99). 20/20 de aviso y folio externo. La prueba de U20 en navegador reprodujo la desaparición de «Tomar» al reducir el ancho. Siguiente paso en U20, conservar la vista al tomar y asignar. U51.b sigue pendiente de A11.
 - 18:26 · U20 · Hecho (P-122, MO-100). Base `0541132`. 49/49 en 35.58 s, en el servicio `pruebas` con `pytest -q pruebas/test_hu_8_5*.py pruebas/e2e/test_recorrido_hu_8_5*.py pruebas/test_nucleo_transiciones_permisos.py pruebas/test_nucleo_interfaz_estilo.py -n 4`. En Chromium se probó a 390, 768, 1024, 1199 y 1366 px. Filtros y orden persistieron al tomar con pantalla táctil y con teclado. Con cliente Django se recuperó la página 2 y se comprobó el aislamiento de las sesiones. Batería al cerrar la tanda. Siguiente U29.
+- 18:48 · U20 · Ampliación `3ba2ee3`. Batería sobre la tanda con U29.a, 1138/1139 rápidas, 82/82 de navegador y migraciones correctas. En Dirección con 276 solicitudes, 46 consultas en `/bandeja/` (máximo 45). Se guardaba en sesión incluso la vista inicial paginada. `nucleo/views.py` ahora recupera por nombre las pestañas que no llevan filtros ni orden personalizado. Se agregó una prueba en `pruebas/test_hu_8_5_bandeja.py`. Repetir en el servicio `pruebas` con `pytest -q pruebas/test_nucleo_volumen.py pruebas/test_hu_8_5_bandeja.py pruebas/test_hu_8_5.py pruebas/test_hu_8_5_cola.py pruebas/e2e/test_recorrido_hu_8_5_bandeja.py pruebas/e2e/test_recorrido_hu_8_5_y_8_7.py -n 3`. Sin cambios al umbral ni al generador.
 
 <a id="u23"></a>
 
@@ -130,6 +131,32 @@ La primera respuesta de los módulos puede ocultar otra tarea válida. Acordar u
 **Cómo verificar.** HU-8.5. Comparar tres puestos antes y después del envío y dos dictámenes paralelos. Cada propuesta conduce a un control permitido o explica la espera. Integrar U15, U16 y U19 al verificar cada programa.
 
 **Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 18:29 · U29.a · Agente 2026-12-12 18:10 (máquina 3, Joshua) · Base `e90316b`, reserva `d548d02`. Prueba nueva `pruebas/test_hu_8_5_pasos.py` en servicio `pruebas` con `pytest -q pruebas/test_hu_8_5_pasos.py -n 2`. Comprobar el relevo de tres puestos, ambos órdenes de dictamen y dos módulos simultáneos. Pendientes el contrato, el encabezado y la batería completa.
+- 18:31 · Las cuatro pruebas nuevas fallaron sobre la base por falta de permiso explícito y de lista de pasos. Ya están los cambios en `nucleo/{pasos,extensiones,templatetags/pasos_tags}.py`, `dictamen/registro.py`, `recepcion/templates/recepcion/expediente.html`, manual y `pruebas/test_hu_8_5_pasos.py`. Pasaron 52/52 en 62.36 s (`pytest -q pruebas/test_hu_8_5_pasos.py pruebas/test_nucleo_tropiezos_interfaz.py pruebas/test_hu_5_1.py pruebas/test_hu_8_4_enlaces.py pruebas/test_hu_8_5_plazos.py -n 4`). Siguiente comprobación desde `sistema` en WSL, `docker compose --profile pruebas run --rm -e CAPTURAS=0 -e PYTHONDONTWRITEBYTECODE=1 -e PYTEST_ADDOPTS="-p no:cacheprovider --output=/tmp/fepi-revision-playwright" pruebas`. Recoger la salida de rápidas, navegador y migraciones antes de cerrar la tanda.
+- 18:31 · Batería en `probosque-pruebas-run-645b633b726d` (sesión local 88396, salida de consola). Si se interrumpe sin resultado, consultar `docker logs` mientras exista el contenedor. Si ya se retiró y falta evidencia, repetir el comando anterior.
+
+### U29.a · Cómo conectar otro módulo
+
+`nucleo.pasos.pasos_expediente(usuario, exp)` comprueba la visibilidad y reúne las propuestas de `SIGUIENTES_PASOS`. El orden de registro da prioridad al primer botón y se mantienen las demás acciones. Al final van las esperas, sin enlaces. Las cuentas exclusivas de campo siguen en su pantalla. El módulo comprueba la autorización específica y la pantalla de destino vuelve a validarla. Si el expediente no es visible, la lista queda vacía.
+
+Cada función registrada devuelve `None`, un diccionario o una lista de diccionarios. Se conservan los pasos anteriores con `texto`, `url` y una `ayuda` opcional. Para un paso nuevo, seguir el ejemplo de `dictamen/registro.py` para el dictamen técnico pendiente de un expediente validado.
+
+| Campo | Para la Dirección del programa | Para la Delegación que consulta |
+| --- | --- | --- |
+| `texto` | Elaborar el dictamen técnico | Elaborar el dictamen técnico |
+| `actor` | `TipoUnidad.DIRECCION.label` | La misma Dirección |
+| `permitido` y `url` | `True` y `reverse("dictamen:tecnico", args=[exp.folio])` | `False` y `None` |
+| `ayuda` | El expediente está validado. Ambos dictámenes pueden elaborarse en paralelo. | El mismo motivo |
+| `bloqueo` | Cadena vacía | Está pendiente el dictamen técnico. |
+| `plazo` | Fecha calculada por `fecha_limite_dictamen(exp)[0]` o `None` | La misma fecha si existe |
+
+El dictamen jurídico se entrega aparte, sin adoptar el plazo del técnico. Un dictamen ya emitido deja de proponerse. En el expediente se conservan el primer botón y los avisos de plazo de U23. En la integración por módulo comprobar que el control anunciado existe, que su enlace abre y que la cuenta que espera solo ve el motivo.
+
+- **Máquina 1** · Adaptar pagos y ejecución con U15 (PEG sin oficio) y U16 (verificación de MFS). Revisar los cruces con el portal y U36.
+- **Máquina 2** · Adaptar recepción y visita con U19. Al modificar `contexto_expediente`, entregar la lista ya calculada y coordinar con la 3 el retiro de la segunda consulta de `pasos_adicionales` cuando no hay botón. U19.b sigue dependiendo de A3.
+- **Máquina 3** · Verificar los aportes al llegar y repetir el cruce de los seis programas. La acción principal de compatibilidad sigue siendo `siguiente_paso`. No cerrar U29 completa hasta integrar los adaptadores.
+
+**Cierre de U29.a · P-123, MO-101.** En el contenedor de la tanda se verificaron 1138/1139 rápidas (535.82 s), 82/82 de navegador (440.23 s) y migraciones desde cero. El único fallo, de volumen en la bandeja, se sigue en U20. La verificación de los dos órdenes de dictamen usa servicios para cambiar las etapas y el cliente de Django para abrir y comprobar formularios. El caso de dos acciones para la misma cuenta usa dos módulos simulados. Siguiente tarea independiente en [frente I, U26.b](frente_I.md#u26).
 
 <a id="u30"></a>
 

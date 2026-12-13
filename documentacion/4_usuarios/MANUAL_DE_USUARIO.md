@@ -228,8 +228,13 @@ abres una pantalla que no le toca a tu unidad, aparece **Acceso no permitido** c
 
 El título es el nombre del predio, con el folio del expediente a su lado. Arriba van el programa y el ejercicio;
 debajo, el folio del predio, el municipio, la persona titular, la superficie y la Delegación. A la derecha están la
-situación del expediente, la fecha y hora de recepción y el botón **Siguiente paso: … →** con lo que le toca a tu
-unidad.
+situación del expediente, la fecha y hora de recepción y los botones de las tareas que puedes atender.
+El botón de color guinda abre el primer paso disponible. Si otros módulos tienen tareas para ti, aparecen debajo.
+
+Al enviar un expediente a la Dirección, la Delegación ve quién lo tiene pendiente. Una vez validado, la Dirección
+puede iniciar el dictamen técnico y la Unidad Jurídica el jurídico, en cualquier orden. Cada unidad ve el botón
+de su dictamen y un aviso del otro mientras siga pendiente. Si ya emitiste el tuyo, puedes consultar el aviso
+sin repetir el trámite.
 
 Debajo va el **riel de las seis etapas** del trámite: Recepción, Dictamen, Contrato, Pagos, Ejecución y Cierre. La
 marca de cada etapa dice en qué va:
