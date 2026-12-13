@@ -112,9 +112,11 @@ def test_hu_1_1_poligono_en_documentos(client, catalogos, usuarios, cc):
 
 
 def test_hu_1_3_ubicacion_sin_carga_de_archivos(client, nueva_solicitud, usuarios):
-    """La pestaña Ubicación ya no pide subir archivos de terreno ni de polígono del solicitante;
-    muestra el mapa, el polígono vigente y el historial (B-03: sin dibujo; el polígono se levanta en /campo/)."""
+    """Con el terreno ya entregado, Ubicación no pide archivos: muestra el mapa, el polígono vigente y el historial
+    (B-03: sin dibujo; el polígono se levanta en /campo/). La carga del terreno solo aparece si falta (U07)."""
     exp = nueva_solicitud()
+    servicios.subir_terreno_declarado(
+        usuarios["del_amecameca"], exp, _geojson_file(cuadro_en_municipio(exp.predio.municipio, 5), "terreno.geojson"))
     client.force_login(usuarios["del_amecameca"])
     resp = client.get(reverse("recepcion:expediente", args=[exp.folio]) + "?pestana=ubicacion")
     assert resp.status_code == 200

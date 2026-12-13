@@ -27,7 +27,9 @@ def test_hu_1_1_catalogo_textos_persona_tiene_numeral_linea_y_cubre_mixtos():
         por_persona = entry.get("por_persona") or {}
         assert por_persona, f"{clave}: sin textos por persona"
         for tp, texto in por_persona.items():
-            assert re.search(r"8\.1\.1\.2", texto), f"{clave}/{tp}: el texto debe citar el numeral de las ROP"
+            if not texto and tp == "dependencia_publica":
+                continue  # U08: vacío = ese requisito no es de una dependencia
+            assert re.search(r"8\.1\.(1\.[12]|2)", texto), f"{clave}/{tp}: el texto debe citar el numeral de las ROP"
 
     # Requisitos mixtos clave de los seis programas deben estar cubiertos
     for clave_mixta in (

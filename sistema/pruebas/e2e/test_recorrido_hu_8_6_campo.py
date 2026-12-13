@@ -2,8 +2,10 @@
 from datetime import date
 
 import pytest
+from django.core.files.uploadedfile import SimpleUploadedFile
 from playwright.sync_api import expect
 
+from nucleo.demo import cuadro_en_municipio
 from nucleo.models import Ejercicio, Municipio, Tecnico, Usuario
 from recepcion import servicios
 from ..ayudantes_campo import responder_en_pagina
@@ -29,6 +31,7 @@ def test_hu_8_6_recorrido_movil_tecnico_campo(datos_e2e, page, live_server, cont
             tipo_persona=tp, modalidad=mod, solicitante_nombre="Mario Campo",
             solicitante_tipo="fisica", localidad="Amecameca", superficie_solicitada_ha=Decimal("5.0000"),
             visita_tecnico=tec, visita_fecha=date(2026, 3, 25), visita_lugar="Cabecera Amecameca",
+            poligono_predio_archivo=SimpleUploadedFile("predio.geojson", cuadro_en_municipio(mun, 5).geojson.encode()),
         ),
     )
     visita = exp.visitas_campo.first()
@@ -78,6 +81,7 @@ def test_hu_8_6_recorrido_importar_csv_y_coordenada_utm(datos_e2e, page, live_se
             solicitante_nombre="Mario Campo", solicitante_tipo="fisica", localidad="Amecameca",
             superficie_solicitada_ha=Decimal("10.0000"),
             visita_tecnico=tec, visita_fecha=date(2026, 3, 25), visita_lugar="Cabecera Amecameca",
+            poligono_predio_archivo=SimpleUploadedFile("predio.geojson", cuadro_en_municipio(mun, 10).geojson.encode()),
         ),
     )
     visita = exp.visitas_campo.first()
