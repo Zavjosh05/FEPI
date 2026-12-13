@@ -75,6 +75,16 @@ La acción tras la firma conduce a una pestaña sin formulario. Consultar pide_o
 - 11:21 · Agente 2026-12-12 04:15 · U15 · Hecho. En PEG la Delegación ve la cuenta, luego el reporte con su plazo; la Dirección, evaluar, enviar al CASPEG o la espera; y la Secretaría Técnica, validar. Quien solo espera recibe un enlace de consulta que dice quién lo tiene. Se abrió cada pantalla sugerida y se comprobó el control de cuenta, entrega y envío. El oficio se conserva donde las reglas lo piden (CC y MFS en la prueba).
 - 11:55 · Agente 2026-12-12 04:15 · U15 · Batería: 1020/1021 rápidas, 76/76 de navegador y migraciones correctas; volumen, en serie, 2/2. Tramo omitido: el contrato se prepara con los ayudantes de M3 y la validación del CASPEG con servicios; el recorrido por navegador queda para U46.
 
+### U29 · Pagos y ejecución de la máquina 1
+
+- 13-dic · Agente 2026-12-13 14:02 (máquina 1, Joshua) · Base `d0a3a02`, reserva `2afff14`. Comprobar las esperas y las acciones paralelas en PEG y el relevo de MFS y CC con `pytest -q pruebas/test_hu_8_5_pasos_pagos.py pruebas/test_hu_8_7.py::test_hu_8_7_mfs_no_llega_al_verificador_y_se_resuelve_en_la_direccion -n 3` en el contenedor `pruebas`. Pendientes adaptar los dos módulos y verificar U15, U16 y el cruce con U23.
+
+- 14:07 · Sobre la base fallaron las cuatro comprobaciones. Faltaban el plazo, el responsable de la verificación y la coincidencia del envío de PEG con el piloto y los pendientes del grupo. Adaptados `pagos/registro.py`, `ejecucion/registro.py` y las pruebas HU-5.1 y HU-8.7. Siguiente comprobación en `pruebas` con `pytest -q pruebas/test_hu_8_5_pasos_pagos.py pruebas/test_hu_8_7.py pruebas/test_hu_5_1.py pruebas/test_hu_4_3.py pruebas/test_hu_4_3_piloto_sin_fechas.py pruebas/test_hu_8_5_pasos.py pruebas/test_hu_8_5_plazos.py pruebas/test_portal_u22.py -n 5`.
+
+- 14:08 · 78/79 en 56.15 s, incluidos los cuatro casos que fallaban sobre la base. Un fallo al preparar el contrato de CC, firma anterior al envío en la misma hora. Repetir en serie `pytest -q pruebas/test_hu_5_1.py::test_hu_5_1_fuera_de_psahem_no_hay_hito_de_fiduciaria -p no:xdist` sin cambiar la validación.
+
+- 14:09 · El caso de CC pasó en serie (1/1 en 7.60 s). Las acciones se comprobaron con el cliente de Django y los servicios de prueba. Los pendientes de otro expediente sí bloquean el envío conjunto de PEG. Antes del corte, solo el piloto adelanta los casos evaluados. En MFS la Dirección tiene el control de revisión y en CC le corresponde a la Delegación. Terminado el aporte de la máquina 1 a U29. Faltan el de recepción y el cruce de los seis programas. Batería al cerrar la tanda con U36.
+
 <a id="u36"></a>
 
 ## [U36 · Explicar el saldo y cada ministración](../REVISION_UI_Y_PROCESOS_11_DIC.md#u36)

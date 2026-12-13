@@ -315,6 +315,18 @@ def test_hu_5_1_el_siguiente_paso_de_peg_no_sugiere_el_oficio(client, contratada
             exp.refresh_from_db()
             return pasos.siguiente_paso(usuario, exp)
 
+    def espera(usuario, cuando, actor):
+        with reloj.en(cuando):
+            exp.refresh_from_db()
+            filas = pasos.pasos_expediente(usuario, exp)
+            p = next(p for p in filas if actor in p["actor"] and "junio" in p["texto"].lower())
+            assert not p["permitido"] and not p["url"] and p["bloqueo"]
+            assert not any(p["permitido"] and "Solicitar la ministración" in p["texto"] for p in filas)
+            client.force_login(usuario)
+            html = client.get(f"/recepcion/expediente/{exp.folio}/").content.decode()
+            assert 'data-prueba="paso-en-espera"' in html and p["bloqueo"] in html
+            return p["bloqueo"]
+
     def abrir(usuario, cuando, p):
         client.force_login(usuario)
         with reloj.en(cuando):
@@ -333,23 +345,21 @@ def test_hu_5_1_el_siguiente_paso_de_peg_no_sugiere_el_oficio(client, contratada
     p = paso(deleg, "2026-07-01 10:00")
     assert p["texto"].lower().startswith("recibir el reporte de junio")
     assert "07/07/2026" in p["ayuda"] and 'id="form-entrega"' in abrir(deleg, "2026-07-01 10:00", p)
-    p = paso(dpf, "2026-07-01 10:00")
-    assert "pendiente" in p["texto"].lower() and "Solicitar la ministración" not in p["texto"]
-    abrir(dpf, "2026-07-01 10:00", p)
+    assert "07/07/2026" in espera(dpf, "2026-07-01 10:00", "Guardabosque")
 
     with reloj.en("2026-07-02 10:00"):
         c = comprobaciones.registrar_envio(deleg, exp, "reporte_mensual", pdf("junio.pdf"), periodo="2026-06")
     assert paso(deleg, "2026-07-02 11:00")["texto"].startswith("Revisar el reporte recibido")
-    assert "Delegación" in paso(dpf, "2026-07-02 11:00")["ayuda"]
+    assert "Delegación" in espera(dpf, "2026-07-02 11:00", "Delegación")
     with reloj.en("2026-07-03 10:00"):
         reportes.revisar(deleg, c, "revisado")
     assert paso(dpf, "2026-07-03 11:00")["texto"].lower().startswith("evaluar el reporte de junio")
-    assert "Dirección" in paso(deleg, "2026-07-03 11:00")["ayuda"]
+    assert "Dirección" in espera(deleg, "2026-07-03 11:00", "Dirección")
 
     # Evaluado: se envía cuando vence el plazo
     with reloj.en("2026-07-03 12:00"):
         reportes.evaluar_periodo(dpf, exp, "2026-06", "cumple")
-    assert "07/07/2026" in paso(dpf, "2026-07-06 10:00")["ayuda"]
+    assert "07/07/2026" in espera(dpf, "2026-07-06 10:00", "Dirección")
     p = paso(dpf, "2026-07-08 10:00")
     assert p["texto"].lower().startswith("enviar la evaluación de junio")
     assert "/enviar/" in abrir(dpf, "2026-07-08 10:00", p)
@@ -358,7 +368,7 @@ def test_hu_5_1_el_siguiente_paso_de_peg_no_sugiere_el_oficio(client, contratada
 
     # Enviado: interviene el CASPEG y después la Dirección solicita el pago
     for usuario in (deleg, dpf):
-        assert "CASPEG" in paso(usuario, "2026-07-08 11:00")["ayuda"]
+        assert "CASPEG" in espera(usuario, "2026-07-08 11:00", "CASPEG")
     assert paso(usuarios["comite"], "2026-07-08 11:00")["texto"].lower().startswith("validar la evaluación de junio")
     _validar(usuarios, exp.ejercicio, "2026-06", [exp], "2026-07-10 10:00")
     assert paso(dpf, "2026-07-20 10:00")["texto"] == "Solicitar la ministración 1"

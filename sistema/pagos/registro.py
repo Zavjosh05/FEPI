@@ -66,13 +66,20 @@ def siguiente_paso(usuario, exp):
     por_pagar = tipo == TipoUnidad.DELEGACION and firmado and estado not in solicitudes.SIN_PAGO_PENDIENTE
     if por_pagar and not solicitudes.pide_oficio(exp.programa) and solicitudes.falta_comprobante(exp):
         return {"texto": "Recibir el comprobante de la cuenta bancaria", "url": _pestana(exp),
+                "actor": TipoUnidad.DELEGACION.label, "plazo": None,
                 "ayuda": "Es soporte de la primera ministración. Este programa no lleva oficio de la Delegación."}
     if por_pagar and solicitudes.pide_oficio(exp.programa) and solicitudes.oficio_de(exp) is None:
         return {"texto": "Emitir el oficio de solicitud de pago", "url": _pestana(exp),
                 "ayuda": "El contrato ya está firmado: el oficio de la Delegación es soporte de la solicitud de pago."}
     if tipo == TipoUnidad.DIRECCION and estado in solicitudes.ESTADOS_PARA_SOLICITAR:
         fila = solicitudes.siguiente_por_solicitar(exp)
-        if fila is not None and fila["puede"] and not solicitudes.espera_evaluacion(fila):
+        if fila is not None and fila["puede"] and solicitudes.espera_evaluacion(fila):
+            # Ejecución detalla las tareas de cada mes. Aquí se explica el efecto en el pago.
+            motivo = next(s["detalle"] for s in fila["faltan"]
+                          if solicitudes.fuente_de(s["clave"]) == "evaluacion_reportes")
+            return {"texto": f"Ministración {fila['numero']}", "actor": "Dirección de Protección Forestal y CASPEG",
+                    "url": None, "permitido": False, "bloqueo": f"Ministración {fila['numero']}. {motivo}"}
+        if fila is not None and fila["puede"]:
             devuelta = fila["solicitud"] is not None and fila["solicitud"].estado == "devuelta"
             return {"texto": (f"Corregir y reenviar la ministración {fila['numero']}" if devuelta
                               else f"Solicitar la ministración {fila['numero']}"), "url": _pestana(exp),

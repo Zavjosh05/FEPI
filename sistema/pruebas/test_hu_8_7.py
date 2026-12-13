@@ -222,3 +222,18 @@ def test_hu_8_7_mfs_no_llega_al_verificador_y_se_resuelve_en_la_direccion(client
         assert verificacion.puede_registrar(usuarios["dir_drff"], mfs)[0]
         paso = ejecucion_siguiente_paso(usuarios["dir_drff"], mfs)
     assert paso["texto"] == "Revisar el entregable y registrar el resultado"
+    from nucleo.pasos import pasos_expediente
+
+    with reloj.en("2026-11-13 10:00"):
+        for exp, responsable, otra, accion in (
+            (mfs, usuarios["dir_drff"], tit, "Revisar el entregable"),
+            (cc, tit, usuarios["dir_drff"], "Registrar el resultado de la verificación"),
+        ):
+            lista = pasos_expediente(responsable, exp)
+            propio = next(p for p in lista if p["texto"].startswith(accion))
+            assert propio["permitido"] and propio["actor"] == responsable.unidad.get_tipo_display()
+            client.force_login(responsable)
+            assert 'id="form-verificacion"' in client.get(propio["url"]).content.decode()
+            espera = next(p for p in pasos_expediente(otra, exp) if p["texto"].startswith(accion))
+            assert espera["actor"] == propio["actor"] and espera["bloqueo"] and not espera["url"]
+        assert pasos_expediente(ver, mfs) == []

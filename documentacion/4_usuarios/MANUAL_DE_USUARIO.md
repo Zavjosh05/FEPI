@@ -758,6 +758,9 @@ va en el acuse.
 
 ### 7.2 Verificación en campo, revisión satelital preliminar y segunda ministración (HU-4.2)
 
+En MFS, la Dirección revisa el entregable. En los programas con verificación en campo, la Delegación registra
+el resultado. Al consultar el expediente desde la otra unidad verás quién tiene pendiente la revisión.
+
 **Revisión satelital preliminar (apoyo de gabinete, solo CC, PS, RHF y PSAHEM; no aplica a MFS ni PEG).** Antes de la visita de verificación en campo, la Delegación o la Dirección del programa pueden pulsar **Ejecutar revisión satelital** en la pestaña **Ejecución** (cuando están montados los rásters locales de la Calculadora forestal en `CALCULADORA_RESULTADOS_DIR`; si no existen, el sistema muestra «Revisión satelital no disponible»). El sistema calcula localmente cobertura arbórea anual (2023–2025), cambio (estable, ganancia, pérdida por incendio y otra pérdida) y último año de pérdida dentro del polígono vigente, devolviendo un indicador preliminar (**Probable cumplimiento**, **Posible incumplimiento** o **No concluyente**). **Limitaciones y regla clave:** usa máscara de zona forestal Serie VII INEGI, umbral NDVI provisional (0.51), compuestos nov-dic 2023–2025 y sep-oct 2026 a 10 m (poco confiable en polígonos menores a 0.5 ha y no detecta planta joven recién establecida); **nunca cambia el estado del expediente, nunca autoriza pagos y nunca sustituye la verificación en campo**. Al registrar la verificación en campo, el sistema liga automáticamente la última revisión satelital e indica si el campo la confirmó o la contradijo.
 
 Con la comprobación entregada («Comprobación enviada · por verificar»), la Delegación registra el resultado de la
@@ -793,6 +796,11 @@ incumplimiento, la ministración no se solicita y el sistema dice por qué. Lo m
 reintegro (sección 8.2).
 
 ### 7.3 Reportes y evaluación de Guardabosques con el CASPEG (HU-4.3)
+
+En el encabezado del expediente cada mes tiene su propio aviso. Una evaluación enviada al CASPEG puede quedar
+en espera mientras se recibe el reporte del mes siguiente. El sistema indica quién debe actuar y muestra un botón
+cuando tu cuenta puede hacerlo. La Dirección puede enviar la evaluación conjunta cuando termine el plazo y todos
+los reportes del mes estén revisados y evaluados. En el piloto se pueden adelantar las evaluaciones listas.
 
 Solo en **PEG**. El Guardabosque entrega su reporte mensual (por el portal o en ventanilla) desde el mes de la firma de
 su contrato; los periodos son los meses del ejercicio. Menú **Ejecución y verificación → Evaluación de reportes**:

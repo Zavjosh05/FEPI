@@ -4,7 +4,7 @@
 
 **Inicio autorizado en `mejoras-interfaz-procesos` (D-150, M-29).** Esta ficha registra avances técnicos. La reserva de archivos, los mensajes y la autorización de relevo se publican en la sección 9 de AGENTS.md. Una persona por ficha a la vez. Las revisiones originales son antecedentes.
 
-**Ámbito.** Calendario, reportes, acuses y CASPEG. **Máquina 1 · Próximo turno.** U22. Comprobar la obligación pendiente del portal tras U13 y acordar los plazos con B.
+**Ámbito.** Calendario, reportes, acuses y CASPEG. **Máquina 1 · Próximo turno.** U22 y su cruce con U23 verificados. Preparar U46 cuando se cumplan sus dependencias.
 
 ## Antes de modificar un archivo
 
@@ -119,6 +119,8 @@ Una entrada por obligación con Adjuntar o Llenar aquí. Mostrar periodo solo si
 - 17:20 · Agente 2026-12-12 16:20 · U22.b (base `4cf0dbe`, P-118). Un solo formulario por obligación: con calendario mensual (PEG), el reporte se llena o se adjunta en el formulario del calendario, que ya aceptaba el formato firmado sin resumen; «Adjuntar archivo» y «Corregir este envío» llevan ahí con el mes elegido. El formulario general ya no ofrece el reporte y queda como «Enviar otro documento» (acuse del depósito, evidencias). El servidor sigue aceptando el reporte por la vía general (pruebas y entregas anteriores). La guía de PEG (paso 14), sus datos y su PDF se regeneraron; el recorrido del sprint 3 entrega el reporte por el botón de «Lo que le toca».
 - 17:20 · Pruebas: `test_portal_u22.py` 6/6 (nueva: adjuntar el formato basta sin resumen); relacionadas 102/102. Batería completa: 1118/1118 rápidas, 81/81 de navegador y migraciones correctas.
 - Queda: el semáforo común de PX-08, que define U23 (máquina 3).
+
+- 13-dic · Agente 2026-12-13 14:02 (máquina 1, Joshua) · El semáforo de U23 ya está en `6ac3760`. Probados `test_portal_u22.py` y `test_hu_8_5_plazos.py` junto con los pasos de PEG (U29, [ficha E](frente_E.md#u15)). La cuenta bancaria y el reporte se pueden atender al mismo tiempo. El envío considera los demás expedientes del periodo. Los pendientes de meses distintos se muestran por separado.
 
 <a id="u46"></a>
 
