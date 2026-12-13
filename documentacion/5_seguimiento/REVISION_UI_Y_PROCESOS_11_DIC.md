@@ -12,14 +12,14 @@ Este documento sustituye los órdenes de ejecución anteriores. [PDF actualizado
 
 **Corte del 13 de diciembre** · Rama `mejoras-interfaz-procesos` · D-150 y D-152.
 
-**30 tareas completas, 3 parciales y 18 pendientes.** Se conservan U01 a U51. U33 queda hecha como piloto: falta la prueba de uso con personal (A8).
+**31 tareas completas, 3 parciales y 17 pendientes.** Se conservan U01 a U51. U33 queda hecha como piloto: falta la prueba de uso con personal (A8).
 
 ### Qué cambió desde el corte anterior
 
 | Estado | Tareas | Resultado |
 | --- | --- | --- |
 | Hecho antes · 15 | U01 a U06, U09, U10, U12, U13, U15, U16, U18, U27 y U40 | Documentos generados, primera visita de MFS, acuses por versión, permisos y recuperación local por cuenta. |
-| Hecho · máquinas 1 y 3 · 5 | U14, U17, U20, U22 y U23 | Pruebas en paralelo, portal, permisos por etapa, bandeja y plazos. |
+| Hecho · máquinas 1 y 3 · 6 | U14, U17, U20, U22, U23 y U36 | Pruebas en paralelo, portal, permisos por etapa, bandeja, plazos y saldos de planta y pagos. |
 | Hecho · máquina 2 · 10 | U07, U08, U11, U19, U24, U25, U33, U49, U50 y U51 | Visita sin terreno previo, perfiles institucionales, devoluciones con respuesta, errores en un solo envío, registro por pasos y continuidad. |
 | Parcial · 3 | U26, U28 y U29 | U26 y U28 tienen la entrega .a. U29 ya une núcleo, recepción, pagos y ejecución; falta el cruce de los seis programas (máquina 3). |
 | Decisiones aplicadas | A3, A4, A5, A6, A9, A10 y A11 | Aprobadas por Joshua (D-152). Lo que dejan a PROBOSQUE va como supuesto configurable. |
@@ -29,8 +29,8 @@ Este documento sustituye los órdenes de ejecución anteriores. [PDF actualizado
 
 | Máquina | Primera tarea | Siguiente trabajo independiente |
 | --- | --- | --- |
-| 1 · Coordinación y operación | [U36](#u36) · Saldo, soportes y relevo de ministraciones | Portal y pagos de [U32](#u32) y [U34](#u34) |
-| 2 · Recepción y campo | [U41](#u41) y [U42](#u42) · Recorridos de CC y MFS, cuando cierren U21, U32, U34, U35 y U36 | [U38](#u38) si se aprueba A7 |
+| 1 · Coordinación y operación | Pagos y portal de [U28](#u28).b, [U32](#u32) y [U34](#u34), al definir los cambios comunes | [U43](#u43), [U45](#u45) y [U46](#u46) |
+| 2 · Recepción y campo | [U41](#u41) y [U42](#u42) · Recorridos de CC y MFS, cuando cierren U21, U32, U34 y U35 | [U38](#u38) si se aprueba A7 |
 | 3 · Bandeja e interfaz | Cierre de [U29](#u29), [U26](#u26).b, [U28](#u28).b y [U35](#u35) | [U21](#u21), ya con U11; [U30](#u30) y [U31](#u31) con A6 |
 
 > **Antes de repartir**

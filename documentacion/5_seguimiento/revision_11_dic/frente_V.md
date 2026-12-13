@@ -4,7 +4,7 @@
 
 **Inicio autorizado en `mejoras-interfaz-procesos` (D-150, M-29).** Esta ficha registra avances técnicos. La reserva de archivos, los mensajes y la autorización de relevo se publican en la sección 9 de AGENTS.md. Una persona por ficha a la vez. Las revisiones originales son antecedentes.
 
-**Ámbito.** Terreno, asignación y visita del técnico. **Máquina 2 · Próximo turno.** U42, cuando cierren U32, U35 y U36. U07 y U19 están completas.
+**Ámbito.** Terreno, asignación y visita del técnico. **Máquina 2 · Próximo turno.** U42, cuando cierren U32 y U35. U07 y U19 están completas.
 
 ## Antes de modificar un archivo
 

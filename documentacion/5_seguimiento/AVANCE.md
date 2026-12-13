@@ -6,8 +6,8 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 ## Siguiente paso
 
 > **13-dic-2026.** [Plan](REVISION_UI_Y_PROCESOS_11_DIC.md) · [PDF](REVISION_UI_Y_PROCESOS_11_DIC.pdf) · [Tres máquinas](revision_11_dic/TRES_MAQUINAS.md).
-> Rama `mejoras-interfaz-procesos` (D-150, M-28). Hay 30 de 51 tareas completas, tres parciales (U26, U28 y U29) y 18 pendientes. La máquina 2 aplicó A3 a A6 y A9 a A11 (D-152): U07, U08, U11, U19.b, U24, U25, U33 (piloto), U49 a U51 y U29 en recepción.
-> Siguiente. Máquina 1: U36. Máquina 3: cierre de U29 con los seis programas, U26.b, U28.b y U35; U21 ya tiene U11, y U30 y U31 tienen A6. Máquina 2: U41 y U42 cuando cierren sus dependencias.
+> Rama `mejoras-interfaz-procesos` (D-150, M-28). Hay 31 de 51 tareas completas, tres parciales (U26, U28 y U29) y 17 pendientes. La máquina 2 aplicó A3 a A6 y A9 a A11 (D-152): U07, U08, U11, U19.b, U24, U25, U33 (piloto), U49 a U51 y U29 en recepción.
+> Siguiente. Máquina 1: pagos y portal de U28.b, U32 y U34 al definir los cambios comunes. Máquina 3: cierre de U29 con los seis programas, U26.b, U28.b y U35; U21 ya tiene U11, y U30 y U31 tienen A6. Máquina 2: U41 y U42 cuando cierren sus dependencias.
 > Al actualizar, `docker compose up --build`: hay una migración aditiva (`recepcion/0012`) y el arranque vuelve a cargar las reglas.
 > A1 y A2 siguen pendientes de PROBOSQUE. U04 y U05 aplican los controles técnicos y mantienen los supuestos explícitos.
 > Al cerrar cada corrección, [anotar qué cubre la prueba](REVISION_UI_Y_PROCESOS_11_DIC.md#cobertura).
