@@ -278,6 +278,8 @@ Los botones de cada pestaña aparecen solo cuando a tu unidad le toca ese paso.
 
 Usuario de ejemplo: `del_amecameca`. En la bandeja, pulsa **Registrar solicitud**.
 
+**El registro por pasos.** El formulario se muestra en cinco pasos: programa y registro anterior, persona, predio, documentos, y revisar y registrar. Avanza con **Siguiente** o elige un paso arriba; cambiar de paso no borra datos ni archivos. El último paso dice qué falta y si se emitirá el **acuse de recepción** o el **aviso de documentación faltante**. Nada se guarda ni se firma hasta pulsar **Registrar solicitud y generar acuse**. Si prefieres el formulario completo, pulsa **Ver todo en una página**; el navegador lo recuerda. Si al cambiar de perfil un archivo deja de aplicar, un aviso lo dice, y vuelve a su lugar si regresas al perfil anterior.
+
 **Programa y ejercicio** solo ofrece los programas que están en su periodo ese día, y debajo dice cuándo recibe solicitudes el programa elegido (por ejemplo, «El programa recibe solicitudes del 27/01/2026 al 31/12/2026»). Si el programa aún no empieza o ya terminó, el sistema no registra la solicitud y explica por qué. El formulario se adapta dinámicamente al programa elegido (`sistema/datos/formularios_programas.json`) y fusiona la captura de datos con la revisión y carga de documentos:
 
 - **Datos específicos del programa**: programa y ejercicio, tipo de persona, modalidad, si es refrendo (solo en los programas que lo admiten; MFS no admite refrendo) y si se solicita por medio de representante legal (no aplica en PEG).

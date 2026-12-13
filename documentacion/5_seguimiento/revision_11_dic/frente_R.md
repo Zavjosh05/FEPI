@@ -237,7 +237,7 @@ Ordenar perfil y búsqueda previa, persona, predio cuando aplica, documentos y r
 
 **Cómo verificar.** HU-1.1. Volver y avanzar conserva campos y archivos aplicables. Antes de enviar se distingue aviso de acuse. Validar las siete guías, incluida CC moral. El borrador persistente queda en U38.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 17:00 (13-dic) · Agente 2026-12-13 12:05 (máquina 2, Omar) · U33 · Piloto hecho (P-134). `estaticos/js/registro_pasos.js` muestra `[data-paso]` de `registrar.html`; `mensajes.js` avisa con `probosque:mostrar-campo` antes de llevar el foco. La preferencia `probosque.registro-vista` es «pasos» por omisión; los demás recorridos usan la vista completa desde `e2e/conftest.py`. Las siete guías se registran por pasos y guardan los mismos datos que el envío directo. Queda la prueba de uso de A8 y, aparte, U38. No se probó con un lector de pantalla real.
 
 <a id="u38"></a>
 

@@ -481,20 +481,8 @@
      "enviar": "8.0"
     },
     {
-     "name": "din_prestador_selector",
-     "etiqueta": "Prestador de Servicios Forestales con RFN para PTRFI (dato adicional del sistema, opcional)",
-     "mostrar": "Dejar vacío",
-     "enviar": null
-    },
-    {
-     "name": "din_psf_nombre",
-     "etiqueta": "Nombre del Prestador (dato adicional del sistema, opcional)",
-     "mostrar": "Dejar vacío",
-     "enviar": null
-    },
-    {
-     "name": "din_psf_rfn",
-     "etiqueta": "Clave RFN del Prestador (dato adicional del sistema, opcional)",
+     "name": "din_prestador_ptrfi",
+     "etiqueta": "¿Un prestador con RFN elabora o actualiza el PTRFI?",
      "mostrar": "Dejar vacío",
      "enviar": null
     }

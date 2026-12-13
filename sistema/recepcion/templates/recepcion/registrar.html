@@ -6,6 +6,9 @@
 <style>
   #mapa-municipio-registro { height: 260px; border: 1px solid #d7e2da; border-radius: .35rem; }
   .req-obligatorio { border-left: 3px solid #1f5130; }
+  #pasos-registro ol[hidden] { display: none !important; }
+  #pasos-registro { scroll-margin-top: 1rem; }
+  [data-paso] .titulo-seccion:focus { outline: none; }
 </style>
 {% endblock %}
 {% block contenido %}
@@ -19,8 +22,21 @@
   <input type="hidden" name="clave_envio" value="{{ clave_envio }}">
   <div class="small text-secondary mb-2" data-prueba="leyenda-obligatorios"><span class="text-danger fw-semibold">*</span> Dato obligatorio</div>
 
+  <!-- U33 (piloto): lo activa registro_pasos.js; sin JavaScript se ve el formulario completo -->
+  <nav id="pasos-registro" class="mb-3" aria-label="Pasos del registro" data-prueba="pasos-registro" hidden>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <ol class="d-flex flex-wrap gap-1 list-unstyled mb-0" data-lista-pasos>
+        {% for n, nombre in pasos_registro %}
+        <li><button type="button" class="btn btn-sm btn-outline-secondary" data-ir-paso="{{ n }}">{{ n }}. <span data-nombre>{{ nombre }}</span></button></li>
+        {% endfor %}
+      </ol>
+      <button type="button" class="btn btn-link btn-sm ms-auto" data-cambiar-vista data-prueba="cambiar-vista"></button>
+    </div>
+  </nav>
+  <div id="archivos-fuera" class="alert alert-warning small py-2" role="status" data-prueba="archivos-fuera" hidden></div>
+
   <!-- SECCIÓN 1: PROGRAMA, TIPO DE PERSONA Y MODALIDAD -->
-  <div class="tarjeta mb-3">
+  <div class="tarjeta mb-3" data-paso="1">
     <div class="titulo-seccion">1. Programa, tipo de persona y modalidad</div>
     <div class="row g-3">
       <div class="col-md-4">{% include "recepcion/_campo.html" with campo=form.ejercicio %}</div>
@@ -76,7 +92,7 @@
   </div>
 
   <!-- SECCIÓN 2: DATOS GENERALES DE LA PERSONA SOLICITANTE (I.1 - I.4) -->
-  <div class="tarjeta mb-3">
+  <div class="tarjeta mb-3" data-paso="2">
     <div class="titulo-seccion">2. Datos generales de la persona solicitante ({{ cfg_programa.formato|default:"FO-PB-501-A" }} · Apartado I)</div>
     <div class="row g-2">
       {% if cfg_programa.clave_programa != "PEG" %}
@@ -255,7 +271,7 @@
 
   <!-- SECCIÓN 3: REGISTRO DE INFORMACIÓN (FO-PB-502, solo en programas donde aplica) -->
   {% if cfg_programa.requiere_fo_pb_502 %}
-  <div class="tarjeta mb-3" data-prueba="bloque-fo-pb-502">
+  <div class="tarjeta mb-3" data-paso="2" data-prueba="bloque-fo-pb-502">
     <div class="titulo-seccion">3. Registro de Información de la persona solicitante y/o beneficiaria (Anexo 2 · FO-PB-502 v14)</div>
     <div class="small text-secondary mb-2">Los campos marcados con * son obligatorios (corroborados contra identificación oficial y comprobante de domicilio). Si no cuenta con segundo apellido, número interior, teléfono fijo o red social, déjelos vacíos.</div>
     <div class="row g-2">
@@ -414,7 +430,7 @@
   </div>
   {% else %}
   <!-- Datos básicos del Guardabosque en PEG (sin FO-PB-502 de otros programas, M-09) -->
-  <div class="tarjeta mb-3" data-prueba="bloque-datos-guardabosque">
+  <div class="tarjeta mb-3" data-paso="2" data-prueba="bloque-datos-guardabosque">
     <div class="titulo-seccion">3. Datos de verificación y domicilio de la persona Guardabosque (PEG)</div>
     <div class="small text-secondary mb-2">Estos datos se cotejan contra la CURP del Guardabosque para validar mayoría de edad (PEG-REQ-13) y calcular automáticamente los criterios g) mujer y i) joven 18-29 años (8.1.2). El <strong>correo electrónico de contacto</strong> del apartado 2 es obligatorio en PEG para enviar avisos de documentación faltante.</div>
     <div class="row g-2">
@@ -470,7 +486,7 @@
   {% endif %}
 
   <!-- SECCIÓN 4: DATOS DEL PREDIO Y MAPA DEL MUNICIPIO (Apartado II) -->
-  <div class="tarjeta mb-3">
+  <div class="tarjeta mb-3" data-paso="3">
     <div class="titulo-seccion">4. Datos generales del predio y ubicación municipal ({{ cfg_programa.formato|default:"FO-PB-501-A" }} · Apartado II)</div>
     <div class="row g-3">
       <div class="col-12 col-lg-7">
@@ -552,7 +568,7 @@
 
   <!-- SECCIÓN 5: DATOS ESPECÍFICOS DEL PROGRAMA (DINÁMICOS DESDE JSON) -->
   {% for sec in secciones_programa %}
-  <div class="tarjeta mb-3" data-prueba="seccion-programa">
+  <div class="tarjeta mb-3" data-paso="3" data-prueba="seccion-programa">
     <div class="titulo-seccion">5. {{ sec.titulo }}</div>
     {% if sec.descripcion %}<div class="small text-secondary mb-2">{{ sec.descripcion }}</div>{% endif %}
     <div class="row g-2">
@@ -613,7 +629,7 @@
   {% endfor %}
 
   <!-- SECCIÓN 6: DOCUMENTACIÓN DEL PROGRAMA (ESTRUCTURA OFICIAL DE FORMATOS A Y B · PASO 12) -->
-  <div class="tarjeta mb-3" data-prueba="bloque-documentos-registro">
+  <div class="tarjeta mb-3" data-paso="4" data-prueba="bloque-documentos-registro">
     <div class="titulo-seccion">6. Documentación por anexar ({{ titulo_formato_docs|default:"Apartado IV" }})</div>
     <div class="alert alert-info py-2 small mb-3">
       <strong>Regla de ventanilla (R-1):</strong> aquí solo se suben los documentos que entrega la persona solicitante y que aplican al perfil capturado, conservando la numeración oficial del formato <strong>{{ nombre_formato_docs }}</strong>. Con todos los documentos obligatorios adjuntos se emite el <strong>acuse de recepción</strong>; si falta alguno, márquelo como <strong>«Faltante»</strong> (plazo de 5 días hábiles sin rebasar el cierre de la Convocatoria).
@@ -793,8 +809,12 @@
   </div>
 
   <!-- SECCIÓN 7: DECLARATORIA OFICIAL, CITA DE VISITA Y FIRMA ELECTRÓNICA -->
-  <div class="tarjeta mb-3" data-prueba="bloque-declaratoria-firma">
+  <div class="tarjeta mb-3" data-paso="5" data-prueba="bloque-declaratoria-firma">
     <div class="titulo-seccion">7. Declaratoria oficial{% if usa_poligono_programa %}, cita de visita técnica{% endif %} y firma electrónica (e.firma)</div>
+    <div class="border rounded p-3 mb-3 small" data-prueba="resumen-registro">
+      <div class="fw-semibold mb-1">Antes de registrar</div>
+      <div id="resumen-registro" aria-live="polite">Revise los datos y los documentos de las secciones anteriores.</div>
+    </div>
     {% if usa_poligono_programa %}
     <div class="border rounded p-3 bg-light mb-3" data-prueba="bloque-cita-visita">
       <div class="fw-semibold small mb-1" style="color:#1f5130">Cita de visita técnica de campo (para el acuse de recepción)</div>
@@ -876,6 +896,8 @@
 
   <div class="d-flex gap-2 justify-content-end mt-3">
     <a class="btn btn-outline-secondary" href="{% url 'nucleo:bandeja' %}">Cancelar</a>
+    <button type="button" class="btn btn-outline-primary" data-paso-anterior data-prueba="paso-anterior" hidden>Anterior</button>
+    <button type="button" class="btn btn-primary" data-paso-siguiente data-prueba="paso-siguiente" hidden>Siguiente</button>
     <button class="btn btn-primary" type="submit" data-prueba="boton-registrar-solicitud">Registrar solicitud y generar acuse</button>
   </div>
 
@@ -886,5 +908,6 @@
 <script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
 <script src="{% static 'js/mapa_registro.js' %}"></script>
 <script src="{% static 'js/registro_formulario.js' %}"></script>
+<script src="{% static 'js/registro_pasos.js' %}"></script>
 <script src="{% static 'js/curp_sugerencias.js' %}"></script>
 {% endblock %}

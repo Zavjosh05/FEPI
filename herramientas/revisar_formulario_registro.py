@@ -229,6 +229,9 @@ def validar():
                 Expediente.objects.filter(
                     ejercicio=ejercicio, persona_beneficiaria__curp__iexact=datos["beneficiaria_curp"],
                 ).update(estado=Estado.objects.get(clave="desechada"))
+            # La base de la demostración puede tener ya a esas personas o predios (A10).
+            datos.update(coincidencia_motivo="Comprobación de la guía", reingreso_acuerdo="Comprobación de la guía",
+                         reingreso_causa="Comprobación de la guía")
             r = cliente.post("/recepcion/registrar/", {**datos, **archivos}, HTTP_HOST="localhost")
             nuevo = Expediente.objects.order_by("-pk").first() if Expediente.objects.count() > antes else None
             if r.status_code == 302 and nuevo is not None and nuevo.acuses.filter(tipo="recepcion").exists():

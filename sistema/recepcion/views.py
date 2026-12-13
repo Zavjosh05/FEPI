@@ -271,6 +271,9 @@ def _contexto_registro(request, form, fuente_datos=None):
     return {
         "form": form,
         "clave_envio": clave_envio,
+        "pasos_registro": [(1, "Programa y registro anterior"), (2, "Persona"),
+                           (3, "Predio" if cfg.get("usa_superficie", True) else "Núcleo agrario"), (4, "Documentos"),
+                           (5, "Revisar y registrar")],
         "campos_seccion_2": getattr(form, "campos_seccion_2", {}),
         "colonias_cp_actual": colonias_cp_actual, "municipio_cp_actual": info_cp.get("municipio") or "",
         "colonia_es_otra": colonia_es_otra,
@@ -346,13 +349,13 @@ def _respuesta_errores_registro_ajax(form):
             field_labels[nombre_campo] = f"Documento {clave_req}"
         else:
             non_field.append(str(msg))
-    return JsonResponse({
-        "ok": False,
-        "non_field_errors": non_field,
     for nombre, mensajes in getattr(form, "errores_captura", {}).items():
         # el aviso ya lleva la etiqueta del campo: no se repite en «Falta completar»
         field_errors.setdefault(nombre, []).extend(
             "Falta completar este dato." if m.startswith("Falta completar") and "» o «" not in m else m for m in mensajes)
+    return JsonResponse({
+        "ok": False,
+        "non_field_errors": non_field,
         "field_errors": field_errors,
         "field_labels": field_labels,
     }, status=422)
@@ -422,9 +425,6 @@ def _respuesta_registro(request, exp, es_ajax):
     return redirect("recepcion:expediente", exp.folio)
 
 
-@login_required
-def registrar(request):
-    if request.user.tipo_unidad != TipoUnidad.DELEGACION:
 def _datos_del_registro(request, form, clave_envio, huella_envio):
     """Lo capturado como ``DatosSolicitud``. Con el formulario incompleto usa lo que sí se pudo leer; None si ni siquiera se
     sabe el programa o el tipo de persona."""
@@ -509,6 +509,9 @@ def _anotar_errores(form, errores, solo_nuevos=False):
                 form.add_error(None, m)
 
 
+@login_required
+def registrar(request):
+    if request.user.tipo_unidad != TipoUnidad.DELEGACION:
         raise PermissionDenied("Solo la Delegación registra solicitudes en ventanilla.")
     es_ajax = request.headers.get("X-Registro-Ajax") == "1"
     if request.method == "POST":
@@ -533,21 +536,21 @@ def _anotar_errores(form, errores, solo_nuevos=False):
                 _anotar_errores(form, e.error_list)
             else:
                 return _respuesta_registro(request, exp, es_ajax)
-        if es_ajax:
-            return _respuesta_errores_registro_ajax(form)
-        for err_gen in form.non_field_errors():
         else:
             # U24: aunque falten datos básicos, se señala también lo demás que ya se puede revisar.
             datos = _datos_del_registro(request, form, clave_envio, huella_envio)
             if datos is not None:
                 _anotar_errores(form, servicios.revisar_captura(datos).errores, solo_nuevos=True)
+        if es_ajax:
+            return _respuesta_errores_registro_ajax(form)
+        for err_gen in form.non_field_errors():
             messages.error(request, err_gen)
-    else:
-        form = RegistroSolicitudForm(initial={"ejercicio": request.GET.get("ejercicio")}, delegacion=request.user.unidad)
-    return render(request, "recepcion/registrar.html", _contexto_registro(request, form))
         for mensajes in getattr(form, "errores_captura", {}).values():  # sin JavaScript van en el aviso general
             for m in mensajes:
                 messages.error(request, m)
+    else:
+        form = RegistroSolicitudForm(initial={"ejercicio": request.GET.get("ejercicio")}, delegacion=request.user.unidad)
+    return render(request, "recepcion/registrar.html", _contexto_registro(request, form))
 
 
 @login_required
@@ -919,10 +922,10 @@ def _pagina_expediente(request, exp, pestana, form_poligono=None, errores_poligo
         contexto["problema_base_visita"] = servicios.problema_base_visita(exp)
         contexto["cfg_visita"] = formularios_dinamicos.config_visita_campo(exp.ejercicio)
         contexto["visita_actual"] = visita_act
+        contexto["estado_visita"] = ESTADOS_VISITA[estado_visita(exp)[0]]
         contexto["visitas_campo"] = list(exp.visitas_campo.select_related("tecnico", "poligono", "asignada_por", "registrada_por"))
         contexto["form_terreno"] = TerrenoDeclaradoForm(auto_id="id_terreno_%s")
         contexto["form_asignar_visita"] = AsignarTecnicoForm(expediente=exp, auto_id="id_visita_%s")
-        contexto["estado_visita"] = ESTADOS_VISITA[estado_visita(exp)[0]]
         if visita_act and visita_act.estado == EstadoVisita.ASIGNADA:
             contexto["form_reasignar_visita"] = ReasignarTecnicoForm(expediente=exp, auto_id="id_reasig_%s")
             contexto["form_resultado_visita"] = ResultadoVisitaForm(auto_id="id_resvis_%s")
@@ -963,10 +966,10 @@ def contexto_expediente(request, exp):
         es_delegacion and exp.programa.usa_poligono
         and srv_corr.autorizacion_vigente(exp, EtapaCorreccion.UBICACION) is not None
     )
+    pasos = pasos_expediente(usuario, exp)  # una sola consulta para el botón y las demás tareas (U29)
     return {
         "exp": exp,
         "revisiones": revisiones,
-    pasos = pasos_expediente(usuario, exp)  # una sola consulta para el botón y las demás tareas (U29)
         "resumen": {e: sum(1 for r in todas_revisiones if r.estado == e) for e in EstadoRevision.values},
         "problemas_envio": servicios.problemas_para_enviar(exp),
         "puede_editar_requisitos": puede_editar_req,

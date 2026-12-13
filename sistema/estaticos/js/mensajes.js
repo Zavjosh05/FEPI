@@ -62,6 +62,8 @@
 
   function abrirContenedoresOcultos(el) {
     if (!el) return;
+    // Un formulario por pasos (registro) muestra primero la parte que contiene el campo.
+    el.dispatchEvent(new CustomEvent("probosque:mostrar-campo", { bubbles: true }));
     var nodo = el.parentElement;
     while (nodo && nodo !== document.body) {
       if (nodo.tagName === "DETAILS" && !nodo.open) {

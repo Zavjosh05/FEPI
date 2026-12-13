@@ -189,6 +189,7 @@ def inyectar():
                     else:
                         datos[nombre] = valor
                 antes = Expediente.objects.order_by("-pk").values_list("pk", flat=True).first() or 0
+                datos["coincidencia_motivo"] = "Solicitud de prueba de otra persona"  # comparten predio o núcleo (A10)
                 r = cliente.post("/recepcion/registrar/", {**datos, **archivos}, HTTP_HOST="localhost")
                 nuevo = Expediente.objects.filter(pk__gt=antes).order_by("-pk").first()
                 if r.status_code == 302 and nuevo is not None and nuevo.acuses.filter(tipo="recepcion").exists():

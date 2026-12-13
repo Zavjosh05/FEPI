@@ -36,8 +36,10 @@ def browser_context_args(browser_context_args):
 def context(context):
     """Los avisos de la bandeja se pliegan y cada navegador recuerda cuáles abrió (D-49). Los recorridos usan los
     botones y enlaces de adentro, así que su navegador tiene la preferencia «todos abiertos»; el plegado por omisión
-    lo prueba ``test_bandeja_avisos_plegables``."""
-    context.add_init_script("try { localStorage.setItem('probosque.avisos-abiertos', '[\"*\"]'); } catch (e) {}")
+    lo prueba ``test_bandeja_avisos_plegables``. El registro se muestra completo en una página; la vista por pasos, que es
+    la de omisión, la prueba ``test_recorrido_hu_1_1_pasos`` con las siete guías."""
+    context.add_init_script("try { localStorage.setItem('probosque.avisos-abiertos', '[\"*\"]'); "
+                            "localStorage.setItem('probosque.registro-vista', 'completa'); } catch (e) {}")
     return context
 
 

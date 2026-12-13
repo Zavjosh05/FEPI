@@ -2061,6 +2061,9 @@ def html_guia(clave, info, secciones, carpetas, ruta):
 
     # Paso 1: registro en el orden de la pantalla
     h.append(f"<h2>Paso 1 · Registro de la solicitud (<code>{deleg}</code> → Bandeja → «Registrar solicitud»)</h2>")
+    h.append("<p>El formulario se muestra en cinco pasos: <strong>1</strong> sección 1, <strong>2</strong> secciones 2 y 3, "
+             "<strong>3</strong> secciones 4 y 5, <strong>4</strong> sección 6 y <strong>5</strong> sección 7. Avanza con «Siguiente» o "
+             "pulsa «Ver todo en una página». Cambiar de paso no borra lo capturado.</p>")
     if clave == "PEG":  # C-03, punto 8 (A-09): la Solicitud Única la genera el sistema
         h.append("<div class='aviso'><strong>PEG-REQ-01 (Solicitud Única) no se sube:</strong> la genera el sistema con los "
                  "datos del registro y aparece en «Requisitos» como documento generado.</div>")

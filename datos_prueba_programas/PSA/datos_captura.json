@@ -481,20 +481,8 @@
      "enviar": "no"
     },
     {
-     "name": "din_prestador_selector",
-     "etiqueta": "Asesor Técnico externo con RFN / CONAFOR (dato adicional del sistema, opcional)",
-     "mostrar": "Dejar vacío",
-     "enviar": null
-    },
-    {
-     "name": "din_psf_nombre",
-     "etiqueta": "Nombre del Asesor Técnico (dato adicional del sistema, opcional)",
-     "mostrar": "Dejar vacío",
-     "enviar": null
-    },
-    {
-     "name": "din_psf_rfn",
-     "etiqueta": "Clave RFN o Registro CONAFOR (dato adicional del sistema, opcional)",
+     "name": "din_asesoria_tecnica",
+     "etiqueta": "¿Quién dará la asesoría técnica?",
      "mostrar": "Dejar vacío",
      "enviar": null
     },

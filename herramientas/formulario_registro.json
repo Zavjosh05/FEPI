@@ -4719,36 +4719,20 @@
      "obligatorio": true
     },
     {
-     "name": "din_prestador_selector",
-     "etiqueta": "Prestador de Servicios Forestales con RFN para PTRFI (dato adicional del sistema, opcional)",
+     "name": "din_prestador_ptrfi",
+     "etiqueta": "¿Un prestador con RFN elabora o actualiza el PTRFI?",
      "tipo": "select",
      "obligatorio": false,
      "opciones": [
       {
-       "t": "[RFN RFN-L4-PM-V1-0288-2022] Consultoría Forestal y Ambiental del Nevado, S.C."
+       "v": "no",
+       "t": "No"
       },
       {
-       "t": "[RFN RFN-L2-PF-V1-0098-2020] Ing. Fernando Esteban Chávez Pineda"
-      },
-      {
-       "t": "[RFN RFN-L3-PF-V4-0412-2023] Ing. Mariana Leticia Peñaloza Guzmán"
-      },
-      {
-       "t": "[RFN RFN-L3-PF-V2-0145-2021] Ing. Raúl Antonio Ortega Villalobos"
+       "v": "si",
+       "t": "Sí"
       }
      ]
-    },
-    {
-     "name": "din_psf_nombre",
-     "etiqueta": "Nombre del Prestador (dato adicional del sistema, opcional)",
-     "tipo": "text",
-     "obligatorio": false
-    },
-    {
-     "name": "din_psf_rfn",
-     "etiqueta": "Clave RFN del Prestador (dato adicional del sistema, opcional)",
-     "tipo": "text",
-     "obligatorio": false
     }
    ],
    "requisitos": []
@@ -6081,33 +6065,24 @@
      ]
     },
     {
-     "name": "din_prestador_selector",
-     "etiqueta": "Asesor Técnico externo con RFN / CONAFOR (dato adicional del sistema, opcional)",
+     "name": "din_asesoria_tecnica",
+     "etiqueta": "¿Quién dará la asesoría técnica?",
      "tipo": "select",
      "obligatorio": false,
      "opciones": [
       {
-       "t": "[RFN RFN-L4-PM-V1-0288-2022] Consultoría Forestal y Ambiental del Nevado, S.C."
+       "v": "por_definir",
+       "t": "Se definirá después"
       },
       {
-       "t": "[RFN RFN-L2-PF-V1-0098-2020] Ing. Fernando Esteban Chávez Pineda"
+       "v": "probosque",
+       "t": "Personal técnico de PROBOSQUE"
       },
       {
-       "t": "[RFN RFN-L3-PF-V2-0145-2021] Ing. Raúl Antonio Ortega Villalobos"
+       "v": "externo",
+       "t": "Asesor técnico externo"
       }
      ]
-    },
-    {
-     "name": "din_psf_nombre",
-     "etiqueta": "Nombre del Asesor Técnico (dato adicional del sistema, opcional)",
-     "tipo": "text",
-     "obligatorio": false
-    },
-    {
-     "name": "din_psf_rfn",
-     "etiqueta": "Clave RFN o Registro CONAFOR (dato adicional del sistema, opcional)",
-     "tipo": "text",
-     "obligatorio": false
     },
     {
      "name": "din_psa_observaciones",
