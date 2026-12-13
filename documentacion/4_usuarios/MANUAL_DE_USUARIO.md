@@ -151,11 +151,17 @@ Arriba hay cuatro tarjetas con el resumen de tu unidad.
 - **Plazos por vencer** incluye las que vencen hoy o en los próximos cinco días hábiles. Pulsa el enlace de cada tarjeta para abrir la lista correspondiente.
 - **Avisos y tareas**: cuántos paneles de pendientes hay, con un enlace a ellos.
 
-La lista va en una sola tarjeta. Su cabecera es una barra de filtros en una línea:
+La cabecera de la lista permite combinar los siguientes filtros.
 
 - **Por atender** (lo que tu unidad debe hacer ahora) o **Todos los míos** (también lo que ya pasó a otra unidad pero
   sigue siendo de tu Delegación o programa), cada uno con su número.
-- **Buscar** (folio, predio, solicitante o municipio), **Programa** y **Estado**.
+- **Buscar** (folio, predio, solicitante o municipio), **Programa**, **Estado**, **Municipio**, **Plazo** y
+  **Prioridad**. La jefatura también puede filtrar por responsable. Elige el orden de los resultados.
+
+Para hacerte responsable de un expediente sin asignar, pulsa **Tomar** bajo el folio, también en el celular.
+Al tomar, asignar o reasignar vuelves a la misma página con tus filtros y orden. Si el expediente desaparece de **Sin asignar**
+al tomarlo, puedes encontrarlo en **Mis pendientes**. La búsqueda se conserva en tu sesión.
+El enlace de la lista no contiene el texto que escribiste.
 
 Cada renglón lleva a la izquierda el color de su programa, el folio (que abre el expediente), el predio con su
 municipio, la persona solicitante, la clave del programa, la **situación** y la fecha de recepción. El pie dice

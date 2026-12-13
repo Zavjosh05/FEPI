@@ -819,6 +819,17 @@ a {
   overflow: hidden;
 }
 
+@media (max-width: 1199.98px) {
+  .tabla-bandeja .tomar-expediente {
+    min-height: 44px;
+    padding-inline: 1rem;
+  }
+
+  .barra-filtros .segmentado {
+    flex-wrap: wrap;
+  }
+}
+
 .barra-filtros .segmentado .btn {
   border: 0;
   border-radius: 0;

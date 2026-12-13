@@ -44,8 +44,11 @@
 </div>
 
 <div class="tarjeta p-0 overflow-hidden tarjeta-bandeja mb-3">
-  <form class="barra-filtros" hx-get="{% url 'nucleo:bandeja' %}" hx-target="#tabla-bandeja" hx-push-url="true"
-        hx-trigger="change, input changed delay:350ms from:#filtro-q" hx-indicator="#cargando">
+  <form class="barra-filtros" method="post" action="{% url 'nucleo:bandeja' %}"
+        hx-post="{% url 'nucleo:bandeja' %}" hx-target="#tabla-bandeja" hx-history="false" hx-sync="this:replace"
+        hx-trigger="change from:(.barra-filtros select), change from:(.barra-filtros input[type=radio]), input changed delay:350ms from:#filtro-q, submit"
+        hx-indicator="#cargando">
+    {% csrf_token %}
     <div class="segmentado" role="group" aria-label="Alcance de la bandeja" data-prueba="alcance">
       <input type="radio" class="btn-check" name="alcance" id="alcance-bandeja" value="bandeja" {% if filtros.alcance == "bandeja" %}checked{% endif %}>
       <label class="btn btn-outline-primary" for="alcance-bandeja">Por atender<span class="badge text-bg-light dato-mono" id="cuenta-bandeja">{{ total_por_atender }}</span></label>
@@ -61,7 +64,7 @@
       <label class="btn btn-outline-primary" for="alcance-todos">Todos los míos<span class="badge text-bg-light dato-mono" id="cuenta-todos">{{ total_todos }}</span></label>
     </div>
     <label class="visually-hidden" for="filtro-q">Buscar</label>
-    <input class="form-control buscador" type="search" name="q" id="filtro-q" value="{{ filtros.q }}" placeholder="Buscar folio, predio, solicitante o municipio…">
+    <input class="form-control buscador" type="search" name="q" id="filtro-q" maxlength="200" autocomplete="off" value="{{ filtros.q }}" placeholder="Buscar folio, predio, solicitante o municipio…">
     <label class="visually-hidden" for="filtro-programa">Programa</label>
     <select class="form-select" name="programa" id="filtro-programa">
       <option value="">Programa: Todos</option>

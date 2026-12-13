@@ -4,7 +4,7 @@
 
 **Inicio autorizado en `mejoras-interfaz-procesos` (D-150, M-29).** Esta ficha registra avances técnicos. La reserva de archivos, los mensajes y la autorización de relevo se publican en la sección 9 de AGENTS.md. Una persona por ficha a la vez. Las revisiones originales son antecedentes.
 
-**Ámbito.** Etapas, responsables, plazos, enlaces y permisos. **Máquina 3 · Próximo turno.** U14.b. Verificar permisos por etapa tras U03 y liberar U29 para los demás módulos.
+**Ámbito.** Etapas, responsables, plazos, enlaces y permisos. **Máquina 3 · Próximo turno.** U29. U14.b, U20, U23 y M-38 resueltos. Entregar el contrato de acciones a las otras máquinas.
 
 ## Antes de modificar un archivo
 
@@ -97,6 +97,7 @@ U14.a al salir de U01. Ocultar Nueva sesión, Elaborar e Incumplimientos donde l
 - 18:20 · Agente 2026-12-12 18:10 (máquina 3, Joshua) · Reserva `24d90d7`. Primero probar el aviso M-38 con la guía de CC y PEG, y U20 con dos páginas y cambio de sesión (`pytest -q pruebas/test_hu_1_1_aviso_externo.py pruebas/test_hu_8_5_bandeja.py`). Pendientes la implementación y las cinco anchuras de navegador.
 - M-38 · En la base faltaba la marca de antecedente en CC y PEG (dos fallos). Ya se añadió a la tabla y al encabezado. Ejecutar `pytest pruebas/test_hu_1_1_aviso_externo.py pruebas/test_hu_1_1_folio_externo.py`. Se incluye la primera ejecución de U20 en navegador para confirmar la ausencia de «Tomar» en pantalla estrecha.
 - 18:23 · M-38 · Hecho (P-121, MO-99). 20/20 de aviso y folio externo. La prueba de U20 en navegador reprodujo la desaparición de «Tomar» al reducir el ancho. Siguiente paso en U20, conservar la vista al tomar y asignar. U51.b sigue pendiente de A11.
+- 18:26 · U20 · Hecho (P-122, MO-100). Base `0541132`. 49/49 en 35.58 s, en el servicio `pruebas` con `pytest -q pruebas/test_hu_8_5*.py pruebas/e2e/test_recorrido_hu_8_5*.py pruebas/test_nucleo_transiciones_permisos.py pruebas/test_nucleo_interfaz_estilo.py -n 4`. En Chromium se probó a 390, 768, 1024, 1199 y 1366 px. Filtros y orden persistieron al tomar con pantalla táctil y con teclado. Con cliente Django se recuperó la página 2 y se comprobó el aislamiento de las sesiones. Batería al cerrar la tanda. Siguiente U29.
 
 <a id="u23"></a>
 

@@ -1,4 +1,5 @@
 import mimetypes
+import secrets
 from pathlib import Path
 
 from django.conf import settings
@@ -519,29 +520,56 @@ def vista_verificador_detalle(request, folio):
     })
 
 
+def _guardar_vista(request, filtros):
+    """Conservar solo las últimas consultas de esta sesión. Dos pestañas pueden volver a listas distintas."""
+    vistas = request.session.get("vistas_bandeja", {})
+    for clave, datos in vistas.items():
+        if datos == filtros:
+            return clave
+    clave = secrets.token_urlsafe(12)
+    vistas[clave] = filtros
+    request.session["vistas_bandeja"] = dict(list(vistas.items())[-12:])
+    return clave
+
+
+def _volver_a_bandeja(request):
+    """Solo se vuelve a una lista de la sesión actual, nunca a un destino enviado por el formulario."""
+    clave = request.POST.get("vista", "")
+    if clave not in request.session.get("vistas_bandeja", {}):
+        return redirect("nucleo:bandeja")
+    pagina = request.POST.get("pagina", "")
+    params = {"vista": clave}
+    if pagina.isdecimal() and len(pagina) <= 8:
+        params["pagina"] = pagina
+    return redirect(reverse("nucleo:bandeja", query=params))
+
+
 @login_required
 def ver_bandeja(request):
     """Bandeja operativa con pestañas («Mis pendientes», «Sin asignar», «De mi unidad»), filtros combinables
-    en la URL, paginación y control de carga por persona (HU-8.5 · Paso 18)."""
+    por sesión, paginación y control de carga por persona (HU-8.5 · Paso 18)."""
     from django.core.paginator import Paginator
-    from django.views.decorators.http import require_POST as _req_post  # noqa: F401
     from recepcion import campo as srv_campo_cola
 
     from . import asignacion as srv_asig, avisos as srv_avisos
     from .models import Asignacion, Municipio, Usuario
 
     es_jefe = getattr(request.user, "es_titular", False) or getattr(request.user, "es_administrador", False)
-    alcance = request.GET.get("alcance", "bandeja")
+    # El texto libre se envía por POST. Los enlaces guardan solo la referencia opaca y la página.
+    datos = request.POST if request.method == "POST" else request.GET
+    if request.method == "GET" and "vista" in request.GET:
+        datos = request.session.get("vistas_bandeja", {}).get(request.GET["vista"], {})
+    alcance = datos.get("alcance", "bandeja")[:32]
     if alcance in ("sin_asignar", "unidad") and not es_jefe:
         alcance = "mios"
-    programa = request.GET.get("programa", "").strip()
-    estado = request.GET.get("estado", "").strip()
-    municipio = request.GET.get("municipio", "").strip()
-    plazo = request.GET.get("plazo", "").strip()
-    prioridad = request.GET.get("prioridad", "").strip()
-    asignado_a = request.GET.get("asignado_a", "").strip()
-    orden = request.GET.get("orden", "plazo").strip()
-    q = request.GET.get("q", "").strip()
+    programa = datos.get("programa", "").strip()[:64]
+    estado = datos.get("estado", "").strip()[:64]
+    municipio = datos.get("municipio", "").strip()[:64]
+    plazo = datos.get("plazo", "").strip()[:64]
+    prioridad = datos.get("prioridad", "").strip()[:64]
+    asignado_a = datos.get("asignado_a", "").strip()[:64]
+    orden = datos.get("orden", "plazo").strip()[:64]
+    q = datos.get("q", "").strip()[:200]
 
     plazos_visibles = srv_avisos.plazos_visibles(request.user)
     request._avisos_plazo_cache = [f for f in plazos_visibles if f["situacion"] in srv_avisos.SITUACIONES]
@@ -653,13 +681,17 @@ def ver_bandeja(request):
             "orden": orden, "q": q, "alcance": alcance,
         },
     }
+    contexto["vista"] = _guardar_vista(request, contexto["filtros"]) if datos or pagina_obj.has_other_pages() else ""
     from .extensiones import PANELES_BANDEJA
 
     contexto["paneles"] = [p for p in (f(request) for f in PANELES_BANDEJA) if p]
     contexto["por_vencer"] = next((p["contexto"] for p in contexto["paneles"]
                                    if p["plantilla"] == "nucleo/_panel_por_vencer.html"), None)
     if request.headers.get("HX-Request") and request.headers.get("HX-Target") == "tabla-bandeja":
-        return render(request, "nucleo/_tabla_bandeja.html", {**contexto, "oob": True})
+        respuesta = render(request, "nucleo/_tabla_bandeja.html", {**contexto, "oob": True})
+        if request.method == "POST":
+            respuesta["HX-Replace-Url"] = reverse("nucleo:bandeja", query={"vista": contexto["vista"]})
+        return respuesta
     if request.user.unidad is None and not request.user.is_superuser:
         messages.warning(request, "Su usuario no tiene unidad asignada; pida al administrador que la registre.")
     return render(request, "nucleo/bandeja.html", contexto)
@@ -695,7 +727,7 @@ def asignar_expediente(request, folio):
         msgs = exc.messages if hasattr(exc, "messages") else [str(exc)]
         for m in msgs:
             messages.error(request, m)
-    return redirect(request.POST.get("next") or "nucleo:bandeja")
+    return _volver_a_bandeja(request)
 
 
 @login_required
@@ -715,7 +747,7 @@ def tomar_expediente(request, folio):
         msgs = exc.messages if hasattr(exc, "messages") else [str(exc)]
         for m in msgs:
             messages.error(request, m)
-    return redirect(request.POST.get("next") or "nucleo:bandeja")
+    return _volver_a_bandeja(request)
 
 
 def _entregar_archivo(archivo, nombre_descarga, adjunto=False):
