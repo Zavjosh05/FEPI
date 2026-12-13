@@ -38,3 +38,27 @@ def test_hu_8_5_asignacion_sin_vista_vuelve_a_bandeja(client, usuarios, nueva_so
     r = client.post(reverse("nucleo:asignar_expediente", args=[exp.folio]),
                     {"modo": "automatica", "vista": "caducada", "next": "otra-pantalla/"})
     assert r.url == reverse("nucleo:bandeja")
+
+
+def test_hu_8_5_pestanas_simples_paginan_sin_escribir_en_sesion(client, usuarios, nueva_solicitud, monkeypatch):
+    from nucleo import asignacion
+
+    cfg = {**asignacion.config_asignacion(), "paginacion_bandeja": 1}
+    monkeypatch.setattr(asignacion, "config_asignacion", lambda: cfg)
+    nueva_solicitud()
+    nueva_solicitud()
+    client.force_login(usuarios["del_amecameca"])
+    ruta = reverse("nucleo:bandeja")
+    for alcance in ("bandeja", "todos"):
+        inicial = client.get(ruta, {"alcance": alcance} if alcance == "todos" else {})
+        assert inicial.context["pagina"].has_next()
+        segunda = client.get(ruta, {"vista": inicial.context["vista"], "pagina": "2"})
+        assert segunda.context["filtros"]["alcance"] == alcance
+        assert segunda.context["pagina"].number == 2
+        assert "vistas_bandeja" not in client.session
+    exp = segunda.context["expedientes"][0]
+    volver = {"vista": segunda.context["vista"], "pagina": "2"}
+    r = client.post(reverse("nucleo:tomar_expediente", args=[exp.folio]), volver, follow=True)
+    assert r.context["pagina"].number == 2 and r.context["filtros"]["alcance"] == "todos"
+    assert "vistas_bandeja" not in client.session
+    assert client.get(ruta, {"vista": "unidad"}).context["filtros"]["alcance"] == "mios"

@@ -520,8 +520,22 @@ def vista_verificador_detalle(request, folio):
     })
 
 
+_ALCANCES_BANDEJA = ("bandeja", "todos", "mios", "sin_asignar", "unidad")
+
+
+def _filtros_de_vista(request, clave):
+    # Las pestañas simples ya tienen nombre. Los permisos se vuelven a validar en ver_bandeja.
+    if clave in _ALCANCES_BANDEJA:
+        return {"alcance": clave}
+    return request.session.get("vistas_bandeja", {}).get(clave, {})
+
+
 def _guardar_vista(request, filtros):
     """Conservar solo las últimas consultas de esta sesión. Dos pestañas pueden volver a listas distintas."""
+    alcance = filtros["alcance"]
+    con_filtros = any(valor for campo, valor in filtros.items() if campo not in ("alcance", "orden"))
+    if alcance in _ALCANCES_BANDEJA and filtros["orden"] == "plazo" and not con_filtros:
+        return alcance
     vistas = request.session.get("vistas_bandeja", {})
     for clave, datos in vistas.items():
         if datos == filtros:
@@ -535,7 +549,7 @@ def _guardar_vista(request, filtros):
 def _volver_a_bandeja(request):
     """Solo se vuelve a una lista de la sesión actual, nunca a un destino enviado por el formulario."""
     clave = request.POST.get("vista", "")
-    if clave not in request.session.get("vistas_bandeja", {}):
+    if not _filtros_de_vista(request, clave):
         return redirect("nucleo:bandeja")
     pagina = request.POST.get("pagina", "")
     params = {"vista": clave}
@@ -558,8 +572,10 @@ def ver_bandeja(request):
     # El texto libre se envía por POST. Los enlaces guardan solo la referencia opaca y la página.
     datos = request.POST if request.method == "POST" else request.GET
     if request.method == "GET" and "vista" in request.GET:
-        datos = request.session.get("vistas_bandeja", {}).get(request.GET["vista"], {})
+        datos = _filtros_de_vista(request, request.GET["vista"])
     alcance = datos.get("alcance", "bandeja")[:32]
+    if alcance not in _ALCANCES_BANDEJA:
+        alcance = "bandeja"
     if alcance in ("sin_asignar", "unidad") and not es_jefe:
         alcance = "mios"
     programa = datos.get("programa", "").strip()[:64]
