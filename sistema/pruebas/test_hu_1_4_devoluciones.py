@@ -153,3 +153,10 @@ def test_hu_1_4_pantallas_de_la_delegacion_y_de_la_direccion(client, devuelto, u
     r = client.post(base + "validar/", {"accion": "validar", f"aceptacion_{plano.pk}": "Coincide con la página 2."}, follow=True)
     html = r.content.decode()
     assert 'data-prueba="resolucion-observacion"' in html and "Coincide con la página 2." in html
+
+
+def test_hu_1_4_sin_devoluciones_no_se_consultan_respuestas(nueva_solicitud, usuarios, django_assert_num_queries):
+    """Con miles de expedientes, buscar respuestas en cada validación detenía la carga de volumen."""
+    exp = nueva_solicitud()
+    with django_assert_num_queries(1):
+        assert servicios.respuestas_por_resolver(exp) == {}

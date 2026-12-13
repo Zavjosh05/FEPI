@@ -1158,8 +1158,11 @@ def detalle_requisitos(expediente):
 
 def respuestas_por_resolver(expediente):
     """``{id de la revisión: respuesta}`` de lo que la Delegación contestó y la Dirección aún no resuelve."""
+    avisos = list(expediente.validaciones.filter(resultado=ResultadoValidacion.FALTANTES).values_list("pk", flat=True))
+    if not avisos:  # lo común: nunca se devolvió
+        return {}
     pendientes = (RespuestaObservacion.objects
-                  .filter(observacion__revision__expediente=expediente, resolucion=ResolucionRespuesta.PENDIENTE)
+                  .filter(observacion__validacion__in=avisos, resolucion=ResolucionRespuesta.PENDIENTE)
                   .select_related("observacion__revision__requisito", "observacion__validacion", "documento",
                                   "documento_anterior", "registrada_por"))
     return {r.observacion.revision_id: r for r in pendientes}
