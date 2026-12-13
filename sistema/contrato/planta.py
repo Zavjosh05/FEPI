@@ -78,6 +78,18 @@ def _vales(expediente):
     return list(expediente.vales.prefetch_related("renglones__salidas", "reposiciones").order_by("entregado_en", "id"))
 
 
+def saldo_planta(expediente):
+    """Las reposiciones sustituyen el pendiente anterior. Las entregas de cada vale sí se acumulan."""
+    if not aplica(expediente)[0]:
+        return None
+    vales = _vales(expediente)
+    actual = next((v for v in reversed(vales) if not v.repuesto), None)
+    if actual is None:
+        return None
+    return {"folio": actual.folio, "situacion": actual.situacion(),
+            "entregadas": sum(v.total_entregado for v in vales), "pendientes": actual.total_pendiente}
+
+
 def vale_por_reponer(expediente, hoy=None):
     """El vale vencido (no surtido ni repuesto) del expediente, si lo hay."""
     for v in reversed(_vales(expediente)):

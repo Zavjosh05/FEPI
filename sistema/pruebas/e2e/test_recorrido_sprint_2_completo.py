@@ -331,12 +331,14 @@ def test_sprint_2_psahem_de_contratada_al_cheque_entregado_por_la_interfaz(  # n
     expect(page.locator("#form-comprobante")).to_have_count(0)
     captura("recorrido_sprint_2_psa_01_oficio_de_la_delegacion")
 
-    # ---- 2. Dirección: intenta solicitar sin la instrucción del Comité y el sistema dice qué falta -------------------
+    # ---- 2. Dirección: ve que debe esperar la instrucción del Comité antes de enviar -------------------
     r.relevo("dir_drff")
     r.abrir(folio, "Contrato firmado")
-    r.siguiente_paso("Solicitar la ministración 1")
-    page.click("[data-prueba=form-envio-m1] button")
-    expect(page.locator(".alert-danger")).to_contain_text("instruye el pago de la ministración 1")
+    expect(page.locator("[data-prueba=paso-en-espera]").filter(has_text="instrucción de pago")).to_contain_text("Comité")
+    r.pestana("pagos")
+    expect(page.locator("[data-prueba=pendientes-m1]")).to_contain_text("Instrucción de pago")
+    expect(page.locator("[data-prueba=form-envio-m1]")).to_have_count(0)
+    expect(page.locator("[data-soporte=instruccion_comite]").first).to_contain_text("instruye el pago de la ministración 1")
     captura("recorrido_sprint_2_psa_02_falta_la_instruccion_de_pago_del_comite")
 
     # ---- 3. Secretaría Técnica: sesión de seguimiento con el acuerdo de instrucción de pago (HU-2.4) ---------------
@@ -417,6 +419,8 @@ def test_sprint_2_psahem_de_contratada_al_cheque_entregado_por_la_interfaz(  # n
     page.fill("#id_recibe_nombre", exp.solicitante.nombre)
     page.click("[data-prueba=form-entrega-m1] button:has-text('Registrar la entrega')")
     expect(page.locator("[data-prueba=entrega-cheque]")).to_contain_text("Entregado el")
+    expect(page.locator("[data-prueba=solicitud-m1] [data-prueba=estado-solicitud]")).to_have_text("Cheque entregado, por cobrar")
+    expect(page.locator("[data-prueba=saldo-pago]")).to_contain_text("cobro pendiente")
     expect(page.locator("[data-prueba=cobro-cheque]")).to_contain_text("Debe cobrarlo a más tardar")
     captura("recorrido_sprint_2_psa_09_cheque_entregado_y_vencimiento_del_cobro")
     ir_a(page, "Cheques")

@@ -2,6 +2,26 @@
 <div class="titulo-seccion mt-3">Solicitud de pago</div>
 <div class="small text-secondary mb-2">Forma de pago: <strong data-prueba="tipo-pago">{{ tipo_pago }}</strong>.{% if nota_pago %} {{ nota_pago }}{% endif %}</div>
 
+{% if ministraciones %}
+<section class="tarjeta mb-3" aria-label="Saldo de las ministraciones" data-prueba="saldo-pago">
+  <dl class="row row-gap-2 mb-0">
+    <div class="col-12 col-sm-4"><dt class="small text-secondary">Apoyo aprobado</dt><dd class="mb-0 fw-semibold">{{ monto.total|moneda }}</dd></div>
+    <div class="col-12 col-sm-4"><dt class="small text-secondary">Pagado</dt><dd class="mb-0 fw-semibold">{{ saldo_pago.pagado|moneda }}</dd></div>
+    <div class="col-12 col-sm-4"><dt class="small text-secondary">Saldo de ministraciones pendientes</dt><dd class="mb-0 fw-semibold">{{ saldo_pago.pendiente|moneda }}</dd></div>
+  </dl>
+  {% if monto.ajuste %}<div class="small mt-2">Importe verificado · <strong>{{ monto.ajuste.total_verificado|moneda }}</strong>. {{ monto.nota }}</div>{% endif %}
+  {% if saldo_pago.por_cobrar %}<div class="small mt-2">Del importe pagado, {{ saldo_pago.por_cobrar|moneda }} corresponde a cheques entregados con cobro pendiente.</div>{% endif %}
+</section>
+{% endif %}
+{% if saldo_planta %}
+<section class="tarjeta mb-3" aria-label="Saldo del vale de planta" data-prueba="saldo-planta">
+  <strong>Vale de planta {{ saldo_planta.folio }}</strong> · {{ saldo_planta.situacion|capfirst }}
+  <div class="small">Acumulado del expediente · {{ saldo_planta.entregadas }} piezas entregadas</div>
+  <div class="small">Pendientes en este vale · <strong>{{ saldo_planta.pendientes }} piezas</strong></div>
+  {% if saldo_planta.situacion == "vencido" %}<div class="small text-danger">El vale venció. Consulta con la Delegación si procede reponerlo.</div>{% endif %}
+</section>
+{% endif %}
+
 {% if pide_oficio %}
 <div class="tarjeta mb-3" data-prueba="oficio-pago">
   <div class="fw-semibold mb-1">Oficio de solicitud de pago de la Delegación</div>
@@ -36,18 +56,29 @@
 {% endif %}
 
 {% for m in ministraciones %}
-<div class="tarjeta mb-3" data-prueba="solicitud-m{{ m.numero }}">
+<section class="tarjeta mb-3" id="ministracion-{{ m.numero }}" aria-label="Ministración {{ m.numero }}" data-prueba="solicitud-m{{ m.numero }}">
   <div class="d-flex flex-wrap justify-content-between gap-2">
     <div><strong>Ministración {{ m.numero }}</strong> · {{ m.porcentaje|floatformat:"-2" }} % · <strong>{{ m.importe|moneda }}</strong>
-      {% if m.solicitud %}<span class="badge text-bg-{% if m.solicitud.estado == 'pagada' %}success{% elif m.solicitud.estado == 'devuelta' %}danger{% elif m.solicitud.estado == 'borrador' %}secondary{% else %}warning{% endif %}" data-prueba="estado-solicitud">{{ m.solicitud.get_estado_display }}</span>
-      {% else %}<span class="badge text-bg-secondary" data-prueba="estado-solicitud">Sin solicitar</span>{% endif %}
+      <span class="badge text-wrap text-bg-{% if m.solicitud.estado == 'pagada' %}success{% elif m.solicitud.estado == 'devuelta' %}danger{% elif m.enviada %}warning{% else %}secondary{% endif %}" data-prueba="estado-solicitud">{{ m.avance.estado }}</span>
       <div class="small text-secondary">{{ m.condicion|truncatechars:240 }}</div></div>
   </div>
+  {% if m.avance.accion %}
+  <div class="small mt-2" data-prueba="accion-m{{ m.numero }}">
+    {% if m.avance.actor %}<strong>{{ m.avance.actor }}</strong> · {% endif %}{{ m.avance.accion }}
+  </div>
+  {% endif %}
+  {% if m.faltan and m.puede %}
+  <div class="alert alert-warning small py-2 my-2" data-prueba="pendientes-m{{ m.numero }}">
+    <strong>Soportes pendientes ({{ m.faltan|length }})</strong>
+    <ul class="mb-0">{% for s in m.faltan %}<li>{{ s.nombre }} · {{ s.responsable }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
   {% if m.solicitud and m.solicitud.enviada_en %}
   <div class="small mt-1" data-prueba="envio-solicitud">Enviada a Administración y Finanzas el <strong data-prueba="fecha-envio">{{ m.solicitud.enviada_en|date:"d/m/Y H:i:s" }} h</strong>{% if m.solicitud.envios > 1 %} (envío {{ m.solicitud.envios }}){% endif %}{% if m.solicitud.acuse_envio %} · acuse <a href="{% url 'nucleo:acuse' m.solicitud.acuse_envio.folio %}" target="_blank">{{ m.solicitud.acuse_envio.folio }}</a>{% endif %} · {{ m.solicitud.folio }}</div>
   {% if m.plazo_remision %}<div class="small" data-prueba="plazo-remision">Plazo de la Secretaría Técnica para solicitar el pago a la Fiduciaria: <strong>{{ m.plazo_remision.texto }}</strong>
     {% if m.remision %}(<span data-prueba="plazo-remision-resultado">{% if m.remision.en_plazo %}cumplido en plazo{% else %}cumplido fuera de plazo{% endif %}: solicitado el {{ m.remision.remitida_en|date:"d/m/Y H:i" }} h</span>){% else %}({{ m.plazo_remision.estado }}){% endif %}.</div>{% endif %}
   {% endif %}
+  <div class="table-responsive">
   <table class="table table-sm small mt-2 mb-1" data-prueba="soportes-m{{ m.numero }}">
     <thead class="table-light"><tr><th>Soporte</th><th>Estado</th><th>Detalle</th></tr></thead>
     <tbody>{% for s in m.soportes %}
@@ -56,18 +87,19 @@
         <td>{{ s.detalle }}{% if not s.cumple %} <span class="text-danger" data-prueba="responsable-soporte">Lo resuelve {{ s.responsable }}.</span>{% endif %}{% if s.referencia %} · {% if s.url %}<a href="{{ s.url }}" target="_blank">{{ s.referencia }}</a>{% else %}{{ s.referencia }}{% endif %}{% endif %}</td></tr>
     {% endfor %}</tbody>
   </table>
+  </div>
   {% if m.solicitud and m.solicitud.estado == 'devuelta' %}<div class="alert alert-danger small py-1 mb-2" data-prueba="solicitud-devuelta">Devuelta por Administración y Finanzas: corrija y reenvíe.</div>{% endif %}
   {% if m.puede and es_area %}
+    {% if not m.faltan %}
     <form method="post" action="{% url 'pagos:solicitud_enviar' exp.folio m.numero %}" class="d-flex flex-wrap gap-2 align-items-start" data-prueba="form-envio-m{{ m.numero }}">{% csrf_token %}
       <input class="form-control form-control-sm w-auto flex-grow-1" name="observaciones" placeholder="Observaciones (opcional)" aria-label="Observaciones">
       <button class="btn btn-sm btn-primary" type="submit">Enviar la solicitud a Administración y Finanzas</button></form>
+    {% endif %}
     {% if not m.solicitud %}<form method="post" action="{% url 'pagos:solicitud_preparar' exp.folio m.numero %}" class="mt-1">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary" type="submit">Dejarla por enviar</button></form>{% endif %}
-  {% elif not m.enviada and m.motivo %}
-    <div class="small text-secondary" data-prueba="motivo-sin-solicitar">{{ m.motivo }}</div>
   {% endif %}
   {% include "pagos/pagos/_en_ministracion.html" %}
   {% include "pagos/cheques/_en_ministracion.html" %}
-</div>
+</section>
 {% empty %}
 <div class="small text-secondary">Las ministraciones se solicitan cuando el Comité aprueba la solicitud y el contrato está firmado.</div>
 {% endfor %}

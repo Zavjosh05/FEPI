@@ -20,6 +20,8 @@ def expediente_visible(request, folio):
 
 def contexto_pagos(request, exp):
     """Cada historia (HU-5.x) suma aquí lo suyo a la pestaña."""
+    from contrato.planta import saldo_planta
+    from ..avance import resumen
     from .cheques import contexto_cheques_exp
     from .pagos import contexto_pagos_exp
     from .solicitudes import contexto_solicitudes_exp
@@ -29,4 +31,6 @@ def contexto_pagos(request, exp):
     contexto.update(contexto_solicitudes_exp(request, exp))
     contexto_pagos_exp(request, exp, contexto)
     contexto_cheques_exp(request, exp, contexto)
+    contexto["saldo_pago"] = resumen(exp, contexto["ministraciones"])
+    contexto["saldo_planta"] = saldo_planta(exp)
     return contexto

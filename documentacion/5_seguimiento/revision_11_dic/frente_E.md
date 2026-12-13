@@ -4,7 +4,7 @@
 
 **Inicio autorizado en `mejoras-interfaz-procesos` (D-150, M-29).** Esta ficha registra avances técnicos. La reserva de archivos, los mensajes y la autorización de relevo se publican en la sección 9 de AGENTS.md. Una persona por ficha a la vez. Las revisiones originales son antecedentes.
 
-**Ámbito.** Acta, soportes, ministraciones y cheque. **Máquina 1 · Próximo turno.** Preparar los casos de saldo y cheque. Conectar U36 tras recibir U29.
+**Ámbito.** Acta, soportes, ministraciones y cheque. **Máquina 1 · Próximo turno.** El aporte a U29 está en `f97a2df`. Tras U36, coordinar U32 y U34 con la máquina 3. Retomar [U45](#u45) cuando se integren U08, U19, U32 y U33.
 
 ## Antes de modificar un archivo
 
@@ -98,6 +98,20 @@ Mostrar soportes pendientes y acción por ministración. En PS y RHF distinguir 
 **Cómo verificar.** HU-3.4, 5.1 a 5.3. Verificar saldo tras entrega parcial y folio tras cada relevo. La solicitud enviada no puede verse pagada. Explicar la espera si falta instrucción del Comité.
 
 **Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+- 13-dic · Agente 2026-12-13 14:02 (máquina 1, Joshua) · U36 sobre `f97a2df`, reserva `a0b94d5`. Antes de implementar, probar salida parcial y reposición, instrucción ausente, pago con dos ministraciones y los estados de PSAHEM en `pruebas` con `pytest -q pruebas/test_hu_5_1_saldos.py -n 3`. Siguiente paso, separar importes y piezas, ajustar botones y probar los relevos en navegador.
+
+- 14:14 · Las cinco pruebas nuevas fallaron sobre la base, que no tenía saldos ni etapa del cheque y permitía intentar un envío incompleto. Se añadieron el cálculo y las tarjetas en Pagos. El navegador comprueba el motivo antes de enviar y el cliente Django comprueba que tampoco se envía al omitir la interfaz. Ejecutar en `pruebas` con `pytest -q pruebas/test_hu_5_1_saldos.py pruebas/test_hu_5_1.py pruebas/test_hu_5_2.py pruebas/test_hu_5_3.py pruebas/test_hu_3_4.py pruebas/e2e/test_recorrido_hu_5_1.py pruebas/e2e/test_recorrido_sprint_2_completo.py pruebas/e2e/test_recorrido_hu_4_2.py -n 5`. Pendientes el resultado, manual y batería completa.
+
+- 14:16 · 109/110 en 98.71 s. Pasaron los cinco casos de saldos, las pantallas y el recorrido de PSAHEM hasta la entrega. Un caso de HU-5.2 se detuvo al preparar datos, notificación anterior al envío. Repetir en serie `pytest -q pruebas/test_hu_5_2.py::test_hu_5_2_existe_la_fecha_de_remision_a_la_fiduciaria_en_psahem -p no:xdist` antes de revisar el reloj de las pruebas.
+
+- 14:18 · 1/1 en 7.66 s al repetir HU-5.2 en serie. No se modificaron las validaciones de tiempo. Se agregó un caso de CC para verificar que el saldo restante use el importe ajustado a la superficie verificada. Verificación final desde `sistema` en WSL con `docker compose --profile pruebas run --rm -e CAPTURAS=0 -e PYTHONDONTWRITEBYTECODE=1 -e PYTEST_ADDOPTS="-p no:cacheprovider --output=/tmp/fepi-revision-playwright" pruebas`. Pendiente recoger rápidas, navegador y migraciones.
+
+- Batería en `probosque-pruebas-run-b912887fa088`, sesión local 1950, salida de consola. En caso de corte, consultar `docker logs` mientras siga activo. Si faltan los resultados y ya se retiró, repetir el comando. Archivos nuevos `pagos/avance.py` y `pruebas/test_hu_5_1_saldos.py`. Los demás cambios están en las rutas de la reserva U36.
+
+- 14:28 · Batería de la tanda, 1149/1149 rápidas en paralelo (522.12 s). Pasaron en esta misma corrida los dos casos de firma y notificación que habían fallado por separado durante la preparación. Una observación del reloj de WSL por 130 segundos no detectó retrocesos. La causa de esos fallos queda sin confirmar. Pendientes navegador y resultado de migraciones.
+
+- 14:34 · U36 terminada (P-126, MO-104). Batería completa al primer intento, 1149/1149 rápidas, 82/82 en navegador y migraciones correctas desde cero. Navegador en 431.66 s. El cliente Django comprobó la salida parcial de PS y RHF, la reposición de RHF, el ajuste de CC, el envío sin instrucción rechazado por el servidor y el folio de PSAHEM hasta el cobro. En navegador, el recorrido de PSAHEM parte del contrato ya firmado, verifica el bloqueo sin instrucción, registra el acuerdo y continúa hasta la entrega del cheque. U45 conserva el recorrido completo desde recepción y el cierre. Ninguna modificación de modelos ni de las reglas de pago.
 
 <a id="u45"></a>
 

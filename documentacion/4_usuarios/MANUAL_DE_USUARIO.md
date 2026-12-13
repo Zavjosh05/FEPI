@@ -650,7 +650,17 @@ dice.
 
 ### 6.1 Oficio y solicitud de pago (HU-5.1)
 
-Todo se ve en la pestaña **Pagos** del expediente y en el menú **Pagos → Solicitudes de pago** (en la Dirección, **Pagos**).
+Abre la pestaña **Pagos** del expediente. Arriba verás el apoyo aprobado, cuánto se ha pagado y el saldo de las
+ministraciones pendientes, con los ajustes de verificación que correspondan. También puedes entrar por
+**Pagos → Solicitudes de pago** (en la Dirección, **Pagos**).
+
+En PS y RHF, si hay vale, verás por separado las piezas entregadas en total y las pendientes en el último vale.
+Una reposición sustituye el saldo anterior. La entrega de planta no descuenta dinero del apoyo.
+
+Cada ministración muestra su estado, el siguiente paso y el área que lo atiende. Al enviar una solicitud se
+conserva su folio durante la revisión y el pago. En PSAHEM puedes seguir la aceptación, la remisión a la
+Fiduciaria, la emisión y el envío del cheque. El importe cuenta como pagado al entregar el cheque a la persona.
+El cobro se registra aparte.
 
 1. **Oficio de la Delegación.** Con el contrato firmado, la Delegación pulsa **Emitir el oficio de solicitud de
    pago** (también en el panel «Contratos firmados por emitir el oficio de solicitud de pago»). El PDF lleva la
@@ -659,9 +669,10 @@ Todo se ve en la pestaña **Pagos** del expediente y en el menú **Pagos → Sol
    **Guardar**. Lo piden CC, PS, RHF y MFS para la primera ministración, y PEG; PSAHEM no (paga con cheque). Un cambio
    de cuenta es un comprobante nuevo.
 3. **Solicitar la ministración (Dirección).** En la ministración que toca, la pestaña muestra la **lista de soportes**
-   con su estado (**Completo** o **Falta**) y el detalle de cada uno. Si todo está completo, pulsa **Enviar la
-   solicitud a Administración y Finanzas**; si no, **Dejarla por enviar**. **El sistema impide el envío si falta un
-   soporte y dice cuál.**
+   con el detalle de cada uno. Si falta algún soporte, revisa **Soportes pendientes** para identificar quién lo
+   aporta. Puedes guardar el borrador con **Dejarla por enviar**. En PSAHEM revisa si ya se registró la instrucción
+   del Comité para esa ministración. Cuando estén completos los soportes, aparecerá el botón **Enviar la solicitud
+   a Administración y Finanzas**.
 
 Los importes salen del programa: CC paga el 100 % en una sola ministración hasta 5 ha y 70 y 30 % arriba de esa
 superficie; PS, RHF y PSAHEM, 70 y 30 %; PEG, cuatro ministraciones del 25 % (un supuesto del archivo de reglas, marcado

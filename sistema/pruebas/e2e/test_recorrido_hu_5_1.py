@@ -1,5 +1,5 @@
 """HU-5.1 · Recorrido de la solicitud de pago: oficio y comprobante en la Delegación, envío con sus soportes desde el área
-responsable (y su rechazo si falta uno) y la solicitud en la bandeja de Administración y Finanzas."""
+responsable (y el borrador si falta uno) y la solicitud en la bandeja de Administración y Finanzas."""
 from playwright.sync_api import expect
 
 from nucleo.demo import pdf_prueba
@@ -31,14 +31,17 @@ def test_hu_5_1_recorrido_oficio_comprobante_y_envio_de_la_solicitud(  # noqa: F
     expect(page.locator("[data-prueba=comprobante-cuenta]")).to_contain_text("Recibido el")
     captura("hu_5_1_03_comprobante_de_la_cuenta_bancaria_guardado")
 
-    # El área responsable intenta enviar la solicitud a la que le falta el comprobante: el sistema no la envía y dice cuál falta.
+    # El área responsable identifica el soporte pendiente antes de enviar y puede guardar el borrador.
     entrar("dir_drff")
     expect(page.locator("[data-prueba=panel-por-solicitar]")).to_contain_text(incompleta.folio)
     captura("hu_5_1_04_bandeja_del_area_responsable_ministraciones_por_solicitar")
     page.goto(f"{live_server.url}/recepcion/expediente/{incompleta.folio}/?pestana=pagos")
     expect(page.locator("[data-soporte=comprobante_cuenta]")).to_contain_text("Lo resuelve la Delegación")
-    page.click("[data-prueba=form-envio-m1] button")
-    expect(page.locator(".alert-danger")).to_contain_text("No se puede enviar la solicitud: falta Comprobante de la cuenta bancaria")
+    expect(page.locator("[data-prueba=pendientes-m1]")).to_contain_text("Comprobante de la cuenta bancaria")
+    expect(page.locator("[data-prueba=form-envio-m1]")).to_have_count(0)
+    page.locator("[data-prueba=solicitud-m1]").get_by_role("button", name="Dejarla por enviar").click()
+    expect(page.locator("[data-prueba=solicitud-m1] [data-prueba=estado-solicitud]")).to_have_text("Por enviar")
+    expect(page.locator("[data-prueba=form-envio-m1]")).to_have_count(0)
     captura("hu_5_1_05_solicitud_incompleta_no_se_envia_y_dice_que_falta")
 
     # La solicitud con todos sus soportes se envía: fecha, hora y acuse.

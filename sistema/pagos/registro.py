@@ -34,30 +34,22 @@ def _pestana(exp):
 
 def siguiente_paso(usuario, exp):
     """Siguiente paso de M5 en el expediente."""
-    from . import pagos, solicitudes
+    from . import avance, solicitudes
 
     estado, tipo = exp.estado.clave, usuario.tipo_unidad
     firmado = getattr(getattr(exp, "contrato", None), "firmado", False)
-    if estado == "ministracion_solicitada":
-        sol = exp.solicitudes_pago.exclude(estado__in=("borrador", "devuelta", "pagada")).order_by("-ministracion").first()
-        if sol is not None and tipo == TipoUnidad.ADMIN_FINANZAS and sol.estado == "enviada":
-            return {"texto": f"Revisar la solicitud de pago de la ministración {sol.ministracion}", "url": _pestana(exp),
-                    "ayuda": "Acéptela si sus soportes están completos o devuélvala con observaciones."}
-        if sol is not None and tipo == TipoUnidad.ADMIN_FINANZAS and sol.estado == "aceptada" and not pagos.es_fiduciaria(exp):
-            return {"texto": f"Registrar el pago de la ministración {sol.ministracion}", "url": _pestana(exp),
-                    "ayuda": "Referencia, fecha del pago e importe igual al solicitado."}
-        if sol is not None and tipo == TipoUnidad.SECRETARIA_COMITE and sol.estado == "aceptada" and pagos.es_fiduciaria(exp):
-            return {"texto": "Solicitar el pago a la Fiduciaria", "url": _pestana(exp),
-                    "ayuda": "En un máximo de 5 días hábiles desde que recibió la solicitud del área (ROP PSAHEM 10.1 fr. X)."}
-    if tipo == TipoUnidad.FIDUCIARIA and estado == "remitida_fiduciaria":
-        return {"texto": "Emitir el cheque", "url": _pestana(exp),
-                "ayuda": "Número de cheque, importe igual al solicitado y fecha de emisión."}
-    if tipo == TipoUnidad.FIDUCIARIA and estado == "cheque_emitido":
-        return {"texto": "Enviar el cheque a la Delegación", "url": _pestana(exp),
-                "ayuda": "Queda la fecha y la hora del envío y el aviso a la persona por la Delegación."}
-    if tipo == TipoUnidad.DELEGACION and estado == "cheque_enviado":
-        return {"texto": "Registrar la entrega del cheque", "url": _pestana(exp),
-                "ayuda": "Quién recibe, fecha y hora; desde la entrega corren 3 meses para cobrarlo."}
+    if estado in ("ministracion_solicitada", "remitida_fiduciaria", "cheque_emitido", "cheque_enviado"):
+        sol = (exp.solicitudes_pago.select_related("pago").filter(estado__in=("enviada", "aceptada", "remitida"))
+               .order_by("-ministracion").first())
+        if sol is not None:
+            fase = avance.etapa(exp, sol)
+            propio = tipo == fase["unidad"]
+            plazo = solicitudes.plazo_remision(sol) if fase["unidad"] == TipoUnidad.SECRETARIA_COMITE else None
+            return {"texto": fase["accion"], "actor": fase["actor"], "permitido": propio,
+                    "url": _pestana(exp) + f"#ministracion-{sol.ministracion}" if propio else None,
+                    "plazo": plazo.vencimiento if plazo else None,
+                    "ayuda": f"{sol.folio} · {fase['estado']}." + (f" {plazo.texto}." if plazo else ""),
+                    "bloqueo": "" if propio else f"Ministración {sol.ministracion} · {fase['accion']}."}
     if estado == "pagada" and tipo == TipoUnidad.DELEGACION:
         aviso = exp.notificaciones.filter(tipo="pago", notificada_en__isnull=True, delegacion=usuario.unidad).first()
         if aviso is not None:
@@ -80,11 +72,20 @@ def siguiente_paso(usuario, exp):
             return {"texto": f"Ministración {fila['numero']}", "actor": "Dirección de Protección Forestal y CASPEG",
                     "url": None, "permitido": False, "bloqueo": f"Ministración {fila['numero']}. {motivo}"}
         if fila is not None and fila["puede"]:
+            numero = fila["numero"]
+            if fila["faltan"]:
+                if any(solicitudes.fuente_de(s["clave"]) == "comprobante_cuenta" for s in fila["faltan"]):
+                    return {"texto": "Registrar el comprobante de la cuenta bancaria",
+                            "url": _pestana(exp) + "#form-comprobante",
+                            "ayuda": f"Es un soporte pendiente de la ministración {numero}."}
+                return [{"texto": f"Ministración {numero}", "actor": s["responsable"], "permitido": False,
+                         "url": None, "bloqueo": f"Ministración {numero} · Falta {s['nombre'].lower()}."}
+                        for s in fila["faltan"]]
             devuelta = fila["solicitud"] is not None and fila["solicitud"].estado == "devuelta"
-            return {"texto": (f"Corregir y reenviar la ministración {fila['numero']}" if devuelta
-                              else f"Solicitar la ministración {fila['numero']}"), "url": _pestana(exp),
-                    "ayuda": ("Falta " + ", ".join(s["nombre"].lower() for s in fila["faltan"]) + "."
-                              if fila["faltan"] else "Soportes completos: se puede enviar a Administración y Finanzas.")}
+            return {"texto": (f"Corregir y reenviar la ministración {numero}" if devuelta
+                              else f"Solicitar la ministración {numero}"),
+                    "url": _pestana(exp) + f"#ministracion-{numero}",
+                    "ayuda": "Soportes completos. Revise la solicitud antes de enviarla a Administración y Finanzas."}
     return None
 
 
