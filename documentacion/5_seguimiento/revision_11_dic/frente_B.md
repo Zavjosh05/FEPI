@@ -94,6 +94,9 @@ U14.a al salir de U01. Ocultar Nueva sesión, Elaborar e Incumplimientos donde l
 **Cómo verificar.** HU-8.5. Probar 390, 768, 1024, 1199 y 1366 px, teclado y táctil. Filtrar por programa y texto, tomar, volver y comprobar responsable y filtros.
 
 **Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 18:20 · Agente 2026-12-12 18:10 (máquina 3, Joshua) · Reserva `24d90d7`. Primero probar el aviso M-38 con la guía de CC y PEG, y U20 con dos páginas y cambio de sesión (`pytest -q pruebas/test_hu_1_1_aviso_externo.py pruebas/test_hu_8_5_bandeja.py`). Pendientes la implementación y las cinco anchuras de navegador.
+- M-38 · En la base faltaba la marca de antecedente en CC y PEG (dos fallos). Ya se añadió a la tabla y al encabezado. Ejecutar `pytest pruebas/test_hu_1_1_aviso_externo.py pruebas/test_hu_1_1_folio_externo.py`. Se incluye la primera ejecución de U20 en navegador para confirmar la ausencia de «Tomar» en pantalla estrecha.
+- 18:23 · M-38 · Hecho (P-121, MO-99). 20/20 de aviso y folio externo. La prueba de U20 en navegador reprodujo la desaparición de «Tomar» al reducir el ancho. Siguiente paso en U20, conservar la vista al tomar y asignar. U51.b sigue pendiente de A11.
 
 <a id="u23"></a>
 

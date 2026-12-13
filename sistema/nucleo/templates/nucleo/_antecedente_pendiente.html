@@ -1,0 +1,7 @@
+{% if ant.origen == "externo" and ant.estado == "por_verificar" %}
+<div class="small mt-1" data-prueba="antecedente-pendiente">
+  <span class="badge text-bg-warning text-wrap">Folio anterior · Por verificar</span>
+  {% if detalle %}<span class="dato-mono text-break">{{ ant.folio }} ({{ ant.anio }})</span>
+  <span class="text-secondary">Se tramita como solicitud nueva hasta el cotejo.</span>{% endif %}
+</div>
+{% endif %}

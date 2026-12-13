@@ -14,6 +14,7 @@
         <td class="ps-3 celda-folio">
           <a href="{% url 'recepcion:expediente' e.folio %}" class="text-nowrap dato-mono">{{ e.folio }}</a>
           {% if e.es_refrendo %} <span class="badge text-bg-secondary">Refrendo</span>{% endif %}
+          {% include "nucleo/_antecedente_pendiente.html" with ant=e.datos_solicitud.antecedente only %}
         </td>
         <td><div class="nombre-predio">{{ e.predio.nombre }}</div><div class="municipio-predio">{{ e.predio.municipio.nombre }}</div></td>
         <td class="d-none d-lg-table-cell">{{ e.solicitante.nombre }}</td>
