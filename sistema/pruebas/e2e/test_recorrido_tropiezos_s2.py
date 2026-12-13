@@ -31,7 +31,7 @@ def test_recorrido_s2_02_tropiezos_p13_a_p18(datos_e2e, page, live_server, entra
     # P-13 y P-14: botón del siguiente paso y aviso de polígono pendiente en el panel de envío.
     entrar("del_amecameca")
     page.goto(f"{base}/recepcion/expediente/{exp.folio}/?pestana=requisitos")
-    expect(page.locator("[data-prueba=siguiente-paso] a")).to_have_text("Levantar polígono")
+    expect(page.locator("[data-prueba=siguiente-paso] a")).to_have_text("Programar la visita de campo")
     expect(page.locator("[data-prueba=aviso-poligono]")).to_be_visible()
     captura("s2_02_p13_p14_siguiente_paso_y_aviso_de_poligono")
 

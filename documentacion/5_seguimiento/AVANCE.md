@@ -384,3 +384,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-108 | HU-1.4 · U11 · Responder y resolver cada observación de la Dirección con documento nuevo o aclaración (P-130) | Hecho | Máquina 2. 7/7 nuevas. Migración aditiva `recepcion/0012`. Modelo de datos y persistencia regenerados (79 tablas). |
 | MO-109 | HU-1.1 · U25.b, A9 · Prestador y asesor externo solo cuando participan; sin folio de plantación en CC (D-153) | Hecho | Máquina 2. `test_hu_1_1_campos_opcionales.py` completa. Cierra U25. |
 | MO-110 | HU-1.1 · U51.b · Cotejo del folio anterior externo en la Dirección antes de validar (P-131) | Hecho | Máquina 2. 9 casos nuevos: los cuatro resultados, permisos, enlace al digitalizar, PEG y trazabilidad. Sin cambio de modelo. |
+| MO-111 | HU-1.3 y HU-8.5 · U19.b y U29 en recepción · Estado real de la visita y tareas a la vez por puesto (P-132) | Hecho | Máquina 2. 5/5 nuevas y las de pasos de la máquina 3 en verde. |

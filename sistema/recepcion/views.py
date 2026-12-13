@@ -16,11 +16,12 @@ from nucleo.models import (
     Ejercicio, Estado, Expediente, Municipio, Persona, Tecnico, TipoPersonaGeneral, TipoTecnico, TipoUnidad,
     expedientes_visibles,
 )
-from nucleo.pasos import siguiente_paso
+from nucleo.pasos import pasos_expediente
 from nucleo.views import _entregar_archivo
 
 from . import continuidad, duplicados, formularios_dinamicos, geometria, servicios
 from .forms import (
+from .pasos import estado_visita
     AsignarTecnicoForm, PoligonoForm, ReasignarTecnicoForm, RegistroSolicitudForm, ResultadoVisitaForm,
     RevisionForm, TerrenoDeclaradoForm,
 )
@@ -61,6 +62,16 @@ def _mensajes_error(error):
 
 
 def _pk_entero(valor):
+# U19 · Dónde va la visita: (texto, color, ayuda)
+ESTADOS_VISITA = {
+    "no_aplica": ("No aplica", "secondary", ""),
+    "pendiente": ("Pendiente de programar", "warning", "Aún no se asigna a un técnico ni se publica en la cola."),
+    "en_cola": ("En la cola de técnicos", "info", "Fecha y lugar propuestos; los confirma el técnico que la tome."),
+    "asignada": ("Asignada", "primary", "El técnico levanta el polígono y cierra la visita."),
+    "verificada": ("Verificada", "success", ""),
+}
+
+
     """Convierte un parámetro de URL/POST a entero positivo o devuelve None sin lanzar ValueError (Paso 16)."""
     try:
         n = int(str(valor).strip())
@@ -911,6 +922,7 @@ def contexto_expediente(request, exp):
     return {
         "exp": exp,
         "revisiones": revisiones,
+        contexto["estado_visita"] = ESTADOS_VISITA[estado_visita(exp)[0]]
         "resumen": {e: sum(1 for r in todas_revisiones if r.estado == e) for e in EstadoRevision.values},
         "problemas_envio": servicios.problemas_para_enviar(exp),
         "puede_editar_requisitos": puede_editar_req,
@@ -954,6 +966,7 @@ def revisar_requisito(request, folio, pk):
             servicios.revisar_requisito(request.user, revision, d["estado"], archivo=d.get("archivo"),
                                         en_archivo_probosque=d["en_archivo_probosque"],
                                         fecha_documento=d.get("fecha_documento"), observaciones=d["observaciones"],
+    pasos = pasos_expediente(usuario, exp)  # una sola consulta para el botón y las demás tareas (U29)
                                         aclaracion=d["aclaracion"])
         except (ValidationError, PermissionDenied) as e:
             error = " ".join(_mensajes_error(e))

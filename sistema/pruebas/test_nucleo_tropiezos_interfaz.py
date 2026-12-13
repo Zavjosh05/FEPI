@@ -31,7 +31,7 @@ def test_nucleo_p13_siguiente_paso_en_cada_relevo(nueva_solicitud, usuarios):
     assert _paso(deleg, exp) == "Revisar requisitos"
     assert _paso(dirc, exp) is None and _paso(usuarios["del_toluca"], exp) is None
     completar_requisitos(deleg, exp, con_visita=False)
-    assert _paso(deleg, exp) == "Levantar polígono"
+    assert _paso(deleg, exp) == "Programar la visita de campo"
     _poligono(usuarios, exp)
     assert _paso(deleg, exp) == "Enviar a la Dirección"
     servicios.enviar_a_direccion(deleg, exp)

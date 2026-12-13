@@ -42,7 +42,8 @@
         </div>
         <div class="col-12 col-md-6">
           <div class="border rounded p-2 bg-light h-100" data-prueba="estado-visita">
-            <div class="fw-semibold small mb-1">Técnico asignado y estado de la visita</div>
+            <div class="fw-semibold small mb-1">Visita: <span class="badge text-bg-{{ estado_visita.1 }}" data-prueba="etapa-visita">{{ estado_visita.0 }}</span></div>
+            {% if estado_visita.2 %}<div class="small text-secondary mb-1">{{ estado_visita.2 }}</div>{% endif %}
             {% if visita_actual %}
             <div class="small">
               <div><strong>Técnico:</strong> {% if visita_actual.tecnico %}{{ visita_actual.tecnico.nombre }}{% else %}<span class="badge text-bg-info" data-prueba="visita-en-cola">En cola de técnicos</span>{% endif %}</div>
@@ -63,7 +64,6 @@
               {% endif %}
             </div>
             {% else %}
-            <div class="small text-secondary">Aún no se asigna técnico para visita de campo.</div>
             {% endif %}
           </div>
         </div>

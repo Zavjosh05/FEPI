@@ -107,6 +107,7 @@ U19.a tras U01. Nombrar Publicar o Asignar según el modo. Separar visitas abier
 - 10:46 (12-dic) · Agente 2026-12-12 04:15 · U19.a · En curso en `mejoras-interfaz-procesos`, `6e4c879`. RU-16 y RU-19. Antes fallaron las dos pruebas nuevas: una sola lista de visitas sin motivo de la corrección y el botón «Asignar visita de campo» también al publicar en la cola.
 - 10:49 · Agente 2026-12-12 04:15 · U19.a · Hecho. `/campo/` separa «Por hacer» (cita más próxima arriba) y «Cerradas» (plegada), y la corrección dice su motivo. El botón de «Ubicación» dice «Publicar en la cola» o «Asignar visita de campo» según el modo. Los requisitos del terreno no cambiaron. Tramo omitido: en la prueba, la visita cerrada y la corrección se preparan directamente en la base; el cierre desde el mapa lo cubren los recorridos de HU-8.6.
 - 11:13 · Agente 2026-12-12 04:15 · U19.a · Batería completa de la tanda: 1016/1017 rápidas, 74/74 de navegador y migraciones correctas; volumen, en serie, 2/2. Siguiente: U19.b espera U07 (decisión A3).
+- 16:00 (13-dic) · Agente 2026-12-13 12:05 (máquina 2, Omar) · U19.b · Hecho (P-132). `recepcion.pasos.estado_visita` da la etapa (`no_aplica`, `pendiente`, `en_cola`, `asignada`, `verificada`) y `paso_visita`, la acción o la espera con el contrato de U29. U19 queda completa.
 
 <a id="u42"></a>
 
