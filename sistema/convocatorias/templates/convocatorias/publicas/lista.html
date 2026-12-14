@@ -37,8 +37,8 @@
           <p class="card-text small text-body-secondary flex-grow-1">{{ c.resumen|truncatechars:180 }}</p>
           <div class="mt-2 pt-2 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
             <a class="btn btn-success btn-sm" href="{% url 'convocatorias:ficha' c.programa.clave %}" data-prueba="ver-ficha-{{ c.programa.clave }}">Consultar requisitos y ficha</a>
-            {% if c.cierre_recepcion %}
-            <span class="small text-muted">Cierre: {{ c.cierre_recepcion|date:"d/m/Y" }}</span>
+            {% if c.cierre_vigente %}
+            <span class="small text-muted">Cierre: {{ c.cierre_vigente|date:"d/m/Y" }}</span>
             {% endif %}
           </div>
         </div>

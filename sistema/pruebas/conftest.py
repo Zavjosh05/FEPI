@@ -97,6 +97,26 @@ def pdf_ligero(request, monkeypatch):
     monkeypatch.setattr(acuses, "_render_pdf", _pdf_ligero)
 
 
+@pytest.fixture(autouse=True)
+def convocatoria_de_demostracion_abierta(request, monkeypatch):
+    """W-63: la ventanilla respeta el cierre de la convocatoria y el de demostración es el 20-dic-2026. Los recorridos de
+    navegador registran con la fecha del día, así que después de ese cierre lo alargan al fin del ejercicio."""
+    if not request.node.get_closest_marker("navegador"):
+        return
+    from convocatorias import demo
+    from convocatorias.models import Convocatoria
+
+    cargar = demo.cargar_convocatorias_demo
+
+    def _cargar():
+        n = cargar()
+        for c in Convocatoria.objects.filter(cierre_recepcion__lt=timezone.localdate(), ejercicio__isnull=False):
+            Convocatoria.objects.filter(pk=c.pk).update(cierre_recepcion=c.ejercicio.fecha_fin)
+        return n
+
+    monkeypatch.setattr(demo, "cargar_convocatorias_demo", _cargar)
+
+
 @pytest.fixture(scope="session", autouse=True)
 def archivos_temporales(tmp_path_factory):
     """Los archivos subidos y los acuses de las pruebas van a una carpeta temporal nueva."""

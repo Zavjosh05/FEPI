@@ -171,7 +171,7 @@
       <ul class="small mb-2">
         {% if convocatoria.fecha_publicacion %}<li><strong>Publicación:</strong> {{ convocatoria.fecha_publicacion|date:"d/m/Y" }}</li>{% endif %}
         {% if convocatoria.apertura_recepcion %}<li><strong>Apertura de recepción:</strong> {{ convocatoria.apertura_recepcion|date:"d/m/Y" }}</li>{% endif %}
-        {% if convocatoria.cierre_recepcion %}<li><strong>Cierre de recepción:</strong> {{ convocatoria.cierre_recepcion|date:"d/m/Y" }}{% if convocatoria.fechas_demostracion %} <span class="badge text-bg-warning text-dark">fecha de demostración</span>{% endif %}</li>{% endif %}
+        {% if convocatoria.recepcion_permanente %}<li><strong>Cierre de recepción:</strong> sin fecha límite, recibe solicitudes de forma permanente durante el ejercicio</li>{% elif convocatoria.cierre_recepcion %}<li><strong>Cierre de recepción:</strong> {{ convocatoria.cierre_recepcion|date:"d/m/Y" }}{% if convocatoria.fechas_demostracion %} <span class="badge text-bg-warning text-dark">fecha de demostración</span>{% endif %}</li>{% endif %}
         {% if convocatoria.fecha_resultados %}<li><strong>Publicación de resultados:</strong> {{ convocatoria.fecha_resultados|date:"d/m/Y" }}</li>{% endif %}
       </ul>
       <p class="small mb-2">{{ convocatoria.donde_entrega }}</p>

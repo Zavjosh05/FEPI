@@ -82,7 +82,7 @@ class Entrar(auth_views.LoginView):
             for clave, mostrada, nombre in PROGRAMAS_ENTRADA]
         contexto["convocatorias_abiertas"] = sum(
             1 for c in convs.values()
-            if c.abre_recepcion and (not c.cierre_recepcion or c.cierre_recepcion >= hoy)
+            if not c.motivo_sin_recepcion(hoy)
         )
         contexto["anios_historico"] = ResultadoEjercicio.objects.values("anio").distinct().count()
         return contexto

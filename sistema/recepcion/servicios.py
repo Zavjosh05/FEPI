@@ -507,6 +507,11 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
         raise ValidationError(
             f"{datos.ejercicio.programa.nombre} {datos.ejercicio.anio} {cuando}: el programa va "
             f"{datos.ejercicio.periodo_texto} y hoy es {hoy:%d/%m/%Y}. No se reciben solicitudes fuera de ese periodo.")
+    from convocatorias.servicios import motivo_sin_recepcion
+
+    cerrada = motivo_sin_recepcion(datos.ejercicio, hoy)
+    if cerrada:  # W-63: solo detiene solicitudes nuevas
+        raise ValidationError(f"{datos.ejercicio.programa.nombre} {datos.ejercicio.anio} no recibe solicitudes nuevas: {cerrada}.")
     corresponde = delegacion_que_corresponde(datos.municipio)
     if corresponde != delegacion:
         destino = corresponde.nombre if corresponde else "ninguna Delegación (municipio sin asignar)"

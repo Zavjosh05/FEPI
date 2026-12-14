@@ -131,7 +131,7 @@
       "abre_recepcion": true,
       "fecha_publicacion": "2026-03-01",
       "apertura_recepcion": "2026-03-02",
-      "cierre_recepcion": "2026-12-20",
+      "cierre_recepcion": null,
       "fechas_demostracion": true,
       "donde_entrega": "En la Delegación Regional Forestal que corresponde al municipio del núcleo agrario solicitante.",
       "documentos": [

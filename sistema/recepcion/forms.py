@@ -108,6 +108,16 @@ class RegistroSolicitudForm(Bs, forms.Form):
         # Un programa desactivado por el administrador ya no recibe solicitudes (HU-8.3, AU-19).
         ejercicios = (Ejercicio.objects.filter(vigente=True, reglas_cargadas__isnull=False, programa__activo=True)
                       .filter(Ejercicio.en_vigor_el(timezone.localdate())).select_related("programa"))
+        # Tampoco los que cerraron (o no abren todavía) su convocatoria (W-63); la ayuda del campo dice cuáles y por qué.
+        from convocatorias.servicios import convocatoria_de, motivo_sin_recepcion
+
+        cerrados = {e.pk: f"{e.programa.nombre} {e.anio}: {motivo}" for e in ejercicios
+                    if (motivo := motivo_sin_recepcion(e))}
+        ejercicios = ejercicios.exclude(pk__in=cerrados)
+        sin_recepcion = "No reciben solicitudes. " + "; ".join(cerrados.values()) + "." if cerrados else ""
+        self.fields["ejercicio"].help_text = sin_recepcion
+        if sin_recepcion:
+            self.fields["ejercicio"].error_messages["invalid_choice"] = f"Elija un programa con recepción abierta. {sin_recepcion}"
         self.fields["ejercicio"].queryset = ejercicios
         self.fields["ejercicio"].label_from_instance = lambda e: f"{e.programa.nombre} {e.anio}"
         ejercicio = None
@@ -123,7 +133,11 @@ class RegistroSolicitudForm(Bs, forms.Form):
             self.config_programa = formularios_dinamicos.config_programa(ejercicio)
             self.fields["ejercicio"].initial = ejercicio.pk
             if ejercicio.periodo_texto:
-                self.fields["ejercicio"].help_text = f"El programa recibe solicitudes {ejercicio.periodo_texto}."
+                convocatoria = convocatoria_de(ejercicio)
+                cierre = convocatoria.cierre_vigente if convocatoria else None
+                periodo = (f"El programa recibe solicitudes hasta el {cierre:%d/%m/%Y}, cierre de su convocatoria."
+                           if cierre else f"El programa recibe solicitudes {ejercicio.periodo_texto}.")
+                self.fields["ejercicio"].help_text = f"{periodo} {sin_recepcion}".strip()
             qs_tp = reglas.tipos_persona_seleccionables(ejercicio)
             self.fields["tipo_persona"].queryset = qs_tp
             tp_actual = None

@@ -191,6 +191,14 @@ def test_flujo_crud_programas_y_convocatorias(datos_e2e, page, live_server, entr
     page.click("button:has-text('Guardar programa')")
     expect(_mensajes(page)).to_contain_text("Programa «CC» actualizado")
     entrar("del_amecameca")
+    # La ventanilla respeta la convocatoria (W-63): archivada no recibe; al publicarla de nuevo, sí.
+    assert not any("Capturando Carbono" in o for o in _opciones_ejercicio(page, base))
+    entrar("admin")
+    page.goto(f"{base}/administracion/convocatorias/{conv_cc.pk}/editar/")
+    page.select_option("#id_estado", EstadoConvocatoria.PUBLICADA)
+    page.click("button[value=guardar]")
+    expect(_mensajes(page)).to_be_visible()
+    entrar("del_amecameca")
     assert any("Capturando Carbono" in o for o in _opciones_ejercicio(page, base))
 
     # PRAI con convocatoria publicada: solo se desactiva y su ficha deja de verse.

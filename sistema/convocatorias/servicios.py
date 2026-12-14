@@ -293,6 +293,18 @@ def eliminar_o_desactivar_programa(actor, programa):
     return "eliminado"
 
 
+def convocatoria_de(ejercicio):
+    return (Convocatoria.objects.filter(programa_id=ejercicio.programa_id, anio=ejercicio.anio)
+            .select_related("ejercicio").first())
+
+
+def motivo_sin_recepcion(ejercicio, fecha=None):
+    """Por qué la convocatoria del ejercicio no recibe solicitudes ese día (W-63); vacío si las recibe o si el ejercicio
+    todavía no tiene convocatoria registrada. Solo detiene solicitudes nuevas: las ya recibidas siguen su trámite."""
+    convocatoria = convocatoria_de(ejercicio)
+    return convocatoria.motivo_sin_recepcion(fecha) if convocatoria else ""
+
+
 def validar_reglas_para_recepcion(convocatoria):
     """Un programa sin reglas cargadas puede publicar convocatoria informativa, pero NO abrir recepción en el sistema."""
     if (

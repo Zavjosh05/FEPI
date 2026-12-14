@@ -131,6 +131,33 @@ class Convocatoria(models.Model):
     def tiene_solicitudes(self):
         return bool(self.ejercicio_id and self.ejercicio.expedientes.exists())
 
+    @property
+    def recepcion_permanente(self):
+        """Las reglas dejan abierta la recepción todo el ejercicio, sin fecha límite (PEG, Convocatoria base quinta)."""
+        plazo = self.ejercicio.plazo("recepcion_solicitudes") if self.ejercicio_id else None
+        return plazo is not None and plazo.fecha_fin is None and plazo.unidad == "sin_plazo_fijo"
+
+    @property
+    def cierre_vigente(self):
+        """Fecha en que cierra la recepción; ``None`` si el programa recibe solicitudes de forma permanente."""
+        return None if self.recepcion_permanente else self.cierre_recepcion
+
+    def motivo_sin_recepcion(self, fecha=None):
+        """Por qué la ventanilla no recibe solicitudes de esta convocatoria ese día (vacío si las recibe)."""
+        hoy = fecha or timezone.localdate()
+        if self.estado == EstadoConvocatoria.BORRADOR:
+            return "la convocatoria aún no se publica"
+        if self.estado != EstadoConvocatoria.PUBLICADA:
+            return f"la convocatoria está «{self.get_estado_display()}»"
+        if not self.abre_recepcion:
+            return "la convocatoria es informativa y no abre recepción en el sistema"
+        if self.apertura_recepcion and hoy < self.apertura_recepcion:
+            return f"la recepción abre el {self.apertura_recepcion:%d/%m/%Y}"
+        cierre = self.cierre_vigente
+        if cierre and hoy > cierre:
+            return f"la recepción cerró el {cierre:%d/%m/%Y}"
+        return ""
+
     def estado_publico(self, fecha=None):
         """Etiqueta y estilo del estado visible en la página pública según el reloj actual."""
         hoy = fecha or timezone.localdate()
@@ -150,6 +177,8 @@ class Convocatoria(models.Model):
                 "color": "info",
                 "abierta": False,
             }
+        if self.abre_recepcion and self.recepcion_permanente:
+            return {"clave": "abierta", "etiqueta": "Recepción permanente", "color": "success", "abierta": True}
         if self.cierre_recepcion and hoy <= self.cierre_recepcion:
             return {
                 "clave": "abierta",
