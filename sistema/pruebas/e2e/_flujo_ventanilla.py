@@ -164,12 +164,13 @@ def ejecutar_tramos_registro_y_requisitos(ctx):
     page.wait_for_selector("#formulario-registro")
 
     # Seleccionar tipo de persona y modalidad con recarga HTMX
-    if spec.get("tipo_persona_texto"):
-        with page.expect_response(lambda r: "/registrar/campos/" in r.url and r.status == 200):
-            _elegir_opcion(page, "#id_tipo_persona", spec["tipo_persona_texto"])
-    if spec.get("modalidad_texto"):
-        with page.expect_response(lambda r: "/registrar/campos/" in r.url and r.status == 200):
-            _elegir_opcion(page, "#id_modalidad", spec["modalidad_texto"])
+    for campo in ("tipo_persona", "modalidad"):
+        texto = spec.get(campo + "_texto")
+        if texto:
+            with page.expect_response(lambda r: "/registrar/campos/" in r.url and r.status == 200):
+                _elegir_opcion(page, "#id_" + campo, texto)
+            # La respuesta llega antes del intercambio. No editar el control que se va a retirar.
+            page.wait_for_function("() => !document.querySelector('.htmx-request, .htmx-swapping, .htmx-settling')")
 
     _elegir_opcion(page, "#id_municipio", f"^{re.escape(spec['municipio'])}")
     expect(page.locator("#delegacion-municipio")).to_contain_text(u_del.unidad.nombre)

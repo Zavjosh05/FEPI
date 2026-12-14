@@ -385,6 +385,7 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-110 | HU-1.1 · U51.b · Cotejo del folio anterior externo en la Dirección antes de validar (P-131) | Hecho | Máquina 2. 9 casos nuevos: los cuatro resultados, permisos, enlace al digitalizar, PEG y trazabilidad. Sin cambio de modelo. |
 | MO-111 | HU-1.3 y HU-8.5 · U19.b y U29 en recepción · Estado real de la visita y tareas a la vez por puesto (P-132) | Hecho | Máquina 2. 5/5 nuevas y las de pasos de la máquina 3 en verde. |
 | MO-112 | HU-1.1 · U24 · Un solo envío señala todos los errores en su campo (P-133) | Hecho | Máquina 2. 5/5 nuevas y 298/298 del registro. |
+| MO-122 | HU-2.1 y HU-2.2 · Dictámenes por pantalla en los seis programas (P-143) | Hecho | Seis recorridos en Chromium. La sesión de Comité y la preparación de la verificación en este grupo siguen siendo auxiliares de prueba. |
 | MO-121 | HU-1.1 · Instrucciones y glosario del trámite (U34) (P-142) | Hecho | Las siete guías se registraron con su acuse en la validación de formularios. Falta la revisión con usuarios de lector de pantalla. |
 | MO-120 | HU-8.5 · Tareas, resumen, comprobante y regreso al listado (U29 a U32 y U37) (P-141) | Hecho | 48 pruebas de bandeja, roles, recepción y Comité. Casos de filtros, siguiente folio, cambio de usuario, acuse y visita en curso. |
 | MO-119 | HU-2.1 · Separar elegibilidad y prioridad (U35) (P-140) | Hecho | Pantalla y recorrido de dictamen en Chromium, incluidos No cumple y No aplica. |

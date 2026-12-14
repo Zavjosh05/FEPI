@@ -12,8 +12,8 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.utils import timezone
 from playwright.sync_api import expect
 
-from dictamen import aprobacion, juridico, programacion, sesiones, tecnico
-from dictamen.demo import propiedad_en_regla, verificacion_revisada
+from dictamen import aprobacion, programacion, sesiones
+from dictamen.demo import propiedad_en_regla
 from dictamen.models import TipoSesion
 from nucleo import asignacion as srv_asig, notificaciones as srv_notif
 from nucleo.demo import pdf_prueba
@@ -96,7 +96,6 @@ def ejecutar_tramos_dictamen_comite_y_cierre(ctx):
     clave = ctx["clave"]
     ejercicio = ctx["ejercicio"]
     muni = ctx["muni"]
-    u_dir = ctx["u_dir"]
     u_tit = ctx["u_tit"]
     u_jur = ctx["u_jur"]
     u_com = ctx["u_com"]
@@ -105,17 +104,44 @@ def ejecutar_tramos_dictamen_comite_y_cierre(ctx):
     curp_valida = ctx["curp_valida"]
 
     # === TRAMO 12: Dictamen técnico (lista por perfil, 3 tipos de criterio, fundamentación) y jurídico ===
-    entrar(spec["usuario_direccion"])
-    page.goto(f"{base}/dictamen/tecnico/{folio}/")
-    expect(page.locator("body")).to_contain_text(folio)
-    _guardar_captura(page, f"12_dictamen_tecnico_{clave.lower()}")
+    def abrir_dictamen(cuenta, nombre):
+        entrar(cuenta)
+        fila = page.locator("#tabla-bandeja tr", has_text=folio)
+        expect(fila).to_have_count(1)
+        fila.get_by_text(folio, exact=True).click()
+        expect(page.locator("[data-prueba=estado]")).to_contain_text("en dictamen")
+        page.click("a[data-pestana=dictamenes]")
+        page.get_by_role("link", name=nombre, exact=True).first.click()
+        expect(page.locator("body")).to_contain_text(folio)
 
-    verif_datos = verificacion_revisada(exp)
-    dt = tecnico.dictaminar(u_dir, exp, "factible", f"Cumple los criterios técnicos de {clave}.", verif_datos)
-    dj = juridico.dictaminar(u_jur, exp, "procedente", "Documentación legal completa y vigente.", propiedad=propiedad_en_regla(exp))
-    assert dt.documento_id and dj.documento_id
+    abrir_dictamen(spec["usuario_direccion"], "Elaborar dictamen técnico")
+    _guardar_captura(page, f"12_dictamen_tecnico_{clave.lower()}")
+    for si in page.locator("#tabla-verificacion label[for$='-si']").all():
+        si.click()
+    page.check("input[name=resultado][value=factible]")
+    if page.locator("#id_superficie_factible_ha").count():
+        page.fill("#id_superficie_factible_ha", str(exp.superficie_solicitada_ha))
+    page.fill("#id_motivo", f"Cumple los criterios técnicos de {clave}.")
+    page.click("button:has-text('Registrar dictamen técnico')")
+    expect(page.locator("[data-prueba=resumen-tecnico]")).to_contain_text("Factible")
+
+    abrir_dictamen(u_jur.username, "Elaborar dictamen jurídico")
+    for si in page.locator("label[for^=doc-][for$='-si']").all():
+        si.click()
+    if page.locator("#id_tipo_documento").count():
+        propiedad = propiedad_en_regla(exp)
+        page.select_option("#id_tipo_documento", value=propiedad["tipo_documento"])
+        if page.locator("#id_superficie_documento_ha").count():
+            page.fill("#id_superficie_documento_ha", str(propiedad["superficie_documento_ha"]))
+    if page.locator("#id_titular_coincide_0").count():
+        page.check("#id_titular_coincide_0")
+    page.check("#id_resultado_0")
+    page.fill("#id_motivo", "Documentación legal completa y vigente.")
+    page.click("button:has-text('Registrar dictamen jurídico')")
+    expect(page.locator("[data-prueba=resumen-juridico]")).to_contain_text("Procedente")
     exp.refresh_from_db()
     assert exp.estado.clave == "dictaminada"
+    assert exp.dictamen_tecnico.documento_id and exp.dictamen_juridico.documento_id
 
     # === TRAMO 13: Programación en sesiones del Comité (HU-8.10) y aprobación ===
     fecha_ses = timezone.now() + timedelta(days=10)
