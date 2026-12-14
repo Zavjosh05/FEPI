@@ -135,6 +135,16 @@ Poner la instrucción primero, con fundamento desplegable y glosario. Retirar ma
 
 **Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
 
+- Agente 2026-12-13 23:23 (máquina 3, Joshua) · Retomo U34 en `1c88cc5`, reserva `d4bb873`. La tanda de U44 dio 1256/1257 rápidas y 96/96 de navegador. La única falla se repitió en serie en `test_cambios_procesos.py:101` (nombre del aviso de `4ceb1a6`). Se amplió el recorrido para verificar también el botón en ambas vistas y el documento generado. Ejecutar en el servicio de pruebas con `pytest -p no:xdist -q pruebas/e2e/test_recorrido_hu_1_1_pasos.py::test_hu_1_1_recorrido_distingue_aviso_de_acuse`. Ajustar la instrucción, el botón y el manual y repetir los dos casos.
+
+- El recorrido ampliado falló en 32,91 s porque el botón anunciaba acuse con un faltante. Se ajustaron `registrar.html`, `registro_pasos.js` y manual. Verificar con `pytest -q --tb=short pruebas/test_cambios_procesos.py pruebas/e2e/test_recorrido_hu_1_1_pasos.py pruebas/test_cierre_tecnico_interfaz.py -n 4` en el servicio de pruebas. Se conserva la prueba del título del aviso, el correo y el PDF.
+
+- 42/42 en 160,49 s, incluido el caso original de correo, PDF y emisión del acuse al completar. El recorrido de Chromium confirma ambos botones y registra la solicitud incompleta con un único aviso. Correr la batería final desde `sistema/` con `wsl docker compose --profile pruebas run --rm -e CAPTURAS=0 -e PYTHONDONTWRITEBYTECODE=1 -e PYTEST_ADDOPTS="-p no:cacheprovider --output=/tmp/fepi-revision-playwright" pruebas`. Conservar resultados de rápidas, navegador y migraciones. Si se interrumpe, el ajuste de U34 sigue en las cinco rutas de la reserva `d4bb873`.
+
+- Pruebas finales en `probosque-pruebas-run-98d950411852` desde las 00:14 del 14-dic, con salida en consola. Ante un corte, comprobar si terminó antes de iniciar otra ejecución. No hay cambios de modelo ni de reglas.
+
+**Cierre · 14-dic (P-146, MO-125).** Con los cambios de U44 (`9f1c51f`), el cruce posterior a la firma (`1c88cc5`) y la corrección de U34 pasaron 1257/1257 rápidas en 670,91 s y 96/96 de navegador en 673,57 s, con migraciones correctas desde cero. En ambas vistas el botón coincide con el resumen y, al guardar con un faltante, el expediente contiene un solo aviso y ningún acuse de recepción. Con JavaScript desactivado queda «Registrar solicitud». No se cambió la regla de emisión. Las comprobaciones automáticas no sustituyen la prueba de uso con personal y lector de pantalla (MO-121).
+
 <a id="u35"></a>
 
 ## [U35 · Distinguir elegibilidad y prioridad](../REVISION_UI_Y_PROCESOS_11_DIC.md#u35)

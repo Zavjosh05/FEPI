@@ -99,10 +99,28 @@ def test_hu_1_1_recorrido_distingue_aviso_de_acuse(por_pasos, page):
         page.click(SIGUIENTE)
     _llenar_paso(page, envio)
     expect(page.locator("[data-prueba=resultado-esperado]")).to_contain_text("acuse de recepción")
+    boton = page.locator(REGISTRAR)
+    expect(boton).to_have_text("Registrar solicitud y generar acuse")
     page.click("[data-ir-paso='4']")
-    page.select_option('[name="doc_estado_CC-REQ-13"]', "faltante")
+    estado = page.locator('[name="doc_estado_CC-REQ-13"]')
+    estado.select_option("faltante")
     page.click(SIGUIENTE)
     expect(page.locator("[data-prueba=resultado-esperado]")).to_contain_text("aviso de documentación faltante (1)")
+    expect(boton).to_have_text("Registrar solicitud y generar aviso")
+
+    # La vista completa usa el mismo botón. Cambiar la decisión actualiza también el resultado.
+    page.click("[data-prueba=cambiar-vista]")
+    estado.select_option("entregado")
+    expect(boton).to_have_text("Registrar solicitud y generar acuse")
+    page.set_input_files('[name="doc_archivo_CC-REQ-13"]', [])
+    estado.select_option("faltante")
+    expect(boton).to_have_text("Registrar solicitud y generar aviso")
+    boton.click()
+    page.wait_for_url(re.compile(r"/recepcion/expediente/"))
+    exp = Expediente.objects.get()
+    expect(page.locator(".folio-titulo")).to_have_text(exp.folio)
+    assert exp.acuses.filter(tipo="aviso_faltantes_ventanilla").count() == 1
+    assert not exp.acuses.filter(tipo="recepcion").exists()
 
 
 def test_hu_1_1_recorrido_avisa_los_archivos_que_dejan_de_aplicar(por_pasos, page):

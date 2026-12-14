@@ -15,9 +15,10 @@
 <div class="mb-3">
   <h1 class="h4 mb-0">Registro de la solicitud y documentación en ventanilla</h1>
   <div class="text-secondary small">{{ delegacion.nombre }} · {{ cfg_programa.nombre_formato|default:"Solicitud Única" }}</div>
-  <p class="small mb-1">Adjunte los documentos que recibe. Si falta alguno, márquelo como «Faltante».
-    El registro genera un folio y envía por correo el aviso de documentación faltante.
-    Solo con la documentación completa se genera el acuse de recepción y se habilita el envío a la Dirección.</p>
+  <p class="small mb-1">Adjunte los documentos que recibe. Al registrar la solicitud se asigna un folio.
+    Si falta algún documento obligatorio, márquelo como «Faltante». En ese caso se genera el
+    «Aviso de documentación faltante» con la fecha límite. Verifique si se envió por correo o debe entregarlo impreso.
+    El acuse de recepción se emite cuando la documentación está completa dentro del plazo.</p>
   {% include "_glosario_tramite.html" %}
 </div>
 
@@ -903,7 +904,7 @@
     <a class="btn btn-outline-secondary" href="{% url 'nucleo:bandeja' %}">Cancelar</a>
     <button type="button" class="btn btn-outline-primary" data-paso-anterior data-prueba="paso-anterior" hidden>Anterior</button>
     <button type="button" class="btn btn-primary" data-paso-siguiente data-prueba="paso-siguiente" hidden>Siguiente</button>
-    <button class="btn btn-primary" type="submit" data-prueba="boton-registrar-solicitud">Registrar solicitud y generar acuse</button>
+    <button class="btn btn-primary" type="submit" data-prueba="boton-registrar-solicitud">Registrar solicitud</button>
   </div>
 
   <script id="prestadores-rfn-datos" type="application/json">{{ prestadores_rfn_json|safe }}</script>

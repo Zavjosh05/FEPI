@@ -98,14 +98,21 @@
       grupo.appendChild(ul);
       zona.appendChild(grupo);
     });
-    var marcados = Array.from(form.querySelectorAll('select[name^="doc_estado_"]')).filter(function (s) { return s.value === "faltante"; });
+    var marcados = Array.from(form.querySelectorAll('select[name^="doc_estado_"]:enabled')).filter(function (s) {
+      return s.value === "faltante";
+    });
+    var boton = form.querySelector("[data-prueba='boton-registrar-solicitud']");
+    if (!boton.disabled) {
+      boton.textContent = pendientes ? "Registrar solicitud"
+        : marcados.length ? "Registrar solicitud y generar aviso" : "Registrar solicitud y generar acuse";
+    }
     var p = document.createElement("p");
     p.className = "mb-0 fw-semibold";
     p.dataset.prueba = "resultado-esperado";
     p.textContent = pendientes
       ? "Complete esos datos antes de registrar. Un documento que la persona no trae se marca «Faltante» en el paso 4."
       : marcados.length
-        ? "Se registrará con folio y un aviso de documentación faltante (" + marcados.length + "). El acuse de recepción sale cuando los entregue."
+        ? "Se registrará con folio y un aviso de documentación faltante (" + marcados.length + "). El acuse de recepción se emite al completar la entrega en plazo."
         : "Se registrará con folio y acuse de recepción.";
     zona.appendChild(p);
   }
@@ -218,7 +225,10 @@
   });
   document.addEventListener("change", function (evt) {
     var form = formulario();
-    if (form && form.contains(evt.target)) programarResumen();
+    if (!form || !form.contains(evt.target)) return;
+    // En la vista completa se puede confirmar justo después de marcar un faltante.
+    if (evt.target.matches('select[name^="doc_estado_"]') && vista() === "completa") resumir(form);
+    else programarResumen();
   });
 
   // Al cambiar de perfil se dice qué archivos ya no aplican. Si se regresa al perfil anterior, vuelven a su lugar.
