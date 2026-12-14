@@ -165,6 +165,8 @@ sistema sin datos de ejemplo, arráncalo con `CARGAR_DEMO=0` en el archivo `.env
 
 #### Escenario corto para probar el Comité
 
+Paso a paso, con los comandos listos para copiar: [Guía de los scripts de prueba](GUIA_DE_LOS_SCRIPTS.md).
+
 La demostración completa tiene muchos expedientes. Para probar la sesión del Comité y lo que sigue conviene el
 **escenario corto**: 38 solicitudes, una por perfil de cada programa (propietaria, ejidatario, poseedor, usufructuario,
 ejido o comunidad, sociedad, institución y dependencia pública). Sustituye a la demostración completa y pide una base limpia.
