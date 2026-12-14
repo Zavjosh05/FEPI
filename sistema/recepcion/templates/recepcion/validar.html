@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block titulo %}Validación {{ exp.folio }}{% endblock %}
 {% block contenido %}
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
@@ -43,7 +44,11 @@
   <button class="btn btn-primary btn-sm mt-3" type="submit">Guardar resultado</button>
 </form>
 {% endif %}
-<form method="post" class="tarjeta">
+<form method="post" class="tarjeta" id="revision-direccion">
+  <div class="alert alert-light border mb-2" hidden id="guia-revision">
+    <strong role="status" id="resumen-revision"></strong>
+    <button class="btn btn-link btn-sm" type="button" id="ir-observacion">Ir al primer campo pendiente</button>
+  </div>
   {% csrf_token %}
   {% if consistencia_datos %}
   <div class="alert alert-light border small mb-3" data-prueba="consistencia-validacion">
@@ -62,7 +67,7 @@
     <thead class="table-light"><tr><th>Faltante</th><th>Clave</th><th>Requisito</th><th>Revisión de la Delegación</th><th>Revisión con las reglas</th><th style="min-width:16rem">Observación de la Dirección<div class="fw-normal small text-secondary">obligatoria en cada faltante</div></th></tr></thead>
     <tbody>
     {% for f in filas %}{% with e=f.e %}
-    <tr class="{% if not e.valida %}table-warning{% endif %}" data-clave="{{ e.revision.requisito.clave }}">
+    <tr class="{% if not e.valida %}table-warning{% elif f.respuesta %}table-info{% endif %}" data-clave="{{ e.revision.requisito.clave }}">
       <td>{% if f.es_generado_sistema and e.valida %}<span class="text-secondary small">—</span>{% else %}<input class="form-check-input marca-faltante" type="checkbox" name="faltante" value="{{ e.revision.pk }}" aria-label="Faltante {{ e.revision.requisito.clave }}" data-obs="obs-{{ e.revision.pk }}" {% if not e.valida %}checked onclick="return false"{% elif f.marcado %}checked{% endif %}>{% endif %}</td>
       <td class="small fw-semibold text-nowrap">{{ e.revision.requisito.clave }}</td>
       <td class="req-texto small" data-prueba="texto-requisito">{{ f.texto_persona|default:e.revision.requisito.titulo }}{% if e.revision.requisito.es_documento_legal %} <span class="badge text-bg-light border">Documento legal</span>{% endif %}
@@ -101,7 +106,7 @@
   </div>
   <div class="mb-3 d-none" id="bloque-obs-generales">
     <label class="form-label" for="observaciones">Observaciones generales del aviso de faltantes</label>
-    <textarea class="form-control" name="observaciones" id="observaciones" rows="2"></textarea>
+    <textarea class="form-control" name="observaciones" id="observaciones" rows="2">{{ request.POST.observaciones }}</textarea>
   </div>
   <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
     <div class="small text-secondary">
@@ -115,43 +120,5 @@
 </form>
 {% endblock %}
 {% block scripts %}
-<script>
-// Paso 22 (Punto 23): el campo de observación solo aparece (y es obligatorio) cuando se marca como faltante/no válido.
-(function () {
-  var checks = document.querySelectorAll(".marca-faltante");
-  var bloqueGen = document.getElementById("bloque-obs-generales");
-  var txtGen = document.getElementById("observaciones");
-
-  function actualizarGenerales() {
-    var alguno = Array.prototype.some.call(checks, function (c) { return c.checked; });
-    if (bloqueGen) bloqueGen.classList.toggle("d-none", !alguno);
-    if (!alguno && txtGen) txtGen.value = "";
-  }
-
-  checks.forEach(function (c) {
-    var obs = document.getElementById(c.dataset.obs);
-    var guion = document.querySelector('[data-sin-obs="' + c.value + '"]');
-    function ajustar(limpiar) {
-      var activo = c.checked;
-      if (obs) {
-        obs.classList.toggle("d-none", !activo);
-        obs.classList.toggle("border-warning", activo);
-        if (!c.hasAttribute("onclick")) obs.required = activo;
-        if (!activo && limpiar) obs.value = "";
-      }
-      if (guion) guion.classList.toggle("d-none", activo);
-      actualizarGenerales();
-    }
-    c.addEventListener("change", function () { ajustar(true); });
-    ajustar(false);
-  });
-
-  // «Validar expediente» no pide observaciones.
-  document.querySelectorAll("button[value=validar]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      document.querySelectorAll("#tabla-validacion input[type=text]").forEach(function (i) { i.required = false; });
-    });
-  });
-})();
-</script>
+<script src="{% static 'js/validacion.js' %}"></script>
 {% endblock %}

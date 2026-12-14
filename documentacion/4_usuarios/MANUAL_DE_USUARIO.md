@@ -347,6 +347,8 @@ El sistema calcula la superficie en hectáreas, **rechaza polígonos fuera del m
 
 ### 3.4 Dirección: validar el expediente
 
+Al marcar un faltante, la pantalla muestra cuántos hay y permite emitir el aviso. Use «Ir al primer campo pendiente» para completar una observación o justificar una aclaración. Al recibir la respuesta, revise las filas destacadas al inicio. Si no quedan faltantes, resuelva cualquier folio anterior pendiente antes de validar.
+
 Usuario de ejemplo: `dir_drff`.
 
 1. En la bandeja aparecen los expedientes «En revisión de la Dirección». Abre uno, ve a la pestaña **Validación** y

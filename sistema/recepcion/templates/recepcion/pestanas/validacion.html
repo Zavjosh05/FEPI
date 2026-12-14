@@ -28,7 +28,7 @@
 {% endif %}
 {% if puede_validar %}
 <div class="alert alert-info d-flex justify-content-between align-items-center">
-  <span>El expediente está en revisión de su Dirección.</span>
+  <span>Revise primero los documentos sustituidos y las aclaraciones. Si marca un faltante, escriba el motivo para emitir el aviso.</span>
   <a class="btn btn-primary btn-sm" href="{% url 'recepcion:validar' exp.folio %}">Abrir pantalla de validación</a>
 </div>
 {% endif %}
