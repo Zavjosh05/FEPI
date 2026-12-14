@@ -44,11 +44,24 @@
 </div>
 
 <div class="tarjeta p-0 overflow-hidden tarjeta-bandeja mb-3">
-  <form class="barra-filtros" method="post" action="{% url 'nucleo:bandeja' %}"
+  <form class="barra-filtros" id="filtros-bandeja" method="post" action="{% url 'nucleo:bandeja' %}"
         hx-post="{% url 'nucleo:bandeja' %}" hx-target="#tabla-bandeja" hx-history="false" hx-sync="this:replace"
         hx-trigger="change from:(.barra-filtros select), change from:(.barra-filtros input[type=radio]), input changed delay:350ms from:#filtro-q, submit"
         hx-indicator="#cargando">
     {% csrf_token %}
+    {% if pestanas_programa|length > 1 %}
+    <div class="pestanas-programa w-100" role="radiogroup" aria-label="Bandeja por programa" data-prueba="pestanas-programa">
+      {% for p in pestanas_programa %}
+      <input type="radio" class="btn-check" name="programa" id="programa-{{ p.clave }}" value="{{ p.clave }}"{% if filtros.programa == p.clave %} checked{% endif %}>
+      <label class="pestana-programa prog-{{ p.clave }}" for="programa-{{ p.clave }}" title="{{ p.nombre }}">{{ p.clave }}<span class="cuenta-pestana dato-mono" id="cuenta-prog-{{ p.clave }}">{{ p.pendientes|default:"" }}</span></label>
+      {% endfor %}
+      <input type="radio" class="btn-check" name="programa" id="programa-todos" value="todos"{% if filtros.programa == "todos" %} checked{% endif %}>
+      <label class="pestana-programa prog-todos" for="programa-todos" title="Todos los programas">Todos<span class="cuenta-pestana dato-mono" id="cuenta-prog-todos">{{ pendientes_todos|default:"" }}</span></label>
+    </div>
+    {% else %}
+    <input type="hidden" name="programa" value="{{ filtros.programa }}">
+    {% endif %}
+    <input type="hidden" name="etapa" id="filtro-etapa" value="{{ filtros.etapa }}">
     <div class="d-flex flex-wrap gap-2 w-100 align-items-center" role="group" aria-label="Tareas por puesto" data-prueba="grupos-tareas">
       <input type="radio" class="btn-check" name="alcance" id="alcance-actuar" value="actuar"{% if filtros.alcance == "actuar" %} checked{% endif %}>
       <label class="btn btn-sm btn-outline-primary" for="alcance-actuar">Puedo actuar</label>
@@ -75,14 +88,9 @@
     </div>
     <label class="visually-hidden" for="filtro-q">Buscar</label>
     <input class="form-control buscador" type="search" name="q" id="filtro-q" maxlength="200" autocomplete="off" value="{{ filtros.q }}" placeholder="Buscar folio, predio, solicitante o municipio…">
-    <label class="visually-hidden" for="filtro-programa">Programa</label>
-    <select class="form-select" name="programa" id="filtro-programa">
-      <option value="">Programa: Todos</option>
-      {% for p in programas %}<option value="{{ p.clave }}" {% if filtros.programa == p.clave %}selected{% endif %}>Programa: {{ p.clave }}</option>{% endfor %}
-    </select>
-    <label class="visually-hidden" for="filtro-estado">Etapa</label>
+    <label class="visually-hidden" for="filtro-estado">Estado</label>
     <select class="form-select" name="estado" id="filtro-estado">
-      <option value="">Etapa: Todas</option>
+      <option value="">Estado: Todos</option>
       {% for e in estados %}<option value="{{ e.clave }}" {% if filtros.estado == e.clave %}selected{% endif %}>{{ e.nombre }}</option>{% endfor %}
     </select>
     <label class="visually-hidden" for="filtro-municipio">Municipio</label>
@@ -111,11 +119,12 @@
     {% endif %}
     <label class="visually-hidden" for="filtro-orden">Orden</label>
     <select class="form-select" name="orden" id="filtro-orden">
-      <option value="plazo" {% if filtros.orden == "plazo" %}selected{% endif %}>Orden: Plazo más próximo</option>
+      <option value="" {% if not filtros.orden %}selected{% endif %}>Orden: Recomendado</option>
+      <option value="plazo" {% if filtros.orden == "plazo" %}selected{% endif %}>Plazo más próximo</option>
       <option value="recientes" {% if filtros.orden == "recientes" %}selected{% endif %}>Más recientes</option>
       <option value="antiguos" {% if filtros.orden == "antiguos" %}selected{% endif %}>Más antiguos</option>
       <option value="prioridad" {% if filtros.orden == "prioridad" %}selected{% endif %}>Prioridad</option>
-      <option value="etapa" {% if filtros.orden == "etapa" %}selected{% endif %}>Etapa</option>
+      <option value="etapa" {% if filtros.orden == "etapa" %}selected{% endif %}>Etapa del trámite</option>
     </select>
     <span id="cargando" class="htmx-indicator small text-secondary">Actualizando…</span>
     <noscript><button class="btn btn-primary btn-sm" type="submit">Aplicar filtros</button></noscript>
@@ -172,4 +181,4 @@
 </section>
 {% endif %}
 {% endblock %}
-{% block scripts %}<script src="{% static 'js/avisos.js' %}"></script>{% endblock %}
+{% block scripts %}<script src="{% static 'js/avisos.js' %}"></script><script src="{% static 'js/bandeja.js' %}"></script>{% endblock %}

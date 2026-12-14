@@ -533,8 +533,9 @@ def _filtros_de_vista(request, clave):
 def _guardar_vista(request, filtros):
     """Conservar solo las últimas consultas de esta sesión. Dos pestañas pueden volver a listas distintas."""
     alcance = filtros["alcance"]
-    con_filtros = any(valor for campo, valor in filtros.items() if campo not in ("alcance", "orden"))
-    if alcance in _ALCANCES_BANDEJA and filtros["orden"] == "plazo" and not con_filtros:
+    con_filtros = any(valor for campo, valor in filtros.items()
+                      if campo not in ("alcance", "orden") and not (campo == "programa" and valor == "todos"))
+    if alcance in _ALCANCES_BANDEJA and filtros["orden"] in ("", "plazo") and not con_filtros:
         return alcance
     vistas = request.session.get("vistas_bandeja", {})
     for clave, datos in vistas.items():
@@ -565,7 +566,7 @@ def ver_bandeja(request):
     from django.core.paginator import Paginator
     from recepcion import campo as srv_campo_cola
 
-    from . import asignacion as srv_asig, avisos as srv_avisos, tareas
+    from . import asignacion as srv_asig, avisos as srv_avisos, etapas as srv_etapas, tareas
     from .models import Asignacion, Municipio, Usuario
 
     es_jefe = getattr(request.user, "es_titular", False) or getattr(request.user, "es_administrador", False)
@@ -578,13 +579,33 @@ def ver_bandeja(request):
         alcance = "bandeja"
     if alcance in ("sin_asignar", "unidad") and not es_jefe:
         alcance = "mios"
+    # Una pestaña por programa más «Todos» (W-68, P-160). Sin pestaña elegida se abre la última de la sesión.
+    visibles_base = expedientes_visibles(request.user)
+    programas = list(Programa.objects.filter(ejercicios__expedientes__in=visibles_base).distinct().order_by("pk"))
+    claves_programa = [p.clave for p in programas]
     programa = datos.get("programa", "").strip()[:64]
+    if programa != "todos" and programa not in claves_programa:
+        programa = request.session.get("bandeja_programa", "") if request.method == "GET" else ""
+        if programa != "todos" and programa not in claves_programa:
+            programa = "todos"
+    elif "programa" in datos:
+        request.session["bandeja_programa"] = programa
+    # Con un solo programa no hay pestañas: su bandeja se abre directo, sin contar como filtro en la vista guardada.
+    programa_guardado = programa
+    if len(claves_programa) == 1:
+        programa, programa_guardado = claves_programa[0], "todos"
+    etapa_filtro = datos.get("etapa", "").strip()[:2]
+    etapa_filtro = int(etapa_filtro) if etapa_filtro in ("1", "2", "3", "4", "5", "6") else None
     estado = datos.get("estado", "").strip()[:64]
     municipio = datos.get("municipio", "").strip()[:64]
     plazo = datos.get("plazo", "").strip()[:64]
     prioridad = datos.get("prioridad", "").strip()[:64]
     asignado_a = datos.get("asignado_a", "").strip()[:64]
-    orden = datos.get("orden", "plazo").strip()[:64]
+    orden = datos.get("orden", "").strip()[:64]
+    if orden not in ("", "plazo", "recientes", "antiguos", "prioridad", "etapa"):
+        orden = ""
+    # En la pestaña de un programa, el orden recomendado es por etapa; en «Todos», por plazo (P-164).
+    orden_efectivo = orden or ("plazo" if programa == "todos" else "etapa")
     q = datos.get("q", "").strip()[:200]
 
     plazos_visibles = srv_avisos.plazos_visibles(request.user)
@@ -597,8 +618,6 @@ def ver_bandeja(request):
             mapa_venc.setdefault(fila["expediente"].pk, fila)
 
     def filtrar(qs):
-        if programa:
-            qs = qs.filter(ejercicio__programa__clave=programa)
         if estado:
             qs = qs.filter(estado__clave=estado)
         if municipio.isdigit():
@@ -617,10 +636,18 @@ def ver_bandeja(request):
         return qs
 
     por_atender = filtrar(srv_asig.con_asignacion_actual(bandeja(request.user), request.user))
-    todos = filtrar(srv_asig.con_asignacion_actual(expedientes_visibles(request.user), request.user))
+    todos = filtrar(srv_asig.con_asignacion_actual(visibles_base, request.user))
     tareas_firma = tareas.tras_firma(request.user, todos)
     if tareas_firma:
         por_atender = por_atender | todos.filter(pk__in=tareas_firma)
+    # Pendientes por atender de cada pestaña, con los demás filtros aplicados.
+    por_programa = dict(por_atender.values_list("pk", "ejercicio__programa__clave"))
+    cuentas_programa = {clave: 0 for clave in claves_programa}
+    for clave in por_programa.values():
+        cuentas_programa[clave] = cuentas_programa.get(clave, 0) + 1
+    if programa != "todos":
+        por_atender = por_atender.filter(ejercicio__programa__clave=programa)
+        todos = todos.filter(ejercicio__programa__clave=programa)
     mis_pendientes = todos.filter(responsable_actual_id=request.user.pk, estado__final=False)
     sin_asignar = por_atender.filter(
         etapa_actual__isnull=False, responsable_actual_id__isnull=True,
@@ -637,14 +664,21 @@ def ver_bandeja(request):
     }
     qs = tareas.datos_lista(mapa_alcances[alcance], alcance, por_atender)
 
-    if orden == "recientes":
+    if orden_efectivo == "recientes":
         lista_ordenada = list(qs.order_by("-fecha_recepcion", "-id"))
-    elif orden == "antiguos":
+    elif orden_efectivo == "antiguos":
         lista_ordenada = list(qs.order_by("fecha_recepcion", "id"))
-    elif orden == "prioridad":
+    elif orden_efectivo == "prioridad":
         lista_ordenada = list(qs.order_by("-es_refrendo", "estado__orden", "fecha_recepcion"))
-    elif orden == "etapa":
-        lista_ordenada = list(qs.order_by("estado__orden", "fecha_recepcion"))
+    elif orden_efectivo == "etapa":
+        # Etapa del trámite (Recepción a Cierre), estado en el flujo, plazo más próximo y recepción (P-164).
+        from datetime import date as _date
+        lejos = _date(9999, 12, 31)
+        lista_ordenada = sorted(
+            qs.select_related("estado"),
+            key=lambda e: (srv_etapas.etapa_de(e.estado)[0], e.estado.orden,
+                           mapa_venc[e.pk]["indicador"].fecha if e.pk in mapa_venc else lejos, e.fecha_recepcion, e.pk),
+        )
     else:
         # Orden por defecto (HU-8.5): plazo más próximo primero, luego etapa y recepción
         from datetime import date as _date
@@ -653,6 +687,14 @@ def ver_bandeja(request):
             qs.order_by("estado__orden", "fecha_recepcion"),
             key=lambda e: (mapa_venc[e.pk]["indicador"].fecha if e.pk in mapa_venc else lejos, e.estado.orden, e.fecha_recepcion),
         )
+
+    # Conteo por etapa del programa abierto (P-162); el filtro de etapa se aplica después de contar.
+    cuentas_etapa = {numero: 0 for numero, _ in srv_etapas.ETAPAS}
+    for e in lista_ordenada:
+        cuentas_etapa[srv_etapas.etapa_de(e.estado)[0]] += 1
+    total_sin_etapa = len(lista_ordenada)
+    if etapa_filtro:
+        lista_ordenada = [e for e in lista_ordenada if srv_etapas.etapa_de(e.estado)[0] == etapa_filtro]
 
     tam_pag = int(srv_asig.config_asignacion().get("paginacion_bandeja", 25))
     seguir = request.GET.get("seguir")
@@ -685,11 +727,14 @@ def ver_bandeja(request):
         e.asignacion_actual = asigs_pag.get((e.pk, e.etapa_actual))
         e.plazo_visible = mapa_venc.get(e.pk)
         e.grupo_tarea, e.tarea_actual = tareas.tarea_fila(e, request.user, alcance, tareas_firma)
+        e.riel = srv_etapas.riel_etapas(e.estado)
+        e.etapa_num, e.etapa_situacion = srv_etapas.etapa_de(e.estado)
+        e.etapa_nombre = srv_etapas.nombre_etapa(e.etapa_num)
+        e.etapa_cuenta = cuentas_etapa[e.etapa_num]
         if e.pk in envios:
             e.ultimo_envio = envios[e.pk]
             e.accion_enviada = tareas.ENTREGAS[e.ultimo_envio.tipo]
 
-    visibles_base = expedientes_visibles(request.user)
     municipios_filtro = Municipio.objects.filter(predios__expedientes__in=visibles_base).distinct().order_by("nombre")
     personal_unidad = (
         Usuario.objects.filter(is_active=True, unidad=request.user.unidad, cuenta_externa__isnull=True).order_by("first_name", "username")
@@ -701,10 +746,10 @@ def ver_bandeja(request):
         "expedientes": exp_pagina,
         "pagina": pagina_obj,
         "total": len(lista_ordenada),
-        "total_por_atender": len(lista_ordenada) if alcance == "bandeja" else por_atender.count(),
-        "total_mios": len(lista_ordenada) if alcance == "mios" else mis_pendientes.count(),
-        "total_sin_asignar": (len(lista_ordenada) if alcance == "sin_asignar" else sin_asignar.count()) if es_jefe else 0,
-        "total_todos": len(lista_ordenada) if alcance == "todos" else todos.count(),
+        "total_por_atender": total_sin_etapa if alcance == "bandeja" else por_atender.count(),
+        "total_mios": total_sin_etapa if alcance == "mios" else mis_pendientes.count(),
+        "total_sin_asignar": (total_sin_etapa if alcance == "sin_asignar" else sin_asignar.count()) if es_jefe else 0,
+        "total_todos": total_sin_etapa if alcance == "todos" else todos.count(),
         "es_jefe": es_jefe,
         "carga_unidad": srv_asig.carga_por_persona(request.user.unidad) if (es_jefe and request.user.unidad_id) else [],
         "disponibilidad_tecnicos": (
@@ -712,13 +757,23 @@ def ver_bandeja(request):
             if (es_jefe and request.user.unidad_id and request.user.tipo_unidad == "delegacion") else []
         ),
         "personal_unidad": personal_unidad,
-        "programas": Programa.objects.filter(ejercicios__expedientes__in=visibles_base).distinct(),
+        "programas": programas,
+        "pestanas_programa": [
+            {"clave": p.clave, "nombre": p.nombre, "pendientes": cuentas_programa.get(p.clave, 0)} for p in programas
+        ],
+        "pendientes_todos": len(por_programa),
+        "programa_abierto": next((p for p in programas if p.clave == programa), None),
+        "etapas_bandeja": [
+            {"numero": n, "nombre": nombre, "cuenta": cuentas_etapa[n]} for n, nombre in srv_etapas.ETAPAS
+        ],
+        "total_sin_etapa": total_sin_etapa,
+        "agrupar_por_etapa": orden_efectivo == "etapa",
         "estados": Estado.objects.all(),
         "municipios_filtro": municipios_filtro,
         "filtros": {
-            "programa": programa, "estado": estado, "municipio": municipio,
+            "programa": programa_guardado, "estado": estado, "municipio": municipio,
             "plazo": plazo, "prioridad": prioridad, "asignado_a": asignado_a,
-            "orden": orden, "q": q, "alcance": alcance,
+            "orden": orden, "q": q, "alcance": alcance, "etapa": str(etapa_filtro or ""),
         },
     }
     contexto["vista"] = _guardar_vista(request, contexto["filtros"]) if datos or pagina_obj.has_other_pages() else ""

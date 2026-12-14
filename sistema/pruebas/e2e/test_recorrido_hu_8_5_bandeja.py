@@ -24,9 +24,12 @@ def test_hu_8_5_tomar_y_volver_a_la_lista(datos_e2e, nueva_solicitud, usuarios, 
 
     consultas = []
     page.on("request", lambda req: consultas.append(req.url))
-    for selector, valor in [("#filtro-programa", "CC"), ("#filtro-orden", "antiguos")]:
+    pestana = page.locator("label[for=programa-CC]")  # pestaña del programa (W-68), si hay más de uno
+    if pestana.count():
         with page.expect_response(lambda r: r.url.endswith("/bandeja/") and r.request.method == "POST"):
-            page.locator(selector).select_option(valor)
+            pestana.click()
+    with page.expect_response(lambda r: r.url.endswith("/bandeja/") and r.request.method == "POST"):
+        page.locator("#filtro-orden").select_option("antiguos")
     page.locator("#filtro-q").fill("Reservado")
     expect(tabla).not_to_contain_text(otro.folio)
     expect(tabla).to_contain_text(segundo.folio)
@@ -34,7 +37,8 @@ def test_hu_8_5_tomar_y_volver_a_la_lista(datos_e2e, nueva_solicitud, usuarios, 
     expect(fila.get_by_role("button", name="Tomar", exact=True)).to_have_count(0)
     expect(page.locator("#cuenta-mios")).to_have_text("1")
     expect(page.locator("#filtro-q")).to_have_value("Reservado")
-    expect(page.locator("#filtro-programa")).to_have_value("CC")
+    if pestana.count():
+        expect(page.locator("#programa-CC")).to_be_checked()
     expect(page.locator("#filtro-orden")).to_have_value("antiguos")
     expect(tabla).not_to_contain_text(otro.folio)
 

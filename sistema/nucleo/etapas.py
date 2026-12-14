@@ -90,3 +90,21 @@ def riel_etapas(estado):
             "marca": _MARCAS[est],
         })
     return salida
+
+
+def etapa_de(estado):
+    """Etapa del trámite (1 a 6) y su situación (actual, alterno, detenida o hecha) para ordenar y agrupar la bandeja."""
+    clave = getattr(estado, "clave", estado)
+    paso, situacion = _MAPA_ESTADOS.get(clave, (1, "actual"))
+    if paso > 6:
+        return 6, "hecha"
+    return paso, situacion
+
+
+def nombre_etapa(numero):
+    return dict(ETAPAS).get(numero, "")
+
+
+def estados_de_etapa(numero):
+    """Claves de estado que caen en la etapa ``numero`` (el ejercicio cerrado cuenta en Cierre)."""
+    return [clave for clave in _MAPA_ESTADOS if etapa_de(clave)[0] == numero]

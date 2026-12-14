@@ -1,3 +1,21 @@
+<div class="encabezado-programa prog-{{ programa_abierto.clave|default:"todos" }}" data-prueba="encabezado-programa">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2">
+    <div>
+      <div class="encabezado-programa-sub">Bandeja del programa</div>
+      <div class="encabezado-programa-titulo">{% if programa_abierto %}{{ programa_abierto.clave }} · {{ programa_abierto.nombre }}{% else %}Todos los programas{% endif %}</div>
+    </div>
+    <div class="encabezado-programa-sub">{{ total_sin_etapa }} expediente{{ total_sin_etapa|pluralize }} en esta lista</div>
+  </div>
+  <div class="etapas-bandeja" role="group" aria-label="Expedientes por etapa" data-prueba="etapas-bandeja">
+    {% for et in etapas_bandeja %}
+    <button type="button" class="etapa-bandeja{% if filtros.etapa == et.numero|stringformat:"s" %} activa{% endif %}{% if not et.cuenta %} vacia{% endif %}"
+            data-etapa-bandeja="{{ et.numero }}" aria-pressed="{% if filtros.etapa == et.numero|stringformat:"s" %}true{% else %}false{% endif %}"
+            title="{% if filtros.etapa == et.numero|stringformat:"s" %}Quitar el filtro de etapa{% else %}Ver solo {{ et.nombre }}{% endif %}">
+      <span class="etapa-bandeja-cuenta dato-mono">{{ et.cuenta }}</span>{{ et.nombre }}
+    </button>
+    {% endfor %}
+  </div>
+</div>
 {% if filtros.alcance == "enviados" %}
 <p class="small px-3 pt-3 mb-1">Se muestra su última entrega por folio, solo mientras conserve permiso para consultar el expediente.</p>
 {% endif %}
@@ -5,16 +23,20 @@
   <table class="table table-hover table-sm mb-0 tabla-bandeja">
     <thead class="encabezado-bandeja">
       <tr>
-        <th class="ps-3">Folio</th><th>Predio / Municipio</th>
-        <th class="d-none d-lg-table-cell">Solicitante</th><th class="d-none d-sm-table-cell">Prog.</th><th>Situación</th>
-        <th class="d-none d-xl-table-cell">Asignación</th>
-        <th class="d-none d-md-table-cell text-end pe-3">Recepción</th>
+        <th class="ps-3 d-none d-sm-table-cell">Prog.</th><th class="ps-3 ps-sm-2">Folio</th><th class="d-none d-md-table-cell">Predio y solicitante</th>
+        <th>Etapa</th><th class="d-none d-sm-table-cell">Qué sigue</th>
+        <th class="d-none d-xl-table-cell pe-3">Asignación</th>
       </tr>
     </thead>
     <tbody>
     {% for e in expedientes %}
+      {% if agrupar_por_etapa %}{% ifchanged e.etapa_num %}
+      <tr class="separador-etapa" data-prueba="separador-etapa"><td colspan="6" class="ps-3">{{ e.etapa_nombre }} · {{ e.etapa_cuenta }}</td></tr>
+      {% endifchanged %}{% endif %}
       <tr class="fila-prog-{{ e.ejercicio.programa.clave }}">
-        <td class="ps-3 celda-folio">
+        <td class="ps-3 celda-folio celda-programa d-none d-sm-table-cell"><span class="chip-programa chip-programa-{{ e.ejercicio.programa.clave }}" title="{{ e.ejercicio.programa.nombre }} {{ e.ejercicio.anio }}">{{ e.ejercicio.programa.clave }}</span></td>
+        <td class="celda-folio-movil ps-3 ps-sm-2">
+          <span class="chip-programa chip-programa-{{ e.ejercicio.programa.clave }} d-sm-none">{{ e.ejercicio.programa.clave }}</span>
           <a href="{{ e.abrir_desde_lista }}" class="text-nowrap dato-mono">{{ e.folio }}</a>
           {% if e.es_refrendo %} <span class="badge text-bg-secondary">Refrendo</span>{% endif %}
           {% include "nucleo/_antecedente_pendiente.html" with ant=e.datos_solicitud.antecedente only %}
@@ -28,16 +50,22 @@
           {% elif e.asignacion_actual %}
             <div class="d-xl-none small mt-1">Responsable: {{ e.asignacion_actual.responsable.get_full_name|default:e.asignacion_actual.responsable.username }}</div>
           {% endif %}
+          <div class="small text-secondary dato-mono text-nowrap">{{ e.fecha_recepcion|date:"d/m/Y" }}</div>
+          <div class="d-md-none small mt-1">{{ e.predio.nombre }}</div>
         </td>
-        <td><div class="nombre-predio">{{ e.predio.nombre }}</div><div class="municipio-predio">{{ e.predio.municipio.nombre }}</div></td>
-        <td class="d-none d-lg-table-cell">{{ e.solicitante.nombre }}</td>
-        <td class="d-none d-sm-table-cell"><span class="chip-programa chip-programa-{{ e.ejercicio.programa.clave }}" title="{{ e.ejercicio.programa.nombre }} {{ e.ejercicio.anio }}">{{ e.ejercicio.programa.clave }}</span></td>
-        <td>
-          <div class="small mb-1" data-prueba="tarea-folio">
+        <td class="d-none d-md-table-cell"><div class="nombre-predio">{{ e.predio.nombre }}</div><div class="municipio-predio">{{ e.predio.municipio.nombre }} · {{ e.solicitante.nombre }}</div></td>
+        <td class="celda-etapa" data-prueba="etapa-folio">
+          <div class="riel-mini" aria-hidden="true">{% for paso in e.riel %}<span class="{{ paso.clase }}"></span>{% endfor %}</div>
+          <div class="small"><strong>{{ e.etapa_nombre }}</strong> · <span class="estado-fila estado-{{ e.etapa_situacion }}">{{ e.estado.nombre }}</span></div>
+          <div class="d-sm-none small mt-1"><span class="text-secondary">{{ e.grupo_tarea }}:</span> <strong>{{ e.tarea_actual }}</strong>
+            {% if e.plazo_visible %}<div class="mt-1">{% include "nucleo/_estado_plazo.html" with indicador=e.plazo_visible.indicador only %}</div>{% endif %}</div>
+          <span class="visually-hidden">Etapa {{ e.etapa_num }} de 6{% if e.etapa_situacion == "alterno" %}, en espera o corrección{% elif e.etapa_situacion == "detenida" %}, detenida{% endif %}</span>
+        </td>
+        <td class="d-none d-sm-table-cell">
+          <div class="small" data-prueba="tarea-folio">
             <span class="text-secondary">{{ e.grupo_tarea }}</span>
             <strong class="d-block">{{ e.tarea_actual }}</strong>
           </div>
-          <span class="badge text-bg-{{ e.estado.color }}">{{ e.estado.nombre }}</span>
           {% if e.ultimo_envio %}
           <div class="small mt-1" data-prueba="ultimo-envio">{{ e.accion_enviada }} · {{ e.ultimo_envio.fecha_hora|date:"d/m/Y H:i" }}
             {% if e.ultimo_envio.acuse.archivo %}<a href="{% url 'nucleo:acuse' e.ultimo_envio.acuse.folio %}" target="_blank">Acuse {{ e.ultimo_envio.acuse.folio }}</a>{% endif %}
@@ -50,7 +78,7 @@
           </div>
           {% endif %}
         </td>
-        <td class="d-none d-xl-table-cell small">
+        <td class="d-none d-xl-table-cell small pe-3">
           {% if not e.etapa_actual %}
             <span class="text-secondary">Sin etapa asignable</span>
           {% elif e.asignacion_actual %}
@@ -85,18 +113,23 @@
             </div>
           {% endif %}
         </td>
-        <td class="d-none d-md-table-cell text-end pe-3 dato-mono text-secondary text-nowrap">{{ e.fecha_recepcion|date:"d/m/Y H:i" }}</td>
       </tr>
     {% empty %}
-      <tr><td colspan="7" class="text-center text-secondary py-4" data-prueba="bandeja-vacia">No hay expedientes con estos filtros.
+      <tr><td colspan="6" class="text-center text-secondary py-4" data-prueba="bandeja-vacia">No hay expedientes con estos filtros.
         {% if filtros.alcance == "bandeja" and total_todos %}<div class="mt-1">Su unidad puede consultar {{ total_todos }} expediente{{ total_todos|pluralize }} más en
         <label class="btn btn-link btn-sm p-0 align-baseline" for="alcance-todos">«Todos los míos»</label>.</div>{% endif %}</td></tr>
     {% endfor %}
     </tbody>
   </table>
 </div>
+<div class="leyenda-riel px-3 py-2" data-prueba="leyenda-riel" aria-hidden="true">
+  <span><span class="riel-mini-muestra etapa-actual"></span>Hecha o en curso</span>
+  <span><span class="riel-mini-muestra etapa-alterno"></span>En espera o corrección</span>
+  <span><span class="riel-mini-muestra etapa-detenida"></span>Detenida</span>
+  <span><span class="riel-mini-muestra etapa-pendiente"></span>Por venir</span>
+</div>
 <div class="px-3 py-2 pie-tabla d-flex flex-wrap justify-content-between align-items-center gap-2" data-prueba="total">
-  <span>{{ total }} expediente{{ total|pluralize }} en vista{% if unidad_actual %} · {{ unidad_actual.nombre_corto }}{% endif %}{% if pagina.paginator.num_pages > 1 %} · página {{ pagina.number }} de {{ pagina.paginator.num_pages }}{% endif %}</span>
+  <span>{{ total }} expediente{{ total|pluralize }} en vista{% if unidad_actual %} · {{ unidad_actual.nombre_corto }}{% endif %}{% if agrupar_por_etapa %} · ordenados por etapa{% elif not filtros.orden %} · ordenados por plazo{% endif %}{% if pagina.paginator.num_pages > 1 %} · página {{ pagina.number }} de {{ pagina.paginator.num_pages }}{% endif %}</span>
   {% if pagina.paginator.num_pages > 1 %}
   <nav aria-label="Paginación de la bandeja" data-prueba="paginacion-bandeja">
     <ul class="pagination pagination-sm mb-0">
@@ -114,4 +147,6 @@
 <span class="badge text-bg-light dato-mono" id="cuenta-mios" hx-swap-oob="true">{{ total_mios }}</span>
 {% if es_jefe %}<span class="badge text-bg-light dato-mono" id="cuenta-sin-asignar" hx-swap-oob="true">{{ total_sin_asignar }}</span>{% endif %}
 <span class="badge text-bg-light dato-mono" id="cuenta-todos" hx-swap-oob="true">{{ total_todos }}</span>
-<div class="kpi-valor" id="kpi-por-atender" hx-swap-oob="true">{{ total_por_atender }}</div>{% endif %}
+<div class="kpi-valor" id="kpi-por-atender" hx-swap-oob="true">{{ total_por_atender }}</div>
+{% if pestanas_programa|length > 1 %}{% for p in pestanas_programa %}<span class="cuenta-pestana dato-mono" id="cuenta-prog-{{ p.clave }}" hx-swap-oob="true">{{ p.pendientes|default:"" }}</span>
+{% endfor %}<span class="cuenta-pestana dato-mono" id="cuenta-prog-todos" hx-swap-oob="true">{{ pendientes_todos|default:"" }}</span>{% endif %}{% endif %}

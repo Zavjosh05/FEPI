@@ -153,20 +153,37 @@ Arriba hay cuatro tarjetas con el resumen de tu unidad.
 - **Plazos por vencer** incluye las que vencen hoy o en los próximos cinco días hábiles. Pulsa el enlace de cada tarjeta para abrir la lista correspondiente.
 - **Avisos y tareas**: cuántos paneles de pendientes hay, con un enlace a ellos.
 
+**Una bandeja por programa.** Arriba de la lista hay una pestaña por cada programa que atiende tu unidad, con su
+color y el número de expedientes que tienes por atender, y al final la pestaña **Todos**, que los junta (ordenada por
+el plazo más próximo). Al abrir un programa:
+
+- el encabezado toma su color y su nombre completo, con seis cuadros que cuentan los expedientes de cada etapa
+  (Recepción, Dictamen, Contrato, Pagos, Ejecución y Cierre); pulsa uno para ver solo esa etapa y otra vez para
+  quitar el filtro;
+- la lista se ordena por etapa, en el orden del trámite, con un separador por etapa («Contrato · 3»); dentro de cada
+  una, por estado, plazo y fecha de recepción. Si eliges otro orden, desaparecen los separadores;
+- cada expediente muestra un **riel** de seis tramos con su etapa: verde, hecha o en curso; ámbar, en espera o
+  corrección; rojo, detenida; gris, por venir. Debajo se lee la etapa y el estado («**Contrato** · Contrato en
+  Delegación»), y en **Qué sigue**, la siguiente acción y su plazo.
+
+La bandeja recuerda la última pestaña que abriste. Si tu unidad atiende un solo programa no hay pestañas: se abre
+directo su bandeja.
+
 La cabecera de la lista permite combinar los siguientes filtros.
 
 - **Por atender** (lo que tu unidad debe hacer ahora) o **Todos los míos** (también lo que ya pasó a otra unidad pero
   sigue siendo de tu Delegación o programa), cada uno con su número.
-- **Buscar** (folio, predio, solicitante o municipio), **Programa**, **Estado**, **Municipio**, **Plazo** y
-  **Prioridad**. La jefatura también puede filtrar por responsable. Elige el orden de los resultados.
+- **Buscar** (folio, predio, solicitante o municipio), **Estado**, **Municipio**, **Plazo** y **Prioridad**, dentro
+  del programa abierto. La jefatura también puede filtrar por responsable. Elige el orden de los resultados.
 
 Para hacerte responsable de un expediente sin asignar, pulsa **Tomar** bajo el folio, también en el celular.
 Al tomar, asignar o reasignar vuelves a la misma página con tus filtros y orden. Si el expediente desaparece de **Sin asignar**
 al tomarlo, puedes encontrarlo en **Mis pendientes**. La búsqueda se conserva en tu sesión.
 El enlace de la lista no contiene el texto que escribiste.
 
-Cada renglón lleva a la izquierda el color de su programa, el folio (que abre el expediente), el predio con su
-municipio, la persona solicitante, la clave del programa, la **situación** y la fecha de recepción. El pie dice
+Cada renglón lleva a la izquierda la clave y el color de su programa, el folio (que abre el expediente) con su fecha de
+recepción, el predio con su municipio y la persona solicitante, la **etapa** con su riel y **qué sigue**. En el
+celular, lo que sigue aparece debajo de la etapa. El pie dice
 cuántos expedientes hay en vista. Una Delegación ve solo sus expedientes; una Dirección, los de los programas que
 tiene a su cargo.
 
