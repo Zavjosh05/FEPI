@@ -365,6 +365,7 @@
     const inp = form.querySelector('input[data-colonia-otra="1"]');
     if (!sel || !inp) return;
     const previo = String(inp.value || sel.dataset.valorInicial || "").trim();
+    const otraElegida = sel.value === "__otra__";
     sel.textContent = "";
 
     if (cpCincoDigitos && !colonias.length) {
@@ -398,7 +399,7 @@
     const opOtra = document.createElement("option");
     opOtra.value = "__otra__";
     opOtra.textContent = "Otra (escribir)";
-    if (previo && !coincidio) {
+    if ((previo && !coincidio) || (otraElegida && !previo)) {
       opOtra.selected = true;
     }
     sel.appendChild(opOtra);
@@ -425,12 +426,14 @@
     if (cp.length !== 5) {
       if (sel.dataset.cpCargado) {
         delete sel.dataset.cpCargado;
+        sel.removeAttribute("aria-busy");
         repoblarColonias(form, [], false);
       }
       return;
     }
     if (sel.dataset.cpCargado === cp) return;
     sel.dataset.cpCargado = cp;
+    sel.setAttribute("aria-busy", "true");
     fetch(sel.dataset.coloniasUrl + "?cp=" + encodeURIComponent(cp), {
       credentials: "same-origin",
       headers: { "X-Requested-With": "XMLHttpRequest" },
@@ -444,6 +447,9 @@
       .catch(function () {
         if (sel.dataset.cpCargado !== cp) return;
         repoblarColonias(form, [], true);
+      })
+      .finally(function () {
+        if (sel.dataset.cpCargado === cp) sel.removeAttribute("aria-busy");
       });
   }
 

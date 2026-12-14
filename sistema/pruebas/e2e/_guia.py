@@ -70,9 +70,8 @@ def _opcion(html, nombre, texto):
     raise AssertionError(f"«{texto}» no es una opción de {nombre}")
 
 
-def registrar(clave):
-    """Paso 1 de la guía: el registro con los mismos valores y archivos (el formulario ya lo recorre el flujo por
-    programa con el navegador). Devuelve el expediente registrado, con su acuse de recepción."""
+def preparar(clave):
+    """Traducir las opciones del formulario y reunir los archivos sin crear un expediente."""
     datos_guia = captura(clave)
     campos = [c for s in datos_guia["registro"] for c in s["campos"]]
     valor = {c["name"]: c.get("enviar") for c in campos}
@@ -103,6 +102,12 @@ def registrar(clave):
             datos[nombre] = (previo + [v]) if isinstance(previo, list) else [previo, v]
         else:
             datos[nombre] = v
+    return cliente, datos, archivos
+
+
+def registrar(clave):
+    """Registro con el cliente Django para las pruebas de servicio y de reenvío."""
+    cliente, datos, archivos = preparar(clave)
     antes = set(Expediente.objects.values_list("pk", flat=True))
     r = cliente.post("/recepcion/registrar/", {**datos, **archivos}, HTTP_HOST="localhost")
     nuevos = Expediente.objects.exclude(pk__in=antes)
@@ -118,3 +123,19 @@ def paso(clave, ident):
         if p["id"] == ident:
             return {c["clave"]: c.get("valor") for c in p.get("campos", []) if c.get("clave")}
     raise AssertionError(f"La guía de {clave} no trae el paso {ident}")
+
+
+def abrir_visible(recorrido, folio, pestana=None):
+    """Buscar por folio dentro del alcance de la cuenta, incluso si ya entregó el expediente."""
+    page = recorrido.page
+    recorrido.bandeja()
+    with page.expect_response(lambda r: r.request.method == "POST" and "/bandeja/" in r.url):
+        page.click("label[for=alcance-todos]")
+    page.wait_for_function("() => !document.querySelector('.htmx-request, .htmx-swapping, .htmx-settling')")
+    with page.expect_response(lambda r: r.request.method == "POST" and "/bandeja/" in r.url):
+        page.fill("#filtro-q", folio)
+    page.wait_for_function("() => !document.querySelector('.htmx-request, .htmx-swapping, .htmx-settling')")
+    page.locator("#tabla-bandeja").get_by_role("link", name=folio, exact=True).click()
+    expect(page.locator(".folio-titulo")).to_have_text(folio)
+    if pestana:
+        recorrido.pestana(pestana)

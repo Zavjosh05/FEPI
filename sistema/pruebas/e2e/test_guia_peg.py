@@ -7,7 +7,9 @@ from playwright.sync_api import expect
 from ejecucion import reportes
 from nucleo.demo import cargar_demo
 from nucleo.models import Expediente
-from pruebas.e2e._guia import archivo, guardar_version_y_relevar, paso, registrar
+from pruebas.e2e._guia import abrir_visible, archivo, guardar_version_y_relevar, paso
+from pruebas.e2e._pasos_registro import registrar_por_pantalla
+from pruebas.e2e.conftest import ir_a
 from pruebas.e2e.test_guia_cc import _elegir_texto, _pagar, _solicitar
 from pruebas.e2e.test_recorrido_sprint_2_completo import Recorrido
 from pruebas.fixtures_m4 import _codigos
@@ -22,18 +24,18 @@ def test_guia_peg_un_folio_hasta_la_ministracion_1_en_modo_piloto(datos_e2e, pag
                                                                   settings):
     settings.PILOTO_SIN_FECHAS = True
     cargar_demo()
-    exp = registrar(CLAVE)
+    exp = registrar_por_pantalla(CLAVE, page, entrar)
     folio = exp.folio
     deleg, direc = "del_amecameca", "dir_dpf"
     r = Recorrido(page, live_server, entrar, captura, tmp_path)
 
     # Envío, validación y dictámenes
     r.relevo(deleg)
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/?pestana=requisitos")
+    abrir_visible(r, folio, "requisitos")
     page.click("[data-prueba=boton-enviar]")
     page.wait_for_url("**pestana=documentos")
     r.relevo(direc)
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/")
+    abrir_visible(r, folio)
     page.click("a:has-text('Validar expediente')")
     page.wait_for_url("**/validar/")
     page.click("button:has-text('Validar expediente')")
@@ -54,7 +56,7 @@ def test_guia_peg_un_folio_hasta_la_ministracion_1_en_modo_piloto(datos_e2e, pag
 
     v = paso(CLAVE, "dictamen_juridico")
     r.relevo("juridica")
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/?pestana=dictamenes")
+    abrir_visible(r, folio, "dictamenes")
     page.click("a:has-text('Elaborar dictamen jurídico')")
     page.wait_for_url("**/dictamen/juridico/**")
     for radio in page.locator("input[type=radio][name^=doc_][value=si]").all():
@@ -70,7 +72,7 @@ def test_guia_peg_un_folio_hasta_la_ministracion_1_en_modo_piloto(datos_e2e, pag
     # Comité, publicación y notificación
     v = paso(CLAVE, "comite_sesion")
     r.relevo("comite")
-    page.goto(f"{r.base}/dictamen/sesiones/")
+    ir_a(page, "Sesiones del Comité")
     page.click("a:has-text('Nueva sesión de aprobación')")
     _elegir_texto(page.locator("#id_ejercicio"), v["ejercicio"])
     page.select_option("#id_caracter", label=v["caracter"])
@@ -86,14 +88,14 @@ def test_guia_peg_un_folio_hasta_la_ministracion_1_en_modo_piloto(datos_e2e, pag
     expect(page.locator("[data-prueba=acta]")).to_contain_text("Acta registrada")
 
     r.relevo(direc)
-    page.goto(f"{r.base}/bandeja/")
+    r.bandeja()
     page.locator("[data-prueba=panel-por-publicar] a").first.click()
     page.click("button:has-text('Publicar los listados')")
     expect(page.locator("[data-prueba=publicada]")).to_contain_text("AC-")
 
     v = paso(CLAVE, "notificacion")
     r.relevo(deleg)
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/")
+    abrir_visible(r, folio)
     r.siguiente_paso("Notificar a la persona beneficiaria")
     fila = page.locator("tr[data-tipo=resultados]", has_text=folio)
     fila = fila if fila.count() else page.locator("tr[data-tipo=resultados]").first
@@ -107,7 +109,7 @@ def test_guia_peg_un_folio_hasta_la_ministracion_1_en_modo_piloto(datos_e2e, pag
     # Modelo de contrato, contrato, firma, oficio y comprobante
     v = paso(CLAVE, "modelo_contrato")
     r.relevo(direc)
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/")
+    abrir_visible(r, folio)
     r.siguiente_paso("Elaborar el contrato")
     if page.locator("[data-prueba=sin-modelo-validado]").count():
         from contrato import contratos
@@ -126,7 +128,7 @@ def test_guia_peg_un_folio_hasta_la_ministracion_1_en_modo_piloto(datos_e2e, pag
         page.click("button:has-text('Registrar la revisión')")
         expect(page.locator("[data-prueba=estado-version]")).to_contain_text("Validada")
         r.relevo(direc)
-        page.goto(f"{r.base}/recepcion/expediente/{folio}/")
+        abrir_visible(r, folio)
         r.siguiente_paso("Elaborar el contrato")
     page.click("button:has-text('Elaborar el contrato')")
     page.click("button:has-text('Enviar a la Delegación')")
@@ -134,7 +136,7 @@ def test_guia_peg_un_folio_hasta_la_ministracion_1_en_modo_piloto(datos_e2e, pag
 
     v = paso(CLAVE, "firma")
     r.relevo(deleg)
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/")
+    abrir_visible(r, folio)
     r.siguiente_paso("Registrar la firma del contrato")
     page.fill("#id_firmante_nombre", v["firmante_nombre"])
     for caja in page.locator("#form-firma input[type=checkbox][id^=id_v_]").all():
@@ -146,7 +148,7 @@ def test_guia_peg_un_folio_hasta_la_ministracion_1_en_modo_piloto(datos_e2e, pag
     expect(page.locator("[data-prueba=firma-contrato]")).to_contain_text("Contrato firmado")
 
     v = paso(CLAVE, "oficio_cuenta")
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/?pestana=pagos")
+    abrir_visible(r, folio, "pagos")
     page.set_input_files("#form-comprobante input[type=file]", archivo(CLAVE, v["comprobante"]))
     page.click("#form-comprobante button[type=submit]")
     expect(page.locator("[data-prueba=comprobante-cuenta]")).to_contain_text("Recibido el")
@@ -159,7 +161,7 @@ def test_guia_peg_un_folio_hasta_la_ministracion_1_en_modo_piloto(datos_e2e, pag
     codigo_acceso, _ = _codigos(acuse)
     curp = exp.accesos_portal.first().cuenta.usuario.username
     page.click("button:has-text('Salir')")
-    page.goto(f"{r.base}/portal/entrar/")
+    page.get_by_role("link", name="Portal de seguimiento").click()
     page.click("a:has-text('Primer acceso')")
     page.fill("#curp", curp)
     page.fill("#codigo", codigo_acceso)
@@ -176,14 +178,19 @@ def test_guia_peg_un_folio_hasta_la_ministracion_1_en_modo_piloto(datos_e2e, pag
     page.click("button:has-text('Salir')")
 
     # Revisión de la Delegación y evaluación de la Dirección de Protección Forestal
-    url = f"{r.base}/ejecucion/reportes/?periodo={periodo}"
+    def abrir_periodo():
+        ir_a(page, "Evaluación de reportes")
+        page.select_option("#periodo", periodo)
+        page.locator("form:has(#periodo) button").click()
+        expect(page.locator("[data-prueba=tabla-periodo]")).to_have_attribute("data-periodo", periodo)
+
     r.relevo(deleg)
-    page.goto(url)
+    abrir_periodo()
     page.locator("[data-prueba=form-revision] select").first.select_option("revisado")
     page.locator("[data-prueba=form-revision] button").first.click()
     expect(page.locator(".alert-success")).to_contain_text("revisado")
     r.relevo(direc)
-    page.goto(url)
+    abrir_periodo()
     fila = page.locator(f"tr[data-prueba=fila-guardabosque][data-folio='{folio}']")
     fila.locator("select").select_option("cumple")
     fila.locator("button:has-text('Guardar la evaluación')").click()
@@ -194,7 +201,7 @@ def test_guia_peg_un_folio_hasta_la_ministracion_1_en_modo_piloto(datos_e2e, pag
     # El CASPEG valida en una sesión inmediata de seguimiento
     v = paso(CLAVE, "caspeg")
     r.relevo("comite")
-    page.goto(f"{r.base}/dictamen/sesiones/")
+    ir_a(page, "Sesiones del Comité")
     page.click("a:has-text('Nueva sesión de seguimiento')")
     _elegir_texto(page.locator("#id_ejercicio"), v["ejercicio"])
     page.check("#id_inmediata")

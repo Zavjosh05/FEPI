@@ -13,7 +13,9 @@ from playwright.sync_api import expect
 
 from nucleo.demo import CONTRASENA_DEMO, cargar_demo
 from nucleo.models import Expediente, Tecnico
-from pruebas.e2e._guia import archivo, captura as datos_guia, guardar_version_y_relevar, paso, registrar
+from pruebas.e2e._guia import abrir_visible, archivo, captura as datos_guia, guardar_version_y_relevar, paso
+from pruebas.e2e._pasos_registro import registrar_por_pantalla
+from pruebas.e2e.conftest import ir_a
 from pruebas.e2e.test_recorrido_sprint_2_completo import Recorrido
 from pruebas.fixtures_m4 import _codigos
 
@@ -33,14 +35,14 @@ def test_guia_cc_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
     cargar_demo()
     guia = datos_guia(CLAVE)
     deleg, direc = guia["usuario_ventanilla"], "dir_drff"
-    exp = registrar(CLAVE)
+    exp = registrar_por_pantalla(CLAVE, page, entrar)
     folio = exp.folio
     r = Recorrido(page, live_server, entrar, captura, tmp_path)
 
     # Paso 2 · Delegación asigna la visita al técnico de la cuenta de campo
     v = paso(CLAVE, "visita_asignar")
     r.relevo(deleg)
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/?pestana=ubicacion")
+    abrir_visible(r, folio, "ubicacion")
     form = page.locator("[data-prueba=form-asignar-visita]")
     form.locator("label:has-text('Elegir a un técnico')").click()
     _elegir_texto(form.locator("select[name=tecnico]"), v["tecnico"])
@@ -71,7 +73,7 @@ def test_guia_cc_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
 
     # Paso 4 · Delegación envía a la Dirección
     r.relevo(deleg)
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/?pestana=requisitos")
+    abrir_visible(r, folio, "requisitos")
     page.click("[data-prueba=boton-enviar]")
     page.wait_for_url("**pestana=documentos")
     r.estado("En revisión de la Dirección")
@@ -104,7 +106,7 @@ def test_guia_cc_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
     # Paso 7 · Dictamen jurídico
     v = paso(CLAVE, "dictamen_juridico")
     r.relevo("juridica")
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/?pestana=dictamenes")
+    abrir_visible(r, folio, "dictamenes")
     page.click("a:has-text('Elaborar dictamen jurídico')")
     page.wait_for_url("**/dictamen/juridico/**")
     expect(page.locator("[data-prueba=cotejo]")).to_contain_text("Sin coincidencias")
@@ -124,7 +126,7 @@ def test_guia_cc_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
     # Paso 8 · Comité: sesión inmediata
     v = paso(CLAVE, "comite_sesion")
     r.relevo("comite")
-    page.goto(f"{r.base}/dictamen/sesiones/")
+    ir_a(page, "Sesiones del Comité")
     page.click("a:has-text('Nueva sesión de aprobación')")
     page.wait_for_url("**/sesiones/nueva/**")
     page.select_option("#id_ejercicio", label=v["ejercicio"])
@@ -146,7 +148,7 @@ def test_guia_cc_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
 
     # Paso 10 · Publicación
     r.relevo(direc)
-    page.goto(f"{r.base}/bandeja/")
+    r.bandeja()
     page.locator("[data-prueba=panel-por-publicar] a").first.click()
     page.wait_for_url("**/contrato/publicacion/**")
     page.click("button:has-text('Publicar los listados')")
@@ -155,7 +157,7 @@ def test_guia_cc_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
     # Paso 11 · Notificación
     v = paso(CLAVE, "notificacion")
     r.relevo(deleg)
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/")
+    abrir_visible(r, folio)
     r.siguiente_paso("Notificar a la persona beneficiaria")
     page.wait_for_url("**/contrato/notificaciones/**")
     fila = page.locator("tr[data-tipo=resultados]", has_text=folio) if page.locator(
@@ -170,7 +172,7 @@ def test_guia_cc_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
     # Paso 12 · Modelo de contrato (si hace falta) y contrato
     v = paso(CLAVE, "modelo_contrato")
     r.relevo(direc)
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/")
+    abrir_visible(r, folio)
     r.siguiente_paso("Elaborar el contrato")
     if page.locator("[data-prueba=sin-modelo-validado]").count():
         from contrato import contratos
@@ -189,7 +191,7 @@ def test_guia_cc_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
         page.click("button:has-text('Registrar la revisión')")
         expect(page.locator("[data-prueba=estado-version]")).to_contain_text("Validada")
         r.relevo(direc)
-        page.goto(f"{r.base}/recepcion/expediente/{folio}/")
+        abrir_visible(r, folio)
         r.siguiente_paso("Elaborar el contrato")
     page.click("button:has-text('Elaborar el contrato')")
     expect(page.locator("[data-prueba=estado-contrato]")).to_contain_text("Elaborado")
@@ -199,7 +201,7 @@ def test_guia_cc_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
     # Paso 14 · Firma
     v = paso(CLAVE, "firma")
     r.relevo(deleg)
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/")
+    abrir_visible(r, folio)
     r.siguiente_paso("Registrar la firma del contrato")
     page.fill("#id_firmante_nombre", v["firmante_nombre"])
     for caja in page.locator("#form-firma input[type=checkbox][id^=id_v_]").all():
@@ -228,7 +230,7 @@ def test_guia_cc_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
     v = paso(CLAVE, "portal")
     codigo_acceso, _ = _codigos(Expediente.objects.get(folio=folio).acuses.get(tipo="alta_portal"))
     page.click("button:has-text('Salir')")
-    page.goto(f"{r.base}/portal/entrar/")
+    page.get_by_role("link", name="Portal de seguimiento").click()
     page.click("a:has-text('Primer acceso')")
     page.fill("#curp", v["curp"])
     page.fill("#codigo", codigo_acceso)
@@ -252,7 +254,7 @@ def test_guia_cc_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
     # Paso 19 · Delegación revisa y registra la verificación
     v = paso(CLAVE, "verificacion")
     r.relevo(deleg)
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/?pestana=ejecucion")
+    abrir_visible(r, folio, "ejecucion")
     for _ in range(2):
         page.locator("[data-prueba=comprobaciones] button:has-text('Marcar como revisado')").first.click()
         expect(page.locator(".alert-success")).to_contain_text("revisado")
@@ -269,7 +271,7 @@ def test_guia_cc_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
 
     # Paso 22 · Cierre del expediente
     r.relevo(direc)
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/?pestana=seguimiento")
+    abrir_visible(r, folio, "seguimiento")
     page.click("[data-prueba=cerrar-expediente]")
     expect(page.locator("[data-prueba=expediente-cerrado]")).to_be_visible()
     r.estado("Ejercicio cerrado")
@@ -286,7 +288,7 @@ def _elegir_texto(select, texto):
 
 def _solicitar(r, page, direc, folio, n):
     r.relevo(direc)
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/")
+    abrir_visible(r, folio)
     r.siguiente_paso(f"Solicitar la ministración {n}")
     with page.expect_navigation():
         page.click(f"[data-prueba=form-envio-m{n}] button")
@@ -296,7 +298,7 @@ def _solicitar(r, page, direc, folio, n):
 
 def _pagar(r, page, folio, n, v):
     r.relevo("finanzas")
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/")
+    abrir_visible(r, folio)
     r.siguiente_paso(f"Revisar la solicitud de pago de la ministración {n}")
     page.click(f"[data-prueba=form-revision-m{n}] button:has-text('Aceptar')")
     pago = page.locator(f"[data-prueba=form-pago-m{n}]")

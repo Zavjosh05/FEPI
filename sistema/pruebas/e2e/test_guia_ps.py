@@ -13,7 +13,9 @@ from contrato import planta
 from contrato.models import Especie
 from nucleo.demo import CONTRASENA_DEMO, cargar_demo
 from nucleo.models import Expediente, Tecnico
-from pruebas.e2e._guia import archivo, captura as datos_guia, guardar_version_y_relevar, paso, registrar
+from pruebas.e2e._guia import abrir_visible, archivo, captura as datos_guia, guardar_version_y_relevar, paso
+from pruebas.e2e._pasos_registro import registrar_por_pantalla
+from pruebas.e2e.conftest import ir_a
 from pruebas.e2e.test_guia_cc import _elegir_texto, _fecha, _pagar, _solicitar
 from pruebas.e2e.test_recorrido_sprint_2_completo import Recorrido
 from pruebas.fixtures_m4 import _codigos
@@ -22,22 +24,27 @@ from ..ayudantes_campo import responder_en_pagina
 from ..ayudantes_comite import llenar_acta
 
 pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.navegador]
-CLAVE = "PS"
 
 
 def test_guia_ps_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, entrar, captura, tmp_path):
-    cargar_demo()
+    recorrer_con_vale(page, live_server, entrar, captura, tmp_path, "PS", lambda nombre: paso("PS", nombre))
+
+
+def recorrer_con_vale(page, live_server, entrar, captura, tmp_path, clave, datos_paso):
+    """Trámite compartido por PS y RHF modalidad dos, con los documentos de cada programa."""
+    if clave == "PS":
+        cargar_demo()
     planta.cargar_catalogo()  # en la demostración lo carga contrato/demo.py (viveros y especies del Vale de Planta)
-    guia = datos_guia(CLAVE)
+    guia = datos_guia(clave)
     deleg, direc = guia["usuario_ventanilla"], "dir_drff"
-    exp = registrar(CLAVE)
+    exp = registrar_por_pantalla(clave, page, entrar)
     folio = exp.folio
     r = Recorrido(page, live_server, entrar, captura, tmp_path)
 
     # Paso 2 · Delegación asigna la visita al técnico de la cuenta de campo
-    v = paso(CLAVE, "visita_asignar")
+    v = datos_paso("visita_asignar")
     r.relevo(deleg)
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/?pestana=ubicacion")
+    abrir_visible(r, folio, "ubicacion")
     form = page.locator("[data-prueba=form-asignar-visita]")
     form.locator("label:has-text('Elegir a un técnico')").click()
     _elegir_texto(form.locator("select[name=tecnico]"), v["tecnico"])
@@ -48,7 +55,7 @@ def test_guia_ps_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
     expect(page.locator("[data-prueba=estado-visita]")).to_contain_text(v["tecnico"].replace("Ing. ", ""))
 
     # Paso 3 · El técnico levanta el polígono en /campo/ y cierra la visita
-    v = paso(CLAVE, "visita_campo")
+    v = datos_paso("visita_campo")
     tec = Tecnico.objects.get(usuario__username="tec_amecameca")
     page.click("button:has-text('Salir')")
     page.fill("#id_username", "tec_amecameca")
@@ -58,7 +65,7 @@ def test_guia_ps_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
     tarjeta = page.locator("[data-prueba=lista-visitas-campo] .card", has_text=folio)
     tarjeta.locator("a:has-text('Abrir visita y levantar polígono')").click()
     page.wait_for_selector("#mapa-campo[data-listo='1']")
-    page.set_input_files("[data-prueba=input-importar-poligono]", archivo(CLAVE, v["importar"]))
+    page.set_input_files("[data-prueba=input-importar-poligono]", archivo(clave, v["importar"]))
     expect(page.locator("[data-prueba='tabla-vertices-campo'] tbody tr")).to_have_count(4)
     responder_en_pagina(page)
     page.select_option("select[name=resultado]", label=v["resultado"])
@@ -69,7 +76,7 @@ def test_guia_ps_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
 
     # Paso 4 · Delegación envía a la Dirección
     r.relevo(deleg)
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/?pestana=requisitos")
+    abrir_visible(r, folio, "requisitos")
     page.click("[data-prueba=boton-enviar]")
     page.wait_for_url("**pestana=documentos")
     r.estado("En revisión de la Dirección")
@@ -84,7 +91,7 @@ def test_guia_ps_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
     r.estado("Validado · en dictamen")
 
     # Paso 6 · Dictamen técnico
-    v = paso(CLAVE, "dictamen_tecnico")
+    v = datos_paso("dictamen_tecnico")
     r.pestana("dictamenes")
     page.click("a:has-text('Elaborar dictamen técnico')")
     page.wait_for_url("**/dictamen/tecnico/**")
@@ -100,14 +107,14 @@ def test_guia_ps_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
     expect(page.locator("[data-prueba=resumen-tecnico]")).to_contain_text("Factible")
 
     # Paso 7 · Dictamen jurídico
-    v = paso(CLAVE, "dictamen_juridico")
+    v = datos_paso("dictamen_juridico")
     r.relevo("juridica")
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/?pestana=dictamenes")
+    abrir_visible(r, folio, "dictamenes")
     page.click("a:has-text('Elaborar dictamen jurídico')")
     page.wait_for_url("**/dictamen/juridico/**")
     expect(page.locator("[data-prueba=cotejo]")).to_contain_text("Sin coincidencias")
-    for radio in page.locator("input[type=radio][name^=doc_][value=si]").all():
-        radio.check(force=True)
+    for si in page.locator("label[for^=doc-][for$='-si']").all():
+        si.click()
     _elegir_texto(page.locator("#id_tipo_documento"), v["tipo_documento"])
     page.check("#id_titular_coincide_0")
     page.fill("#id_superficie_documento_ha", v["superficie_documento_ha"])
@@ -120,9 +127,9 @@ def test_guia_ps_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
     r.estado("Dictaminada")
 
     # Pasos 8 y 9 · Comité: sesión inmediata y acta
-    v = paso(CLAVE, "comite_sesion")
+    v = datos_paso("comite_sesion")
     r.relevo("comite")
-    page.goto(f"{r.base}/dictamen/sesiones/")
+    ir_a(page, "Sesiones del Comité")
     page.click("a:has-text('Nueva sesión de aprobación')")
     page.wait_for_url("**/sesiones/nueva/**")
     page.select_option("#id_ejercicio", label=v["ejercicio"])
@@ -142,16 +149,16 @@ def test_guia_ps_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
 
     # Paso 10 · Publicación
     r.relevo(direc)
-    page.goto(f"{r.base}/bandeja/")
+    r.bandeja()
     page.locator("[data-prueba=panel-por-publicar] a").first.click()
     page.wait_for_url("**/contrato/publicacion/**")
     page.click("button:has-text('Publicar los listados')")
     expect(page.locator("[data-prueba=publicada]")).to_contain_text("AC-")
 
     # Paso 11 · Notificación
-    v = paso(CLAVE, "notificacion")
+    v = datos_paso("notificacion")
     r.relevo(deleg)
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/")
+    abrir_visible(r, folio)
     r.siguiente_paso("Notificar a la persona beneficiaria")
     page.wait_for_url("**/contrato/notificaciones/**")
     fila = page.locator("tr[data-tipo=resultados]", has_text=folio) if page.locator(
@@ -164,9 +171,9 @@ def test_guia_ps_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
     expect(page.locator("#mensajes .alert-success")).to_contain_text("Notificación registrada")
 
     # Pasos 12 y 13 · Modelo de contrato (si hace falta) y contrato
-    v = paso(CLAVE, "modelo_contrato")
+    v = datos_paso("modelo_contrato")
     r.relevo(direc)
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/")
+    abrir_visible(r, folio)
     r.siguiente_paso("Elaborar el contrato")
     if page.locator("[data-prueba=sin-modelo-validado]").count():
         from contrato import contratos
@@ -185,7 +192,7 @@ def test_guia_ps_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
         page.click("button:has-text('Registrar la revisión')")
         expect(page.locator("[data-prueba=estado-version]")).to_contain_text("Validada")
         r.relevo(direc)
-        page.goto(f"{r.base}/recepcion/expediente/{folio}/")
+        abrir_visible(r, folio)
         r.siguiente_paso("Elaborar el contrato")
     page.click("button:has-text('Elaborar el contrato')")
     expect(page.locator("[data-prueba=estado-contrato]")).to_contain_text("Elaborado")
@@ -193,21 +200,21 @@ def test_guia_ps_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
     expect(page.locator("[data-prueba=envio-contrato]")).to_contain_text("AC-")
 
     # Paso 14 · Firma
-    v = paso(CLAVE, "firma")
+    v = datos_paso("firma")
     r.relevo(deleg)
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/")
+    abrir_visible(r, folio)
     r.siguiente_paso("Registrar la firma del contrato")
     page.fill("#id_firmante_nombre", v["firmante_nombre"])
     for caja in page.locator("#form-firma input[type=checkbox][id^=id_v_]").all():
         caja.check()
-    page.set_input_files("#id_archivo", archivo(CLAVE, v["archivo"]))
+    page.set_input_files("#id_archivo", archivo(clave, v["archivo"]))
     page.click("button:has-text('Registrar la firma')")
     expect(page.locator("[data-prueba=firma-contrato]")).to_contain_text("Contrato firmado")
     r.pestana("documentos")
     expect(page.locator("body")).to_contain_text("Acceso al portal de personas beneficiarias")
 
     # Paso 15 · Delegación entrega el Vale de Planta
-    v = paso(CLAVE, "vale_planta")
+    v = datos_paso("vale_planta")
     r.bandeja()
     page.click(f"[data-prueba=panel-vales-por-entregar] a:has-text('{folio}')")
     expect(page.locator("[data-prueba=propuesta-planta]")).to_contain_text(v["propuesta"])
@@ -219,7 +226,7 @@ def test_guia_ps_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
     assert str(Expediente.objects.get(folio=folio).estado).startswith("Vale de Planta entregado")
 
     # Paso 16 · El vivero valida el vale y registra la salida de cada especie
-    v = paso(CLAVE, "salida_planta")
+    v = datos_paso("salida_planta")
     folio_vale = Expediente.objects.get(folio=folio).vales.get().folio
     r.relevo("vivero")
     page.locator("[data-prueba=panel-vales-por-surtir] a:has-text('Abrir la salida de planta')").first.click()
@@ -232,52 +239,71 @@ def test_guia_ps_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
         page.fill("#id_cantidad", cantidad)
         page.click("button:has-text('Registrar la salida')")
         expect(page.locator("[data-prueba=salidas]")).to_contain_text(cantidad)
+        if clave_salida == "salida_1":
+            parcial = Expediente.objects.get(folio=folio)
+            assert parcial.estado.clave == "vale_entregado"
+            assert planta.saldo_planta(parcial)["pendientes"] == int(v["salida_2"].split("·")[1])
     expect(page.locator("#mensajes .alert-success")).to_contain_text("Planta entregada")
     assert Expediente.objects.get(folio=folio).estado.clave == "planta_entregada"
 
     # Paso 17 · Oficio y comprobante de la cuenta
-    v = paso(CLAVE, "oficio_cuenta")
+    v = datos_paso("oficio_cuenta")
     r.relevo(deleg)
     r.bandeja()
     page.click(f"[data-prueba=panel-oficios-por-emitir] a:has-text('{folio}')")
     page.click("[data-prueba=oficio-pago] button:has-text('Emitir el oficio')")
-    expect(page.locator("[data-prueba=oficio-pago]")).to_contain_text("OFP-PS-2026-")
-    page.set_input_files("#form-comprobante input[type=file]", archivo(CLAVE, v["comprobante"]))
+    expect(page.locator("[data-prueba=oficio-pago]")).to_contain_text(f"OFP-{clave}-2026-")
+    page.set_input_files("#form-comprobante input[type=file]", archivo(clave, v["comprobante"]))
     page.click("#form-comprobante button[type=submit]")
     expect(page.locator("[data-prueba=comprobante-cuenta]")).to_contain_text("Recibido el")
 
     # Pasos 18 y 19 · Ministración 1 (70 %)
     _solicitar(r, page, direc, folio, 1)
-    _pagar(r, page, folio, 1, paso(CLAVE, "pago_m1"))
+    _pagar(r, page, folio, 1, datos_paso("pago_m1"))
 
-    # Paso 20 · Portal: aviso de término de actividades
-    v = paso(CLAVE, "portal")
-    codigo_acceso, _ = _codigos(Expediente.objects.get(folio=folio).acuses.get(tipo="alta_portal"))
-    page.click("button:has-text('Salir')")
-    page.goto(f"{r.base}/portal/entrar/")
-    page.click("a:has-text('Primer acceso')")
-    page.fill("#curp", v["curp"])
-    page.fill("#codigo", codigo_acceso)
-    page.fill("#contrasena", v["contrasena"])
-    page.fill("#confirmacion", v["contrasena"])
-    page.click("button[type=submit]")
-    page.click(f"a:has-text('{folio}')")
-    page.select_option("#form-envio-portal #id_tipo", label=v["aviso_termino"])
-    page.fill("#form-envio-portal #id_fecha_hecho", timezone.localdate().isoformat())
-    page.fill("#form-envio-portal #id_descripcion", "Concluimos la plantación del predio.")
-    page.click("#form-envio-portal button[type=submit]")
-    expect(page.locator(".alert-success")).to_contain_text("Envío registrado")
-    expect(page.locator("[data-prueba=lista-envios] li")).to_have_count(1)
-    page.click("button:has-text('Salir')")
+    if clave == "RHF":
+        # El núcleo sin CURP presenta el aviso de término en ventanilla.
+        r.relevo(deleg)
+        abrir_visible(r, folio, "ejecucion")
+        entrega = page.locator("#form-entrega")
+        entrega.locator("[name=tipo]").select_option("aviso_termino")
+        entrega.locator("[name=fecha_hecho]").fill(timezone.localdate().isoformat())
+        entrega.locator("[name=persona_entrega]").fill(datos_paso("firma")["firmante_nombre"])
+        entrega.locator("[name=descripcion]").fill("Terminamos los trabajos de restauración.")
+        with page.expect_navigation():
+            entrega.locator("button[type=submit]").click()
+        expect(page.locator("[data-prueba=comprobaciones]")).to_contain_text("Aviso")
+    else:
+        # Paso 20 · Portal: aviso de término de actividades
+        v = datos_paso("portal")
+        codigo_acceso, _ = _codigos(Expediente.objects.get(folio=folio).acuses.get(tipo="alta_portal"))
+        page.click("button:has-text('Salir')")
+        page.get_by_role("link", name="Portal de seguimiento").click()
+        page.click("a:has-text('Primer acceso')")
+        page.fill("#curp", v["curp"])
+        page.fill("#codigo", codigo_acceso)
+        page.fill("#contrasena", v["contrasena"])
+        page.fill("#confirmacion", v["contrasena"])
+        page.click("button[type=submit]")
+        page.click(f"a:has-text('{folio}')")
+        page.select_option("#form-envio-portal #id_tipo", label=v["aviso_termino"])
+        page.fill("#form-envio-portal #id_fecha_hecho", timezone.localdate().isoformat())
+        page.fill("#form-envio-portal #id_descripcion", "Concluimos la plantación del predio.")
+        page.click("#form-envio-portal button[type=submit]")
+        expect(page.locator(".alert-success")).to_contain_text("Envío registrado")
+        expect(page.locator("[data-prueba=lista-envios] li")).to_have_count(1)
+        page.click("button:has-text('Salir')")
 
     # Paso 21 · Delegación revisa el envío y registra la verificación con superficie y sobrevivencia
-    v = paso(CLAVE, "verificacion")
+    v = datos_paso("verificacion")
     r.relevo(deleg)
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/?pestana=ejecucion")
-    page.locator("[data-prueba=comprobaciones] button:has-text('Marcar como revisado')").first.click()
-    expect(page.locator(".alert-success")).to_contain_text("revisado")
+    abrir_visible(r, folio, "ejecucion")
+    revisar = page.locator("[data-prueba=comprobaciones] button:has-text('Marcar como revisado')")
+    if revisar.count():
+        revisar.first.click()
+        expect(page.locator(".alert-success")).to_contain_text("revisado")
     _elegir_texto(page.locator("#form-verificacion #id_tipo_documento"), v["tipo_documento"])
-    page.set_input_files("#form-verificacion #id_archivo", archivo(CLAVE, v["archivo"]))
+    page.set_input_files("#form-verificacion #id_archivo", archivo(clave, v["archivo"]))
     page.fill("#form-verificacion #id_fecha_visita", timezone.localdate().isoformat())
     page.fill("#form-verificacion #id_superficie_verificada", v["superficie_verificada"])
     page.fill("#form-verificacion #id_sobrevivencia", v["sobrevivencia"])
@@ -286,11 +312,11 @@ def test_guia_ps_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, e
 
     # Pasos 22 y 23 · Ministración 2 (30 %)
     _solicitar(r, page, direc, folio, 2)
-    _pagar(r, page, folio, 2, paso(CLAVE, "pago_m2"))
+    _pagar(r, page, folio, 2, datos_paso("pago_m2"))
 
     # Paso 24 · Cierre del expediente
     r.relevo(direc)
-    page.goto(f"{r.base}/recepcion/expediente/{folio}/?pestana=seguimiento")
+    abrir_visible(r, folio, "seguimiento")
     page.click("[data-prueba=cerrar-expediente]")
     expect(page.locator("[data-prueba=expediente-cerrado]")).to_be_visible()
     r.estado("Ejercicio cerrado")

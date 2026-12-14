@@ -1,9 +1,19 @@
 # Matriz de pasos y actores del trámite (Paso 30 · Punto 15)
 
-Esta matriz consolida el flujo definitivo de los seis programas 2026 de PROBOSQUE (`CC`, `MFS`, `PS`, `RHF`, `PSAHEM` y
-`PEG`) después de aplicar los Pasos 01 a 29 en la rama `mejoras-operacion`. Muestra qué actor ejecuta cada paso, qué
-captura o genera, su sustento en las Reglas de Operación (ROP) y qué pasos redundantes fueron fusionados o retirados
-sin pérdida de datos históricos.
+La matriz recoge los pasos de los seis programas de PROBOSQUE y las decisiones del 13 de diciembre
+en `mejoras-interfaz-procesos`. Las condiciones operativas sujetas a confirmación se identifican en la bitácora.
+
+### Cómo se reparten las tareas
+
+| Momento | Quién actúa | Evidencia y siguiente paso |
+| --- | --- | --- |
+| Registro | Delegación | En el último paso se distingue el folio con acuse del folio con aviso de faltantes. |
+| Cita de campo | Delegación y técnico | En PS y RHF se puede programar antes de recibir el terreno y adjuntarlo después. Ventanilla puede revisar los requisitos mientras el técnico atiende la visita. |
+| Folio anterior externo | Dirección | Coteja folio, año, titular, predio y concepto con evidencia. Resuelve antes de validar. Si no se acredita el refrendo, la solicitud sigue como nueva. |
+| Corrección | Delegación y Dirección que observó | Sustituir el documento incorrecto o aclarar el que ya acredita el requisito. La Dirección debe justificar la aceptación de una aclaración. |
+| Dictámenes | Dirección y Unidad Jurídica | Cada unidad ve su tarea mientras espera el otro dictamen. Los puntos y las preferencias afectan la prioridad. |
+| Padrón de PEG | CASPEG | Una persona por núcleo en el ejercicio, incluso al ajustar o reasignar. Para sustituir, comprobar la baja y el orden aplicable. |
+| Entrega | Puesto que envía | Consultar la última entrega en «Enviados por mí» mientras se conserve acceso. La lista de origen permite continuar con el siguiente folio. |
 
 ---
 
@@ -16,7 +26,7 @@ sin pérdida de datos históricos.
 | 3 | Subsanación de faltantes de ventanilla (solo si aplica) | Operador de Delegación | Carga documentos faltantes dentro del plazo de 5 días hábiles; al completar se emite automáticamente el acuse de recepción con cita de visita (`R-1`). | ROP 8.1.1.2, fr. XIV |
 | 4 | Visita técnica de campo y levantamiento del polígono | Técnico de campo (`tecnico_campo` en `/campo/visita/<pk>/`) | Captura vértices en mapa móvil o GPS (WGS84 + UTM 14N), fotos de evidencia y resultado. El sistema genera automáticamente GeoJSON, KML, Shapefile `.zip` (UTM 14N), fija `Poligono.vigente` y expide la «Constancia de visita técnica de campo» PDF (`HU-8.6`, Paso 17). *(PEG omite este paso.)* | ROP 10.1 fr. III; 8.1.7 |
 | 5 | Envío del expediente digital a la Dirección | Operador de Delegación | Verifica requisitos completos y Constancia de visita técnica verificada (salvo PEG) y envía el expediente con acuse (`HU-1.2`). | ROP 10.1 |
-| 6 | Validación documental de la Dirección | Dirección ejecutora (`DRFF`, `DPF`, `DGF`) | Revisa el expediente digital. Si todo cumple, emite Constancia de validación sin comentarios; si falta algo, marca faltantes con comentario obligatorio y emite Aviso de faltantes con plazo (`HU-1.4`, Paso 22). | ROP 8.1.1.2 fr. XIV; 10.1 |
+| 6 | Validación documental de la Dirección | Dirección ejecutora (`DRFF`, `DPF`, `DGF`) | Revisa primero las respuestas. Si acepta una aclaración, justifica la decisión. Si falta algo, observa cada requisito y emite el aviso (`HU-1.4`, Paso 22). | ROP 8.1.1.2 fr. XIV; 10.1 |
 | 7 | Dictamen técnico | Dirección ejecutora | Lista dinámica según perfil (`aplicabilidad_criterios.json`), criterios automáticos ya resueltos (superficie, visita, Incumplidas), puntaje con marcador esperado / preferencias (informativos en desplegable Consulta), motivo y sección «Fundamentación de la factibilidad». Expide PDF `DT-…` (`HU-2.1`, Pasos 24–26). | ROP glosario «Dictamen Técnico»; 8.1.1.1; 8.1.2 |
 | 8 | Dictamen jurídico | Unidad Jurídica (`UJ`) | Revisa documentos legales, acreditación de propiedad/posesión y cotejo contra Listado de Incumplidas y predios sancionados (homonimia con justificación explícita). Expide PDF `DJ-…` con «Fundamentación de la procedencia» (`HU-2.2`, Paso 26). | ROP glosario «Dictamen Jurídico»; 8.1.1.1 |
 | 9 | Programación y sesión de aprobación del Comité | Secretaría Técnica del Comité | Ejecuta cola ponderada (`HU-8.10`, Paso 27: 40 % prioridad ROP, 30 % urgencia/plazo, 15 % programa, 15 % tamaño; sin invertir jamás el orden ROP), convoca sesión con anticipación normativa, genera listados propuestos con sus expedientes programados, registra ajustes con motivo y levanta acta con autorización de publicación (`HU-2.3`). | ROP 8.1.2; 9.4.2; 9.4.3 |
@@ -39,7 +49,7 @@ Todas las depuraciones se verificaron contra las ROP 2026 (ninguna regla exige l
 | --- | --- | --- | --- | --- |
 | 1 | Doble folio visible (`PRED-…` del predio y folio de solicitud) | Se retiró el folio del predio de pantallas, PDF, acuses y portal; solo se muestra el folio de solicitud (`Expediente.folio`) y «Folios anteriores». | Paso 03 (`DEC-1`, `D-80`) | Tabla `Predio` y relación entre ejercicios intactas en BD. |
 | 2 | Revisión documental de la Delegación como pantalla separada posterior al alta | Integrada en el mismo acto del registro en ventanilla (`HU-1.1` + `HU-1.2`); la pestaña Requisitos se reduce a consultar y subsanar faltantes de ventanilla o de la Dirección (`HU-1.4`). | `D-58` / Paso 12 (`D-89`) | `RevisionRequisito` y su `HistoricalRecords` completos. |
-| 3 | Carga de archivos de polígono/terreno del solicitante en la pestaña «Ubicación» | Trasladada a la sección «Documentos» del registro (obligatoria en MFS-ETF, opcional en CC/PS/RHF/PSA). «Ubicación» deja de pedir carga del solicitante y conserva el polígono vigente, historial y dibujo de respaldo. | Paso 13 (`DEC-4`, `D-90`) | `Documento(clave="terreno_declarado")` y `Poligono` previos intactos. |
+| 3 | Carga de archivos de polígono/terreno del solicitante en la pestaña «Ubicación» | La sección «Documentos» admite la captura inicial. En PS y RHF, «Ubicación» permite adjuntar el terreno después del registro. Se conserva el historial. | Paso 13 (`DEC-4`, `D-90`) | `Documento(clave="terreno_declarado")` y `Poligono` previos intactos. |
 | 4 | Levantamiento del polígono capturado manualmente en ventanilla | Trasladado al rol `tecnico_campo` en la vista móvil `/campo/visita/<pk>/`, con exportación automática de GeoJSON, KML y Shapefile `.zip`. | Paso 19 (`HU-8.6`, `D-96`) | `Poligono` y `VisitaCampo` previos intactos. |
 | 5 | Minuta de visita como archivo libre obligatorio | Sustituida por la «Constancia de visita técnica de campo» generada automáticamente en PDF al verificar la visita; la minuta escaneada queda solo como adjunto opcional. | Pasos 17 y 19 (`D-94`, `D-96`) | Campo `VisitaCampo.minuta` preservado para expedientes históricos. |
 | 6 | Comentarios obligatorios o visibles al aprobar requisitos, validaciones, reportes o verificaciones | Ocultos en interfaz y limpiados en el servidor cuando el resultado es aprobado/válido; solo aparecen y son obligatorios al rechazar o marcar faltante/parcial. | Paso 22 (`D-99`) | Comentarios anteriores preservados en `django-simple-history`. |
