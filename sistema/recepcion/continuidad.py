@@ -304,6 +304,11 @@ def vista_previa(usuario, ejercicio, post):
 
 
 # ----------------------------------------------------------------------------- comprobar al guardar
+def clave_nucleo(datos):
+    valor = ((datos or {}).get("predio_extra") or {}).get("peg_clave_ran")
+    return "".join(c for c in _plano(valor) if c.isalnum())
+
+
 def _plano(texto):
     return formularios_dinamicos.normalizar_texto(str(texto or ""))
 
@@ -350,6 +355,11 @@ def exigir_antecedente(usuario, datos):
         raise ValidationError(
             f"La persona solicitante no coincide con la titular de {exp.folio}. Un cambio de titular se registra como "
             "solicitud nueva.", code="solicitante_nombre")
+    if ejercicio.programa.clave == "PEG":
+        previo = clave_nucleo(exp.datos_solicitud)
+        if previo and previo != clave_nucleo(datos.datos_solicitud):
+            raise ValidationError("Revise la clave del núcleo agrario. Debe coincidir con la del antecedente.",
+                                  code="din_peg_clave_ran")
     if exp.persona_beneficiaria_id:
         antes, ahora = normalizar_curp(exp.persona_beneficiaria.curp), normalizar_curp(datos.beneficiaria_curp)
         if antes and ahora and antes != ahora:

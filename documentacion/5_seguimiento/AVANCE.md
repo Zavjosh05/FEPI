@@ -385,4 +385,5 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-110 | HU-1.1 · U51.b · Cotejo del folio anterior externo en la Dirección antes de validar (P-131) | Hecho | Máquina 2. 9 casos nuevos: los cuatro resultados, permisos, enlace al digitalizar, PEG y trazabilidad. Sin cambio de modelo. |
 | MO-111 | HU-1.3 y HU-8.5 · U19.b y U29 en recepción · Estado real de la visita y tareas a la vez por puesto (P-132) | Hecho | Máquina 2. 5/5 nuevas y las de pasos de la máquina 3 en verde. |
 | MO-112 | HU-1.1 · U24 · Un solo envío señala todos los errores en su campo (P-133) | Hecho | Máquina 2. 5/5 nuevas y 298/298 del registro. |
+| MO-114 | HU-2.3 · Una plaza por núcleo agrario en PEG (A10, M-50) (P-135) | Hecho | Dos casos de selección, ajuste, acta y espera y las pruebas de Comité en verde. |
 | MO-113 | HU-1.1 · U33 · Registro en cinco pasos, piloto con vista completa opcional (P-134, G-23) | Hecho | Máquina 2. 11/11 recorridos de navegador: las siete guías, volver sin perder archivos, error en su paso, aviso o acuse y cambio de perfil. |

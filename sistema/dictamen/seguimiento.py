@@ -45,6 +45,7 @@ from nucleo.models import Evento, TipoUnidad, Unidad
 from nucleo.templatetags.moneda import formato_moneda
 from nucleo.trazabilidad import registra_usuario
 
+from . import seleccion_peg
 from .comun import datos_dictamen, exigir_unidad
 from .models import (
     Acuerdo, EstadoAcuerdo, EstadoSesion, MovimientoListado, ResolucionSesion, ResultadoListado, TipoMovimiento,
@@ -212,9 +213,9 @@ def registrar_liberacion(expediente, origen, monto, usuario=None, referencia="",
     return m
 
 
-def _revisar_entradas(ejercicio, entran, liberado_aqui):
+def _revisar_entradas(ejercicio, entran, liberado_aqui, salen=()):
     """Las que entran deben ser las primeras de la lista de espera, en su orden, y caber en el recurso liberado."""
-    lista = lista_de_espera(ejercicio)
+    lista = seleccion_peg.candidatos_de_espera(ejercicio, lista_de_espera(ejercicio), salen)
     lugar = {x["expediente"].pk: x for x in lista}
     fuera = [e.folio for e in entran if e.pk not in lugar]
     if fuera:
@@ -302,10 +303,11 @@ def registrar_acuerdo(usuario, sesion, tipo, descripcion, expedientes, unidad_re
                               "de la lista de espera.")
     montos_salen = [monto_aprobado(e) for e in salen]
     liberado = sum((m for m in montos_salen if m is not None), CERO) if salen else None
-    entradas = _revisar_entradas(sesion.ejercicio, entran, liberado or CERO) if entran else []
-    reasignado = sum((x["monto"] for _, x in entradas if x["monto"] is not None), CERO) if entradas else None
-
     with transaction.atomic():
+        if entran:
+            seleccion_peg.exigir_cupo(sesion.ejercicio, entran, salen)
+        entradas = _revisar_entradas(sesion.ejercicio, entran, liberado or CERO, salen) if entran else []
+        reasignado = sum((x["monto"] for _, x in entradas if x["monto"] is not None), CERO) if entradas else None
         n = sesion.acuerdos.count() + 1
         acuerdo = Acuerdo.objects.create(
             sesion=sesion, numero=f"{sesion.numero}/{n:03d}", tipo=tipo, descripcion=descripcion.strip(),

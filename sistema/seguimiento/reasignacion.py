@@ -40,6 +40,7 @@ from django.db.models import Sum
 from django.utils import timezone
 
 from dictamen import seguimiento as dictamen_seguimiento
+from dictamen import seleccion_peg
 from dictamen.comun import exigir_acceso, exigir_programa, exigir_unidad
 from dictamen.models import EstadoSesion, MovimientoListado, ResolucionSesion, ResultadoListado, TipoMovimiento, TipoSesion
 from nucleo import archivos, montos, notificaciones, plazos
@@ -186,7 +187,8 @@ def calcular(ejercicio, recursos=None):
     recursos = list(recursos_disponibles(ejercicio) if recursos is None else recursos)
     total = sum((r["monto"] for r in recursos), CERO)
     disponible, renglones, detenida = total, [], False
-    for i, x in enumerate(lista_de_espera(ejercicio), 1):
+    candidatos = seleccion_peg.candidatos_de_espera(ejercicio, lista_de_espera(ejercicio))
+    for i, x in enumerate(candidatos, 1):
         alcanza = not detenida and x["monto"] <= disponible
         if alcanza:
             disponible -= x["monto"]
@@ -640,6 +642,10 @@ def _ejecutar_reasignacion(propuesta, acuerdo, usuario):
     ahora = timezone.now()
     if not propuesta.aprobada:
         return  # el recurso deja de estar comprometido: la propuesta ya no está en trámite
+    if propuesta.ejercicio.programa.clave == "PEG":
+        ids = [r["expediente"] for r in propuesta.datos.get("renglones", []) if r["alcanza"]]
+        seleccion_peg.exigir_cupo(propuesta.ejercicio, Expediente.objects.filter(pk__in=ids).select_related(
+            "predio", "solicitante"))
     for r in propuesta.datos.get("renglones", []):
         if not r["alcanza"]:
             continue

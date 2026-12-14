@@ -464,6 +464,8 @@ Ejemplo del documento (Las Trojes, `CC-2026-VAL-0011`), en sus dos páginas:
 
 ### 4.3 Secretaría Técnica: sesión de aprobación del Comité
 
+En PEG, capture en el registro la clave del núcleo cotejada con el Registro Agrario Nacional, si la conoce. El sistema también compara el RFC y, si falta una clave, el nombre y el municipio. Si dos candidaturas coinciden, la segunda queda en espera. Revise la identificación antes de aprobar. Una sustitución acordada puede liberar la plaza y asignarla en el mismo acto. La baja por sí sola no autoriza un reingreso.
+
 Usuario de ejemplo: `comite`. En el menú, **Dictamen y Comité → Sesiones del Comité**.
 
 1. **Nueva sesión de aprobación**: programa y ejercicio, carácter (ordinaria o extraordinaria), fecha y hora, lugar o

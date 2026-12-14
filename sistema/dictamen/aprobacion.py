@@ -12,7 +12,7 @@ from nucleo.models import Evento, Expediente, TipoUnidad
 from nucleo.templatetags.moneda import formato_moneda
 from nucleo.trazabilidad import registra_usuario
 
-from . import tecnico
+from . import seleccion_peg, tecnico
 from .comun import datos_dictamen, exigir_unidad, resultado_combinado
 from .models import EstadoSesion, ResolucionSesion, ResultadoListado, TipoSesion
 
@@ -81,11 +81,17 @@ def proponer_listados(usuario, sesion, presupuesto=None):
     with transaction.atomic():
         sesion.resoluciones.all().delete()
         disponible = sesion.presupuesto
+        nucleos = seleccion_peg.ocupados(sesion.ejercicio)
         orden = {ResultadoListado.BENEFICIARIA: 0, ResultadoListado.LISTA_ESPERA: 0}
         for exp in factibles:
             superficie = exp.dictamen_tecnico.superficie_factible_ha or exp.superficie_solicitada_ha or Decimal("0")
             monto = montos.monto_aprobado(exp, superficie).total
-            if disponible is None or (monto is not None and monto <= disponible):
+            criterios = criterios_priorizacion(exp)
+            alcanza = disponible is None or (monto is not None and monto <= disponible)
+            if alcanza and nucleos is not None and not nucleos.reservar(exp):
+                criterios.append("Ya hay una persona seleccionada para el núcleo agrario (ROP PEG 8.1.2 k).")
+                alcanza = False
+            if alcanza:
                 resultado = ResultadoListado.BENEFICIARIA
                 if disponible is not None:
                     disponible -= monto
@@ -94,7 +100,7 @@ def proponer_listados(usuario, sesion, presupuesto=None):
             orden[resultado] += 1
             ResolucionSesion.objects.create(
                 sesion=sesion, expediente=exp, resultado=resultado, resultado_propuesto=resultado,
-                orden=orden[resultado], orden_propuesto=orden[resultado], monto=monto, criterios=criterios_priorizacion(exp),
+                orden=orden[resultado], orden_propuesto=orden[resultado], monto=monto, criterios=criterios,
             )
         for exp in no_factibles:
             ResolucionSesion.objects.create(sesion=sesion, expediente=exp, resultado=ResultadoListado.NO_FACTIBLE,
@@ -124,6 +130,10 @@ def ajustar(usuario, resolucion, resultado, orden, motivo):
     if resolucion.resultado_propuesto == ResultadoListado.NO_FACTIBLE and resultado != ResultadoListado.NO_FACTIBLE:
         raise ValidationError("Una solicitud no factible o no procedente en sus dictámenes no pasa a los listados de apoyo.")
     with transaction.atomic():
+        if resultado == ResultadoListado.BENEFICIARIA and sesion.ejercicio.programa.clave == "PEG":
+            otras = sesion.resoluciones.filter(resultado=resultado).exclude(pk=resolucion.pk).select_related(
+                "expediente__solicitante", "expediente__predio")
+            seleccion_peg.exigir_cupo(sesion.ejercicio, [resolucion.expediente, *(r.expediente for r in otras)])
         anterior = resolucion.resultado
         resolucion.resultado = resultado
         if resultado == ResultadoListado.NO_FACTIBLE:
@@ -229,10 +239,13 @@ def registrar_acta(usuario, sesion, autoriza_publicacion, observaciones="", mome
     if ahora < sesion.fecha_hora and not sesion.demostrativa:
         raise ValidationError(f"El acta no se registra antes de la sesión: está convocada para el "
                               f"{timezone.localtime(sesion.fecha_hora):%d/%m/%Y a las %H:%M} h.")
-    resoluciones = list(sesion.resoluciones.select_related("expediente__predio", "expediente__solicitante"))
-    if not resoluciones:
-        raise ValidationError("No hay listados que aprobar: genere la propuesta.")
     with transaction.atomic():
+        resoluciones = list(sesion.resoluciones.select_related("expediente__predio", "expediente__solicitante"))
+        if not resoluciones:
+            raise ValidationError("No hay listados que aprobar: genere la propuesta.")
+        if aprobado and sesion.ejercicio.programa.clave == "PEG":
+            seleccion_peg.exigir_cupo(sesion.ejercicio, (
+                r.expediente for r in resoluciones if r.resultado == ResultadoListado.BENEFICIARIA))
         detalle = []
         for resultado in (ResultadoListado.BENEFICIARIA, ResultadoListado.LISTA_ESPERA, ResultadoListado.NO_FACTIBLE):
             for r in sorted((x for x in resoluciones if x.resultado == resultado), key=lambda x: (x.orden or 0, x.pk)):
