@@ -140,3 +140,5 @@ Ejecutar la batería en un corte estable. Comparar primer intento y repeticiones
 **Cómo verificar.** Entregar commit local de referencia, conteos, resultados por programa, riesgos y decisiones pendientes. Con fallos abiertos queda por verificar. La publicación requiere una instrucción de Joshua.
 
 **Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+- 09:20 (14-dic) · Agente 2026-12-14 09:20 (máquina 1, Joshua) · U48 · Reservada sobre `087e4c5` (U47 hecha; U38 y U39 aplazadas con motivo). Orden: copia aislada del commit, `pruebas_afectadas.py --completa --maquina 1` como primer intento, después rápidas con `PDF_REAL=1` y navegador con `CAPTURAS=1` como repetición, y comparación de ambos. Estado en `sistema/.pytest_cache/impacto/maquina-1.json` de la copia; si se corta, `--reanudar`.
