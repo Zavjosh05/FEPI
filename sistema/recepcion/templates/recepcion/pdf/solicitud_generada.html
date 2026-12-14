@@ -4,58 +4,185 @@
 <meta charset="utf-8">
 <title>{{ titulo_doc }} · {{ exp.folio }}</title>
 <style>
-  @page { size: letter; margin: 1.8cm; }
-  body { font-family: "DejaVu Sans", sans-serif; font-size: 9.5pt; color: #1d1d1d; }
-  .encabezado { border-bottom: 2px solid #1f5130; padding-bottom: 6px; margin-bottom: 12px; }
-  .org { font-size: 8.5pt; color: #1f5130; font-weight: bold; }
-  h1 { font-size: 13pt; margin: 4px 0 0 0; }
-  h2 { font-size: 10.5pt; color: #1f5130; margin: 14px 0 4px 0; border-bottom: 1px solid #d5dfd9; padding-bottom: 2px; }
-  table { width: 100%; border-collapse: collapse; margin-top: 6px; }
-  th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #ddd; vertical-align: top; }
-  th { width: 34%; color: #444; font-weight: normal; }
-  .decl { margin-top: 10px; padding: 8px 10px; border: 1px solid #cbd5ce; background: #f8faf8; font-size: 9pt; }
+  @page {
+    size: letter;
+    margin: 1.6cm 1.5cm 1.7cm 1.5cm;
+    @bottom-center {
+      content: "{{ formato_clave }} · {{ exp.folio }} · página " counter(page) " de " counter(pages);
+      font-size: 7.5pt;
+      color: #666;
+    }
+  }
+  body { font-family: "DejaVu Sans", sans-serif; font-size: 8.8pt; line-height: 1.35; color: #1d1d1d; }
+  .encabezado { border-bottom: 2px solid #1f5130; padding-bottom: 6px; margin-bottom: 10px; }
+  .org { font-size: 8pt; color: #1f5130; font-weight: bold; }
+  .sub { font-size: 8pt; color: #555; margin-top: 2px; }
+  h1 { font-size: 12.5pt; margin: 4px 0 0 0; color: #173429; }
+  h2 { font-size: 10pt; color: #1f5130; margin: 12px 0 4px 0; border-bottom: 1px solid #cbd9cf; padding-bottom: 2px; break-after: avoid; }
+  h3 { font-size: 9pt; color: #2a6f4b; margin: 8px 0 3px 0; break-after: avoid; }
+  table { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 8.4pt; }
+  th, td { text-align: left; padding: 3.5px 5px; border-bottom: 1px solid #e0e4e1; vertical-align: top; }
+  tr { break-inside: avoid; }
+  table.kv th { width: 34%; color: #444; font-weight: normal; background: #fafcfa; }
+  table.checklist thead th { background: #1f5130; color: #fff; font-weight: bold; }
+  table.checklist td.chk { width: 2.2em; text-align: center; font-size: 10.5pt; font-weight: bold; color: #1f5130; }
+  table.checklist td.chk.pend { color: #8c2f2f; }
+  table.checklist td.clave { width: 15%; white-space: nowrap; font-family: "DejaVu Sans Mono", monospace; font-size: 7.6pt; }
+  table.checklist td.estado { width: 28%; font-size: 8pt; }
+  .resumen-chk { font-size: 8.2pt; color: #173429; background: #f2f8f4; border: 1px solid #c8dacd; padding: 4px 8px; margin: 4px 0; }
+  .decl { margin-top: 8px; padding: 8px 10px; border: 1px solid #cbd5ce; background: #f8faf8; font-size: 8.5pt; break-inside: avoid; }
+  .firmas { margin-top: 22px; width: 100%; border-collapse: collapse; break-inside: avoid; }
+  .firmas td { border: none; width: 50%; text-align: center; padding: 24px 12px 0 12px; font-size: 8pt; color: #444; }
+  .firmas span { display: block; border-top: 1px solid #444; padding-top: 4px; }
 </style>
 </head>
 <body>
   <div class="encabezado">
     <div class="org">PROTECTORA DE BOSQUES DEL ESTADO DE MÉXICO · PROBOSQUE · {{ exp.ejercicio.programa.clave }} {{ exp.ejercicio.anio }}</div>
     <h1>{{ titulo_doc }}</h1>
-    <div>Folio de solicitud: <strong>{{ exp.folio }}</strong> · {{ fecha_local|date:"d/m/Y H:i" }} h · {{ exp.delegacion.nombre }}</div>
+    <div class="sub">{{ nombre_formato }}</div>
+    <div>Folio de solicitud: <strong>{{ exp.folio }}</strong> · Recepción: {{ fecha_local|date:"d/m/Y H:i:s" }} h · {{ exp.delegacion.nombre }}</div>
   </div>
+
   {% if solo_declaratoria %}
-  <h2>Declaratoria bajo protesta de decir verdad y de no litigio</h2>
+  <h2>{{ declaratoria_titulo }}</h2>
   <div class="decl">
-    <p>La persona solicitante <strong>{{ exp.solicitante.nombre }}</strong> manifiesta bajo protesta de decir verdad que los datos y documentos proporcionados en la solicitud <strong>{{ exp.folio }}</strong> para el programa <strong>{{ exp.ejercicio.programa.nombre }} {{ exp.ejercicio.anio }}</strong> son verídicos y que el predio <strong>{{ exp.predio.nombre }}</strong>, ubicado en {{ exp.predio.municipio.nombre }}, Estado de México, no se encuentra sujeto a litigio agrario, judicial o administrativo que impida la ejecución del apoyo.</p>
-    <p>Asimismo, manifiesta que acepta sujetarse a lo establecido en las Reglas de Operación vigentes del programa.</p>
+    <p><strong>Folio:</strong> {{ exp.folio }} · <strong>Persona solicitante:</strong> {{ exp.solicitante.nombre }} · <strong>Predio:</strong> {{ exp.predio.nombre }} ({{ exp.predio.municipio.nombre }})</p>
+    <p>{{ declaratoria_texto }}</p>
+    <p><strong>Aceptación en el registro:</strong> {% if declaratoria_aceptada %}Aceptada por la persona solicitante al registrar la solicitud.{% else %}Pendiente de confirmación.{% endif %}</p>
   </div>
   {% else %}
-  <h2>1. Datos de la solicitud</h2>
-  <table>
+  <h2>1. Datos generales de la solicitud</h2>
+  <table class="kv">
     <tr><th>Programa y ejercicio</th><td>{{ exp.ejercicio.programa.nombre }} ({{ exp.ejercicio.programa.clave }}) {{ exp.ejercicio.anio }}</td></tr>
+    <tr><th>Formato oficial</th><td>{{ nombre_formato }}</td></tr>
+    <tr><th>Delegación que recibe</th><td>{{ exp.delegacion.nombre }}</td></tr>
+    <tr><th>Registró en ventanilla</th><td>{{ exp.registrado_por }}</td></tr>
     <tr><th>Tipo de persona</th><td>{{ exp.tipo_persona.nombre }}</td></tr>
     {% if exp.modalidad %}<tr><th>Modalidad / Concepto</th><td>{{ exp.modalidad.nombre }}</td></tr>{% endif %}
+    {% if calidad_juridica_texto %}<tr><th>Calidad jurídica</th><td>{{ calidad_juridica_texto }}</td></tr>{% endif %}
+    {% if grupos_etiquetas %}<tr><th>Grupos prioritarios</th><td>{{ grupos_etiquetas|join:"; " }}</td></tr>{% endif %}
     <tr><th>Refrendo / ratificación</th><td>{{ texto_refrendo }}</td></tr>
+    {% if exp.folios_anteriores %}<tr><th>Folios anteriores</th><td>{{ exp.folios_anteriores|join:", " }}</td></tr>{% endif %}
+    {% if antecedente %}<tr><th>Registro anterior capturado</th><td>{{ antecedente.folio }} ({{ antecedente.anio }}){% if antecedente.origen == "externo" %} · Folio externo ({{ antecedente.estado }}){% endif %}</td></tr>{% endif %}
+    {% if reingreso %}<tr><th>Solicitud anterior del mismo año</th><td>{{ reingreso.folio }} · Acuerdo CASPEG: {{ reingreso.acuerdo }} · Causa atendida: {{ reingreso.causa }}</td></tr>{% endif %}
+    {% if segunda_solicitud %}<tr><th>Otras solicitudes del mismo año</th><td>{{ segunda_solicitud.folios|join:", " }} · En qué se distingue: {{ segunda_solicitud.motivo }}</td></tr>{% endif %}
+    <tr><th>Con representante legal</th><td>{{ exp.con_representante_legal|yesno:"Sí,No" }}</td></tr>
     {% if exp.superficie_solicitada_ha %}<tr><th>Superficie solicitada</th><td>{{ exp.superficie_solicitada_ha }} ha</td></tr>{% endif %}
+    {% if exp.observaciones %}<tr><th>Observaciones de ventanilla</th><td>{{ exp.observaciones }}</td></tr>{% endif %}
   </table>
-  <h2>2. Persona solicitante{% if exp.persona_beneficiaria %} y beneficiaria{% endif %}</h2>
-  <table>
-    <tr><th>Nombre / Razón social</th><td>{{ exp.solicitante.nombre }}</td></tr>
+
+  <h2>2. Persona solicitante{% if exp.persona_beneficiaria %}, beneficiaria{% endif %} y representación</h2>
+  <table class="kv">
+    <tr><th>Nombre / Razón social / Núcleo agrario</th><td>{{ exp.solicitante.nombre }}</td></tr>
     {% if exp.solicitante.curp %}<tr><th>CURP</th><td>{{ exp.solicitante.curp }}</td></tr>{% endif %}
     {% if exp.solicitante.rfc %}<tr><th>RFC</th><td>{{ exp.solicitante.rfc }}</td></tr>{% endif %}
     {% if exp.solicitante.telefono %}<tr><th>Teléfono</th><td>{{ exp.solicitante.telefono }}</td></tr>{% endif %}
     {% if exp.solicitante.correo %}<tr><th>Correo electrónico</th><td>{{ exp.solicitante.correo }}</td></tr>{% endif %}
+    {% if exp.solicitante.domicilio %}<tr><th>Domicilio registrado</th><td>{{ exp.solicitante.domicilio }}</td></tr>{% endif %}
+    {% if exp.solicitante.representante %}
+    <tr><th>Representante legal / Presidencia</th><td>{{ exp.solicitante.representante }}{% if representante_curp %} · CURP: {{ representante_curp }}{% endif %}</td></tr>
+    {% endif %}
     {% if exp.persona_beneficiaria %}
-    <tr><th>Persona beneficiaria</th><td>{{ exp.persona_beneficiaria.nombre }}{% if exp.persona_beneficiaria.curp %} (CURP: {{ exp.persona_beneficiaria.curp }}){% endif %}</td></tr>
+    <tr><th>Persona beneficiaria (Guardabosque)</th><td>{{ exp.persona_beneficiaria.nombre }}{% if exp.persona_beneficiaria.curp %} · CURP: {{ exp.persona_beneficiaria.curp }}{% endif %}{% if exp.persona_beneficiaria.telefono %} · Tel.: {{ exp.persona_beneficiaria.telefono }}{% endif %}</td></tr>
     {% endif %}
   </table>
-  <h2>3. Predio</h2>
-  <table>
-    <tr><th>Nombre del predio</th><td>{{ exp.predio.nombre }}</td></tr>
-    <tr><th>Municipio y localidad</th><td>{{ exp.predio.municipio.nombre }}{% if exp.predio.localidad %} · {{ exp.predio.localidad }}{% endif %}</td></tr>
+
+  {% if comisariado_filas %}
+  <h3>Órgano de Representación del Núcleo Agrario (Comisariado)</h3>
+  <table class="kv">
+    {% for item in comisariado_filas %}
+    <tr><th>{{ item.cargo }}</th><td>{{ item.nombre }}{% if item.curp %} · CURP: {{ item.curp }}{% endif %}</td></tr>
+    {% endfor %}
   </table>
+  {% endif %}
+
+  {% if segunda_info %}
+  <h3>Segunda persona beneficiaria</h3>
+  <table class="kv">
+    {% if segunda_info.cargo %}<tr><th>Cargo en el Comisariado</th><td>{{ segunda_info.cargo }}</td></tr>{% endif %}
+    <tr><th>Nombre completo</th><td>{{ segunda_info.nombre }}</td></tr>
+    {% if segunda_info.curp %}<tr><th>CURP</th><td>{{ segunda_info.curp }}</td></tr>{% endif %}
+  </table>
+  {% endif %}
+
+  {% if f502_personales or f502_domicilio %}
+  <h2>3. Datos personales y domicilio capturados (FO-PB-502)</h2>
+  {% if f502_personales %}
+  <h3>Datos personales y de identificación</h3>
+  <table class="kv">
+    {% for k, v in f502_personales %}
+    <tr><th>{{ k }}</th><td>{{ v }}</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  {% if f502_domicilio %}
+  <h3>Domicilio</h3>
+  <table class="kv">
+    {% for k, v in f502_domicilio %}
+    <tr><th>{{ k }}</th><td>{{ v }}</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  {% endif %}
+
+  <h2>4. Predio y datos específicos del programa ({{ exp.ejercicio.programa.clave }})</h2>
+  <table class="kv">
+    <tr><th>Nombre del predio</th><td>{{ exp.predio.nombre }}</td></tr>
+    <tr><th>Municipio</th><td>{{ exp.predio.municipio.nombre }}</td></tr>
+    {% if exp.predio.localidad %}<tr><th>Localidad / Paraje</th><td>{{ exp.predio.localidad }}</td></tr>{% endif %}
+    {% for k, v in filas_predio_extra %}
+    <tr><th>{{ k }}</th><td>{{ v }}</td></tr>
+    {% endfor %}
+  </table>
+  {% for sec in secciones_programa %}
+  <h3>{{ sec.titulo }}</h3>
+  <table class="kv">
+    {% for k, v in sec.filas %}
+    <tr><th>{{ k }}</th><td>{{ v }}</td></tr>
+    {% endfor %}
+  </table>
+  {% endfor %}
+
+  <h2>5. Checklist de documentos presentados</h2>
+  <div class="resumen-chk">
+    <strong>Resumen documental:</strong> {{ checklist.marcados }} de {{ checklist.total }} documento(s) aplicable(s) marcado(s) como entregado(s) · {{ checklist.archivos_subidos }} archivo(s) digitalizado(s) adjunto(s).
+  </div>
+  <table class="checklist">
+    <thead>
+      <tr>
+        <th style="width: 2.2em; text-align: center;">✓</th>
+        <th>Casilla / Clave</th>
+        <th>Documento / Requisito</th>
+        <th>Estado y archivo</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in checklist.filas %}
+      <tr>
+        <td class="chk{% if not item.marcado %} pend{% endif %}">{% if item.marcado %}&#9745;{% else %}&#9744;{% endif %}</td>
+        <td class="clave">{% if item.casilla %}Cas. {{ item.casilla }}<br>{% endif %}{{ item.clave }}</td>
+        <td>{{ item.descripcion }}{% if item.obligatorio %} <em>(obligatorio)</em>{% endif %}</td>
+        <td class="estado"><strong>{{ item.estado }}</strong><br>{{ item.soporte }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4">Sin requisitos aplicables registrados.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>6. {{ declaratoria_titulo }}</h2>
   <div class="decl">
-    Documento generado automáticamente por el sistema a partir de los datos capturados en el registro de ventanilla.
+    <p>{{ declaratoria_texto }}</p>
+    <p><strong>Aceptación en el registro:</strong> {% if declaratoria_aceptada %}Sí, aceptada al capturar la solicitud.{% else %}No marcada en el registro.{% endif %}</p>
   </div>
   {% endif %}
+
+  <table class="firmas">
+    <tr>
+      <td><span>Nombre y firma de la persona solicitante o representante</span></td>
+      <td><span>Nombre y firma del personal de PROBOSQUE que captura</span></td>
+    </tr>
+  </table>
 </body>
 </html>

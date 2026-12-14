@@ -209,13 +209,33 @@ def _enviar_aviso_faltantes_correo(expediente, aviso, docs_faltantes, limite, co
         return False, str(exc) or "Error al enviar correo"
 
 
-def _emitir_acuse_recepcion(expediente, usuario, *, datos_firma=None, con_detalle=True, por_complemento=False, visita_cita=None):
+def _emitir_acuse_recepcion(expediente, usuario, *, datos_firma=None, con_detalle=False, por_complemento=False, visita_cita=None):
     """Emite el Acuse de recepción de la solicitud (al registrar completa o al completar faltantes en plazo).
-    En programas con visita técnica (Paso 17) incluye la cita de visita o «Fecha por confirmar»."""
+
+    Se separa del documento de Solicitud del programa: el acuse certifica de forma clara la recepción y el
+    cumplimiento documental en ventanilla (más la cita de visita si aplica), mientras que todos los datos
+    capturados y el checklist detallado de documentos se consultan en el PDF de la solicitud."""
+    cfg = formularios_dinamicos.config_programa(expediente.ejercicio)
     conf_beneficiaria = reglas.persona_beneficiaria_distinta(expediente.ejercicio)
     beneficiaria = expediente.persona_beneficiaria
     docs_entregados = expediente.revisiones.filter(estado=EstadoRevision.ENTREGADO).count()
+    total_aplicables = expediente.revisiones.exclude(estado=EstadoRevision.NO_APLICA).count()
+    archivos_subidos = expediente.documentos.filter(
+        tipo__in=[TipoDocumento.REQUISITO, TipoDocumento.POLIGONO]
+    ).count()
     visita_para_cita = visita_cita or visita_actual(expediente)
+    if por_complemento:
+        texto_cumplimiento = (
+            f"Cumplió con todos los documentos obligatorios dentro del plazo de 5 días hábiles "
+            f"({docs_entregados} de {total_aplicables} requisitos aplicables acreditados; "
+            f"{archivos_subidos} archivo(s) digitalizado(s))."
+        )
+    else:
+        texto_cumplimiento = (
+            f"Cumplió con todos los documentos obligatorios en ventanilla "
+            f"({docs_entregados} de {total_aplicables} requisitos aplicables acreditados; "
+            f"{archivos_subidos} archivo(s) digitalizado(s))."
+        )
     renglones = [
         ("Delegación que recibe", expediente.delegacion.nombre),
         ("Fecha y hora de recepción", fmt_fecha_hora(expediente.fecha_recepcion)),
@@ -224,11 +244,9 @@ def _emitir_acuse_recepcion(expediente, usuario, *, datos_firma=None, con_detall
             beneficiaria.nombre + (f" (CURP {beneficiaria.curp})" if beneficiaria.curp else ""))]
           if conf_beneficiaria and beneficiaria else []),
         ("Modalidad", expediente.modalidad.nombre if expediente.modalidad else "—"),
-        ("Refrendo", continuidad.texto_antecedente(expediente)),
-        ("Superficie solicitada",
-         f"{expediente.superficie_solicitada_ha} ha" if expediente.superficie_solicitada_ha else "—"),
-        ("Requisitos verificados",
-         f"{docs_entregados} entregados / {expediente.revisiones.count()} aplicables"),
+        ("Cumplimiento documental", texto_cumplimiento),
+        ("Documento de solicitud",
+         f"{cfg.get('formato', 'Solicitud Única')} (documento separado con todos los datos capturados y el checklist de documentos del expediente {expediente.folio})."),
     ]
     if expediente.programa.usa_poligono:
         if visita_para_cita is not None:
@@ -242,19 +260,20 @@ def _emitir_acuse_recepcion(expediente, usuario, *, datos_firma=None, con_detall
                 "Cita de visita técnica",
                 "Fecha por confirmar (en cola de asignación de la Delegación)",
             ))
-    com_rep = _representante_desde_comisariado(expediente.datos_solicitud)
-    if com_rep:
-        renglones.append(("Comisariado (Pres./Sec./Tes.)", com_rep))
     venc = plazos.vencimiento(expediente, "faltantes_ventanilla")
     limite = venc.vencimiento if venc and venc.tiene_fecha else None
     if por_complemento:
-        nota = ("Documentación obligatoria completada en ventanilla dentro del plazo de 5 días hábiles. "
+        nota = ("Se hace constar que la persona solicitante cumplió con la entrega de la documentación obligatoria "
+                "en ventanilla dentro del plazo de 5 días hábiles. El detalle completo de los datos capturados y el "
+                "checklist de documentos constan por separado en el documento de solicitud del programa. "
                 "La recepción de la solicitud y su documentación anexa no implica compromiso para el otorgamiento "
                 "del apoyo, sujeta a validación y dictamen técnico y jurídico.")
     else:
-        nota = ("Documentación completa verificada en ventanilla al momento del registro. La recepción de la "
-                "solicitud y su documentación anexa no implica compromiso para el otorgamiento del apoyo, "
-                "sujeta a validación y dictamen técnico y jurídico.")
+        nota = ("Se hace constar que la persona solicitante cumplió con la entrega completa de la documentación "
+                "obligatoria verificada en ventanilla al momento del registro. El detalle completo de los datos "
+                "capturados y el checklist de documentos constan por separado en el documento de solicitud del programa. "
+                "La recepción de la solicitud y su documentación anexa no implica compromiso para el otorgamiento "
+                "del apoyo, sujeta a validación y dictamen técnico y jurídico.")
     if limite:
         nota += (f" Plazo normativo para documentación complementaria: {venc.texto_plazo} a partir de la "
                  f"recepción (hasta el {limite:%d/%m/%Y}), sin exceder la fecha límite de la Convocatoria "
@@ -265,7 +284,7 @@ def _emitir_acuse_recepcion(expediente, usuario, *, datos_firma=None, con_detall
     return emitir_acuse(
         expediente, "recepcion", "Acuse de recepción de la solicitud", usuario, renglones,
         destinatario=expediente.solicitante.nombre,
-        detalle=detalle_requisitos(expediente) if con_detalle else None,
+        detalle=None,
         nota=nota, datos_firma=datos_firma,
     )
 

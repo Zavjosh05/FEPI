@@ -794,30 +794,21 @@ def fo_pb_502_pdf(request, folio):
 
 @login_required
 def solicitud_generada_pdf(request, folio):
-    """Genera la Solicitud Única o Declaratoria del expediente registrado para abrirla en el visor (A-09)."""
+    """Genera el documento de Solicitud del programa (con todos los datos y checklist) o la Declaratoria (A-09)."""
     from django.http import HttpResponse
     from django.template.loader import render_to_string
-    from django.utils import timezone
     from nucleo import acuses
+
+    from .solicitud_pdf import contexto_solicitud_pdf
 
     exp = _expediente(request, folio)
     solo_decl = request.GET.get("doc") == "declaratoria"
-    titulo_doc = (
-        "Declaratoria bajo protesta de decir verdad y de no litigio"
-        if solo_decl
-        else f"Solicitud Única · {exp.ejercicio.programa.nombre}"
-    )
-    html = render_to_string("recepcion/pdf/solicitud_generada.html", {
-        "exp": exp,
-        "titulo_doc": titulo_doc,
-        "solo_declaratoria": solo_decl,
-        "texto_refrendo": continuidad.texto_antecedente(exp),
-        "fecha_local": timezone.localtime(exp.fecha_recepcion),
-    })
+    ctx = contexto_solicitud_pdf(exp, solo_declaratoria=solo_decl)
+    html = render_to_string("recepcion/pdf/solicitud_generada.html", ctx)
     pdf_bytes = acuses._pdf(html)
     resp = HttpResponse(pdf_bytes, content_type="application/pdf")
     disp = "attachment" if request.GET.get("descargar") else "inline"
-    prefijo = "Declaratoria" if solo_decl else "Solicitud_Unica"
+    prefijo = "Declaratoria" if solo_decl else f"Solicitud_{exp.ejercicio.programa.clave}"
     resp["Content-Disposition"] = f'{disp}; filename="{prefijo}_{exp.folio}.pdf"'
     return resp
 
