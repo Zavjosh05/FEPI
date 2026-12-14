@@ -163,29 +163,28 @@ Una vez cargada, los plazos se miden con el reloj real: si pruebas días despué
 cualquier expediente real. Para volver a tenerla fresca, borra la base y levántala de nuevo (sección 1.5). Para levantar el
 sistema sin datos de ejemplo, arráncalo con `CARGAR_DEMO=0` en el archivo `.env` (sección 1.6) sobre una base vacía.
 
-#### Escenario corto para probar el Comité
+#### Escenario corto por programa para probar el Comité
 
-Paso a paso, con los comandos listos para copiar: [Guía de los scripts de prueba](GUIA_DE_LOS_SCRIPTS.md).
+Paso a paso, con los comandos separados por programa y listos para copiar: [Guía de los scripts de prueba](GUIA_DE_LOS_SCRIPTS.md).
 
-La demostración completa tiene muchos expedientes. Para probar la sesión del Comité y lo que sigue conviene el
-**escenario corto**: 38 solicitudes, una por perfil de cada programa (propietaria, ejidatario, poseedor, usufructuario,
-ejido o comunidad, sociedad, institución y dependencia pública). Sustituye a la demostración completa y pide una base limpia.
+La demostración completa tiene muchos expedientes. Para probar un programa a la vez (desde la ventanilla y la sesión del Comité hasta el primer pago) conviene preparar la base **por programa**: arranca con usuarios, convocatorias y modelos listos pero sin solicitudes precargadas, e inyectas únicamente las del programa que vas a probar (`CC`, `MFS`, `PS`, `RHF`, `PSA` o `PEG`; si prefieres cargar las 38 de los seis programas al arrancar, usa `DEMO_ESCENARIO=corto`).
 
-1. En `sistema/.env` pon `DEMO_ESCENARIO=corto`.
+1. En `sistema/.env` pon `DEMO_ESCENARIO=por_programa`.
 2. `docker compose down -v` y luego `docker compose up --build -d`. Borra la base y los archivos que hubiera.
-3. Tramita a mano **una** solicitud nueva desde la ventanilla.
-4. Cuando la tuya llegue a una etapa, lleva las demás a la misma:
-   `docker compose exec web python manage.py escenario_prueba avanzar --hasta comite`
+3. Inyecta solo tu programa, por ejemplo: `docker compose exec web python manage.py escenario_prueba cargar --programa CC`.
+4. Tramita a mano **una** solicitud nueva de ese programa desde la ventanilla.
+5. Cuando la tuya llegue a una etapa, lleva las demás de ese programa a la misma:
+   `docker compose exec web python manage.py escenario_prueba avanzar --hasta comite --programa CC`
 
 En cada programa quedan tres solicitudes factibles, una o dos rechazadas en dictamen y una o más que no llegan al Comité
 (con aviso de faltantes, validadas sin dictamen o desechadas). Las etapas de `--hasta` son `comite`, `publicada`,
-`notificada`, `contrato`, `firmada`, `planta` y `pagada`; se puede limitar con `--programa CC PS`. Si la sesión del Comité
+`notificada`, `contrato`, `firmada`, `planta` (solo `PS` y `RHF`) y `pagada`. Si la sesión del Comité
 la haces tú en pantalla, usa las etapas siguientes: la orden respeta tu acta.
 
 Lo que no pasó no avanza: las no factibles y las desechadas terminan ahí, y la que queda en lista de espera solo entra si el
 Comité le reasigna recurso en una sesión de seguimiento. La sesión y la publicación son de todo el listado del programa, así
 que incluyen a tu solicitud si está dictaminada; los demás pasos solo mueven las del escenario.
-`docker compose exec web python manage.py escenario_prueba estado` dice dónde va cada una.
+`docker compose exec web python manage.py escenario_prueba estado --programa CC` dice dónde va cada una.
 
 ### 1.5 Detener, volver a empezar y borrar
 

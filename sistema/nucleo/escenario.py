@@ -1,10 +1,13 @@
 """Escenario corto para probar el Comité y lo que sigue (W-63): pocas solicitudes, una por perfil de solicitante y programa.
 
-Sustituye a la demostración completa cuando la base se prepara con ``DEMO_ESCENARIO=corto`` (``docker/entrypoint.sh``) y se
-maneja con ``manage.py escenario_prueba``:
+Sustituye a la demostración completa cuando la base se prepara con ``DEMO_ESCENARIO=por_programa`` (0 solicitudes al arrancar,
+listas para cargar solo el programa elegido) o ``DEMO_ESCENARIO=corto`` (los seis programas de golpe) y se maneja con
+``manage.py escenario_prueba``:
 
-- ``cargar``: en una base limpia registra las solicitudes de ``SOLICITUDES`` y las lleva hasta donde dice su destino. Las
-  factibles y las rechazadas en dictamen quedan «Dictaminada», listas para la sesión del Comité.
+- ``preparar``: deja listos usuarios, convocatorias, antecedentes, catálogo de planta y modelos de contrato sin solicitudes
+  de 2026.
+- ``cargar [--programa CLAVE ...]``: registra las solicitudes de ``SOLICITUDES`` (de un programa o de varios) y las lleva
+  hasta donde dice su destino. Las factibles y las rechazadas en dictamen quedan «Dictaminada», listas para el Comité.
 - ``avanzar``: lleva las solicitudes del escenario hasta una etapa posterior (``ETAPAS``) para que acompañen a la que una
   persona tramita a mano. Cada paso usa el servicio del sistema con el usuario que le toca, en la fecha y hora reales: una
   solicitud no factible, desechada o en lista de espera se queda donde está.
@@ -201,16 +204,35 @@ del S
 
 
 # ----------------------------------------------------------------------------- consultas
+def _normalizar_programas(programas):
+    if programas is None:
+        return list(PROGRAMAS)
+    if isinstance(programas, str):
+        programas = [programas]
+    elegidos = []
+    for clave in programas:
+        c = str(clave).strip().upper()
+        if c not in PROGRAMAS:
+            raise ValidationError(f"Programa no reconocido: {clave}. Son {', '.join(PROGRAMAS)}.")
+        if c not in elegidos:
+            elegidos.append(c)
+    if not elegidos:
+        raise ValidationError(f"Indique al menos un programa ({', '.join(PROGRAMAS)}).")
+    return elegidos
+
+
 def expedientes(programa=None):
     qs = Expediente.objects.filter(observaciones__startswith=MARCA, ejercicio__anio=ANIO)
-    if programa:
+    if isinstance(programa, str):
         qs = qs.filter(ejercicio__programa__clave=programa)
+    elif programa is not None:
+        qs = qs.filter(ejercicio__programa__clave__in=list(programa))
     return qs.select_related("ejercicio__programa", "estado", "solicitante", "predio", "delegacion", "modalidad",
                              "tipo_persona").order_by("ejercicio__programa__clave", "folio")
 
 
-def cargado():
-    return expedientes().exists()
+def cargado(programa=None):
+    return expedientes(programa).exists()
 
 
 def perfil(expediente):
@@ -508,19 +530,14 @@ def _modelos_de_contrato(u):
 
 
 @transaction.atomic
-def cargar():
-    """Registra las solicitudes del escenario en una base limpia. Devuelve cuántas (0 si ya estaba cargado)."""
+def preparar():
+    """Deja listos usuarios, convocatorias, antecedentes, catálogo de planta y modelos de contrato sin solicitudes de 2026."""
     from contrato import planta
     from convocatorias.demo import cargar_convocatorias_demo
     from recepcion.demo_antecedentes import cargar_antecedentes_demo
 
     from .demo import crear_usuarios
 
-    if cargado():
-        return 0
-    if Expediente.objects.filter(ejercicio__anio=ANIO).exists():
-        raise ValidationError(
-            f"La base ya tiene solicitudes de {ANIO} que no son del escenario. Empiece con una base limpia.")
     crear_usuarios()
     with carga():
         cargar_convocatorias_demo()
@@ -529,15 +546,37 @@ def cargar():
             planta.cargar_catalogo()
         u = _usuarios()
         _modelos_de_contrato(u)
-        n = 0
-        for clave in PROGRAMAS:
+
+
+@transaction.atomic
+def cargar(programas=None):
+    """Registra las solicitudes del escenario para ``programas`` (por omisión, los seis). Devuelve cuántas se crearon."""
+    elegidos = _normalizar_programas(programas)
+    por_cargar = [c for c in elegidos if not cargado(c)]
+    if not por_cargar:
+        return 0
+    ajenas = Expediente.objects.filter(
+        ejercicio__anio=ANIO, ejercicio__programa__clave__in=por_cargar,
+    ).exclude(observaciones__startswith=MARCA)
+    if ajenas.exists() or (not cargado() and Expediente.objects.filter(ejercicio__anio=ANIO).exists()):
+        raise ValidationError(
+            f"La base ya tiene solicitudes de {ANIO} que no son del escenario. Empiece con una base limpia.")
+    preparar()
+    u = _usuarios()
+    indices = {
+        (c, j): idx
+        for idx, (c, j) in enumerate(((c, j) for c in PROGRAMAS for j in range(len(SOLICITUDES[c]))), start=1)
+    }
+    creadas = 0
+    with carga():
+        for clave in por_cargar:
             for i, s in enumerate(SOLICITUDES[clave]):
-                n += 1
                 try:
-                    _cargar_una(u, _ejercicio(clave), s, i, n)
+                    _cargar_una(u, _ejercicio(clave), s, i, indices[clave, i])
                 except ValidationError as e:
                     raise ValidationError(f"{clave} · {s.predio} ({s.perfil}): {'; '.join(e.messages)}") from e
-    return n
+                creadas += 1
+    return creadas
 
 
 # ----------------------------------------------------------------------------- avanzar
@@ -719,7 +758,7 @@ def _pago(u, exp):
 PASOS = {"notificada": _notificar, "contrato": _contrato, "firmada": _firma, "planta": _planta, "pagada": _pago}
 
 
-def avanzar(hasta, programas=PROGRAMAS):
+def avanzar(hasta, programas=None):
     """Lleva las solicitudes del escenario hasta ``hasta`` y devuelve ``(hechas, sin_avance)``.
 
     La sesión del Comité y la publicación son de todo el listado, así que incluyen a la solicitud que se tramita a mano; los
@@ -727,9 +766,19 @@ def avanzar(hasta, programas=PROGRAMAS):
     if hasta not in ETAPAS:
         raise ValidationError(f"Etapa no reconocida: {hasta}. Son {', '.join(ETAPAS)}.")
     if not cargado():
-        raise ValidationError("Primero cargue el escenario (escenario_prueba cargar).")
+        raise ValidationError("Primero cargue el escenario (escenario_prueba cargar --programa CLAVE).")
+    if programas is None:
+        elegidos = [c for c in PROGRAMAS if cargado(c)]
+    else:
+        elegidos = _normalizar_programas(programas)
+        faltan = [c for c in elegidos if not cargado(c)]
+        if faltan:
+            raise ValidationError(
+                f"Primero cargue el escenario de {', '.join(faltan)} "
+                f"(escenario_prueba cargar --programa {faltan[0]})."
+            )
     u, hechas = _usuarios(), []
-    for clave in programas:
+    for clave in elegidos:
         with transaction.atomic():
             for etapa in ETAPAS[:ETAPAS.index(hasta) + 1]:
                 try:
@@ -743,5 +792,5 @@ def avanzar(hasta, programas=PROGRAMAS):
                 except ValidationError as e:
                     raise ValidationError(f"{clave}, etapa «{etapa}»: {'; '.join(e.messages)}") from e
     detenidos = ("no_factible", "desechada", "lista_espera", "faltantes", "validada", "enviada_direccion")
-    return hechas, [r for e, r in zip(expedientes(), resumen())
-                    if r[1] in programas and e.estado.clave in detenidos]
+    return hechas, [r for e, r in zip(expedientes(elegidos), resumen(elegidos))
+                    if e.estado.clave in detenidos]

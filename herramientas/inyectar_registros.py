@@ -7,11 +7,12 @@ de recepción y el estado inicial del trámite, igual que si se hubiera capturad
 
 Variables de entorno:
 
-- ``PROGRAMAS``: claves separadas por espacios, cada una con su cantidad si se quiere (``CLAVE:N``, de 1 a 3). Por
-  omisión ``CC:3 PS:3 PEG:2``: tres de Capturando Carbono, tres de Plantaciones Sustentables y dos de Guardabosques.
+- ``PROGRAMAS``: claves separadas por espacios, cada una con su cantidad si se quiere (``CLAVE:N``, de 1 a 3). Acepta
+  los seis programas (``CC``, ``MFS``, ``PS``, ``RHF``, ``PSA`` y ``PEG``), por ejemplo ``PROGRAMAS=MFS:2`` para
+  inyectar solo Manejo Forestal Sustentable. Por omisión ``CC:3 PS:3 PEG:2``.
 - ``CANTIDAD``: cantidad para las claves que no la traen (por omisión 3).
 - ``HASTA``: ``comite`` (por omisión) lleva cada solicitud hasta quedar **Dictaminada**, lista para la sesión del
-  Comité: visita técnica con su polígono (CC y PS), envío a la Dirección, validación, dictamen técnico factible y
+  Comité: visita técnica con su polígono (salvo PEG), envío a la Dirección, validación, dictamen técnico factible y
   dictamen jurídico procedente. Así aparecen en «Programación de sesiones» y como candidatas al generar la propuesta
   de una sesión de aprobación. ``registro`` las deja recién registradas («Solicitud recibida»).
 - ``SIMULAR=1``: hace todo y lo deshace al final (para probar sin dejar nada en la base). Los PDF sí se escriben
@@ -43,20 +44,35 @@ DESPLAZAMIENTOS = [(dx, dy) for dy in (-2400, 2400, -1200, 1200, -3600, 3600) fo
 # caracteres más homoclave). Los demás datos (municipio, superficie, modalidad, documentos) son los de la guía.
 PERSONAS = {
     "CC": [
-        ("Andrés", "Sánchez", "Vega", "1979-08-03", "H", "SAVA790803HMCNGN0", "Paraje El Ocotal"),
-        ("Rosa Elena", "Torres", "Díaz", "1982-12-21", "M", "TODR821221MMCRZS0", "Predio Las Cruces"),
-        ("Miguel Ángel", "Castillo", "Ruiz", "1970-05-09", "H", "CARM700509HMCSZG0", "Paraje Tomacoco"),
+        ("Andrés", "Sánchez", "Vega", "1979-08-03", "H", "SAVA790803HMCNGN0", "Paraje El Ocotal de Nexapa"),
+        ("Rosa Elena", "Torres", "Díaz", "1982-12-21", "M", "TODR821221MMCRZS0", "Predio Las Cruces Altas"),
+        ("Miguel Ángel", "Castillo", "Ruiz", "1970-05-09", "H", "CARM700509HMCSZG0", "Paraje Tomacoco Norte"),
+    ],
+    "MFS": [
+        ("Benito", "Juárez", "Molina", "1968-04-12", "H", "JUMB680412HMCRLN0", "Ejido Cerro del Pino"),
+        ("Gregorio", "Paredes", "Nava", "1971-09-25", "H", "PANG710925HMCRVR0", "Ejido Loma del Oyamel"),
+        ("Celia", "Mendoza", "Lara", "1975-06-18", "M", "MELC750618MMCNRL0", "Comunidad San Juan de la Sierra"),
     ],
     "PS": [
         ("Patricia", "Morales", "Ortega", "1986-03-17", "M", "MOOP860317MMCRRT0", "Rancho El Pinar"),
         ("Fernando", "Gómez", "Luna", "1977-10-30", "H", "GOLF771030HMCMNR0", "Predio La Joya"),
         ("Adriana", "Cruz", "Peña", "1990-07-11", "M", "CUPA900711MMCRXD0", "Rancho Los Encinos"),
     ],
+    "RHF": [
+        ("Hilario", "Rojas", "Téllez", "1967-02-14", "H", "ROTH670214HMCJLL0", "Ejido Cañada del Agua"),
+        ("Estela", "Vargas", "Camacho", "1974-11-08", "M", "VACE741108MMCRMS0", "Comunidad Barranca del Río"),
+        ("Octavio", "Salazar", "Fuentes", "1969-07-30", "H", "SAFO690730HMCLNC0", "Ejido Manantiales del Sur"),
+    ],
+    "PSA": [
+        ("Rodolfo", "Aguirre", "Montiel", "1966-05-21", "H", "AUMR660521HMCGND0", "Ejido Cerro Pelón del Lago"),
+        ("Marcela", "Ríos", "Delgado", "1978-10-16", "M", "RIDM781016MMCSLR0", "Comunidad Rincón del Bosque"),
+        ("Arturo", "Pineda", "Serrano", "1972-01-28", "H", "PISA720128HMCNRR0", "Ejido San Gaspar del Monte"),
+    ],
     # PEG: la persona es el Guardabosque y el «predio» es el núcleo agrario que lo propone (con su Comisariado).
     "PEG": [
         ("Ezequiel", "Galicia", "Romero", "1991-02-26", "H", "GARE910226HMCLMZ0", "Ejido Santa Isabel Chalma"),
-        ("Josefina", "Valencia", "Soto", "1984-09-12", "M", "VASJ840912MMCLTS0", "Ejido San Diego Huehuecalco"),
-        ("Rubén", "Aguilar", "Medina", "1979-11-04", "H", "AUMR791104HMCGDB0", "Ejido San Pedro Nexapa"),
+        ("Maribel", "Castillo", "Huerta", "1987-06-14", "M", "CAHM870614MMCSRR0", "Ejido San Diego Huehuecalco"),
+        ("Heriberto", "Salgado", "Téllez", "1983-11-19", "H", "SATH831119HMCLLR0", "Ejido San Pedro Nexapa"),
     ],
 }
 
@@ -82,11 +98,21 @@ def _caso(gen, clave, i):
                   "folio_identificacion": f"IDMEX{curp[4:10]}{i:02d}", "telefono": f"59797{90 + i:02d}{20 + i:03d}",
                   "correo": f"guardabosque.{ap1.lower()}@example.com".translate(str.maketrans("áéíóúñ", "aeioun"))})
         s["nombre"] = info["predio"] = predio
-        info["localidad"] = predio.removeprefix("Ejido ")
+        info["localidad"] = predio.removeprefix("Ejido ").removeprefix("Comunidad ")
         return info
     nombre = f"{nombres} {ap1} {ap2}"
     correo = f"{nombres.split()[0].lower()}.{ap1.lower()}@example.com".translate(str.maketrans("áéíóúñ", "aeioun"))
     telefono = f"59797{80 + i:02d}{10 + i:03d}"
+    if info.get("tipo_persona") == "nucleo_agrario":
+        s.update({"nombre": predio, "nombres": nombres, "primer_apellido": ap1, "segundo_apellido": ap2,
+                  "curp": curp, "rfc": f"N{clave[:2]}9{i}0315A{i}2", "fecha_nacimiento": nacimiento, "sexo": sexo,
+                  "folio_identificacion": f"IDMEX{curp[4:10]}{i:02d}", "telefono": telefono, "correo": correo})
+        s["comisariado"] = {**s["comisariado"], "presidente": nombre, "presidente_curp": curp}
+        s["fo_pb_502"] = {**s.get("fo_pb_502", {}), "f502_telefono_fijo": telefono,
+                          "f502_celular": f"55{curp[4:10]}{i:02d}", "f502_correo": correo}
+        info["predio"] = predio
+        info["localidad"] = predio.removeprefix("Ejido ").removeprefix("Comunidad ")
+        return info
     s.update({"nombre": nombre, "nombres": nombres, "primer_apellido": ap1, "segundo_apellido": ap2,
               "curp": curp, "rfc": curp[:10] + f"A{i}1", "fecha_nacimiento": nacimiento, "sexo": sexo,
               "folio_identificacion": f"IDMEX{curp[4:10]}{i:02d}", "telefono": telefono, "correo": correo})
@@ -104,7 +130,7 @@ def _avanzar_hasta_comite(exp, info, ocupados):
     from django.db import transaction
 
     from dictamen import juridico, tecnico
-    from dictamen.demo import propiedad_en_regla
+    from dictamen.demo import propiedad_en_regla, verificacion_revisada
     from nucleo.demo import cuadro_en_municipio, visita_y_poligono
     from nucleo.models import Usuario
     from recepcion import servicios as recepcion
@@ -114,6 +140,8 @@ def _avanzar_hasta_comite(exp, info, ocupados):
     juridica = Usuario.objects.get(username="juridica")
     if exp.programa.usa_poligono:
         ha = info.get("superficie_ha") or 1
+        levantado = "prestador" if exp.programa.clave == "MFS" else "delegacion"
+        quien = "Prestador de servicios forestales (RFN)" if levantado == "prestador" else "Brigada de la Delegación"
         ultimo = None
         for d in DESPLAZAMIENTOS:
             if (exp.predio.municipio_id, d) in ocupados:
@@ -121,7 +149,7 @@ def _avanzar_hasta_comite(exp, info, ocupados):
             try:
                 with transaction.atomic():
                     visita_y_poligono(deleg, exp, cuadro_en_municipio(exp.predio.municipio, ha, d),
-                                      levantado_por="delegacion", quien="Brigada de la Delegación")
+                                      levantado_por=levantado, quien=quien)
                 ocupados.add((exp.predio.municipio_id, d))
                 break
             except ValidationError as e:
@@ -131,10 +159,12 @@ def _avanzar_hasta_comite(exp, info, ocupados):
     recepcion.enviar_a_direccion(deleg, exp)
     recepcion.validar_expediente(direccion, exp)
     exp.refresh_from_db()
-    tecnico.dictaminar(direccion, exp, "factible", "Cumple los criterios técnicos de elegibilidad de las reglas.")
+    tecnico.dictaminar(direccion, exp, "factible", "Cumple los criterios técnicos de elegibilidad de las reglas.",
+                       verificacion_revisada(exp))
     exp.refresh_from_db()
+    tipo_doc = "carpeta_basica" if exp.tipo_persona.clave == "nucleo_agrario" else "escritura"
     juridico.dictaminar(juridica, exp, "procedente", "Documentación legal completa y vigente.",
-                        propiedad=propiedad_en_regla(exp))
+                        propiedad=propiedad_en_regla(exp, tipo_documento=tipo_doc))
     exp.refresh_from_db()
     return exp
 

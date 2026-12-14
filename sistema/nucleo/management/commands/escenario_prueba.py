@@ -6,22 +6,32 @@ from nucleo.demo import CONTRASENA_DEMO
 
 
 class Command(BaseCommand):
-    help = ("Escenario corto para probar el Comité y lo que sigue: «cargar» en una base limpia, «avanzar --hasta ETAPA» para "
-            "llevar las demás solicitudes a la etapa de la que se tramita a mano y «estado» para ver dónde va cada una.")
+    help = ("Escenario corto para probar el Comité y lo que sigue: «preparar» deja usuarios y catálogos sin solicitudes, "
+            "«cargar --programa CLAVE» inyecta las solicitudes de un programa, «avanzar --hasta ETAPA --programa CLAVE» "
+            "las lleva a esa etapa y «estado [--programa CLAVE]» muestra dónde va cada una.")
 
     def add_arguments(self, parser):
-        parser.add_argument("accion", choices=["cargar", "avanzar", "estado"])
+        parser.add_argument("accion", choices=["preparar", "cargar", "avanzar", "estado"])
         parser.add_argument("--hasta", choices=escenario.ETAPAS, help="Etapa a la que se avanza.")
-        parser.add_argument("--programa", nargs="+", choices=escenario.PROGRAMAS, default=list(escenario.PROGRAMAS),
-                            help="Programas que avanzan (por omisión, los seis).")
+        parser.add_argument("--programa", nargs="+", choices=escenario.PROGRAMAS, default=None,
+                            help="Programas sobre los que actúa (p. ej. --programa CC).")
 
     def handle(self, *args, accion, hasta, programa, **opciones):
         try:
-            if accion == "cargar":
-                n = escenario.cargar()
+            if accion == "preparar":
+                escenario.preparar()
                 self.stdout.write(self.style.SUCCESS(
-                    f"Escenario corto listo: {n} solicitudes. Contraseña de prueba de los usuarios: {CONTRASENA_DEMO}"
-                    if n else "El escenario corto ya estaba cargado."))
+                    f"Base lista para probar por programa (0 solicitudes de 2026). "
+                    f"Contraseña de prueba de los usuarios: {CONTRASENA_DEMO}"
+                ))
+                return
+            if accion == "cargar":
+                elegidos = programa or list(escenario.PROGRAMAS)
+                n = escenario.cargar(elegidos)
+                etiqueta = ", ".join(elegidos)
+                self.stdout.write(self.style.SUCCESS(
+                    f"Escenario listo ({etiqueta}): {n} solicitudes. Contraseña de prueba de los usuarios: {CONTRASENA_DEMO}"
+                    if n else f"El escenario de {etiqueta} ya estaba cargado."))
                 return
             if accion == "avanzar":
                 if not hasta:
@@ -34,7 +44,16 @@ class Command(BaseCommand):
                     for folio, _, persona, perfil, estado in detenidas:
                         self.stdout.write(f"  {folio} · {persona} ({perfil}) · {estado}")
                 return
-            for folio, _, persona, perfil, estado in escenario.resumen():
+            filas = escenario.resumen(programa)
+            if not filas:
+                sufijo = f" para {', '.join(programa)}" if programa else ""
+                ej = programa[0] if programa else "CC"
+                self.stdout.write(
+                    f"No hay solicitudes del escenario cargadas{sufijo}. "
+                    f"Inyecte un programa con: python manage.py escenario_prueba cargar --programa {ej}"
+                )
+                return
+            for folio, _, persona, perfil, estado in filas:
                 self.stdout.write(f"  {folio} · {persona} ({perfil}) · {estado}")
         except ValidationError as e:
             raise CommandError("; ".join(e.messages)) from e

@@ -1,3 +1,5 @@
+import os
+
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
 
@@ -12,6 +14,22 @@ class Command(BaseCommand):
 
     def handle(self, *args, **opciones):
         from nucleo import escenario
+
+        modo = os.environ.get("DEMO_ESCENARIO", "completo").strip().lower()
+        if os.environ.get("PREPARAR_SITIO") == "1" and modo in ("por_programa", "programa"):
+            if not Municipio.objects.exists() or not Estado.objects.exists():
+                call_command("cargar_catalogos")
+            if Ejercicio.objects.filter(
+                programa__clave__in=escenario.PROGRAMAS, reglas_cargadas__isnull=True
+            ).exists():
+                call_command("cargar_reglas")
+            escenario.preparar()
+            self.stdout.write(self.style.SUCCESS(
+                "Base lista para probar por programa (sin solicitudes precargadas de 2026). "
+                "Cargue un programa con: python manage.py escenario_prueba cargar --programa CLAVE. "
+                f"Contraseña de prueba de los usuarios: {CONTRASENA_DEMO}"
+            ))
+            return
 
         if escenario.cargado():   # no se mezclan: el escenario corto sustituye a la demostración completa (W-63)
             self.stdout.write("La base tiene el escenario corto de prueba: no se carga la demostración completa.")

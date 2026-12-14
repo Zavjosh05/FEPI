@@ -1,16 +1,18 @@
-# Guía de los scripts de prueba
+# Guía de los scripts de prueba (por programa)
 
-Para probar el sistema con **una** solicitud tramitada a mano, mientras los scripts preparan y avanzan las demás.
+Para probar el sistema inyectando **únicamente los datos del programa que te toca** (`CC`, `MFS`, `PS`, `RHF`, `PSA` o `PEG`), mientras tramitas **una** solicitud a mano y los scripts avanzan las demás de ese mismo programa.
 
 | Script | Para qué | Cuándo se usa |
 | --- | --- | --- |
-| `escenario_prueba cargar` | Crea 38 solicitudes ficticias, una por tipo de persona y programa | Corre solo al levantar el sistema con una base limpia |
-| `escenario_prueba estado` | Dice en qué va cada solicitud del escenario | Siempre que quieras. No cambia nada |
-| `escenario_prueba avanzar` | Lleva las solicitudes del escenario hasta la etapa que pidas | Cuando la tuya ya llegó a esa etapa |
-| `inyectar_registros.py` | Registra solicitudes **extra** de CC, PS o PEG | Solo si necesitas más |
+| `escenario_prueba cargar --programa CLAVE` | Inyecta las solicitudes ficticias **solo del programa indicado** (una por perfil y tipo de persona) | Antes de registrar tu solicitud manual de ese programa |
+| `escenario_prueba estado --programa CLAVE` | Dice en qué va cada solicitud del escenario en ese programa | Siempre que quieras. No cambia nada |
+| `escenario_prueba avanzar --hasta ETAPA --programa CLAVE` | Lleva las solicitudes del escenario de ese programa hasta la etapa que pidas | Cuando la tuya ya llegó a esa etapa |
+| `inyectar_registros.py` (`PROGRAMAS="CLAVE:N"`) | Registra de 1 a 3 solicitudes **extra** del programa indicado | Solo si necesitas más expedientes de ese programa |
 
 Los comandos se escriben en **PowerShell**, dentro de la carpeta `sistema`. En Ubuntu son iguales, sin la palabra `wsl`.
 Todos los usuarios de prueba usan la contraseña `Probosque2026`.
+
+---
 
 ## 1. Preparar la computadora (una sola vez)
 
@@ -22,107 +24,304 @@ git pull
 cd sistema
 ```
 
-**Paso 2.** En la carpeta `sistema`, crea un archivo que se llame `.env` con esta línea. Si ya existe, solo agrégala:
+**Paso 2.** En la carpeta `sistema`, crea un archivo `.env` con esta línea (si ya existe `.env`, reemplaza `DEMO_ESCENARIO` o agrégala):
 
-```
-DEMO_ESCENARIO=corto
+```env
+DEMO_ESCENARIO=por_programa
 ```
 
-**Paso 3.** Empieza con la base limpia. **Esto borra las solicitudes y los archivos que haya en el sistema de esa
-computadora.** Escribe los comandos uno por uno:
+Con `DEMO_ESCENARIO=por_programa` el sistema deja listos los usuarios, catálogos, convocatorias, especies de vivero y modelos de contrato, pero **arranca con 0 solicitudes de 2026** para que solo inyectes el programa que vayas a probar. *(Si en algún momento quieres cargar los seis programas de golpe al arrancar, usa `DEMO_ESCENARIO=corto`.)*
+
+**Paso 3.** Empieza con la base limpia. **Esto borra las solicitudes y los archivos que haya en el sistema de esa computadora.** Escribe los comandos uno por uno:
 
 ```powershell
 wsl docker compose down -v
 wsl docker compose up --build
 ```
 
-**Paso 4.** Deja abierta esa ventana: si la cierras, el sistema se apaga. Para los demás comandos abre otra ventana de
-PowerShell en `sistema`.
+**Paso 4.** Deja abierta esa ventana: si la cierras, el sistema se apaga. Para los demás comandos abre otra ventana de PowerShell en `sistema`.
 
-**Paso 5.** Entra a http://localhost:8080/entrar/. Si sale error 502, espera un momento: todavía está cargando.
+**Paso 5.** Entra a http://localhost:8080/entrar/. Si sale error 502, espera unos segundos mientras termina de arrancar. La bandeja empezará limpia, sin solicitudes de 2026.
 
 Los días siguientes basta con `wsl docker compose up`. Tus datos se conservan.
 
-## 2. Ver cómo va todo
+---
+
+## 2. Cómo recorrer tu programa
+
+1. **Inyecta solo los datos de tu programa** con el comando `cargar --programa CLAVE` de su bloque en la sección 3. Hazlo **antes** de capturar tu solicitud manual de ese programa.
+2. **Registra una solicitud a mano** con los datos, archivos y usuario de `datos_prueba_programas/<CLAVE>/GUIA_DE_LLENADO_<CLAVE>.pdf`, y llévala a mano por visita (salvo PEG), validación y dictámenes hasta que diga **«Dictaminada»**.
+3. **Haz la sesión del Comité.** Lo recomendable es hacerla en pantalla con `comite`: crea la sesión, revisa los listados y registra el acta (verás tu solicitud junto con las del escenario de ese programa). Si solo quieres probar lo que sigue, usa el comando `--hasta comite` de tu programa.
+4. **Sigue con la tuya a mano.** Al terminar cada etapa, pon al día las demás solicitudes de tu programa con el comando `avanzar` correspondiente. Tu solicitud no aparece en `escenario_prueba estado`; búscala en la bandeja.
+
+---
+
+## 3. Comandos por programa (elige solo el tuyo)
+
+### 3.1 Capturando Carbono (`CC`)
+
+- **Guía y archivos:** `datos_prueba_programas/CC/` (o `datos_prueba_programas/CC_PERSONA_MORAL/`).
+- **Usuarios principales:** ventanilla `del_amecameca` · técnico `tec_amecameca` · Dirección `dir_drff` · Jurídica `juridica` · Comité `comite` · Finanzas `finanzas` · verificador `ver_amecameca`. No usa Vale de Planta.
+
+#### 1. Inyectar solo las solicitudes de `CC`
+
+Crea 8 solicitudes (5 en «Dictaminada» —3 factibles y 2 no factibles—, 1 «Validada», 1 «Con documentación faltante» y 1 «Desechada»):
 
 ```powershell
-wsl docker compose exec web python manage.py escenario_prueba estado
+wsl docker compose exec web python manage.py escenario_prueba cargar --programa CC
 ```
 
-Al empezar deben salir 38 solicitudes: 29 en «Dictaminada», listas para el Comité, y 9 que se quedaron antes (con
-documentos faltantes, sin dictaminar o desechadas). Tu solicitud no sale en esta lista; búscala en la bandeja.
+#### 2. Ver el estado de `CC`
 
-## 3. El recorrido
+```powershell
+wsl docker compose exec web python manage.py escenario_prueba estado --programa CC
+```
 
-**Paso 1. Registra una solicitud a mano.** Usa los datos, los archivos y el usuario que dice la guía de llenado del
-programa, en `datos_prueba_programas/` (casi siempre `del_amecameca`; en PSAHEM, `del_valle`).
-
-**Paso 2. Llévala a mano** por visita, validación y dictámenes, hasta que diga «Dictaminada». PEG no lleva visita.
-
-**Paso 3. Haz la sesión del Comité.** Lo recomendable es hacerla en pantalla con el usuario `comite`: crea la sesión, revisa
-los listados y registra el acta. Verás tu solicitud junto con las del escenario. Si solo quieres probar lo que sigue, deja
-que la haga el script:
+#### 3. Avanzar `CC` por etapa (corre solo la etapa a la que ya llegó tu solicitud)
 
 ```powershell
 wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta comite --programa CC
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta publicada --programa CC
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta notificada --programa CC
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta contrato --programa CC
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta firmada --programa CC
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta pagada --programa CC
 ```
 
-**Paso 4. Sigue con la tuya a mano.** Al terminar cada etapa, pon las demás al día con el script (sección 4).
+#### 4. Inyectar solicitudes extra solo de `CC` (opcional, de 1 a 3)
 
-Cambia `CC` por el programa que estés probando: `CC`, `MFS`, `PS`, `RHF`, `PSA` (PSAHEM) o `PEG`. Puedes poner varios,
-separados por espacios. Sin `--programa` avanzan los seis.
+```powershell
+wsl docker compose run --rm --no-deps -e PREPARAR_SITIO=0 -e PROGRAMAS="CC:2" -v ../:/repo:ro web python manage.py shell -c "import runpy; runpy.run_path('/repo/herramientas/inyectar_registros.py', run_name='__main__')"
+```
 
-## 4. Las etapas
+---
 
-El script hace la etapa que pides **y todas las anteriores que falten**. La etapa se escribe después de `--hasta`. Van en
-este orden:
+### 3.2 Manejo Forestal Sustentable (`MFS`)
+
+- **Guía y archivos:** `datos_prueba_programas/MFS/`.
+- **Usuarios principales:** ventanilla `del_amecameca` · técnico `tec_amecameca` · Dirección `dir_drff` · Jurídica `juridica` · Comité `comite` · Finanzas `finanzas`. En estudios técnicos interviene prestador con RFN; no lleva Vale de Planta ni verificador de campo.
+
+#### 1. Inyectar solo las solicitudes de `MFS`
+
+Crea 6 solicitudes (5 en «Dictaminada» —3 factibles y 2 no factibles— y 1 «Con documentación faltante»):
+
+```powershell
+wsl docker compose exec web python manage.py escenario_prueba cargar --programa MFS
+```
+
+#### 2. Ver el estado de `MFS`
+
+```powershell
+wsl docker compose exec web python manage.py escenario_prueba estado --programa MFS
+```
+
+#### 3. Avanzar `MFS` por etapa (corre solo la etapa a la que ya llegó tu solicitud)
+
+```powershell
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta comite --programa MFS
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta publicada --programa MFS
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta notificada --programa MFS
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta contrato --programa MFS
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta firmada --programa MFS
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta pagada --programa MFS
+```
+
+#### 4. Inyectar solicitudes extra solo de `MFS` (opcional, de 1 a 3)
+
+```powershell
+wsl docker compose run --rm --no-deps -e PREPARAR_SITIO=0 -e PROGRAMAS="MFS:2" -v ../:/repo:ro web python manage.py shell -c "import runpy; runpy.run_path('/repo/herramientas/inyectar_registros.py', run_name='__main__')"
+```
+
+---
+
+### 3.3 Plantaciones Sustentables (`PS`)
+
+- **Guía y archivos:** `datos_prueba_programas/PS/`.
+- **Usuarios principales:** ventanilla `del_amecameca` · técnico `tec_amecameca` · Dirección `dir_drff` · Jurídica `juridica` · Comité `comite` · Vivero `vivero` · Finanzas `finanzas` · verificador `ver_amecameca`. **Incluye la etapa `planta`** (emisión y surtido del Vale de Planta).
+
+#### 1. Inyectar solo las solicitudes de `PS`
+
+Crea 6 solicitudes (5 en «Dictaminada» —3 factibles y 2 no factibles— y 1 «Con documentación faltante»):
+
+```powershell
+wsl docker compose exec web python manage.py escenario_prueba cargar --programa PS
+```
+
+#### 2. Ver el estado de `PS`
+
+```powershell
+wsl docker compose exec web python manage.py escenario_prueba estado --programa PS
+```
+
+#### 3. Avanzar `PS` por etapa (corre solo la etapa a la que ya llegó tu solicitud)
+
+```powershell
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta comite --programa PS
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta publicada --programa PS
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta notificada --programa PS
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta contrato --programa PS
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta firmada --programa PS
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta planta --programa PS
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta pagada --programa PS
+```
+
+#### 4. Inyectar solicitudes extra solo de `PS` (opcional, de 1 a 3)
+
+```powershell
+wsl docker compose run --rm --no-deps -e PREPARAR_SITIO=0 -e PROGRAMAS="PS:2" -v ../:/repo:ro web python manage.py shell -c "import runpy; runpy.run_path('/repo/herramientas/inyectar_registros.py', run_name='__main__')"
+```
+
+---
+
+### 3.4 Restauración Hidrológico-Forestal (`RHF`)
+
+- **Guía y archivos:** `datos_prueba_programas/RHF/`.
+- **Usuarios principales:** ventanilla `del_amecameca` · técnico `tec_amecameca` · Dirección `dir_drff` · Jurídica `juridica` · Comité `comite` · Vivero `vivero` · Finanzas `finanzas` · verificador `ver_amecameca`. **Incluye la etapa `planta`** en las modalidades que entregan planta.
+
+#### 1. Inyectar solo las solicitudes de `RHF`
+
+Crea 6 solicitudes (5 en «Dictaminada» —3 factibles y 2 no factibles— y 1 «Validada»):
+
+```powershell
+wsl docker compose exec web python manage.py escenario_prueba cargar --programa RHF
+```
+
+#### 2. Ver el estado de `RHF`
+
+```powershell
+wsl docker compose exec web python manage.py escenario_prueba estado --programa RHF
+```
+
+#### 3. Avanzar `RHF` por etapa (corre solo la etapa a la que ya llegó tu solicitud)
+
+```powershell
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta comite --programa RHF
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta publicada --programa RHF
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta notificada --programa RHF
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta contrato --programa RHF
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta firmada --programa RHF
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta planta --programa RHF
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta pagada --programa RHF
+```
+
+#### 4. Inyectar solicitudes extra solo de `RHF` (opcional, de 1 a 3)
+
+```powershell
+wsl docker compose run --rm --no-deps -e PREPARAR_SITIO=0 -e PROGRAMAS="RHF:2" -v ../:/repo:ro web python manage.py shell -c "import runpy; runpy.run_path('/repo/herramientas/inyectar_registros.py', run_name='__main__')"
+```
+
+---
+
+### 3.5 Pago por Servicios Ambientales Hidrológicos (`PSA` · PSAHEM)
+
+- **Guía y archivos:** `datos_prueba_programas/PSA/`.
+- **Usuarios principales:** ventanilla **`del_valle`** · técnico `tec_valle` · Dirección `dir_drff` · Jurídica `juridica` · Comité `comite` · Finanzas `finanzas` · Fiduciaria **`fiduciaria`** · verificador `ver_valle`. No usa Vale de Planta; `pagada` cubre la instrucción del Comité a la Fiduciaria, la emisión del cheque y su entrega en Delegación.
+
+#### 1. Inyectar solo las solicitudes de `PSA`
+
+Crea 7 solicitudes (5 en «Dictaminada» —3 factibles y 2 no factibles—, 1 «Validada» y 1 «Con documentación faltante»):
+
+```powershell
+wsl docker compose exec web python manage.py escenario_prueba cargar --programa PSA
+```
+
+#### 2. Ver el estado de `PSA`
+
+```powershell
+wsl docker compose exec web python manage.py escenario_prueba estado --programa PSA
+```
+
+#### 3. Avanzar `PSA` por etapa (corre solo la etapa a la que ya llegó tu solicitud)
+
+```powershell
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta comite --programa PSA
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta publicada --programa PSA
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta notificada --programa PSA
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta contrato --programa PSA
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta firmada --programa PSA
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta pagada --programa PSA
+```
+
+#### 4. Inyectar solicitudes extra solo de `PSA` (opcional, de 1 a 3)
+
+```powershell
+wsl docker compose run --rm --no-deps -e PREPARAR_SITIO=0 -e PROGRAMAS="PSA:2" -v ../:/repo:ro web python manage.py shell -c "import runpy; runpy.run_path('/repo/herramientas/inyectar_registros.py', run_name='__main__')"
+```
+
+---
+
+### 3.6 Programa Estatal de Guardabosques (`PEG`)
+
+- **Guía y archivos:** `datos_prueba_programas/PEG/`.
+- **Usuarios principales:** ventanilla `del_amecameca` · Dirección **`dir_dpf`** · Jurídica `juridica` · Comité `comite` (CASPEG) · Finanzas `finanzas`. **No lleva visita de campo, polígono ni Vale de Planta**; `pagada` registra, evalúa y valida en el CASPEG el primer reporte mensual antes del primer pago.
+
+#### 1. Inyectar solo las solicitudes de `PEG`
+
+Crea 5 solicitudes (4 en «Dictaminada» —3 factibles, dos de ellas del mismo núcleo agrario para comprobar que solo una recibe plaza, y 1 no procedente— y 1 «Validada»):
+
+```powershell
+wsl docker compose exec web python manage.py escenario_prueba cargar --programa PEG
+```
+
+#### 2. Ver el estado de `PEG`
+
+```powershell
+wsl docker compose exec web python manage.py escenario_prueba estado --programa PEG
+```
+
+#### 3. Avanzar `PEG` por etapa (corre solo la etapa a la que ya llegó tu solicitud)
+
+```powershell
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta comite --programa PEG
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta publicada --programa PEG
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta notificada --programa PEG
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta contrato --programa PEG
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta firmada --programa PEG
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta pagada --programa PEG
+```
+
+#### 4. Inyectar solicitudes extra solo de `PEG` (opcional, de 1 a 3)
+
+```powershell
+wsl docker compose run --rm --no-deps -e PREPARAR_SITIO=0 -e PROGRAMAS="PEG:2" -v ../:/repo:ro web python manage.py shell -c "import runpy; runpy.run_path('/repo/herramientas/inyectar_registros.py', run_name='__main__')"
+```
+
+---
+
+## 4. Referencia de etapas
+
+`escenario_prueba avanzar` ejecuta la etapa indicada en `--hasta` **y todas las anteriores que falten** en ese programa:
 
 | Etapa | Qué hace | Quién lo haría a mano | Qué revisar |
 | --- | --- | --- | --- |
 | `comite` | Sesión con acta | `comite` | Las aprobadas avanzan, una queda en lista de espera y las no factibles terminan |
 | `publicada` | Publica los resultados | `dir_drff` (PEG: `dir_dpf`) | Salen en http://localhost:8080/contrato/resultados/ |
 | `notificada` | Avisa a cada persona | Delegación del folio | Queda la notificación en el expediente |
-| `contrato` | Valida el modelo, elabora el contrato y lo envía | Dirección y `juridica` | La Delegación lo recibe |
+| `contrato` | Elabora el contrato y lo envía | Dirección y `juridica` | La Delegación lo recibe |
 | `firmada` | Registra la firma | Delegación del folio | Se crea el acceso al portal, si aplica |
-| `planta` | Entrega el vale y la planta | Delegación y `vivero` | Solo cambia donde hay planta |
-| `pagada` | Hace el primer pago | Dirección y `finanzas` | En PSAHEM termina con el cheque entregado |
+| `planta` | Entrega el vale y la planta | Delegación y `vivero` | Solo aplica en `PS` y `RHF` |
+| `pagada` | Hace el primer pago | Dirección y `finanzas` | En `PSA` termina con el cheque entregado |
 
 La Delegación del folio se reconoce por sus letras: `AME` es `del_amecameca`, `TOL` es `del_toluca` y `VAL` es `del_valle`.
 
-Ejemplo, para dejar Plantaciones con el contrato firmado:
-
-```powershell
-wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta firmada --programa PS
-```
+---
 
 ## 5. Lo que hay que saber antes de avanzar
 
-- **No hay botón de regresar.** Para repetir una etapa hay que volver a la base limpia (sección 1, paso 3). Se borra también
-  tu solicitud.
-- **La sesión y la publicación son de todo el programa.** Si tu solicitud ya está dictaminada, el script la incluye en el
-  acta. Si quieres hacer tú la sesión, hazla **antes** de usar `avanzar`, con cualquier etapa.
+- **Inyecta primero el escenario del programa y después captura la tuya.** Así los folios quedan en orden cronológico y `cargar --programa` no encuentra solicitudes ajenas previas en ese programa.
+- **Puedes probar otro programa después sin borrar la base.** Basta con correr `cargar --programa OTRA_CLAVE` para ese nuevo programa: no toca lo que ya hiciste en el primero.
+- **No hay botón de regresar.** Para repetir una etapa desde cero hay que volver a la base limpia (sección 1, paso 3); eso borra todas las solicitudes.
+- **La sesión y la publicación son de todo el programa.** Si tu solicitud ya está dictaminada, `avanzar` la incluye en el acta. Si quieres hacer tú la sesión en pantalla, hazla **antes** de usar `avanzar`.
 - **Desde la notificación, el script solo mueve las suyas.** La tuya la sigues tú.
-- **Quien no pasó no avanza.** Las no factibles y las desechadas ya terminaron. La que está en lista de espera solo entra
-  si el Comité le asigna recurso después.
-- **Se puede repetir el mismo comando.** Lo que ya está hecho se omite.
-- **Termina en el primer pago.** Los reportes, el segundo pago, el cierre y los refrendos se prueban a mano.
-- **La ventanilla cierra el 20 de diciembre de 2026** en los programas de demostración, salvo PEG. Para registrar después,
-  entra con `admin` a http://localhost:8080/administracion/convocatorias/ y cambia la fecha de cierre.
+- **Quien no pasó no avanza.** Las no factibles y las desechadas ya terminaron. La que queda en lista de espera solo entra si el Comité le reasigna recurso en una sesión de seguimiento.
+- **Se puede repetir el mismo comando.** Lo que ya está cargado o avanzado se omite sin duplicar.
+- **Opciones extra de `inyectar_registros.py`.** Cambia `:2` por `:1`, `:2` o `:3`. Agrega `-e HASTA=registro` antes de `-v` si quieres dejarlas recién recibidas en ventanilla (sin dictaminar), o `-e SIMULAR=1 -e ARCHIVOS_RAIZ=/tmp/simulacion` para ensayar sin guardar nada.
+- **Termina en el primer pago.** Los reportes posteriores, la verificación, el segundo pago, el cierre y los refrendos se prueban a mano.
+- **La ventanilla cierra el 20 de diciembre de 2026** en los programas de demostración, salvo `PEG` (recepción permanente). Para registrar después de esa fecha, entra con `admin` a http://localhost:8080/administracion/convocatorias/ y amplía la fecha de cierre.
 
-## 6. Agregar solicitudes extra (opcional)
+---
 
-Con el sistema levantado. Este ejemplo agrega dos de CC y una de PEG, ya dictaminadas:
-
-```powershell
-wsl docker compose run --rm --no-deps -e PREPARAR_SITIO=0 -e PROGRAMAS="CC:2 PEG:1" -v ../:/repo:ro web python manage.py shell -c "import runpy; runpy.run_path('/repo/herramientas/inyectar_registros.py', run_name='__main__')"
-```
-
-- Acepta CC, PS y PEG, de 1 a 3 de cada uno.
-- Para dejarlas recién registradas, agrega `-e HASTA=registro` antes de `-v`.
-- Para ensayar sin guardar nada, agrega `-e SIMULAR=1 -e ARCHIVOS_RAIZ=/tmp/simulacion` antes de `-v`.
-- `escenario_prueba` las toma en cuenta en la sesión y la publicación. Después se siguen a mano.
-
-## 7. Si algo falla
+## 6. Si algo falla
 
 | Qué sale | Qué hacer |
 | --- | --- |
@@ -130,9 +329,10 @@ wsl docker compose run --rm --no-deps -e PREPARAR_SITIO=0 -e PROGRAMAS="CC:2 PEG
 | `no configuration file provided` | No estás en la carpeta `sistema` |
 | `service "web" is not running` | El sistema está apagado: `wsl docker compose up` |
 | Error 502 en la página | Está arrancando. Espera unos segundos y recarga |
-| `Primero cargue el escenario` | La base tiene otros datos: revisa `.env` y repite el paso 3 de la sección 1 |
-| `La base ya tiene solicitudes de 2026 que no son del escenario` | Lo mismo: el escenario solo se carga en una base limpia |
-| `Nada por avanzar` | Esas solicitudes ya están en esa etapa. No es un error |
+| `No hay solicitudes del escenario cargadas para CLAVE` | Aún no inyectas ese programa: corre `cargar --programa CLAVE` |
+| `Primero cargue el escenario de CLAVE` | Intentaste `avanzar` un programa que aún no has inyectado con `cargar --programa CLAVE` |
+| `La base ya tiene solicitudes de 2026 que no son del escenario` | La base tenía la demostración completa o registraste antes de correr `cargar`: revisa `DEMO_ESCENARIO=por_programa` en `.env` y repite el paso 3 de la sección 1 |
+| `Nada por avanzar` | Las solicitudes de ese programa ya están en esa etapa (o pediste `planta` en un programa que no usa Vale). No es un error |
 | Error que dice el programa y la etapa | Nada de ese programa se guardó. Copia el mensaje completo y compártelo |
 
 Más detalle de la instalación en la [Guía de inicio](GUIA_DE_INICIO.md).

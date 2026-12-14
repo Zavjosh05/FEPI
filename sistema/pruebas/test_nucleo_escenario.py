@@ -88,3 +88,52 @@ def test_escenario_la_lista_de_espera_queda_cerrada_salvo_reasignacion(cargado, 
     assert exp.notificaciones.filter(tipo="resultados", notificada_en__isnull=False).exists()
     assert not hasattr(exp, "contrato") and not exp.solicitudes_pago.exists()
     assert ResolucionSesion.objects.get(expediente=exp).orden == 1
+
+
+def test_escenario_preparar_y_cargar_por_programa(catalogos, settings, monkeypatch, nueva_solicitud):
+    from io import StringIO
+
+    from contrato.models import Especie, ModeloContrato
+    from convocatorias.models import Convocatoria
+    from django.core.management import call_command, CommandError
+    from nucleo.models import Usuario
+
+    settings.SESION_INMEDIATA_DEMO = True
+    settings.PILOTO_SIN_FECHAS = True
+    monkeypatch.setenv("PREPARAR_SITIO", "1")
+    monkeypatch.setenv("DEMO_ESCENARIO", "por_programa")
+
+    salida = StringIO()
+    call_command("cargar_demo", stdout=salida)
+    assert Expediente.objects.filter(ejercicio__anio=2026).count() == 0
+    assert Usuario.objects.filter(username="del_amecameca").exists()
+    assert Convocatoria.objects.filter(anio=2026).count() == 6
+    assert Especie.objects.exists()
+    assert ModeloContrato.objects.filter(ejercicio__anio=2026).count() == 6
+
+    estado_vacio = StringIO()
+    call_command("escenario_prueba", "estado", "--programa", "CC", stdout=estado_vacio)
+    assert "No hay solicitudes del escenario cargadas para CC" in estado_vacio.getvalue()
+
+    call_command("escenario_prueba", "cargar", "--programa", "CC", stdout=StringIO())
+    assert escenario.expedientes("CC").count() == len(escenario.SOLICITUDES["CC"])
+    assert Expediente.objects.filter(ejercicio__anio=2026).exclude(ejercicio__programa__clave="CC").count() == 0
+
+    with pytest.raises(CommandError, match="Primero cargue el escenario de MFS"):
+        call_command("escenario_prueba", "avanzar", "--hasta", "comite", "--programa", "MFS")
+
+    # Aunque la persona ya haya registrado su solicitud manual en CC, puede inyectar otro programa después
+    # y repetir CC sigue siendo idempotente.
+    nueva_solicitud()
+    assert escenario.cargar(["CC"]) == 0
+    assert escenario.cargar(["MFS"]) == len(escenario.SOLICITUDES["MFS"])
+    assert escenario.expedientes("MFS").count() == len(escenario.SOLICITUDES["MFS"])
+    assert Expediente.objects.filter(
+        ejercicio__anio=2026,
+        ejercicio__programa__clave__in=["PS", "RHF", "PSA", "PEG"],
+    ).count() == 0
+
+    estado_mfs = StringIO()
+    call_command("escenario_prueba", "estado", "--programa", "MFS", stdout=estado_mfs)
+    assert estado_mfs.getvalue().count("MFS-2026-") == len(escenario.SOLICITUDES["MFS"])
+    assert "CC-2026-" not in estado_mfs.getvalue()
