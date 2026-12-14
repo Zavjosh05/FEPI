@@ -30,6 +30,159 @@
    "resultado_esperado": "No procede mantenimiento por rebasar 3 años."
   }
  },
+ "variaciones": [
+  {
+   "id": "V1",
+   "titulo": "Núcleo agrario (ejido o comunidad)",
+   "cuando": "Ejido o comunidad en Tlalmanalco que solicita Plantación Forestal Comercial (Concepto I) o Mantenimiento (Concepto II).",
+   "campos": [
+    {
+     "campo": "Tipo de persona",
+     "valor": "Núcleo agrario (ejido o comunidad)",
+     "nota": "Oculta CURP individual y muestra bloque del Comisariado completo."
+    },
+    {
+     "campo": "Nombre del ejido / Predio / Superficie",
+     "valor": "Ejido San Rafael Tlalmanalco · `Paraje Ejidal La Joya` · `25.0` ha",
+     "nota": "Municipio: Tlalmanalco · C.P. `56740` · San Rafael."
+    },
+    {
+     "campo": "Comisariado (Pres. / Sec. / Tes.)",
+     "valor": "Pres.: Héctor Gómez Ríos (`GORH750820HMCGMR09`); Sec.: Patricia Lara Cruz (`LACP820311MMCLRC05`); Tes.: Óscar Mejía Solís (`MESO781004HMCMJS02`)",
+     "nota": "Segunda beneficiaria: cargo Secretaría (Patricia Lara Cruz)."
+    }
+   ],
+   "archivos": [
+    "Sustituye `PS-REQ-10` por `variaciones/PS-REQ-09_carpeta_basica_nucleo_agrario.pdf`.",
+    "Sube `variaciones/PS-REQ-15_acta_eleccion_comisariado.pdf` y `variaciones/PS-REQ-16_acta_asamblea_consentimiento.pdf`.",
+    "En polígono opcional/visita puedes usar `variaciones/poligono_plantacion_25ha_tlalmanalco.geojson`."
+   ],
+   "etapas": "En firma y oficio bancario se entrega cuenta mancomunada del núcleo agrario."
+  },
+  {
+   "id": "V2",
+   "titulo": "Persona jurídico colectiva con representante legal",
+   "cuando": "Empresa o cooperativa forestal que establece o mantiene plantaciones comerciales en Tlalmanalco.",
+   "campos": [
+    {
+     "campo": "Tipo de persona + Representante",
+     "valor": "Persona jurídico colectiva + marcar «Se solicita por medio de representante legal»",
+     "nota": "Activa `PS-REQ-17` y `PS-REQ-18`."
+    },
+    {
+     "campo": "Razón social / RFC",
+     "valor": "Plantaciones Comerciales del Izta, S.A. de C.V. · `PCI170512QW7`",
+     "nota": "Predio: `Vivero y Plantación El Izta` · `10.0` ha."
+    },
+    {
+     "campo": "Representante legal y CURP",
+     "valor": "Daniela Ortiz Morales · `OIMD860427MMCRMR06`",
+     "nota": "FO-PB-502 con sus datos · C.P. `56700` · Tlalmanalco."
+    }
+   ],
+   "archivos": [
+    "Agrega `variaciones/PS-REQ-17_poder_representante_legal.pdf` y `variaciones/PS-REQ-18_acta_constitutiva_persona_moral.pdf` a los obligatorios de `01_registro/`."
+   ],
+   "etapas": "Firma la representante legal y, al no haber cuenta del portal para persona moral, las comprobaciones se registran como entregas en ventanilla (`del_amecameca`)."
+  },
+  {
+   "id": "V3",
+   "titulo": "Concepto II · Mantenimiento de Plantaciones Comerciales y Sistemas Agroforestales (mínimo 0.5 ha)",
+   "cuando": "Mantenimiento de plantaciones ya establecidas (permite desde **0.5 ha**, a diferencia de Concepto I cuyo mínimo es 1 ha).",
+   "campos": [
+    {
+     "campo": "Modalidad",
+     "valor": "Concepto II. Mantenimiento de Plantaciones Forestales Comerciales…",
+     "nota": "El rango cambia automáticamente a `0.5`–`150` ha."
+    },
+    {
+     "campo": "Superficie solicitada (ha)",
+     "valor": "`0.8` ha (predio: `Parcela Mantenimiento El Cedro`)",
+     "nota": "Si eliges Concepto I con `0.8` ha da error; en Concepto II pasa limpio."
+    },
+    {
+     "campo": "¿Cuenta con otro programa de apoyo?",
+     "valor": "Prueba «Sí» → habilita «¿Dónde / qué programa?» (`CONAFOR 2024`)",
+     "nota": "Campo dependiente (A-06): al marcar «No» se deshabilita y se limpia."
+    }
+   ],
+   "archivos": [
+    "Usa `variaciones/poligono_mantenimiento_0_8ha_tlalmanalco.geojson` (0.8 ha) para el polígono/visita.",
+    "Conserva los documentos obligatorios de `01_registro/` según tu tipo de persona."
+   ],
+   "etapas": "En Concepto II no se requiere vale de planta nuevo; la verificación revisa labores de mantenimiento y sobrevivencia."
+  },
+  {
+   "id": "V4",
+   "titulo": "Concepto III · Mantenimiento de Plantaciones Navideñas",
+   "cuando": "Productor de árboles de Navidad que solicita apoyo de mantenimiento (mínimo 0.5 ha).",
+   "campos": [
+    {
+     "campo": "Modalidad",
+     "valor": "Concepto III. Mantenimiento de Plantaciones Navideñas",
+     "nota": "Activa el requisito específico `PS-REQ-14`."
+    },
+    {
+     "campo": "Superficie solicitada (ha)",
+     "valor": "`0.8` ha (predio: `Rancho Navideño San Pedro`, Tlalmanalco)",
+     "nota": "C.P. `56700` · San Pedro."
+    }
+   ],
+   "archivos": [
+    "Sube `variaciones/PS-REQ-14_documentacion_mantenimiento_navidenas.pdf` junto con identificación, CURP y comprobante de `01_registro/`.",
+    "Polígono: `variaciones/poligono_mantenimiento_0_8ha_tlalmanalco.geojson`."
+   ],
+   "etapas": "Sigue el mismo flujo de dictamen, Comité, firma y verificación de mantenimiento."
+  },
+  {
+   "id": "V5",
+   "titulo": "Sin polígono inicial en registro (U07/U43), sin vale de planta y aclaración antes de M2",
+   "cuando": "La persona no trae archivo GeoJSON/KML al registrar en ventanilla y/o decide no pedir Vale de Planta anticipado; además, prueba el rechazo/aclaración de un compromiso en verificación (U04/U43).",
+   "campos": [
+    {
+     "campo": "Polígono del predio (sección 6)",
+     "valor": "Dejar vacío",
+     "nota": "Desde U07, PS permite programar la visita de campo sin terreno declarado previo y levantarlo directo en `/campo/`."
+    },
+    {
+     "campo": "Vale de planta (tras firmar contrato)",
+     "valor": "Omitir «Emitir Vale de Planta» si no pidió planta",
+     "nota": "El expediente continúa con apoyo monetario sin pasar por `vivero`."
+    },
+    {
+     "campo": "Aclaración antes de M2 (U04 / U43)",
+     "valor": "Si el verificador marca un compromiso «No cumplido», la persona/Delegación sube aclaración antes de liberar M2",
+     "nota": "Archivo listo en `variaciones/aclaracion_acta_verificacion_PS.pdf`."
+    }
+   ],
+   "archivos": [
+    "No subas polígono en ventanilla; en `/campo/` el técnico importa `02_visita_tecnica/puntos_visita_tecnica_tlalmanalco.csv`.",
+    "Para la aclaración de acta de verificación usa `variaciones/aclaracion_acta_verificacion_PS.pdf`."
+   ],
+   "etapas": "Confirma que mientras haya un compromiso no cumplido sin aclaración documentada, el sistema bloquea la solicitud de la 2ª ministración y el PDF no respalda el pago (U04)."
+  },
+  {
+   "id": "V6",
+   "titulo": "Refrendo (folio interno o externo «Por verificar»)",
+   "cuando": "Seguimiento de una plantación apoyada en el ejercicio anterior (dentro del máximo de 3 años).",
+   "campos": [
+    {
+     "campo": "Es refrendo",
+     "valor": "Marcar",
+     "nota": "Muestra el campo «Folio de la solicitud del ejercicio anterior *» y habilita «Obra en PROBOSQUE» en documentos legales."
+    },
+    {
+     "campo": "Folio anterior",
+     "valor": "Seleccionar antecedente de 2025 o escribir folio externo (p. ej. `PS-2025-AME-0041`)",
+     "nota": "El folio externo queda «Por verificar» para cotejo en `dir_drff` (U51.b)."
+    }
+   ],
+   "archivos": [
+    "Puedes marcar «Obra en PROBOSQUE» en `PS-REQ-06`/`PS-REQ-10` con fecha vigente (≤ 3 años) o subir copia nueva de `01_registro/`."
+   ],
+   "etapas": "En validación, `dir_drff` verifica la vigencia (≤ 3 años) y, si fue folio externo, registra el resultado del cotejo antes de validar."
+  }
+ ],
  "registro": [
   {
    "seccion": "1. Programa, tipo de persona y modalidad",

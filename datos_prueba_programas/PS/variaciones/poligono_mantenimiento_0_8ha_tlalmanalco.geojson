@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Predio Mantenimiento 0.8 ha"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -98.76347,
+              19.208586
+            ],
+            [
+              -98.762619,
+              19.208586
+            ],
+            [
+              -98.762619,
+              19.209394
+            ],
+            [
+              -98.76347,
+              19.209394
+            ],
+            [
+              -98.76347,
+              19.208586
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

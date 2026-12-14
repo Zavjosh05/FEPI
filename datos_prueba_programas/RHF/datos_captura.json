@@ -30,6 +30,148 @@
    "resultado_esperado": "No procede refrendo simplificado por cambio de superficie."
   }
  },
+ "variaciones": [
+  {
+   "id": "V1",
+   "titulo": "Persona física (propietaria, poseedora o usufructuaria, con o sin representante)",
+   "cuando": "Persona física que solicita restauración en Amecameca (en lugar del núcleo agrario del caso base).",
+   "campos": [
+    {
+     "campo": "Tipo de persona",
+     "valor": "Persona física",
+     "nota": "Oculta el Comisariado y pide CURP personal; si marcas «Se solicita por medio de representante legal», activa `RHF-REQ-19` y `RHF-REQ-20`."
+    },
+    {
+     "campo": "Solicitante / CURP / RFC",
+     "valor": "Javier Mendoza Morales · `MEMJ790614HMCNDR09` · `MEMJ7906148K5`",
+     "nota": "Predio: `Ladera Los Ocotes` · `6.0` ha · C.P. `56900` · Amecameca Centro."
+    },
+    {
+     "campo": "Calidad jurídica",
+     "valor": "Propietario (o Usufructuario / Poseedor para probar `RHF-REQ-11` / `RHF-REQ-12`)",
+     "nota": "Segunda beneficiaria: Rosa Mendoza Morales."
+    }
+   ],
+   "archivos": [
+    "Sustituye los de núcleo agrario por `variaciones/RHF-REQ-10_escritura_propiedad_fisica_juridica.pdf`.",
+    "Según calidad o representación agrega `variaciones/RHF-REQ-11_contrato_usufructo_arrendamiento.pdf`, `variaciones/RHF-REQ-12_constancia_posesion.pdf`, `variaciones/RHF-REQ-13_constancia_superficie_predio.pdf`, `variaciones/RHF-REQ-19_poder_representante_legal.pdf` o `variaciones/RHF-REQ-20_representacion_conjunto_predial.pdf` (opcional: `RHF-REQ-04`)."
+   ],
+   "etapas": "Cuenta bancaria individual en lugar de mancomunada; el titular sí recibe cuenta del portal de beneficiarias."
+  },
+  {
+   "id": "V2",
+   "titulo": "Persona jurídica colectiva con representante legal",
+   "cuando": "Asociación o sociedad civil propietaria de terrenos por restaurar.",
+   "campos": [
+    {
+     "campo": "Tipo de persona + Representante",
+     "valor": "Persona jurídica colectiva + marcar «Se solicita por medio de representante legal»",
+     "nota": "Activa `RHF-REQ-19` y `RHF-REQ-21`."
+    },
+    {
+     "campo": "Razón social / RFC",
+     "valor": "Conservación Hidrológica Iztaccíhuatl, A.C. · `CHI190305RT2`",
+     "nota": "Predio: `Barranca San Juan` · `8.0` ha · C.P. `56905` · San Juan."
+    },
+    {
+     "campo": "Representante legal y CURP",
+     "valor": "Beatriz Salas Peña · `SAPB810819MMCLPN03`",
+     "nota": "FO-PB-502 con sus datos."
+    }
+   ],
+   "archivos": [
+    "Sube `variaciones/RHF-REQ-10_escritura_propiedad_fisica_juridica.pdf`, `variaciones/RHF-REQ-19_poder_representante_legal.pdf` y `variaciones/RHF-REQ-21_acta_constitutiva_persona_moral.pdf`."
+   ],
+   "etapas": "Comprobaciones registradas en ventanilla (`del_amecameca`) al no haber CURP de persona moral para el portal."
+  },
+  {
+   "id": "V3",
+   "titulo": "Restauración Forestal Integral, Modalidad uno (con PTRFI y sin Vale de Planta)",
+   "cuando": "Obras de restauración integral bajo Modalidad uno (a diferencia de Modalidad dos del caso base, **no incluye Vale de Planta**).",
+   "campos": [
+    {
+     "campo": "Modalidad",
+     "valor": "Restauración Forestal Integral, Modalidad uno",
+     "nota": "Activa `RHF-REQ-22` (PTRFI Modalidad uno) en lugar de `RHF-REQ-23`."
+    },
+    {
+     "campo": "Superficie / Prestador RFN",
+     "valor": "`8.0` ha · Prestador RFN opcional (`Ing. Mariana Leticia Peñaloza Guzmán`)",
+     "nota": "Cada polígono debe tener al menos `0.25` ha."
+    }
+   ],
+   "archivos": [
+    "Sustituye `RHF-REQ-23` por `variaciones/RHF-REQ-22_ptrfi_modalidad_uno.pdf` (opcional: `variaciones/RHF-REQ-31_constancia_bosques_agua_o_mod1.pdf`)."
+   ],
+   "etapas": "En contrato y pagos solo corre apoyo monetario (sin vale de vivero). En verificación se revisan obras del PTRFI."
+  },
+  {
+   "id": "V4",
+   "titulo": "Bosques de agua",
+   "cuando": "Predio en zona prioritaria de recarga hídrica (Bosques de agua); no exige PTRFI de Modalidad 1/2.",
+   "campos": [
+    {
+     "campo": "Modalidad",
+     "valor": "Bosques de agua",
+     "nota": "Oculta los requisitos de PTRFI de Modalidad 1 y 2; permite `RHF-REQ-31` y carta de vale de planta `RHF-REQ-32`."
+    },
+    {
+     "campo": "Superficie solicitada (ha)",
+     "valor": "`15.0` ha (predio: `Zona de Recarga Popo Norte`, Amecameca)",
+     "nota": "Polígono: `variaciones/poligono_bosques_agua_15ha_amecameca.geojson`."
+    }
+   ],
+   "archivos": [
+    "Opcionales: `variaciones/RHF-REQ-31_constancia_bosques_agua_o_mod1.pdf` y `variaciones/RHF-REQ-32_carta_compromiso_vale_planta.pdf`.",
+    "Polígono: `variaciones/poligono_bosques_agua_15ha_amecameca.geojson`."
+   ],
+   "etapas": "Puede operar con o sin Vale de Planta (vigencia de 15 días hábiles, con reposición)."
+  },
+  {
+   "id": "V5",
+   "titulo": "Preservación de reforestaciones establecidas (nueva y refrendo simplificado)",
+   "cuando": "Protección y mantenimiento de reforestaciones ya establecidas, con opción de refrendo simplificado si no cambian superficie ni PTRFI.",
+   "campos": [
+    {
+     "campo": "Modalidad",
+     "valor": "Preservación de reforestaciones establecidas",
+     "nota": "Superficie de prueba: `3.0` ha (`Paraje Reforestación 2024`, Amecameca)."
+    },
+    {
+     "campo": "Es refrendo (opcional)",
+     "valor": "Marcar si proviene de 2024/2025 sin cambios de superficie ni PTRFI",
+     "nota": "Capturar folio anterior interno o externo «Por verificar» y marcar «Obra en PROBOSQUE» en documentos legales vigentes."
+    }
+   ],
+   "archivos": [
+    "Polígono: `variaciones/poligono_preservacion_3ha_amecameca.geojson`.",
+    "Opcional si requiere planta de reposición: `variaciones/RHF-REQ-32_carta_compromiso_vale_planta.pdf`."
+   ],
+   "etapas": "En refrendo con superficie igual al PTRFI anterior procede sin cambios; si cambia la superficie el sistema advierte que no procede el refrendo simplificado."
+  },
+  {
+   "id": "V6",
+   "titulo": "Con Vale de Planta vs sin Vale de Planta y visita sin terreno previo (U07 / U44)",
+   "cuando": "Comprobar los dos saldos de apoyo (monetario + planta con salida en `vivero`) frente a apoyo solo monetario, y programar la visita sin subir polígono en ventanilla.",
+   "campos": [
+    {
+     "campo": "Polígono en registro",
+     "valor": "Dejar vacío en ventanilla (U07)",
+     "nota": "La Delegación asigna la visita sin terreno previo y el técnico levanta el polígono directo en `/campo/`."
+    },
+    {
+     "campo": "Con vale de planta",
+     "valor": "Subir `variaciones/RHF-REQ-32_carta_compromiso_vale_planta.pdf` y emitir vale tras firmar contrato",
+     "nota": "`vivero` registra la salida de planta (vigencia 15 días hábiles) y el expediente muestra ambos saldos (U44)."
+    }
+   ],
+   "archivos": [
+    "Con vale: `variaciones/RHF-REQ-32_carta_compromiso_vale_planta.pdf`.",
+    "Sin vale: omite la emisión de vale tras la firma y continúa directo a ministraciones y cierre."
+   ],
+   "etapas": "El recorrido `test_guia_rhf.py` valida ambas ramas (con vale y sin vale) con los saldos de ambos apoyos hasta el cierre."
+  }
+ ],
  "registro": [
   {
    "seccion": "1. Programa, tipo de persona y modalidad",

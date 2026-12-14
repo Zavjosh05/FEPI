@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Bosque Certificado FSC 420 ha"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -100.127009,
+              19.177549
+            ],
+            [
+              -100.107517,
+              19.177549
+            ],
+            [
+              -100.107517,
+              19.196062
+            ],
+            [
+              -100.127009,
+              19.196062
+            ],
+            [
+              -100.127009,
+              19.177549
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

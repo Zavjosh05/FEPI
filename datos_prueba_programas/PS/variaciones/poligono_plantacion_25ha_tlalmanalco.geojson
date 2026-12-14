@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Predio Plantación Comercial 25 ha"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -98.767135,
+              19.205738
+            ],
+            [
+              -98.762378,
+              19.205738
+            ],
+            [
+              -98.762378,
+              19.210255
+            ],
+            [
+              -98.767135,
+              19.210255
+            ],
+            [
+              -98.767135,
+              19.205738
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Predio Preservación Reforestación 3 ha"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -98.745108,
+              19.121192
+            ],
+            [
+              -98.743461,
+              19.121192
+            ],
+            [
+              -98.743461,
+              19.122757
+            ],
+            [
+              -98.745108,
+              19.122757
+            ],
+            [
+              -98.745108,
+              19.121192
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

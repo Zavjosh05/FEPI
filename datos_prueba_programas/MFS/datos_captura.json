@@ -30,6 +30,182 @@
    "resultado_esperado": "Bloqueo de inelegibilidad citando numeral 8.1.1.3 c)."
   }
  },
+ "variaciones": [
+  {
+   "id": "V1",
+   "titulo": "Persona física en ETF 5 (mayor a 7 ha y hasta 95 ha) con prestador RFN",
+   "cuando": "Propietario individual que solicita Programa de Manejo Forestal Maderable en el rango de 7 a 95 ha.",
+   "campos": [
+    {
+     "campo": "Tipo de persona",
+     "valor": "Persona física",
+     "nota": "Oculta bloque de Comisariado y pide CURP personal y escritura de propiedad (`MFS-REQ-18`)."
+    },
+    {
+     "campo": "Modalidad",
+     "valor": "ETF 5. Programa de Manejo Forestal Maderable (mayores a 7 ha y hasta 95 ha)",
+     "nota": "Superficie válida: `30.0` ha (predio sugerido: `Bosque El Mirador`, Amecameca)."
+    },
+    {
+     "campo": "Solicitante / CURP / RFC",
+     "valor": "Arturo Jiménez Salazar · `JISA800410HMCMZL03` · `JISA8004107R2`",
+     "nota": "FO-PB-502 con sus datos, C.P. `56900` · Amecameca Centro."
+    },
+    {
+     "campo": "Prestador de servicios forestales (RFN)",
+     "valor": "Seleccionar `Ing. Raúl Antonio Ortega Villalobos [RFN-L3-PF-V2-0145-2021]`",
+     "nota": "Obligatorio en conceptos ETF 1 a ETF 10; rellena sus datos RFN."
+    }
+   ],
+   "archivos": [
+    "Sustituye los de núcleo agrario por `variaciones/MFS-REQ-18_escritura_propiedad_fisica_juridica.pdf`.",
+    "En `MFS-REQ-17` sube `variaciones/poligono_etf_rango_7_95_30ha_amecameca.zip` (30 ha).",
+    "Opcionales de ETF: `01_registro/08_MFS-REQ-29_opcional.pdf` y `01_registro/09_MFS-REQ-30_opcional.pdf`."
+   ],
+   "etapas": "En firma de contrato se entregan el contrato de servicios técnicos y la carta compromiso del prestador RFN; la ejecución se revisa por entregable (Bitácora PMF), sin verificador de campo."
+  },
+  {
+   "id": "V2",
+   "titulo": "Persona jurídica colectiva con representante legal en ETF 1 (> 250 ha)",
+   "cuando": "Sociedad propietaria de terrenos forestales extensos (> 250 ha) que actúa por medio de representante legal.",
+   "campos": [
+    {
+     "campo": "Tipo de persona",
+     "valor": "Persona jurídica colectiva",
+     "nota": "Marca también «Se solicita por medio de representante legal»."
+    },
+    {
+     "campo": "Modalidad",
+     "valor": "ETF 1. Programa de Manejo Forestal Maderable (mayores a 250 ha)",
+     "nota": "Superficie válida: `280.0` ha (predio: `Unidad Forestal Monte Verde`, Amecameca)."
+    },
+    {
+     "campo": "Razón social / RFC",
+     "valor": "Silvicultura Sustentable del Oriente, S. de R.L. · `SSO140822MN4`",
+     "nota": "Representante legal: Claudia Vega Ruiz (`VERC791205MMCVRZ02`)."
+    }
+   ],
+   "archivos": [
+    "Sube `variaciones/MFS-REQ-18_escritura_propiedad_fisica_juridica.pdf`, `variaciones/MFS-REQ-19_poder_representante_legal.pdf` y, si aplica, `variaciones/MFS-REQ-09_carta_poder_alterna.pdf`.",
+    "En `MFS-REQ-17` sube `variaciones/poligono_etf_mayor_250_280ha_amecameca.zip` (280 ha)."
+   ],
+   "etapas": "La sociedad no tiene cuenta del portal: la Bitácora para autorización del PMF se recibe en ventanilla (`del_amecameca`)."
+  },
+  {
+   "id": "V3",
+   "titulo": "ETF combinados, No maderables, DTU, UMA e Informe Preventivo (ETF 2, 4, 6 y 7–10)",
+   "cuando": "Estudios de aprovechamiento maderable + no maderable o estudios especiales (no maderables, DTU, UMA o Informe Preventivo).",
+   "campos": [
+    {
+     "campo": "Modalidad",
+     "valor": "ETF 7 (No maderables), ETF 8 (DTU), ETF 9 (UMA) o ETF 10 (Informe Preventivo)",
+     "nota": "Superficie sugerida: `15.0` ha (o el rango correspondiente si eliges ETF 2, 4 o 6)."
+    },
+    {
+     "campo": "Recursos a aprovechar",
+     "valor": "No maderables (o Maderables y no maderables en ETF 2, 4, 6)",
+     "nota": "En todos los ETF se mantiene el prestador con RFN vigente."
+    }
+   ],
+   "archivos": [
+    "En `MFS-REQ-17` sube `variaciones/poligono_etf_no_maderable_15ha_amecameca.zip` (15 ha) o el `.zip` del rango de tu ETF.",
+    "Resto de documentos según tu tipo de persona (núcleo agrario de `01_registro/` o física/jurídica de `variaciones/`)."
+   ],
+   "etapas": "La primera visita técnica se asigna o publica en cola **sin pedir motivo de cambio** (U10): el Shapefile de `MFS-REQ-17` entra como terreno declarado base."
+  },
+  {
+   "id": "V4",
+   "titulo": "FSC 11 · Certificación de manejo forestal sustentable grupal",
+   "cuando": "Predio con PMF/DTU ya autorizado que solicita certificación FSC de manejo forestal grupal.",
+   "campos": [
+    {
+     "campo": "Modalidad",
+     "valor": "FSC 11. Certificación de manejo forestal sustentable FSC de forma grupal",
+     "nota": "Oculta los requisitos exclusivos de ETF (`MFS-REQ-17`) y exige oficio de autorización de aprovechamiento."
+    },
+    {
+     "campo": "Prestador RFN",
+     "valor": "No obligatorio en conceptos FSC",
+     "nota": "Solo participa asesor externo si el solicitante lo declara."
+    },
+    {
+     "campo": "Superficie solicitada (ha)",
+     "valor": "`120.0` ha (predio: `Ejido Certificación Grupal Volcanes`)",
+     "nota": "C.P. `56900` · Amecameca Centro."
+    }
+   ],
+   "archivos": [
+    "Si es núcleo agrario: sube `variaciones/MFS-REQ-21_oficio_autorizacion_pmf_nucleo_agrario.pdf` (y actas de `01_registro/`).",
+    "Si es persona física o jurídica: sube `variaciones/MFS-REQ-20_oficio_autorizacion_pmf_fisica_juridica.pdf`."
+   ],
+   "etapas": "En firma de contrato **no** se exige contrato de servicios técnicos RFN; la comprobación es la solicitud o plan de auditoría FSC."
+  },
+  {
+   "id": "V5",
+   "titulo": "FSC 12 · Certificación de cadena de custodia (industria / centro de almacenamiento)",
+   "cuando": "Aserradero, centro de almacenamiento o transformación que busca certificar su cadena de custodia FSC.",
+   "campos": [
+    {
+     "campo": "Tipo de persona / Modalidad",
+     "valor": "Persona física o jurídica colectiva · FSC 12. Certificación de cadena de custodia FSC",
+     "nota": "Predio/centro: `Aserradero Sustentable Amecameca` (`10.0` ha o superficie del centro)."
+    },
+    {
+     "campo": "Solicitante",
+     "valor": "Industrial Forestal Popo, S.A. de C.V. · `IFP160215KL8` · Rep.: Luis Ángel Mora (`MOLA820619HMCRLG04`)",
+     "nota": "Marcar representante legal."
+    }
+   ],
+   "archivos": [
+    "Sube `variaciones/MFS-REQ-22_autorizacion_centro_almacenamiento_semarnat.pdf`, `variaciones/MFS-REQ-23_carta_abastecimiento_materia_prima.pdf` y `variaciones/MFS-REQ-24_croquis_utm_industria.pdf`.",
+    "Para física/jurídica agrega `variaciones/MFS-REQ-28_escritura_propiedad_fsc.pdf` (y `MFS-REQ-19` si hay representante)."
+   ],
+   "etapas": "El dictamen técnico usa el bloque de criterios FSC (cuadro B) en lugar del de ETF (cuadro A)."
+  },
+  {
+   "id": "V6",
+   "titulo": "FSC 13 y FSC 14 · Mantenimiento de certificación FSC (grupal y cadena de custodia)",
+   "cuando": "Persona o núcleo que ya cuenta con certificado FSC vigente y solicita mantenimiento (recuerda que MFS **no tiene refrendo**).",
+   "campos": [
+    {
+     "campo": "Modalidad",
+     "valor": "FSC 13 (Mantenimiento grupal) o FSC 14 (Mantenimiento de cadena de custodia)",
+     "nota": "La casilla «Es refrendo» no existe en MFS: se captura como solicitud nueva del concepto de mantenimiento."
+    },
+    {
+     "campo": "Predio / Superficie",
+     "valor": "`Bosque Certificado Volcanes` · `120.0` ha",
+     "nota": "No repetir el mismo concepto ETF ya apoyado (inelegible según 8.1.1.3 c)."
+    }
+   ],
+   "archivos": [
+    "Para FSC 13: sube `variaciones/MFS-REQ-25_certificado_manejo_forestal_fsc.pdf`.",
+    "Para FSC 14: sube `variaciones/MFS-REQ-26_certificado_cadena_custodia_fsc.pdf` (y `variaciones/MFS-REQ-28_escritura_propiedad_fsc.pdf` si es física/jurídica)."
+   ],
+   "etapas": "La segunda ministración se libera al revisar el informe/comprobación de auditoría de mantenimiento FSC."
+  },
+  {
+   "id": "V7",
+   "titulo": "FSC 15 · Declaración de servicios ecosistémicos",
+   "cuando": "Predio con certificado internacional FSC vigente que solicita la declaración de impactos en servicios ecosistémicos.",
+   "campos": [
+    {
+     "campo": "Modalidad",
+     "valor": "FSC 15. Declaración de servicios ecosistémicos",
+     "nota": "Mantiene datos del titular/núcleo agrario y exige copia del certificado internacional FSC."
+    },
+    {
+     "campo": "Predio / Superficie",
+     "valor": "`Predio Ecosistemas FSC Amecameca` · `95.0` ha",
+     "nota": "C.P. `56900` · Amecameca Centro."
+    }
+   ],
+   "archivos": [
+    "Sube `variaciones/MFS-REQ-27_certificado_internacional_fsc_ecosistemicos.pdf` (y `variaciones/MFS-REQ-28_escritura_propiedad_fsc.pdf` si es física o jurídica)."
+   ],
+   "etapas": "Se dictamina con los criterios de certificación FSC; MFS nunca pasa a `/verificacion/` de campo (U16) y es el único programa que admite prórroga por causa externa (adendum)."
+  }
+ ],
  "registro": [
   {
    "seccion": "1. Programa, tipo de persona y modalidad",

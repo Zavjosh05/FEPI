@@ -30,6 +30,194 @@
    "resultado_esperado": "No procede el refrendo o exige renovar documentación vencida."
   }
  },
+ "variaciones": [
+  {
+   "id": "V1",
+   "titulo": "Persona jurídico colectiva (moral) con representante legal",
+   "cuando": "Empresa, sociedad civil o cooperativa dueña del predio que tramita por medio de representante legal (también tiene carpeta dedicada en `datos_prueba_programas/CC_PERSONA_MORAL/`).",
+   "campos": [
+    {
+     "campo": "Tipo de persona",
+     "valor": "Persona jurídico colectiva",
+     "nota": "Oculta la CURP de la sociedad y exige RFC de 12 caracteres."
+    },
+    {
+     "campo": "Se solicita por medio de representante legal",
+     "valor": "Marcar",
+     "nota": "Abre el bloque de representante legal y los requisitos CC-REQ-17 y CC-REQ-18."
+    },
+    {
+     "campo": "Razón social / RFC",
+     "valor": "Reforestadora Sierra Nevada, S.A. de C.V. · `RSN150310AB1`",
+     "nota": "En nombre de solicitante va la razón social."
+    },
+    {
+     "campo": "Representante legal y CURP",
+     "valor": "Lucía Ramírez Gómez · `RAGL780915MMCMMC03`",
+     "nota": "Botón «Llenar con la CURP» precarga fecha, sexo y entidad en el FO-PB-502."
+    },
+    {
+     "campo": "Domicilio (C.P. / colonia)",
+     "valor": "C.P. `56900` · Amecameca Centro",
+     "nota": "Se captura con los datos de la representante legal."
+    }
+   ],
+   "archivos": [
+    "Conserva los obligatorios de `01_registro/` (`CC-REQ-06`, `CC-REQ-08`, `CC-REQ-10`, `CC-REQ-13`, `CC-REQ-21`) usando INE y CURP de la representante.",
+    "Agrega `01_registro/05_casilla_7_CC-REQ-18.pdf` (casilla 7) y `01_registro/06_casilla_8_CC-REQ-17.pdf` (casilla 8)."
+   ],
+   "etapas": "En firma de contrato firma la representante legal. Como la sociedad no tiene CURP propia, el sistema no crea cuenta de portal: el aviso de término y el Informe Final FO-PB-509-A se capturan como entregas recibidas en ventanilla (`del_amecameca`)."
+  },
+  {
+   "id": "V2",
+   "titulo": "Núcleo agrario (ejido o comunidad)",
+   "cuando": "Ejido o comunidad representado por su Órgano del Comisariado (Presidencia, Secretaría y Tesorería).",
+   "campos": [
+    {
+     "campo": "Tipo de persona",
+     "valor": "Núcleo agrario (ejido o comunidad)",
+     "nota": "Oculta CURP individual y muestra «Nombre del ejido o comunidad *» y el bloque del Comisariado."
+    },
+    {
+     "campo": "Nombre del ejido o comunidad / Calidad jurídica",
+     "valor": "Ejido San Pedro Nexapa · Ejido",
+     "nota": "Predio sugerido: `Paraje Ejidal Nexapa` (Amecameca, 12.0 ha)."
+    },
+    {
+     "campo": "Comisariado (Pres. / Sec. / Tes.)",
+     "valor": "Pres.: Raúl López Cruz (`LOCR760512HMCPCR02`); Sec.: Elena Díaz Flores (`DIFE810903MMCZFL04`); Tes.: Mario Ruiz Pérez (`RUPM790218HMCRPR04`)",
+     "nota": "Las tres personas con CURP válida son obligatorias."
+    },
+    {
+     "campo": "Segunda persona beneficiaria",
+     "valor": "Cargo: Secretaría · Elena Díaz Flores",
+     "nota": "En núcleos agrarios es un integrante del Comisariado."
+    },
+    {
+     "campo": "FO-PB-502",
+     "valor": "Datos de quien preside el Comisariado · C.P. `56900` · Amecameca Centro",
+     "nota": "Mismos datos generales y Aviso de Privacidad marcado."
+    }
+   ],
+   "archivos": [
+    "Sustituye `CC-REQ-10` por `variaciones/CC-REQ-09_carpeta_basica_nucleo_agrario.pdf` (casilla 4).",
+    "Sube `variaciones/CC-REQ-15_acta_eleccion_comisariado.pdf` (casilla 6) y `variaciones/CC-REQ-16_acta_asamblea_consentimiento.pdf` (casilla 5).",
+    "Conserva `01_registro/01_casilla_1_CC-REQ-06.pdf`, `03_casilla_2_CC-REQ-08.pdf`, `05_CC-REQ-13.pdf` y `06_CC-REQ-21.pdf`."
+   ],
+   "etapas": "En dictamen jurídico se revisa la Carpeta Básica / PHINA y las actas de asamblea. En el oficio bancario se entrega cuenta mancomunada del núcleo agrario."
+  },
+  {
+   "id": "V3",
+   "titulo": "Institución educativa u OSC sin fines de lucro (U08)",
+   "cuando": "Universidad, escuela o asociación civil sin fines de lucro que administra el terreno directamente o mediante convenio con los titulares.",
+   "campos": [
+    {
+     "campo": "Tipo de persona",
+     "valor": "Institución educativa, sociedad o asociación no gubernamental sin fines de lucro",
+     "nota": "Mantiene reglas de persona jurídico colectiva y activa el requisito adicional `CC-REQ-22`."
+    },
+    {
+     "campo": "Se solicita por medio de representante legal",
+     "valor": "Marcar",
+     "nota": "Activa datos de representante legal y `CC-REQ-17`."
+    },
+    {
+     "campo": "Nombre / RFC",
+     "valor": "Fundación Bosques del Popocatépetl, A.C. · `FBP180420XY3`",
+     "nota": "Predio sugerido: `Reserva Educativa El Cedral` (Amecameca, 8.0 ha)."
+    },
+    {
+     "campo": "Representante legal y CURP",
+     "valor": "Sofía Hernández Vega · `HEVS830714MMCNVG02`",
+     "nota": "FO-PB-502 con sus datos y C.P. `56900` · Sector Sacromonte."
+    }
+   ],
+   "archivos": [
+    "Sube los de persona moral (`01_registro/05_casilla_7_CC-REQ-18.pdf`, `01_registro/06_casilla_8_CC-REQ-17.pdf`).",
+    "Agrega obligatoriamente `variaciones/CC-REQ-22_convenio_administracion_osc.pdf` (convenio de administración del terreno)."
+   ],
+   "etapas": "Dictamen jurídico verifica acta constitutiva, poder y convenio de administración. Sin CURP institucional, la comprobación se registra en ventanilla."
+  },
+  {
+   "id": "V4",
+   "titulo": "Dependencia de la Administración Pública (U08)",
+   "cuando": "Dependencia federal, estatal o municipal propietaria del predio (apoyo condicionado a suficiencia presupuestal; si no alcanza, pasa a lista de espera).",
+   "campos": [
+    {
+     "campo": "Tipo de persona",
+     "valor": "Dependencia de la Administración Pública",
+     "nota": "Oculta acta constitutiva y exige documento de nombramiento/facultades (`CC-REQ-27`)."
+    },
+    {
+     "campo": "Nombre / RFC",
+     "valor": "Ayuntamiento de Amecameca (Dirección de Ecología) · `MAM850101AB9`",
+     "nota": "Predio sugerido: `Parque Forestal Municipal Amecameca` (Amecameca, 10.0 ha)."
+    },
+    {
+     "campo": "Persona titular / representante",
+     "valor": "Ing. Fernando Cruz Mejía · `CUMF771125HMCRMJ06`",
+     "nota": "FO-PB-502 con datos de la persona servidora pública facultada, C.P. `56900`."
+    }
+   ],
+   "archivos": [
+    "Sube `variaciones/CC-REQ-27_nombramiento_dependencia_publica.pdf` junto con propiedad (`01_registro/04_casilla_4_CC-REQ-10.pdf`), identificación, CURP, plano y propuesta."
+   ],
+   "etapas": "En sesión del Comité, si el presupuesto se agota, las dependencias públicas pasan a lista de espera con prioridad condicionada a suficiencia presupuestal (ROP CC)."
+  },
+  {
+   "id": "V5",
+   "titulo": "Modalidad Plantación comercial (maderable o navideña) y Pago único (≤ 5 ha)",
+   "cuando": "Predio con plantación forestal comercial ya registrada, o variación de superficie ≤ 5 ha para probar el pago en 1 sola ministración (100 %).",
+   "campos": [
+    {
+     "campo": "Modalidad",
+     "valor": "Plantación forestal comercial maderable (o navideña)",
+     "nota": "Activa el requisito obligatorio `CC-REQ-19` (registro de plantación)."
+    },
+    {
+     "campo": "Superficie solicitada (ha)",
+     "valor": "`4.0` (pago único ≤ 5 ha) o `12.0` (dos ministraciones > 5 ha)",
+     "nota": "Hasta 5 ha se paga 100 % en una sola exhibición; arriba de 5 ha se divide 70 % / 30 %."
+    },
+    {
+     "campo": "Polígono opcional / visita",
+     "valor": "`variaciones/poligono_pago_unico_4ha_amecameca.geojson` (o `12ha`)",
+     "nota": "En `/campo/` levanta el polígono de 4 ha para que el dictamen técnico fije ≤ 5 ha."
+    }
+   ],
+   "archivos": [
+    "Agrega `variaciones/CC-REQ-19_registro_plantacion_comercial.pdf` (además de los de `01_registro/`).",
+    "Usa `variaciones/poligono_pago_unico_4ha_amecameca.geojson` (≤ 5 ha) o `variaciones/poligono_dos_ministraciones_12ha_amecameca.geojson` (> 5 ha)."
+   ],
+   "etapas": "Con superficie aprobada ≤ 5 ha, al firmar el contrato el módulo de Pagos genera **1 sola ministración (100 %)** en lugar de dos (70 % y 30 %)."
+  },
+  {
+   "id": "V6",
+   "titulo": "Refrendo (folio interno del ejercicio anterior o folio externo «Por verificar»)",
+   "cuando": "Persona beneficiaria del ejercicio anterior que solicita continuidad, aprovechando documentación legal vigente (≤ 3 años) que obra en PROBOSQUE.",
+   "campos": [
+    {
+     "campo": "Es refrendo",
+     "valor": "Marcar",
+     "nota": "Abre el campo «Folio de la solicitud del ejercicio anterior *» (oculto cuando no es refrendo) y habilita «Obra en PROBOSQUE» en documentos legales."
+    },
+    {
+     "campo": "Folio anterior",
+     "valor": "Elegir folio de la búsqueda de antecedentes (U50) o capturar un folio externo (p. ej. `CC-2025-AME-0099`, U51)",
+     "nota": "Un folio externo queda marcado «Por verificar» sin beneficios automáticos de refrendo hasta que la Dirección lo coteje."
+    },
+    {
+     "campo": "Documentos en archivo PROBOSQUE",
+     "valor": "Marcar «Obra en PROBOSQUE» en `CC-REQ-06`/`CC-REQ-10` y poner fecha vigente (p. ej. `2025-02-15`)",
+     "nota": "Si la fecha tiene más de 3 años, el sistema exige entregar documento actualizado."
+    }
+   ],
+   "archivos": [
+    "Solo necesitas subir los documentos vigentes nuevos (`CC-REQ-08`, `CC-REQ-13`, `CC-REQ-21`) y puedes usar «Obra en PROBOSQUE» en los que las ROP eximen en refrendo."
+   ],
+   "etapas": "Si usaste folio externo «Por verificar», la bandeja y el encabezado muestran la alerta y la Dirección (`dir_drff`) debe registrar el cotejo del antecedente antes de validar (U51.b)."
+  }
+ ],
  "registro": [
   {
    "seccion": "1. Programa, tipo de persona y modalidad",

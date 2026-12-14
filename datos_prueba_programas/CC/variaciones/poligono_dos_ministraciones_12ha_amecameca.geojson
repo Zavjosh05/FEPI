@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Paraje Los Pinos de Nexapa (variante 12 ha)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -98.746027,
+              19.120229
+            ],
+            [
+              -98.742733,
+              19.120229
+            ],
+            [
+              -98.742733,
+              19.123358
+            ],
+            [
+              -98.746027,
+              19.123358
+            ],
+            [
+              -98.746027,
+              19.120229
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

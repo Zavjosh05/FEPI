@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Predio Cuenca Media 120 ha"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -100.125136,
+              19.179961
+            ],
+            [
+              -100.114717,
+              19.179961
+            ],
+            [
+              -100.114717,
+              19.189856
+            ],
+            [
+              -100.125136,
+              19.189856
+            ],
+            [
+              -100.125136,
+              19.179961
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

@@ -28,13 +28,14 @@ En cada carpeta de programa:
 
 | Carpeta o archivo | Qué hay |
 | --- | --- |
-| `GUIA_DE_LLENADO_<CLAVE>.pdf` | El caso completo en 15 tramos: convocatoria pública, registro con errores y faltante, visita en `/campo/`, validación, autorización de titular, dictámenes, cola del Comité, ejecución/verificación/reportes, expediente ZIP y antecedentes |
+| `GUIA_DE_LLENADO_<CLAVE>.pdf` | El caso completo en 15 tramos, tablas de captura en el orden del formulario, **sección de variaciones** (otros perfiles, modalidades, refrendo, representante legal, vales, FSC, CONAFOR, piloto/calendario) y pruebas negativas |
 | `00_convocatoria/` | Referencia de la ficha pública de la convocatoria 2026 del programa |
 | `01_registro/` | Documentos de la sección IV del formato, numerados como sus casillas (`_opcional` si es condicional) |
 | `01_registro/faltante/` | Documento obligatorio que se entrega en el Tramo 8 tras el aviso de faltantes |
 | `02_visita_tecnica/` | Tabla de coordenadas WGS84/UTM 14N, fotos, polígono en GeoJSON/KML/Shapefile y constancia esperada (no en PEG) |
 | `NN_<etapa>/` | Archivos de etapas posteriores en el orden del trámite |
 | `complementarios/` | Documentos adicionales para seguir con tu propio folio |
+| `variaciones/` | Todos los requisitos documentales, polígonos y soportes adicionales necesarios para probar cualquier variación de perfil, modalidad, refrendo o etapa del programa |
 | `antecedentes/` | Casos de seguimiento de años anteriores (procede y no procede, 2023–2025) |
 | `pruebas_negativas/` | Archivos inválidos: extensión prohibida, `documento_vacio.pdf`, `pdf_falso.pdf`, `foto_sin_coordenadas.jpg`, `texto_largo.txt` (10 000 car.), `poligono_otra_delegacion.geojson` y variantes geométricas |
 | `datos_captura.json` | Valores del registro en el orden de la pantalla, usuarios nuevos, variantes negativas (`superficie_bajo_minimo`, `curp_digito_erroneo`) y antecedentes |

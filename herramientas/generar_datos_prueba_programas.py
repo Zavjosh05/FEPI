@@ -11,6 +11,7 @@ Uso (con la imagen de pruebas, que trae WeasyPrint y cryptography)::
     docker run --rm -v "$(pwd):/repo" -w /repo --entrypoint python probosque-sistema-pruebas:0.1 \
         herramientas/generar_datos_prueba_programas.py [--renovar-efirma]
 """
+import importlib.util
 import io
 import json
 import math
@@ -21,6 +22,19 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 SISTEMA = RAIZ / "sistema"
 SALIDA = RAIZ / "datos_prueba_programas"
+
+_MOD_VARIACIONES = None
+
+
+def _variaciones():
+    global _MOD_VARIACIONES
+    if _MOD_VARIACIONES is None:
+        ruta = Path(__file__).resolve().parent / "variaciones_guias.py"
+        spec = importlib.util.spec_from_file_location("variaciones_guias", ruta)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _MOD_VARIACIONES = mod
+    return _MOD_VARIACIONES
 
 _ALFABETO_CURP = "0123456789ABCDEFGHIJKLMNÑOPQRSTUVWXYZ"
 
@@ -1003,7 +1017,7 @@ PARTICULARIDADES = {
         "Único programa con prórroga por causa externa (adendum).",
     ],
     "PS": [
-        "Formatos FO-PB-501-A y FO-PB-502; no hay requisito de croquis: PEG no usa polígono ni visita de campo.",
+        "Formatos FO-PB-501-A y FO-PB-502; no exige croquis obligatorio y permite programar la visita con o sin polígono inicial (U07).",
         "Persona física: hasta 2 polígonos si es de hasta 1 ha; 5 en los demás casos. No admite prestadores externos con RFN.",
         "Vale de Planta con vigencia de 30 días naturales; sin reposición. La notificación incluye la cita a firma.",
         "Verificación con sobrevivencia; segunda ministración proporcional a lo verificado.",
@@ -1379,10 +1393,10 @@ def _tabla(encabezados, renglones, clases=None, anchos=None):
     return f"<table><thead><tr>{cab}</tr></thead><tbody>{''.join(cuerpo)}</tbody></table>"
 
 
-def plan_de_carpetas(clave, info, secciones):
+def plan_de_carpetas(clave, info, secciones, descripciones_variaciones=None):
     """Carpetas del programa en el orden en que se usan (Paso 31 · §6.1):
     00_convocatoria/, 01_registro/ (+ 01_registro/faltante/), 02_visita_tecnica/ (salvo PEG),
-    NN_<etapa>/, complementarios/, antecedentes/ y pruebas_negativas/."""
+    NN_<etapa>/, complementarios/, variaciones/, antecedentes/ y pruebas_negativas/."""
     import re
 
     mun = info["municipio"].lower().replace(" ", "_")
@@ -1429,6 +1443,12 @@ def plan_de_carpetas(clave, info, secciones):
     sobrantes = [(a, d) for a, d in info["docs_etapas_posteriores"] if a not in usados]
     if sobrantes:
         carpetas.append(("complementarios", "Documentos de etapas posteriores para seguir con tu propio folio", sobrantes))
+    if descripciones_variaciones:
+        carpetas.append((
+            "variaciones",
+            "Archivos adicionales para probar otras variaciones de perfil, modalidad, refrendo y etapas del programa",
+            descripciones_variaciones,
+        ))
     carpetas.append(("antecedentes", "Tramo 15 · Casos de seguimiento de años anteriores (procede y no procede)",
                      [(f"antecedentes_{clave}.json", "Datos estructurados de los casos procede y no procede"),
                       (f"guia_antecedentes_{clave}.pdf", "Resumen de comprobación de antecedentes 2023–2025")]))
@@ -2007,8 +2027,9 @@ def html_guia(clave, info, secciones, carpetas, ruta):
          f"<div class='sub'>Formato {e(info['formato'])} · ventanilla <code>{deleg}</code> · titular <code>{e(u_nuevos['titular'])}</code> · "
          f"técnico <code>{e(u_nuevos['tecnico'])}</code> · verificador <code>{e(u_nuevos['verificador'])}</code> · "
          f"Instancia Ejecutora <code>{direc}</code> · municipio {e(info['municipio'])}</div>",
-         "<div class='caja'><strong>Cómo usar esta guía (flujo completo de 15 tramos).</strong> Este caso recorre toda la funcionalidad del programa, "
-         "incluidos los caminos de error (otra Delegación, superficie bajo el mínimo, archivos inválidos, CURP errónea y documento obligatorio faltante). "
+         "<div class='caja'><strong>Cómo usar esta guía (flujo completo de 15 tramos y variaciones).</strong> Este caso recorre toda la funcionalidad del programa, "
+         "incluidos los caminos de error (otra Delegación, superficie bajo el mínimo, archivos inválidos, CURP errónea y documento obligatorio faltante), "
+         "y al final detalla <strong>cómo llenar los datos en las diferentes variaciones</strong> de perfil, modalidad y refrendo usando la carpeta <code>variaciones/</code>. "
          "Cada carpeta lleva el número del paso y los documentos de <code>01_registro/</code> van numerados como las casillas de la sección IV del formato.</div>",
          "<h2>Antes de empezar</h2><ol>",
          "<li>Levanta el sistema desde <code>sistema/</code> (en Windows, con <code>wsl</code> delante): <code>docker compose down -v</code> y luego "
@@ -2194,6 +2215,9 @@ def html_guia(clave, info, secciones, carpetas, ruta):
             renglones.append([str(i), e(etapa), f"<code>{e(usuario)}</code>", exp, _en_linea(_reescribir_rutas(que, ruta)), e(estado)])
         h.append(_tabla(["#", "Etapa", "Quién", "Expediente", "Qué hacer", "Estado esperado"], renglones, {0: "n"}))
 
+    # Sección de variaciones de perfil, modalidad, refrendo y etapas
+    h.append(_variaciones().html_variaciones(clave, info, ruta, en_linea=_en_linea, tabla=_tabla))
+
     # Pruebas negativas ampliadas (§6.3)
     curp_base = info["solicitante"].get("curp") or info["solicitante"].get("guardabosque", {}).get("curp") or ""
     neg = [
@@ -2244,7 +2268,7 @@ def html_guia(clave, info, secciones, carpetas, ruta):
             f"<style>{ESTILO_GUIA}</style></head><body>{''.join(h)}</body></html>")
 
 
-def datos_captura(clave, info, secciones):
+def datos_captura(clave, info, secciones, ruta=None):
     """``datos_captura.json``: el registro en el orden de la pantalla, más variantes negativas y antecedentes (§6.1 y §6.3)."""
     extra31 = DATOS_PASO_31[clave]
     curp_base = info["solicitante"].get("curp") or info["solicitante"].get("guardabosque", {}).get("curp") or ""
@@ -2262,6 +2286,7 @@ def datos_captura(clave, info, secciones):
             "texto_largo_archivo": "pruebas_negativas/texto_largo.txt",
         },
         "antecedentes": extra31["antecedentes"],
+        "variaciones": _variaciones().resumen_json(clave, info, ruta=ruta),
         "registro": [],
         # C-03/C-04: del registro al cierre con el mismo folio; lo sigue sistema/pruebas/e2e/test_guia_<clave>.py
         "operacion": operacion_de(clave, info) or [],
@@ -2393,7 +2418,7 @@ def generar_efirma_x509_prueba(efirma_dir: Path):
     del ac_key
 
 
-def _contenido_archivos(clave, info, reglas):
+def _contenido_archivos(clave, info, reglas, reqs_en_base=None):
     """Bytes de cada archivo del programa, por nombre (las carpetas las decide ``plan_de_carpetas``)."""
     texto_req = {r["clave"]: r for r in reglas.get("requisitos", [])}
     extra31 = DATOS_PASO_31[clave]
@@ -2511,7 +2536,13 @@ def _contenido_archivos(clave, info, reglas):
             "Resultado: poligono levantado en campo con GPS; ver archivo GeoJSON adjunto.",
             "Archivo de prueba para la visita tecnica de campo (HU-1.3).",
         ])
-    return archivos, pdf_requisito
+    cont_var, desc_var = _variaciones().archivos_variaciones(
+        clave, info, reglas, set(reqs_en_base or ()),
+        pdf_simple=pdf_simple, pdf_requisito=pdf_requisito, jpg_160x200=jpg_160x200,
+        centro_municipio=centro_municipio, cuadro_lonlat=cuadro_lonlat,
+    )
+    archivos.update(cont_var)
+    return archivos, pdf_requisito, desc_var
 
 
 def _escribir(ruta, contenido):
@@ -2564,8 +2595,10 @@ def generar(renovar_efirma=False):
             shutil.rmtree(pdir)  # carpeta generada: se rehace completa con el orden nuevo
         secciones = formulario[clave]
         reglas = json.loads((SISTEMA / "reglas" / f"{_prog(clave)}.json").read_text(encoding="utf-8"))
-        contenidos, pdf_requisito = _contenido_archivos(clave, info, reglas)
-        for rc, nombre, _ in archivos_registro(secciones, clave):
+        reg_lista = archivos_registro(secciones, clave)
+        reqs_en_base = {rc for rc, _, _ in reg_lista}
+        contenidos, pdf_requisito, desc_var = _contenido_archivos(clave, info, reglas, reqs_en_base=reqs_en_base)
+        for rc, nombre, _ in reg_lista:
             if rc == "PEG-REQ-17":
                 contenidos[nombre] = jpg_160x200()
             elif rc == "MFS-REQ-17":
@@ -2574,19 +2607,19 @@ def generar(renovar_efirma=False):
             else:
                 contenidos[nombre] = pdf_requisito(rc)
         rc_falt, _ = DATOS_PASO_31[clave]["faltante_tramo7"]
-        nombre_falt = next((n for rc, n, _ in archivos_registro(secciones, clave) if rc == rc_falt), f"faltante_{rc_falt}.pdf")
+        nombre_falt = next((n for rc, n, _ in reg_lista if rc == rc_falt), f"faltante_{rc_falt}.pdf")
         if nombre_falt in contenidos:
             contenidos[f"entrega_faltante_{nombre_falt}"] = contenidos[nombre_falt]
         else:
             contenidos[f"entrega_faltante_{nombre_falt}"] = pdf_requisito(rc_falt)
-        carpetas, ruta = plan_de_carpetas(clave, info, secciones)
+        carpetas, ruta = plan_de_carpetas(clave, info, secciones, descripciones_variaciones=desc_var)
         for archivo, destino in ruta.items():
             _escribir(pdir / destino, contenidos[archivo])
         sin_carpeta = set(contenidos) - set(ruta)
         if sin_carpeta:
             raise ValueError(f"{clave}: archivos sin carpeta: {sorted(sin_carpeta)}")
         (pdir / "datos_captura.json").write_text(
-            json.dumps(datos_captura(clave, info, secciones), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+            json.dumps(datos_captura(clave, info, secciones, ruta=ruta), indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         HTML(string=html_guia(clave, info, secciones, carpetas, ruta)).write_pdf(pdir / f"GUIA_DE_LLENADO_{clave}.pdf")
         readme.append(
             f"| **{clave}** ({info['nombre']}) | [`{clave}/GUIA_DE_LLENADO_{clave}.pdf`]({clave}/GUIA_DE_LLENADO_{clave}.pdf) | "
@@ -2600,13 +2633,14 @@ def generar(renovar_efirma=False):
         "",
         "| Carpeta o archivo | Qué hay |",
         "| --- | --- |",
-        "| `GUIA_DE_LLENADO_<CLAVE>.pdf` | El caso completo en 15 tramos: convocatoria pública, registro con errores y faltante, visita en `/campo/`, validación, autorización de titular, dictámenes, cola del Comité, ejecución/verificación/reportes, expediente ZIP y antecedentes |",
+        "| `GUIA_DE_LLENADO_<CLAVE>.pdf` | El caso completo en 15 tramos, tablas de captura en el orden del formulario, **sección de variaciones** (otros perfiles, modalidades, refrendo, representante legal, vales, FSC, CONAFOR, piloto/calendario) y pruebas negativas |",
         "| `00_convocatoria/` | Referencia de la ficha pública de la convocatoria 2026 del programa |",
         "| `01_registro/` | Documentos de la sección IV del formato, numerados como sus casillas (`_opcional` si es condicional) |",
         "| `01_registro/faltante/` | Documento obligatorio que se entrega en el Tramo 8 tras el aviso de faltantes |",
         "| `02_visita_tecnica/` | Tabla de coordenadas WGS84/UTM 14N, fotos, polígono en GeoJSON/KML/Shapefile y constancia esperada (no en PEG) |",
         "| `NN_<etapa>/` | Archivos de etapas posteriores en el orden del trámite |",
         "| `complementarios/` | Documentos adicionales para seguir con tu propio folio |",
+        "| `variaciones/` | Todos los requisitos documentales, polígonos y soportes adicionales necesarios para probar cualquier variación de perfil, modalidad, refrendo o etapa del programa |",
         "| `antecedentes/` | Casos de seguimiento de años anteriores (procede y no procede, 2023–2025) |",
         "| `pruebas_negativas/` | Archivos inválidos: extensión prohibida, `documento_vacio.pdf`, `pdf_falso.pdf`, `foto_sin_coordenadas.jpg`, `texto_largo.txt` (10 000 car.), `poligono_otra_delegacion.geojson` y variantes geométricas |",
         "| `datos_captura.json` | Valores del registro en el orden de la pantalla, usuarios nuevos, variantes negativas (`superficie_bajo_minimo`, `curp_digito_erroneo`) y antecedentes |",

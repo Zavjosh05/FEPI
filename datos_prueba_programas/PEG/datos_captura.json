@@ -30,6 +30,114 @@
    "resultado_esperado": "No procede ratificación y un órgano vencido bloquea el registro."
   }
  },
+ "variaciones": [
+  {
+   "id": "V1",
+   "titulo": "Ratificación (refrendo de Guardabosque del ejercicio anterior)",
+   "cuando": "El núcleo agrario ratifica al mismo Guardabosque del ejercicio inmediato anterior con órgano de representación vigente (ROP 8.1.2 k).",
+   "campos": [
+    {
+     "campo": "Es refrendo",
+     "valor": "Marcar",
+     "nota": "Abre «Folio de la solicitud del ejercicio anterior *» y habilita el requisito `PEG-REQ-18` (escrito de ratificación)."
+    },
+    {
+     "campo": "Folio anterior",
+     "valor": "Elegir folio de PEG 2025 en antecedentes (U50) o capturar folio externo (p. ej. `PEG-2025-AME-0014`, U51)",
+     "nota": "Si es folio externo queda «Por verificar» hasta cotejo de `dir_dpf`."
+    },
+    {
+     "campo": "Vigencia del órgano de representación",
+     "valor": "Inicio `2024-06-01` · Fin `2027-05-31`",
+     "nota": "Debe seguir vigente; si venció, el sistema bloquea la ratificación."
+    },
+    {
+     "campo": "PEG-REQ-02 (propiedad del núcleo)",
+     "valor": "Opcional: marcar «Obra en PROBOSQUE» con fecha vigente (p. ej. `2025-03-10`)",
+     "nota": "A-07: `PEG-REQ-02` es obligatoria y admite «Obra en PROBOSQUE» incluso fuera de refrendo."
+    }
+   ],
+   "archivos": [
+    "Sube obligatoriamente `variaciones/PEG-REQ-18_escrito_ratificacion_guardabosque.pdf`.",
+    "Para registrar una solicitud nueva sin chocar con el Guardabosque del caso base, usa `variaciones/foto_guardabosque_variante_160x200.jpg` y otra CURP válida (p. ej. `GOMA870922HMCMRN02`, Armando Gómez Nava)."
+   ],
+   "etapas": "Si usaste folio externo, `dir_dpf` coteja el antecedente antes de validar. `PEG-REQ-01` (Solicitud Única) siempre lo genera el sistema."
+  },
+  {
+   "id": "V2",
+   "titulo": "Registro con persona cobeneficiaria (8.1.6 h)",
+   "cuando": "El Guardabosque designa una persona cobeneficiaria para recibir el apoyo en caso de imposibilidad.",
+   "campos": [
+    {
+     "campo": "Se registra persona cobeneficiaria (8.1.6 h)",
+     "valor": "Marcar",
+     "nota": "Habilita los campos dependientes de nombre y CURP de la cobeneficiaria (A-06 / D-148); sin marcarla permanecen ocultos/deshabilitados."
+    },
+    {
+     "campo": "Nombre de la persona cobeneficiaria",
+     "valor": "Juana Morales Tapia",
+     "nota": "Dato obligatorio al activar la casilla."
+    },
+    {
+     "campo": "CURP de la persona cobeneficiaria",
+     "valor": "`MOTA880314MMCRTP04`",
+     "nota": "Valida estructura y dígito verificador RENAPO sin mostrar el botón «Llenar con la CURP» del Guardabosque (A-02)."
+    }
+   ],
+   "archivos": [
+    "Conserva los obligatorios de `01_registro/` (con `variaciones/foto_guardabosque_variante_160x200.jpg` si es una segunda prueba) y ten a la mano `variaciones/identificacion_cobeneficiaria_PEG.pdf` como respaldo."
+   ],
+   "etapas": "Los datos de la cobeneficiaria quedan reflejados en la Solicitud Única PDF generada (`PEG-REQ-01`) y en el expediente digital."
+  },
+  {
+   "id": "V3",
+   "titulo": "Reingreso en el mismo ejercicio (acuerdo CASPEG) y límite de una plaza por núcleo (A10 / P-113)",
+   "cuando": "Control de duplicados: un Guardabosque solo puede tener una solicitud activa en el ejercicio y cada núcleo agrario solo puede aprobar una plaza en sesión del CASPEG (8.1.2 k).",
+   "campos": [
+    {
+     "campo": "Segunda persona distinta (mismo municipio)",
+     "valor": "Ejido San Pedro Atlautla · Guardabosque: Luis Alberto Pérez Cruz · CURP `PECL890510HMCRZR03`",
+     "nota": "Municipio: Atlautla · C.P. `56900` · Correo: `guardabosque.atlautla@example.com`."
+    },
+    {
+     "campo": "Reingreso con acuerdo del CASPEG (A10)",
+     "valor": "Capturar motivo de coincidencia, acuerdo `CASPEG/EXT/2026/04` y causa del reingreso",
+     "nota": "Solo procede si la solicitud anterior quedó desechada, no factible, baja o recurso liberado."
+    }
+   ],
+   "archivos": [
+    "Usa `variaciones/foto_guardabosque_variante_160x200.jpg` en `PEG-REQ-17` y `variaciones/acuerdo_caspeg_reingreso_PEG.pdf` como soporte del reingreso."
+   ],
+   "etapas": "En el listado propuesto y acta del CASPEG, el sistema impide aprobar dos Guardabosques del mismo núcleo agrario en el mismo ejercicio (A10)."
+  },
+  {
+   "id": "V4",
+   "titulo": "Reportes mensuales en modo piloto vs calendario anual regulado (D-105 / U05 / U12 / U46)",
+   "cuando": "Seguimiento mensual desde el mes de firma del contrato: probar adelanto de meses en modo piloto frente a ventanas hábiles reales del calendario D-105.",
+   "campos": [
+    {
+     "campo": "Entrega por portal (`/portal/entrar/`) o en ventanilla (`del_amecameca`)",
+     "valor": "Un solo formulario por obligación mensual en el calendario del portal (U22.b)",
+     "nota": "Acepta entregas desde el mes de firma del contrato (U12), nunca meses anteriores."
+    },
+    {
+     "campo": "Modo piloto (demostración)",
+     "valor": "Permite adelantar meses contratados con `02_reporte_mensual_por_el_portal/reporte_mensual_junio_PEG.pdf`, `variaciones/reporte_mensual_julio_PEG.pdf` y `variaciones/reporte_mensual_agosto_PEG.pdf`",
+     "nota": "Los reportes devueltos sin corregir o ausentes quedan fuera del envío anticipado (U05)."
+    },
+    {
+     "campo": "Calendario regulado (D-105)",
+     "valor": "Plazo hasta el 5° día hábil del mes siguiente; 1 mes sin reporte → suspensión (8.1.9.1); 3 meses seguidos → propuesta de cancelación (8.1.9.2 f)",
+     "nota": "Un reporte corregido conserva el acuse original de primera entrega (U13)."
+    }
+   ],
+   "archivos": [
+    "Mes 1: `02_reporte_mensual_por_el_portal/reporte_mensual_junio_PEG.pdf`.",
+    "Meses adicionales: `variaciones/reporte_mensual_julio_PEG.pdf` y `variaciones/reporte_mensual_agosto_PEG.pdf`."
+   ],
+   "etapas": "Tras la revisión de `del_amecameca`, `dir_dpf` evalúa el periodo y lo envía al CASPEG; `comite` registra el acuerdo de validación para habilitar la siguiente ministración."
+  }
+ ],
  "registro": [
   {
    "seccion": "1. Programa, tipo de persona y modalidad",

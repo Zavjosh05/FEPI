@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Predio Bosques de Agua 15 ha"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -98.744462,
+              19.119141
+            ],
+            [
+              -98.74078,
+              19.119141
+            ],
+            [
+              -98.74078,
+              19.12264
+            ],
+            [
+              -98.744462,
+              19.12264
+            ],
+            [
+              -98.744462,
+              19.119141
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

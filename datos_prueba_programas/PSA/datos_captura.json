@@ -30,6 +30,186 @@
    "resultado_esperado": "No procede refrendo por cambio de polígono."
   }
  },
+ "variaciones": [
+  {
+   "id": "V1",
+   "titulo": "Persona física (propietaria o usufructuaria, con o sin representante)",
+   "cuando": "Persona física con predio forestal en Valle de Bravo (`del_valle`) de al menos 20 ha.",
+   "campos": [
+    {
+     "campo": "Tipo de persona",
+     "valor": "Persona física",
+     "nota": "Oculta Comisariado y exige CURP personal + escritura `PSA-REQ-10`."
+    },
+    {
+     "campo": "Solicitante / CURP / RFC",
+     "valor": "Alejandro Morales Tapia · `MOTA740318HMCRTP04` · `MOTA7403185B2`",
+     "nota": "Predio: `Rancho Manantiales de Avándaro` · `45.0` ha · Valle de Bravo."
+    },
+    {
+     "campo": "Domicilio (FO-PB-502)",
+     "valor": "C.P. `51200` · Avándaro (o Valle de Bravo)",
+     "nota": "Si marcas representante legal, activa `PSA-REQ-15`."
+    }
+   ],
+   "archivos": [
+    "Sustituye los de núcleo agrario por `variaciones/PSA-REQ-10_escritura_propiedad_fisica_juridica.pdf`.",
+    "Según el caso agrega `variaciones/PSA-REQ-11_contrato_usufructo_arrendamiento.pdf`, `variaciones/PSA-REQ-15_poder_representante_legal.pdf` o `variaciones/PSA-REQ-04_carta_poder_alterna.pdf`."
+   ],
+   "etapas": "Sigue el flujo de `del_valle`, `tec_valle`, `ver_valle` y cheques emitidos por `fiduciaria` (FIPASAHEM)."
+  },
+  {
+   "id": "V2",
+   "titulo": "Persona jurídico colectiva con representante legal",
+   "cuando": "Sociedad civil o mercantil dueña del bosque hidrológico en la región de Valle de Bravo.",
+   "campos": [
+    {
+     "campo": "Tipo de persona + Representante",
+     "valor": "Persona jurídico colectiva + marcar «Se solicita por medio de representante legal»",
+     "nota": "Activa `PSA-REQ-15` y `PSA-REQ-16`."
+    },
+    {
+     "campo": "Razón social / RFC",
+     "valor": "Bosques y Cuencas de Valle de Bravo, S.A. de C.V. · `BCV160901KL3`",
+     "nota": "Predio: `Predio Agua Clara` · `60.0` ha · C.P. `51200` · Valle de Bravo."
+    },
+    {
+     "campo": "Representante legal y CURP",
+     "valor": "Mónica Estrada Luna · `EALM820510MMCTLN04`",
+     "nota": "FO-PB-502 con sus datos."
+    }
+   ],
+   "archivos": [
+    "Sube `variaciones/PSA-REQ-10_escritura_propiedad_fisica_juridica.pdf`, `variaciones/PSA-REQ-15_poder_representante_legal.pdf` y `variaciones/PSA-REQ-16_acta_constitutiva_persona_moral.pdf`."
+   ],
+   "etapas": "Firma la representante legal; comprobación e informe final registrados en ventanilla (`del_valle`)."
+  },
+  {
+   "id": "V3",
+   "titulo": "Institución educativa u OSC sin fines de lucro (U08)",
+   "cuando": "Organización ambiental o institución educativa con convenio de administración sobre el predio forestal.",
+   "campos": [
+    {
+     "campo": "Tipo de persona + Representante",
+     "valor": "Institución educativa, sociedad o asociación no gubernamental sin fines de lucro + representante legal",
+     "nota": "Activa el requisito obligatorio `PSA-REQ-18` (convenio de administración)."
+    },
+    {
+     "campo": "Nombre / RFC",
+     "valor": "Asociación Pro Cuenca Amanalco-Valle, A.C. · `APC190711GH5`",
+     "nota": "Predio: `Reserva Hídrica Otumba` · `80.0` ha · C.P. `51204` · Otumba."
+    },
+    {
+     "campo": "Representante legal y CURP",
+     "valor": "Diego Herrera Campos · `HECD801102HMCRCM00`",
+     "nota": "FO-PB-502 con sus datos."
+    }
+   ],
+   "archivos": [
+    "Sube `variaciones/PSA-REQ-16_acta_constitutiva_persona_moral.pdf`, `variaciones/PSA-REQ-15_poder_representante_legal.pdf` y `variaciones/PSA-REQ-18_convenio_administracion_osc.pdf`."
+   ],
+   "etapas": "Dictamen jurídico revisa acta constitutiva, poder y convenio de administración vigente."
+  },
+  {
+   "id": "V4",
+   "titulo": "Dependencia de la Administración Pública (U08)",
+   "cuando": "Dependencia federal, estatal o municipal propietaria del área forestal hidrológica.",
+   "campos": [
+    {
+     "campo": "Tipo de persona",
+     "valor": "Dependencia de la Administración Pública",
+     "nota": "Exige `PSA-REQ-20` (nombramiento o facultades vigentes) en lugar de acta constitutiva."
+    },
+    {
+     "campo": "Nombre / RFC",
+     "valor": "Organismo de Cuenca Valle de Bravo · `OCV950101AB4`",
+     "nota": "Predio: `Zona Protectora Presa Valle` · `100.0` ha · C.P. `51200`."
+    },
+    {
+     "campo": "Servidor público facultado",
+     "valor": "Lic. Adriana Torres Reyes · `TORA770224MMCRRY01`",
+     "nota": "FO-PB-502 con sus datos."
+    }
+   ],
+   "archivos": [
+    "Sube `variaciones/PSA-REQ-20_nombramiento_dependencia_publica.pdf` junto con propiedad (`PSA-REQ-10`), identificación, CURP y plano."
+   ],
+   "etapas": "En el Comité Técnico (FIPASAHEM), el apoyo a dependencias públicas queda condicionado a suficiencia presupuestal."
+  },
+  {
+   "id": "V5",
+   "titulo": "Cuenca Alta con Certificado FSC (ampliación de tope de 400 ha a 450 ha)",
+   "cuando": "Predio en Cuenca Alta con certificado vigente de manejo forestal sustentable FSC que rebasa las 400 ha ordinarias.",
+   "campos": [
+    {
+     "campo": "Modalidad",
+     "valor": "Cuenca Alta o área de captación hídrica (Prioridad 1)",
+     "nota": "Sin FSC el máximo es `400` ha; con FSC sube a `450` ha."
+    },
+    {
+     "campo": "¿Predio certificado? / Tipo de certificado",
+     "valor": "Sí → escribir `FSC` (campo dependiente A-06)",
+     "nota": "Al poner `FSC` se habilita el tope de 450 ha."
+    },
+    {
+     "campo": "Superficie solicitada (ha)",
+     "valor": "`420.0` ha (predio: `Bosque Certificado FSC Monte Alto`)",
+     "nota": "Comprueba primero que `420` ha sin FSC da error y con `FSC` se acepta."
+    }
+   ],
+   "archivos": [
+    "Sube el certificado en `PSA-REQ-17` (disponible en `01_registro/` como opcional) y usa `variaciones/poligono_cuenca_alta_fsc_420ha_valle_de_bravo.geojson`."
+   ],
+   "etapas": "El dictamen técnico suma puntos de priorización por certificación FSC y permite dictaminar hasta 450 ha."
+  },
+  {
+   "id": "V6",
+   "titulo": "Cuenca Media y Baja (máximo 300 ha) y Fondos Concurrentes CONAFOR (MLPSA-FC)",
+   "cuando": "Predio en zona de almacenamiento/descarga (Prioridad 2, tope 300 ha) y/o participante en fondos concurrentes CONAFOR-PROBOSQUE.",
+   "campos": [
+    {
+     "campo": "Modalidad",
+     "valor": "Cuenca Media y Baja o áreas de almacenamiento y descarga (Prioridad 2)",
+     "nota": "Superficie válida: `120.0` ha (rango 20 a 300 ha)."
+    },
+    {
+     "campo": "¿Participa en fondos concurrentes CONAFOR?",
+     "valor": "Marcar «Sí» → habilita «Año de convenio» (`2024`) y «Superficie CONAFOR (ha)» (`120.0`)",
+     "nota": "Campos dependientes (A-06)."
+    }
+   ],
+   "archivos": [
+    "Sube `variaciones/PSA-REQ-19_convenio_fondos_concurrentes_conafor.pdf` y usa `variaciones/poligono_cuenca_media_baja_120ha_valle_de_bravo.geojson`."
+   ],
+   "etapas": "El puntaje de prioridad refleja Cuenca Media/Baja (Prioridad 2) y la concurrencia CONAFOR."
+  },
+  {
+   "id": "V7",
+   "titulo": "Refrendo, asesor técnico RFN opcional y entrega de dos cheques (U45)",
+   "cuando": "Renovación con el mismo polígono del ejercicio anterior y recorrido completo hasta el cobro de ambos cheques en Fiduciaria.",
+   "campos": [
+    {
+     "campo": "Es refrendo",
+     "valor": "Marcar y capturar folio anterior de PSA 2025 (interno o externo «Por verificar»)",
+     "nota": "En PSAHEM el refrendo exige conservar el mismo polígono apoyado el año anterior."
+    },
+    {
+     "campo": "Asesor técnico externo (RFN)",
+     "valor": "Opcional: seleccionar asesor solo si participa (U25.b)",
+     "nota": "Si no participa asesor externo, dejar sin seleccionar."
+    },
+    {
+     "campo": "Cobro de cheques (U45)",
+     "valor": "Comité remite instrucción → `fiduciaria` emite cheque M1 y M2 → `del_valle` registra entrega",
+     "nota": "No pide comprobante bancario CLABE porque el pago es por cheque."
+    }
+   ],
+   "archivos": [
+    "Polígono del ejercicio anterior (`02_visita_tecnica/poligono_valido_valle_de_bravo.geojson`) y soporte en `variaciones/comprobante_cuenta_bancaria_PSA.pdf`."
+   ],
+   "etapas": "Comprueba la revisión satelital preliminar en ejecución, el informe final con comprobación de gastos y la entrega de los dos cheques hasta el cierre."
+  }
+ ],
  "registro": [
   {
    "seccion": "1. Programa, tipo de persona y modalidad",
