@@ -1,0 +1,90 @@
+"""Escenario corto de prueba (W-63): una solicitud por perfil y programa, y el avance de las demás después del Comité."""
+from collections import Counter
+
+import pytest
+from django.core.exceptions import ValidationError
+
+from nucleo import escenario, reglas
+from nucleo.models import Ejercicio, Expediente
+
+pytestmark = pytest.mark.django_db
+
+FINAL_ESPERADO = {"CC": "pagada", "MFS": "pagada", "PS": "pagada", "RHF": "pagada", "PSA": "cheque_entregado",
+                  "PEG": "pagada"}
+
+
+@pytest.fixture
+def cargado(catalogos, settings):
+    settings.SESION_INMEDIATA_DEMO = True
+    settings.PILOTO_SIN_FECHAS = True
+    assert escenario.cargar() == sum(len(x) for x in escenario.SOLICITUDES.values())
+
+
+def test_escenario_abarca_todos_los_tipos_de_persona(catalogos):
+    for clave in escenario.PROGRAMAS:
+        ejercicio = Ejercicio.objects.get(programa__clave=clave, anio=2026)
+        pedidos = set(reglas.tipos_persona_seleccionables(ejercicio).values_list("clave", flat=True))
+        assert {s.tipo for s in escenario.SOLICITUDES[clave]} == pedidos
+        destinos = Counter(s.destino for s in escenario.SOLICITUDES[clave])
+        assert destinos["factible"] == 3 and destinos["juridico_no"] == 1
+
+
+def test_escenario_carga_y_avanza_sin_mover_las_rechazadas(cargado):
+    destinos = {(c, s.predio, s.perfil): s.destino for c, x in escenario.SOLICITUDES.items() for s in x}
+    for e in escenario.expedientes():
+        destino = destinos[e.programa.clave, e.predio.nombre, escenario.perfil(e)]
+        assert e.estado.clave == ("dictaminada" if destino in escenario.DICTAMINADAS else destino)
+    assert escenario.cargar() == 0                                    # repetir no duplica
+
+    _, detenidas = escenario.avanzar("pagada")
+    for clave in escenario.PROGRAMAS:
+        estados = Counter(e.estado.clave for e in escenario.expedientes(clave))
+        rechazadas = sum(s.destino in ("tecnico_no", "juridico_no") for s in escenario.SOLICITUDES[clave])
+        assert estados[FINAL_ESPERADO[clave]] == 2, (clave, estados)
+        assert estados["lista_espera"] == 1 and estados["no_factible"] == rechazadas
+    assert len(detenidas) == escenario.expedientes().count() - 2 * len(escenario.PROGRAMAS)
+    assert escenario.avanzar("pagada")[0] == []                       # repetir no hace nada
+
+
+def test_escenario_avanza_por_etapa_y_programa(cargado):
+    escenario.avanzar("publicada", ["CC"])
+    assert Counter(e.estado.clave for e in escenario.expedientes("CC"))["publicada"] == 2
+    assert Counter(e.estado.clave for e in escenario.expedientes("PS"))["dictaminada"] == 5
+    with pytest.raises(ValidationError, match="Etapa no reconocida"):
+        escenario.avanzar("otra")
+
+
+def test_escenario_no_se_mezcla_con_otras_solicitudes(catalogos, usuarios, nueva_solicitud):
+    nueva_solicitud()
+    with pytest.raises(ValidationError, match="base limpia"):
+        escenario.cargar()
+    with pytest.raises(ValidationError, match="Primero cargue"):
+        escenario.avanzar("comite")
+    assert Expediente.objects.filter(ejercicio__anio=2026).count() == 1
+
+
+def test_escenario_la_lista_de_espera_queda_cerrada_salvo_reasignacion(cargado, usuarios):
+    """En lista de espera nadie cambia lo ya revisado ni la saca a contrato: solo entra si el Comité reasigna recurso."""
+    from dictamen import juridico, tecnico
+    from dictamen.models import ResolucionSesion
+    from nucleo.demo import archivo_demo
+    from nucleo.models import TransicionNoPermitida
+    from recepcion import servicios
+
+    escenario.avanzar("pagada", ["CC"])
+    exp = escenario.expedientes("CC").get(estado__clave="lista_espera")
+    deleg = escenario._ventanilla(usuarios, exp)
+    revision = exp.revisiones.filter(documento__isnull=False).first()
+    with pytest.raises(ValidationError, match="etapa está cerrada"):
+        servicios.revisar_requisito(deleg, revision, "entregado", archivo=archivo_demo("otro.pdf"))
+    with pytest.raises(ValidationError, match="solo se dictamina un expediente validado"):
+        tecnico.dictaminar(usuarios["dir_drff"], exp, "factible", "Otro dictamen")
+    with pytest.raises(ValidationError, match="solo se dictamina un expediente validado"):
+        juridico.dictaminar(usuarios["juridica"], exp, "procedente", "Otro dictamen")
+    for destino, quien in (("validada", "dir_drff"), ("publicada", "dir_drff"), ("contrato_elaborado", "dir_drff")):
+        with pytest.raises(TransicionNoPermitida):
+            exp.cambiar_estado(destino, usuarios[quien])
+    assert {t.destino.clave for u in usuarios.values() if u.unidad_id for t in exp.transiciones_posibles(u)} == {"aprobada"}
+    assert exp.notificaciones.filter(tipo="resultados", notificada_en__isnull=False).exists()
+    assert not hasattr(exp, "contrato") and not exp.solicitudes_pago.exists()
+    assert ResolucionSesion.objects.get(expediente=exp).orden == 1

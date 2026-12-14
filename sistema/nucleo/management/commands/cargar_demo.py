@@ -11,6 +11,11 @@ class Command(BaseCommand):
             "distintos estados y solicitudes aprobadas de PS, RHF y PSAHEM, y de MFS y Guardabosques. Idempotente (no duplica).")
 
     def handle(self, *args, **opciones):
+        from nucleo import escenario
+
+        if escenario.cargado():   # no se mezclan: el escenario corto sustituye a la demostración completa (W-63)
+            self.stdout.write("La base tiene el escenario corto de prueba: no se carga la demostración completa.")
+            return
         if not Municipio.objects.exists() or not Estado.objects.exists():
             call_command("cargar_catalogos")
         # Las reglas de los seis programas deben estar cargadas.

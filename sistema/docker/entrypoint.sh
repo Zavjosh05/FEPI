@@ -9,7 +9,12 @@ if [ "${PREPARAR_SITIO:-0}" = "1" ]; then
     python manage.py cargar_catalogos
     python manage.py cargar_reglas
     if [ "${CARGAR_DEMO:-0}" = "1" ]; then
-        python manage.py cargar_demo
+        # DEMO_ESCENARIO=corto: pocas solicitudes, una por perfil, listas para probar el Comité (W-63).
+        if [ "${DEMO_ESCENARIO:-completo}" = "corto" ]; then
+            python manage.py escenario_prueba cargar || echo "El escenario corto no se cargó; el sitio arranca sin cambios."
+        else
+            python manage.py cargar_demo
+        fi
     fi
 fi
 
