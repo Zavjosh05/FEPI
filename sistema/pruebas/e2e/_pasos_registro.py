@@ -71,6 +71,17 @@ def registrar_por_pantalla(clave, page, entrar, *, envio=None):
     if envio is None:
         envio = preparar_envio(clave)
     entrar(_guia.captura(clave)["usuario_ventanilla"])
+    with page.expect_navigation():
+        capturar_por_pantalla(page, envio)
+    folio = page.locator(".folio-titulo").inner_text()
+    exp = Expediente.objects.get(folio=folio)
+    assert exp.programa.clave == clave and exp.acuses.filter(tipo="recepcion").count() == 1
+    return exp
+
+
+def capturar_por_pantalla(page, envio):
+    """Con la sesión de la ventanilla abierta: llena los cinco pasos y pulsa «Registrar solicitud», sin esperar el folio
+    (U46: lo usan también los intentos que la recepción debe detener)."""
     page.get_by_role("link", name="+ Registrar solicitud").click()
     expect(page.locator("[data-prueba=pasos-registro]")).to_be_visible()
     if page.locator("[data-prueba=paso-siguiente]").is_hidden():
@@ -82,9 +93,4 @@ def registrar_por_pantalla(clave, page, entrar, *, envio=None):
         if n < 5:
             page.click("[data-prueba=paso-siguiente]")
     expect(page.locator("[data-prueba=resultado-esperado]")).to_contain_text("folio y acuse")
-    with page.expect_navigation():
-        page.click("[data-prueba=boton-registrar-solicitud]")
-    folio = page.locator(".folio-titulo").inner_text()
-    exp = Expediente.objects.get(folio=folio)
-    assert exp.programa.clave == clave and exp.acuses.filter(tipo="recepcion").count() == 1
-    return exp
+    page.click("[data-prueba=boton-registrar-solicitud]")

@@ -121,7 +121,9 @@ def _cadena_del_cheque(r, page, exp, n, numero, recibe, deleg, otra_delegacion=N
     r.relevo("finanzas")
     abrir_visible(r, folio)
     r.siguiente_paso(f"Revisar la solicitud de pago de la ministración {n}")
-    page.click(f"[data-prueba=form-revision-m{n}] button:has-text('Aceptar')")
+    with page.expect_navigation():  # el relevo espera a que la aceptación quede guardada (M-59)
+        page.click(f"[data-prueba=form-revision-m{n}] button:has-text('Aceptar')")
+    expect(page.locator(f"[data-prueba=revision-m{n}]")).to_contain_text("Administración y Finanzas")
     expect(page.locator(f"[data-prueba=form-pago-m{n}]")).to_have_count(0)  # en PSAHEM paga la Fiduciaria
 
     r.relevo("comite")
