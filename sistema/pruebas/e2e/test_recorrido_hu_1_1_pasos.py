@@ -81,7 +81,7 @@ def test_hu_1_1_recorrido_un_error_abre_su_paso(por_pasos, page):
     resumen = page.locator("[data-prueba=resumen-registro]")
     expect(resumen).to_contain_text(re.compile(r"Persona: faltan \d+ datos"))
     expect(resumen).to_contain_text("Nombre del predio")
-    expect(resumen).to_contain_text("CC-REQ-06 sin archivo")
+    expect(resumen).to_contain_text("CC-REQ-06 sin estatus")
     page.click(REGISTRAR)
     expect(page.locator("[data-ir-paso='2']")).to_have_attribute("aria-current", "step")  # el primer error es de la persona
     expect(page.locator(".is-invalid:visible").first).to_be_visible()

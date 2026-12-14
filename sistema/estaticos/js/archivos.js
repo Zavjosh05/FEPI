@@ -132,6 +132,7 @@
       if (motivo) {
         campo.value = "";
         actualizar();
+        campo.dispatchEvent(new Event("probosque:archivo-actualizado", { bubbles: true }));
         mostrarAviso(campo, grupo,
           "El archivo «" + archivo.name + "» no corresponde a lo solicitado: " + motivo + ". " +
           "Se espera " + describir(exts) + ". Elija el archivo correcto.");

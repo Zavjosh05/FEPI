@@ -12,13 +12,15 @@ pytestmark = pytest.mark.django_db
 
 
 def test_hu_1_1_peg_cobeneficiaria_deshabilitada_e_ignorada_sin_casilla(client, usuarios, catalogos):
-    """En PEG, sin marcar «Se registra persona cobeneficiaria», nombre y CURP salen deshabilitados y se ignoran."""
+    """En PEG, sin marcar «Registrar una persona cobeneficiaria», nombre y CURP salen deshabilitados y se ignoran."""
     peg = Ejercicio.objects.get(programa__clave="PEG", anio=2026)
     tp = peg.tipos_persona.get(clave="nucleo_agrario")
     client.force_login(usuarios["del_amecameca"])
 
     html = client.get(reverse("recepcion:registrar"), {"ejercicio": peg.pk}).content.decode()
-    assert "Se registra persona cobeneficiaria (8.1.6 h)" in html
+    assert "Registrar una persona cobeneficiaria" in html
+    assert "Criterio 8.1.2 h)" in html
+    assert "ROP 8.1.6, inciso h" in html
     assert 'name="din_peg_registrar_cobeneficiaria"' in html
     assert 'data-depende-campo="din_peg_registrar_cobeneficiaria"' in html
     assert 'name="din_peg_cobeneficiaria_nombre"' in html

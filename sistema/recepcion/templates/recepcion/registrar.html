@@ -61,6 +61,9 @@
     {% if es_refrendo_actual and cfg_programa.permite_refrendo %}
     <div class="border rounded p-3 bg-light mt-3" data-prueba="bloque-registro-anterior">
       <div class="fw-semibold small mb-1">Registro anterior</div>
+      <div class="alert alert-warning small py-2 mb-2{% if form.folio_predio.value %}{% if not folio_externo_actual or form.folio_externo_anio.value %} d-none{% endif %}{% endif %}" role="alert" data-prueba="aviso-refrendo-pendiente">
+        Obligatorio para refrendo: elija un registro anterior en la búsqueda o capture el folio anterior{% if folio_externo_actual %} y su año{% endif %}.
+      </div>
       {% if not folio_externo_actual %}
       <div class="small text-secondary mb-2">Búsquelo para no volver a capturar los datos. Solo aparecen las solicitudes de años anteriores de este programa en su Delegación.</div>
       <label class="form-label small" for="id_buscar_antecedente">Folio, CURP, RFC, nombre de la persona o del predio</label>
@@ -494,7 +497,7 @@
   <div class="tarjeta mb-3" data-paso="3">
     <div class="titulo-seccion">4. Datos generales del predio y ubicación municipal ({{ cfg_programa.formato|default:"FO-PB-501-A" }} · Apartado II)</div>
     <div class="row g-3">
-      <div class="col-12 col-lg-7">
+      <div class="{% if usa_poligono_programa %}col-12 col-lg-7{% else %}col-12{% endif %}">
         <div class="mb-3">
           <label class="form-label" for="{{ form.municipio.id_for_label }}">{{ form.municipio.label }}{% if form.municipio.field.required %} *{% endif %}</label>
           <select name="municipio" id="{{ form.municipio.id_for_label }}" class="form-select {% if form.municipio.errors %}is-invalid{% endif %}"
@@ -563,11 +566,13 @@
         {% endif %}
         {% include "recepcion/_campo.html" with campo=form.observaciones %}
       </div>
-      <div class="col-12 col-lg-5">
+      {% if usa_poligono_programa %}
+      <div class="col-12 col-lg-5" data-prueba="bloque-mapa-registro">
         <div class="small fw-semibold mb-1">Verificación visual del municipio seleccionado</div>
         <div id="mapa-municipio-registro" data-teselas="{{ MAPA_TESELAS_URL }}" data-url-template="{% url 'recepcion:municipio_geojson' 0 %}"></div>
         <div id="mapa-municipio-info" class="small text-secondary mt-1" data-prueba="mapa-municipio-info">Elija un municipio para marcar sus límites en el mapa y confirmar la Delegación.</div>
       </div>
+      {% endif %}
     </div>
   </div>
 
@@ -579,7 +584,7 @@
     <div class="row g-2">
       {% for c in sec.campos %}
       {% ifchanged c.grupo %}{% if c.grupo %}
-      <div class="col-12{% if not forloop.first %} mt-3{% endif %}" data-prueba="grupo-campos">
+      <div class="col-12{% if not forloop.first %} mt-3 pt-3 border-top{% endif %}" data-prueba="grupo-campos">
         <div class="small fw-semibold border-bottom pb-1">{{ c.grupo }}</div>
         {% if c.grupo_ayuda %}<div class="form-text mt-1">{{ c.grupo_ayuda }}</div>{% endif %}
       </div>
@@ -590,6 +595,7 @@
           <input class="form-check-input" type="checkbox" name="din_{{ c.clave }}" id="din_{{ c.clave }}" {% if c.valor %}checked{% endif %}>
           <label class="form-check-label small" for="din_{{ c.clave }}">{{ c.etiqueta }}</label>
         </div>
+        {% if c.ayuda %}<div class="form-text">{{ c.ayuda }}</div>{% endif %}
       </div>
       {% elif c.tipo == "tecnico_rfn" %}
       <div class="col-12 mb-2"{% if c.ocultar_si_no_aplica %} data-ocultar-dependiente="1"{% if not c.dependencia_activa %} hidden{% endif %}{% endif %}>
@@ -685,12 +691,11 @@
               </td>
               <td>
                 <select name="doc_estado_{{ req.clave }}" class="form-select form-select-sm" aria-label="Estatus {{ req.clave }}" data-comentario-estados="faltante">
-                  {% if not item.obligatorio %}
-                  <option value="" {% if not item.estado_previo %}selected{% endif %}>Opcional (sin archivo)</option>
-                  {% endif %}
+                  <option value="" {% if not item.estado_previo %}selected{% endif %}>{% if item.obligatorio %}— Elija —{% else %}— Elija — (opcional){% endif %}</option>
                   <option value="entregado" {% if item.estado_previo == "entregado" %}selected{% endif %}>Entregado</option>
                   <option value="faltante" {% if item.estado_previo == "faltante" %}selected{% endif %}>Faltante (se emite aviso)</option>
                 </select>
+                <div class="small text-warning-emphasis fw-semibold mt-1 d-none" role="alert" data-aviso-sin-archivo="1" data-prueba="aviso-entregado-sin-archivo">Adjunte el archivo o márquelo como Faltante.</div>
               </td>
               <td>
                 <input type="file" name="doc_archivo_{{ req.clave }}" accept="{{ item.accept }}" class="form-control form-control-sm mb-1" aria-label="Archivo {{ req.clave }}"{% if cas.es_poligono %} data-poligono-registro="1" data-prueba="casilla-poligono-documentos" data-vista-previa-url="{% url 'recepcion:poligono_vista_previa_registro' %}"{% endif %}>
@@ -765,14 +770,16 @@
             </div>
           </td>
           <td>
-            <select name="doc_estado_{{ req.clave }}" class="form-select form-select-sm" aria-label="Estatus {{ req.clave }}">
+            <select name="doc_estado_{{ req.clave }}" class="form-select form-select-sm" aria-label="Estatus {{ req.clave }}" data-comentario-estados="faltante">
+              <option value="" {% if not item.estado_previo %}selected{% endif %}>— Elija —</option>
               <option value="entregado" {% if item.estado_previo == "entregado" %}selected{% endif %}>Entregado</option>
               <option value="faltante" {% if item.estado_previo == "faltante" %}selected{% endif %}>Faltante (se emite aviso)</option>
             </select>
+            <div class="small text-warning-emphasis fw-semibold mt-1 d-none" role="alert" data-aviso-sin-archivo="1" data-prueba="aviso-entregado-sin-archivo">Adjunte el archivo o márquelo como Faltante.</div>
           </td>
           <td>
             <input type="file" name="doc_archivo_{{ req.clave }}" accept="{{ item.accept }}" class="form-control form-control-sm mb-1" aria-label="Archivo {{ req.clave }}">
-            <input type="text" name="doc_obs_{{ req.clave }}" class="form-control form-control-sm mt-1" placeholder="Observaciones (opcional)" value="{{ item.obs_previo }}">
+            <input type="text" name="doc_obs_{{ req.clave }}" class="form-control form-control-sm mt-1 {% if item.estado_previo != 'faltante' %}d-none{% endif %}" placeholder="Motivo del faltante (obligatorio)" value="{% if item.estado_previo == 'faltante' %}{{ item.obs_previo }}{% endif %}" data-comentario-campo="1">
           </td>
         </tr>
         {% endwith %}{% endfor %}
@@ -796,10 +803,11 @@
             </td>
             <td style="min-width:10rem">
               <select name="doc_estado_{{ req.clave }}" class="form-select form-select-sm" aria-label="Estatus {{ req.clave }}" data-comentario-estados="faltante">
-                <option value="" {% if not item.estado_previo %}selected{% endif %}>Opcional (sin archivo)</option>
+                <option value="" {% if not item.estado_previo %}selected{% endif %}>— Elija — (opcional)</option>
                 <option value="entregado" {% if item.estado_previo == "entregado" %}selected{% endif %}>Entregado</option>
                 <option value="faltante" {% if item.estado_previo == "faltante" %}selected{% endif %}>Faltante</option>
               </select>
+              <div class="small text-warning-emphasis fw-semibold mt-1 d-none" role="alert" data-aviso-sin-archivo="1" data-prueba="aviso-entregado-sin-archivo">Adjunte el archivo o márquelo como Faltante.</div>
             </td>
             <td style="min-width:15rem">
               <input type="file" name="doc_archivo_{{ req.clave }}" accept="{{ item.accept }}" class="form-control form-control-sm mb-1" aria-label="Archivo {{ req.clave }}">

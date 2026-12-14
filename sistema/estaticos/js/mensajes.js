@@ -395,6 +395,57 @@
     });
   }
 
+  function sincronizarAvisoRequisito(form) {
+    var sel = form.querySelector('select[name="estado"]');
+    var inp = form.querySelector('input[type="file"][name="archivo"]');
+    var enPb = form.querySelector('input[name="en_archivo_probosque"]');
+    var aclara = form.querySelector('textarea[name="aclaracion"]');
+    var aviso = form.querySelector("[data-aviso-sin-archivo]");
+    if (!sel || !inp || !aviso) return;
+    var tieneDoc = form.dataset.tieneDocumento === "1";
+    var sinArchivo = sel.value === "entregado"
+      && !(inp.files && inp.files.length)
+      && !(enPb && enPb.checked)
+      && !tieneDoc
+      && !(aclara && String(aclara.value || "").trim());
+    aviso.classList.toggle("d-none", !sinArchivo);
+  }
+
+  function enlazarAvisosRequisitos(raiz) {
+    var scope = raiz && raiz.querySelectorAll ? raiz : document;
+    var forms = Array.prototype.slice.call(scope.querySelectorAll('form[data-req-revisar="1"]'));
+    if (scope.matches && scope.matches('form[data-req-revisar="1"]')) {
+      forms.unshift(scope);
+    }
+    forms.forEach(function (form) {
+      if (form.dataset.avisoReqListo === "1") {
+        sincronizarAvisoRequisito(form);
+        return;
+      }
+      form.dataset.avisoReqListo = "1";
+      sincronizarAvisoRequisito(form);
+      form.addEventListener("change", function (evt) {
+        var el = evt.target;
+        var sel = form.querySelector('select[name="estado"]');
+        if (sel && sel.value === "" && el) {
+          var subio = el.matches && el.matches('input[type="file"][name="archivo"]') && el.files && el.files.length;
+          var marcoPb = el.matches && el.matches('input[name="en_archivo_probosque"]') && el.checked;
+          if (subio || marcoPb) {
+            sel.value = "entregado";
+            sel.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+        }
+        sincronizarAvisoRequisito(form);
+      });
+      form.addEventListener("input", function () {
+        sincronizarAvisoRequisito(form);
+      });
+      form.addEventListener("probosque:archivo-actualizado", function () {
+        sincronizarAvisoRequisito(form);
+      });
+    });
+  }
+
   function iniciar() {
     var cont = document.getElementById("mensajes");
     if (cont) {
@@ -402,13 +453,16 @@
     }
     enlazarErroresServidor();
     enlazarComentariosCondicionales(document);
+    enlazarAvisosRequisitos(document);
   }
 
   document.addEventListener("htmx:afterSwap", function (evt) {
     enlazarComentariosCondicionales(evt.target || document);
+    enlazarAvisosRequisitos(evt.target || document);
   });
   document.addEventListener("htmx:afterSettle", function (evt) {
     enlazarComentariosCondicionales(evt.target || document);
+    enlazarAvisosRequisitos(evt.target || document);
   });
 
   window.ProbosqueAvisos = {
@@ -417,6 +471,7 @@
     limpiarErroresFormulario: limpiarErroresFormulario,
     irACampo: irACampo,
     enlazarComentariosCondicionales: enlazarComentariosCondicionales,
+    enlazarAvisosRequisitos: enlazarAvisosRequisitos,
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);

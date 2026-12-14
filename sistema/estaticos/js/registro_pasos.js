@@ -32,6 +32,36 @@
     return false;
   }
 
+  function estadoRefrendo(raiz, limite) {
+    var bloque = raiz && raiz.querySelector('[data-prueba="bloque-registro-anterior"]');
+    if (!bloque) return null;
+    var tope = limite || (bloque.parentElement && bloque.parentElement.closest("[data-paso]")) || raiz;
+    if (oculto(bloque, tope)) return null;
+    var inpFolio = bloque.querySelector('[name="folio_predio"]');
+    var chkExt = bloque.querySelector('[name="folio_externo"]');
+    var inpAnio = bloque.querySelector('[name="folio_externo_anio"]');
+    var esExt = !!(chkExt && chkExt.checked);
+    var faltaFolio = !inpFolio || !String(inpFolio.value || "").trim();
+    var faltaAnio = esExt && (!inpAnio || !String(inpAnio.value || "").trim());
+    return {
+      bloque: bloque,
+      inpFolio: inpFolio,
+      inpAnio: inpAnio,
+      esExt: esExt,
+      faltaFolio: faltaFolio,
+      faltaAnio: faltaAnio,
+    };
+  }
+
+  function sincronizarAvisoRefrendo(form) {
+    var est = estadoRefrendo(form);
+    if (!est) return;
+    var aviso = est.bloque.querySelector('[data-prueba="aviso-refrendo-pendiente"]');
+    if (aviso) {
+      aviso.classList.toggle("d-none", !(est.faltaFolio || est.faltaAnio));
+    }
+  }
+
   // Lo que falta en un paso: campos con asterisco vacíos y, en documentos, los obligatorios sin archivo.
   function faltantes(form, paso) {
     var lista = [];
@@ -41,19 +71,37 @@
         var campo = document.getElementById(lab.getAttribute("for"));
         if (!campo || !sec.contains(campo) || campo.disabled || campo.closest("tr[data-req-clave]") || oculto(campo, sec)) return;
         if (campo.name === "f502_dom_colonia" && form.querySelector('[name="f502_dom_colonia_select"]')) return;
+        if (campo.name === "folio_predio" || campo.name === "folio_externo_anio") return;
         var vacio = campo.type === "checkbox" ? !campo.checked : !String(campo.value || "").trim();
         if (vacio) {
           var texto = (lab.querySelector("strong") || lab).textContent;
           lista.push({ campo: campo, texto: texto.replace(/\s*\*\s*:?\s*/g, " ").replace(/\s+/g, " ").trim() });
         }
       });
+      var ref = estadoRefrendo(sec, sec);
+      if (ref) {
+        if (ref.faltaFolio) {
+          lista.push({
+            campo: (!ref.esExt && ref.bloque.querySelector("#id_buscar_antecedente")) || ref.inpFolio,
+            texto: ref.esExt
+              ? "Folio anterior (no está en el sistema)"
+              : "Registro anterior (elija uno en la búsqueda o capture el folio anterior)",
+          });
+        }
+        if (ref.faltaAnio) {
+          lista.push({ campo: ref.inpAnio, texto: "Año del folio anterior" });
+        }
+      }
       sec.querySelectorAll("tr[data-req-clave]").forEach(function (tr) {
         var estado = tr.querySelector('select[name^="doc_estado_"]');
         var archivo = tr.querySelector('input[type="file"]');
         var enArchivo = tr.querySelector('input[name^="doc_archivo_pb_"]');
-        if (!estado || !archivo || estado.value !== "entregado") return;
-        if (!(archivo.files && archivo.files.length) && !(enArchivo && enArchivo.checked)) {
+        if (!estado || !archivo) return;
+        var tieneArchivo = Boolean((archivo.files && archivo.files.length) || (enArchivo && enArchivo.checked));
+        if (estado.value === "entregado" && !tieneArchivo) {
           lista.push({ campo: archivo, texto: tr.dataset.reqClave + " sin archivo" });
+        } else if (tr.classList.contains("req-obligatorio") && !estado.value && !tieneArchivo) {
+          lista.push({ campo: estado, texto: tr.dataset.reqClave + " sin estatus (elija Entregado o Faltante)" });
         }
       });
     });
@@ -171,7 +219,9 @@
 
   function iniciar() {
     var form = formulario();
-    if (!form || !form.querySelector("#pasos-registro")) return;
+    if (!form) return;
+    sincronizarAvisoRefrendo(form);
+    if (!form.querySelector("#pasos-registro")) return;
     pintar(form, false);
   }
 
@@ -226,8 +276,21 @@
   document.addEventListener("change", function (evt) {
     var form = formulario();
     if (!form || !form.contains(evt.target)) return;
+    sincronizarAvisoRefrendo(form);
     // En la vista completa se puede confirmar justo después de marcar un faltante.
     if (evt.target.matches('select[name^="doc_estado_"]') && vista() === "completa") resumir(form);
+    else programarResumen();
+  });
+  document.addEventListener("input", function (evt) {
+    var form = formulario();
+    if (!form || !form.contains(evt.target)) return;
+    sincronizarAvisoRefrendo(form);
+    programarResumen();
+  });
+  document.addEventListener("probosque:archivo-actualizado", function (evt) {
+    var form = formulario();
+    if (!form || !form.contains(evt.target)) return;
+    if (vista() === "completa") resumir(form);
     else programarResumen();
   });
 
@@ -267,7 +330,14 @@
   document.addEventListener("DOMContentLoaded", iniciar);
   document.body.addEventListener("htmx:afterSettle", function (evt) {
     var t = evt.detail && evt.detail.target;
-    if (t && t.id !== "formulario-registro" && !(evt.detail.elt && evt.detail.elt.id === "formulario-registro")) return;
+    var form = formulario();
+    if (t && t.id !== "formulario-registro" && !(evt.detail.elt && evt.detail.elt.id === "formulario-registro")) {
+      if (form && form.contains(t)) {
+        sincronizarAvisoRefrendo(form);
+        programarResumen();
+      }
+      return;
+    }
     iniciar();
     setTimeout(revisarArchivos, 0); // después de que registro_formulario.js devuelve los que sí aplican
   });

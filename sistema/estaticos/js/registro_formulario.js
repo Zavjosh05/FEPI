@@ -175,6 +175,25 @@
       });
   });
 
+  function sincronizarAvisoArchivoFila(fila) {
+    if (!fila) return;
+    const sel = fila.querySelector('select[name^="doc_estado_"]');
+    const inp = fila.querySelector('input[type="file"]');
+    const aviso = fila.querySelector("[data-aviso-sin-archivo]");
+    if (!sel || !inp || !aviso) return;
+    const enPb = fila.querySelector('input[name^="doc_archivo_pb_"]');
+    const sinArchivo = sel.value === "entregado"
+      && !(inp.files && inp.files.length)
+      && !(enPb && enPb.checked);
+    aviso.classList.toggle("d-none", !sinArchivo);
+  }
+
+  function sincronizarAvisosArchivos(form) {
+    const raiz = form || document.getElementById("formulario-registro");
+    if (!raiz) return;
+    raiz.querySelectorAll("tr[data-req-clave]").forEach(sincronizarAvisoArchivoFila);
+  }
+
   // Limpia la marca visual de error al modificar el campo o la fila del requisito.
   document.addEventListener("change", function (evt) {
     const el = evt.target;
@@ -193,8 +212,20 @@
           selEst.value = "entregado";
           selEst.dispatchEvent(new Event("change", { bubbles: true }));
         }
+      } else if (el.matches && el.matches('input[name^="doc_archivo_pb_"]') && el.checked) {
+        const selEst = fila.querySelector('select[name^="doc_estado_"]');
+        if (selEst && selEst.value === "") {
+          selEst.value = "entregado";
+          selEst.dispatchEvent(new Event("change", { bubbles: true }));
+        }
       }
+      sincronizarAvisoArchivoFila(fila);
     }
+  });
+
+  document.addEventListener("probosque:archivo-actualizado", function (evt) {
+    const fila = evt.target && evt.target.closest && evt.target.closest("tr[data-req-clave]");
+    if (fila) sincronizarAvisoArchivoFila(fila);
   });
 
   // Conserva los archivos seleccionados cuando HTMX recarga el formulario al cambiar
@@ -534,11 +565,13 @@
     actualizarBloqueoDelegacion();
     iniciarColoniasRegistro();
     sincronizarCamposDependientes();
+    sincronizarAvisosArchivos();
   });
   document.body.addEventListener("htmx:afterSwap", function () {
     actualizarBloqueoDelegacion();
     iniciarColoniasRegistro();
     sincronizarCamposDependientes();
+    sincronizarAvisosArchivos();
   });
   document.body.addEventListener("htmx:afterSettle", function () {
     const aviso = document.querySelector("#formulario-registro [data-enfocar='1']");
@@ -552,5 +585,6 @@
     actualizarBloqueoDelegacion();
     iniciarColoniasRegistro();
     sincronizarCamposDependientes();
+    sincronizarAvisosArchivos();
   });
 })();

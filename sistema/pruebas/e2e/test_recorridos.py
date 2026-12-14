@@ -143,8 +143,9 @@ def test_hu_1_1_recorrido_registro_de_la_solicitud(datos_e2e, page, live_server,
 
 
 def test_hu_1_1_el_mapa_del_registro_se_conserva_al_cambiar_de_programa(datos_e2e, page, live_server, entrar):
-    """P-43 / Z-02: tras el reemplazo HTMX del formulario al cambiar de programa, el mapa Leaflet conserva
-    la clase leaflet-container, vuelve a dibujar el contorno del municipio y conserva el texto informativo."""
+    """P-43 / Z-02 / ME-02: tras el reemplazo HTMX del formulario al cambiar de programa, el mapa Leaflet conserva
+    la clase leaflet-container, vuelve a dibujar el contorno del municipio y conserva el texto informativo en
+    programas con polígono; en PEG no se muestra el mapa y al regresar a CC reaparece."""
     entrar("del_amecameca")
     page.goto(f"{live_server.url}/recepcion/registrar/")
 
@@ -155,7 +156,7 @@ def test_hu_1_1_el_mapa_del_registro_se_conserva_al_cambiar_de_programa(datos_e2
     expect(info).to_contain_text("Municipio marcado: Amecameca")
     expect(mapa.locator(".leaflet-overlay-pane svg path")).to_have_count(1)
 
-    for clave_programa in ("MFS", "PEG"):
+    def _cambiar_programa(clave_programa):
         ejercicio = Ejercicio.objects.get(programa__clave=clave_programa, anio=2026)
         page.wait_for_function(
             "() => { const s = document.querySelector('#id_ejercicio');"
@@ -163,6 +164,9 @@ def test_hu_1_1_el_mapa_del_registro_se_conserva_al_cambiar_de_programa(datos_e2
         )
         with page.expect_response(lambda r: "/registrar/campos/" in r.url and r.status == 200):
             page.select_option("#id_ejercicio", str(ejercicio.pk))
+
+    for clave_programa in ("MFS", "PS"):
+        _cambiar_programa(clave_programa)
         expect(mapa).to_have_class(re.compile(r"\bleaflet-container\b"))
         expect(info).to_contain_text("Municipio marcado: Amecameca")
         expect(mapa.locator(".leaflet-overlay-pane svg path")).to_have_count(1)
@@ -170,6 +174,21 @@ def test_hu_1_1_el_mapa_del_registro_se_conserva_al_cambiar_de_programa(datos_e2
             "() => { const d = document.getElementById('mapa-municipio-registro');"
             " return !!(d && d._mapaRegistro && d._mapaRegistro.getZoom() > 8); }"
         )
+
+    # ME-02: en PEG no se pinta el mapa, pero el selector de municipio permanece
+    _cambiar_programa("PEG")
+    expect(mapa).to_have_count(0)
+    expect(page.locator("#id_municipio")).to_have_count(1)
+
+    # Al volver a CC, el mapa reaparece con leaflet-container y el contorno de Amecameca
+    _cambiar_programa("CC")
+    expect(mapa).to_have_class(re.compile(r"\bleaflet-container\b"))
+    expect(info).to_contain_text("Municipio marcado: Amecameca")
+    expect(mapa.locator(".leaflet-overlay-pane svg path")).to_have_count(1)
+    page.wait_for_function(
+        "() => { const d = document.getElementById('mapa-municipio-registro');"
+        " return !!(d && d._mapaRegistro && d._mapaRegistro.getZoom() > 8); }"
+    )
 
 
 def test_hu_1_1_conserva_archivos_y_datos_tras_error_de_registro_y_recarga_htmx(

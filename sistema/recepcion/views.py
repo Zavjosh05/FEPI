@@ -162,7 +162,7 @@ def _contexto_registro(request, form, fuente_datos=None):
             prev_pb = docs_en_probosque.get(req.clave)
             en_arch_default = bool(prev_pb) and (f"doc_estado_{req.clave}" not in fuente)
             fecha_prev_default = prev_pb["fecha"].isoformat() if prev_pb else ""
-            estado_default = "entregado" if (oblig or prev_pb) else ""
+            estado_default = "entregado" if prev_pb else ""
             estado_prev = fuente.get(f"doc_estado_{req.clave}", estado_default)
             if not oblig and estado_prev == "no_aplica":
                 estado_prev = ""
