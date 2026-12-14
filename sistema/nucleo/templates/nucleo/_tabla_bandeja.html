@@ -1,3 +1,6 @@
+{% if filtros.alcance == "enviados" %}
+<p class="small px-3 pt-3 mb-1">Se muestra su última entrega por folio, solo mientras conserve permiso para consultar el expediente.</p>
+{% endif %}
 <div class="table-responsive">
   <table class="table table-hover table-sm mb-0 tabla-bandeja">
     <thead class="encabezado-bandeja">
@@ -12,10 +15,10 @@
     {% for e in expedientes %}
       <tr class="fila-prog-{{ e.ejercicio.programa.clave }}">
         <td class="ps-3 celda-folio">
-          <a href="{% url 'recepcion:expediente' e.folio %}" class="text-nowrap dato-mono">{{ e.folio }}</a>
+          <a href="{{ e.abrir_desde_lista }}" class="text-nowrap dato-mono">{{ e.folio }}</a>
           {% if e.es_refrendo %} <span class="badge text-bg-secondary">Refrendo</span>{% endif %}
           {% include "nucleo/_antecedente_pendiente.html" with ant=e.datos_solicitud.antecedente only %}
-          {% if e.etapa_actual and not e.asignacion_actual %}
+          {% if e.grupo_tarea == "Falta asignar" %}
             <form method="post" class="mt-1" action="{% url 'nucleo:tomar_expediente' e.folio %}">
               {% csrf_token %}
               <input type="hidden" name="vista" value="{{ vista }}">
@@ -30,7 +33,16 @@
         <td class="d-none d-lg-table-cell">{{ e.solicitante.nombre }}</td>
         <td class="d-none d-sm-table-cell"><span class="chip-programa chip-programa-{{ e.ejercicio.programa.clave }}" title="{{ e.ejercicio.programa.nombre }} {{ e.ejercicio.anio }}">{{ e.ejercicio.programa.clave }}</span></td>
         <td>
+          <div class="small mb-1" data-prueba="tarea-folio">
+            <span class="text-secondary">{{ e.grupo_tarea }}</span>
+            <strong class="d-block">{{ e.tarea_actual }}</strong>
+          </div>
           <span class="badge text-bg-{{ e.estado.color }}">{{ e.estado.nombre }}</span>
+          {% if e.ultimo_envio %}
+          <div class="small mt-1" data-prueba="ultimo-envio">{{ e.accion_enviada }} · {{ e.ultimo_envio.fecha_hora|date:"d/m/Y H:i" }}
+            {% if e.ultimo_envio.acuse.archivo %}<a href="{% url 'nucleo:acuse' e.ultimo_envio.acuse.folio %}" target="_blank">Acuse {{ e.ultimo_envio.acuse.folio }}</a>{% endif %}
+          </div>
+          {% endif %}
           {% if e.plazo_visible %}
           <div class="small mt-1">
             {% include "nucleo/_estado_plazo.html" with indicador=e.plazo_visible.indicador only %}

@@ -228,6 +228,8 @@ abres una pantalla que no le toca a tu unidad, aparece **Acceso no permitido** c
 
 ### El expediente
 
+Desde la bandeja elija «Puedo actuar», «Falta asignar» o «En espera». Al abrir un folio, el encabezado identifica la tarea, el responsable y los plazos disponibles. La etapa actual abre la acción autorizada. Consulte la ayuda para saber cuándo se habilitan las pestañas. «Volver a resultados» conserva los filtros y «Siguiente de mi lista» continúa aunque el folio haya salido de la lista. «Enviados por mí» reúne la última entrega de cada expediente que todavía puede consultar.
+
 El título es el nombre del predio, con el folio del expediente a su lado. Arriba van el programa y el ejercicio;
 debajo, el folio del predio, el municipio, la persona titular, la superficie y la Delegación. A la derecha están la
 situación del expediente, la fecha y hora de recepción y los botones de las tareas que puedes atender.

@@ -942,6 +942,13 @@ def _pagina_expediente(request, exp, pestana, form_poligono=None, errores_poligo
         pagina = Paginator(elegidas, 25).get_page(request.GET.get("pagina"))
         contexto["traza"] = pagina
         contexto["traza_total"] = len(elegidas)
+    from nucleo import tareas
+
+    contexto.update(tareas.contexto_regreso(request, exp))
+    entrega = (tareas.envios_propios(request.user).filter(expediente=exp)
+               .select_related("acuse", "estado_destino").order_by("-fecha_hora", "-pk").first())
+    if entrega:
+        contexto.update(entrega=entrega, accion_entrega=tareas.ENTREGAS[entrega.tipo])
     return render(request, "recepcion/expediente.html", contexto)
 
 

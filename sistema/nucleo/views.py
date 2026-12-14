@@ -520,7 +520,7 @@ def vista_verificador_detalle(request, folio):
     })
 
 
-_ALCANCES_BANDEJA = ("bandeja", "todos", "mios", "sin_asignar", "unidad")
+_ALCANCES_BANDEJA = ("bandeja", "todos", "mios", "sin_asignar", "unidad", "actuar", "cola", "espera", "enviados")
 
 
 def _filtros_de_vista(request, clave):
@@ -565,7 +565,7 @@ def ver_bandeja(request):
     from django.core.paginator import Paginator
     from recepcion import campo as srv_campo_cola
 
-    from . import asignacion as srv_asig, avisos as srv_avisos
+    from . import asignacion as srv_asig, avisos as srv_avisos, tareas
     from .models import Asignacion, Municipio, Usuario
 
     es_jefe = getattr(request.user, "es_titular", False) or getattr(request.user, "es_administrador", False)
@@ -630,8 +630,9 @@ def ver_bandeja(request):
         "sin_asignar": sin_asignar,
         "unidad": de_mi_unidad,
         "todos": todos,
+        **tareas.grupos(request.user, por_atender, todos),
     }
-    qs = mapa_alcances.get(alcance, por_atender)
+    qs = tareas.datos_lista(mapa_alcances[alcance], alcance, por_atender)
 
     if orden == "recientes":
         lista_ordenada = list(qs.order_by("-fecha_recepcion", "-id"))
@@ -651,6 +652,16 @@ def ver_bandeja(request):
         )
 
     tam_pag = int(srv_asig.config_asignacion().get("paginacion_bandeja", 25))
+    seguir = request.GET.get("seguir")
+    if seguir:
+        regreso = request.session.get("regresos_bandeja", {}).get(seguir)
+        if regreso and regreso["vista"] == request.GET.get("vista") and datos:
+            destino = tareas.continuar(lista_ordenada, seguir, regreso["fila"], regreso["vista"], tam_pag)
+            if destino:
+                return redirect(destino)
+            messages.info(request, "Llegó al final de los resultados de esta lista.")
+        else:
+            messages.info(request, "La lista anterior ya no está disponible. Vuelva a seleccionar los filtros.")
     pagina_obj = Paginator(lista_ordenada, tam_pag).get_page(request.GET.get("pagina"))
     exp_pagina = list(pagina_obj.object_list)
 
@@ -661,9 +672,19 @@ def ver_bandeja(request):
             expediente_id__in=[e.pk for e in exp_pagina], unidad_id=request.user.unidad_id, vigente=True,
         ).select_related("responsable")
     }
+    envios = {}
+    if alcance == "enviados":
+        # Una entrega por folio aunque se haya devuelto y enviado varias veces.
+        ultimos = (tareas.envios_propios(request.user).filter(expediente_id__in=[e.pk for e in exp_pagina])
+                   .select_related("acuse").order_by("expediente_id", "-fecha_hora", "-pk").distinct("expediente_id"))
+        envios = {ev.expediente_id: ev for ev in ultimos}
     for e in exp_pagina:
         e.asignacion_actual = asigs_pag.get((e.pk, e.etapa_actual))
         e.plazo_visible = mapa_venc.get(e.pk)
+        e.grupo_tarea, e.tarea_actual = tareas.tarea_fila(e, request.user, alcance)
+        if e.pk in envios:
+            e.ultimo_envio = envios[e.pk]
+            e.accion_enviada = tareas.ENTREGAS[e.ultimo_envio.tipo]
 
     visibles_base = expedientes_visibles(request.user)
     municipios_filtro = Municipio.objects.filter(predios__expedientes__in=visibles_base).distinct().order_by("nombre")
@@ -698,9 +719,12 @@ def ver_bandeja(request):
         },
     }
     contexto["vista"] = _guardar_vista(request, contexto["filtros"]) if datos or pagina_obj.has_other_pages() else ""
+    for indice, e in enumerate(exp_pagina, start=pagina_obj.start_index() - 1):
+        e.abrir_desde_lista = tareas.enlace_fila(e, contexto["vista"], pagina_obj.number, indice)
     from .extensiones import PANELES_BANDEJA
 
     contexto["paneles"] = [p for p in (f(request) for f in PANELES_BANDEJA) if p]
+    contexto["lotes"] = tareas.lotes(contexto["paneles"])
     contexto["por_vencer"] = next((p["contexto"] for p in contexto["paneles"]
                                    if p["plantilla"] == "nucleo/_panel_por_vencer.html"), None)
     if request.headers.get("HX-Request") and request.headers.get("HX-Target") == "tabla-bandeja":

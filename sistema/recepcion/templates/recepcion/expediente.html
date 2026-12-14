@@ -6,6 +6,12 @@
 <link rel="stylesheet" href="{% static 'vendor/leaflet-geoman/leaflet-geoman.css' %}">
 {% endif %}{% endblock %}
 {% block contenido %}
+{% if volver_resultados %}
+<nav aria-label="Recorrer resultados" class="d-flex justify-content-between gap-2 flex-wrap mb-2">
+  <a href="{{ volver_resultados }}">Volver a resultados</a>
+  <a href="{{ siguiente_resultado }}">Siguiente de mi lista</a>
+</nav>
+{% endif %}
 <div class="tarjeta encabezado-exp mb-3">
   <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
     <div class="d-grid gap-1">
@@ -14,6 +20,7 @@
         <span class="subtitulo-institucional">{{ exp.ejercicio.programa.nombre }}{% if exp.es_refrendo %} · Refrendo{% endif %}</span>
       </div>
       <h1>{{ exp.predio.nombre }} <span class="folio-titulo">{{ exp.folio }}</span></h1>
+      {% include "_glosario_tramite.html" %}
       {% include "nucleo/_antecedente_pendiente.html" with ant=exp.datos_solicitud.antecedente detalle=True only %}
       <div class="dato d-flex flex-wrap column-gap-3 row-gap-1">
         <span>Predio: <strong class="texto-bosque">{{ exp.predio.nombre }}</strong></span>
@@ -34,6 +41,7 @@
       </div>
       <div class="dato-mono recibida">Recibida: {{ exp.fecha_recepcion|date:"d/m/Y H:i:s" }} h</div>
       {% if siguiente_paso %}<div data-prueba="siguiente-paso">
+        <div class="small fw-semibold mb-1">Siguiente tarea · {{ siguiente_paso.actor }}</div>
         <a class="btn btn-guinda btn-sm btn-siguiente-paso" href="{{ siguiente_paso.url }}">{{ siguiente_paso.texto }}</a>
         {% if siguiente_paso.ayuda %}<div class="small text-secondary mt-1">{{ siguiente_paso.ayuda }}</div>{% endif %}
       </div>{% endif %}
@@ -41,16 +49,24 @@
         {% if paso.permitido %}
         <div data-prueba="paso-adicional">
           <a class="btn btn-outline-primary btn-sm" href="{{ paso.url }}">{{ paso.texto }}</a>
-          <div class="small text-secondary mt-1">{{ paso.ayuda }}</div>
+          <div class="small text-secondary mt-1">{{ paso.actor }} · {{ paso.ayuda }}</div>
         </div>
         {% else %}
         <div class="small text-secondary" data-prueba="paso-en-espera">
-          <strong>{{ paso.actor }}</strong> · {{ paso.bloqueo }}
+          <strong>{{ paso.actor }}</strong> · {{ paso.texto }} · {{ paso.bloqueo }}
         </div>
         {% endif %}
       {% endfor %}
     </div>
   </div>
+  {% if entrega %}
+  <div class="small mt-2 border-top pt-2" data-prueba="comprobante-entrega">
+    <strong>Su última entrega</strong> · {{ accion_entrega }} · {{ entrega.fecha_hora|date:"d/m/Y H:i" }}
+    {% if entrega.acuse.destinatario %} · {{ entrega.acuse.destinatario }}{% endif %}
+    {% if entrega.acuse.archivo %} · <a href="{% url 'nucleo:acuse' entrega.acuse.folio %}" target="_blank">Acuse {{ entrega.acuse.folio }}</a>{% endif %}
+    {% if entrega.estado_destino.clave == "faltantes" and aviso.fecha_limite %} · Límite para responder {{ aviso.fecha_limite|date:"d/m/Y" }}{% endif %}
+  </div>
+  {% endif %}
   {% plazos_expediente request.user exp as plazos_visibles %}
   {% if plazos_visibles %}
   <ul class="list-unstyled small mb-0 mt-2" aria-label="Plazos de esta unidad" data-prueba="plazos-expediente">
@@ -62,13 +78,26 @@
   <div class="riel-etapas" aria-label="Etapas del trámite" data-prueba="riel-etapas">
     {% for etapa in riel_etapas %}
     <div class="riel-paso {{ etapa.clase }}" data-etapa="{{ etapa.numero }}">
+      {% if siguiente_paso and etapa.estado == "actual" %}
+      <a href="{{ siguiente_paso.url }}" aria-current="step" class="text-reset" aria-label="{{ etapa.nombre }} · {{ siguiente_paso.texto }}"><span class="riel-num">{{ etapa.numero }}.</span>{{ etapa.nombre }}</a>
+      {% else %}
       <span><span class="riel-num">{{ etapa.numero }}.</span>{{ etapa.nombre }}</span>
+      {% endif %}
       <span class="riel-marca" aria-hidden="true">{{ etapa.marca }}</span>
     </div>
     {% endfor %}
   </div>
 </div>
 
+<details class="small mb-3">
+  <summary>Cómo continuar y cuándo se abren las demás secciones</summary>
+  <div class="p-2">
+    {% if siguiente_paso %}Elija «{{ siguiente_paso.texto }}» para continuar con este folio.
+    {% elif otros_pasos %}Consulte arriba qué unidad debe intervenir antes de continuar.
+    {% else %}Puede consultar las secciones disponibles y el historial de este folio.{% endif %}
+    {% for p in pestanas_vista %}{% if p.abre_en %}<div>{{ p.nombre }} se abre al llegar a «{{ p.abre_en }}».</div>{% endif %}{% endfor %}
+  </div>
+</details>
 <ul class="nav nav-tabs pestanas-exp" role="tablist" data-prueba="pestanas-expediente">
   {% for p in pestanas_vista %}
   {% if p.abre_en %}

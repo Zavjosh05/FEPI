@@ -62,3 +62,46 @@ def test_hu_8_5_pestanas_simples_paginan_sin_escribir_en_sesion(client, usuarios
     assert r.context["pagina"].number == 2 and r.context["filtros"]["alcance"] == "todos"
     assert "vistas_bandeja" not in client.session
     assert client.get(ruta, {"vista": "unidad"}).context["filtros"]["alcance"] == "mios"
+
+
+def test_hu_8_5_tareas_regreso_y_siguiente_tras_tomar(client, usuarios, nueva_solicitud):
+    a = nueva_solicitud(nombre="Trámite norte")
+    b = nueva_solicitud(nombre="Trámite sur")
+    client.force_login(usuarios["del_amecameca"])
+    ruta = reverse("nucleo:bandeja")
+    cola = client.post(ruta, {"q": "Trámite", "alcance": "cola", "orden": "antiguos"})
+    filas = cola.context["expedientes"]
+    assert [f.pk for f in filas] == [a.pk, b.pk]
+    assert all(f.grupo_tarea == "Falta asignar" for f in filas)
+    detalle = client.get(filas[0].abrir_desde_lista)
+    volver = detalle.context["volver_resultados"]
+    siguiente = detalle.context["siguiente_resultado"]
+    assert "q=" not in volver + siguiente
+    assert client.get(siguiente).url == filas[1].abrir_desde_lista
+    client.post(reverse("nucleo:tomar_expediente", args=[a.folio]))
+    assert client.get(volver).context["total"] == 1
+    assert b.folio in client.get(siguiente).url
+    propias = client.get(ruta, {"alcance": "actuar"}).context["expedientes"]
+    assert [(f.pk, f.grupo_tarea) for f in propias] == [(a.pk, "Puedo actuar")]
+    client.logout()
+    client.force_login(usuarios["del_toluca"])
+    assert client.get(siguiente).status_code == 200
+    assert client.get(volver).context["total"] == 0
+
+
+def test_hu_8_5_entrega_propia_con_acuse_y_espera(client, usuarios, cc):
+    from .fixtures_m2 import registrar_validada
+
+    exp = registrar_validada(usuarios, cc)
+    client.force_login(usuarios["del_amecameca"])
+    ruta = reverse("nucleo:bandeja")
+    enviados = client.get(ruta, {"alcance": "enviados"})
+    fila, = enviados.context["expedientes"]
+    assert fila.grupo_tarea == "En espera" and fila.ultimo_envio.tipo == "envio"
+    acuse = fila.ultimo_envio.acuse.folio
+    assert acuse in enviados.content.decode()
+    detalle = client.get(fila.abrir_desde_lista)
+    assert detalle.context["entrega"].acuse.folio == acuse
+    assert client.get(ruta, {"alcance": "espera"}).context["total"] == 1
+    client.force_login(usuarios["tit_amecameca"])
+    assert not client.get(ruta, {"alcance": "enviados"}).context["total"]

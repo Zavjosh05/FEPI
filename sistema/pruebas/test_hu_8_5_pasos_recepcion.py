@@ -64,7 +64,7 @@ def test_hu_8_5_con_la_visita_verificada_toca_enviar(listo, usuarios, client):
     assert paso["texto"] == "Enviar a la Dirección" and paso["permitido"]
 
 
-def test_hu_8_5_requisitos_y_visita_avanzan_a_la_vez(nueva_solicitud, usuarios):
+def test_hu_8_5_requisitos_y_visita_avanzan_a_la_vez(nueva_solicitud, usuarios, client):
     """Los dos trabajos se muestran juntos: uno no esconde al otro."""
     exp = nueva_solicitud()
     u = usuarios["del_amecameca"]
@@ -72,6 +72,10 @@ def test_hu_8_5_requisitos_y_visita_avanzan_a_la_vez(nueva_solicitud, usuarios):
     assert textos == ["Revisar requisitos", "Adjuntar el terreno declarado"]  # CC pide antes el plano
     servicios.subir_terreno_declarado(u, exp, _geojson(exp))
     campo.publicar_en_cola(u, exp, fecha=timezone.localdate() + timedelta(days=3), lugar="Centro")
+    client.force_login(u)
+    fila, = client.get(reverse("nucleo:bandeja"), {"alcance": "actuar"}).context["expedientes"]
+    assert fila.pk == exp.pk and "Revisar requisitos" in fila.tarea_actual
+    assert not client.get(reverse("nucleo:bandeja"), {"alcance": "espera"}).context["total"]
     exp.refresh_from_db()
     accion, espera = pasos_expediente(u, exp)
     assert accion["texto"] == "Revisar requisitos" and accion["permitido"] and not espera["permitido"]

@@ -49,6 +49,16 @@
         hx-trigger="change from:(.barra-filtros select), change from:(.barra-filtros input[type=radio]), input changed delay:350ms from:#filtro-q, submit"
         hx-indicator="#cargando">
     {% csrf_token %}
+    <div class="d-flex flex-wrap gap-2 w-100 align-items-center" role="group" aria-label="Tareas por puesto" data-prueba="grupos-tareas">
+      <input type="radio" class="btn-check" name="alcance" id="alcance-actuar" value="actuar"{% if filtros.alcance == "actuar" %} checked{% endif %}>
+      <label class="btn btn-sm btn-outline-primary" for="alcance-actuar">Puedo actuar</label>
+      <input type="radio" class="btn-check" name="alcance" id="alcance-cola" value="cola"{% if filtros.alcance == "cola" %} checked{% endif %}>
+      <label class="btn btn-sm btn-outline-primary" for="alcance-cola">Falta asignar</label>
+      <input type="radio" class="btn-check" name="alcance" id="alcance-espera" value="espera"{% if filtros.alcance == "espera" %} checked{% endif %}>
+      <label class="btn btn-sm btn-outline-primary" for="alcance-espera">En espera</label>
+      <input type="radio" class="btn-check" name="alcance" id="alcance-enviados" value="enviados"{% if filtros.alcance == "enviados" %} checked{% endif %}>
+      <label class="btn btn-sm btn-outline-primary" for="alcance-enviados">Enviados por mí</label>
+    </div>
     <div class="segmentado" role="group" aria-label="Alcance de la bandeja" data-prueba="alcance">
       <input type="radio" class="btn-check" name="alcance" id="alcance-bandeja" value="bandeja" {% if filtros.alcance == "bandeja" %}checked{% endif %}>
       <label class="btn btn-outline-primary" for="alcance-bandeja">Por atender<span class="badge text-bg-light dato-mono" id="cuenta-bandeja">{{ total_por_atender }}</span></label>
@@ -108,9 +118,17 @@
       <option value="etapa" {% if filtros.orden == "etapa" %}selected{% endif %}>Etapa</option>
     </select>
     <span id="cargando" class="htmx-indicator small text-secondary">Actualizando…</span>
+    <noscript><button class="btn btn-primary btn-sm" type="submit">Aplicar filtros</button></noscript>
   </form>
   <div id="tabla-bandeja">{% include "nucleo/_tabla_bandeja.html" %}</div>
 </div>
+
+{% if lotes %}
+<nav class="d-flex flex-wrap align-items-center gap-2 mb-3" aria-label="Acciones por lote" data-prueba="acciones-lote">
+  <span class="small fw-semibold">Tareas de la unidad</span>
+  {% for enlace, accion in lotes.items %}<a class="btn btn-outline-primary btn-sm" href="{{ enlace }}">{{ accion }}</a>{% endfor %}
+</nav>
+{% endif %}
 
 {% if es_jefe and carga_unidad %}
 <div class="tarjeta mb-3" data-prueba="carga-unidad">
