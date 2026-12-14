@@ -172,10 +172,16 @@ def test_hu_7_3_tabla_de_incendios_ordenable(abrir, comparaciones):
     assert fechas == sorted(fechas) and fechas[0] == esperado["fecha_inicio"].min()
     page.locator("#tabla-incendios th[data-c=fecha] button").click()  # descendente
     assert columna(1) == sorted(fechas, reverse=True)
-    page.locator("#tabla-incendios th[data-c=en_bosque_ha] button").click()
-    asc = [float(x.replace(",", "")) for x in columna(4)]
-    assert asc == sorted(asc, reverse=True) or asc == sorted(asc)
-    assert page.locator("#tabla-incendios th[aria-sort]").get_attribute("data-c") == "en_bosque_ha"
+    # Al elegir una columna de superficie se muestran primero los incendios de mayor extensión.
+    superficies = [float(x.replace(",", "")) for x in columna(4)]
+    assert len(set(superficies)) > 1
+    encabezado = page.locator("#tabla-incendios th[data-c=en_bosque_ha]")
+    for sentido in ("descending", "ascending"):
+        encabezado.locator("button").click()
+        assert encabezado.get_attribute("aria-sort") == sentido
+        assert page.locator("#tabla-incendios th[aria-sort]").count() == 1
+        valores = [float(x.replace(",", "")) for x in columna(4)]
+        assert valores == sorted(superficies, reverse=sentido == "descending")
     # La suma de «sin copa al cierre» es la del resumen del periodo (redondeos de 1 decimal por renglón)
     sin_copa = sum(float(x.replace(",", "")) for x in columna(5))
     assert sin_copa == pytest.approx(esperado["perdido_al_cierre_ha"].sum(), abs=0.05 * len(esperado))

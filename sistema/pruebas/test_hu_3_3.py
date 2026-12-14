@@ -1,8 +1,9 @@
 """HU-3.3 · Firma del contrato."""
-from datetime import timedelta
+from datetime import date, timedelta
 from types import SimpleNamespace
 
 import pytest
+from django.contrib.messages import get_messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import call_command
 from django.utils import timezone
@@ -179,8 +180,11 @@ def test_hu_3_3_firma_despues_del_vencimiento_para_liberar_el_recurso_no_se_reci
 def test_hu_3_3_los_dias_que_faltan_cuentan_dias_habiles(en_delegacion):
     _, (exp,) = en_delegacion("PS")
     _, liberacion = firma.fechas_de_firma(exp)
-    assert firma.dias_que_faltan(liberacion) == 10 or 8 <= firma.dias_que_faltan(liberacion) <= 10
-    assert firma.dias_que_faltan(liberacion, liberacion.vencimiento + timedelta(days=7)) < 0
+    # De viernes a lunes solo transcurre un día hábil. El lunes del vencimiento ya no queda ninguno.
+    liberacion.vencimiento = date(2026, 3, 9)
+    assert firma.dias_que_faltan(liberacion, date(2026, 3, 6)) == 1
+    assert firma.dias_que_faltan(liberacion, liberacion.vencimiento) == 0
+    assert firma.dias_que_faltan(liberacion, date(2026, 3, 10)) == -1
     assert firma.dias_que_faltan(None) is None
 
 
@@ -199,7 +203,9 @@ def test_hu_3_3_mfs_exige_contrato_de_servicios_tecnicos_con_rfn_y_carta_comprom
     solo_contrato = {"contrato_servicios_tecnicos": {"archivo": pdf(), "dato": "RFN-45"}}
     with pytest.raises(ValidationError, match="Carta compromiso"):
         firma.registrar_firma(deleg, exp, elementos=solo_contrato, **base)
-    assert exp.estado.clave == "contrato_en_delegacion" or not Contrato.objects.filter(firmado_en__isnull=False).exists()
+    exp.refresh_from_db()
+    assert exp.estado.clave == "contrato_en_delegacion"
+    assert Contrato.objects.get(expediente=exp).firmado_en is None
     completos = {"contrato_servicios_tecnicos": {"archivo": pdf(), "dato": "RFN-45"}, "carta_compromiso_psf": {"archivo": pdf(), "dato": ""}}
     f = firma.registrar_firma(deleg, exp, elementos=completos, **base)
     exp.refresh_from_db()
@@ -402,14 +408,20 @@ def test_hu_3_3_pantalla_del_area_responsable_con_los_senalados_y_la_accion_de_l
     c2 = client.__class__()
     c2.login(username=delegado_de(usuarios, exp).username, password=contrasena)
     assert "ya no se puede registrar" in c2.get(f"/contrato/contratos/{exp.folio}/firmar/").content.decode()
-    r = client.post(f"/contrato/contratos/{exp.folio}/liberar/", {
-        "prefijo": "pestana", "pestana-motivo": "No acudió a firmar.", "volver": f"/recepcion/expediente/{exp.folio}/?pestana=contrato"},
-        follow=True)
+    # La misma solicitud válida debe rechazarse a la Delegación mientras aún se puede liberar.
+    url = f"/contrato/contratos/{exp.folio}/liberar/"
+    datos = {"prefijo": "pestana", "pestana-motivo": "No acudió a firmar.",
+             "volver": f"/recepcion/expediente/{exp.folio}/?pestana=contrato"}
+    rechazo = c2.post(url, datos)
+    assert rechazo.status_code == 302 and rechazo.url == datos["volver"]
+    assert any("corresponde a: Dirección" in str(m) for m in get_messages(rechazo.wsgi_request))
+    exp.refresh_from_db()
+    assert exp.estado.clave == "sin_firma_en_plazo"
+    assert not exp.eventos.filter(estado_destino__clave="recurso_liberado").exists()
+    r = client.post(url, datos, follow=True)
     exp.refresh_from_db()
     assert exp.estado.clave == "recurso_liberado" and 'data-prueba="liberacion"' in r.content.decode()
-    assert c2.post(f"/contrato/contratos/{exp.folio}/liberar/", {"prefijo": "p", "p-motivo": "x"}).status_code in (302, 403)
-    exp.refresh_from_db()
-    assert exp.estado.clave == "recurso_liberado"
+    assert exp.eventos.filter(estado_destino__clave="recurso_liberado").count() == 1
 
 
 def test_hu_3_3_la_pestana_ya_no_dice_que_esta_pendiente(en_delegacion, usuarios, client, contrasena):

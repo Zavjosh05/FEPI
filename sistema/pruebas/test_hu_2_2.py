@@ -112,7 +112,8 @@ def test_hu_2_2_documento_legal_no_valido_impide_procedente(validada, usuarios):
                             propiedad=propiedad_en_regla(exp), documentacion=marcas)
     fila = next(x for x in d.documentacion if x["clave"] == legal.requisito.clave)
     assert fila["valido"] is False and fila["observacion"] == "Copia ilegible"
-    assert all(x["aplica"] is False for x in d.documentacion if x["estado"] == "No aplica")
+    esperados = {r.requisito.clave: r.estado != "no_aplica" for r in juridico.documentos_legales(exp)}
+    assert {x["clave"]: x["aplica"] for x in d.documentacion} == esperados
 
 
 def test_hu_2_2_titular_en_el_listado_de_incumplidas_es_no_procedente(validada, usuarios):

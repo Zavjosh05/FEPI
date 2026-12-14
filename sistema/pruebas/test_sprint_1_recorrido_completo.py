@@ -11,7 +11,7 @@ Guardabosque, no hay polígono y atiende la Dirección de Protección Forestal.
 from decimal import Decimal
 
 import pytest
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.utils import timezone
 
 from dictamen import aprobacion, juridico, seguimiento, sesiones, tecnico
@@ -80,14 +80,19 @@ def test_sprint_1_una_solicitud_recorre_recepcion_validacion_dictamenes_y_aproba
     # --- M1.2 Requisitos (HU-1.2): no se puede enviar con un faltante -----------------------------
     plano = requisito_para_faltar(exp)
     completar_requisitos(deleg, exp, faltar=(plano.requisito.clave,), con_visita=False)
-    assert recepcion.problemas_para_enviar(exp)
-    with pytest.raises(Exception):
+    motivo = f"Requisitos faltantes: {plano.requisito.clave}"
+    assert motivo in recepcion.problemas_para_enviar(exp)
+    with pytest.raises(ValidationError) as rechazo:
         recepcion.enviar_a_direccion(deleg, exp)
+    assert motivo in rechazo.value.messages
+    exp.refresh_from_db()
+    assert exp.estado.clave == "recibida" and not exp.acuses.filter(tipo="envio_direccion").exists()
     plano.refresh_from_db()
     recepcion.revisar_requisito(deleg, plano, EstadoRevision.ENTREGADO, archivo=pdf("plano.pdf"))
     if cc.programa.usa_poligono:
         # Paso 17 (Punto 16): en programas con polígono no se envía a la Dirección sin visita verificada y constancia.
-        assert recepcion.problemas_para_enviar(exp)
+        pendientes = recepcion.problemas_para_enviar(exp)
+        assert len(pendientes) == 1 and "visita técnica" in pendientes[0]
     else:
         assert not recepcion.problemas_para_enviar(exp)
 
@@ -100,12 +105,13 @@ def test_sprint_1_una_solicitud_recorre_recepcion_validacion_dictamenes_y_aproba
         assert pol.vigente and abs(float(pol.superficie_ha) - float(superficie)) < 0.1 and pol.levantado_por == quien
         assert not recepcion.problemas_para_enviar(exp)
     else:
-        with pytest.raises(Exception):
+        with pytest.raises(ValidationError, match="no usa polígono"):
             recepcion.registrar_poligono(deleg, exp, cuadro_en_municipio(exp.predio.municipio, 1.0), "dibujo",
                                          "delegacion", "Brigada", timezone.localdate())
+        assert not exp.poligonos.exists()
 
     # --- Envío a la Dirección: relevo Delegación -> Dirección -------------------------------------
-    with pytest.raises((PermissionDenied, TransicionNoPermitida)):
+    with pytest.raises(PermissionDenied, match="Delegación"):
         recepcion.enviar_a_direccion(direccion, exp)                # solo la Delegación envía
     recepcion.enviar_a_direccion(deleg, exp)
     exp.refresh_from_db()
@@ -136,7 +142,7 @@ def test_sprint_1_una_solicitud_recorre_recepcion_validacion_dictamenes_y_aproba
 
     # --- M2.1 y M2.2 Dictámenes en paralelo: Dirección y Unidad Jurídica --------------------------
     assert en_bandeja_de(exp, usuarios) == {dir_, "juridica"}
-    with pytest.raises((PermissionDenied, TransicionNoPermitida)):
+    with pytest.raises(TransicionNoPermitida):
         exp.cambiar_estado("no_factible", direccion, "Sin pasar por el Comité")
     dt = tecnico.dictaminar(direccion, exp, "factible", "Reforestación con densidad suficiente")
     assert dt.documento.expediente == exp and dt.folio.startswith("DT-")       # documento del dictamen adjunto
@@ -209,12 +215,10 @@ def test_sprint_1_una_solicitud_recorre_recepcion_validacion_dictamenes_y_aproba
 @pytest.mark.parametrize("programa,modalidad", [("CC", "refrendo"), ("CC", "pago_unico_hasta_5_ha"),
                                                 ("PSA", "fondos_concurrentes"), ("PSA", "refrendo")])
 def test_sprint_1_modalidades_no_seleccionables_se_rechazan_al_registrar(programa, modalidad, usuarios):
-    from django.core.exceptions import ValidationError
-
     ej = Ejercicio.objects.get(programa__clave=programa, anio=2026)
     datos = recepcion.DatosSolicitud(
         ejercicio=ej, municipio=Municipio.objects.get(nombre="Amecameca"), nombre_predio="Predio X",
         tipo_persona=ej.tipos_persona.get(clave="fisica"), modalidad=ej.modalidades.get(clave=modalidad),
         solicitante_nombre="Persona X", solicitante_tipo="fisica")
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="no se elige al registrar la solicitud"):
         recepcion.registrar_solicitud(usuarios["del_amecameca"], datos)

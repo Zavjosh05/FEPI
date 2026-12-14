@@ -91,7 +91,10 @@ def test_nucleo_cada_campo_de_documento_valida_su_formato_y_declara_accept(modul
     for n in nombres:
         campo = campos[n]
         assert any(isinstance(v, archivos.ValidadorArchivo) for v in campo.validators), f"{modulo}.{n} sin validador"
-        assert campo.widget.attrs.get("accept") == ".pdf,.jpg,.jpeg,.png" or n == "archivo" and clase == "TerrenoDeclaradoForm"
+        extensiones = ".pdf,.jpg,.jpeg,.png"
+        if clase == "TerrenoDeclaradoForm":
+            extensiones += ",.geojson,.json,.kml,.zip"
+        assert campo.widget.attrs.get("accept") == extensiones
 
 
 def test_nucleo_los_campos_geograficos_y_de_efirma_declaran_accept():

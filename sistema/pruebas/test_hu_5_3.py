@@ -3,6 +3,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 import pytest
+from django.contrib.messages import get_messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import call_command
 from django.utils import timezone
@@ -127,8 +128,11 @@ def test_hu_5_3_solo_la_delegacion_del_cheque_lo_entrega(remitida, usuarios):
         with pytest.raises(PermissionDenied):
             cheques.registrar_entrega(usuarios[quien], c, "X")
     otra = next(u for u in usuarios.values() if u.tipo_unidad == "delegacion" and u.unidad_id != exp.delegacion_id)
-    with pytest.raises((PermissionDenied, ValidationError)):
-        cheques.registrar_entrega(otra, c, "X")
+    with pytest.raises(PermissionDenied, match="atiende su unidad"):
+        cheques.registrar_entrega(otra, c, exp.solicitante.nombre)
+    c.refresh_from_db()
+    assert not c.entregado and not c.acuse_entrega_id
+    assert not Hito.objects.filter(expediente=exp, clave="entrega_cheque").exists()
 
 
 # ----------------------------------------------------------------------------- cobro en 3 meses
@@ -234,9 +238,11 @@ def test_hu_5_3_otras_unidades_ven_los_cheques_pero_no_actuan(client, entregado,
         client.login(username=usuario, password=contrasena)
         html = client.get(f"/recepcion/expediente/{exp.folio}/?pestana=pagos").content.decode()
         assert 'data-prueba="cheque-m1"' in html and "Registrar que fue cobrado" not in html
-        assert client.post(f"/pagos/cheques/{c.pk}/cobro/").status_code in (302, 403, 404)
-    c.refresh_from_db()
-    assert not c.cobrado
+        rechazo = client.post(f"/pagos/cheques/{c.pk}/cobro/", {"fecha_cobro": timezone.localdate().isoformat()})
+        assert rechazo.status_code == 302 and rechazo.url == f"/recepcion/expediente/{exp.folio}/?pestana=pagos"
+        assert any("corresponde a: Fiduciaria, Delegación" in str(m) for m in get_messages(rechazo.wsgi_request))
+        c.refresh_from_db()
+        assert not c.cobrado
 
 
 def _filas_de(exp, registro):

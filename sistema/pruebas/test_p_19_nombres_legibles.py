@@ -37,8 +37,10 @@ def test_p_19_el_regimen_se_nombra_por_su_modalidad_o_por_el_dato(notificadas):
     m = montos.monto_aprobado(ps)
     assert m.regimen == "plantacion_forestal_comercial" and m.regimen_nombre == ps.modalidad.nombre
     _, (cc,) = notificadas("CC")
-    assert montos.monto_aprobado(cc).regimen_nombre == "Pago único (superficie de hasta 5 ha)" or \
-        montos.monto_aprobado(cc).regimen_nombre.startswith("Dos ministraciones")
+    # El predio CC de la prueba tiene 6 ha, por encima del límite de pago único.
+    monto_cc = montos.monto_aprobado(cc)
+    assert monto_cc.regimen == "dos_ministraciones_mas_de_5_ha"
+    assert monto_cc.regimen_nombre == "Dos ministraciones, 70 % y 30 % (más de 5 ha)"
 
 
 @pytest.mark.parametrize("programa", ["CC", "PS", "RHF", "PSA"])

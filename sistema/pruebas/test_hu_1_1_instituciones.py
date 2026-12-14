@@ -89,8 +89,11 @@ def test_hu_1_1_registro_de_una_institucion_queda_listo_para_la_direccion(guia, 
     entregados = set(exp.revisiones.filter(estado=EstadoRevision.ENTREGADO).values_list("requisito__clave", flat=True))
     assert set(propios) <= entregados
     # Solo queda la visita de campo, que es igual para todos los perfiles.
-    assert all("visita" in p for p in servicios.problemas_para_enviar(exp)), servicios.problemas_para_enviar(exp)
-    assert all(e.valida for e in servicios.evaluar_para_validacion(exp))
+    pendientes = servicios.problemas_para_enviar(exp)
+    assert len(pendientes) == 1 and "visita técnica" in pendientes[0]
+    evaluadas = servicios.evaluar_para_validacion(exp)
+    assert sorted(e.revision.pk for e in evaluadas) == sorted(exp.revisiones.values_list("pk", flat=True))
+    assert all(e.valida for e in evaluadas)
 
 
 def test_hu_1_1_sin_requisitos_configurados_no_se_emite_acuse(guia):  # noqa: F811

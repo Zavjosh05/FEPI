@@ -176,7 +176,8 @@ def test_hu_1_3_vista_previa_del_archivo_sin_registrar(client, nueva_solicitud, 
     assert client.get(url).status_code == 405
     client.login(username="dir_drff", password=contrasena)            # solo la Delegación registra polígonos
     r = client.post(url, {"archivo": SimpleUploadedFile("p.geojson", cuadro_en_municipio(mun, 5).geojson.encode())})
-    assert r.status_code in (400, 403, 404)
+    assert r.status_code == 400 and "Delegación" in r.json()["error"]
+    assert exp.poligonos.count() == 1
 
 
 def _shapefile_zip(geom_utm):

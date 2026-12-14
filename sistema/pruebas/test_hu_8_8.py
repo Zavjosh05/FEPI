@@ -124,6 +124,11 @@ def test_hu_8_8_portal_solo_muestra_expediente_digital_propio(client, nueva_soli
     r_zip = client.get(reverse("portal:expediente_digital_zip", args=[exp1.folio]))
     assert r_zip.status_code == 200 and r_zip["Content-Type"] == "application/zip"
 
-    # No puede abrir el expediente digital de exp2
-    r_ajeno = client.get(reverse("portal:expediente_digital", args=[exp2.folio]))
-    assert r_ajeno.status_code in (302, 403, 404)
+    assert exp1.folio in r_zip["Content-Disposition"]
+    with zipfile.ZipFile(io.BytesIO(r_zip.content)) as zf:
+        assert zf.read("00_INDICE_EXPEDIENTE.pdf").startswith(b"%PDF")
+        assert any(n.startswith("01_Recepcion/") for n in zf.namelist())
+
+    # Tanto la pantalla como la descarga de otro folio quedan fuera de la consulta.
+    for vista in ("portal:expediente_digital", "portal:expediente_digital_zip"):
+        assert client.get(reverse(vista, args=[exp2.folio])).status_code == 404

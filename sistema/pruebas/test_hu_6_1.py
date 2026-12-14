@@ -263,7 +263,8 @@ def test_hu_6_1_el_desistimiento_por_el_portal_tiene_el_mismo_acuse(contratadas,
     exp.refresh_from_db()
     ev = exp.eventos.get(estado_destino__clave="sustitucion")
     assert exp.estado.clave == "sustitucion" and ev.usuario is None and "desde el portal" in ev.descripcion
-    assert client.post(reverse("seguimiento:proponer", args=[exp.folio]), {"tipo": "desistimiento"}).status_code in (302, 403)
+    rechazo = client.post(reverse("seguimiento:proponer", args=[exp.folio]), {"tipo": "desistimiento"})
+    assert rechazo.status_code == 403 and "solo usan el portal" in rechazo.content.decode()
     assert not exp.propuestas_seguimiento.exists()
 
 

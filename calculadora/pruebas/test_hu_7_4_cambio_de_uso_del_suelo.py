@@ -16,6 +16,7 @@ import os
 
 import pandas as pd
 import pytest
+from playwright.sync_api import expect
 
 from conftest import ARCHIVO_UNICO, DATOS, PRELIMINAR, RAIZ, SERIE, Registro, captura, esperar_lista, miles
 
@@ -230,11 +231,25 @@ def test_hu_7_4_el_preliminar_lleva_su_aviso_de_otra_temporada(abrir, comparacio
     assert "de 2026" in aviso
 
 
-def test_hu_7_4_el_modo_un_anio_no_muestra_la_tarjeta(abrir):
-    page, _ = abrir()
-    page.get_by_role("radio", name="Un año").click() if page.get_by_role("radio", name="Un año").count() else page.locator("#modos button[data-modo=anio]").click()
-    page.wait_for_function("() => document.getElementById('cargando').hidden")
-    assert not page.locator("#destino").is_visible()
+def test_hu_7_4_el_modo_un_anio_no_muestra_la_tarjeta(abrir, comparaciones):
+    page, reg = abrir()
+    _elegir_par(page, _c(comparaciones, "2023_2024"))
+    tarjeta = page.locator("#destino")
+    expect(tarjeta).to_be_visible()
+
+    anio = page.get_by_role("radio", name="Un año", exact=True)
+    anio.click()
+    expect(anio).to_be_checked(timeout=30_000)
+    esperar_lista(page)
+    expect(tarjeta).to_have_js_property("hidden", True)
+    expect(tarjeta).to_be_hidden()
+
+    comparar = page.get_by_role("radio", name="Comparar años", exact=True)
+    comparar.click()
+    expect(comparar).to_be_checked(timeout=30_000)
+    esperar_lista(page)
+    expect(tarjeta).to_be_visible()
+    assert reg.errores == [], reg.errores
 
 
 # ------------------------------------------------ Capa del mapa

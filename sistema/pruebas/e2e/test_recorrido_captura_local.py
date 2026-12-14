@@ -13,6 +13,7 @@ LEER = """async () => {
   db.close();
   return v && {cuenta: v.cuenta, campos: v.campos.map(c => c.n), t: v.t};
 }"""
+ESPERAR_BORRADO = f"async () => (await ({LEER})()) === null"
 PONER = """async (v) => {
   const db = await new Promise((ok, mal) => { const r = indexedDB.open('probosque-formularios', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('envios'); r.onsuccess = () => ok(r.result); r.onerror = mal; });
@@ -54,8 +55,8 @@ def test_hu_1_1_la_captura_fallida_se_recupera_sin_material_de_firma_y_se_borra_
     # Sin conexión la captura queda en el equipo, con su cuenta y sin material de firma.
     llenar()
     page.route(url, lambda ruta: ruta.abort() if ruta.request.method == "POST" else ruta.continue_())
-    page.click("button:has-text('Registrar la firma')", no_wait_after=True)
-    page.wait_for_timeout(500)
+    with page.expect_event("requestfailed", predicate=lambda r: r.url == url and r.method == "POST"):
+        page.click("button:has-text('Registrar la firma')", no_wait_after=True)
     page.unroute(url)
     page.goto(quieta)
     guardado = page.evaluate(LEER)
@@ -66,22 +67,36 @@ def test_hu_1_1_la_captura_fallida_se_recupera_sin_material_de_firma_y_se_borra_
     resto = {"cuenta": guardado["cuenta"], "pagina": "/x/", "accion": "/x/", "indice": 0, "campos": []}
     page.goto(f"{live_server.url}/bandeja/")
     page.evaluate(PONER, resto)
+    assert page.evaluate(LEER) is not None
     page.click("nav.barra-probosque button:has-text('Salir')")
     page.goto(f"{live_server.url}/bandeja/")
     expect(page.locator("#id_username")).to_be_visible()
-    page.wait_for_timeout(400)
+    page.wait_for_function(ESPERAR_BORRADO)
     page.goto(quieta)
     assert page.evaluate(LEER) is None
 
     # También si la pantalla de entrada no llega a cargar.
     entrar(delegado_de(usuarios, exp).username)
     page.evaluate(PONER, resto)
-    page.route("**/entrar/", lambda ruta: ruta.abort())
-    page.click("nav.barra-probosque button:has-text('Salir')", no_wait_after=True)
-    page.wait_for_timeout(800)
-    page.unroute("**/entrar/")
+    assert page.evaluate(LEER) is not None
+    # Interceptar la petición original. La redirección automática no pasa por una ruta de /entrar/.
+    salidas = []
+
+    def cortar_salida(ruta):
+        respuesta = ruta.fetch(max_redirects=0)
+        salidas.append((respuesta.status, respuesta.headers.get("location")))
+        ruta.abort()
+
+    salida = f"{live_server.url}/salir/"
+    page.route(salida, cortar_salida)
+    with page.expect_event("requestfailed", predicate=lambda r: r.url == salida and r.method == "POST"):
+        page.click("nav.barra-probosque button:has-text('Salir')", no_wait_after=True)
+    page.unroute(salida, cortar_salida)
+    assert salidas == [(302, "/entrar/")]
     page.goto(quieta)
     assert page.evaluate(LEER) is None
+    page.goto(f"{live_server.url}/bandeja/")
+    expect(page.locator("#id_username")).to_be_visible()
 
 
 def test_hu_1_1_una_captura_de_otra_cuenta_o_caducada_no_se_recupera(  # noqa: F811
@@ -102,8 +117,9 @@ def test_hu_1_1_una_captura_de_otra_cuenta_o_caducada_no_se_recupera(  # noqa: F
                          ({"cuenta": str(deleg.pk), "hace": cinco_minutos + 1000}, "")):  # caducada
         page.goto(f"{live_server.url}/salud/")
         page.evaluate(PONER, {**base, **extra})
+        assert page.evaluate(LEER) is not None
         page.goto(f"{live_server.url}{ruta}")
-        page.wait_for_timeout(400)
+        page.wait_for_function(ESPERAR_BORRADO)
         expect(page.locator("#id_nombre_predio")).to_have_value(valor)
         page.goto(f"{live_server.url}/salud/")
         assert page.evaluate(LEER) is None  # sirve una sola vez

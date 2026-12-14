@@ -122,7 +122,9 @@ def test_hu_1_2_requisito_que_no_es_documento_se_cumple_sin_archivo(nueva_solici
     assert r.estado == EstadoRevision.ENTREGADO and r.documento is None
     completar_requisitos(usuarios["del_amecameca"], exp)
     assert servicios.problemas_para_enviar(exp) == []
-    assert all(e.valida for e in servicios.evaluar_para_validacion(exp))
+    evaluadas = servicios.evaluar_para_validacion(exp)
+    assert r.pk in {e.revision.pk for e in evaluadas}
+    assert all(e.valida for e in evaluadas)
 
 
 def test_hu_1_2_trazabilidad(nueva_solicitud, usuarios, pdf):
@@ -226,9 +228,8 @@ def test_hu_1_2_requisito_generado_heredado_se_revisa_y_no_bloquea(client, nueva
     generados = _revisar_salvo_generados(del_ame, exp)
     _como_heredado(exp, generados)
     assert "Requisitos sin revisar: " in " ".join(servicios.problemas_para_enviar(exp))
-    for e in servicios.evaluar_para_validacion(exp):
-        if e.revision.requisito.clave in generados:
-            assert not e.valida
+    pendientes = {e.revision.requisito.clave for e in servicios.evaluar_para_validacion(exp) if not e.valida}
+    assert pendientes == generados
 
     client.login(username="del_amecameca", password=contrasena)
     html = client.get(f"/recepcion/expediente/{exp.folio}/?pestana=requisitos").content.decode()
@@ -252,7 +253,9 @@ def test_hu_1_2_requisito_generado_heredado_se_revisa_y_no_bloquea(client, nueva
         assert "Generado por el sistema" in fila and "Revisar</button>" not in fila
     assert servicios.problemas_para_enviar(exp) == []
     servicios.enviar_a_direccion(del_ame, exp)
-    assert all(e.valida for e in servicios.evaluar_para_validacion(exp))
+    evaluadas = servicios.evaluar_para_validacion(exp)
+    assert generados <= {e.revision.requisito.clave for e in evaluadas}
+    assert all(e.valida for e in evaluadas)
 
 
 def test_hu_1_2_regularizacion_de_generados_heredados_es_reversible(nueva_solicitud, usuarios, pdf):
