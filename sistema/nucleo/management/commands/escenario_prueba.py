@@ -8,10 +8,11 @@ from nucleo.demo import CONTRASENA_DEMO
 class Command(BaseCommand):
     help = ("Escenario corto para probar el Comité y lo que sigue: «preparar» deja usuarios y catálogos sin solicitudes, "
             "«cargar --programa CLAVE» inyecta las solicitudes de un programa, «avanzar --hasta ETAPA --programa CLAVE» "
-            "las lleva a esa etapa y «estado [--programa CLAVE]» muestra dónde va cada una.")
+            "las lleva a esa etapa, «estado [--programa CLAVE]» muestra dónde va cada una y «plazos» abre hasta el 31 de "
+            "diciembre las fechas límite de conclusión.")
 
     def add_arguments(self, parser):
-        parser.add_argument("accion", choices=["preparar", "cargar", "avanzar", "estado"])
+        parser.add_argument("accion", choices=["preparar", "cargar", "avanzar", "estado", "plazos"])
         parser.add_argument("--hasta", choices=escenario.ETAPAS, help="Etapa a la que se avanza.")
         parser.add_argument("--programa", nargs="+", choices=escenario.PROGRAMAS, default=None,
                             help="Programas sobre los que actúa (p. ej. --programa CC).")
@@ -24,6 +25,10 @@ class Command(BaseCommand):
                     f"Base lista para probar por programa (0 solicitudes de 2026). "
                     f"Contraseña de prueba de los usuarios: {CONTRASENA_DEMO}"
                 ))
+                return
+            if accion == "plazos":
+                for texto in escenario.abrir_plazos() or ["Las fechas límite de prueba ya estaban abiertas."]:
+                    self.stdout.write(f"  {texto}")
                 return
             if accion == "cargar":
                 elegidos = programa or list(escenario.PROGRAMAS)

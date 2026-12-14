@@ -1066,6 +1066,10 @@ reporte, y la Delegación lo revisa; junto a cada envío ves su revisión y, si 
 enviarlo de nuevo. Mientras no lo revisen puedes actualizarlo: cada versión tiene su propio **acuse**, con la fecha, el
 plazo y la huella del archivo, y los acuses anteriores se conservan.
 
+**Ejidos, comunidades y sociedades.** No tienen CURP propia, así que entra quien las representa: la presidencia del
+Comisariado o el representante legal, con **su CURP** y el código del acuse «Acceso al portal», que dice a nombre de quién
+está la cuenta. También pueden entregar todo en la Delegación.
+
 **Consulta sin cuenta.** En la entrada del portal, **Consultar sin cuenta**: escribe el **Folio del expediente** y el
 **Código de consulta** del acuse y pulsa **Consultar**. Ves solo ese expediente, sus envíos y sus acuses, pero **no
 puedes enviar**; para enviar, entra con tu cuenta o entrega en la Delegación. **Terminar la consulta** cierra la

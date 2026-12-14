@@ -70,6 +70,29 @@ def test_portal_en_peg_la_cuenta_es_del_guardabosque(firmado):
     assert cuenta.persona == exp.persona_beneficiaria and cuenta.usuario.username == "SARM800101HMCNZR09"
 
 
+@pytest.mark.parametrize("datos, representante, titular", [
+    ({"comisariado": {"presidente_nombre": "Rogelio", "presidente_primer_apellido": "Velázquez",
+                      "presidente_segundo_apellido": "Ríos", "presidente_curp": "VERR750310HMCLSG07"}}, "", "Rogelio Velázquez Ríos"),
+    ({"representante_curp": "VERR750310HMCLSG07"}, "Lucía Ramírez Gómez", "Lucía Ramírez Gómez")])
+def test_portal_de_un_ejido_o_una_sociedad_entra_quien_la_representa(firmado, usuarios, client, datos, representante, titular):
+    """D-158: sin CURP propia, la cuenta es de la presidencia del Comisariado o del representante legal y puede enviar."""
+    exp = firmado("PS", curp="")
+    exp.datos_solicitud = datos
+    exp.save(update_fields=["datos_solicitud"])
+    exp.solicitante.representante = representante
+    exp.solicitante.save(update_fields=["representante"])
+    r = cuentas.dar_acceso(delegado_de(usuarios, exp), exp)
+    assert r["cuenta"].usuario.username == "VERR750310HMCLSG07" and r["cuenta"].usuario.first_name == titular
+    assert titular in dict(r["acuse"].contenido["renglones"])["Entra al portal"] and titular in r["acuse"].contenido["nota"]
+    u = cuentas.primer_acceso("verr750310hmclsg07", r["codigo_acceso"], "Bosque-Seguro-2026")
+    assert list(cuentas.expedientes_de(u)) == [exp]
+    client.force_login(u)
+    assert 'id="form-envio-portal"' in client.get(f"/portal/expediente/{exp.folio}/").content.decode()
+    # Quien entró por sustitución no hereda la cuenta de quien representaba a la persona anterior.
+    otra = type(exp.solicitante).objects.create(nombre="Persona Sustituta", tipo="fisica")
+    assert cuentas.titular_de_la_cuenta(exp, otra) == ("Persona Sustituta", "", "")
+
+
 def test_portal_sin_curp_no_hay_cuenta_pero_si_folio_y_codigo(firmado):
     exp = firmado("PS", curp="")
     assert not CuentaExterna.objects.exists() and CodigoConsulta.objects.filter(expediente=exp).exists()

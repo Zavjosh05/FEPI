@@ -5,8 +5,8 @@
   **código de consulta** del expediente (respaldo sin cuenta: folio + código). Los códigos se imprimen en un acuse con
   fecha y hora (se entrega en persona: no hay correo ni SMS) y en la base solo se guardan cifrados.
 - ``al_firmar``: gancho de ``extensiones.AL_FIRMAR``: al registrar la firma del contrato (HU-3.3) se da el acceso a la
-  persona beneficiaria (en PEG, el Guardabosque). Sin CURP (persona jurídico colectiva o núcleo agrario) no hay cuenta:
-  queda el respaldo.
+  persona beneficiaria (en PEG, el Guardabosque). Un núcleo agrario o una persona jurídico colectiva no tiene CURP: entra
+  quien la representa (D-158), con la suya. Si tampoco se capturó, no hay cuenta y queda el respaldo.
 - ``primer_acceso``: CURP + código + contraseña nueva; el código deja de servir.
 - ``expedientes_de`` y ``consultar``: un externo solo ve SUS expedientes; con folio + código, solo ese expediente.
 """
@@ -48,6 +48,28 @@ def curp_valida(curp):
 
 
 # ----------------------------------------------------------------------------- alta
+def titular_de_la_cuenta(expediente, persona):
+    """``(nombre, CURP, calidad)`` de quien entra al portal por ``persona``; la CURP va vacía si no hay una válida.
+
+    Si la persona no tiene CURP, entra quien la representa en la solicitud: la presidencia del Comisariado de un núcleo
+    agrario o el representante legal. Solo vale para quien solicitó: tras una sustitución esos datos son de la anterior."""
+    curp = (persona.curp or "").strip().upper()
+    if curp_valida(curp):
+        return persona.nombre, curp, ""
+    if persona.pk == expediente.solicitante_id:
+        datos = expediente.datos_solicitud or {}
+        com = datos.get("comisariado") or {}
+        presidencia = " ".join(p for p in (com.get("presidente_nombre"), com.get("presidente_primer_apellido"),
+                                           com.get("presidente_segundo_apellido")) if p)
+        for nombre, otra, calidad in (
+                (presidencia, com.get("presidente_curp"), "presidencia del Comisariado"),
+                (persona.representante, datos.get("representante_curp"), "representante legal")):
+            otra = (otra or "").strip().upper()
+            if nombre and curp_valida(otra):
+                return nombre, otra, calidad
+    return persona.nombre, "", ""
+
+
 def dar_acceso(usuario, expediente, persona=None, rol=RolAcceso.BENEFICIARIA, momento=None):
     """La Delegación del expediente da acceso a la persona. Devuelve ``{"cuenta", "codigo_acceso", "codigo_consulta",
     "acuse"}`` (los códigos en claro solo aquí, para imprimirlos; ``None`` si no se emitieron)."""
@@ -55,16 +77,16 @@ def dar_acceso(usuario, expediente, persona=None, rol=RolAcceso.BENEFICIARIA, mo
         raise PermissionDenied("Da el acceso al portal la Delegación del expediente.")
     persona = persona or expediente.beneficiaria
     ahora = momento or timezone.now()
-    curp = (persona.curp or "").strip().upper()
+    titular, curp, calidad = titular_de_la_cuenta(expediente, persona)
     cuenta = codigo_acceso = codigo_consulta = None
     with transaction.atomic():
-        if curp_valida(curp):
+        if curp:
             Usuario = get_user_model()
             existente = Usuario.objects.filter(username=curp).first()
             if existente is not None and not hasattr(existente, "cuenta_externa"):
                 raise ValidationError(f"La CURP {curp} ya es usuario del personal: no se crea la cuenta del portal.")
             if existente is None:
-                existente = Usuario(username=curp, first_name=persona.nombre[:150], unidad=None)
+                existente = Usuario(username=curp, first_name=titular[:150], unidad=None)
                 existente.set_unusable_password()
                 existente.save()
                 cuenta = CuentaExterna.objects.create(usuario=existente, persona=persona, creada_por=usuario, creada_en=ahora)
@@ -81,6 +103,7 @@ def dar_acceso(usuario, expediente, persona=None, rol=RolAcceso.BENEFICIARIA, mo
                                                      creado_en=ahora)
         renglones = [("Persona", persona.nombre), ("Expediente", f"{expediente.folio} · {expediente.programa.nombre}")]
         if cuenta:
+            renglones += [("Entra al portal", f"{titular}, {calidad}")] if calidad else []
             renglones += [("Usuario del portal (CURP)", cuenta.usuario.username)]
             renglones += [("Código de primer acceso (un solo uso)", codigo_acceso)] if codigo_acceso else [
                 ("Primer acceso", "La cuenta ya está activa: entre con su contraseña.")]
@@ -93,9 +116,10 @@ def dar_acceso(usuario, expediente, persona=None, rol=RolAcceso.BENEFICIARIA, mo
         acuse = emitir_acuse(
             expediente, "alta_portal", "Acceso al portal de personas beneficiarias", usuario, renglones,
             destinatario=persona.nombre,
-            nota="Entre en /portal/ (pantalla «Personas beneficiarias»): la primera vez escriba su CURP y el código de "
+            nota=("Entre en /portal/ (pantalla «Personas beneficiarias»): la primera vez escriba "
+                  + (f"la CURP de {titular}" if calidad else "su CURP") + " y el código de "
                  "primer acceso y defina su contraseña. El código sirve una sola vez. Con el folio y el código de consulta "
-                 "puede ver este expediente sin cuenta. No comparta estos códigos.")
+                 "puede ver este expediente sin cuenta. No comparta estos códigos."))
         if codigo_consulta:
             consulta.acuse = acuse
             consulta.save(update_fields=["acuse"])

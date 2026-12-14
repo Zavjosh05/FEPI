@@ -15,7 +15,7 @@ listas para cargar solo el programa elegido) o ``DEMO_ESCENARIO=corto`` (los sei
 Todas las personas, predios y documentos son ficticios.
 """
 from dataclasses import dataclass, field
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
@@ -24,10 +24,11 @@ from django.utils import timezone
 
 from . import reloj
 from .demo_calendario import carga, cuando, fecha_corte, habil, habil_antes
-from .models import Ejercicio, Expediente, Municipio, TipoUnidad, Unidad, Usuario
+from .models import Ejercicio, Expediente, Municipio, Plazo, TipoUnidad, Unidad, Usuario
 
 MARCA = "Escenario de prueba"
 ANIO = 2026
+LIMITE_DE_PRUEBA = date(ANIO, 12, 31)
 PROGRAMAS = ("CC", "MFS", "PS", "RHF", "PSA", "PEG")
 ETAPAS = ("comite", "publicada", "notificada", "contrato", "firmada", "planta", "pagada")
 
@@ -530,6 +531,22 @@ def _modelos_de_contrato(u):
 
 
 @transaction.atomic
+def abrir_plazos():
+    """Mueve al cierre del ejercicio la fecha límite para concluir las actividades (CC 13-nov, PS 30-sep y RHF 30-sep y 30-oct),
+    para que el aviso de término, el informe y la verificación no nazcan vencidos al probar en diciembre. De ella se calcula
+    el plazo de entrega. Solo cambia la base de prueba: ``reglas/*.json`` conserva la oficial, que se vuelve a cargar en cada
+    arranque y aquí se ajusta de nuevo. Devuelve los plazos movidos."""
+    movidos = []
+    for p in Plazo.objects.filter(ejercicio__anio=ANIO, clave__startswith="fecha_limite_conclusion_actividades",
+                                  fecha_fin__lt=LIMITE_DE_PRUEBA).select_related("ejercicio__programa"):
+        movidos.append(f"{p.ejercicio.programa.clave}: conclusión de actividades, del {p.fecha_fin:%d/%m/%Y} al "
+                       f"{LIMITE_DE_PRUEBA:%d/%m/%Y}")
+        p.datos = {**(p.datos or {}), "fecha_oficial": p.fecha_fin.isoformat()}
+        p.fecha_fin = LIMITE_DE_PRUEBA
+        p.save(update_fields=["fecha_fin", "datos"])
+    return movidos
+
+
 def preparar():
     """Deja listos usuarios, convocatorias, antecedentes, catálogo de planta y modelos de contrato sin solicitudes de 2026."""
     from contrato import planta
@@ -539,6 +556,7 @@ def preparar():
     from .demo import crear_usuarios
 
     crear_usuarios()
+    abrir_plazos()
     with carga():
         cargar_convocatorias_demo()
         cargar_antecedentes_demo()
@@ -554,6 +572,7 @@ def cargar(programas=None):
     elegidos = _normalizar_programas(programas)
     por_cargar = [c for c in elegidos if not cargado(c)]
     if not por_cargar:
+        abrir_plazos()   # al arrancar, cargar_reglas acaba de poner las fechas oficiales
         return 0
     ajenas = Expediente.objects.filter(
         ejercicio__anio=ANIO, ejercicio__programa__clave__in=por_cargar,

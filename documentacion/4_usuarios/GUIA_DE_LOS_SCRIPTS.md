@@ -318,6 +318,7 @@ La Delegación del folio se reconoce por sus letras: `AME` es `del_amecameca`, `
 - **Opciones extra de `inyectar_registros.py`.** Cambia `:2` por `:1`, `:2` o `:3`. Agrega `-e HASTA=registro` antes de `-v` si quieres dejarlas recién recibidas en ventanilla (sin dictaminar), o `-e SIMULAR=1 -e ARCHIVOS_RAIZ=/tmp/simulacion` para ensayar sin guardar nada.
 - **En PS, una solicitud solo recibe planta.** Es de plantaciones navideñas: según las reglas no lleva dinero, así que termina en «Planta entregada».
 - **Termina en el primer pago.** Los reportes posteriores, la verificación, el segundo pago, el cierre y los refrendos se prueban a mano.
+- **Las fechas límite están abiertas.** Las reglas piden terminar los trabajos el 13 de noviembre (CC), el 30 de septiembre (PS) y el 30 de septiembre o de octubre (RHF). En la base de prueba se mueven al 31 de diciembre para que el aviso de término y el informe no salgan vencidos. Si ves las fechas oficiales, corre `wsl docker compose exec web python manage.py escenario_prueba plazos`.
 - **La ventanilla cierra el 20 de diciembre de 2026** en los programas de demostración, salvo `PEG` (recepción permanente). Para registrar después de esa fecha, entra con `admin` a http://localhost:8080/administracion/convocatorias/ y amplía la fecha de cierre.
 
 ---

@@ -154,3 +154,25 @@ def test_escenario_paga_aunque_el_comite_apruebe_a_todas(cargado):
         assert estados[FINAL_ESPERADO[clave]] == plazas - sin_dinero, (clave, estados)
         assert estados["planta_entregada"] == sin_dinero, (clave, estados)
     assert [r[4] for r in detenidas if r[0].startswith("PS-") and "Planta" in r[4]]
+
+
+def test_escenario_abre_las_fechas_limite_y_las_repone_al_arrancar(cargado):
+    """Probar en diciembre no marca «Vencido» el aviso de término ni el informe (CC vence el 13-nov en las reglas)."""
+    from django.conf import settings
+
+    from nucleo import plazos
+    from nucleo.catalogos import cargar_reglas_programa
+    from nucleo.models import Plazo
+
+    def limites(clave):
+        return set(Plazo.objects.filter(ejercicio__programa__clave=clave, ejercicio__anio=2026,
+                                        clave__startswith="fecha_limite_conclusion").values_list("fecha_fin", flat=True))
+
+    for clave in ("CC", "PS", "RHF"):
+        assert limites(clave) == {escenario.LIMITE_DE_PRUEBA}
+        for exp in escenario.expedientes(clave):
+            assert plazos.vencimiento(exp, "entrega_comprobacion").vencimiento > escenario.LIMITE_DE_PRUEBA
+    cargar_reglas_programa(settings.REGLAS_DIR / "CC.json")                    # lo que hace cada arranque
+    assert {str(f) for f in limites("CC")} == {"2026-11-13"}
+    assert escenario.cargar() == 0 and limites("CC") == {escenario.LIMITE_DE_PRUEBA}
+    assert escenario.abrir_plazos() == []
