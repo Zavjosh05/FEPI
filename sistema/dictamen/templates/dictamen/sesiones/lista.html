@@ -4,7 +4,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
   <div>
     <h1 class="h4 mb-0">Sesiones del Comité</h1>
-    <div class="small text-secondary">La Secretaría Técnica prepara la convocatoria, los documentos y el acta; el Comité aprueba los listados y toma los acuerdos de seguimiento.</div>
+    <div class="small text-secondary">La Secretaría Técnica prepara la convocatoria, los documentos y el acta. El Comité aprueba los listados y toma los acuerdos de seguimiento.</div>
   </div>
   {% if puede_crear %}
   <div class="d-flex gap-2">
@@ -15,6 +15,34 @@
   <div class="small text-secondary" data-prueba="quien-prepara">La Secretaría Técnica prepara las sesiones.</div>
   {% endif %}
 </div>
+<form method="get" class="row g-2 align-items-end mb-3" aria-label="Filtrar sesiones">
+  <div class="col-12 col-sm">
+    <label for="programa-sesion" class="form-label">Programa</label>
+    <select id="programa-sesion" name="programa" class="form-select">
+      <option value="">Todos</option>
+      {% for p in programas %}<option value="{{ p.clave }}"{% if filtros.programa == p.clave %} selected{% endif %}>{{ p.clave }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-12 col-sm">
+    <label for="tipo-sesion" class="form-label">Tipo de sesión</label>
+    <select id="tipo-sesion" name="tipo" class="form-select">
+      <option value="">Todos</option>
+      {% for valor, titulo in tipos %}<option value="{{ valor }}"{% if filtros.tipo == valor %} selected{% endif %}>{{ titulo }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-12 col-sm">
+    <label for="estado-sesion" class="form-label">Estado</label>
+    <select id="estado-sesion" name="estado" class="form-select">
+      <option value="">Todos</option>
+      {% for valor, titulo in estados %}<option value="{{ valor }}"{% if filtros.estado == valor %} selected{% endif %}>{{ titulo }}</option>{% endfor %}
+      <option value="acta_pendiente"{% if filtros.estado == "acta_pendiente" %} selected{% endif %}>Fecha pasada sin acta</option>
+    </select>
+  </div>
+  <div class="col-auto">
+    <button type="submit" class="btn btn-primary">Filtrar</button>
+    <a class="btn btn-link" href="{% url 'dictamen:sesiones' %}">Quitar filtros</a>
+  </div>
+</form>
 <div class="tarjeta p-0">
   <div class="table-responsive">
   <table class="table table-sm table-hover mb-0" id="tabla-sesiones">
@@ -25,7 +53,11 @@
       <td class="ps-3"><a class="fw-semibold" href="{% url 'dictamen:sesion' s.pk %}">{{ s.numero }}</a></td>
       <td>{{ s.get_tipo_display }}<div class="small text-secondary">{{ s.get_caracter_display }}</div></td>
       <td>{{ s.ejercicio.programa.clave }} {{ s.ejercicio.anio }}</td>
-      <td>{{ s.fecha_hora|date:"d/m/Y H:i" }}</td>
+      <td>{{ s.fecha_hora|date:"d/m/Y H:i" }}
+        {% if s.fecha_hora < ahora and s.estado != "celebrada" %}
+        <div class="small text-warning-emphasis" data-prueba="sesion-pasada">Fecha pasada{% if s.estado == "convocada" and not s.acta_fecha %} · Acta pendiente{% elif s.estado == "preparacion" %} · Sin convocatoria{% endif %}</div>
+        {% endif %}
+      </td>
       <td><span class="badge {% if s.estado == 'celebrada' %}text-bg-success{% elif s.estado == 'convocada' %}text-bg-info{% else %}text-bg-light border{% endif %}">{{ s.get_estado_display }}</span></td>
       <td class="d-none d-md-table-cell small">{{ s.convocatoria_enviada|date:"d/m/Y H:i"|default:"—" }}</td>
     </tr>

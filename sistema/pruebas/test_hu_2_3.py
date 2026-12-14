@@ -357,3 +357,18 @@ def test_hu_2_3_el_sistema_genera_orden_del_dia_y_listado(sesion, dictaminada, u
     html = client.get(f"/dictamen/sesiones/{s.pk}/").content.decode()
     assert 'data-prueba="ayuda-documentos"' in html and "presentación" in html and "Generar orden del día" in html
 
+
+
+def test_hu_2_3_filtro_acta_pendiente_no_celebra_sesion(client, usuarios, sesion):
+    s = sesion()
+    sesiones.enviar_convocatoria(usuarios["comite"], s)
+    SesionComite.objects.filter(pk=s.pk).update(fecha_hora=timezone.now() - timedelta(hours=1))
+    client.force_login(usuarios["comite"])
+    filtros = {"programa": "CC", "tipo": "aprobacion", "estado": "acta_pendiente"}
+    r = client.get("/dictamen/sesiones/", filtros)
+    assert list(r.context["sesiones"]) == [s]
+    assert "Fecha pasada · Acta pendiente" in r.content.decode()
+    for campo, otro in (("tipo", "seguimiento"), ("programa", "PEG"), ("estado", "celebrada")):
+        assert not client.get("/dictamen/sesiones/", {**filtros, campo: otro}).context["sesiones"]
+    s.refresh_from_db()
+    assert s.estado == "convocada" and not s.acta_fecha

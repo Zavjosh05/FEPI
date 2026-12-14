@@ -6,14 +6,15 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from nucleo.models import TipoUnidad
+from nucleo.models import Programa, TipoUnidad
 from nucleo.views import _entregar_archivo
 
 from .. import sesiones as servicio
 from ..formularios.sesiones import DocumentoSesionForm, SesionForm
-from ..models import SesionComite, TipoSesion
+from ..models import EstadoSesion, SesionComite, TipoSesion
 from .comun import mensajes_error
 
 CONSULTAN = (TipoUnidad.SECRETARIA_COMITE, TipoUnidad.DIRECCION, TipoUnidad.JURIDICA)
@@ -36,8 +37,20 @@ def lista(request):
     if request.user.tipo_unidad == TipoUnidad.DIRECCION:
         # Cada Dirección ve las sesiones de sus programas (U14.b, RU-03): las demás enlazaban folios que no abre.
         sesiones = sesiones.filter(ejercicio__programa__in=request.user.unidad.programas.all())
+    programas = Programa.objects.filter(ejercicios__sesiones__in=sesiones).distinct().order_by("clave")
+    filtros = {campo: request.GET.get(campo, "")[:64] for campo in ("programa", "tipo", "estado")}
+    ahora = timezone.now()
+    if filtros["programa"]:
+        sesiones = sesiones.filter(ejercicio__programa__clave=filtros["programa"])
+    if filtros["tipo"]:
+        sesiones = sesiones.filter(tipo=filtros["tipo"])
+    if filtros["estado"] == "acta_pendiente":
+        sesiones = sesiones.filter(estado=EstadoSesion.CONVOCADA, fecha_hora__lt=ahora, acta_fecha__isnull=True)
+    elif filtros["estado"]:
+        sesiones = sesiones.filter(estado=filtros["estado"])
     return render(request, "dictamen/sesiones/lista.html", {
-        "sesiones": sesiones,
+        "sesiones": sesiones, "ahora": ahora, "filtros": filtros, "programas": programas,
+        "tipos": TipoSesion.choices, "estados": EstadoSesion.choices,
         "puede_crear": servicio.puede_preparar(request.user),
     })
 
