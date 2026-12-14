@@ -5,9 +5,10 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 
 ## Siguiente paso
 
-> **13-dic-2026.** [Plan](REVISION_UI_Y_PROCESOS_11_DIC.md) · [PDF](REVISION_UI_Y_PROCESOS_11_DIC.pdf) · [Tres máquinas](revision_11_dic/TRES_MAQUINAS.md).
-> Rama `mejoras-interfaz-procesos` (D-150, M-28). Hay 31 de 51 tareas completas, tres parciales (U26, U28 y U29) y 17 pendientes. La máquina 2 aplicó A3 a A6 y A9 a A11 (D-152): U07, U08, U11, U19.b, U24, U25, U33 (piloto), U49 a U51 y U29 en recepción.
-> Siguiente. Máquina 1: pagos y portal de U28.b, U32 y U34 al definir los cambios comunes. Máquina 3: cierre de U29 con los seis programas, U26.b, U28.b y U35; U21 ya tiene U11, y U30 y U31 tienen A6. Máquina 2: U41 y U42 cuando cierren sus dependencias.
+> **14-dic-2026.** [Plan](REVISION_UI_Y_PROCESOS_11_DIC.md) · [PDF](REVISION_UI_Y_PROCESOS_11_DIC.pdf) · [Tres máquinas](revision_11_dic/TRES_MAQUINAS.md).
+> Rama `mejoras-interfaz-procesos` (D-150, M-28). Hay 46 de 51 tareas completas. Queda U46 (máquina 1, en curso),
+> U38 y U39 (esperan A7 y A8, se pueden aplazar con su motivo), U47 y U48.
+> Siguiente. Máquina 1: U46 y después el cierre U47 y U48 sobre un mismo SHA. La máquina 2 terminó su cola con U41 y U42.
 > Al actualizar, `docker compose up --build`: hay una migración aditiva (`recepcion/0012`) y el arranque vuelve a cargar las reglas.
 > A1 y A2 siguen pendientes de PROBOSQUE. U04 y U05 aplican los controles técnicos y mantienen los supuestos explícitos.
 > Al cerrar cada corrección, [anotar qué cubre la prueba](REVISION_UI_Y_PROCESOS_11_DIC.md#cobertura).
@@ -403,3 +404,5 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-128 | HU-1.3 y HU-4.2 · U43 · PS sin el polígono inicial hasta el cierre, con aclaración del acta antes de la ministración 2 (P-148) | Hecho | Máquina 1. 1/1 en 79,75 s y 4/4 de las guías de PS y RHF en 134,02 s. Se conserva el caso con polígono inicial. |
 | MO-129 | HU-5.2 y HU-5.3 · U45 · PSAHEM por pantalla hasta la entrega de los dos cheques y el cierre (P-149) | Hecho | Máquina 1. 1/1 en 96,12 s y 5/5 de las guías de PS, RHF y PSAHEM en 178,74 s. |
 | MO-130 | Scripts de prueba y `GUIA_DE_LOS_SCRIPTS` separados por programa: base sin solicitudes precargadas (`DEMO_ESCENARIO=por_programa`), `escenario_prueba` con `cargar/estado --programa` e `inyectar_registros.py` en los seis programas (G-26) | Hecho | Máquina 2. `test_nucleo_escenario.py` 6/6, `inyectar_registros.py` `SIMULAR=1` 18/18 en los seis programas y PDF regenerado. |
+| MO-131 | HU-4.2 · U42 · MFS de la ventanilla al cierre en ETF y FSC; la Dirección revisa el entregable sin datos de visita (P-150) | Hecho | Máquina 2. 1277/1277 rápidas de primera; de navegador, los recorridos que tocan el cambio (10/10) y, aparte, los cinco de CC. La batería completa de navegador queda para U48. |
+| MO-132 | HU-1.1, 1.2, 1.4 y 8.7 · U41 · CC del faltante al cierre, persona moral e institucionales (P-151) | Hecho | Máquina 2. 5/5 en Chromium. |

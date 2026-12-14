@@ -121,4 +121,7 @@ Usar el ZIP ETF, asignar la primera visita, importar el polígono y seguir el ex
 
 **Cómo verificar.** Un folio ETF llega al cierre. En ambas modalidades comprobar el entregable aplicable, registro por Dirección, segunda ministración y ausencia de una tarea improcedente de campo.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 14-dic · Agente 2026-12-14 04:38 (máquina 2, Omar) · U42 sobre `5702f39`. `test_guia_mfs.py` (nuevo) sigue un folio ETF con el ZIP de la guía y otro FSC, del registro al cierre, con la cuenta de cada puesto.
+- Antes falló en la revisión del entregable: la pantalla pedía fecha de visita y técnico. Se corrigió en `ejecucion/` (P-150).
+- Hecho (MO-131). Se comprueban el entregable de cada modalidad, que la Delegación no puede registrar el resultado, que no llega al verificador ni abre otra visita, el registro por la Dirección, los dos pagos y el cierre. 1277/1277 rápidas de primera; de navegador, los recorridos que tocan el cambio (10/10) y, aparte, los cinco de CC. La batería completa de navegador queda para U48.
+- Datos: el polígono de la guía mide 119.94 ha, por lo que la superficie factible no puede ser 120. Los archivos de FSC son de prueba, porque la guía de llenado solo cubre ETF.

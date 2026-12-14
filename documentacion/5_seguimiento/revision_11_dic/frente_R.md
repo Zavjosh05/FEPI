@@ -265,4 +265,6 @@ Desde ventanilla, alternar cita y entrega. Sustituir el plano observado y seguir
 
 **Cómo verificar.** Contar un acuse tras completar. Comprobar cambio de versión y que no se avale un resultado contradictorio. Comparar cierre en pantalla y estado persistido.
 
-**Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- 14-dic · Agente 2026-12-14 04:38 (máquina 2, Omar) · U41 sobre `5702f39`. `test_guia_cc.py` conserva la guía tal como está escrita y agrega cuatro recorridos: del faltante al cierre, persona moral, institución educativa y dependencia pública.
+- Hecho (P-151, MO-132). 5/5 en Chromium. Se cuentan los avisos y acuses en cada momento, se conserva la versión devuelta, el acta contradictoria no respalda el pago, y los importes en pantalla coinciden con la base.
+- Tramo sin cubrir: los dos perfiles institucionales terminan en el primer pago. Ningún paso cambia el estado por servicios; en la guía base, la demostración se carga antes de empezar.

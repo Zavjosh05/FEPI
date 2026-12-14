@@ -29,7 +29,8 @@ class VerificacionForm(Bs, forms.Form):
     incidencia_2_descripcion = forms.CharField(label="Descripción", required=False)
     incidencia_2_archivo = campo_archivo("Documento que la avala (PDF, JPG o PNG)")
 
-    def __init__(self, *args, documentos=(), incidencias=(), superficie=True, sobrevivencia=False, expediente=None, **kwargs):
+    def __init__(self, *args, documentos=(), incidencias=(), superficie=True, sobrevivencia=False, visita=True,
+                 expediente=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["tipo_documento"].choices = list(documentos)
         for n in (1, 2):
@@ -39,6 +40,8 @@ class VerificacionForm(Bs, forms.Form):
                 activo=True, tipo=TipoTecnico.DELEGACION, delegacion=expediente.delegacion,
                 programas=expediente.programa,
             ).order_by("nombre")
+        if not visita:   # la Dirección revisa el entregable en gabinete: no hay fecha de visita ni técnico
+            del self.fields["fecha_visita"], self.fields["tecnico"]
         if not superficie:
             del self.fields["superficie_verificada"]
         if not sobrevivencia:

@@ -30,7 +30,7 @@ def _form(exp, *args):
     cfg = verificacion.config(exp) or {}
     return VerificacionForm(*args, documentos=verificacion.documentos(exp), incidencias=verificacion.tipos_incidencia(exp),
                             superficie=bool(cfg.get("superficie")), sobrevivencia=bool(cfg.get("sobrevivencia")),
-                            expediente=exp)
+                            visita=not verificacion.motivo_sin_visita(exp), expediente=exp)
 
 
 @login_required
@@ -127,6 +127,7 @@ def contexto_verificacion_exp(request, exp):
     return {
         "verificacion_aplica": True, "verificaciones": lista, "config_verificacion": cfg,
         "puede_verificar": puede, "motivo_sin_verificar": motivo, "form_verificacion": _form(exp) if puede else None,
+        "con_visita": not verificacion.motivo_sin_visita(exp),
         "sobrevivencia_minima": verificacion.sobrevivencia_minima(exp),
         "puede_devolver": es_area and exp.estado.clave == "comprobacion_enviada", "form_devolucion": DevolucionForm(),
         "puede_concluir": es_area and exp.estado.clave in verificacion.ESTADOS_PARA_CONCLUIR and lista

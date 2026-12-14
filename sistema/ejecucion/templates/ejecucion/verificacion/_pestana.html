@@ -58,9 +58,9 @@
 </div>
 {% endif %}
 
-<div class="titulo-seccion mt-3">Verificación en campo</div>
+<div class="titulo-seccion mt-3" data-prueba="titulo-verificacion">{% if con_visita %}Verificación en campo{% else %}Revisión del entregable{% endif %}</div>
 <div class="small text-secondary mb-2">{{ config_verificacion.fundamento }}
-  {% if plazo_entrega %}<br>Plazo de entrega del documento de verificación: <strong data-prueba="plazo-entrega-verificacion">{{ plazo_entrega.texto }}</strong> (mide la entrega, no la visita).{% endif %}</div>
+  {% if plazo_entrega %}<br>Plazo de entrega del documento {% if con_visita %}de verificación{% else %}de revisión{% endif %}: <strong data-prueba="plazo-entrega-verificacion">{{ plazo_entrega.texto }}</strong>{% if con_visita %} (mide la entrega, no la visita){% endif %}.{% endif %}</div>
 
 {% for v in verificaciones %}
 <div class="tarjeta mb-3" data-prueba="verificacion">
@@ -89,12 +89,12 @@
   </table>{% endif %}{% endwith %}
 </div>
 {% empty %}
-<div class="small text-secondary mb-2" data-prueba="sin-verificacion">Todavía no hay verificación registrada.</div>
+<div class="small text-secondary mb-2" data-prueba="sin-verificacion">Todavía no hay {% if con_visita %}verificación registrada{% else %}revisión del entregable registrada{% endif %}.</div>
 {% endfor %}
 
 {% if puede_verificar %}
 <div class="tarjeta mb-3" data-prueba="registrar-verificacion">
-  <div class="fw-semibold mb-1">Registrar el resultado de la verificación</div>
+  <div class="fw-semibold mb-1">Registrar el resultado de la {% if con_visita %}verificación{% else %}revisión{% endif %}</div>
   <div class="small text-secondary mb-2">Al registrarlo queda la fecha y la hora de entrega del documento al área responsable; con ella se mide el plazo de las reglas.
     {% if config_verificacion.ajuste_minimo_pct %} Un ajuste menor al {{ config_verificacion.ajuste_minimo_pct }} % es incumplimiento.{% endif %}
     {% if sobrevivencia_minima %} Sobrevivencia mínima de esta modalidad: {{ sobrevivencia_minima|floatformat:"-2" }} %.{% endif %}
@@ -102,7 +102,7 @@
   <form method="post" action="{% url 'ejecucion:verificar' exp.folio %}" enctype="multipart/form-data" class="row g-2" id="form-verificacion">{% csrf_token %}
     <div class="col-12 col-md-6">{{ form_verificacion.tipo_documento.label_tag }}{{ form_verificacion.tipo_documento }}</div>
     <div class="col-12 col-md-6">{{ form_verificacion.archivo.label_tag }}{{ form_verificacion.archivo }}</div>
-    <div class="col-6 col-md-3">{{ form_verificacion.fecha_visita.label_tag }}{{ form_verificacion.fecha_visita }}</div>
+    {% if con_visita %}<div class="col-6 col-md-3">{{ form_verificacion.fecha_visita.label_tag }}{{ form_verificacion.fecha_visita }}</div>{% endif %}
     {% if form_verificacion.tecnico.field.queryset.exists %}<div class="col-12 col-md-5">{{ form_verificacion.tecnico.label_tag }}{{ form_verificacion.tecnico }}</div>{% endif %}
     {% if form_verificacion.superficie_verificada %}<div class="col-6 col-md-3">{{ form_verificacion.superficie_verificada.label_tag }}{{ form_verificacion.superficie_verificada }}</div>{% endif %}
     {% if form_verificacion.sobrevivencia %}<div class="col-6 col-md-3">{{ form_verificacion.sobrevivencia.label_tag }}{{ form_verificacion.sobrevivencia }}</div>{% endif %}
