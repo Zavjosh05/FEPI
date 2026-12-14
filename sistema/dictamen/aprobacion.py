@@ -298,11 +298,36 @@ def registrar_acta(usuario, sesion, autoriza_publicacion, observaciones="", mome
         sesion.estado = EstadoSesion.CELEBRADA
         sesion.save()
         for r in (resoluciones if aprobado else []):
+            renglones_exp = [
+                ("Comité", (sesion.integrantes or {}).get("nombre", "")),
+                ("Sesión", sesion.numero),
+                ("Acta de la sesión", acuse.folio),
+                ("Fecha y hora de la sesión", f"{timezone.localtime(sesion.fecha_hora):%d/%m/%Y %H:%M} h"),
+                ("Resultado del Comité", r.get_resultado_display()),
+                *([("Orden en el listado", str(r.orden))] if r.orden else []),
+                *([("Monto aprobado", formato_moneda(r.monto))]
+                  if r.monto is not None and r.resultado != ResultadoListado.NO_FACTIBLE else []),
+                *([("Motivo", resultado_combinado(r.expediente)[1])]
+                  if r.resultado == ResultadoListado.NO_FACTIBLE else []),
+                *([("Ajuste del Comité", r.motivo_ajuste)] if r.motivo_ajuste else []),
+                ("Quórum legal", (f"Sí: {quorum['texto']} (ROP 9.4)" if quorum else "Verificado (ROP 9.4)")
+                 if quorum_verificado else "No verificado"),
+                ("Sentido de la votación", texto_votacion(votacion)),
+                ("Autorización de publicación", "Sí" if autoriza_publicacion else "No"),
+            ]
+            acuse_exp = emitir_acuse(
+                r.expediente, "resolucion_comite",
+                f"Acuse de resolución del Comité · Sesión {sesion.numero}",
+                usuario, renglones_exp,
+                destinatario=r.expediente.solicitante.nombre,
+                nota=(f"Resolución individual derivada del acta {acuse.folio} de la sesión {sesion.numero}. "
+                      + (observaciones or "")).strip(),
+            )
             r.expediente.cambiar_estado(
-                DESTINO[r.resultado], usuario, tipo_evento="acta_comite", acuse=acuse,
+                DESTINO[r.resultado], usuario, tipo_evento="acta_comite", acuse=acuse_exp,
                 descripcion=f"Sesión {sesion.numero}: {r.get_resultado_display()}"
                 + (f", lugar {r.orden}" if r.orden else ""),
-                datos={"sesion": sesion.pk, "orden": r.orden},
+                datos={"sesion": sesion.pk, "orden": r.orden, "acta_sesion": acuse.folio},
             )
             if r.resultado == ResultadoListado.BENEFICIARIA:
                 # Evento de arranque de plazos: en PEG la firma corre desde la aprobación del CASPEG (R-18).

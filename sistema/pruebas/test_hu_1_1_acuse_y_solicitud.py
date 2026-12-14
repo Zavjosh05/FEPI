@@ -131,7 +131,7 @@ def test_hu_1_1_documento_solicitud_contiene_todos_los_datos_y_checklist(client,
     client.login(username="del_amecameca", password=contrasena)
     resp = client.get(reverse("recepcion:solicitud_generada_pdf", args=[exp.folio]))
     assert resp.status_code == 200 and resp.content.startswith(b"%PDF")
-    assert f"Solicitud_CC_{exp.folio}.pdf" in resp["Content-Disposition"]
+    assert f"Solicitud_CC-{exp.folio}.pdf" in resp["Content-Disposition"]
 
 
 def test_hu_1_1_documento_solicitud_peg_incluye_comisariado_guardabosque_y_criterios(catalogos, usuarios):
@@ -214,3 +214,87 @@ def test_hu_1_1_expediente_muestra_acuse_y_solicitud_por_separado(client, nueva_
     assert 'data-prueba="documento-solicitud-separado"' in html_docs
     assert 'data-prueba="ver-solicitud-generada"' in html_docs
     assert 'data-prueba="ver-acuse"' in html_docs
+    assert f"Solicitud CC-{exp.folio}" in html_docs
+
+
+def test_hu_1_1_documentos_expediente_llevan_nombre_explicito_nombredoc_numsolicitud(client, nueva_solicitud, usuarios, contrasena):
+    """Los documentos del expediente muestran y descargan con el nombre explícito NOMBREDOC-NUMSOLICITUD."""
+    import io
+    import zipfile
+
+    del_ame = usuarios["del_amecameca"]
+    exp = nueva_solicitud(nombre="Predio Nombres Explicitos")
+    rev_ine = exp.revisiones.get(requisito__clave="CC-REQ-06")
+    servicios.revisar_requisito(del_ame, rev_ine, EstadoRevision.ENTREGADO, archivo=_pdf("scan_123.pdf"))
+    doc_ine = rev_ine.documento
+    doc_terreno = servicios.subir_terreno_declarado(del_ame, exp, _pdf("plano_raw.pdf"), descripcion="Croquis")
+
+    assert doc_ine.nombre == f"INE-{exp.folio}"
+    assert doc_terreno.nombre == f"Terreno-{exp.folio}"
+
+    client.login(username="del_amecameca", password=contrasena)
+    html_docs = client.get(f"/recepcion/expediente/{exp.folio}/?pestana=documentos").content.decode()
+    assert f"INE-{exp.folio}" in html_docs
+    assert f"Terreno-{exp.folio}" in html_docs
+
+    resp_ine = client.get(reverse("nucleo:documento", args=[doc_ine.pk]) + "?descargar=1")
+    assert resp_ine.status_code == 200 and f"INE-{exp.folio}.pdf" in resp_ine["Content-Disposition"]
+
+    resp_terreno = client.get(reverse("nucleo:documento", args=[doc_terreno.pk]) + "?descargar=1")
+    assert resp_terreno.status_code == 200 and f"Terreno-{exp.folio}.pdf" in resp_terreno["Content-Disposition"]
+
+    html_ed = client.get(reverse("nucleo:expediente_digital", args=[exp.folio])).content.decode()
+    assert f"INE-{exp.folio}" in html_ed
+    assert f"Terreno-{exp.folio}" in html_ed
+    assert f"Solicitud CC-{exp.folio}" in html_ed
+
+    resp_zip = client.get(reverse("nucleo:expediente_digital_zip", args=[exp.folio]))
+    assert resp_zip.status_code == 200
+    with zipfile.ZipFile(io.BytesIO(resp_zip.content)) as zf:
+        nombres = zf.namelist()
+        assert any(f"INE-{exp.folio}.pdf" in n for n in nombres)
+        assert any(f"Terreno-{exp.folio}.pdf" in n for n in nombres)
+        assert any(f"Solicitud_CC-{exp.folio}.pdf" in n for n in nombres)
+
+
+def test_hu_2_3_comite_genera_acuse_pdf_individual_en_el_expediente(client, nueva_solicitud, usuarios, contrasena, settings):
+    """Al aprobar el acta del Comité se genera un acuse PDF individual ligado al expediente."""
+    from dictamen import aprobacion, juridico, sesiones, tecnico
+    from dictamen.demo import propiedad_en_regla, verificacion_revisada
+    from dictamen.models import TipoSesion
+    from nucleo.demo import completar_requisitos
+
+    settings.SESION_INMEDIATA_DEMO = True
+    exp = nueva_solicitud(nombre="Predio Acuse Comite PDF")
+    completar_requisitos(usuarios["del_amecameca"], exp)
+    servicios.enviar_a_direccion(usuarios["del_amecameca"], exp)
+    servicios.validar_expediente(usuarios["dir_drff"], exp)
+    exp.refresh_from_db()
+    tecnico.dictaminar(usuarios["dir_drff"], exp, "factible", "Cumple criterios.", verificacion_revisada(exp))
+    exp.refresh_from_db()
+    juridico.dictaminar(usuarios["juridica"], exp, "procedente", "En regla.", propiedad=propiedad_en_regla(exp))
+    exp.refresh_from_db()
+
+    st = usuarios["comite"]
+    sesion = sesiones.crear_sesion(st, exp.ejercicio, TipoSesion.APROBACION, None, "Sala", "Orden", inmediata=True)
+    sesiones.preparar_inmediata(st, sesion)
+    acta = aprobacion.registrar_acta(st, sesion, True, "Aprobado en sesión.", quorum_verificado=True,
+                                     asistentes="Integrantes del Comité", votacion={"sentido": "unanimidad"})
+    assert acta.archivo and acta.archivo.open("rb").read().startswith(b"%PDF")
+
+    acuse_exp = exp.acuses.get(tipo="resolucion_comite")
+    assert acuse_exp.archivo and acuse_exp.archivo.open("rb").read().startswith(b"%PDF")
+    renglones = dict(acuse_exp.contenido["renglones"])
+    assert renglones["Acta de la sesión"] == acta.folio
+    assert renglones["Sesión"] == sesion.numero
+
+    client.login(username="del_amecameca", password=contrasena)
+    resp_pdf = client.get(reverse("nucleo:acuse", args=[acuse_exp.folio]))
+    assert resp_pdf.status_code == 200 and b"".join(resp_pdf.streaming_content).startswith(b"%PDF")
+
+    html_docs = client.get(f"/recepcion/expediente/{exp.folio}/?pestana=documentos").content.decode()
+    assert acuse_exp.folio in html_docs
+    assert "Acuse de resolución del Comité" in html_docs
+
+    html_ed = client.get(reverse("nucleo:expediente_digital", args=[exp.folio])).content.decode()
+    assert acuse_exp.folio in html_ed

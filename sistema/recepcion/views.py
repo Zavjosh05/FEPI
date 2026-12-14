@@ -809,7 +809,7 @@ def solicitud_generada_pdf(request, folio):
     resp = HttpResponse(pdf_bytes, content_type="application/pdf")
     disp = "attachment" if request.GET.get("descargar") else "inline"
     prefijo = "Declaratoria" if solo_decl else f"Solicitud_{exp.ejercicio.programa.clave}"
-    resp["Content-Disposition"] = f'{disp}; filename="{prefijo}_{exp.folio}.pdf"'
+    resp["Content-Disposition"] = f'{disp}; filename="{prefijo}-{exp.folio}.pdf"'
     return resp
 
 
@@ -920,6 +920,17 @@ def _pagina_expediente(request, exp, pestana, form_poligono=None, errores_poligo
         if visita_act and visita_act.estado == EstadoVisita.ASIGNADA:
             contexto["form_reasignar_visita"] = ReasignarTecnicoForm(expediente=exp, auto_id="id_reasig_%s")
             contexto["form_resultado_visita"] = ResultadoVisitaForm(auto_id="id_resvis_%s")
+    if pestana == "documentos":
+        from nucleo.expediente_digital import nombre_archivo_documento, nombre_explicito_documento
+
+        docs_lista = list(
+            exp.documentos.select_related("registrado_por", "unidad", "requisito", "expediente__ejercicio__programa")
+            .order_by("fecha_entrega", "id")
+        )
+        for doc in docs_lista:
+            doc.nombre_explicito = nombre_explicito_documento(doc)
+            doc.nombre_archivo_explicito = nombre_archivo_documento(doc)
+        contexto["documentos_expediente"] = docs_lista
     if pestana == "trazabilidad":
         from nucleo.trazabilidad import historial_expediente
 

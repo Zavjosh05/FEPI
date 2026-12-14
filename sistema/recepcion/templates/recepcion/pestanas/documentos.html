@@ -28,22 +28,22 @@
     <div class="titulo-seccion">Documentos del expediente</div>
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 mb-2 bg-light border rounded small" data-prueba="documento-solicitud-separado">
       <div>
-        <strong>Solicitud del programa ({{ cfg_programa.formato|default:"Solicitud Única" }})</strong>
-        <div class="text-secondary">Todos los datos capturados en el formulario y el checklist de documentos.</div>
+        <strong>Solicitud {{ exp.ejercicio.programa.clave }}-{{ exp.folio }}</strong>
+        <div class="text-secondary">{{ cfg_programa.formato|default:"Solicitud Única" }} · todos los datos capturados y checklist de documentos.</div>
       </div>
       <div class="text-nowrap">
-        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" data-visor-url="{% url 'recepcion:solicitud_generada_pdf' exp.folio %}" data-visor-nombre="Solicitud_{{ exp.ejercicio.programa.clave }}_{{ exp.folio }}.pdf" data-visor-tipo="pdf" data-prueba="ver-solicitud-generada">Ver</button>
-        <a class="btn btn-outline-secondary btn-sm py-0 px-2" href="{% url 'recepcion:solicitud_generada_pdf' exp.folio %}?descargar=1" download="Solicitud_{{ exp.ejercicio.programa.clave }}_{{ exp.folio }}.pdf" data-prueba="descargar-solicitud-generada">PDF</a>
+        <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" data-visor-url="{% url 'recepcion:solicitud_generada_pdf' exp.folio %}" data-visor-nombre="Solicitud_{{ exp.ejercicio.programa.clave }}-{{ exp.folio }}.pdf" data-visor-tipo="pdf" data-prueba="ver-solicitud-generada">Ver</button>
+        <a class="btn btn-outline-secondary btn-sm py-0 px-2" href="{% url 'recepcion:solicitud_generada_pdf' exp.folio %}?descargar=1" download="Solicitud_{{ exp.ejercicio.programa.clave }}-{{ exp.folio }}.pdf" data-prueba="descargar-solicitud-generada">PDF</a>
       </div>
     </div>
     <div class="table-responsive">
     <table class="table table-sm" id="tabla-documentos">
       <thead class="table-light"><tr><th>Documento</th><th>Tipo</th><th>Fecha</th><th>Registró</th></tr></thead>
       <tbody>
-      {% for d in exp.documentos.all %}
-      <tr{% if d.tipo == "dictamen" %} class="table-success" data-prueba="documento-dictamen"{% endif %}><td><a href="{% url 'nucleo:documento' d.pk %}" data-visor-url="{% url 'nucleo:documento' d.pk %}" data-visor-nombre="{{ d.archivo.name }}">{{ d.nombre|truncatechars:70 }}</a>
-          <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 ms-1" data-visor-url="{% url 'nucleo:documento' d.pk %}" data-visor-nombre="{{ d.archivo.name }}" data-prueba="ver-documento">Ver</button>
-          <a class="small ms-1" href="{% url 'nucleo:documento' d.pk %}?descargar=1" download data-prueba="descargar-documento">descargar</a></td>
+      {% for d in documentos_expediente|default:exp.documentos.all %}
+      <tr{% if d.tipo == "dictamen" %} class="table-success" data-prueba="documento-dictamen"{% endif %}><td><a href="{% url 'nucleo:documento' d.pk %}" data-visor-url="{% url 'nucleo:documento' d.pk %}" data-visor-nombre="{{ d.nombre_archivo_explicito|default:d.archivo.name }}">{{ d.nombre_explicito|default:d.nombre|truncatechars:70 }}</a>
+          <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 ms-1" data-visor-url="{% url 'nucleo:documento' d.pk %}" data-visor-nombre="{{ d.nombre_archivo_explicito|default:d.archivo.name }}" data-prueba="ver-documento">Ver</button>
+          <a class="small ms-1" href="{% url 'nucleo:documento' d.pk %}?descargar=1" download="{{ d.nombre_archivo_explicito|default:'' }}" data-prueba="descargar-documento">descargar</a></td>
           <td class="small">{% if d.tipo == "dictamen" %}<strong>Dictamen</strong>{% else %}{{ d.get_tipo_display }}{% endif %}</td>
           <td class="text-nowrap">{{ d.fecha_entrega|date:"d/m/Y H:i" }}</td><td class="small">{{ d.registrado_por }}<div class="text-secondary">{{ d.unidad|default:"" }}</div></td></tr>
       {% empty %}<tr><td colspan="4" class="text-secondary">Sin documentos.</td></tr>{% endfor %}

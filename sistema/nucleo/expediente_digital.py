@@ -1,6 +1,8 @@
 """Expediente digital organizado por etapas, hojas de identificación, formatos estándar y ZIP (HU-8.8 · Paso 21)."""
 import io
 from pathlib import Path
+import re
+import unicodedata
 import zipfile
 
 from django.template.loader import render_to_string
@@ -10,6 +12,121 @@ from django.utils import timezone
 from convocatorias.documentos_formato import formato_de_programa
 from nucleo.acuses import _pdf
 from nucleo.models import TipoDocumento
+
+
+ETIQUETAS_REQUISITO = {
+    # Identificación, domicilio y CURP
+    "CC-REQ-06": "INE", "PS-REQ-06": "INE", "RHF-REQ-06": "INE", "PSA-REQ-06": "INE", "MFS-REQ-06": "INE", "PEG-REQ-07": "INE",
+    "CC-REQ-07": "Comprobante de domicilio", "PS-REQ-07": "Comprobante de domicilio", "RHF-REQ-07": "Comprobante de domicilio",
+    "PSA-REQ-07": "Comprobante de domicilio", "MFS-REQ-07": "Comprobante de domicilio", "PEG-REQ-08": "Comprobante de domicilio",
+    "CC-REQ-08": "CURP", "PS-REQ-08": "CURP", "RHF-REQ-08": "CURP", "PSA-REQ-08": "CURP", "MFS-REQ-08": "CURP", "PEG-REQ-06": "CURP",
+    # Propiedad y posesión
+    "CC-REQ-09": "Carpeta básica", "PS-REQ-09": "Carpeta básica", "RHF-REQ-09": "Carpeta básica", "PSA-REQ-09": "Carpeta básica",
+    "MFS-REQ-14": "Carpeta básica",
+    "CC-REQ-10": "Propiedad o posesión", "PS-REQ-10": "Propiedad o posesión", "RHF-REQ-10": "Propiedad o posesión",
+    "PSA-REQ-10": "Propiedad o posesión", "MFS-REQ-15": "Propiedad o posesión",
+    "CC-REQ-11": "Usufructo o arrendamiento", "PS-REQ-11": "Usufructo o arrendamiento",
+    "RHF-REQ-11": "Usufructo o arrendamiento", "PSA-REQ-11": "Usufructo o arrendamiento",
+    "CC-REQ-12": "Constancia de posesión", "PS-REQ-12": "Constancia de posesión", "RHF-REQ-12": "Constancia de posesión",
+    "CC-REQ-14": "Constancia de superficie", "PS-REQ-13": "Constancia de superficie", "RHF-REQ-13": "Constancia de superficie",
+    # Terreno, plano o polígono
+    "CC-REQ-13": "Terreno", "PSA-REQ-12": "Terreno", "MFS-REQ-17": "Terreno", "MFS-REQ-24": "Croquis de industria",
+    # Actas, representación y constitución
+    "CC-REQ-15": "Acta de elección Comisariado", "PS-REQ-15": "Acta de elección Comisariado",
+    "RHF-REQ-15": "Acta de elección Comisariado", "PSA-REQ-13": "Acta de elección Comisariado",
+    "MFS-REQ-16": "Acta de elección Comisariado", "PEG-REQ-04": "Acta de elección Comisariado",
+    "CC-REQ-16": "Acta de asamblea", "PS-REQ-16": "Acta de asamblea", "RHF-REQ-17": "Acta de asamblea",
+    "PSA-REQ-14": "Acta de asamblea", "MFS-REQ-20": "Acta de asamblea", "PEG-REQ-03": "Acta de asamblea",
+    "CC-REQ-17": "Representación legal", "CC-REQ-27": "Representación legal", "PS-REQ-17": "Representación legal",
+    "RHF-REQ-19": "Representación legal", "PSA-REQ-15": "Representación legal", "PSA-REQ-20": "Representación legal",
+    "MFS-REQ-19": "Representación legal",
+    "CC-REQ-18": "Acta constitutiva", "PS-REQ-18": "Acta constitutiva", "RHF-REQ-21": "Acta constitutiva",
+    "PSA-REQ-16": "Acta constitutiva", "MFS-REQ-18": "Acta constitutiva",
+    "CC-REQ-04": "Carta poder", "PS-REQ-04": "Carta poder", "RHF-REQ-04": "Carta poder", "PSA-REQ-04": "Carta poder",
+    # Específicos por programa
+    "CC-REQ-19": "Registro de plantación", "PS-REQ-14": "Registro de plantación",
+    "CC-REQ-22": "Convenio con propietarios", "PSA-REQ-18": "Convenio con propietarios",
+    "RHF-REQ-22": "PTRFI", "RHF-REQ-23": "PTRFI actualizado",
+    "MFS-REQ-09": "RFC",
+    "PEG-REQ-02": "Acta designación Guardabosque", "PEG-REQ-10": "Comprobante de estudios",
+    "PEG-REQ-11": "Certificado médico", "PEG-REQ-12": "Antecedentes no penales",
+    "PEG-REQ-17": "Fotografía Guardabosque", "PEG-REQ-18": "Escrito de ratificación",
+}
+
+ETIQUETAS_TIPO_DOCUMENTO = {
+    TipoDocumento.POLIGONO: "Terreno",
+    TipoDocumento.CONSTANCIA_VISITA: "Constancia de visita técnica",
+    TipoDocumento.MINUTA: "Minuta",
+    TipoDocumento.CONSTANCIA_VALIDACION: "Constancia de validación",
+    TipoDocumento.OFICIO_PAGO: "Oficio de pago",
+    TipoDocumento.COMPROBANTE_CUENTA: "Comprobante de cuenta bancaria",
+    TipoDocumento.REPORTE: "Reporte de actividades",
+    TipoDocumento.ACTA_VERIFICACION: "Acta de verificación",
+    TipoDocumento.EVIDENCIA_FOTO: "Evidencia fotográfica",
+    TipoDocumento.CONSTANCIA_CONCLUSION: "Constancia de conclusión",
+}
+
+
+def etiqueta_requisito(clave_programa, requisito):
+    """Nombre explícito y corto de un requisito (p. ej. «INE», «Terreno», «CURP»)."""
+    clave = getattr(requisito, "clave", "") or ""
+    if clave in ETIQUETAS_REQUISITO:
+        return ETIQUETAS_REQUISITO[clave]
+    _, cfg = formato_de_programa(clave_programa)
+    for cas in cfg.get("casillas", []):
+        reqs = (cas.get("requisitos") or {}).get((clave_programa or "").upper(), [])
+        if clave in reqs:
+            titulo = (cas.get("titulo") or "").split("(")[0].split(":")[0].strip()
+            if titulo:
+                return titulo[:45].rstrip(" .,;")
+    titulo_req = (getattr(requisito, "titulo", "") or clave).split("(")[0].split(":")[0].strip()
+    return titulo_req[:45].rstrip(" .,;") or clave
+
+
+def etiqueta_documento(doc):
+    """Nombre explícito del documento (NOMBREDOC) según su requisito o tipo."""
+    if getattr(doc, "requisito_id", None) and doc.requisito is not None:
+        clave_prog = doc.expediente.programa.clave if getattr(doc, "expediente_id", None) else ""
+        return etiqueta_requisito(clave_prog, doc.requisito)
+    if doc.tipo == TipoDocumento.DICTAMEN:
+        nom = (doc.nombre or "").lower()
+        if "técnico" in nom or "tecnico" in nom or (doc.nombre or "").startswith("DT-"):
+            return "Dictamen técnico"
+        if "jurídico" in nom or "juridico" in nom or (doc.nombre or "").startswith("DJ-"):
+            return "Dictamen jurídico"
+        return "Dictamen"
+    if doc.tipo == TipoDocumento.FORMALIZACION:
+        nom = (doc.nombre or "").lower()
+        if "contrato" in nom:
+            return "Contrato firmado"
+        return "Formalización"
+    if doc.tipo in ETIQUETAS_TIPO_DOCUMENTO:
+        return ETIQUETAS_TIPO_DOCUMENTO[doc.tipo]
+    return doc.get_tipo_display()
+
+
+def nombre_explicito_documento(doc):
+    """Formato explícito ``NOMBREDOC-NUMSOLICITUD`` (p. ej. ``INE-CC-2026-AME-0001``)."""
+    etiqueta = etiqueta_documento(doc)
+    folio = doc.expediente.folio if getattr(doc, "expediente_id", None) else ""
+    return f"{etiqueta}-{folio}" if folio else etiqueta
+
+
+def _slug_nombre_doc(texto):
+    limpio = unicodedata.normalize("NFKD", texto or "").encode("ascii", "ignore").decode("ascii")
+    limpio = re.sub(r"[^A-Za-z0-9]+", "_", limpio).strip("_")
+    return limpio or "Documento"
+
+
+def nombre_archivo_documento(doc):
+    """Nombre de archivo explícito ``NOMBREDOC-NUMSOLICITUD.<ext>`` para descargas y ZIP."""
+    etiqueta = _slug_nombre_doc(etiqueta_documento(doc))
+    folio = doc.expediente.folio if getattr(doc, "expediente_id", None) else ""
+    ext = Path(doc.archivo.name).suffix.lower() if getattr(doc, "archivo", None) and doc.archivo.name else ".pdf"
+    if not ext:
+        ext = ".pdf"
+    base = f"{etiqueta}-{folio}" if folio else etiqueta
+    return f"{base}{ext}"
 
 ETAPAS_EXPEDIENTE = [
     ("01_Recepcion", "1. Recepción y solicitud"),
@@ -169,7 +286,7 @@ def arbol_expediente(expediente, *, para_portal=False):
             "obj": a,
         })
 
-    qs_docs = expediente.documentos.select_related("registrado_por", "unidad", "requisito").order_by("fecha_entrega", "id")
+    qs_docs = expediente.documentos.select_related("registrado_por", "unidad", "requisito", "expediente__ejercicio__programa").order_by("fecha_entrega", "id")
     for d in qs_docs:
         etapa = _etapa_de_documento(d)
         casilla = ""
@@ -189,18 +306,38 @@ def arbol_expediente(expediente, *, para_portal=False):
             "clase": "documento",
             "id": d.pk,
             "folio": "",
-            "titulo": d.nombre,
+            "titulo": nombre_explicito_documento(d),
             "tipo_etiqueta": d.get_tipo_display(),
             "fecha_local": timezone.localtime(d.fecha_entrega),
             "autor": str(d.registrado_por),
             "unidad": str(d.unidad) if d.unidad_id else "",
             "url_ver": url_ver,
             "url_descarga": url_ver + "?descargar=1",
-            "nombre_archivo": Path(d.archivo.name).name if d.archivo else f"doc_{d.pk}.pdf",
+            "nombre_archivo": nombre_archivo_documento(d),
             "tipo_visor": "",
             "casilla": casilla,
             "url_identificacion": url_id,
             "obj": d,
+        })
+
+    if not para_portal:
+        url_sol = reverse("recepcion:solicitud_generada_pdf", args=[expediente.folio])
+        grupos["01_Recepcion"]["elementos"].append({
+            "clase": "solicitud_pdf",
+            "id": f"sol-{expediente.pk}",
+            "folio": expediente.folio,
+            "titulo": f"Solicitud {cl_prog}-{expediente.folio}",
+            "tipo_etiqueta": "Documento de solicitud (PDF)",
+            "fecha_local": timezone.localtime(expediente.fecha_recepcion),
+            "autor": str(expediente.registrado_por),
+            "unidad": str(expediente.delegacion) if expediente.delegacion_id else "",
+            "url_ver": url_sol,
+            "url_descarga": url_sol + "?descargar=1",
+            "nombre_archivo": f"Solicitud_{cl_prog}-{expediente.folio}.pdf",
+            "tipo_visor": "pdf",
+            "casilla": "",
+            "url_identificacion": "",
+            "obj": None,
         })
 
     salida = []
@@ -296,8 +433,17 @@ def exportar_expediente_zip(expediente, *, para_portal=False):
         for etapa in arbol:
             carpeta = etapa["carpeta"]
             for idx, el in enumerate(etapa["elementos"], start=1):
+                if el["clase"] == "solicitud_pdf":
+                    from recepcion.solicitud_pdf import contexto_solicitud_pdf
+
+                    html_sol = render_to_string(
+                        "recepcion/pdf/solicitud_generada.html",
+                        contexto_solicitud_pdf(expediente),
+                    )
+                    zf.writestr(f"{carpeta}/{idx:02d}_{el['nombre_archivo']}", _pdf(html_sol))
+                    continue
                 obj = el["obj"]
-                if not obj.archivo:
+                if not obj or not obj.archivo:
                     continue
                 try:
                     obj.archivo.open("rb")

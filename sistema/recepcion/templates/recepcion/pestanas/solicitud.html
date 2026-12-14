@@ -108,7 +108,7 @@
 {% endif %}
 
 <div class="d-flex flex-wrap gap-2 mt-3">
-  <a class="btn btn-outline-dark btn-sm" href="{% url 'recepcion:solicitud_generada_pdf' exp.folio %}" data-visor-url="{% url 'recepcion:solicitud_generada_pdf' exp.folio %}" data-visor-nombre="Solicitud_{{ exp.ejercicio.programa.clave }}_{{ exp.folio }}.pdf" data-visor-tipo="pdf" data-prueba="solicitud-generada-pdf">Solicitud {{ cfg_programa.formato|default:"Única" }} (datos y checklist · PDF)</a>
+  <a class="btn btn-outline-dark btn-sm" href="{% url 'recepcion:solicitud_generada_pdf' exp.folio %}" data-visor-url="{% url 'recepcion:solicitud_generada_pdf' exp.folio %}" data-visor-nombre="Solicitud_{{ exp.ejercicio.programa.clave }}-{{ exp.folio }}.pdf" data-visor-tipo="pdf" data-prueba="solicitud-generada-pdf">Solicitud {{ cfg_programa.formato|default:"Única" }} (datos y checklist · PDF)</a>
   {% for a in exp.acuses.all %}{% if a.tipo == "recepcion" %}
   <a class="btn btn-primary btn-sm" href="{% url 'nucleo:acuse_imprimir' a.folio %}" target="_blank" data-prueba="imprimir-acuse-recepcion">Mandar a imprimir acuse {{ a.folio }}</a>
   <a class="btn btn-outline-primary btn-sm" href="{% url 'nucleo:acuse' a.folio %}" target="_blank" data-prueba="acuse-recepcion">Acuse de recepción {{ a.folio }} (PDF)</a>

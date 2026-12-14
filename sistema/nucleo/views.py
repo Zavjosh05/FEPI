@@ -882,10 +882,12 @@ def formato_estandar_pdf(request, folio, clave):
 @login_required
 @xframe_options_sameorigin
 def descargar_documento(request, pk):
-    doc = get_object_or_404(Documento, pk=pk)
+    from .expediente_digital import nombre_archivo_documento
+
+    doc = get_object_or_404(Documento.objects.select_related("expediente__ejercicio__programa", "requisito"), pk=pk)
     if not puede_ver_expediente(request.user, doc.expediente):
         raise PermissionDenied("No tiene permiso para consultar este documento.")
-    return _entregar_archivo(doc.archivo, Path(doc.archivo.name).name, adjunto=_pide_descarga(request))
+    return _entregar_archivo(doc.archivo, nombre_archivo_documento(doc), adjunto=_pide_descarga(request))
 
 
 @login_required

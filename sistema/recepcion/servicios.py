@@ -720,9 +720,12 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
             if req.clave in procesados_docs:
                 info_doc = procesados_docs[req.clave]
                 if info_doc["archivo"] is not None:
+                    from nucleo.expediente_digital import etiqueta_requisito
+
+                    etiqueta = etiqueta_requisito(expediente.programa.clave, req)
                     doc = Documento.objects.create(
                         expediente=expediente, tipo=TipoDocumento.REQUISITO, requisito=req,
-                        nombre=f"{req.clave} · {info_doc['archivo'].name}", archivo=info_doc["archivo"],
+                        nombre=f"{etiqueta}-{expediente.folio}", archivo=info_doc["archivo"],
                         registrado_por=usuario, unidad=usuario.unidad,
                     )
                     rev.documento = doc
@@ -1053,9 +1056,12 @@ def revisar_requisito(usuario, revision, estado, archivo=None, en_archivo_probos
                     exp.ejercicio, revision.requisito, archivo, municipio=exp.predio.municipio,
                     fecha_documento=fecha_documento, fecha_referencia=timezone.localdate(),
                 )
+                from nucleo.expediente_digital import etiqueta_requisito
+
+                etiqueta = etiqueta_requisito(exp.programa.clave, revision.requisito)
                 doc = Documento.objects.create(
                     expediente=exp, tipo=TipoDocumento.REQUISITO, requisito=revision.requisito,
-                    nombre=f"{revision.requisito.clave} · {archivo.name}", archivo=archivo,
+                    nombre=f"{etiqueta}-{exp.folio}", archivo=archivo,
                     registrado_por=usuario, unidad=usuario.unidad,
                 )
                 revision.documento = doc
@@ -1481,7 +1487,7 @@ def subir_terreno_declarado(usuario, expediente, archivo, descripcion=""):
     with transaction.atomic():
         doc = Documento.objects.create(
             expediente=expediente, tipo=TipoDocumento.POLIGONO, clave="terreno_declarado",
-            nombre=f"Terreno declarado · {archivo.name}", archivo=archivo,
+            nombre=f"Terreno-{expediente.folio}", archivo=archivo,
             registrado_por=usuario, unidad=usuario.unidad,
             datos={"descripcion": (descripcion or "").strip()},
         )
