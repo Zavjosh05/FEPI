@@ -14,7 +14,7 @@ from contrato.models import Especie
 from nucleo.demo import CONTRASENA_DEMO, cargar_demo
 from nucleo.models import Expediente, Tecnico
 from pruebas.e2e._guia import abrir_visible, archivo, captura as datos_guia, guardar_version_y_relevar, paso
-from pruebas.e2e._pasos_registro import registrar_por_pantalla
+from pruebas.e2e._pasos_registro import preparar_envio, registrar_por_pantalla
 from pruebas.e2e.conftest import ir_a
 from pruebas.e2e.test_guia_cc import _elegir_texto, _fecha, _pagar, _solicitar
 from pruebas.e2e.test_recorrido_sprint_2_completo import Recorrido
@@ -27,11 +27,41 @@ pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.navegador]
 
 
 def test_guia_ps_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, entrar, captura, tmp_path):
+    """Caso con el polígono del predio adjunto desde el registro."""
     recorrer_ps_rhf(page, live_server, entrar, captura, tmp_path, "PS", lambda nombre: paso("PS", nombre))
 
 
-def recorrer_ps_rhf(page, live_server, entrar, captura, tmp_path, clave, datos_paso, *, envio=None, con_vale=True):
-    """Trámite compartido por PS y las dos modalidades de restauración integral de RHF."""
+def test_hu_1_3_guia_ps_sin_poligono_inicial_hasta_el_cierre(datos_e2e, page, live_server, entrar, captura, tmp_path):
+    """U43 · PS sin el adjunto opcional del polígono: la Delegación lo completa después de registrar y publica la visita en
+    la cola. El folio sigue por visita, Jurídica, contrato, vale con surtido parcial y la verificación del personal
+    verificador, que primero deja un compromiso sin cumplir: la ministración 2 no se puede solicitar hasta aclararlo."""
+    envio = preparar_envio("PS")
+    assert envio.archivos.pop("poligono_predio_archivo")
+
+    def datos_paso(nombre):
+        valores = paso("PS", nombre)
+        if nombre == "visita_asignar":
+            valores.update(en_cola=True, terreno="02_visita_tecnica/terreno_declarado_tlalmanalco.geojson")
+        return valores
+
+    exp = recorrer_ps_rhf(page, live_server, entrar, captura, tmp_path, "PS", datos_paso, envio=envio,
+                          comprobar_relevos=True)
+    visita = exp.visitas_campo.get()
+    assert visita.documento_terreno.clave == "terreno_declarado" and visita.verificada
+    verificacion = exp.verificaciones.get()
+    assert verificacion.resultado == "cumple" and verificacion.sobrevivencia_pct == 85
+    assert exp.vales.get().total_entregado == 4180
+    assert list(exp.solicitudes_pago.order_by("ministracion").values_list("ministracion", "estado")) == [
+        (1, "pagada"), (2, "pagada")]
+
+
+def recorrer_ps_rhf(page, live_server, entrar, captura, tmp_path, clave, datos_paso, *, envio=None, con_vale=True,
+                    comprobar_relevos=False):
+    """Trámite compartido por PS y las dos modalidades de restauración integral de RHF.
+
+    Con ``comprobar_relevos`` (U43) se revisa además que Jurídica encuentre el folio en «Por atender» y la verificación la
+    hace el personal verificador desde su pantalla, con un compromiso sin cumplir que se aclara antes de la ministración 2.
+    """
     if clave == "PS":
         cargar_demo()
     planta.cargar_catalogo()  # en la demostración lo carga contrato/demo.py (viveros y especies del Vale de Planta)
@@ -81,6 +111,7 @@ def recorrer_ps_rhf(page, live_server, entrar, captura, tmp_path, clave, datos_p
     page.wait_for_url("**/campo/**")
     if en_cola:
         tarjeta = page.locator("[data-prueba=visitas-disponibles] .card", has_text=folio)
+        expect(tarjeta).to_have_count(1)  # U43: la cola publica la visita una sola vez
         tarjeta.get_by_role("button", name="Tomar visita").click()
     else:
         tarjeta = page.locator("[data-prueba=lista-visitas-campo] .card", has_text=folio)
@@ -130,6 +161,8 @@ def recorrer_ps_rhf(page, live_server, entrar, captura, tmp_path, clave, datos_p
     # Paso 7 · Dictamen jurídico
     v = datos_paso("dictamen_juridico")
     r.relevo("juridica")
+    if comprobar_relevos:
+        _en_por_atender(r, folio, "Dictamen jurídico")
     abrir_visible(r, folio, "dictamenes")
     page.click("a:has-text('Elaborar dictamen jurídico')")
     page.wait_for_url("**/dictamen/juridico/**")
@@ -294,6 +327,11 @@ def recorrer_ps_rhf(page, live_server, entrar, captura, tmp_path, clave, datos_p
 
     # Paso 21 · Delegación revisa el envío y registra la verificación con superficie y sobrevivencia
     v = datos_paso("verificacion")
+    if comprobar_relevos:
+        _verificar_con_aclaracion(r, page, folio, clave, direc, v)
+        _solicitar(r, page, direc, folio, 2)
+        _pagar(r, page, folio, 2, datos_paso("pago_m2"))
+        return _cerrar(r, page, folio, exp, direc)
     r.relevo(deleg)
     abrir_visible(r, folio, "ejecucion")
     revisar = page.locator("[data-prueba=comprobaciones] button:has-text('Marcar como revisado')")
@@ -312,6 +350,10 @@ def recorrer_ps_rhf(page, live_server, entrar, captura, tmp_path, clave, datos_p
     _solicitar(r, page, direc, folio, 2)
     _pagar(r, page, folio, 2, datos_paso("pago_m2"))
 
+    return _cerrar(r, page, folio, exp, direc)
+
+
+def _cerrar(r, page, folio, exp, direc="dir_drff"):
     # Paso 24 · Cierre del expediente
     r.relevo(direc)
     abrir_visible(r, folio, "seguimiento")
@@ -357,3 +399,88 @@ def _entregar_planta(r, page, folio, datos_paso):
             assert planta.saldo_planta(parcial)["pendientes"] == int(v["salida_2"].split("·")[1])
     expect(page.locator("#mensajes .alert-success")).to_contain_text("Planta entregada")
     assert Expediente.objects.get(folio=folio).estado.clave == "planta_entregada"
+
+
+def _en_por_atender(r, folio, accion):
+    """U43 · El relevo llega a la cuenta que sigue: el folio está en «Por atender» con su tarea, sin buscarlo en «Todos»."""
+    page = r.page
+    r.bandeja()
+    expect(page.locator("#alcance-bandeja")).to_be_checked()
+    with page.expect_response(lambda resp: resp.request.method == "POST" and "/bandeja/" in resp.url):
+        page.fill("#filtro-q", folio)
+    page.wait_for_function("() => !document.querySelector('.htmx-request, .htmx-swapping, .htmx-settling')")
+    fila = page.locator("#tabla-bandeja tr", has_text=folio)
+    expect(fila).to_have_count(1)
+    expect(fila).to_contain_text(accion)
+    tomar = fila.get_by_role("button", name="Tomar", exact=True)
+    if tomar.count():  # sin responsable todavía: quien recibe el relevo lo toma desde su lista
+        tomar.click()
+        expect(fila.get_by_role("button", name="Tomar", exact=True)).to_have_count(0)
+
+
+def _verificar_con_aclaracion(r, page, folio, clave, direc, v):
+    """U43 · El verificador toma el folio, deja un compromiso sin cumplir y lo aclara después de que la ministración 2
+    queda detenida por ese soporte."""
+    # El titular de la Delegación reparte la verificación desde «Falta asignar» (modo automático por turnos).
+    r.relevo("tit_amecameca")
+    r.bandeja()
+    with page.expect_response(lambda resp: resp.request.method == "POST" and "/bandeja/" in resp.url):
+        page.click("label[for=alcance-cola]")
+    page.wait_for_function("() => !document.querySelector('.htmx-request, .htmx-swapping, .htmx-settling')")
+    with page.expect_response(lambda resp: resp.request.method == "POST" and "/bandeja/" in resp.url):
+        page.fill("#filtro-q", folio)
+    page.wait_for_function("() => !document.querySelector('.htmx-request, .htmx-swapping, .htmx-settling')")
+    fila = page.locator("#tabla-bandeja tr", has_text=folio)
+    expect(fila).to_have_count(1)
+    with page.expect_navigation():
+        fila.get_by_role("button", name="Auto").click()
+    expect(page.locator("#mensajes .alert-success")).to_contain_text(f"{folio} asignado automáticamente")
+
+    _entrar_verificador(page, r.base)
+    # Según asignacion.json la Delegación reparte la verificación (Amecameca: automática) o la publica en la cola.
+    tomar = page.locator(f"[data-prueba=tomar-verificacion-{folio}]")
+    abrir = page.locator(f"[data-prueba=abrir-verificacion-{folio}]")
+    expect(tomar.or_(abrir)).to_have_count(1)
+    (tomar if tomar.count() else abrir).click()
+    page.wait_for_url(f"**/verificacion/{folio}/**")
+    page.fill("#id_superficie_verificada", v["superficie_verificada"])
+    page.fill("#id_sobrevivencia", v["sobrevivencia"])
+    estado = page.locator("select[name^=comp_estado_]").first
+    nota = page.locator(f"[name=comp_nota_{estado.get_attribute('name').removeprefix('comp_estado_')}]")
+    expect(estado).to_have_attribute("data-comentario-listo", "1")
+    estado.select_option("no_cumplido")
+    motivo = "Faltan 300 plantas por reponer en la orilla del predio"
+    nota.fill(motivo)
+    page.locator("[name=fotos]").set_input_files(archivo(clave, "02_visita_tecnica/foto_evidencia_campo.jpg"))
+    boton = page.locator("[data-prueba=btn-emitir-acta-verificacion]")
+    boton.click()
+    expect(page.locator("[data-prueba=acta-pendiente]")).to_contain_text(motivo, timeout=25000)
+
+    # La Dirección no puede solicitar la ministración 2 con el acta pendiente: el soporte lo explica.
+    r.relevo(direc)
+    abrir_visible(r, folio, "pagos")
+    soporte = page.locator("[data-prueba=soportes-m2] tr[data-soporte=verificacion_campo]")
+    expect(soporte).to_contain_text("compromisos sin cumplir")
+    expect(soporte.locator(".badge")).to_have_text("Falta")
+    expect(page.locator("[data-prueba=form-envio-m2]")).to_have_count(0)
+
+    # El verificador aclara la lista con una nueva revisión y el acta acredita el pago.
+    _entrar_verificador(page, r.base)
+    page.click(f"[data-prueba=abrir-verificacion-{folio}]")
+    page.wait_for_url(f"**/verificacion/{folio}/**")
+    expect(estado).to_have_value("no_cumplido")
+    estado.select_option("cumplido")
+    page.fill("[name=observaciones]", "Se repusieron las plantas y se revisó la orilla del predio.")
+    boton.click()
+    expect(page.locator("[data-prueba=verificacion-registrada]")).to_contain_text("Cumple", timeout=25000)
+
+
+def _entrar_verificador(page, base):
+    """El personal verificador entra directo a su lista de verificaciones, no a la bandeja."""
+    if page.locator("button:has-text('Salir')").count():
+        page.click("button:has-text('Salir')")
+    page.goto(f"{base}/entrar/")  # la entrada del personal; el portal tiene la suya
+    page.fill("#id_username", "ver_amecameca")
+    page.fill("#id_password", CONTRASENA_DEMO)
+    page.click("button[type=submit]")
+    page.wait_for_url("**/verificacion/**")

@@ -123,6 +123,10 @@ Completar la base del predio después de registrar. Seguir el folio por visita, 
 
 **Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
 
+- 14-dic · Agente 2026-12-14 04:40 (máquina 1, Joshua) · U43 sobre `627a039`, reserva `955d629`. `test_hu_1_3_guia_ps_sin_poligono_inicial_hasta_el_cierre` en `pruebas/e2e/test_guia_ps.py` registra por pantalla la guía de PS sin `poligono_predio_archivo`; la Delegación adjunta el terreno y publica la visita en la cola.
+- Ajustes de la prueba, no del sistema: Jurídica ve la tarea como «Dictamen jurídico» con «Tomar»; el verificador entra a `/verificacion/` y no a la bandeja; en Amecameca la verificación es automática por turnos, así que el titular la reparte con «Auto» desde «Falta asignar».
+- Hecho (P-148, MO-128). 1/1 en 79,75 s con `pytest -q -p no:xdist pruebas/e2e/test_guia_ps.py -k sin_poligono` y 4/4 en 134,02 s con `pytest -q pruebas/e2e/test_guia_ps.py pruebas/e2e/test_guia_rhf.py -n 4` (servicio de pruebas, `CAPTURAS=0`). Se comprueban la visita una sola vez en la cola, el relevo a Jurídica, el saldo del vale tras el surtido parcial, la ministración 2 detenida con el soporte «Falta» y sin envío mientras el acta está pendiente, la aclaración, ambos pagos y el cierre. El caso con polígono inicial sigue en `test_guia_ps_un_folio_del_registro_al_cierre`. Siguiente: U45.
+
 <a id="u48"></a>
 
 ## [U48 · Validar la entrega integrada](../REVISION_UI_Y_PROCESOS_11_DIC.md#u48)
