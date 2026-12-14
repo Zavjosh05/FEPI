@@ -401,3 +401,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-126 | HU-1.1 y HU-8.1 · La ventanilla respeta el cierre de la convocatoria y PEG sigue abierto (P-147) | Hecho | Máquina 2. 14/14 nuevas. El recorrido del CRUD se ajustó: una convocatoria archivada ya no recibe. |
 | MO-127 | Escenario corto para probar el Comité y lo que sigue, y orden para avanzar las demás solicitudes (G-24) | Hecho | Máquina 2. 5/5 nuevas. Cargado en base limpia y avance completo simulado en el sitio. |
 | MO-128 | HU-1.3 y HU-4.2 · U43 · PS sin el polígono inicial hasta el cierre, con aclaración del acta antes de la ministración 2 (P-148) | Hecho | Máquina 1. 1/1 en 79,75 s y 4/4 de las guías de PS y RHF en 134,02 s. Se conserva el caso con polígono inicial. |
+| MO-129 | HU-5.2 y HU-5.3 · U45 · PSAHEM por pantalla hasta la entrega de los dos cheques y el cierre (P-149) | Hecho | Máquina 1. 1/1 en 96,12 s y 5/5 de las guías de PS, RHF y PSAHEM en 178,74 s. |

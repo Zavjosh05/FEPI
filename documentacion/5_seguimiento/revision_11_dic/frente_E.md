@@ -126,3 +126,7 @@ Seguir un folio con instrucción del Comité, aceptación de Finanzas, remisión
 **Cómo verificar.** Exigir soporte válido aun con instrucción. Verificar fechas, acuses y destino al emitir, enviar y entregar. Comprobar cierre y permisos cuando el expediente cambia de unidad.
 
 **Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+- 14-dic · Agente 2026-12-14 04:40 (máquina 1, Joshua) · U45 sobre `f2aca03`, reserva `955d629`. Nuevo `pruebas/e2e/test_guia_psa.py` con la guía de PSA (registro por pantalla). El tramo hasta la firma se separó de la guía de PS como `hasta_la_firma` (técnico por parámetro; acta con asistentes por escrito cuando el Comité no tiene integrantes configurados).
+- Ajustes de la prueba, no del sistema: el ejercicio se rotula «Programa Año»; el envío y la entrega del cheque están en la sección de la ministración; el informe se titula «Informe Final de Actividades».
+- Hecho (P-149, MO-129). 1/1 en 96,12 s con `pytest -q -p no:xdist pruebas/e2e/test_guia_psa.py` y 5/5 en 178,74 s con las guías de PS, RHF y PSAHEM en `-n 5` (servicio de pruebas, `CAPTURAS=0`). Se comprueban la instrucción ausente, la instrucción sin verificación en la ministración 2, la aceptación sin registrar pago, la remisión en plazo, emisión, envío y entrega con acuses y orden de fechas, que la Fiduciaria no entrega y otra Delegación no ve el folio, el plazo de cobro, ambos cheques y el cierre. Siguiente: U46.
