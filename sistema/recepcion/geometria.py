@@ -58,29 +58,33 @@ def leer_archivo(archivo):
                 raise ValidationError("El archivo .zip está dañado.")
             if not shp:
                 raise ValidationError("El .zip no trae ningún archivo .shp.")
-            ruta_gdal = f"/vsizip/{ruta}/{shp[0]}"
+            ruta_gdal = f"/vsizip/{ruta.as_posix()}/{shp[0]}"
         else:
             ruta_gdal = str(ruta)
-        try:
-            fuente = DataSource(ruta_gdal)
-        except GDALException:
-            raise ValidationError("No se pudo leer el archivo como capa geográfica.")
-        geoms = []
-        for capa in fuente:
-            srs = capa.srs
-            if srs is None and origen == "shp":
-                srs = None  # sin .prj: se revisa abajo si parecen coordenadas UTM
-            for elemento in capa:
-                g = elemento.geom.clone()
-                if srs is None and origen == "shp" and abs(g.extent[0]) > 180:
-                    g.srs = SpatialReference(SRID_TRABAJO)
-                    g.transform(4326)
-                    geos = g.geos
-                    geos.srid = 4326
-                    geoms.append(geos)
-                    continue
-                geoms.append(_de_ogr(g, srs))
+        geoms = _leer_capas(ruta_gdal, origen)
     return _a_multipoligono(geoms), origen
+
+
+def _leer_capas(ruta_gdal, origen):
+    """Liberar fuente, capas y elementos de GDAL antes de retirar los temporales en Windows."""
+    try:
+        fuente = DataSource(ruta_gdal)
+    except GDALException:
+        raise ValidationError("No se pudo leer el archivo como capa geográfica.")
+    geoms = []
+    for capa in fuente:
+        srs = capa.srs
+        for elemento in capa:
+            g = elemento.geom.clone()
+            if srs is None and origen == "shp" and abs(g.extent[0]) > 180:
+                g.srs = SpatialReference(SRID_TRABAJO)
+                g.transform(4326)
+                geos = g.geos
+                geos.srid = 4326
+                geoms.append(geos)
+                continue
+            geoms.append(_de_ogr(g, srs))
+    return geoms
 
 
 def leer_geojson_texto(texto):

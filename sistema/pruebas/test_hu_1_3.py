@@ -83,7 +83,19 @@ def test_hu_1_3_poligono_fuera_del_municipio_se_rechaza(nueva_solicitud, usuario
     assert not exp.poligonos.exists()
 
 
-def test_hu_1_3_lectura_de_geojson_kml_y_shapefile(catalogos, tmp_path):
+def test_hu_1_3_lectura_de_geojson_kml_y_shapefile(catalogos, tmp_path, monkeypatch):
+    import weakref
+
+    originales = geometria.DataSource
+    fuentes = []
+
+    def abrir(ruta):
+        fuente = originales(ruta)
+        fuentes.append(weakref.ref(fuente))
+        return fuente
+
+    monkeypatch.setattr(geometria, "DataSource", abrir)
+    monkeypatch.setattr(geometria.tempfile, "tempdir", str(tmp_path))
     mun = Municipio.objects.get(nombre="Amecameca")
     geom = cuadro_en_municipio(mun, 6)
     gj = json.dumps({"type": "FeatureCollection", "features": [
@@ -97,6 +109,8 @@ def test_hu_1_3_lectura_de_geojson_kml_y_shapefile(catalogos, tmp_path):
       </LinearRing></outerBoundaryIs></Polygon></Placemark></Document></kml>"""
     leido, origen = geometria.leer_archivo(SimpleUploadedFile("predio.kml", kml.encode()))
     assert origen == "kml" and abs(float(geometria.superficie_ha(leido)) - 6) < 0.05
+    assert len(fuentes) == 2 and all(f() is None for f in fuentes)
+    assert not list(tmp_path.iterdir())
 
 
 def test_hu_1_3_shapefile_en_zip(catalogos, tmp_path):
