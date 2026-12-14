@@ -275,6 +275,13 @@ def pide_oficio(programa):
     return "oficio_delegacion" in claves
 
 
+def tiene_ministraciones(expediente):
+    """Si el expediente tiene recurso económico por pagar (en PS, Concepto III «Mantenimiento de Plantaciones
+    Navideñas» recibe planta y acompañamiento técnico sin ministraciones; ROP PS 7.2, P-168)."""
+    monto = montos.monto_si_aprobado(expediente)
+    return bool(monto is not None and not monto.sin_dinero and monto.ministraciones)
+
+
 def falta_comprobante(expediente):
     """Si la primera ministración pide el comprobante de la cuenta y todavía no se recibe."""
     return (any(fuente_de(s["clave"]) == "comprobante_cuenta" for s in soportes_requeridos(expediente, 1))
@@ -291,8 +298,9 @@ def sin_oficio(usuario):
     piden y mientras quede algo por pagar."""
     qs = (expedientes_visibles(usuario).filter(contrato__firmado_en__isnull=False)
           .exclude(documentos__tipo=TipoDocumento.OFICIO_PAGO)
-          .exclude(estado__clave__in=SIN_PAGO_PENDIENTE).select_related("ejercicio__programa").order_by("fecha_recepcion"))
-    return [e for e in qs if pide_oficio(e.ejercicio.programa)]
+          .exclude(estado__clave__in=SIN_PAGO_PENDIENTE)
+          .select_related("ejercicio__programa", "modalidad", "estado").order_by("fecha_recepcion"))
+    return [e for e in qs if pide_oficio(e.ejercicio.programa) and tiene_ministraciones(e)]
 
 
 def solicitudes_visibles(usuario):
@@ -327,6 +335,8 @@ def emitir_oficio(usuario, expediente, momento=None):
         raise ValidationError("Este contrato ya no tiene recurso por pagar.")
     if not pide_oficio(expediente.programa):
         raise ValidationError(f"El pago de {expediente.programa.nombre} no lleva el oficio de solicitud de pago de la Delegación.")
+    if not tiene_ministraciones(expediente):
+        raise ValidationError("Esta modalidad no recibe recurso económico ni tiene ministraciones por solicitar.")
     existente = oficio_de(expediente)
     if existente is not None:
         raise ValidationError(f"La Delegación ya emitió el oficio {existente.folio}.")

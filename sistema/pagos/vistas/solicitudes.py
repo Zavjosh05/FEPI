@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from nucleo import montos
 from nucleo.models import Documento, TipoDocumento, TipoUnidad
 
 from .. import solicitudes
@@ -141,8 +142,11 @@ def contexto_solicitudes_exp(request, exp):
         fila["plazo_remision"] = solicitudes.plazo_remision(sol) if sol is not None else None
     firmado = getattr(getattr(exp, "contrato", None), "firmado", False)
     oficio = solicitudes.oficio_de(exp)
-    pide_oficio = solicitudes.pide_oficio(exp.programa)
-    pide_comprobante = any(s["clave"] == "comprobante_cuenta" for s in solicitudes.soportes_requeridos(exp, 1))
+    monto = montos.monto_si_aprobado(exp)
+    sin_recurso = bool(monto is not None and (monto.sin_dinero or not filas))
+    pide_oficio = solicitudes.pide_oficio(exp.programa) and not sin_recurso
+    pide_comprobante = (any(s["clave"] == "comprobante_cuenta" for s in solicitudes.soportes_requeridos(exp, 1))
+                        and not sin_recurso)
     return {
         "oficio": oficio, "pide_oficio": pide_oficio, "ministraciones": filas, "firmado": firmado,
         "puede_emitir_oficio": (pide_oficio and tipo == TipoUnidad.DELEGACION and firmado and oficio is None

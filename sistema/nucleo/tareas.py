@@ -54,9 +54,12 @@ def tras_firma(usuario, visibles):
     from contrato import planta
     from contrato.models import ValePlanta
     from pagos import solicitudes
-    from .models import Documento, Expediente, TipoDocumento
+    from .models import Documento, Expediente, MontoApoyo, TipoDocumento
 
     documentos = Documento.objects.filter(expediente_id=OuterRef("pk"))
+    montos_modalidad = MontoApoyo.objects.filter(
+        ejercicio_id=OuterRef("ejercicio_id"), modalidad_id=OuterRef("modalidad_id"),
+    )
     contratos = (Expediente.objects.filter(
         pk__in=visibles.values("pk"), estado__clave__in=("contratada", "vale_entregado", "planta_entregada"),
         contrato__firmado_en__isnull=False,
@@ -66,18 +69,22 @@ def tras_firma(usuario, visibles):
         tiene_vale=Exists(ValePlanta.objects.filter(expediente_id=OuterRef("pk"))),
         tiene_oficio=Exists(documentos.filter(tipo=TipoDocumento.OFICIO_PAGO)),
         tiene_cuenta=Exists(documentos.filter(tipo=TipoDocumento.COMPROBANTE_CUENTA)),
+        tiene_monto_modalidad=Exists(montos_modalidad.filter(monto__isnull=False)),
+        modalidad_sin_dinero=Exists(montos_modalidad.filter(monto__isnull=True)),
     ))
     pendientes = {}
     for exp in contratos:
         acciones = []
         if exp.estado.clave == "contratada" and not exp.tiene_vale and planta.aplica(exp)[0]:
             acciones.append("Entregar el Vale de Planta")
-        if solicitudes.pide_oficio(exp.programa):
-            if not exp.tiene_oficio:
-                acciones.append("Emitir el oficio de solicitud de pago")
-        elif not exp.tiene_cuenta and any(solicitudes.fuente_de(s["clave"]) == "comprobante_cuenta"
-                                          for s in solicitudes.soportes_requeridos(exp, 1)):
-            acciones.append("Recibir el comprobante de la cuenta bancaria")
+        sin_dinero = exp.modalidad_sin_dinero and not exp.tiene_monto_modalidad
+        if not sin_dinero:
+            if solicitudes.pide_oficio(exp.programa):
+                if not exp.tiene_oficio:
+                    acciones.append("Emitir el oficio de solicitud de pago")
+            elif not exp.tiene_cuenta and any(solicitudes.fuente_de(s["clave"]) == "comprobante_cuenta"
+                                              for s in solicitudes.soportes_requeridos(exp, 1)):
+                acciones.append("Recibir el comprobante de la cuenta bancaria")
         if acciones:
             pendientes[exp.pk] = " · ".join(acciones)
     return pendientes

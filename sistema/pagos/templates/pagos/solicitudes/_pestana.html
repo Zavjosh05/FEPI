@@ -101,5 +101,9 @@
   {% include "pagos/cheques/_en_ministracion.html" %}
 </section>
 {% empty %}
+{% if monto and monto.sin_dinero %}
+<div class="alert alert-info small py-2 mb-0" data-prueba="sin-ministraciones">Esta modalidad no incluye recurso económico ni ministraciones por solicitar. {{ monto.nota }}</div>
+{% else %}
 <div class="small text-secondary">Las ministraciones se solicitan cuando el Comité aprueba la solicitud y el contrato está firmado.</div>
+{% endif %}
 {% endfor %}

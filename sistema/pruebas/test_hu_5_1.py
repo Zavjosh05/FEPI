@@ -381,3 +381,38 @@ def test_hu_5_1_el_oficio_se_sigue_sugiriendo_donde_lo_piden_las_reglas(contrata
         _, (exp,) = contratadas(programa)
         assert solicitudes.pide_oficio(exp.programa)
         assert pasos.siguiente_paso(delegado_de(usuarios, exp), exp)["texto"] == "Emitir el oficio de solicitud de pago"
+
+
+def test_hu_5_1_modalidad_sin_ministraciones_no_pide_oficio_ni_lo_emite(client, contratadas, usuarios, catalogo_planta):
+    """P-168: PS mantenimiento de plantaciones navideñas (sin recurso económico) no pide ni emite oficio de pago."""
+    from contrato import planta
+    from nucleo import pasos
+
+    vivero, especies = catalogo_planta
+    _, (exp,) = contratadas("PS")
+    exp.modalidad = exp.ejercicio.modalidades.get(clave="mantenimiento_navidenas")
+    exp.save(update_fields=["modalidad"])
+    deleg = delegado_de(usuarios, exp)
+    assert montos.monto_si_aprobado(exp).sin_dinero
+    assert not solicitudes.tiene_ministraciones(exp)
+    assert exp not in solicitudes.sin_oficio(deleg)
+    with pytest.raises(ValidationError, match="no recibe recurso económico"):
+        solicitudes.emitir_oficio(deleg, exp)
+    assert pasos.siguiente_paso(deleg, exp)["texto"] == "Entregar el Vale de Planta"
+    assert "Emitir el oficio de solicitud de pago" not in [p["texto"] for p in pasos.pasos_expediente(deleg, exp)]
+
+    especie = especies["Oyamel"]
+    vale = planta.emitir_vale(deleg, exp, vivero, [(especie, 500)])
+    planta.registrar_salida(usuarios["vivero"], vale, especie, 500)
+    exp.refresh_from_db()
+    assert exp.estado.clave == "planta_entregada"
+    siguiente = pasos.siguiente_paso(deleg, exp)
+    assert siguiente is None or siguiente["texto"] != "Emitir el oficio de solicitud de pago"
+    assert "Emitir el oficio de solicitud de pago" not in [p["texto"] for p in pasos.pasos_expediente(deleg, exp)]
+
+    client.force_login(deleg)
+    resp = client.get(f"/recepcion/expediente/{exp.folio}/?pestana=pagos")
+    assert resp.status_code == 200
+    html = resp.content.decode()
+    assert "Emitir el oficio de solicitud de pago" not in html
+    assert 'data-prueba="sin-ministraciones"' in html

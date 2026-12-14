@@ -125,3 +125,41 @@ def test_hu_8_5_emitir_oficio_con_los_avisos_plegados_y_volver_al_vale(
     page.locator(".columna-estado").get_by_role("link", name=VALE).click()
     expect(page.locator("h1")).to_contain_text(exp.folio)
     expect(page.locator("#form-vale")).to_be_visible()
+
+
+def test_hu_8_5_ps_navidenas_no_pide_oficio_en_bandeja_ni_expediente(
+        client, usuarios, contratadas, catalogo_planta, django_assert_num_queries):
+    """P-168: PS mantenimiento de plantaciones navideñas solo pide el vale de planta y nunca el oficio de pago."""
+    vivero, especies = catalogo_planta
+    _, (exp,) = contratadas("PS")
+    exp.modalidad = exp.ejercicio.modalidades.get(clave="mantenimiento_navidenas")
+    exp.save(update_fields=["modalidad"])
+    deleg = delegado_de(usuarios, exp)
+    client.force_login(deleg)
+
+    visibles = expedientes_visibles(deleg)
+    with django_assert_num_queries(1):
+        pendientes = tareas.tras_firma(deleg, visibles)
+    assert pendientes == {exp.pk: VALE}
+    fila, = _filas(client, "actuar")
+    assert fila.pk == exp.pk and fila.tarea_actual == VALE and OFICIO not in fila.tarea_actual
+
+    especie = especies["Oyamel"]
+    vale = planta.emitir_vale(deleg, exp, vivero, [(especie, 500)])
+    planta.registrar_salida(usuarios["vivero"], vale, especie, 500)
+    exp.refresh_from_db()
+    assert exp.estado.clave == "planta_entregada"
+
+    visibles = expedientes_visibles(deleg)
+    with django_assert_num_queries(1):
+        pendientes = tareas.tras_firma(deleg, visibles)
+    assert exp.pk not in pendientes
+    actuar = _filas(client, "actuar")
+    assert not any(f.pk == exp.pk for f in actuar)
+    assert not any(f.pk == exp.pk and OFICIO in f.tarea_actual for f in actuar)
+
+    detalle = client.get(reverse("recepcion:expediente", args=[exp.folio]))
+    assert detalle.status_code == 200
+    pasos = [detalle.context["siguiente_paso"], *detalle.context["otros_pasos"]]
+    assert all(p["texto"] != OFICIO for p in pasos if p)
+    assert OFICIO not in detalle.content.decode()

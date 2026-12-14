@@ -55,7 +55,8 @@ def siguiente_paso(usuario, exp):
         if aviso is not None:
             return {"texto": "Notificar el pago a la persona beneficiaria", "url": reverse("contrato:notificaciones"),
                     "ayuda": "Registre la fecha, la hora y el medio de la notificación."}
-    por_pagar = tipo == TipoUnidad.DELEGACION and firmado and estado not in solicitudes.SIN_PAGO_PENDIENTE
+    por_pagar = (tipo == TipoUnidad.DELEGACION and firmado and estado not in solicitudes.SIN_PAGO_PENDIENTE
+                 and solicitudes.tiene_ministraciones(exp))
     if por_pagar and not solicitudes.pide_oficio(exp.programa) and solicitudes.falta_comprobante(exp):
         return {"texto": "Recibir el comprobante de la cuenta bancaria", "url": _pestana(exp),
                 "actor": TipoUnidad.DELEGACION.label, "plazo": None,
