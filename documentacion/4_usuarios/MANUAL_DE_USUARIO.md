@@ -280,6 +280,8 @@ Los botones de cada pestaña aparecen solo cuando a tu unidad le toca ese paso.
 
 ### 3.1 Registrar la solicitud
 
+Abra «Qué significan folio, aviso y acuse» para consultar el glosario. Si hay un aviso de faltantes, consulte la fecha límite indicada en el aviso.
+
 Usuario de ejemplo: `del_amecameca`. En la bandeja, pulsa **Registrar solicitud**.
 
 **El registro por pasos.** El formulario se muestra en cinco pasos: programa y registro anterior, persona, predio, documentos, y revisar y registrar. Avanza con **Siguiente** o elige un paso arriba; cambiar de paso no borra datos ni archivos. El último paso dice qué falta y si se emitirá el **acuse de recepción** o el **aviso de documentación faltante**. Nada se guarda ni se firma hasta pulsar **Registrar solicitud y generar acuse**. Si prefieres el formulario completo, pulsa **Ver todo en una página**; el navegador lo recuerda. Si al cambiar de perfil un archivo deja de aplicar, un aviso lo dice, y vuelve a su lugar si regresas al perfil anterior.

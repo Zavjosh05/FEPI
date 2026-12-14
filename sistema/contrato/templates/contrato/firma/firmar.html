@@ -5,6 +5,7 @@
   <div>
     <div class="small text-secondary">{{ exp.ejercicio.programa.nombre }} {{ exp.ejercicio.anio }} · {{ unidad_actual.nombre }}</div>
     <h1 class="h4 mb-0">Registrar la firma del contrato {{ contrato.folio }}</h1>
+      {% include "_glosario_tramite.html" %}
     <div class="small">{{ exp.folio }} · {{ exp.predio.nombre }}, {{ exp.predio.municipio.nombre }} · {{ exp.solicitante.nombre }} ({{ exp.tipo_persona.nombre }})</div>
   </div>
   <div class="d-flex gap-2">
@@ -21,7 +22,7 @@
     </div>
     {% if formalizacion.elementos %}
     <div class="tarjeta"><div class="titulo-seccion mb-1">Formalización de {{ exp.ejercicio.programa.clave }}</div>
-      <div class="small text-secondary">{{ formalizacion.fundamento }}</div></div>
+      <details class="small"><summary>Consultar el fundamento de la firma</summary>{{ formalizacion.fundamento }}</details></div>
     {% endif %}
   </div>
   <div class="col-12 col-lg-8">

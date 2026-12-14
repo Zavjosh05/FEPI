@@ -14,7 +14,11 @@
 {% block contenido %}
 <div class="mb-3">
   <h1 class="h4 mb-0">Registro de la solicitud y documentación en ventanilla</h1>
-  <div class="text-secondary small">{{ delegacion.nombre }} · {{ cfg_programa.nombre_formato|default:"Solicitud Única" }}. Puede adjuntar todos los documentos en este mismo acto (se genera folio y acuse de recepción) o marcar los faltantes como «Faltante» (se registra con folio, sin acuse de recepción, y se envía por correo el «Aviso de documentación faltante» con plazo de 5 días hábiles). El envío a la Dirección solo se habilita cuando la documentación está completa.</div>
+  <div class="text-secondary small">{{ delegacion.nombre }} · {{ cfg_programa.nombre_formato|default:"Solicitud Única" }}</div>
+  <p class="small mb-1">Adjunte los documentos que recibe. Si falta alguno, márquelo como «Faltante».
+    El registro genera un folio y envía por correo el aviso de documentación faltante.
+    Solo con la documentación completa se genera el acuse de recepción y se habilita el envío a la Dirección.</p>
+  {% include "_glosario_tramite.html" %}
 </div>
 
 <form method="post" enctype="multipart/form-data" novalidate id="formulario-registro">
@@ -632,7 +636,8 @@
   <div class="tarjeta mb-3" data-paso="4" data-prueba="bloque-documentos-registro">
     <div class="titulo-seccion">6. Documentación por anexar ({{ titulo_formato_docs|default:"Apartado IV" }})</div>
     <div class="alert alert-info py-2 small mb-3">
-      <strong>Regla de ventanilla (R-1):</strong> aquí solo se suben los documentos que entrega la persona solicitante y que aplican al perfil capturado, conservando la numeración oficial del formato <strong>{{ nombre_formato_docs }}</strong>. Con todos los documentos obligatorios adjuntos se emite el <strong>acuse de recepción</strong>; si falta alguno, márquelo como <strong>«Faltante»</strong> (plazo de 5 días hábiles sin rebasar el cierre de la Convocatoria).
+      <strong>Documentos del formato {{ nombre_formato_docs }}</strong> · Revise los requisitos de este perfil.
+      Si falta alguno, registre «Faltante». Consulte en el aviso la fecha límite para completar la entrega.
     </div>
 
     {% if documentos_generados_sistema %}
@@ -683,7 +688,7 @@
                   <option value="" {% if not item.estado_previo %}selected{% endif %}>Opcional (sin archivo)</option>
                   {% endif %}
                   <option value="entregado" {% if item.estado_previo == "entregado" %}selected{% endif %}>Entregado</option>
-                  <option value="faltante" {% if item.estado_previo == "faltante" %}selected{% endif %}>Faltante (aviso 5 días hábiles)</option>
+                  <option value="faltante" {% if item.estado_previo == "faltante" %}selected{% endif %}>Faltante (se emite aviso)</option>
                 </select>
               </td>
               <td>
@@ -761,7 +766,7 @@
           <td>
             <select name="doc_estado_{{ req.clave }}" class="form-select form-select-sm" aria-label="Estatus {{ req.clave }}">
               <option value="entregado" {% if item.estado_previo == "entregado" %}selected{% endif %}>Entregado</option>
-              <option value="faltante" {% if item.estado_previo == "faltante" %}selected{% endif %}>Faltante (aviso 5 días hábiles)</option>
+              <option value="faltante" {% if item.estado_previo == "faltante" %}selected{% endif %}>Faltante (se emite aviso)</option>
             </select>
           </td>
           <td>

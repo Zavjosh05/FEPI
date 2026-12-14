@@ -11,6 +11,7 @@
         <span class="subtitulo-institucional">{{ exp.ejercicio.programa.nombre }}</span>
       </div>
       <h1 data-prueba="folio-portal">{{ exp.predio.nombre }} <span class="folio-titulo">{{ exp.folio }}</span></h1>
+      {% include "_glosario_tramite.html" %}
       <div class="dato d-flex flex-wrap column-gap-3 row-gap-1">
         <span>Predio: <strong class="texto-bosque">{{ exp.predio.nombre }}</strong></span>
         <span>{{ exp.predio.municipio.nombre }}</span>
