@@ -301,6 +301,7 @@ wsl docker compose run --rm --no-deps -e PREPARAR_SITIO=0 -e PROGRAMAS="PEG:2" -
 | `firmada` | Registra la firma | Delegación del folio | Se crea el acceso al portal, si aplica |
 | `planta` | Entrega el vale y la planta | Delegación y `vivero` | Solo aplica en `PS` y `RHF` |
 | `pagada` | Hace el primer pago | Dirección y `finanzas` | En `PSA` termina con el cheque entregado |
+| `cerrada` | Recibe el aviso de término o el informe, lo verifica, paga la segunda ministración si la hay y cierra el expediente | Delegación, Dirección y `finanzas` | Queda lista para publicar el padrón. No aplica en `PEG`, que sigue con sus reportes del año |
 
 La Delegación del folio se reconoce por sus letras: `AME` es `del_amecameca`, `TOL` es `del_toluca` y `VAL` es `del_valle`.
 
@@ -317,7 +318,7 @@ La Delegación del folio se reconoce por sus letras: `AME` es `del_amecameca`, `
 - **Se puede repetir el mismo comando.** Lo que ya está cargado o avanzado se omite sin duplicar, también con `inyectar_registros.py` el mismo día.
 - **Opciones extra de `inyectar_registros.py`.** Cambia `:2` por `:1`, `:2` o `:3`. Agrega `-e HASTA=registro` antes de `-v` si quieres dejarlas recién recibidas en ventanilla (sin dictaminar), o `-e SIMULAR=1 -e ARCHIVOS_RAIZ=/tmp/simulacion` para ensayar sin guardar nada.
 - **En PS, una solicitud solo recibe planta.** Es de plantaciones navideñas: según las reglas no lleva dinero, así que termina en «Planta entregada».
-- **Termina en el primer pago.** Los reportes posteriores, la verificación, el segundo pago, el cierre y los refrendos se prueban a mano.
+- **Llega hasta el cierre del expediente.** Con `--hasta cerrada` quedan listas para el padrón, que se publica en pantalla. Los refrendos y los reportes de `PEG` después del primer pago se prueban a mano.
 - **Las fechas límite están abiertas.** Las reglas piden terminar los trabajos el 13 de noviembre (CC), el 30 de septiembre (PS) y el 30 de septiembre o de octubre (RHF). En la base de prueba se mueven al 31 de diciembre para que el aviso de término y el informe no salgan vencidos. Si ves las fechas oficiales, corre `wsl docker compose exec web python manage.py escenario_prueba plazos`.
 - **La ventanilla cierra el 20 de diciembre de 2026** en los programas de demostración, salvo `PEG` (recepción permanente). Para registrar después de esa fecha, entra con `admin` a http://localhost:8080/administracion/convocatorias/ y amplía la fecha de cierre.
 

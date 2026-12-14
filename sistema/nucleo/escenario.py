@@ -30,7 +30,7 @@ MARCA = "Escenario de prueba"
 ANIO = 2026
 LIMITE_DE_PRUEBA = date(ANIO, 12, 31)
 PROGRAMAS = ("CC", "MFS", "PS", "RHF", "PSA", "PEG")
-ETAPAS = ("comite", "publicada", "notificada", "contrato", "firmada", "planta", "pagada")
+ETAPAS = ("comite", "publicada", "notificada", "contrato", "firmada", "planta", "pagada", "cerrada")
 
 # Destinos de una solicitud al cargar el escenario.
 FACTIBLE, TECNICO_NO, JURIDICO_NO = "factible", "tecnico_no", "juridico_no"
@@ -747,13 +747,11 @@ def _sin_recurso(exp):
 
 def _pago(u, exp):
     """Primera ministración: oficio, comprobante de la cuenta, solicitud, revisión y pago (en PSAHEM, cheque entregado)."""
-    from dictamen import seguimiento
-    from pagos import cheques, pagos, solicitudes
+    from pagos import solicitudes
 
     from .demo import archivo_demo
 
     clave, deleg = exp.programa.clave, _ventanilla(u, exp)
-    direccion, finanzas = _direccion(u, clave), u["finanzas"]
     if exp.estado.clave not in ("contratada", "planta_entregada") or exp.solicitudes_pago.exists() or _sin_recurso(exp):
         return []
     claves = {x["clave"] for x in solicitudes.soportes_requeridos(exp, 1)}
@@ -764,25 +762,68 @@ def _pago(u, exp):
                                          "Estado de cuenta bancario (escenario de prueba)")
     if clave == "PEG":
         _validar_reportes(u, exp)
+    return _ministrar(u, exp, 1)
+
+
+def _ministrar(u, exp, n):
+    """Solicitud, revisión y pago de la ministración ``n``; en PSAHEM, con su instrucción y su cheque entregado."""
+    from dictamen import seguimiento
+    from pagos import cheques, pagos, solicitudes
+
+    clave, deleg = exp.programa.clave, _ventanilla(u, exp)
+    direccion, finanzas = _direccion(u, clave), u["finanzas"]
+    cual = {1: "primera", 2: "segunda"}[n]
     if clave == "PSA":
         seguimiento.registrar_acuerdo(
             u["comite"], _sesion_de_seguimiento(u, exp.ejercicio, "Instrucción de pago a la Fiduciaria"),
-            "instruccion_pago", "Instruir a la Fiduciaria el pago de la primera ministración.", [exp],
-            Unidad.objects.get(clave="FIDUCIARIA"), ministracion=1)
-    sol = solicitudes.enviar_solicitud(direccion, _recargar(exp), 1, "Solicitud del escenario de prueba.")
+            "instruccion_pago", f"Instruir a la Fiduciaria el pago de la {cual} ministración.", [exp],
+            Unidad.objects.get(clave="FIDUCIARIA"), ministracion=n)
+    sol = solicitudes.enviar_solicitud(direccion, _recargar(exp), n, "Solicitud del escenario de prueba.")
     pagos.revisar_solicitud(finanzas, sol, "aceptada", "Soportes completos.")
     if clave != "PSA":
         pagos.registrar_pago(finanzas, sol, f"DEP-{sol.pk:06d}", timezone.localdate())
-        return [f"{exp.folio}: primera ministración pagada"]
+        return [f"{exp.folio}: {cual} ministración pagada"]
     pagos.remitir_a_fiduciaria(u["comite"], sol, f"ST-FIPASAHEM/{sol.pk:03d}/{ANIO}", "Con la instrucción del Comité.")
     sol.refresh_from_db()
     cheque = cheques.emitir_cheque(u["fiduciaria"], sol, f"FIPASAHEM-{sol.pk:06d}")
     cheques.enviar_a_delegacion(u["fiduciaria"], cheque)
     cheques.registrar_entrega(deleg, cheque, exp.solicitante.nombre)
-    return [f"{exp.folio}: cheque de la primera ministración entregado"]
+    return [f"{exp.folio}: cheque de la {cual} ministración entregado"]
 
 
-PASOS = {"notificada": _notificar, "contrato": _contrato, "firmada": _firma, "planta": _planta, "pagada": _pago}
+def _cerrar(u, exp):
+    """Lo que sigue al primer pago, hasta antes del padrón: entrega de la persona, verificación que cumple, segunda ministración
+    si la hay y cierre del expediente. Guardabosques no entra: su ejercicio son los reportes de todo el año."""
+    from ejecucion import comprobaciones, verificacion
+    from nucleo import montos
+    from seguimiento import cierre
+
+    from .demo import archivo_demo
+
+    clave, deleg, hoy = exp.programa.clave, _ventanilla(u, exp), timezone.localdate()
+    if clave == "PEG" or exp.estado.clave not in ("pagada", "cheque_entregado") or verificacion.vigente(exp) is not None:
+        return []
+    tipos = [t["clave"] for t in comprobaciones.tipos_de_envio(exp)]
+    tipo = next(t for t in ("bitacora_etf", "solicitud_auditoria_fsc", "aviso_termino", "informe_final") if t in tipos)
+    comprobaciones.registrar_envio(
+        deleg, exp, tipo, None if tipo == "aviso_termino" else archivo_demo(f"{tipo}_{exp.folio}.pdf", tipo, exp),
+        descripcion="Entrega del escenario de prueba.", fecha_hecho=hoy if tipo == "aviso_termino" else None)
+    cfg, monto = verificacion.config(exp), montos.monto_si_aprobado(exp)
+    visita = not verificacion.motivo_sin_visita(exp)
+    verificacion.registrar_verificacion(
+        deleg if visita else _direccion(u, clave), _recargar(exp), verificacion.documentos(exp)[0][0],
+        archivo_demo(f"verificacion_{exp.folio}.pdf", "Verificación", exp), fecha_visita=hoy if visita else None,
+        superficie_verificada=monto.superficie_ha if cfg.get("superficie") else None,
+        sobrevivencia="85" if cfg.get("sobrevivencia") else None, observaciones="Verificación del escenario de prueba.")
+    hechas = [f"{exp.folio}: entrega recibida y verificada"]
+    for n in verificacion.ministraciones_pendientes(_recargar(exp)):
+        hechas += _ministrar(u, _recargar(exp), n)
+    cierre.cerrar_expediente(_direccion(u, clave), _recargar(exp))
+    return [*hechas, f"{exp.folio}: expediente cerrado"]
+
+
+PASOS = {"notificada": _notificar, "contrato": _contrato, "firmada": _firma, "planta": _planta, "pagada": _pago,
+         "cerrada": _cerrar}
 
 
 def avanzar(hasta, programas=None):
@@ -821,4 +862,4 @@ def avanzar(hasta, programas=None):
     detenidos = ("no_factible", "desechada", "lista_espera", "faltantes", "validada", "enviada_direccion")
     return hechas, [r for e, r in zip(expedientes(elegidos), resumen(elegidos))
                     if e.estado.clave in detenidos or (
-                        hasta == "pagada" and e.estado.clave == "planta_entregada" and _sin_recurso(e))]
+                        hasta in ("pagada", "cerrada") and e.estado.clave == "planta_entregada" and _sin_recurso(e))]

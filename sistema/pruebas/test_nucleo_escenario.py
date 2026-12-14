@@ -176,3 +176,19 @@ def test_escenario_abre_las_fechas_limite_y_las_repone_al_arrancar(cargado):
     assert {str(f) for f in limites("CC")} == {"2026-11-13"}
     assert escenario.cargar() == 0 and limites("CC") == {escenario.LIMITE_DE_PRUEBA}
     assert escenario.abrir_plazos() == []
+
+
+def test_escenario_llega_al_cierre_sin_publicar_el_padron(cargado):
+    from seguimiento import cierre
+    from seguimiento.cierre import pagado
+    from nucleo import montos
+
+    escenario.avanzar("cerrada")
+    for clave in escenario.PROGRAMAS:
+        final = "pagada" if clave == "PEG" else "ejercicio_cerrado"      # PEG sigue con sus reportes del año
+        finales = [e for e in escenario.expedientes(clave) if e.estado.clave == final]
+        assert len(finales) == 2, (clave, Counter(e.estado.clave for e in escenario.expedientes(clave)))
+        assert not cierre.padron_publicado(escenario._ejercicio(clave))
+        if clave != "PEG":
+            assert all(pagado(e) == sum(m.importe for m in montos.monto_si_aprobado(e).ministraciones) for e in finales)
+    assert escenario.avanzar("cerrada")[0] == []
