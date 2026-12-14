@@ -35,8 +35,14 @@ def nuevo_codigo():
     return f"{c[:4]}-{c[4:]}"
 
 
+def _limpio(texto):
+    """Solo letras y números, en mayúsculas: al copiar del PDF se pierden o cambian guiones y se cuelan espacios."""
+    return re.sub(r"[^A-Z0-9]", "", (texto or "").upper())
+
+
 def _normal(codigo):
-    return (codigo or "").strip().upper().replace(" ", "")
+    c = _limpio(codigo)
+    return f"{c[:4]}-{c[4:]}" if len(c) == 8 else c
 
 
 def es_externo(usuario):
@@ -176,8 +182,13 @@ def al_firmar(firma):
 def primer_acceso(curp, codigo, contrasena):
     """Activa la cuenta: la persona define su contraseña con el código de un solo uso."""
     Usuario = get_user_model()
-    u = Usuario.objects.filter(username=(curp or "").strip().upper(), cuenta_externa__isnull=False).first()
+    u = Usuario.objects.filter(username=_limpio(curp), cuenta_externa__isnull=False).first()
     cuenta = getattr(u, "cuenta_externa", None)
+    if cuenta is not None and cuenta.activada_en is None and any(
+            check_password(_normal(codigo), c.codigo_hash)
+            for c in CodigoConsulta.objects.filter(expediente__accesos_portal__cuenta=cuenta)):
+        raise ValidationError("Ese es el código de consulta. Escriba el «Código de primer acceso», que viene en el acuse "
+                              "«Acceso al portal» más reciente.")
     if cuenta is None or cuenta.activada_en is not None or not cuenta.codigo_hash \
             or not check_password(_normal(codigo), cuenta.codigo_hash):
         raise ValidationError("La CURP o el código no son válidos, o el código ya se usó.")

@@ -194,3 +194,16 @@ def test_u18_el_portal_y_el_sistema_ligan_la_captura_local_a_la_cuenta(client, c
         client.force_login(usuario)
         html = client.get(url, follow=True).content.decode()
         assert f'data-cuenta="{usuario.pk}"' in html and f'action="{salir}" data-borra-captura' in html
+
+
+@pytest.mark.parametrize("cambio", [
+    lambda c: c.replace("-", ""), lambda c: c.replace("-", "\u2013"), lambda c: f" {c.lower()}\n", lambda c: c.replace("-", "- ")])
+def test_portal_primer_acceso_acepta_el_codigo_copiado_del_pdf(firmado, usuarios, cambio):
+    exp = firmado("CC")
+    acceso, consulta = _codigos(exp.acuses.get(tipo="alta_portal"))
+    with pytest.raises(ValidationError, match="código de consulta"):
+        cuentas.primer_acceso("LAPB800101MMCRNT05", consulta, CONTRASENA)
+    with pytest.raises(ValidationError, match="no son válidos"):
+        cuentas.primer_acceso("LAPB800101MMCRNT05", "AAAA-BBBB", CONTRASENA)
+    assert cuentas.primer_acceso(" LAPB800101MMCRNT05 ", cambio(acceso), CONTRASENA).username == "LAPB800101MMCRNT05"
+    assert cuentas.consultar(exp.folio, cambio(consulta)) == exp
