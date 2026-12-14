@@ -204,6 +204,7 @@ def test_hu_2_1_pantalla_de_dictamen_tecnico(validada, client, contrasena):
     client.login(username="dir_drff", password=contrasena)
     r = client.get(f"/dictamen/tecnico/{exp.folio}/")
     assert r.status_code == 200 and "Lista de verificación" in r.content.decode()
+    assert b'data-efecto="elegibilidad"' in r.content and b'id="conteo-criterios"' in r.content
     assert client.get(f"/dictamen/tecnico/{exp.folio}/mapa.json").json()["poligonos"]["features"]
     marcas = {f"v-{i['clave']}": "si" for i in tecnico.lista_verificacion(exp.ejercicio) if not i.get("informativo")}
     r = client.post(f"/dictamen/tecnico/{exp.folio}/", {"resultado": "factible", "motivo": "Cumple", **marcas})

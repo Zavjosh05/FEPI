@@ -396,6 +396,8 @@ dictámenes, el expediente pasa a «Dictaminada», en la bandeja de la Secretar�
 
 ### 4.1 Dictamen técnico y listado preliminar
 
+El contador distingue pendientes de elegibilidad, impedimentos y datos de prioridad. «Revisar el primero» lleva a la primera respuesta o justificación pendiente. Indique por qué un requisito no aplica. Una preferencia sin acreditar afecta al orden de atención y permite continuar con el dictamen.
+
 Usuario de ejemplo: `dir_drff`. En la pestaña **Dictámenes**, pulsa **Elaborar dictamen técnico**. La pantalla tiene:
 
 - **Análisis cartográfico**: el mapa con el polígono vigente, los de otros expedientes que se traslapan y el contorno del municipio; la superficie, si está dentro del rango del programa (1 a 200 ha en Capturando Carbono; en PSAHEM Cuenca Alta hasta 450 ha cuando acredita certificación FSC con tarifa de \$3,600/ha o \$1,700/ha en Bosque de Agua), si cae dentro del municipio y los traslapes con otras solicitudes del mismo ejercicio, en hectáreas. Una falla cartográfica (fuera del municipio, fuera de rango o traslape) **impide el dictamen factible**.

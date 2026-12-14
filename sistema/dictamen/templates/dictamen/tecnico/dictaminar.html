@@ -28,7 +28,7 @@
   </div>
   <div class="col-12 col-xl-5">
     <div class="tarjeta h-100" data-prueba="analisis">
-      <div class="titulo-seccion">Resultados del análisis (PostGIS)</div>
+      <div class="titulo-seccion">Resultados del análisis</div>
       {% if analisis.tiene_poligono %}
       <table class="table table-sm small mb-2">
         <tr><th class="fw-normal text-secondary">Superficie del polígono vigente</th><td><strong>{{ analisis.superficie_ha|floatformat:4 }} ha</strong> (EPSG:32614)</td></tr>
@@ -64,6 +64,11 @@
 <form method="post" class="tarjeta" id="form-dictamen-tecnico">
   {% csrf_token %}
   <div class="titulo-seccion">Lista de verificación con los criterios del programa</div>
+  <p class="small mb-2">Revise los requisitos de elegibilidad. Si alguno queda en «No cumple», el dictamen no puede ser factible. Justifique cada «No aplica». Las preferencias y los puntos orientan el orden de atención del Comité.</p>
+  <div class="bg-light border rounded p-2 mb-2" data-prueba="resumen-criterios" hidden>
+    <span class="small fw-semibold" role="status" aria-live="polite" id="conteo-criterios"></span>
+    <button type="button" id="primera-revision" class="btn btn-sm btn-outline-primary ms-auto">Revisar el primero</button>
+  </div>
   <div class="table-responsive">
   <table class="table table-sm align-middle small" id="tabla-verificacion">
     <thead class="table-light"><tr><th>Criterio</th><th>Numeral</th><th style="min-width: 14rem">Revisión</th><th>Nota</th></tr></thead>
@@ -72,7 +77,7 @@
     {% for g in grupos %}
       <tr class="table-light"><td colspan="4" class="fw-semibold">{{ g.grouper }}</td></tr>
       {% for i in g.list %}
-      <tr data-criterio="{{ i.clave }}"{% if i.auto_resuelto %} data-automatico="{{ i.auto_respuesta }}"{% endif %}>
+      <tr data-criterio="{{ i.clave }}" data-efecto="{% if i.informativo %}{{ i.clasificacion }}{% else %}elegibilidad{% endif %}"{% if i.auto_resuelto %} data-automatico="{{ i.auto_respuesta }}"{% endif %}>
         <td class="req-texto">{{ i.texto }}{% if i.confirmar_en_campo %} <span class="badge text-bg-light border" data-prueba="confirmado-en-campo">se confirma en la visita</span>{% elif i.auto_resuelto %} <span class="badge text-bg-light border">automático</span>{% elif i.automatico %} <span class="badge text-bg-light border">ver análisis</span>{% endif %}
           {% if i.nota_auto %}<div class="text-secondary mt-1" style="font-size:.75rem" data-prueba="nota-auto">{{ i.nota_auto }}</div>{% endif %}
           {% if i.sin_capa %}<div class="text-secondary mt-1" style="font-size:.75rem" data-prueba="sin-capa">{{ i.nota_sin_capa }}</div>{% endif %}
@@ -90,7 +95,7 @@
             {% endif %}
           {% elif i.clasificacion == "puntaje" %}
             <input type="number" min="0" {% if i.puntaje_maximo != None %}max="{{ i.puntaje_maximo }}"{% endif %} step="1"
-                   name="p-{{ i.clave }}" class="form-control form-control-sm"
+                   name="p-{{ i.clave }}" value="{{ i.puntos_previos }}" class="form-control form-control-sm"
                    placeholder="{{ i.marcador_puntaje }}" aria-label="Puntaje {{ i.clave }}"
                    data-prueba="puntaje-{{ i.clave }}">
             {% if i.opciones %}
@@ -101,25 +106,25 @@
           {% elif i.clasificacion == "preferencia" %}
             <div class="btn-group btn-group-sm" role="group">
               {% for valor, texto in respuestas.items %}
-              <input type="radio" class="btn-check" name="v-{{ i.clave }}" id="v-{{ i.clave }}-{{ valor }}" value="{{ valor }}">
+              <input type="radio" class="btn-check" name="v-{{ i.clave }}" id="v-{{ i.clave }}-{{ valor }}" value="{{ valor }}"{% if i.respuesta_previa == valor %} checked{% endif %}>
               <label class="btn btn-outline-secondary" for="v-{{ i.clave }}-{{ valor }}">{{ texto }}</label>
               {% endfor %}
             </div>
-            <div class="text-secondary mt-1" style="font-size:.75rem">Preferencia para el orden del Comité</div>
           {% else %}
           <div class="btn-group btn-group-sm" role="group">
             {% for valor, texto in respuestas.items %}
-            <input type="radio" class="btn-check radio-criterio" name="v-{{ i.clave }}" id="v-{{ i.clave }}-{{ valor }}" value="{{ valor }}" data-nota="n-{{ i.clave }}">
+            <input type="radio" class="btn-check radio-criterio" name="v-{{ i.clave }}" id="v-{{ i.clave }}-{{ valor }}" value="{{ valor }}" data-nota="n-{{ i.clave }}"{% if i.respuesta_previa == valor %} checked{% endif %}>
             <label class="btn btn-outline-secondary" for="v-{{ i.clave }}-{{ valor }}"{% if valor == "na" %} title="{{ ayuda_no_aplica }}"{% endif %}>{{ texto }}</label>
             {% endfor %}
           </div>{% endif %}
+          <div class="small text-secondary mt-1" data-efecto-respuesta>{% if i.clasificacion == "puntaje" %}Puntaje para el orden del Comité{% elif i.clasificacion == "preferencia" %}Preferencia para el orden del Comité{% else %}Requisito de elegibilidad{% endif %}</div>
         </td>
         <td>
           {% if i.auto_resuelto %}
           <div class="small {% if i.auto_respuesta == 'no' %}text-danger fw-semibold{% else %}text-secondary{% endif %}">{{ i.auto_evidencia }}</div>
           <input type="hidden" name="n-{{ i.clave }}" value="{{ i.auto_evidencia }}">
           {% else %}
-          <input class="form-control form-control-sm" name="n-{{ i.clave }}" id="n-{{ i.clave }}" aria-label="Nota" placeholder="{% if i.informativo %}Observación{% else %}Razón breve (obligatoria si No cumple o No aplica){% endif %}">
+          <input class="form-control form-control-sm" name="n-{{ i.clave }}" id="n-{{ i.clave }}" value="{{ i.nota_previa }}" aria-label="Nota" placeholder="{% if i.informativo %}Observación{% else %}Razón breve (obligatoria si No aplica){% endif %}">
           {% endif %}
         </td>
       </tr>
@@ -129,6 +134,7 @@
   </table>
   </div>
   <p class="small text-secondary" data-prueba="ayuda-no-aplica">«No aplica a esta solicitud»: {{ ayuda_no_aplica }}</p>
+  <div class="small mb-3 fw-semibold" id="efecto-dictamen" role="status"></div>
   {% if items_consulta %}
   <details class="border rounded p-2 mb-3 bg-light small" data-prueba="consulta-criterios-informativos">
     <summary class="fw-semibold text-secondary">Consulta: criterios informativos de las ROP ({{ items_consulta|length }}) — no requieren captura</summary>
@@ -154,4 +160,5 @@
 {% block scripts %}
 <script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
 <script src="{% static 'js/mapa_dictamen.js' %}?v=2"></script>
+<script src="{% static 'js/criterios_dictamen.js' %}"></script>
 {% endblock %}

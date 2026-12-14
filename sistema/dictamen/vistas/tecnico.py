@@ -28,6 +28,12 @@ def dictaminar(request, folio):
     analisis = tecnico.analisis_cartografico(exp)
     items = tecnico.lista_verificacion(exp.ejercicio, exp.modalidad, expediente=exp, analisis=analisis)
     items_captura, items_consulta = tecnico.separar_lista_verificacion(items)
+    for item in items_captura:
+        # Conservar la decisión manual cuando el servidor rechaza otra fila o el resultado.
+        clave = item["clave"]
+        item["respuesta_previa"] = request.POST.get(f"v-{clave}", "")
+        item["nota_previa"] = request.POST.get(f"n-{clave}", "")
+        item["puntos_previos"] = request.POST.get(f"p-{clave}", "")
     form = DictamenTecnicoForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         verificacion = {}

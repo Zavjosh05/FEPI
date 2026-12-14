@@ -24,10 +24,19 @@ def test_hu_2_1_recorrido_dictamen_tecnico(datos_e2e, peg, page, live_server, en
     page.wait_for_selector("#mapa[data-listo='1']")
     expect(page.locator("[data-prueba=traslapes]")).to_contain_text("La Joya Alta")
     captura("hu_2_1_02_analisis_cartografico_y_lista_de_verificacion")
+    expect(page.locator("#conteo-criterios")).to_contain_text("Elegibilidad pendiente")
+    manual = page.locator('[data-efecto=elegibilidad]:has(.radio-criterio)').first
+    manual.locator("label[for$='-no']").click()
+    expect(manual).to_contain_text("Impide el resultado factible")
+    manual.locator("label[for$='-na']").click()
+    expect(manual).to_contain_text("Indique por qué no aplica")
+    manual.locator("label[for$='-si']").click()
+    expect(manual).to_contain_text("Cumple el requisito")
     page.check("#id_resultado_0")
     page.fill("#id_motivo", "Intento sin revisar la lista de verificación.")
     page.click("button:has-text('Registrar dictamen técnico')")
-    expect(page.locator(".alert-danger, .alert")).to_contain_text("Falta marcar")
+    expect(page.locator(".alert-danger")).to_contain_text("Falta marcar")
+    expect(manual.locator("input[value=si]")).to_be_checked()
     for criterio in page.locator("#tabla-verificacion tr[data-criterio]").all():
         si = criterio.locator("label[for$='-si']")
         if si.count():
