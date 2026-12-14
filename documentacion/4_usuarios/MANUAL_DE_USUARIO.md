@@ -228,6 +228,11 @@ abres una pantalla que no le toca a tu unidad, aparece **Acceso no permitido** c
 
 ### El expediente
 
+Después de registrar la firma, el personal de la Delegación puede buscar el folio en **Puedo actuar**.
+Si corresponde entregar planta y emitir el oficio de solicitud de pago, ambas tareas aparecen en la misma fila.
+Al terminar una, la otra sigue visible. En Guardabosques, busque la recepción del comprobante de cuenta.
+Puede abrir el expediente desde la lista aunque los avisos estén plegados.
+
 Desde la bandeja elija «Puedo actuar», «Falta asignar» o «En espera». Al abrir un folio, el encabezado identifica la tarea, el responsable y los plazos disponibles. La etapa actual abre la acción autorizada. Consulte la ayuda para saber cuándo se habilitan las pestañas. «Volver a resultados» conserva los filtros y «Siguiente de mi lista» continúa aunque el folio haya salido de la lista. «Enviados por mí» reúne la última entrega de cada expediente que todavía puede consultar.
 
 El título es el nombre del predio, con el folio del expediente a su lado. Arriba van el programa y el ejercicio;

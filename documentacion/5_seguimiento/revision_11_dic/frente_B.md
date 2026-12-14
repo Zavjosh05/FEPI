@@ -159,6 +159,33 @@ El dictamen jurídico se entrega aparte, sin adoptar el plazo del técnico. Un d
 
 **Cierre de U29.a · P-123, MO-101.** En el contenedor de la tanda se verificaron 1138/1139 rápidas (535.82 s), 82/82 de navegador (440.23 s) y migraciones desde cero. El único fallo, de volumen en la bandeja, se sigue en U20. La verificación de los dos órdenes de dictamen usa servicios para cambiar las etapas y el cliente de Django para abrir y comprobar formularios. El caso de dos acciones para la misma cuenta usa dos módulos simulados. Siguiente tarea independiente en [frente I, U26.b](frente_I.md#u26).
 
+- Agente 2026-12-13 23:23 (máquina 3, Joshua) · Base `9f1c51f`, reserva `83bac77`. Abrir `test_hu_8_5_tras_firma.py` y reproducir con `docker compose --profile pruebas run --rm pruebas pytest -q --tb=short pruebas/test_hu_8_5_tras_firma.py -n 4` en WSL, salida de consola. Comparar acciones y controles de los seis programas, entrega y filtros antes de cambiar `nucleo/tareas.py` y `nucleo/views.py`. Pendiente cruzar con la batería de U44.
+
+- En la base fallaron 7/8 en 22,81 s. Los seis expedientes tenían controles pero la lista decía «En espera», y en PS al emitir el oficio faltaba el vale. Se incorporan las tareas de firma en bloque a los folios visibles y filtrados de la Delegación. Repetir `pytest -q --tb=short pruebas/test_hu_8_5_tras_firma.py -n 4` y comprobar también consultas y regresiones.
+
+- 25/25 en 59,63 s tras la corrección, incluidas las siete que fallaron. Manual actualizado. Siguiente `pytest -q --tb=short pruebas/test_hu_8_5_tras_firma.py pruebas/test_nucleo_volumen.py -n 4` en WSL. Se añaden el vale antes del oficio, el coste de dos contratos y una sesión a 390 px con avisos plegados, emisión y regreso. Después, batería completa.
+
+- 12/12 en 171,41 s (`probosque-pruebas-run-fd51dba77e40`). Incluye ambas pruebas de volumen con sus límites originales. Se excluyeron explícitamente los perfiles exclusivos de campo y verificación, como en `pasos_expediente`. Cruce final de U44 y U29 a U31 desde `sistema/` en WSL con `docker compose --profile pruebas run --rm -e CAPTURAS=0 -e PYTHONDONTWRITEBYTECODE=1 -e PYTEST_ADDOPTS="-p no:cacheprovider --output=/tmp/fepi-revision-playwright" pruebas`. Recoger rápidas, navegador y migraciones en consola. Repetir en serie cualquier fallo y conservar el primer resultado.
+
+- Batería en `probosque-pruebas-run-4481571fa05f` desde las 23:43 del 13-dic. Si el contenedor ya no está y no hay resultado registrado, queda por verificar. El código de U44 ya está publicado en `9f1c51f`. Las cinco rutas del cruce (código, prueba, manual y ficha) siguen en la reserva `83bac77`.
+
+### Cruce de los seis programas tras la firma · U29 a U31
+
+La prueba `test_hu_8_5_tras_firma.py` abre el folio en «Todos», contrasta las acciones con sus controles y comprueba la misma fila en «Por atender», «Puedo actuar» y «Enviados por mí». El ejemplo de PEG usa la fecha de firma de junio con el piloto desactivado. Las pantallas de ejecución conservan el detalle mensual.
+
+| Programa o puesto | Acción comprobada | Comprobación del relevo |
+| --- | --- | --- |
+| CC y MFS | La Delegación emite el oficio de solicitud de pago. | El botón abre Pagos en el folio que acaba de firmar. |
+| PS | La Delegación puede entregar el vale y emitir el oficio. | A 390 px con los avisos plegados se emite el oficio y se vuelve a la lista. El vale sigue pendiente en la misma fila. |
+| RHF | En modalidad dos, vale y oficio. En modalidad uno, sin vale. | Dar salida a la planta primero conserva el oficio. U44 comprueba la modalidad uno desde el registro hasta el cierre. |
+| PSAHEM | La Delegación emite el oficio. | Una vez emitido, el folio queda en espera del otro puesto. |
+| PEG | La Delegación recibe el comprobante de la cuenta. | El botón abre la carga del comprobante. La tarea de reporte se comprueba en `test_hu_8_5_pasos_pagos.py`. |
+| Otras cuentas | Otra Delegación queda fuera del folio. Las cuentas exclusivas de campo, verificación y las de Dirección no reciben estas tareas de ventanilla. | La consulta utiliza los mismos filtros y permisos de la lista. |
+
+La prueba rápida prepara el contrato con los servicios del sistema. El recorrido móvil empieza en el acceso con el contrato ya firmado. Para seguir todo el trámite de RHF por navegador, consultar [U44](frente_I.md#u44).
+
+**Resultado de la tanda · 14-dic.** 1256/1257 rápidas en 663,13 s y 96/96 en navegador en 752,49 s. Migraciones desde cero y modelos correctos. El cruce y U44 pasaron. El único fallo se reprodujo en serie en `test_cambios_procesos.py:101` con el título del aviso en ventanilla que cambió en `4ceb1a6`. Ver el seguimiento separado en [U34](frente_I.md#u34).
+
 <a id="u30"></a>
 
 ## [U30 · Convertir la bandeja en lista de tareas](../REVISION_UI_Y_PROCESOS_11_DIC.md#u30)

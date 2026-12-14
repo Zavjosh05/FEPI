@@ -618,6 +618,9 @@ def ver_bandeja(request):
 
     por_atender = filtrar(srv_asig.con_asignacion_actual(bandeja(request.user), request.user))
     todos = filtrar(srv_asig.con_asignacion_actual(expedientes_visibles(request.user), request.user))
+    tareas_firma = tareas.tras_firma(request.user, todos)
+    if tareas_firma:
+        por_atender = por_atender | todos.filter(pk__in=tareas_firma)
     mis_pendientes = todos.filter(responsable_actual_id=request.user.pk, estado__final=False)
     sin_asignar = por_atender.filter(
         etapa_actual__isnull=False, responsable_actual_id__isnull=True,
@@ -681,7 +684,7 @@ def ver_bandeja(request):
     for e in exp_pagina:
         e.asignacion_actual = asigs_pag.get((e.pk, e.etapa_actual))
         e.plazo_visible = mapa_venc.get(e.pk)
-        e.grupo_tarea, e.tarea_actual = tareas.tarea_fila(e, request.user, alcance)
+        e.grupo_tarea, e.tarea_actual = tareas.tarea_fila(e, request.user, alcance, tareas_firma)
         if e.pk in envios:
             e.ultimo_envio = envios[e.pk]
             e.accion_enviada = tareas.ENTREGAS[e.ultimo_envio.tipo]

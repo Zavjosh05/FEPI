@@ -42,6 +42,47 @@ def _pendientes():
         expediente_id=OuterRef("pk"), estado__in=[EstadoRevision.PENDIENTE, EstadoRevision.FALTANTE]))
 
 
+def tras_firma(usuario, visibles):
+    """Tareas de la Delegación que coexisten con el turno de Dirección o Vivero.
+
+    Consultar una vez los datos de los contratos del listado filtrado. El expediente
+    y sus paneles usan las mismas reglas de planta y de soportes de la primera ministración.
+    """
+    if usuario.tipo_unidad != TipoUnidad.DELEGACION or usuario.es_solo_tecnico or usuario.es_solo_verificador:
+        return {}
+
+    from contrato import planta
+    from contrato.models import ValePlanta
+    from pagos import solicitudes
+    from .models import Documento, Expediente, TipoDocumento
+
+    documentos = Documento.objects.filter(expediente_id=OuterRef("pk"))
+    contratos = (Expediente.objects.filter(
+        pk__in=visibles.values("pk"), estado__clave__in=("contratada", "vale_entregado", "planta_entregada"),
+        contrato__firmado_en__isnull=False,
+    ).select_related("estado", "ejercicio__programa", "modalidad").only(
+        "pk", "estado__clave", "ejercicio__programa__clave", "modalidad__clave",
+    ).annotate(
+        tiene_vale=Exists(ValePlanta.objects.filter(expediente_id=OuterRef("pk"))),
+        tiene_oficio=Exists(documentos.filter(tipo=TipoDocumento.OFICIO_PAGO)),
+        tiene_cuenta=Exists(documentos.filter(tipo=TipoDocumento.COMPROBANTE_CUENTA)),
+    ))
+    pendientes = {}
+    for exp in contratos:
+        acciones = []
+        if exp.estado.clave == "contratada" and not exp.tiene_vale and planta.aplica(exp)[0]:
+            acciones.append("Entregar el Vale de Planta")
+        if solicitudes.pide_oficio(exp.programa):
+            if not exp.tiene_oficio:
+                acciones.append("Emitir el oficio de solicitud de pago")
+        elif not exp.tiene_cuenta and any(solicitudes.fuente_de(s["clave"]) == "comprobante_cuenta"
+                                          for s in solicitudes.soportes_requeridos(exp, 1)):
+            acciones.append("Recibir el comprobante de la cuenta bancaria")
+        if acciones:
+            pendientes[exp.pk] = " · ".join(acciones)
+    return pendientes
+
+
 def grupos(usuario, por_atender, todos):
     """Separar trabajo, cola y espera sobre los folios visibles sin unir tablas de uno a muchos."""
     # La unidad con visita programada supervisa la cita. El levantamiento queda a cargo del técnico.
@@ -71,11 +112,13 @@ def datos_lista(qs, alcance, por_atender):
     )
 
 
-def tarea_fila(exp, usuario, alcance):
+def tarea_fila(exp, usuario, alcance, tareas_firma):
     """Usar el estado, la etapa, el responsable vigente y las excepciones por módulo ya consultadas."""
     estado = exp.estado.clave
     if exp.estado.final:
         return "Consulta", "Consultar el cierre"
+    if exp.pk in tareas_firma:
+        return "Puedo actuar", tareas_firma[exp.pk]
     if estado == "visita_programada":
         if exp.faltan_requisitos and usuario.tipo_unidad == TipoUnidad.DELEGACION:
             return "Puedo actuar", "Revisar requisitos mientras se realiza la visita"
