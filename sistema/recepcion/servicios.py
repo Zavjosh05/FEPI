@@ -244,6 +244,9 @@ def _emitir_acuse_recepcion(expediente, usuario, *, datos_firma=None, con_detall
             beneficiaria.nombre + (f" (CURP {beneficiaria.curp})" if beneficiaria.curp else ""))]
           if conf_beneficiaria and beneficiaria else []),
         ("Modalidad", expediente.modalidad.nombre if expediente.modalidad else "—"),
+        # La persona se lleva en el acuse el estado de su folio anterior (U51): por verificar, sin beneficios del refrendo.
+        *([("Refrendo", continuidad.texto_antecedente(expediente))]
+          if expediente.es_refrendo or (expediente.datos_solicitud or {}).get("antecedente") else []),
         ("Cumplimiento documental", texto_cumplimiento),
         ("Documento de solicitud",
          f"{cfg.get('formato', 'Solicitud Única')} (documento separado con todos los datos capturados y el checklist de documentos del expediente {expediente.folio})."),

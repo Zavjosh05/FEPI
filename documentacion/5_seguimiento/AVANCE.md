@@ -6,9 +6,9 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 ## Siguiente paso
 
 > **14-dic-2026.** [Plan](REVISION_UI_Y_PROCESOS_11_DIC.md) · [PDF](REVISION_UI_Y_PROCESOS_11_DIC.pdf) · [Tres máquinas](revision_11_dic/TRES_MAQUINAS.md).
-> Rama `mejoras-interfaz-procesos` (D-150, M-28). Hay 46 de 51 tareas completas. Queda U46 (máquina 1, en curso),
-> U38 y U39 (esperan A7 y A8, se pueden aplazar con su motivo), U47 y U48.
-> Siguiente. Máquina 1: U46 y después el cierre U47 y U48 sobre un mismo SHA. La máquina 2 terminó su cola con U41 y U42.
+> Rama `mejoras-interfaz-procesos` (D-150, M-28). Hay 47 de 51 tareas completas, con los seis recorridos U41 a U46.
+> Quedan U38 y U39 (esperan A7 y A8, se pueden aplazar con su motivo), U47 y U48.
+> Siguiente. Máquina 1: cierre U47 y U48 sobre un mismo SHA.
 > Al actualizar, `docker compose up --build`: hay una migración aditiva (`recepcion/0012`) y el arranque vuelve a cargar las reglas.
 > A1 y A2 siguen pendientes de PROBOSQUE. U04 y U05 aplican los controles técnicos y mantienen los supuestos explícitos.
 > Al cerrar cada corrección, [anotar qué cubre la prueba](REVISION_UI_Y_PROCESOS_11_DIC.md#cobertura).
