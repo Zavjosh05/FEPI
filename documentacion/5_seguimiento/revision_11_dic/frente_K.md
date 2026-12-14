@@ -51,15 +51,15 @@ Consultar las [decisiones](../REVISION_UI_Y_PROCESOS_11_DIC.md#p02). Para cada d
 | --- | --- | --- |
 | A1 | U04 (consulta sin bloqueo técnico) | Pendiente |
 | A2 | U05 (consulta sin bloqueo técnico) | Pendiente |
-| A3 | U07 | Pendiente |
-| A4 | U08 | Pendiente |
-| A5 | U11 | Pendiente |
-| A6 | U30, U31, U33, U37 | Pendiente |
-| A7 | U38 | Pendiente |
-| A8 | U39 y medición inicial de U01 | Pendiente |
-| A9 | U25.b (retirar campos opcionales con fundamento) | Pendiente |
-| A10 | U49.b · Excepciones, sustituciones y alcance por programa | Pendiente. ROP PEG 8.1.2 k regula la selección por núcleo. |
-| A11 | U51 · Responsable, evidencia y límite mientras se coteja el folio externo | Pendiente. No dar por acreditado el antecedente. |
+| A3 | U07 | Aprobada el 13-dic (D-152). Aplicada en U07 (P-129). |
+| A4 | U08 | Aprobada el 13-dic (D-152). Aplicada en U08 (P-128). |
+| A5 | U11 | Aprobada el 13-dic (D-152). Aplicada en U11 (P-130). |
+| A6 | U30, U31, U33, U37 | Aprobada el 13-dic (D-152) como piloto. Aplicada en P-134 y P-141. |
+| A7 | U38 | Pendiente. U38 aplazada con motivo en [U47](CIERRE_U47.md). |
+| A8 | U39 y medición inicial de U01 | Pendiente. U39 aplazada con motivo en [U47](CIERRE_U47.md); solo hubo ensayo interno. |
+| A9 | U25.b (retirar campos opcionales con fundamento) | Aprobada el 13-dic (D-152). Aplicada en D-151 y D-153. |
+| A10 | U49.b · Excepciones, sustituciones y alcance por programa | Aprobada el 13-dic (D-152). Aplicada en P-127 y P-135 (una plaza por núcleo, 8.1.2 k). |
+| A11 | U51 · Responsable, evidencia y límite mientras se coteja el folio externo | Aprobada el 13-dic (D-152). Aplicada en U51.b (P-131): coteja la Dirección antes de validar. |
 
 <a id="integracion"></a>
 
@@ -155,3 +155,4 @@ Reunir evidencias, preguntas abiertas y cobertura omitida por los atajos. Conser
 **Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
 
 - 09:02 (14-dic) · Agente 2026-12-14 09:02 (máquina 1, Joshua) · U47 · Reservada desde `2d67b2f`. Dependencias U17, U26, U37, U40 a U46 hechas; U38 (A7) y U39 (A8) se registran como aplazadas con su motivo. Orden: inventario de evidencias, preguntas abiertas y cobertura omitida; después manual, matriz de actores y CRUD. Guías de llenado y generador esperan la decisión sobre las variaciones sin commit.
+- 09:14 (14-dic) · Agente 2026-12-14 09:02 (máquina 1, Joshua) · U47 · Hecho (W-66, MO-138). [Cierre documental](CIERRE_U47.md). Las variaciones de `6d59a74` se revisaron y quedaron como G-27. `MODO=validar` 7/7, `SIMULAR=1` 6/6 y 42/42 de las guías, el CRUD, los polígonos y el registro por pasos. U38 y U39 aplazadas con motivo. Siguiente: U48 sobre un mismo commit, con las capturas del manual.

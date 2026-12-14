@@ -6,9 +6,9 @@ El porqué de cada decisión está en [BITACORA.md](BITACORA.md).
 ## Siguiente paso
 
 > **14-dic-2026.** [Plan](REVISION_UI_Y_PROCESOS_11_DIC.md) · [PDF](REVISION_UI_Y_PROCESOS_11_DIC.pdf) · [Tres máquinas](revision_11_dic/TRES_MAQUINAS.md).
-> Rama `mejoras-interfaz-procesos` (D-150, M-28). Hay 47 de 51 tareas completas, con los seis recorridos U41 a U46.
-> Quedan U38 y U39 (esperan A7 y A8, se pueden aplazar con su motivo), U47 y U48.
-> Siguiente. Máquina 1: cierre U47 y U48 sobre un mismo SHA.
+> Rama `mejoras-interfaz-procesos` (D-150, M-28). Hay 48 de 51 tareas completas: U47 cerró la documentación ([cierre](revision_11_dic/CIERRE_U47.md)).
+> U38 y U39 quedan aplazadas con su motivo (A7 y A8 sin respuesta); no cuentan como aprobadas.
+> Siguiente. Máquina 1: U48, batería completa sobre un mismo commit de GitHub (`python herramientas/pruebas_afectadas.py --completa`), capturas del manual y resultados por programa.
 > Al actualizar, `docker compose up --build`: hay una migración aditiva (`recepcion/0012`) y el arranque vuelve a cargar las reglas.
 > A1 y A2 siguen pendientes de PROBOSQUE. U04 y U05 aplican los controles técnicos y mantienen los supuestos explícitos.
 > Al cerrar cada corrección, [anotar qué cubre la prueba](REVISION_UI_Y_PROCESOS_11_DIC.md#cobertura).
@@ -411,3 +411,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-135 | HU-1.1 · Acuse de recepción (cumplimiento documental) separado del documento de solicitud del programa (todos los datos del formulario y checklist de documentos) (D-154) | Hecho | Máquina 2. 14/14 pruebas relevantes en verde (`test_hu_1_1_acuse_y_solicitud.py`, `test_hu_1_4_generados_y_visor.py` y acuses de `test_hu_1_1.py`). |
 | MO-136 | HU-2.3 y HU-8.8 · Acuse PDF individual de resolución del Comité por expediente y nombres explícitos `NOMBREDOC-NUMSOLICITUD` en expediente, descargas y ZIP (D-155) | Hecho | Máquina 2. 29/29 pruebas relevantes en verde (`test_hu_1_1_acuse_y_solicitud.py` 6/6, `test_hu_8_8.py` 4/4 y `test_hu_2_3.py` 19/19). |
 | MO-137 | W-65 · Selector de pruebas por impacto (`herramientas/pruebas_afectadas.py`) e instrucciones para agentes | Hecho | Validación completa en copia aislada sobre `f46a26f`: selector 22/22, migraciones, 1 283/1 283 rápidas en 12 min 5 s, 106/106 de navegador en 16 min y 79/79 de la Calculadora en 1 min 24 s. |
+| MO-138 | U47 · Cierre documental del plan del 11-dic y revisión de las variaciones de las guías (W-66, G-27) | Hecho | Máquina 1. `MODO=validar` 7/7, `SIMULAR=1` 6/6 y 42/42 pruebas que leen los datos de prueba en 563,80 s. U38 y U39 aplazadas con motivo. Sigue U48. |

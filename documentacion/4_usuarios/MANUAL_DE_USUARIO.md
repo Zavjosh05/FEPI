@@ -312,6 +312,13 @@ como «Faltante», verás **Registrar solicitud y generar aviso**. Si todavía f
 el resumen antes de continuar. En ambos casos se asigna un **folio único**, la solicitud queda en
 «Solicitud recibida» y puedes imprimir el documento generado en PDF con su código de verificación (sección 12.1).
 
+**Acuse y documento de solicitud son dos PDF distintos** (`D-154`). El **acuse de recepción** solo certifica que la
+solicitud se recibió, la cita de la visita cuando aplica y que la documentación obligatoria se entregó en ventanilla;
+si hay refrendo o un folio anterior por verificar, también lo dice. El **documento de solicitud del programa** reúne
+todo lo capturado en el formulario (persona, predio, Comisariado, `FO-PB-502`, campos del programa, continuidad y
+declaratoria) y la lista completa de documentos presentados. Los dos se consultan en las pestañas **Solicitud** y
+**Documentos y acuses**.
+
 ![Registro dinámico por programa con documentos obligatorios y firma electrónica](capturas/01_registro_dinamico_documentos.png)
 
 **Recuperar el registro anterior (refrendo, mantenimiento o ratificación).** Al marcar **Es refrendo** aparece el bloque **Registro anterior**:
@@ -507,7 +514,7 @@ Usuario de ejemplo: `comite`. En el menú, **Dictamen y Comité → Sesiones del
    y la Contraloría cuando la regla del programa lo pide. En PSAHEM, cuyas reglas no traen integrantes, los asistentes
    se escriben y el quórum se confirma con una casilla. La **votación** es **Aprobado por unanimidad**, **Aprobado por
    mayoría** (con los votos a favor, en contra y abstenciones) o **No aprobado**; con «No aprobado» las solicitudes
-   siguen dictaminadas para otra sesión (`D-141`). El acta genera el acta en PDF con la Lista de Personas Beneficiarias, la Lista de espera, la Lista de solicitudes No factibles y la autorización de publicación, y mueve cada expediente a «Aprobada», «Lista de espera» o «No factible». **Cerrar la sesión (acta registrada)** deja la sesión como celebrada.
+   siguen dictaminadas para otra sesión (`D-141`). El acta genera el acta en PDF con la Lista de Personas Beneficiarias, la Lista de espera, la Lista de solicitudes No factibles y la autorización de publicación, y mueve cada expediente a «Aprobada», «Lista de espera» o «No factible». Además del acta general, cada expediente recibe su propio **acuse de resolución del Comité** en PDF, que se ve en «Documentos y acuses», en el Expediente digital y en el ZIP (`D-155`). **Cerrar la sesión (acta registrada)** deja la sesión como celebrada.
 
 ![Listados propuestos](../3_sprints/sprint_1/capturas/hu_2_3_04_listados_propuestos.png)
 
@@ -1022,6 +1029,12 @@ con código (abajo) y entregan sus documentos en la Delegación con el mismo reg
 apoyo aprobado y cada ministración con su porcentaje, los **plazos con fecha**, las **notificaciones recibidas** y los
 **acuses**, que puedes descargar.
 
+**Lo que le toca.** Arriba del expediente, la tarjeta **Lo que le toca** pone una entrada por cada obligación
+con plazo abierto (reporte, informe, bitácora, comprobante…): qué es, su fecha límite y su estado (**Pendiente**,
+**Devuelto** con las observaciones de la Delegación, o el indicador del plazo). **Llenar aquí** abre el formulario del
+reporte mensual de ese periodo y **Adjuntar archivo** lleva al lugar donde se sube el documento. Si no hay nada
+pendiente, la tarjeta dice qué sigue y desde cuándo (U22).
+
 ![Mis expedientes](../3_sprints/sprint_3/capturas/hu_4_1_02_mis_expedientes_solo_los_suyos.png)
 
 **Qué puedes enviar.** En el expediente, la sección **Mis envíos a la Delegación** (sección 7.1), con **Enviar a la
@@ -1114,11 +1127,14 @@ Puntos que conviene recordar:
 ## 12. Documentos, acuses y bitácora
 
 - La pestaña **Documentos y acuses** reúne los archivos subidos, los **documentos de los dictámenes** técnico y jurídico
-  (resaltados) y cada acuse en PDF: recepción, envío a la Dirección, validación, aviso de faltantes, notificación,
-  convocatoria y acta, publicación, contrato, firma, acceso
+  (resaltados, con su folio `DT-…`), el **documento de solicitud del programa** y cada acuse en PDF: recepción, envío a la Dirección, validación, aviso de faltantes, notificación,
+  convocatoria y acta, **acuse de resolución del Comité** de ese expediente, publicación, contrato, firma, acceso
   al portal, vale de planta, oficio y solicitud de pago, pago, remisión a la Fiduciaria, cheque, comprobaciones,
   verificación, evaluación de reportes, solicitudes de sustitución, aviso de omisiones, requerimiento, depósito,
   cierre e informe anual.
+- Cada documento se muestra y se descarga con un **nombre explícito** `NOMBREDOC-FOLIO` (por ejemplo
+  `INE-CC-2026-AME-0001` o `Solicitud_CC-CC-2026-AME-0001.pdf`); debajo se lee el nombre con que se registró el
+  archivo. El mismo nombre se usa en el Expediente digital y en el ZIP (`D-155`, `P-154`).
 - Los archivos no tienen dirección pública: solo los descarga quien tiene permiso sobre el expediente.
 - La pestaña **Bitácora** lista cada paso con su fecha y hora, quién lo hizo y qué hizo (con el motivo, cuando el paso
   lo pide), en orden cronológico. Los pasos que hace el propio sistema (por ejemplo, señalar un contrato sin firma en
@@ -1149,7 +1165,7 @@ Cada acuse generado cuenta con dos vistas adicionales a su PDF oficial:
 
 ### 12.2 Expediente digital, interfaz móvil de campo, administración, correcciones y monitoreo (M8)
 
-- **Expediente digital por etapas y descarga ZIP (`/expediente/<folio>/digital/`):** reúne todos los documentos vigentes e históricos del expediente agrupados por etapa (recepción, visita técnica, dictamen, Comité, contrato, pagos, verificación y cierre) y permite descargar un paquete **ZIP** que incluye un **índice en PDF** con folios y huellas SHA-256. Todos los documentos emitidos por el sistema (acuses, dictámenes, constancias, actas y minutas) comparten una plantilla institucional uniforme.
+- **Expediente digital por etapas y descarga ZIP (`/expediente/<folio>/digital/`):** reúne todos los documentos vigentes e históricos del expediente agrupados por etapa (recepción, visita técnica, dictamen, Comité, contrato, pagos, verificación y cierre) y permite descargar un paquete **ZIP** con el documento de solicitud del programa y un **índice en PDF** con folios y huellas SHA-256. Todos los documentos emitidos por el sistema (acuses, dictámenes, constancias, actas y minutas) comparten una plantilla institucional uniforme.
 - **Asignación de trabajo e interfaces móviles de campo (`/campo/` y `/verificacion/`):** el titular de Delegación (`tit_*`) asigna expedientes manual o automáticamente (reparto equitativo por carga activa) a técnicos de campo (`tec_*`) y verificadores (`ver_*`). Cada cuenta de campo únicamente ve sus expedientes asignados en su vista móvil dedicada (375 px en adelante):
   - El **técnico de campo** toma visitas de la **cola** (de la más cercana a la más lejana, sin tope por ahora), forma el polígono con el terreno declarado, un archivo importado (`GeoJSON`, `KML`, `Shapefile .zip` o CSV de puntos), coordenadas o GPS, responde las confirmaciones de campo, cierra la visita y genera la **Constancia de visita técnica PDF** (sección 3.3).
   - Los **verificadores**, la **Dirección** y la **Unidad Jurídica** también pueden tomar trabajo de su cola; la toma es con bloqueo, así que nadie toma dos veces lo mismo (`D-135`, `D-136`).
