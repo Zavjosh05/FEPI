@@ -36,7 +36,9 @@ def test_escenario_carga_y_avanza_sin_mover_las_rechazadas(cargado):
         assert e.estado.clave == ("dictaminada" if destino in escenario.DICTAMINADAS else destino)
     assert escenario.cargar() == 0                                    # repetir no duplica
 
-    _, detenidas = escenario.avanzar("pagada")
+    hechas, detenidas = escenario.avanzar("pagada")
+    rechazada = escenario.expedientes("CC").filter(estado__clave="no_factible").first()
+    assert [h for h in hechas if h.startswith(rechazada.folio)] == [f"{rechazada.folio}: se notificó «Resultados (no factible)»"]
     for clave in escenario.PROGRAMAS:
         estados = Counter(e.estado.clave for e in escenario.expedientes(clave))
         rechazadas = sum(s.destino in ("tecnico_no", "juridico_no") for s in escenario.SOLICITUDES[clave])
@@ -137,3 +139,18 @@ def test_escenario_preparar_y_cargar_por_programa(catalogos, settings, monkeypat
     call_command("escenario_prueba", "estado", "--programa", "MFS", stdout=estado_mfs)
     assert estado_mfs.getvalue().count("MFS-2026-") == len(escenario.SOLICITUDES["MFS"])
     assert "CC-2026-" not in estado_mfs.getvalue()
+
+
+def test_escenario_paga_aunque_el_comite_apruebe_a_todas(cargado):
+    """La sesión en pantalla puede aprobar a las tres factibles. En PS una es de plantaciones navideñas, que reciben planta
+    y no dinero (ROP PS 7.2, concepto III): termina con la planta y no detiene a las demás."""
+    for clave in escenario.PROGRAMAS:
+        escenario._comite(escenario._usuarios(), clave, en_espera=False)
+    _, detenidas = escenario.avanzar("pagada")
+    for clave in escenario.PROGRAMAS:
+        estados = Counter(e.estado.clave for e in escenario.expedientes(clave))
+        sin_dinero = 1 if clave == "PS" else 0
+        plazas = 2 if clave == "PEG" else 3          # dos de PEG son del mismo núcleo: solo una recibe plaza
+        assert estados[FINAL_ESPERADO[clave]] == plazas - sin_dinero, (clave, estados)
+        assert estados["planta_entregada"] == sin_dinero, (clave, estados)
+    assert [r[4] for r in detenidas if r[0].startswith("PS-") and "Planta" in r[4]]

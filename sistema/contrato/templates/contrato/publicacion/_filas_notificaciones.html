@@ -22,6 +22,7 @@
         <form method="post" action="{% url 'contrato:notificacion_entregar' n.pk %}" class="mt-2" style="min-width: 15rem">
           {% csrf_token %}<input type="hidden" name="volver" value="{{ volver }}">
           {% include "recepcion/_campo.html" with campo=f.form.medio %}
+          <div class="form-text mb-2" data-prueba="correo-del-aviso">{% if not f.correo %}La persona no tiene correo registrado: use otro medio.{% elif not hay_servidor_correo %}El sistema no tiene servidor de correo: use otro medio o registre la fecha del correo que ya envió.{% else %}Con «Correo electrónico», el sistema envía el aviso a <strong>{{ f.correo }}</strong> con su PDF.{% endif %}</div>
           {% include "recepcion/_campo.html" with campo=f.form.fecha_hora %}
           {% include "recepcion/_campo.html" with campo=f.form.observaciones %}
           <button class="btn btn-sm btn-primary" type="submit">Registrar notificación</button>

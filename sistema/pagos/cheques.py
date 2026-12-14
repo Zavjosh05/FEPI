@@ -158,7 +158,7 @@ def enviar_a_delegacion(usuario, cheque, momento=None):
                                        f"{timezone.localtime(ahora):%d/%m/%Y %H:%M} h.", datos={"cheque": cheque.pk})
         cheque.aviso = emitir_notificacion(
             exp, TipoNotificacion.PAGO, f"Su cheque de la ministración {cheque.ministracion} ya está en la Delegación", usuario,
-            acuse_envio=cheque.acuse_envio, delegacion=cheque.delegacion,
+            destinatario=exp.beneficiaria, acuse_envio=cheque.acuse_envio, delegacion=cheque.delegacion,
             observaciones="Notifique por teléfono, medios electrónicos o visita domiciliaria (ROP PSAHEM 10.1 fr. X). "
                           "Debe cobrarlo en un máximo de 3 meses desde la entrega.", datos={"cheque": cheque.pk})
         cheque.save(update_fields=["aviso"])

@@ -52,7 +52,7 @@ Los días siguientes basta con `wsl docker compose up`. Tus datos se conservan.
 1. **Inyecta solo los datos de tu programa** con el comando `cargar --programa CLAVE` de su bloque en la sección 3. Hazlo **antes** de capturar tu solicitud manual de ese programa.
 2. **Registra una solicitud a mano** con los datos, archivos y usuario de `datos_prueba_programas/<CLAVE>/GUIA_DE_LLENADO_<CLAVE>.pdf`, y llévala a mano por visita (salvo PEG), validación y dictámenes hasta que diga **«Dictaminada»**.
 3. **Haz la sesión del Comité.** Lo recomendable es hacerla en pantalla con `comite`: crea la sesión, revisa los listados y registra el acta (verás tu solicitud junto con las del escenario de ese programa). Si solo quieres probar lo que sigue, usa el comando `--hasta comite` de tu programa.
-4. **Sigue con la tuya a mano.** Al terminar cada etapa, pon al día las demás solicitudes de tu programa con el comando `avanzar` correspondiente. Tu solicitud no aparece en `escenario_prueba estado`; búscala en la bandeja.
+4. **Sigue con la tuya a mano.** Al terminar cada etapa, pon al día las demás solicitudes de tu programa con el comando `avanzar` correspondiente. Tu solicitud no aparece en `escenario_prueba estado`; búscala por su folio en la bandeja y, si no sale, elige **«Todos los míos»**: la vista inicial solo muestra lo que le toca a ese usuario.
 
 ---
 
@@ -294,8 +294,8 @@ wsl docker compose run --rm --no-deps -e PREPARAR_SITIO=0 -e PROGRAMAS="PEG:2" -
 
 | Etapa | Qué hace | Quién lo haría a mano | Qué revisar |
 | --- | --- | --- | --- |
-| `comite` | Sesión con acta | `comite` | Las aprobadas avanzan, una queda en lista de espera y las no factibles terminan |
-| `publicada` | Publica los resultados | `dir_drff` (PEG: `dir_dpf`) | Salen en http://localhost:8080/contrato/resultados/ |
+| `comite` | Sesión con acta | `comite` | Las aprobadas avanzan y las no factibles terminan. Si la sesión la hace el script, una queda en lista de espera |
+| `publicada` | Publica los resultados | `dir_drff` (PEG: `dir_dpf`) | Salen en http://localhost:8080/contrato/resultados/, en «Ver listados» de cada programa |
 | `notificada` | Avisa a cada persona | Delegación del folio | Queda la notificación en el expediente |
 | `contrato` | Elabora el contrato y lo envía | Dirección y `juridica` | La Delegación lo recibe |
 | `firmada` | Registra la firma | Delegación del folio | Se crea el acceso al portal, si aplica |
@@ -314,8 +314,9 @@ La Delegación del folio se reconoce por sus letras: `AME` es `del_amecameca`, `
 - **La sesión y la publicación son de todo el programa.** Si tu solicitud ya está dictaminada, `avanzar` la incluye en el acta. Si quieres hacer tú la sesión en pantalla, hazla **antes** de usar `avanzar`.
 - **Desde la notificación, el script solo mueve las suyas.** La tuya la sigues tú.
 - **Quien no pasó no avanza.** Las no factibles y las desechadas ya terminaron. La que queda en lista de espera solo entra si el Comité le reasigna recurso en una sesión de seguimiento.
-- **Se puede repetir el mismo comando.** Lo que ya está cargado o avanzado se omite sin duplicar.
+- **Se puede repetir el mismo comando.** Lo que ya está cargado o avanzado se omite sin duplicar, también con `inyectar_registros.py` el mismo día.
 - **Opciones extra de `inyectar_registros.py`.** Cambia `:2` por `:1`, `:2` o `:3`. Agrega `-e HASTA=registro` antes de `-v` si quieres dejarlas recién recibidas en ventanilla (sin dictaminar), o `-e SIMULAR=1 -e ARCHIVOS_RAIZ=/tmp/simulacion` para ensayar sin guardar nada.
+- **En PS, una solicitud solo recibe planta.** Es de plantaciones navideñas: según las reglas no lleva dinero, así que termina en «Planta entregada».
 - **Termina en el primer pago.** Los reportes posteriores, la verificación, el segundo pago, el cierre y los refrendos se prueban a mano.
 - **La ventanilla cierra el 20 de diciembre de 2026** en los programas de demostración, salvo `PEG` (recepción permanente). Para registrar después de esa fecha, entra con `admin` a http://localhost:8080/administracion/convocatorias/ y amplía la fecha de cierre.
 
@@ -330,8 +331,8 @@ La Delegación del folio se reconoce por sus letras: `AME` es `del_amecameca`, `
 | `service "web" is not running` | El sistema está apagado: `wsl docker compose up` |
 | Error 502 en la página | Está arrancando. Espera unos segundos y recarga |
 | `No hay solicitudes del escenario cargadas para CLAVE` | Aún no inyectas ese programa: corre `cargar --programa CLAVE` |
-| `Primero cargue el escenario de CLAVE` | Intentaste `avanzar` un programa que aún no has inyectado con `cargar --programa CLAVE` |
-| `La base ya tiene solicitudes de 2026 que no son del escenario` | La base tenía la demostración completa o registraste antes de correr `cargar`: revisa `DEMO_ESCENARIO=por_programa` en `.env` y repite el paso 3 de la sección 1 |
+| `Primero cargue el escenario…` | Intentaste `avanzar` un programa que aún no has inyectado con `cargar --programa CLAVE` |
+| `La base ya tiene solicitudes de 2026 que no son del escenario` | La base tenía la demostración completa, o registraste o inyectaste extras antes del primer `cargar` (entonces falla en todos los programas): revisa `DEMO_ESCENARIO=por_programa` en `.env` y repite el paso 3 de la sección 1 |
 | `Nada por avanzar` | Las solicitudes de ese programa ya están en esa etapa (o pediste `planta` en un programa que no usa Vale). No es un error |
 | Error que dice el programa y la etapa | Nada de ese programa se guardó. Copia el mensaje completo y compártelo |
 

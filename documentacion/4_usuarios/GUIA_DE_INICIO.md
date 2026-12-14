@@ -208,10 +208,24 @@ la base de datos, el mapa base, `CARGAR_DEMO`, la carpeta de **Autoridades Certi
 (`EFIRMA_AC_DIR`, vacía por omisión en producción; en desarrollo `docker-compose.yml` monta la AC de prueba desde
 `datos_prueba_programas/firma_electronica/ac_prueba/`), las variables de **correo electrónico SMTP** (`EMAIL_HOST`,
 `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS`, `DEFAULT_FROM_EMAIL`) para enviar los avisos
-de documentación faltante (en desarrollo se muestran en consola sin enviar correos reales) y la ruta de solo lectura de
+a las personas (ver abajo «Correo electrónico») y la ruta de solo lectura de
 los **rásters de la Calculadora forestal** (`CALCULADORA_RESULTADOS_DIR`) para la revisión satelital preliminar de
 HU-4.2. El archivo `.env` no se sube a git. La contraseña de la base se fija cuando la base se crea: si la cambias
 después, borra la base con `docker compose down -v` antes de volver a levantar.
+
+**Correo electrónico.** Sin `EMAIL_HOST` no se envía ningún correo: las pantallas lo dicen y el aviso se entrega por otro
+medio. Para enviarlos, pon en `sistema/.env` los datos de una cuenta y vuelve a levantar el sistema. Con Gmail hace falta una
+**contraseña de aplicación**, no la de la cuenta:
+
+```
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_HOST_USER=tu_cuenta@gmail.com
+EMAIL_HOST_PASSWORD=contraseña_de_aplicación
+DEFAULT_FROM_EMAIL=tu_cuenta@gmail.com
+```
+
+Los correos de los datos de prueba son inventados. Para ver llegar uno, captura en la solicitud un correo tuyo.
 
 **Antes de ponerlo en un servidor real**: cambia la clave secreta y la contraseña de la base de datos, quita los
 usuarios de demostración (`CARGAR_DEMO=0` sobre una base vacía, lo que además desactiva `EFIRMA_PERMITIR_AC_PRUEBA` y

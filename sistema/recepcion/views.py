@@ -12,10 +12,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from nucleo import correo
 from nucleo.etapas import riel_etapas
 from nucleo.models import (
-    Ejercicio, Estado, Expediente, Municipio, Persona, Tecnico, TipoPersonaGeneral, TipoTecnico, TipoUnidad,
-    expedientes_visibles,
+    Ejercicio, Estado, Expediente, MedioNotificacion, Municipio, Persona, Tecnico, TipoPersonaGeneral, TipoTecnico,
+    TipoUnidad, expedientes_visibles,
 )
 from nucleo.pasos import pasos_expediente
 from nucleo.views import _entregar_archivo
@@ -414,7 +415,8 @@ def _respuesta_registro(request, exp, es_ajax):
                 request,
                 f"Solicitud {exp.folio} registrada con requisitos faltantes (sin acuse de recepción). "
                 f"Se generó el Aviso de documentación faltante {aviso.folio} (plazo de 5 días hábiles), "
-                f"pero no fue posible enviarlo por correo: imprímalo y entréguelo en ventanilla.",
+                f"pero no fue posible enviarlo por correo ({getattr(exp, '_correo_aviso_error', '') or correo.SIN_CORREO}): "
+                f"imprímalo y entréguelo en ventanilla.",
             )
     if es_ajax:
         return JsonResponse({
@@ -993,6 +995,7 @@ def contexto_expediente(request, exp):
                                                                "observaciones_requisitos__revision__requisito",
                                                                "observaciones_requisitos__respuesta__resuelta_por")),
         "aviso": servicios.aviso_vigente(exp) if exp.estado.clave == "faltantes" else None,
+        "correo_para_avisar": correo.correo_de(exp) if correo.hay_servidor() else "",
         "limite_recepcion": servicios.plazo_recepcion(exp),
         "vigencia_refrendo": servicios.vigencia_refrendo(exp) if exp.es_refrendo else None,
         "eventos": exp.eventos.select_related("usuario", "unidad", "acuse", "estado_origen", "estado_destino")
@@ -1414,10 +1417,12 @@ def notificar(request, folio):
     try:
         if aviso is None:
             raise ValidationError("No hay aviso de faltantes por notificar.")
-        acuse = servicios.registrar_notificacion(request.user, aviso)
+        medio = MedioNotificacion.CORREO if request.POST.get("medio") == MedioNotificacion.CORREO else MedioNotificacion.PERSONAL
+        acuse = servicios.registrar_notificacion(request.user, aviso, medio=medio, enviar_correo=True)
     except (ValidationError, PermissionDenied) as e:
         for m in _mensajes_error(e):
             messages.error(request, m)
     else:
-        messages.success(request, f"Notificación registrada el {servicios.fmt_fecha_hora(acuse.fecha_hora)}. Acuse {acuse.folio}.")
+        enviado = f"Correo enviado a {dict(acuse.contenido['renglones'])['Correo electrónico']}. " if medio == "correo" else ""
+        messages.success(request, f"{enviado}Notificación registrada el {servicios.fmt_fecha_hora(acuse.fecha_hora)}. Acuse {acuse.folio}.")
     return redirect(reverse("recepcion:expediente", args=[folio]) + "?pestana=validacion")

@@ -591,7 +591,7 @@ def _ventanilla(u, exp):
                 and x.username.startswith("del_"))
 
 
-def _comite(u, clave):
+def _comite(u, clave, en_espera=True):
     """Sesión inmediata de demostración con todas las dictaminadas del programa (también la tramitada a mano). La última
     factible del escenario queda en lista de espera, como cuando el recurso no alcanza."""
     from dictamen import aprobacion, sesiones
@@ -610,7 +610,7 @@ def _comite(u, clave):
         raise ValidationError(f"{clave}: la sesión {sesion.numero} no tiene solicitudes factibles programadas.")
     propias = [r for r in beneficiarias if r.expediente.observaciones.startswith(MARCA)]
     espera = sesion.resoluciones.filter(resultado=ResultadoListado.LISTA_ESPERA).exists()
-    if not espera and len(propias) > 1:
+    if en_espera and not espera and len(propias) > 1:
         aprobacion.ajustar(st, propias[-1], ResultadoListado.LISTA_ESPERA, 1,
                            "El recurso del ejercicio no alcanza para esta solicitud.")
     integrantes = [x["clave"] for x in sesiones.integrantes_sesion(sesion)]
@@ -639,7 +639,7 @@ def _notificar(u, exp):
     hechas = []
     for n in exp.notificaciones.filter(notificada_en__isnull=True, tipo__in=("resultados", "cita_firma")):
         publicacion.registrar_entrega(_ventanilla(u, exp), n, "personal", observaciones="Entregado (escenario de prueba).")
-        hechas.append(f"{exp.folio}: se notificó «{n.get_tipo_display()}»")
+        hechas.append(f"{exp.folio}: se notificó «{n.tipo_texto}»")
     return hechas
 
 
@@ -718,6 +718,14 @@ def _sesion_de_seguimiento(u, ejercicio, punto):
     return sesiones.preparar_inmediata(u["comite"], sesion)
 
 
+def _sin_recurso(exp):
+    """Apoyo solo en planta, sin ministraciones (PS, mantenimiento de plantaciones navideñas: ROP 7.2, concepto III)."""
+    from . import montos
+
+    monto = montos.monto_si_aprobado(exp)
+    return monto is not None and not monto.ministraciones
+
+
 def _pago(u, exp):
     """Primera ministración: oficio, comprobante de la cuenta, solicitud, revisión y pago (en PSAHEM, cheque entregado)."""
     from dictamen import seguimiento
@@ -727,7 +735,7 @@ def _pago(u, exp):
 
     clave, deleg = exp.programa.clave, _ventanilla(u, exp)
     direccion, finanzas = _direccion(u, clave), u["finanzas"]
-    if exp.estado.clave not in ("contratada", "planta_entregada") or exp.solicitudes_pago.exists():
+    if exp.estado.clave not in ("contratada", "planta_entregada") or exp.solicitudes_pago.exists() or _sin_recurso(exp):
         return []
     claves = {x["clave"] for x in solicitudes.soportes_requeridos(exp, 1)}
     if "oficio_delegacion" in claves:
@@ -793,4 +801,5 @@ def avanzar(hasta, programas=None):
                     raise ValidationError(f"{clave}, etapa «{etapa}»: {'; '.join(e.messages)}") from e
     detenidos = ("no_factible", "desechada", "lista_espera", "faltantes", "validada", "enviada_direccion")
     return hechas, [r for e, r in zip(expedientes(elegidos), resumen(elegidos))
-                    if e.estado.clave in detenidos]
+                    if e.estado.clave in detenidos or (
+                        hasta == "pagada" and e.estado.clave == "planta_entregada" and _sin_recurso(e))]

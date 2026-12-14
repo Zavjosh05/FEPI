@@ -303,7 +303,7 @@ Usuario de ejemplo: `del_amecameca`. En la bandeja, pulsa **Registrar solicitud*
   - Incluye el texto literal oficial de la **declaratoria bajo protesta de decir verdad** (con su versión registrada).
 - **Documentación del programa (revisión y carga en ventanilla, decisión R-1)**: muestra únicamente los documentos aplicables al programa, tipo de persona y modalidad con sus formatos admitidos y vigencias reguladas (p. ej. 90 días / 3 meses). Al elegir un archivo, el sistema revisa en ese momento que sea del tipo pedido (por ejemplo, para el polígono del terreno de MFS, un Shapefile en `.zip` con su `.shp`, un GeoJSON o un KML): si la extensión no es una de las admitidas o el contenido no corresponde a ella (un PDF renombrado a `.kml`, un `.zip` sin `.shp`), quita el archivo y muestra un aviso con lo que se esperaba (D-65).
   - Si **todos los documentos obligatorios** se adjuntan en formato válido, el sistema registra la solicitud con su folio único y emite el **acuse de recepción**.
-  - Si falta algún requisito obligatorio, puede marcarlo como **«Faltante»** (indicando motivo): la solicitud se registra con folio en estado «Solicitud recibida» **sin emitir acuse de recepción**, genera el PDF **«Aviso de documentación faltante»** (con plazo de **5 días hábiles** sin exceder el cierre de la Convocatoria) y lo envía por **correo electrónico** al correo capturado (en **PEG** el correo de contacto también es obligatorio; si falla el envío SMTP, el aviso se conserva para entrega impresa en ventanilla). Al completar los faltantes dentro del plazo en la pestaña **Requisitos**, el sistema emite automáticamente el **acuse de recepción**.
+  - Si falta algún requisito obligatorio, puede marcarlo como **«Faltante»** (indicando motivo): la solicitud se registra con folio en estado «Solicitud recibida» **sin emitir acuse de recepción**, genera el PDF **«Aviso de documentación faltante»** (con plazo de **5 días hábiles** sin exceder el cierre de la Convocatoria) y lo envía por **correo electrónico** al correo capturado (en **PEG** el correo de contacto también es obligatorio; si el correo no sale, por ejemplo porque no hay servidor de correo configurado, la pantalla lo dice y el aviso queda por notificar para entregarlo impreso). Al completar los faltantes dentro del plazo en la pestaña **Requisitos**, el sistema emite automáticamente el **acuse de recepción**.
 - **Firma electrónica local (e.firma X.509) o sello de integridad**: el bloque indica **«Debe firmar»** con el nombre y el RFC/CURP de la persona servidora pública que registra (D-66). De forma opcional puede adjuntar certificado `.cer`, llave privada `.key` y contraseña (los tres juntos: si adjunta uno, se piden los otros dos) para firmar localmente la cadena original del acuse con **RSA-SHA256**. El sistema verifica que el certificado esté vigente, autorice firma digital o no repudio (`KeyUsage`), haya sido emitido por una **Autoridad Certificadora (AC) de confianza** configurada en `EFIRMA_AC_DIR` (vacío por omisión en producción; en desarrollo/pruebas se monta la AC de prueba desde `datos_prueba_programas/firma_electronica/ac_prueba/`, rechazando certificados autofirmados o de emisores desconocidos) y que su **RFC o CURP coincida con el del servidor público que emite el acuse** (la llave privada y la contraseña solo se usan en memoria y nunca se almacenan; la consulta de revocación OCSP/CRL del SAT queda fuera de alcance en operación local). Si no se adjunta e.firma, el acuse se respalda con el **Sello de integridad del sistema PROBOSQUE (HMAC-SHA256)** indicando expresamente que no constituye e.firma.
 
 Revisa el botón antes de confirmar, tanto en la vista por pasos como en la página completa.
@@ -398,7 +398,8 @@ Delegación:
 
 1. En la pestaña **Validación** aparece el aviso con cada faltante, su observación y la fecha límite (la observación
    también aparece en el requisito, en la pestaña **Requisitos**). Cuando lo entregues, pulsa **Registrar notificación
-   a la persona solicitante**: queda la fecha y la hora con su acuse.
+   a la persona solicitante**: queda la fecha y la hora con su acuse. Si la solicitud tiene correo, también puedes
+   pulsar **Enviar el aviso por correo**: el sistema lo manda con el PDF y registra la notificación.
 2. Cuando la persona entregue lo faltante, márcalo como entregado en **Requisitos** y pulsa **Reenviar a la
    Dirección con los faltantes**.
 
@@ -591,6 +592,11 @@ Notificaciones** están los avisos **Por entregar**, **Entregadas** o **Todas**.
 persona, pulsa **Registrar notificación**: indica el **Medio** y la **Fecha y hora de la notificación**. Queda el
 acuse, el expediente pasa a «Persona beneficiaria notificada» y desde esa fecha corren los plazos de firma. En PS la
 pantalla muestra también el plazo de la cita a firma.
+
+Con el medio **Correo electrónico**, el sistema envía el aviso al correo de la solicitud, con su PDF, y registra la
+notificación solo si salió. Si no sale, dice por qué y el aviso sigue por entregar: intenta de nuevo o elige otro medio.
+Si ya lo enviaste desde otra cuenta, escribe la **fecha y hora** en que lo mandaste: se registra sin enviar otro. Los demás
+medios solo registran cómo se avisó.
 
 ![Notificaciones por entregar con el plazo de la cita](../3_sprints/sprint_2/capturas/hu_3_1_06_notificaciones_por_entregar_con_plazo_de_la_cita.png)
 

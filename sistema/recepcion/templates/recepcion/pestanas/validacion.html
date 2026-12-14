@@ -12,8 +12,9 @@
       {% endif %}
     </div>
     {% if es_delegacion and not aviso.notificado_en %}
-    <form method="post" action="{% url 'recepcion:notificar' exp.folio %}">{% csrf_token %}
+    <form method="post" action="{% url 'recepcion:notificar' exp.folio %}" class="d-flex flex-column align-items-end gap-2">{% csrf_token %}
       <button class="btn btn-primary" type="submit">Registrar notificación a la persona solicitante</button>
+      {% if correo_para_avisar %}<button class="btn btn-outline-primary btn-sm" type="submit" name="medio" value="correo" data-prueba="notificar-por-correo">Enviar el aviso por correo a {{ correo_para_avisar }}</button>{% endif %}
     </form>
     {% endif %}
   </div>

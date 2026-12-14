@@ -207,7 +207,7 @@ def registrar_pago(usuario, solicitud, referencia, fecha_pago, importe=None, tip
                                        f"{fecha_pago:%d/%m/%Y}", datos={"pago": pago.pk, "solicitud": solicitud.pk})
         pago.aviso = emitir_notificacion(
             exp, TipoNotificacion.PAGO, f"Pago de su ministración {solicitud.ministracion} ({exp.programa.nombre})", usuario,
-            acuse_envio=pago.acuse, observaciones=f"Importe ${importe:,.2f}; {solicitudes.nombre_tipo_pago(tipo).lower()}; "
+            destinatario=exp.beneficiaria, acuse_envio=pago.acuse, observaciones=f"Importe ${importe:,.2f}; {solicitudes.nombre_tipo_pago(tipo).lower()}; "
                                                   f"fecha {fecha_pago:%d/%m/%Y}.", datos={"pago": pago.pk})
         pago.save(update_fields=["aviso"])
     return pago

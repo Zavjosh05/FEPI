@@ -194,7 +194,7 @@ def inyectar():
         sys.exit("HASTA es «comite» o «registro».")
     ocupados = set()
 
-    hechos, fallas = [], 0
+    hechos, repetidas, fallas = [], 0, 0
     with transaction.atomic():
         for clave, cantidad in programas:
             for i in range(cantidad):
@@ -235,6 +235,11 @@ def inyectar():
                     persona = info["solicitante"].get("guardabosque", {}).get("nombre_completo") or info["solicitante"]["nombre"]
                     print(f"{clave}: {nuevo.folio} · {persona} · {info['predio']} · "
                           f"{nuevo.fecha_recepcion:%Y-%m-%d} · {nuevo.estado}")
+                elif r.status_code == 302 and nuevo is None and "/recepcion/expediente/" in r.headers["Location"]:
+                    # El mismo envío del mismo día lleva al expediente que ya existe (U49): no es una falla.
+                    repetidas += 1
+                    folio = r.headers["Location"].split("/recepcion/expediente/")[1].split("/")[0]
+                    print(f"{clave}: {info['solicitante']['nombre']} ya estaba registrada con el folio {folio}; se omite.")
                 else:
                     fallas += 1
                     print(f"{clave}: NO se registró la solicitud de {info['solicitante']['nombre']} (respuesta {r.status_code})")
@@ -255,7 +260,8 @@ def inyectar():
             transaction.set_rollback(True)
         else:
             print(f"Listo: {len(hechos)} solicitudes registradas hoy"
-                  + (" y dictaminadas, listas para la sesión del Comité." if hasta == "comite" else "."))
+                  + (" y dictaminadas, listas para la sesión del Comité" if hechos and hasta == "comite" else "")
+                  + (f"; {repetidas} ya estaban." if repetidas else "."))
     if fallas:
         sys.exit(1)
 

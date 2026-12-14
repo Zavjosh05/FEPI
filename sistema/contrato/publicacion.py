@@ -133,8 +133,8 @@ def filas_por_publicar(sesion):
 
 def notificaciones_visibles(usuario):
     return (Notificacion.objects.filter(expediente__in=expedientes_visibles(usuario))
-            .select_related("expediente__predio__municipio", "expediente__ejercicio__programa", "destinatario",
-                            "delegacion", "acuse_envio", "acuse_notificacion", "notificada_por"))
+            .select_related("expediente__predio__municipio", "expediente__ejercicio__programa", "expediente__solicitante",
+                            "destinatario", "delegacion", "acuse_envio", "acuse_notificacion", "notificada_por"))
 
 
 def por_entregar(usuario):
@@ -286,10 +286,11 @@ def enviar_aviso(usuario, expediente, tipo, asunto, observaciones="", renglones=
 
 
 @registra_usuario
-def registrar_entrega(usuario, notificacion, medio=MedioNotificacion.PERSONAL, fecha_hora=None, observaciones=""):
+def registrar_entrega(usuario, notificacion, medio=MedioNotificacion.PERSONAL, fecha_hora=None, observaciones="",
+                      enviar_correo=False):
     """La Delegación registra que notificó a la persona (fecha, hora, medio) y se emite su acuse."""
     return notificaciones.registrar_notificacion(usuario, notificacion, medio, fecha_hora=fecha_hora,
-                                                 observaciones=observaciones)
+                                                 observaciones=observaciones, enviar_correo=enviar_correo)
 
 
 def al_notificar(notificacion):

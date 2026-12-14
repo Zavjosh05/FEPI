@@ -6,14 +6,12 @@ from decimal import Decimal
 import hashlib
 import logging
 
-from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.core.mail import EmailMessage
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from nucleo import archivos, dias_habiles, notificaciones, plazos, reglas
+from nucleo import archivos, correo, dias_habiles, notificaciones, plazos, reglas
 from nucleo.acuses import emitir_acuse
 from nucleo.catalogos import datos_sistema
 from nucleo.trazabilidad import registra_usuario
@@ -172,8 +170,6 @@ def _enviar_aviso_faltantes_correo(expediente, aviso, docs_faltantes, limite, co
 
     Devuelve ``(enviado: bool, error: str)`` sin interrumpir el registro si falla el envío SMTP.
     """
-    if not correo_destino:
-        return False, "No hay correo electrónico registrado en la solicitud."
     lista_txt = "\n".join(
         f"- {r.requisito.clave}: {r.requisito.titulo} — {r.observaciones or 'Pendiente de entrega'}"
         for r in docs_faltantes
@@ -192,21 +188,8 @@ def _enviar_aviso_faltantes_correo(expediente, aviso, docs_faltantes, limite, co
         f"Una vez entregados todos los documentos obligatorios dentro del plazo, la Delegación emitirá "
         f"el acuse de recepción correspondiente. De no completarlos en tiempo, la solicitud se tendrá por desechada.\n"
     )
-    try:
-        correo = EmailMessage(
-            subject=f"PROBOSQUE · Aviso de documentación faltante · {expediente.folio}",
-            body=cuerpo,
-            from_email=getattr(settings, "DEFAULT_FROM_EMAIL", "no-responder@probosque.edomex.gob.mx"),
-            to=[correo_destino],
-        )
-        if aviso.archivo:
-            with aviso.archivo.open("rb") as f_pdf:
-                correo.attach(f"{aviso.folio}.pdf", f_pdf.read(), "application/pdf")
-        correo.send(fail_silently=False)
-        return True, ""
-    except Exception as exc:
-        logger.warning("No se pudo enviar por correo el aviso de faltantes %s: %s", aviso.folio, exc)
-        return False, str(exc) or "Error al enviar correo"
+    return correo.enviar(f"PROBOSQUE · Aviso de documentación faltante · {expediente.folio}", cuerpo, correo_destino,
+                         [(f"{aviso.folio}.pdf", aviso.archivo)] if aviso.archivo else ())
 
 
 def _emitir_acuse_recepcion(expediente, usuario, *, datos_firma=None, con_detalle=False, por_complemento=False, visita_cita=None):
@@ -2012,7 +1995,7 @@ def aviso_vigente(expediente):
 
 
 @registra_usuario
-def registrar_notificacion(usuario, validacion, medio=MedioNotificacion.PERSONAL, fecha_hora=None):
+def registrar_notificacion(usuario, validacion, medio=MedioNotificacion.PERSONAL, fecha_hora=None, enviar_correo=False):
     """La Delegación registra que notificó el aviso de faltantes a la persona solicitante (servicio general del núcleo,
     ``nucleo.notificaciones``)."""
     exp = validacion.expediente
@@ -2030,7 +2013,7 @@ def registrar_notificacion(usuario, validacion, medio=MedioNotificacion.PERSONAL
         detalle=[{"clave": r.requisito.clave, "texto": r.requisito.titulo, "estado": obs}
                  for r, obs in observaciones_del_aviso(validacion)],
         encabezado_detalle=["Clave", "Requisito", "Observación de la Dirección"],
-        descripcion="Aviso de faltantes notificado a la persona solicitante.",
+        descripcion="Aviso de faltantes notificado a la persona solicitante.", enviar_correo=enviar_correo,
     )
 
 

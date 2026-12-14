@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from dictamen.models import ResultadoListado
-from nucleo import dias_habiles, plazos
+from nucleo import correo, dias_habiles, plazos
 from nucleo.models import Ejercicio, Notificacion, TipoUnidad
 
 from .. import publicacion
@@ -85,11 +85,12 @@ def bandeja_notificaciones(request):
         filas = [{"n": n, "vencimiento": citas.get(n.pk), "estado": citas[n.pk].estado() if n.pk in citas else "",
                   "puede_entregar": request.user.tipo_unidad == TipoUnidad.DELEGACION
                   and request.user.unidad_id == n.delegacion_id and n.notificada_en is None,
-                  "abierta": str(n.pk) == aviso,
+                  "abierta": str(n.pk) == aviso, "correo": correo.correo_de(n.expediente, n.destinatario),
                   "form": EntregaForm(prefix=f"n{n.pk}")} for n in visibles]
     return render(request, "contrato/publicacion/notificaciones.html", {
         "filas": filas, "ver": ver, "total_pendientes": pendientes.count(), "total": todas.count(),
         "es_delegacion": request.user.tipo_unidad == TipoUnidad.DELEGACION, "volver": f"?ver={ver}",
+        "hay_servidor_correo": correo.hay_servidor(),
     })
 
 
@@ -101,12 +102,16 @@ def entregar(request, pk):
     if form.is_valid():
         try:
             acuse = publicacion.registrar_entrega(request.user, notificacion, form.cleaned_data["medio"],
-                                                  form.cleaned_data["fecha_hora"], form.cleaned_data["observaciones"])
+                                                  form.cleaned_data["fecha_hora"], form.cleaned_data["observaciones"],
+                                                  enviar_correo=True)
         except (ValidationError, PermissionDenied) as e:
             for m in mensajes_error(e):
                 messages.error(request, m)
         else:
-            messages.success(request, f"Notificación registrada (acuse {acuse.folio}).")
+            notificacion.refresh_from_db()
+            destino = (notificacion.datos or {}).get("correo") if (notificacion.datos or {}).get("correo_enviado") else ""
+            messages.success(request, (f"Correo enviado a {destino}. " if destino else "")
+                             + f"Notificación registrada (acuse {acuse.folio}).")
     else:
         for campo, errores in form.errors.items():
             for e in errores:

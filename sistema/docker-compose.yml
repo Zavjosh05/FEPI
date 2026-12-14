@@ -22,6 +22,14 @@ x-entorno: &entorno
   MAPA_TESELAS_URL: ${MAPA_TESELAS_URL:-https://tile.openstreetmap.org/{z}/{x}/{y}.png}
   CARGAR_DEMO: ${CARGAR_DEMO:-1}
   DEMO_ESCENARIO: ${DEMO_ESCENARIO:-completo}   # «corto»: pocas solicitudes para probar el Comité (W-63), en base limpia
+  # Correo (D-157): sin EMAIL_HOST no se envía nada y las pantallas lo dicen.
+  EMAIL_HOST: ${EMAIL_HOST:-}
+  EMAIL_PORT: ${EMAIL_PORT:-587}
+  EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+  EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+  EMAIL_USE_TLS: ${EMAIL_USE_TLS:-1}
+  EMAIL_USE_SSL: ${EMAIL_USE_SSL:-0}
+  DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-no-responder@probosque.edomex.gob.mx}
   DEMO_FECHA_CORTE: ${DEMO_FECHA_CORTE:-}   # vacía: la demostración toma el día de la carga (D-32)
 
 services:

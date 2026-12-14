@@ -130,7 +130,7 @@ _efirma_ac_dir = _env("EFIRMA_AC_DIR", "").strip()
 EFIRMA_AC_DIR = Path(_efirma_ac_dir) if _efirma_ac_dir else None
 EFIRMA_PERMITIR_AC_PRUEBA = _env("EFIRMA_PERMITIR_AC_PRUEBA", _env("CARGAR_DEMO", "0")) == "1"
 
-# Correo electrónico para envío de avisos de documentación faltante (R-1, decisión 5-dic-2026).
+# Correo electrónico para los avisos a las personas (R-1 y D-157; ver nucleo/correo.py).
 # Con EMAIL_HOST configurado usa SMTP (sin credenciales en el repositorio); sin EMAIL_HOST usa consola en desarrollo.
 EMAIL_HOST = _env("EMAIL_HOST", "").strip()
 EMAIL_PORT = int(_env("EMAIL_PORT", "587"))
@@ -138,6 +138,7 @@ EMAIL_HOST_USER = _env("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = _env("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = _env("EMAIL_USE_TLS", "1") == "1"
 EMAIL_USE_SSL = _env("EMAIL_USE_SSL", "0") == "1"
+EMAIL_TIMEOUT = 15   # segundos: un servidor que no responde no deja esperando la pantalla (D-157)
 DEFAULT_FROM_EMAIL = _env("DEFAULT_FROM_EMAIL", "no-responder@probosque.edomex.gob.mx")
 EMAIL_BACKEND = _env(
     "EMAIL_BACKEND",

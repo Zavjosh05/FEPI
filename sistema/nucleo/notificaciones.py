@@ -21,7 +21,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from . import extensiones
+from . import correo, extensiones
 from .acuses import emitir_acuse
 from .models import (
     Evento, MedioNotificacion, Notificacion, TipoNotificacion, TipoUnidad, puede_ver_expediente,
@@ -102,10 +102,12 @@ def puede_notificar(usuario, notificacion):
 @registra_usuario
 def registrar_notificacion(usuario, notificacion, medio=MedioNotificacion.PERSONAL, fecha_hora=None,
                            titulo_acuse=None, renglones=(), detalle=None, descripcion=None, observaciones="",
-                           encabezado_detalle=None):
+                           encabezado_detalle=None, enviar_correo=False):
     """La Delegación registra que notificó a la persona; emite el acuse de la notificación.
 
     ``fecha_hora`` permite registrar una notificación hecha antes (no futura ni anterior al envío).
+    ``enviar_correo`` (D-157, lo usan las pantallas): con el medio «correo» y sin ``fecha_hora``, el sistema manda el aviso y
+    solo registra la notificación si salió. Con ``fecha_hora`` se registra un correo que la Delegación ya había enviado.
     """
     exp = notificacion.expediente
     if usuario.tipo_unidad != TipoUnidad.DELEGACION:
@@ -122,7 +124,16 @@ def registrar_notificacion(usuario, notificacion, medio=MedioNotificacion.PERSON
         raise ValidationError("La fecha de la notificación no puede ser futura.")
     if cuando < notificacion.enviada_en:
         raise ValidationError("La notificación no puede ser anterior a su envío a la Delegación.")
+    manda = enviar_correo and medio == MedioNotificacion.CORREO and fecha_hora is None
+    del_aviso = renglones = list(renglones)
     with transaction.atomic():
+        # Bloqueada hasta terminar: dos personas o dos clics no registran (ni mandan) el mismo aviso dos veces.
+        if Notificacion.objects.select_for_update().get(pk=notificacion.pk).notificada_en:
+            raise ValidationError("La notificación ya se registró.")
+        if manda:
+            destino = correo.correo_de(exp, notificacion.destinatario)
+            renglones = [*renglones, ("Correo electrónico", destino)]
+            notificacion.datos = {**(notificacion.datos or {}), "correo": destino, "correo_enviado": True}
         acuse = emitir_acuse(
             exp, f"notificacion_{notificacion.tipo}", titulo_acuse or f"Acuse de notificación: {notificacion.asunto}",
             usuario,
@@ -139,12 +150,18 @@ def registrar_notificacion(usuario, notificacion, medio=MedioNotificacion.PERSON
         if observaciones:
             notificacion.observaciones = (notificacion.observaciones + "\n" + observaciones).strip()
         notificacion.save(update_fields=["notificada_en", "notificada_por", "medio", "acuse_notificacion",
-                                         "observaciones"])
+                                         "observaciones", "datos"])
         Evento.registrar(exp, usuario, "notificacion",
                          descripcion or f"{notificacion.asunto}: notificada a la persona.", acuse=acuse,
                          datos={"notificacion": notificacion.pk, "tipo": notificacion.tipo, "medio": medio})
         for reaccion in extensiones.AL_NOTIFICAR:
             reaccion(notificacion)
+        if manda:   # al final: si no sale se deshace el registro, y si falla el registro no se mandó nada
+            asunto, cuerpo, adjuntos = correo.mensaje_de_notificacion(notificacion, del_aviso)
+            enviado, motivo = correo.enviar(asunto, cuerpo, destino, adjuntos)
+            if not enviado:
+                raise ValidationError(f"No se envió el correo: {motivo}. El aviso sigue por notificar; intente de nuevo o "
+                                      "elija otro medio.")
     return acuse
 
 
