@@ -395,3 +395,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-115 | HU-1.3 · Liberar las capas antes de retirar archivos temporales (P-136) | Hecho | Lectura de GeoJSON, KML y ZIP verificada en Windows junto con la liberación de las fuentes. |
 | MO-114 | HU-2.3 · Una plaza por núcleo agrario en PEG (A10, M-50) (P-135) | Hecho | Dos casos de selección, ajuste, acta y espera y las pruebas de Comité en verde. |
 | MO-113 | HU-1.1 · U33 · Registro en cinco pasos, piloto con vista completa opcional (P-134, G-23) | Hecho | Máquina 2. 11/11 recorridos de navegador: las siete guías, volver sin perder archivos, error en su paso, aviso o acuse y cambio de perfil. |
+| MO-123 | HU-3.4 · U44 · RHF con y sin vale hasta el cierre por pantalla (P-144) | Hecho | Máquina 3. 3/3 en Chromium con PS en 126,70 s. Batería completa al cierre de la tanda. |

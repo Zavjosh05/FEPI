@@ -33,8 +33,14 @@ def guardar_version_y_relevar(page, recorrido):
     expect(page).to_have_url(url_modelo)
     expect(titulo).to_have_text(f"Versión vigente {numero}")
 
+    nombre = page.locator("h1").inner_text()
     recorrido.relevo("juridica")
-    page.goto(url_modelo)
+    panel = page.locator("[data-prueba=panel-modelos-por-validar]")
+    expect(panel).to_be_visible()
+    if not panel.evaluate("p => p.open"):
+        panel.locator("summary").click()
+    panel.get_by_role("link", name=nombre, exact=True).click()
+    expect(page).to_have_url(url_modelo)
     expect(titulo).to_have_text(f"Versión vigente {numero}")
     expect(page.locator("[data-prueba=texto-modelo]")).to_have_text(texto)
     expect(page.locator("[data-prueba=estado-version]")).to_have_text("Por validar")

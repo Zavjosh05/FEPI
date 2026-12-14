@@ -60,10 +60,16 @@ def _llenar_paso(page, envio):
                 campo.blur()
 
 
-def registrar_por_pantalla(clave, page, entrar):
-    """Las listas se consultan para traducir etiquetas. Solo el navegador registra la solicitud."""
+def preparar_envio(clave):
+    """Copia de la guía que se puede adaptar antes de abrir el registro."""
     _, datos, archivos = _guia.preparar(clave)
-    envio = SimpleNamespace(datos=datos, archivos={k: (v.name, v.read()) for k, v in archivos.items()})
+    return SimpleNamespace(datos=datos, archivos={k: (v.name, v.read()) for k, v in archivos.items()})
+
+
+def registrar_por_pantalla(clave, page, entrar, *, envio=None):
+    """Las listas se consultan para traducir etiquetas. Solo el navegador registra la solicitud."""
+    if envio is None:
+        envio = preparar_envio(clave)
     entrar(_guia.captura(clave)["usuario_ventanilla"])
     page.get_by_role("link", name="+ Registrar solicitud").click()
     expect(page.locator("[data-prueba=pasos-registro]")).to_be_visible()

@@ -56,6 +56,10 @@ Mostrar cuántos faltantes se marcaron y por qué no se puede validar. Alternar 
 **Cómo verificar.** HU-1.4. Probar cero, uno y varios faltantes, desmarcar y reenviar. Confirmar que el servidor impida decisiones incompatibles aunque el navegador omita el aviso.
 
 **Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+- U44 · Hecho (P-144, MO-123). En `probosque-pruebas-run-a1878c61483d` pasaron 3/3 en 126,70 s al primer intento (dos RHF y una PS). Un folio por caso hasta «Ejercicio cerrado». Se comprobaron la recuperación del GeoJSON, la toma de la cita por el técnico y las dos salidas hasta agotar el vale de 4 800 piezas. En la uno se adjuntó el PTRFI, se asignó directamente y se llegó a ambos pagos sin vale. Ambas verificaciones acreditan ocho hectáreas, con dos pagos según sus reglas y saldo cero en pantalla. Pendiente la batería de la tanda, incluidos los cruces de CC y PEG con el ayudante de Jurídica.
+- Base `805fba2` · 1/1 en 77,43 s (`probosque-pruebas-run-46f84df2b65c`). Se amplió la reserva en `2201f99` a `_guia.py`. Los recorridos abren el modelo de contrato desde la bandeja jurídica. Modalidad dos recupera el terreno y va a la cola. La uno usa el PTRFI y asignación directa. Comprobar ambos saldos y el cruce de PS con `pytest -q --tb=short pruebas/e2e/test_guia_rhf.py pruebas/e2e/test_guia_ps.py -n 3` en el mismo servicio. Después, batería completa.
+
+- Agente 2026-12-13 23:23 (máquina 3, Joshua) · Relevo de `805fba2` en `589ad06`. El recorrido compartido en `test_guia_ps.py` ya se invoca desde `test_guia_rhf.py` para modalidad dos. Primero reproducirlo con `docker compose --profile pruebas run --rm pruebas pytest -q --tb=short -p no:xdist pruebas/e2e/test_guia_rhf.py` desde `sistema/` (WSL, CAPTURAS=0, salida en consola). Después comprobar recuperación de terreno, cola y asignación directa, modalidad uno y saldos. Ayuda de registro en `_pasos_registro.py`.
 
 <a id="u26"></a>
 

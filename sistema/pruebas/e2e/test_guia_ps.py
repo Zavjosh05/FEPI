@@ -27,32 +27,49 @@ pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.navegador]
 
 
 def test_guia_ps_un_folio_del_registro_al_cierre(datos_e2e, page, live_server, entrar, captura, tmp_path):
-    recorrer_con_vale(page, live_server, entrar, captura, tmp_path, "PS", lambda nombre: paso("PS", nombre))
+    recorrer_ps_rhf(page, live_server, entrar, captura, tmp_path, "PS", lambda nombre: paso("PS", nombre))
 
 
-def recorrer_con_vale(page, live_server, entrar, captura, tmp_path, clave, datos_paso):
-    """Trámite compartido por PS y RHF modalidad dos, con los documentos de cada programa."""
+def recorrer_ps_rhf(page, live_server, entrar, captura, tmp_path, clave, datos_paso, *, envio=None, con_vale=True):
+    """Trámite compartido por PS y las dos modalidades de restauración integral de RHF."""
     if clave == "PS":
         cargar_demo()
     planta.cargar_catalogo()  # en la demostración lo carga contrato/demo.py (viveros y especies del Vale de Planta)
     guia = datos_guia(clave)
     deleg, direc = guia["usuario_ventanilla"], "dir_drff"
-    exp = registrar_por_pantalla(clave, page, entrar)
+    exp = registrar_por_pantalla(clave, page, entrar, envio=envio)
     folio = exp.folio
     r = Recorrido(page, live_server, entrar, captura, tmp_path)
 
-    # Paso 2 · Delegación asigna la visita al técnico de la cuenta de campo
+    # Paso 2 · La Delegación recupera el terreno, si se entregó después, y programa la visita.
     v = datos_paso("visita_asignar")
     r.relevo(deleg)
     abrir_visible(r, folio, "ubicacion")
+    if v.get("terreno"):
+        expect(page.locator("[data-prueba=sin-terreno]")).to_contain_text("se puede programar")
+        adjunto = page.locator("[data-prueba=form-subir-terreno]")
+        adjunto.locator("input[type=file]").set_input_files(archivo(clave, v["terreno"]))
+        with page.expect_navigation():
+            adjunto.get_by_role("button", name="Adjuntar").click()
+        expect(page.locator("[data-prueba=tarjeta-visita-campo]")).to_contain_text("Cargado en Documentos")
+        expect(page.locator(".folio-titulo")).to_have_text(folio)
+
+    en_cola = v.get("en_cola", False)
     form = page.locator("[data-prueba=form-asignar-visita]")
-    form.locator("label:has-text('Elegir a un técnico')").click()
-    _elegir_texto(form.locator("select[name=tecnico]"), v["tecnico"])
+    if en_cola:
+        form.locator("[data-prueba=modo-cola]").check()
+    else:
+        form.locator("label:has-text('Elegir a un técnico')").click()
+        _elegir_texto(form.locator("select[name=tecnico]"), v["tecnico"])
     form.locator("input[name=fecha_programada]").fill(_fecha(v["fecha_programada"]).isoformat())
     form.locator("input[name=lugar_reunion]").fill(v["lugar_reunion"])
     with page.expect_navigation():
         form.locator("button[type=submit]").click()
-    expect(page.locator("[data-prueba=estado-visita]")).to_contain_text(v["tecnico"].replace("Ing. ", ""))
+    if en_cola:
+        expect(page.locator("[data-prueba=visita-en-cola]")).to_be_visible()
+        assert exp.visitas_campo.get().tecnico_id is None
+    else:
+        expect(page.locator("[data-prueba=estado-visita]")).to_contain_text(v["tecnico"].replace("Ing. ", ""))
 
     # Paso 3 · El técnico levanta el polígono en /campo/ y cierra la visita
     v = datos_paso("visita_campo")
@@ -62,8 +79,12 @@ def recorrer_con_vale(page, live_server, entrar, captura, tmp_path, clave, datos
     page.fill("#id_password", CONTRASENA_DEMO)
     page.click("button[type=submit]")
     page.wait_for_url("**/campo/**")
-    tarjeta = page.locator("[data-prueba=lista-visitas-campo] .card", has_text=folio)
-    tarjeta.locator("a:has-text('Abrir visita y levantar polígono')").click()
+    if en_cola:
+        tarjeta = page.locator("[data-prueba=visitas-disponibles] .card", has_text=folio)
+        tarjeta.get_by_role("button", name="Tomar visita").click()
+    else:
+        tarjeta = page.locator("[data-prueba=lista-visitas-campo] .card", has_text=folio)
+        tarjeta.locator("a:has-text('Abrir visita y levantar polígono')").click()
     page.wait_for_selector("#mapa-campo[data-listo='1']")
     page.set_input_files("[data-prueba=input-importar-poligono]", archivo(clave, v["importar"]))
     expect(page.locator("[data-prueba='tabla-vertices-campo'] tbody tr")).to_have_count(4)
@@ -150,7 +171,7 @@ def recorrer_con_vale(page, live_server, entrar, captura, tmp_path, clave, datos
     # Paso 10 · Publicación
     r.relevo(direc)
     r.bandeja()
-    page.locator("[data-prueba=panel-por-publicar] a").first.click()
+    page.locator("[data-prueba=panel-por-publicar] li", has_text=f"{clave} 2026").locator("a").click()
     page.wait_for_url("**/contrato/publicacion/**")
     page.click("button:has-text('Publicar los listados')")
     expect(page.locator("[data-prueba=publicada]")).to_contain_text("AC-")
@@ -161,8 +182,8 @@ def recorrer_con_vale(page, live_server, entrar, captura, tmp_path, clave, datos
     abrir_visible(r, folio)
     r.siguiente_paso("Notificar a la persona beneficiaria")
     page.wait_for_url("**/contrato/notificaciones/**")
-    fila = page.locator("tr[data-tipo=resultados]", has_text=folio) if page.locator(
-        "tr[data-tipo=resultados]", has_text=folio).count() else page.locator("tr[data-tipo=resultados]").first
+    fila = page.locator("tr[data-tipo=resultados]", has_text=folio)
+    expect(fila).to_have_count(1)
     if fila.locator("summary").count():
         fila.locator("summary").click()
     _elegir_texto(fila.locator("select"), v["medio"])
@@ -213,38 +234,15 @@ def recorrer_con_vale(page, live_server, entrar, captura, tmp_path, clave, datos
     r.pestana("documentos")
     expect(page.locator("body")).to_contain_text("Acceso al portal de personas beneficiarias")
 
-    # Paso 15 · Delegación entrega el Vale de Planta
-    v = datos_paso("vale_planta")
-    r.bandeja()
-    page.click(f"[data-prueba=panel-vales-por-entregar] a:has-text('{folio}')")
-    expect(page.locator("[data-prueba=propuesta-planta]")).to_contain_text(v["propuesta"])
-    page.select_option("#id_vivero", label=v["vivero"])
-    page.fill(f"#id_esp_{Especie.objects.get(nombre='Pino patula').pk}", v["pino_patula"])
-    page.fill(f"#id_esp_{Especie.objects.get(nombre='Oyamel').pk}", v["oyamel"])
-    page.click("button:has-text('Entregar el vale')")
-    expect(page.locator("[data-prueba=vigencia]")).to_contain_text("hasta el")
-    assert str(Expediente.objects.get(folio=folio).estado).startswith("Vale de Planta entregado")
-
-    # Paso 16 · El vivero valida el vale y registra la salida de cada especie
-    v = datos_paso("salida_planta")
-    folio_vale = Expediente.objects.get(folio=folio).vales.get().folio
-    r.relevo("vivero")
-    page.locator("[data-prueba=panel-vales-por-surtir] a:has-text('Abrir la salida de planta')").first.click()
-    page.fill("#folio", folio_vale)
-    page.click("button:has-text('Validar el vale')")
-    expect(page.locator("#form-salida")).to_be_visible()
-    for clave_salida in ("salida_1", "salida_2"):
-        especie, cantidad = [x.strip() for x in v[clave_salida].split("·")]
-        page.select_option("#id_especie", label=str(Especie.objects.get(nombre=especie)))
-        page.fill("#id_cantidad", cantidad)
-        page.click("button:has-text('Registrar la salida')")
-        expect(page.locator("[data-prueba=salidas]")).to_contain_text(cantidad)
-        if clave_salida == "salida_1":
-            parcial = Expediente.objects.get(folio=folio)
-            assert parcial.estado.clave == "vale_entregado"
-            assert planta.saldo_planta(parcial)["pendientes"] == int(v["salida_2"].split("·")[1])
-    expect(page.locator("#mensajes .alert-success")).to_contain_text("Planta entregada")
-    assert Expediente.objects.get(folio=folio).estado.clave == "planta_entregada"
+    if con_vale:
+        _entregar_planta(r, page, folio, datos_paso)
+    else:
+        r.pestana("contrato")
+        expect(page.locator("[data-prueba=sin-planta]")).to_contain_text("No se emite Vale de Planta")
+        expect(page.get_by_role("link", name="Entregar el Vale de Planta")).to_have_count(0)
+        expect(page.locator("[data-prueba=siguiente-paso]")).to_contain_text("Emitir el oficio")
+        r.bandeja()
+        expect(page.locator("[data-prueba=panel-vales-por-entregar] a", has_text=folio)).to_have_count(0)
 
     # Paso 17 · Oficio y comprobante de la cuenta
     v = datos_paso("oficio_cuenta")
@@ -320,4 +318,42 @@ def recorrer_con_vale(page, live_server, entrar, captura, tmp_path, clave, datos
     page.click("[data-prueba=cerrar-expediente]")
     expect(page.locator("[data-prueba=expediente-cerrado]")).to_be_visible()
     r.estado("Ejercicio cerrado")
-    assert Expediente.objects.get(folio=folio).estado.clave == "ejercicio_cerrado"
+    exp.refresh_from_db()
+    assert exp.estado.clave == "ejercicio_cerrado"
+    return exp
+
+
+def _entregar_planta(r, page, folio, datos_paso):
+    # Paso 15 · Delegación entrega el Vale de Planta
+    v = datos_paso("vale_planta")
+    r.bandeja()
+    page.click(f"[data-prueba=panel-vales-por-entregar] a:has-text('{folio}')")
+    expect(page.locator("[data-prueba=propuesta-planta]")).to_contain_text(v["propuesta"])
+    page.select_option("#id_vivero", label=v["vivero"])
+    page.fill(f"#id_esp_{Especie.objects.get(nombre='Pino patula').pk}", v["pino_patula"])
+    page.fill(f"#id_esp_{Especie.objects.get(nombre='Oyamel').pk}", v["oyamel"])
+    page.click("button:has-text('Entregar el vale')")
+    expect(page.locator("[data-prueba=vigencia]")).to_contain_text("hasta el")
+    assert str(Expediente.objects.get(folio=folio).estado).startswith("Vale de Planta entregado")
+
+    # Paso 16 · El vivero valida el vale y registra la salida de cada especie
+    v = datos_paso("salida_planta")
+    folio_vale = Expediente.objects.get(folio=folio).vales.get().folio
+    expect(page.locator("h1")).to_contain_text(folio_vale)
+    r.relevo("vivero")
+    page.locator("[data-prueba=panel-vales-por-surtir] a:has-text('Abrir la salida de planta')").first.click()
+    page.fill("#folio", folio_vale)
+    page.click("button:has-text('Validar el vale')")
+    expect(page.locator("#form-salida")).to_be_visible()
+    for clave_salida in ("salida_1", "salida_2"):
+        especie, cantidad = [x.strip() for x in v[clave_salida].split("·")]
+        page.select_option("#id_especie", label=str(Especie.objects.get(nombre=especie)))
+        page.fill("#id_cantidad", cantidad)
+        page.click("button:has-text('Registrar la salida')")
+        expect(page.locator("[data-prueba=salidas]")).to_contain_text(cantidad)
+        if clave_salida == "salida_1":
+            parcial = Expediente.objects.get(folio=folio)
+            assert parcial.estado.clave == "vale_entregado"
+            assert planta.saldo_planta(parcial)["pendientes"] == int(v["salida_2"].split("·")[1])
+    expect(page.locator("#mensajes .alert-success")).to_contain_text("Planta entregada")
+    assert Expediente.objects.get(folio=folio).estado.clave == "planta_entregada"
