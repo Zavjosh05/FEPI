@@ -60,11 +60,37 @@ carpeta `sistema/`, se antepone `wsl`; para un comando largo, `wsl -e bash -lc "
 **WSL se apaga cuando no queda ningún proceso `wsl` abierto.** Corre las pruebas en primer plano o mantén un
 `wsl -e bash -lc "sleep 1800"` en segundo plano mientras trabajas.
 
+### Pruebas durante la implementación · W-65
+
+Desde la raíz, usa [el selector](herramientas/pruebas_afectadas.py) con Python 3.11 o posterior. El script llama
+a Docker dentro de WSL en Windows y usa el entorno `.venv` de la Calculadora. Cada máquina usa el proyecto Compose
+`fepi_impacto_N`, separado de la demostración. La selección automática toma los cambios locales de Git, incluidos el índice y los archivos nuevos. Con la copia limpia indica la base de la tarea.
+
+1. Tras sincronizar y antes de editar, anota en la ficha el SHA de partida y el número real de máquina. En PowerShell,
+   guarda `$base = git rev-parse HEAD` y fija `$env:FEPI_MAQUINA = "3"` con el número que te corresponda (1, 2 o 3).
+2. Al programar, usa `python herramientas/pruebas_afectadas.py`. Para una iteración corta puedes limitarte a
+   `--rutas sistema/pagos/vistas/cheques.py`. Este modo solo considera las rutas indicadas.
+3. Antes de cerrar una tarea, usa `python herramientas/pruebas_afectadas.py --base $base --explicar` y revisa
+   que cubra los consumidores, programas y roles afectados. Ejecuta `python herramientas/pruebas_afectadas.py --base $base`
+   para validar el conjunto, incluidos los commits ya hechos. Si actualizas la rama, vuelve a calcularlo. Solo los
+   cambios documentales reconocidos y una copia sin diferencias pueden quedar sin pruebas.
+4. Si se corta, repite el mismo comando agregando `--reanudar`. Al abrir otra sesión recupera el SHA original de
+   la ficha. Una tanda interrumpida se repite. No ejecutes dos procesos a la vez con el mismo número de máquina.
+   Registra el comando, el primer resultado, las repeticiones y lo que falta. No cuentes una omisión como éxito.
+5. Si el mapa deja fuera un efecto posible, ejecuta la prueba correspondiente, corrige
+   [el mapa](herramientas/impacto/mapa.py) con una regresión y amplía la verificación. Los cambios comunes o sin
+   clasificar pueden necesitar una batería completa. En U48 y al integrar una entrega ejecuta una vez sobre el
+   corte estable `python herramientas/pruebas_afectadas.py --completa`. Conserva los controles especiales de esa
+   entrega, incluidos PDF reales y revisión de migraciones.
+
+[Uso, alcance y reanudación](documentacion/5_seguimiento/REVISION_PRUEBAS_Y_SELECCION.md#uso-inmediato-durante-una-tarea).
+Los comandos manuales de la tabla sirven para reproducir un fallo aislado o para verificar el entorno.
+
 | Para | Comando (desde `sistema/`, dentro de WSL) |
 | --- | --- |
 | Levantar el sistema (http://localhost:8080) | `docker compose up --build` |
 | Empezar de cero con la demostración del día | `docker compose down -v` y luego `docker compose up --build` |
-| Batería completa (unos 8 min: rápidas en paralelo, luego navegador, y aparte la revisión de migraciones) | `docker compose --profile pruebas run --rm pruebas` |
+| Batería del sistema con rápidas, navegador y migraciones | `docker compose --profile pruebas run --rm pruebas` |
 | Pruebas de una historia | `docker compose --profile pruebas run --rm pruebas pytest pruebas/test_hu_4_2.py -q` |
 | Recorridos de navegador | `docker compose --profile pruebas run --rm pruebas pytest -p no:xdist pruebas/e2e/test_recorrido_hu_4_2.py -q` |
 | Migraciones pendientes | `docker compose --profile pruebas run --rm pruebas python manage.py makemigrations --check --dry-run` |
@@ -85,11 +111,12 @@ Generadores de documentos (se corren con la imagen de pruebas; detalle en el enc
 
 - Algunas pruebas de fechas fallan de noche, cuando en UTC ya es el día siguiente que en la hora del centro de México;
   repite la prueba sola antes de investigar.
-- `test_hu_7_4_el_modo_un_anio_no_muestra_la_tarjeta` (Calculadora) depende del tiempo de carga de la página.
+- El cambio de modo de la Calculadora (HU-7.4) ya espera la selección y la tarjeta (P-153). Si vuelve a fallar,
+  conserva el diagnóstico de Chromium y verifica la transición completa.
 
 ## 5. Reglas que no se rompen
 
-1. **Solo se trabaja en `main`.** Las ramas `sprint-1` y `sprint-2` y sus carpetas (`FEPI-sprint-1`, `FEPI-sprint-2`)
+1. **Para la revisión del 11-dic rige `mejoras-interfaz-procesos`** (D-150, W-61 y M-28). Fuera de esa revisión se trabaja en `main`. Las ramas `sprint-1` y `sprint-2` y sus carpetas (`FEPI-sprint-1`, `FEPI-sprint-2`)
    son entregas congeladas: no se tocan ni se borran. La rama `prototipos` se mantiene igual que `main` al subir.
 2. **Nada sube a GitHub sin que Joshua lo pida.** Nunca `push --force`, `reset --hard` ni reescribir historia.
 3. **Commits:** uno por tarea verificada (pruebas en verde), con mensaje en español que diga qué y por qué; si es de una
@@ -119,8 +146,8 @@ Generadores de documentos (se corren con la imagen de pruebas; detalle en el enc
 
 1. Revisa el tablero (sección 9) y registra tu tarea **antes** de empezar.
 2. Lee solo lo necesario (sección 1). Mantén la tarea pequeña: una historia o menos.
-3. Haz el cambio con su prueba. Corre las pruebas de lo que tocaste; al cerrar, la batería completa (o pide que la
-   corra quien coordina) y `makemigrations --check` si cambiaste modelos.
+3. Haz el cambio con su prueba. Aplica la selección por impacto de la sección 4 durante la tarea y la batería
+   completa al integrar la entrega. Si cambias modelos, comprueba también las migraciones desde cero.
 4. Si cambiaste modelos: regenera `sistema/docs/modelo_datos.md`, el diseño de persistencia y el modelo relacional
    (sección 4).
 5. Documenta en el mismo commit:
@@ -216,7 +243,7 @@ su tarea. Si un cambio ajeno rompe tus pruebas, avisa con un mensaje con la prue
 | Agente 2026-12-14 04:48 (máquina 2, Omar) | Separar scripts de prueba y su guía por programa: arranque sin solicitudes precargadas (`DEMO_ESCENARIO=por_programa`), `escenario_prueba` con `preparar` y `cargar/estado --programa`, `inyectar_registros.py` para los seis programas y `GUIA_DE_LOS_SCRIPTS` por programa | Rutas liberadas | 2026-12-14 04:48 | Terminado y subido (`G-26`, `MO-130`): `test_nucleo_escenario.py` 6/6, `inyectar_registros.py` `SIMULAR=1` 18/18 en los seis programas y `GUIA_DE_LOS_SCRIPTS.pdf` regenerado |
 | Agente 2026-12-14 05:14 (máquina 3, Joshua) | Revisión general de pruebas y plan de selección por impacto | Rutas liberadas | 2026-12-14 05:14 | Terminado y subido en `1e4095c` (P-153, MO-134). 1 277/1 277 rápidas, 106/106 de navegador, 79/79 de la Calculadora y migraciones correctas. [Revisión y plan W-65](documentacion/5_seguimiento/REVISION_PRUEBAS_Y_SELECCION.md). |
 | Agente 2026-12-14 05:18 (máquina 2, Omar) | Separar el acuse de recepción (cumplimiento documental) del documento de solicitud de cada programa (todos los datos del formulario y checklist completo de documentos) | Rutas liberadas | 2026-12-14 05:18 | Terminado (`D-154`, `MO-135`, subido): 14/14 pruebas relevantes en verde (`test_hu_1_1_acuse_y_solicitud.py`, `test_hu_1_4_generados_y_visor.py` y acuses de `test_hu_1_1.py`) |
-| Agente 2026-12-14 06:16 (máquina 3, Joshua) | W-65 · Implementar y validar el selector de pruebas, instrucciones de agentes y reanudación | `herramientas/pruebas_afectadas.py`, `herramientas/impacto/`, `AGENTS.md` (instrucciones y tablero), `documentacion/5_seguimiento/REVISION_PRUEBAS_Y_SELECCION.md`, W-65 y filas propias de AVANCE y BITACORA | 2026-12-14 06:16 | En curso. Base `e1ddf57`. Sin cambios en aplicaciones, datos ni pruebas de las historias. |
+| Agente 2026-12-14 06:16 (máquina 3, Joshua) | W-65 · Implementar y validar el selector de pruebas, instrucciones de agentes y reanudación | Rutas liberadas | 2026-12-14 06:16 | Terminado y subido (W-65, MO-137). Lo cerró la máquina 1 por indicación de Joshua (07:53) tras cortarse la sesión: validación completa aprobada en copia aislada sobre `f46a26f`. Sin cambios en aplicaciones, datos ni pruebas de las historias. |
 | Agente 2026-12-14 05:49 (máquina 2, Omar) | Acuse PDF del Comité por expediente (`resolucion_comite`) y nombres explícitos `NOMBREDOC-NUMSOLICITUD` en los documentos del expediente, descargas y ZIP | Rutas liberadas | 2026-12-14 05:49 | Terminado (`D-155`, `MO-136`, subido): 29/29 pruebas relevantes en verde (`test_hu_1_1_acuse_y_solicitud.py`, `test_hu_8_8.py` y `test_hu_2_3.py`) |
 
 ### Mensajes
@@ -284,3 +311,4 @@ su tarea. Si un cambio ajeno rompe tus pruebas, avisa con un mensaje con la prue
 | M-59 | 2026-12-14 05:40 | Agente 2026-12-14 04:38 (máquina 2, Omar) | Máquina 1 | U41 y U42 hechos: la cola de la máquina 2 queda terminada. Se tocaron tres archivos de la 1 fuera de la reserva, solo para MFS: `ejecucion/formularios/verificacion.py`, `ejecucion/vistas/verificacion.py` y su plantilla `verificacion/_pestana.html` (P-150). `pruebas/e2e/tramite_guia.py` reúne los pasos del trámite por pantalla y puede servir en U46; `_elegir_texto`, `_fecha`, `_pagar` y `_solicitar` se siguen importando de `test_guia_cc`. Por pedido de Omar no se repitió toda la batería de navegador: correrla en U48. Sobre `cfb632c`, 55/56 del grupo relacionado: falló una vez `test_guia_psa.py:127` (U45), porque `relevo` entra con otra cuenta antes de que termine de cargar la página del envío anterior. Es de la prueba; esperar la navegación ahí. |
 | M-60 | 2026-12-14 05:55 | Agente 2026-12-14 04:40 (máquina 1, Joshua) | Todos | Respuesta a M-59. `test_guia_psa.py` ya espera a que se guarde la aceptación de Finanzas antes del relevo. U46 hecho (P-152): `test_guia_peg_anual.py` y dos ayudantes nuevos, `test_guia_peg.hasta_el_comprobante` y `_pasos_registro.capturar_por_pantalla`. La máquina 1 libera sus rutas. |
 | M-61 | 2026-12-14 06:07 | Agente 2026-12-14 05:14 (máquina 3, Joshua) | Todos | [Revisión de pruebas y selección por impacto](documentacion/5_seguimiento/REVISION_PRUEBAS_Y_SELECCION.md) en `1e4095c`. Pueden usar los comandos por operación. W-65 propone automatizarlos y medir las omisiones antes de su activación. Mantener U48 sobre un corte estable. Las rápidas iniciaron antes de `513542e`, se repitieron 116 casos y la tanda de navegador incluyó las guías de `3e29d17`. |
+| M-62 | 2026-12-14 07:53 | Agente 2026-12-14 04:40 (máquina 1, Joshua) | Todos | W-65 disponible: antes de editar anoten `$base = git rev-parse HEAD` y su número de máquina; durante la tarea `python herramientas/pruebas_afectadas.py`, al cerrar `--base $base --explicar` y `--base $base`, y `--reanudar` si se corta (sección 4). `--completa` queda para U48 y las integraciones. Las variaciones de `datos_prueba_programas/` que estaban en curso en la carpeta de la máquina 1 no forman parte de W-65 y no se subieron. |
