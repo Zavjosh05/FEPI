@@ -42,12 +42,13 @@
           <button class="nav-link dropdown-toggle text-nowrap {% if m.activo %}active{% endif %}" type="button" data-bs-toggle="dropdown" aria-expanded="false" data-menu-grupo="{{ m.nombre }}">{{ m.nombre }}</button>
           <ul class="dropdown-menu">
             {% for h in m.hijos %}
+            {% ifchanged h.seccion %}<li><span class="dropdown-header fw-semibold">{{ h.seccion }}</span></li>{% endifchanged %}
             <li><a class="dropdown-item {% if h.activo %}active{% endif %}" href="{{ h.url }}">{{ h.nombre }}</a></li>
             {% endfor %}
           </ul>
         </li>
         {% else %}
-        <li class="nav-item"><a class="nav-link text-nowrap {% if m.activo %}active{% endif %}" href="{{ m.url }}">{{ m.nombre }}</a></li>
+        <li class="nav-item"><a class="nav-link text-nowrap {% if m.activo %}active{% endif %}" href="{{ m.url }}" title="{{ m.seccion }} · {{ m.nombre }}">{{ m.nombre }}</a></li>
         {% endif %}
         {% endfor %}
         {% endif %}

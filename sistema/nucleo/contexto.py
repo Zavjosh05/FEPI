@@ -1,6 +1,24 @@
 from django.conf import settings
 
 
+def _seccion_menu(destino, tipo):
+    """U28 · Dentro del módulo, distinguir operaciones de las pantallas de consulta del puesto."""
+    from .models import TipoUnidad as T
+
+    # Los listados nunca requieren una decisión de la persona que los abre. En las demás
+    # pantallas compartidas, solo el puesto que las tramita las encuentra en «Trabajo».
+    puestos = {
+        "dictamen:listado": (), "dictamen:candidatos": (), "dictamen:beneficiarios": (),
+        "dictamen:sesiones": (T.SECRETARIA_COMITE,), "dictamen:programacion_sesiones": (T.SECRETARIA_COMITE,),
+        "dictamen:incumplidas": (T.JURIDICA,),
+        "contrato:publicaciones": (T.DIRECCION,), "contrato:notificaciones": (T.DELEGACION,),
+        "contrato:contratos": (T.DIRECCION,), "contrato:firmas": (T.DELEGACION,),
+        "contrato:vales": (T.DELEGACION,), "ejecucion:monitoreo": (),
+        "pagos:solicitudes": (T.DELEGACION, T.DIRECCION),
+    }
+    return "Consultas" if not tipo or (destino in puestos and tipo not in puestos[destino]) else "Trabajo"
+
+
 def armar_menu(usuario, unidad, url_activa=""):
     """Entradas de la barra superior para una persona: enlaces sueltos y grupos por módulo.
 
@@ -23,6 +41,7 @@ def armar_menu(usuario, unidad, url_activa=""):
             continue
         nombre_url = m["url"].split(":")[-1]
         entrada = {"nombre": m["nombre"], "url": reverse(m["url"]), "nombre_url": nombre_url,
+                   "seccion": _seccion_menu(m["url"], tipo),
                    "activo": nombre_url == url_activa, "corto": m.get("corto", m["nombre"])}
         if m.get("grupo") in grupos:
             grupos[m["grupo"]].append(entrada)
@@ -33,6 +52,7 @@ def armar_menu(usuario, unidad, url_activa=""):
         if len(hijos) == 1:
             menu.append({**hijos[0], "nombre": hijos[0]["corto"]})
         elif hijos:
+            hijos.sort(key=lambda h: h["seccion"] == "Consultas")
             menu.append({"nombre": nombre, "grupo": True, "hijos": hijos, "activo": any(h["activo"] for h in hijos)})
     return menu + sueltos
 

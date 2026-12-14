@@ -142,6 +142,8 @@ La pantalla de entrada tiene dos columnas. A la izquierda está el acceso del pe
 
 ### La bandeja
 
+Los menús desplegables separan «Trabajo» y «Consultas» según su unidad. Por ejemplo, la Secretaría Técnica prepara las sesiones y las Direcciones consultan las de sus programas.
+
 ![Bandeja de la Delegación](../3_sprints/sprint_1/capturas/hu_1_1_02_bandeja_delegacion.png)
 
 Arriba hay cuatro tarjetas con el resumen de tu unidad.

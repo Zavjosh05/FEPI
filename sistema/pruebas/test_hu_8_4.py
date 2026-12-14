@@ -307,3 +307,12 @@ def test_hu_8_4_el_menu_distingue_los_pagos_y_oculta_los_vales_donde_no_aplican(
         assert ("Vales" in nombres, "Firmas" in nombres) == (vales, firmas), nombre
         for e in enlaces:
             assert client.get(e["url"]).status_code == 200, (nombre, e["nombre"])
+
+
+@pytest.mark.django_db
+def test_hu_8_4_secciones_del_menu_segun_puesto(client, usuarios):
+    for cuenta, seccion in (("comite", "Trabajo"), ("dir_dpf", "Consultas"), ("juridica", "Consultas")):
+        enlaces = _menu(client, usuarios[cuenta])
+        sesiones = next(e for e in enlaces if e["url"] == reverse("dictamen:sesiones"))
+        assert sesiones["seccion"] == seccion
+        assert all(e["seccion"] in {"Trabajo", "Consultas"} for e in enlaces)
