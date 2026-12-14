@@ -153,3 +153,5 @@ Reunir evidencias, preguntas abiertas y cobertura omitida por los atajos. Conser
 **Cómo verificar.** Validar documentos y capturas en el corte integrado. Verificar MODO=validar y SIMULAR=1 en pruebas. Si cambió el modelo, regenerar persistencia. No certificar como aprobados los pendientes.
 
 **Punto inicial · Pendiente.** Sin reserva ni cambios de implementación. Revisar las dependencias y abrir el primer registro de esta tarea. Mantener las entradas anteriores.
+
+- 09:02 (14-dic) · Agente 2026-12-14 09:02 (máquina 1, Joshua) · U47 · Reservada desde `2d67b2f`. Dependencias U17, U26, U37, U40 a U46 hechas; U38 (A7) y U39 (A8) se registran como aplazadas con su motivo. Orden: inventario de evidencias, preguntas abiertas y cobertura omitida; después manual, matriz de actores y CRUD. Guías de llenado y generador esperan la decisión sobre las variaciones sin commit.
