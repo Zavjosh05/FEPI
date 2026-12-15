@@ -6213,6 +6213,24 @@
      "unico": false,
      "descripcion": "Recurso que el acuerdo asigna a la lista de espera.",
      "verbose": "monto reasignado"
+    },
+    {
+     "nombre": "sesion_autorizada",
+     "columna": "sesion_autorizada_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Acuerdo «Autorización de publicación»: sesión de aprobación cuya publicación se autoriza.",
+     "verbose": "sesion autorizada",
+     "fk": {
+      "tabla": "dictamen_sesioncomite",
+      "modelo": "SesionComite",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
     }
    ],
    "muchos_a_muchos": [
@@ -10004,6 +10022,113 @@
      "indice": true
     },
     {
+     "nombre": "periodo",
+     "columna": "periodo",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(7)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Periodo mensual asociado (ej. 2026-01 en PEG).",
+     "verbose": "periodo",
+     "max": 7,
+     "indice": true
+    },
+    {
+     "nombre": "reporte",
+     "columna": "reporte_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Reporte mensual que respalda este pago (PEG).",
+     "verbose": "reporte",
+     "fk": {
+      "tabla": "ejecucion_comprobacion",
+      "modelo": "Comprobacion",
+      "al_borrar": "SET_NULL",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "recepcion_confirmada_en",
+     "columna": "recepcion_confirmada_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Fecha y hora en que se confirmó la recepción del pago.",
+     "verbose": "recepcion confirmada en"
+    },
+    {
+     "nombre": "recepcion_confirmada_por",
+     "columna": "recepcion_confirmada_por_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "recepcion confirmada por",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "acuse_recepcion",
+     "columna": "acuse_recepcion_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Comprobación (acuse de depósito) que respalda la recepción del pago.",
+     "verbose": "acuse recepcion",
+     "fk": {
+      "tabla": "ejecucion_comprobacion",
+      "modelo": "Comprobacion",
+      "al_borrar": "SET_NULL",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
+     "nombre": "recepcion_verificada_en",
+     "columna": "recepcion_verificada_en",
+     "tipo_django": "DateTimeField",
+     "tipo_bd": "timestamp with time zone",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Fecha y hora en que Delegación o Finanzas verificó la recepción.",
+     "verbose": "recepcion verificada en"
+    },
+    {
+     "nombre": "recepcion_verificada_por",
+     "columna": "recepcion_verificada_por_id",
+     "tipo_django": "ForeignKey",
+     "tipo_bd": "bigint",
+     "nulo": true,
+     "pk": false,
+     "unico": false,
+     "descripcion": "",
+     "verbose": "recepcion verificada por",
+     "fk": {
+      "tabla": "nucleo_usuario",
+      "modelo": "Usuario",
+      "al_borrar": "PROTECT",
+      "uno_a_uno": false
+     },
+     "indice": true
+    },
+    {
      "nombre": "remitida_por",
      "columna": "remitida_por_id",
      "tipo_django": "ForeignKey",
@@ -10514,6 +10639,19 @@
      "unico": false,
      "descripcion": "Número de la ministración (1 = primera).",
      "verbose": "ministracion"
+    },
+    {
+     "nombre": "periodo",
+     "columna": "periodo",
+     "tipo_django": "CharField",
+     "tipo_bd": "varchar(7)",
+     "nulo": false,
+     "pk": false,
+     "unico": false,
+     "descripcion": "Periodo mensual asociado (ej. 2026-01 en PEG).",
+     "verbose": "periodo",
+     "max": 7,
+     "indice": true
     },
     {
      "nombre": "porcentaje",

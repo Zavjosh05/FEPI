@@ -35,28 +35,24 @@ BATS = {
     "contrato": ("08_contrato.bat", "Contrato elaborado y enviado a la Delegación"),
     "firmada": ("09_firma.bat", "Firma del contrato y acuse de acceso al portal"),
     "planta": ("10_planta.bat", "Vale de Planta y salida del vivero (PS y RHF)"),
-    "pagada": ("11_pago.bat", "Primer pago (soportes, solicitud, revisión y primera ministración)"),
-    "cerrada": ("12_cierre.bat", "Entrega, verificación, pagos restantes y cierre del expediente"),
+    "pagada": ("11_pago.bat", "Primera ministración (soportes, solicitud, revisión y pago)"),
+    "cerrada": ("12_cierre.bat", "Entrega, verificación, segunda ministración y cierre"),
 }
-# Lo que un .bat no hace o adapta en un programa específico.
+# Cada guía describe las etapas que realmente recorre el escenario.
 NO_APLICA = {
-    "CC": {"planta": "No aplica en CC: sin Vale de Planta"},
-    "MFS": {"planta": "No aplica en MFS: sin Vale de Planta"},
-    "PSA": {"planta": "No aplica en PSA: sin Vale de Planta"},
-    "PEG": {
-        "visita": "No aplica en PEG: sin visita de campo ni polígono; los casos siguen en «Solicitud recibida»",
-        "planta": "No aplica en PEG: sin Vale de Planta",
-        "pagada": "Primer pago de PEG: primer reporte mensual, acuse de recibido, evaluación/CASPEG y verificación de envío y recepción del pago",
-        "cerrada": "Reportes mensuales restantes, acuses de recibido, pagos verificados (envío y recepción con acuse de depósito), informe al núcleo agrario y cierre del expediente",
-    },
+    clave: {"planta": f"No aplica en {clave}, sin Vale de Planta"}
+    for clave in ("CC", "MFS", "PSA", "PEG")
 }
+NO_APLICA["PEG"]["visita"] = "Sin visita de campo ni polígono. El caso sigue en «Solicitud recibida»."
 
 
 def que_hace(clave, etapa):
-    """Descripción del .bat para el programa: la general o «No aplica …» si en ese programa no hace nada."""
-    if etapa in NO_APLICA.get(clave, {}):
-        return NO_APLICA[clave][etapa]
-    return BATS[etapa][1]
+    if clave == "PEG" and etapa == "pagada":
+        return "Primer reporte validado por el CASPEG, depósito, acuse y verificación de envío y recepción."
+    if clave == "PEG" and etapa == "cerrada":
+        return ("Procesa los grupos restantes con reportes y depósitos verificados. Si los cuatro tienen meses, "
+                "registra el informe al núcleo y cierra. La tabla muestra la firma de diciembre, con un solo grupo.")
+    return NO_APLICA.get(clave, {}).get(etapa, BATS[etapa][1])
 
 
 TIPOS = {"fisica": "Persona física", "nucleo_agrario": "Núcleo agrario", "juridica_colectiva": "Persona jurídico colectiva",

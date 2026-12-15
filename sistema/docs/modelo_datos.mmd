@@ -41,6 +41,8 @@ erDiagram
   Acuse |o--o{ VisitaCampo : constancia
   Adendum |o--o{ Prorroga : adendum
   Comprobacion |o--o{ EvaluacionPeriodo : comprobacion
+  Comprobacion |o--o{ Pago : acuse_recepcion
+  Comprobacion |o--o{ Pago : reporte
   Comprobacion |o--o{ Verificacion : comprobacion
   Contrato ||--o{ Adendum : contrato
   Convocatoria ||--o{ BloqueConvocatoria : convocatoria
@@ -152,6 +154,7 @@ erDiagram
   Requisito }o--o{ Modalidad : modalidades
   Requisito }o--o{ TipoPersona : tipos_persona
   RevisionRequisito ||--o{ ObservacionValidacion : revision
+  SesionComite |o--o{ Acuerdo : sesion_autorizada
   SesionComite |o--o{ CierreEjercicio : sesion
   SesionComite |o--o{ Documento : sesion
   SesionComite ||--o{ Acuerdo : sesion
@@ -437,6 +440,7 @@ erDiagram
     texto causa
     decimal monto_liberado
     decimal monto_reasignado
+    int sesion_autorizada_id FK
   }
   DictamenJuridico {
     int id PK
@@ -1035,6 +1039,13 @@ erDiagram
     fecha_hora registrado_en
     int acuse_id FK
     int aviso_id FK
+    texto periodo
+    int reporte_id FK
+    fecha_hora recepcion_confirmada_en
+    int recepcion_confirmada_por_id FK
+    int acuse_recepcion_id FK
+    fecha_hora recepcion_verificada_en
+    int recepcion_verificada_por_id FK
     int remitida_por_id FK
     fecha_hora remitida_en
     fecha_hora recibida_en
@@ -1073,6 +1084,7 @@ erDiagram
     int id PK
     int expediente_id FK
     int ministracion
+    texto periodo
     decimal porcentaje
     decimal importe
     texto tipo_pago

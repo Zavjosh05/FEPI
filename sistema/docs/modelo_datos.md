@@ -548,6 +548,7 @@ erDiagram
   Persona ||--o{ Predio : titular
   Predio |o--o{ PredioSancionado : predio
   Predio ||--o{ Expediente : predio
+  SesionComite |o--o{ Acuerdo : sesion_autorizada
   SesionComite ||--o{ Acuerdo : sesion
   SesionComite ||--o{ ProgramacionSesion : sesion
   SesionComite ||--o{ ResolucionSesion : sesion
@@ -563,6 +564,7 @@ erDiagram
     int ministracion
     texto periodo
     texto estado
+    int sesion_autorizada_id FK
   }
   DictamenJuridico {
     int id PK
@@ -849,6 +851,12 @@ remisión a la Fiduciaria y el ciclo del cheque —emisión, envío, entrega y c
 comprobante de la cuenta bancaria se almacenan unificados en `nucleo.Documento`, y el aviso de pago a la persona es una
 `Notificacion` del núcleo.
 
+En Guardabosques, `SolicitudPago.periodo` y `Pago.periodo` identifican un mes cuando la ministración cubre uno solo.
+En ese caso `Pago.reporte` enlaza la comprobación mensual. Si cubre varios, sus claves quedan en los acuses de solicitud
+y pago. Cada depósito tiene su propia evidencia (`Pago.acuse_recepcion` apunta a `Comprobacion`). La confirmación y
+la verificación conservan responsable y fecha en `recepcion_confirmada_por`, `recepcion_confirmada_en`,
+`recepcion_verificada_por` y `recepcion_verificada_en`. El diagrama completo incluye estas relaciones.
+
 ```mermaid
 erDiagram
   Expediente ||--o{ Notificacion : expediente
@@ -900,11 +908,11 @@ erDiagram
     int id PK
     int expediente_id FK
     int ministracion
+    texto periodo
     decimal porcentaje
     decimal importe
     texto tipo_pago
     texto estado
-    fecha_hora preparada_en
   }
 ```
 

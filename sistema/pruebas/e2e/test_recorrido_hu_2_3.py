@@ -30,6 +30,14 @@ def test_hu_2_3_recorrido_sesion_de_aprobacion(datos_e2e, page, live_server, ent
     expect(page.locator("#tabla-bandeja")).to_contain_text("Los Ocotes")
     captura("hu_2_3_01_bandeja_secretaria_tecnica")
     page.goto(f"{live_server.url}/dictamen/sesiones/nueva/?tipo=aprobacion")
+    aviso = page.locator("#aviso-convocatoria")
+    for programa, plazo in (("PEG", "5 días hábiles"), ("PSA", "FIPASAHEM"), ("CC", "3 días hábiles")):
+        ejercicio = Ejercicio.objects.get(programa__clave=programa, anio=2026)
+        page.select_option("#id_ejercicio", str(ejercicio.pk))
+        expect(aviso).to_contain_text(plazo)
+    page.select_option("#id_caracter", "extraordinaria")
+    expect(aviso).to_contain_text("24 horas")
+    page.select_option("#id_caracter", "ordinaria")
     page.fill("#id_fecha_hora", timezone.localtime(fecha_sesion(6)).strftime("%Y-%m-%dT%H:%M"))
     page.fill("#id_lugar", "Sala de juntas de PROBOSQUE, Metepec")
     page.fill("#id_orden_del_dia", "Lista de asistencia y quórum\nPresentación del listado preliminar\n"
@@ -48,7 +56,15 @@ def test_hu_2_3_recorrido_sesion_de_aprobacion(datos_e2e, page, live_server, ent
     page.click("button:has-text('Generar propuesta')")
     expect(page.locator("[data-listado=lista_espera]")).to_contain_text("El Mirador")
     captura("hu_2_3_04_listados_propuestos")
-    fila = page.locator("[data-listado=lista_espera] tr[data-folio]").first
+    # Liberar primero el importe de una solicitud de 5 ha para sustituirla dentro del presupuesto.
+    anterior = page.locator("[data-listado=beneficiaria] tr[data-folio]").last
+    anterior.locator("select[name=resultado]").select_option("lista_espera")
+    anterior.locator("input[name=orden]").fill("2")
+    anterior.locator("input[name=motivo]").fill("Sustitución acordada por prioridad de conservación")
+    anterior.locator("button:has-text('Ajustar')").click()
+    espera = page.locator("[data-listado=lista_espera] tr[data-folio]")
+    expect(espera).to_have_count(2)
+    fila = espera.filter(has_text="El Mirador")
     fila.locator("select[name=resultado]").select_option("beneficiaria")
     fila.locator("input[name=orden]").fill("1")
     fila.locator("input[name=motivo]").fill("Predio en Área Natural Protegida (8.1.2 fr. V)")

@@ -63,8 +63,7 @@ Leer primero `AGENTS.md` (secciones 1 a 9) y `calculadora/README.md`.
      - después, los incendios 2019–2024 y el clasificador de los años recientes.
 3. **Interfaz en GitHub:**
    - C-21 (ahora C-24), C-22 y lo de Angel (`6e9d9e3`) están en la rama `origin/calculadora-interfaz-15-dic`: `1637ed2` y `cfb0de3`, con 103/103 pruebas.
-   - Falta llevarla a `mejoras-interfaz-procesos`: solo chocan las últimas filas de `AVANCE.md` y `BITACORA.md`.
-   - La copia local conserva la C-21 vieja: renumerarla a C-24 al integrar.
+   - W-77 integra estos cambios en la copia local de `mejoras-interfaz-procesos`. El selector queda en C-24 y la serie de 16 años en MO-182.
 4. **Juego rápido, punto exacto (15-dic, 15:35):**
    - En commit `8081811` («C-23 rápida»): `fuente_mosaico.py`, `FuenteLandsatRapida` + `registrar_rapida` en `fuente_landsat.py` y `--fuentes {estandar,rapidas}` en el motor (por defecto no cambia). 8 pruebas en `test_fuente_mosaico.py`; con las de compuestos y Landsat, 25 pasan y 1 se salta.
    - Armonización medida en todo el estado (`resultados/verificacion/c23_rapida/armonizar.py`, 113 s; muestra de 1 de cada 7 × 7 píxeles, 1,046,137 puntos de la zona forestal, contra `bosque_por_anio.tif`): `ndvi = 0.51 + 1.11 × (ndvi_mosaico − 0.565)`.

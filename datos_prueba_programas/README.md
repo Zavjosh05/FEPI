@@ -37,7 +37,7 @@ En cada carpeta de programa:
 | `complementarios/` | Documentos adicionales para seguir con tu propio folio |
 | `variaciones/` | Todos los requisitos documentales, polígonos y soportes adicionales necesarios para probar cualquier variación de perfil, modalidad, refrendo o etapa del programa |
 | `antecedentes/` | Casos de seguimiento de años anteriores (procede y no procede, 2023–2025) |
-| `pruebas_negativas/` | Archivos inválidos: extensión prohibida, `documento_vacio.pdf`, `pdf_falso.pdf`, `texto_largo.txt` (10 000 car.); en programas con polígono además `foto_sin_coordenadas.jpg`, `poligono_otra_delegacion.geojson` y variantes geométricas |
+| `pruebas_negativas/` | Archivos inválidos: extensión prohibida, `documento_vacio.pdf`, `pdf_falso.pdf`, `foto_sin_coordenadas.jpg`, `texto_largo.txt` (10 000 car.), `poligono_otra_delegacion.geojson` y variantes geométricas |
 | `datos_captura.json` | Valores del registro en el orden de la pantalla, usuarios nuevos, variantes negativas (`superficie_bajo_minimo`, `curp_digito_erroneo`) y antecedentes |
 
 ## Catálogo de programas y convocatorias (CRUD)

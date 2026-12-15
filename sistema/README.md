@@ -1550,9 +1550,8 @@ convierte las primeras hojas a imagen con pypdfium2 (en `requirements-pruebas.tx
 ## Modelo de datos y recorrido completo
 
 - [`docs/modelo_datos.md`](docs/modelo_datos.md): diagrama entidad-relación por áreas (núcleo, recepción,
-  dictamen, contrato, pagos, portal, ejecución y seguimiento: **68 tablas propias**, 890 columnas, 232 llaves foráneas,
-  47 tablas de historial y ocho áreas; consolidado y normalizado en 3FN —D-50— más tres entidades aditivas:
-  `nucleo.Tecnico`, `recepcion.VisitaCampo` y `ejecucion.RevisionSatelital`, decisiones D-57 a D-61), generado desde
+  dictamen, contrato, pagos, portal, ejecución, seguimiento y convocatorias). El modelo reúne **79 tablas propias**,
+  1043 columnas, 267 llaves foráneas y 61 tablas de historial en nueve áreas. Se genera desde
   los modelos con `herramientas/diagrama_er.py`
   (`herramientas/regenerar_modelo_datos.py` rehace todos los diagramas); el completo, con todos los
   campos, está en `docs/modelo_datos.mmd`.

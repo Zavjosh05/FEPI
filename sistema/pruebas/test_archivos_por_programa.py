@@ -181,3 +181,42 @@ def test_archivos_por_programa_ficha_publica_por_programa(client, catalogos):
                         {"concepto": "fsc_certificacion_cadena_custodia"}).content.decode()
     assert '<option value="fsc_certificacion_cadena_custodia" selected>' in cadena
     assert 'data-casilla="10a" data-activa="1"' in cadena and 'data-casilla="8" data-activa="0"' in cadena
+
+
+@pytest.mark.parametrize("programa", list(ESPERADO))
+def test_hu_2_2_fundamento_de_refrendo_en_pdf_por_programa(programa, aprobadas):
+    from pypdf import PdfReader
+    from weasyprint import HTML
+    from dictamen import documentos
+
+    with reloj.en(FIRMA_PEG):
+        _, (exp,) = aprobadas(programa, cuantas=1)
+    # Forzar la bandera solo al imprimir para detectar una cita ajena incluso en datos históricos.
+    exp.es_refrendo = True
+    dictamen = exp.dictamen_juridico
+    dictamen.expediente = exp
+    pdf = HTML(string=documentos.html_juridico(dictamen, dictamen.folio)).write_pdf()
+    texto = "".join(PdfReader(io.BytesIO(pdf)).pages[0].extract_text().split())
+    assert ("Altratarsedeunrefrendo" in texto) == (programa in {"CC", "PSA"})
+    assert ("(CC10.1fr.IV)" in texto) == (programa == "CC")
+    assert ("(PSAHEM10.1fr.II)" in texto) == (programa == "PSA")
+
+
+def test_hu_2_3_plazos_de_convocatoria_por_programa_y_caracter(catalogos, usuarios, client):
+    client.force_login(usuarios["comite"])
+    respuesta = client.get(reverse("dictamen:sesion_nueva"))
+    assert b'id="plazos-convocatoria"' in respuesta.content
+    avisos = respuesta.context["avisos_convocatoria"]
+    ejercicios = respuesta.context["form"].fields["ejercicio"].queryset.filter(anio=2026)
+    assert {ej.programa.clave for ej in ejercicios} == set(ESPERADO)
+    for ej in ejercicios:
+        programa = ej.programa.clave
+        ordinaria = avisos[ej.pk]["ordinaria"]
+        extra = avisos[ej.pk]["extraordinaria"]
+        if programa == "PSA":
+            assert ordinaria == extra
+            assert "Reglamento Interno" in ordinaria and "FIPASAHEM" in extra
+        else:
+            assert ordinaria.startswith(programa) and extra.startswith(programa)
+            assert ("5 días hábiles" if programa == "PEG" else "3 días hábiles") in ordinaria
+            assert ("1 día hábil" if programa == "PEG" else "24 horas") in extra

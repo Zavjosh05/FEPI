@@ -194,21 +194,47 @@ def agregar_documento(usuario, sesion, archivo, nombre=""):
     )
 
 
+def _anticipacion(ejercicio, caracter):
+    """Texto, número de días hábiles u horas para el formulario y la validación del envío."""
+    plazo = ejercicio.plazo(datos_dictamen()["plazos"]["convocatoria_comite"])
+    if plazo is None:
+        return None, None, None
+    cantidad, texto = plazo.cantidad, plazo.texto_plazo
+    if caracter == CaracterSesion.EXTRAORDINARIA:
+        horas = (plazo.datos or {}).get("cantidad_extraordinaria_horas")
+        if horas is not None:
+            return f"{horas} horas ({plazo.fundamento})", None, horas
+        cantidad = (plazo.datos or {}).get("cantidad_extraordinaria_dias")
+        if cantidad is None:
+            return None, None, None
+        texto = f"{cantidad} día{'s' if cantidad != 1 else ''} hábil{'es' if cantidad != 1 else ''}"
+    return f"{texto} de anticipación ({plazo.fundamento})", cantidad, None
+
+
+def avisos_convocatoria(ejercicio):
+    programa = ejercicio.programa.clave
+    avisos = {}
+    for caracter in CaracterSesion.values:
+        texto, dias, _ = _anticipacion(ejercicio, caracter)
+        if texto is None:
+            aviso = ("PSAHEM · Consulte el Reglamento Interno del Comité Técnico del FIPASAHEM "
+                     "(ROP 9.4.2). Las reglas no especifican el plazo de convocatoria."
+                     if programa == "PSA" else "Consulte el plazo con la Secretaría Técnica del Comité.")
+        else:
+            aviso = f"{programa} · Anticipación de la convocatoria · {texto}."
+            if programa == "PEG" and caracter == CaracterSesion.EXTRAORDINARIA and dias is not None:
+                aviso += " El sistema cuenta días hábiles como supuesto operativo."
+        avisos[caracter] = aviso
+    return avisos
+
+
 def anticipacion_requerida(sesion):
     """(texto, fecha y hora límite para enviar la convocatoria) según el plazo de las reglas."""
-    clave = datos_dictamen()["plazos"]["convocatoria_comite"]
-    plazo = sesion.ejercicio.plazo(clave)
-    if plazo is None:
+    texto, cantidad, horas = _anticipacion(sesion.ejercicio, sesion.caracter)
+    if texto is None:
         return None, None
-    cantidad, texto_plazo = plazo.cantidad, plazo.texto_plazo
-    if sesion.caracter == CaracterSesion.EXTRAORDINARIA:
-        horas = (plazo.datos or {}).get("cantidad_extraordinaria_horas")
-        dias = (plazo.datos or {}).get("cantidad_extraordinaria_dias")  # PEG: un día (9.4.2, línea 8942)
-        if horas is None and dias is None:
-            return None, None
-        if horas is not None:
-            return f"{horas} horas ({plazo.fundamento})", sesion.fecha_hora - timedelta(hours=horas)
-        cantidad, texto_plazo = dias, f"{dias} día{'s' if dias != 1 else ''} hábil{'es' if dias != 1 else ''}"
+    if horas is not None:
+        return texto, sesion.fecha_hora - timedelta(hours=horas)
     # N días hábiles de anticipación: entre el día del envío y el de la sesión debe haber N días hábiles.
     fecha_sesion = timezone.localtime(sesion.fecha_hora).date()
     limite = fecha_sesion
@@ -218,7 +244,7 @@ def anticipacion_requerida(sesion):
         if dias_habiles.es_habil(limite):
             contados += 1
     fin_del_dia = timezone.make_aware(datetime.combine(limite, time(23, 59, 59)))
-    return f"{texto_plazo} de anticipación ({plazo.fundamento})", fin_del_dia
+    return texto, fin_del_dia
 
 
 @registra_usuario

@@ -15,7 +15,7 @@ from nucleo import reloj
 from nucleo.curp import calcular_digito_verificador
 from nucleo.demo import cargar_demo
 from nucleo.models import Expediente
-from pruebas.e2e._guia import abrir_visible, paso
+from pruebas.e2e._guia import abrir_visible, archivo, captura as datos_guia, paso
 from pruebas.e2e._pasos_registro import capturar_por_pantalla, preparar_envio, registrar_por_pantalla
 from pruebas.e2e.conftest import ir_a
 from pruebas.e2e.test_guia_cc import _elegir_texto, _pagar, _solicitar
@@ -84,8 +84,11 @@ def test_hu_4_3_guia_peg_anual_sin_piloto_hasta_el_cierre(datos_e2e, page, live_
             rel.ir_a(_siguiente_mes(cubiertos[-1], 18))
             _pagar(r, page, folio, n, {"referencia": f"DEP-PEG-2026-{n:04d}", "fecha_pago": "{hoy}"})
 
-        # Historial por periodo y cierre del expediente
-        rel.ir_a("2027-01-15 10:00")
+            _confirmar_deposito(r, page, base, portal, folio, n)
+        assert exp.comprobaciones.filter(tipo="evidencia_informe_nucleo").exists()
+
+        # La última ministración se pagó el 18 de enero.
+        rel.ir_a("2027-01-19 10:00")
         r.relevo(DIREC)
         page.goto(f"{base}/recepcion/expediente/{folio}/?pestana=ejecucion")
         for periodo in (p for ps in MINISTRACIONES.values() for p in ps):
@@ -157,6 +160,31 @@ def _salir_del_portal(page):
     expect(page.locator("#curp")).to_be_visible()
 
 
+def _confirmar_deposito(r, page, base, portal, folio, n):
+    datos = datos_guia(CLAVE)
+    page.click("button:has-text('Salir')")
+    _entrar_al_portal(page, base, portal)
+    page.click(f"a:has-text('{folio}')")
+    tarjeta = page.locator(f"#deposito-m{n}")
+    tarjeta.locator("input[type=file]").set_input_files(archivo(CLAVE, datos["acuses_deposito"][str(n)]))
+    tarjeta.get_by_role("button", name="Confirmar recepción").click()
+    expect(tarjeta).to_have_attribute("data-estado-deposito", "recibido_por_verificar")
+    if n == 4:
+        formulario = page.locator("#form-envio-portal")
+        formulario.locator("select[name=tipo]").select_option("evidencia_informe_nucleo")
+        formulario.locator("input[type=file]").set_input_files(archivo(CLAVE, datos["evidencia_informe_nucleo"]))
+        formulario.locator("textarea").fill("Informe anual presentado al comisariado.")
+        formulario.locator("button[type=submit]").click()
+        expect(page.locator(".alert-success")).to_be_visible()
+    _salir_del_portal(page)
+    r.relevo(DELEG)
+    abrir_visible(r, folio, "pagos")
+    verificar = page.locator(f"[data-prueba=form-verificar-recepcion-m{n}]")
+    verificar.locator("select").select_option("revisado")
+    verificar.locator("button").click()
+    expect(page.locator(f"[data-prueba=recepcion-pago-m{n}]")).to_contain_text("Verificada")
+
+
 def _reporte_por_portal(r, page, base, portal, folio, periodo, version=1):
     if page.locator("button:has-text('Salir')").count():
         page.click("button:has-text('Salir')")
@@ -165,7 +193,8 @@ def _reporte_por_portal(r, page, base, portal, folio, periodo, version=1):
     pendiente = page.locator(f"[data-pendiente='reporte_mensual:{periodo}']")
     pendiente.locator("[data-prueba=adjuntar]").click()
     expect(page.locator("#id_rep_periodo")).to_have_value(periodo)
-    page.set_input_files("#id_rep_archivo", r.pdf(f"reporte_{periodo}_v{version}.pdf"))
+    documento = archivo(CLAVE, datos_guia(CLAVE)["reportes_mensuales"][periodo])
+    page.set_input_files("#id_rep_archivo", documento if version == 1 else r.pdf(f"reporte_{periodo}_v{version}.pdf"))
     page.click("#form-reporte-periodico button[type=submit]")
     expect(page.locator(".alert-success")).to_contain_text("Reporte registrado")
     expect(pendiente).to_have_count(0)

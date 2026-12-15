@@ -472,6 +472,18 @@ python src/mapa_interactivo.py resultados/edomex_serie_2023_2025 resultados/edom
 
 Se puede pedir solo una de las dos (`--salida` o `--sitio`).
 
+#### Superficies comparables
+
+En **Un año**, el remanente es la parte de la zona forestal bajo el umbral de cobertura arbórea.
+La capa de uso del suelo suma sus propias clases y muestra aparte la diferencia con las 2,235,180 ha
+de [referencia estatal de INEGI](https://www.inegi.org.mx/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/nueva_estruc/889463914204.pdf#page=10).
+En **Cobertura anual**, la cuadrícula de cada municipio se separa en celdas comparables y excluidas
+por nubes o falta de datos. Se usa la misma superficie comparable en todos los años de la serie.
+Las otras coberturas son el complemento de los árboles dentro de la parte
+comparable. Una transición entre dos clases sin árboles no afecta ese balance. La tabla y el CSV
+reflejan únicamente las entradas y salidas del conjunto. La exactitud del clasificador de destino
+se aplica solo a las otras pérdidas de la serie local.
+
 #### Comparar bosque, uso del suelo e incendios
 
 En el mapa pulsa **Antes / después** y elige una capa. Los dos años son los del selector

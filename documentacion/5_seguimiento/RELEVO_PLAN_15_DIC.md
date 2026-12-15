@@ -15,16 +15,14 @@ Ficha de reanudación del [plan del 15-dic](PLAN_ARCHIVOS_PEG_Y_VIGENCIAS_15_DIC
 | 6. Plan de cuatro computadoras, Computadora 03 (C3.1 a C3.4) | Hecho | D-169 y G-36; tabla de folios en [C3_FOLIOS_ESCENARIO.md](C3_FOLIOS_ESCENARIO.md) |
 | 7. Subir la rama | Hecho | Solo lo del sistema, desde una copia aparte sobre `origin` (W-74). La Calculadora local sigue sin subir (M-80) |
 
-## Pendientes
+## Integración y pendientes
 
-1. `6e9d9e3` (HU-7.2, Angel) choca con los commits locales de la Calculadora (C-21 a C-23). Lo resuelve quien lleve la
-   Calculadora; sin eso, la rama local no avanza rápido sobre `origin` (M-80).
+1. W-77 integra en local la serie de 16 años con las superficies comparables de `6e9d9e3` y las guías de C4.
 2. `casos_inicio/peg.py`: `_COMPLETO["cerrada"]` sigue en `pagada`. Con la fecha real (firma en diciembre), PEG tiene un
    solo grupo de meses y no cierra hasta que PROBOSQUE decida el reparto de firmas tardías (C2.1). La prueba C3.2 cierra
    PEG con firma de junio y la vigencia de pruebas.
-3. C4 regenera las guías y los datos de prueba con cuatro ministraciones (`generar_datos_prueba_programas.py`,
-   `GUIA_DE_LOS_SCRIPTS`); los de G-35 (12 depósitos) quedaron sin subir en `b7f4b50` (M-82). También la persistencia de
-   `pagos/0007`.
+3. C4 completó las guías y los datos para cuatro ministraciones y actualizó la persistencia de `pagos/0007`
+   en la rama compartida. El [informe de C4](C4_FERNANYAHU.md) registra las pruebas dirigidas y el alcance pendiente de U48.
 
 ## Notas
 

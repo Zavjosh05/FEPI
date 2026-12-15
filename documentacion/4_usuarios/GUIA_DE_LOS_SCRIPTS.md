@@ -20,13 +20,11 @@ Con el sistema levantado (`docker compose up --build`), cada etapa tiene su `.ba
 | Archivo | Qué hace |
 | --- | --- |
 | `00_estado.bat` | Dónde va cada solicitud del escenario. No cambia nada |
-| `01_cargar.bat` | **Cinco casos por programa desde el registro** («Solicitud recibida», con acuse): otras personas, núcleos agrarios, Delegaciones y opciones marcadas o sin marcar. Aplica a los seis programas: `CC`, `MFS`, `PS`, `RHF`, `PSA` y `PEG` (G-32) |
+| `01_cargar.bat` | **Cinco casos por programa desde el registro** («Solicitud recibida», con acuse): otras personas, núcleos agrarios, Delegaciones y opciones marcadas o sin marcar. Disponibles para los seis programas |
 | `02_visita.bat` | Visita de campo: técnico asignado, polígono levantado y constancia (PEG no lleva visita) |
 | `03_validacion.bat` | Envío a la Dirección y validación; un caso de cada programa recibe el aviso de faltantes y su notificación |
 | `04_dictamen.bat` | Dictamen técnico y jurídico; el caso con faltante entrega otra copia, se valida y alcanza a los demás |
-| `05_comite.bat` … `10_planta.bat` | Comité, publicar, notificar, contrato, firma y Vale de Planta (solo `PS` y `RHF`) |
-| `11_pago.bat` | Primer pago (en `PSA`, cheque entregado; en `PEG`, primer reporte mensual, acuse de recibido, validación CASPEG y verificación de envío y recepción del pago) |
-| `12_cierre.bat` | Entrega, verificación, pagos restantes (en `PEG`: reportes mensuales, acuses de recibido, pagos verificados con acuse de depósito e informe al núcleo) y cierre del expediente |
+| `05_comite.bat` … `12_cierre.bat` | Comité, publicar, notificar, contrato, firma, vale de planta, primer pago y cierre según el programa. En PEG sigue los pasos de la sección 3.6 |
 | `13_agregar.bat` | Más solicitudes cuando se quiera, también después del Comité: entran a la siguiente sesión. Pregunta cuántas y hasta dónde llegan (factible, no factible técnica o jurídica, validada o con faltantes) |
 | `01b_cargar_dictaminadas.bat` | El escenario de siempre: una solicitud por perfil ya dictaminada (o rechazada, validada, con faltantes o desechada) más 2 adicionales factibles por programa. Puede convivir con los cinco casos |
 | `guardar_punto.bat` / `regresar_punto.bat` | Guarda la base y los archivos subidos para volver a ese punto. Regresar pide escribir `SI` y borra lo hecho después |
@@ -121,7 +119,6 @@ wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta no
 wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta contrato --programa CC
 wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta firmada --programa CC
 wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta pagada --programa CC
-wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta cerrada --programa CC
 ```
 
 #### 4. Inyectar solicitudes extra solo de `CC` (opcional, de 1 a 3)
@@ -160,7 +157,6 @@ wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta no
 wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta contrato --programa MFS
 wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta firmada --programa MFS
 wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta pagada --programa MFS
-wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta cerrada --programa MFS
 ```
 
 #### 4. Inyectar solicitudes extra solo de `MFS` (opcional, de 1 a 3)
@@ -200,7 +196,6 @@ wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta co
 wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta firmada --programa PS
 wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta planta --programa PS
 wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta pagada --programa PS
-wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta cerrada --programa PS
 ```
 
 #### 4. Inyectar solicitudes extra solo de `PS` (opcional, de 1 a 3)
@@ -240,7 +235,6 @@ wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta co
 wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta firmada --programa RHF
 wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta planta --programa RHF
 wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta pagada --programa RHF
-wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta cerrada --programa RHF
 ```
 
 #### 4. Inyectar solicitudes extra solo de `RHF` (opcional, de 1 a 3)
@@ -279,7 +273,6 @@ wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta no
 wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta contrato --programa PSA
 wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta firmada --programa PSA
 wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta pagada --programa PSA
-wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta cerrada --programa PSA
 ```
 
 #### 4. Inyectar solicitudes extra solo de `PSA` (opcional, de 1 a 3)
@@ -292,8 +285,8 @@ wsl docker compose run --rm --no-deps -e PREPARAR_SITIO=0 -e PROGRAMAS="PSA:2" -
 
 ### 3.6 Programa Estatal de Guardabosques (`PEG`)
 
-- **Guía y archivos:** `datos_prueba_programas/PEG/` (incluye los 12 reportes mensuales, los 12 acuses de depósito y la evidencia de informe al núcleo agrario).
-- **Usuarios principales:** ventanilla `del_amecameca` · Dirección **`dir_dpf`** · Jurídica `juridica` · Comité `comite` (CASPEG) · Finanzas `finanzas`. **No lleva visita de campo, polígono ni Vale de Planta**; `pagada` registra el primer reporte mensual (con su acuse de recibido), lo evalúa y valida en el CASPEG y completa el primer pago verificado (envío por Finanzas y recepción confirmada con acuse de depósito); `cerrada` recorre los reportes, acuses y pagos verificados restantes disponibles (hasta los 12 meses en modo piloto), registra la evidencia de informe al núcleo agrario y cierra el expediente.
+- **Guía y archivos:** `datos_prueba_programas/PEG/`.
+- **Usuarios principales:** ventanilla `del_amecameca` · Dirección **`dir_dpf`** · Jurídica `juridica` · Comité `comite` (CASPEG) · Finanzas `finanzas`. **No lleva visita de campo, polígono ni Vale de Planta**; `pagada` registra, evalúa y valida en el CASPEG el primer reporte mensual antes del primer pago. También confirma y verifica la recepción del depósito.
 
 #### 1. Inyectar solo las solicitudes de `PEG`
 
@@ -321,6 +314,26 @@ wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta pa
 wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta cerrada --programa PEG
 ```
 
+**Prueba corta.** Para comenzar con cinco solicitudes recibidas, usa `01_cargar.bat PEG` y avanza en orden hasta
+`11_pago.bat PEG`. Comprueba el primer reporte validado por el CASPEG y el primer depósito con recepción verificada.
+Si prefieres confirmar a mano, detente antes de ese pago y sigue la guía de llenado del programa.
+
+**Prueba anual.** Ejecuta `12_cierre.bat PEG` o el último comando del bloque. El script procesa los reportes y
+los depósitos restantes, registra la evidencia del informe al núcleo y cierra cuando los cuatro grupos tienen
+periodos. Repite el comando para comprobar que conserva los pagos y acuses. La distribución es de prueba.
+
+| Firma | Pago 1 | Pago 2 | Pago 3 | Pago 4 | Estado esperado |
+| --- | --- | --- | --- | --- | --- |
+| Enero | Enero | Febrero y marzo | Abril y mayo | Junio a diciembre | Ejercicio cerrado |
+| Junio | Junio | Julio y agosto | Septiembre y octubre | Noviembre y diciembre | Ejercicio cerrado |
+| Diciembre | Diciembre | Sin meses | Sin meses | Sin meses | Pagada, pendiente de definición del reparto |
+
+**Prueba manual.** En `datos_prueba_programas/PEG/` elige un PDF por mes desde la firma en
+`02_reporte_mensual_por_el_portal/`. Tras cada depósito, el Guardabosque confirma la recepción en su portal.
+Puede adjuntar el archivo correspondiente de `complementarios/`, desde `acuse_deposito_ministracion_1_PEG.pdf`
+hasta `acuse_deposito_ministracion_4_PEG.pdf`, o generar la constancia. Delegación o Finanzas verifica cada acuse.
+Antes del cierre, adjunta `complementarios/evidencia_informe_nucleo_PEG.pdf` en «Enviar otro documento».
+
 #### 4. Inyectar solicitudes extra solo de `PEG` (opcional, de 1 a 3)
 
 ```powershell
@@ -341,8 +354,8 @@ wsl docker compose run --rm --no-deps -e PREPARAR_SITIO=0 -e PROGRAMAS="PEG:2" -
 | `contrato` | Elabora el contrato y lo envía | Dirección y `juridica` | La Delegación lo recibe |
 | `firmada` | Registra la firma | Delegación del folio | Se crea el acceso al portal, si aplica |
 | `planta` | Entrega el vale y la planta | Delegación y `vivero` | Solo aplica en `PS` y `RHF` |
-| `pagada` | Hace el primer pago | Dirección y `finanzas` (en `PEG`, también Delegación y `comite`) | En `PSA` termina con el cheque entregado; en `PEG` completa el primer reporte mensual, su acuse, la validación CASPEG y el primer pago verificado (envío y recepción) |
-| `cerrada` | Recibe la entrega o informe, verifica, paga las ministraciones restantes y cierra el expediente | Delegación, Dirección y `finanzas` (en `PEG`, también `comite`) | Queda lista para publicar el padrón. En `PEG` recorre los reportes, acuses y pagos verificados restantes disponibles (hasta los 12 meses en modo piloto), registra el informe al núcleo agrario y cierra el expediente |
+| `pagada` | Hace el primer pago | Dirección y `finanzas` | En `PSA` termina con el cheque entregado |
+| `cerrada` | Recibe el aviso de término o el informe, lo verifica, paga la segunda ministración si la hay y cierra el expediente | Delegación, Dirección y `finanzas` | Queda lista para publicar el padrón. En PEG procesa los grupos restantes y el informe al núcleo si la fecha de firma lo permite |
 
 La Delegación del folio se reconoce por sus letras: `AME` es `del_amecameca`, `TOL` es `del_toluca` y `VAL` es `del_valle`.
 
@@ -359,8 +372,10 @@ La Delegación del folio se reconoce por sus letras: `AME` es `del_amecameca`, `
 - **Se puede repetir el mismo comando.** Lo que ya está cargado o avanzado se omite sin duplicar, también con `inyectar_registros.py` el mismo día.
 - **Opciones extra de `inyectar_registros.py`.** Cambia `:2` por `:1`, `:2` o `:3`. Agrega `-e HASTA=registro` antes de `-v` si quieres dejarlas recién recibidas en ventanilla (sin dictaminar), o `-e SIMULAR=1 -e ARCHIVOS_RAIZ=/tmp/simulacion` para ensayar sin guardar nada.
 - **En PS, una solicitud solo recibe planta.** Es de plantaciones navideñas: según las reglas no lleva dinero, así que termina en «Planta entregada».
-- **Llega hasta el cierre del expediente.** Con `--hasta cerrada` los seis programas quedan listos para el padrón, que se publica en pantalla (en `PEG` recorre los reportes mensuales, acuses y pagos verificados disponibles hasta los 12 meses en modo piloto y cierra el expediente; si se corre fuera de piloto con periodos aún no abiertos, avanza lo disponible sin fallar). Los refrendos se prueban a mano.
-- **Fechas límite, ejercicios y convocatorias siempre vigentes en pruebas.** Las reglas oficiales en `reglas/*.json` conservan sus fechas (p. ej. cierre de recepción el 20 de diciembre de 2026, fin de ejercicio el 31 de diciembre y conclusión el 13 de noviembre en CC o 30 de septiembre/octubre en PS y RHF). En modo de pruebas (`CARGAR_DEMO=1` / `VIGENCIA_PRUEBAS=1` / `PILOTO_SIN_FECHAS=1`) y con `wsl docker compose exec web python manage.py escenario_prueba plazos`, el sistema mantiene abiertas las convocatorias de demostración (salvo `PEG`, que es permanente), la vigencia del ejercicio y todos los plazos de etapa (recepción, dictaminación, aprobación, firma y conclusión) al menos 90 días hacia adelante, para que ninguna etapa salga vencida en diciembre ni en 2027. Si alguna vez necesitas ajustarlo manualmente, también puedes entrar con `admin` a http://localhost:8080/administracion/convocatorias/.
+- **Llega hasta el cierre del expediente.** Con `--hasta cerrada` quedan listas para el padrón, que se publica en pantalla. Prueba los refrendos a mano. En PEG revisa la fecha de firma según la sección 3.6.
+- **Las fechas límite están abiertas.** Las reglas piden terminar los trabajos el 13 de noviembre (CC), el 30 de septiembre (PS) y el 30 de septiembre o de octubre (RHF). En la base de prueba se mueven al 31 de diciembre para que el aviso de término y el informe no salgan vencidos. Si ves las fechas oficiales, corre `wsl docker compose exec web python manage.py escenario_prueba plazos`.
+- **Revisa el calendario de prueba.** En Docker con carga de demostración, `VIGENCIA_PRUEBAS=1` permite seguir registrando en las convocatorias de demostración después del 20 de diciembre y al cambiar de año. Las convocatorias oficiales conservan su cierre. Con la opción apagada, las cinco de demostración con fecha de cierre reciben hasta el 20 de diciembre de 2026. PEG recibe hasta el fin del ejercicio.
+
 
 ---
 
