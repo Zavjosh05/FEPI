@@ -17,11 +17,12 @@ def celebracion(tipo, lugar, fecha_hora):
     local = timezone.localtime(fecha_hora)
     with override("es-mx"):
         fecha = date_format(local, r"j \d\e F \d\e Y").lower()
+    hora = local.strftime("%H:%M")
     instrumento = TipoModelo(tipo).label
     return {
-        "lugar_celebracion": lugar, "fecha_celebracion": fecha, "hora_celebracion": local.strftime("%H:%M"),
+        "lugar_celebracion": lugar, "fecha_celebracion": fecha, "hora_celebracion": hora,
         "fecha_hora_celebracion": local.isoformat(timespec="minutes"),
-        "celebracion": (f"En {lugar}, siendo las {local:%H:%M} horas del {fecha}, las partes que se identifican "
+        "celebracion": (f"En {lugar}, siendo las {hora} horas del {fecha}, las partes que se identifican "
                         f"a continuación celebran el presente {instrumento}."),
     }
 

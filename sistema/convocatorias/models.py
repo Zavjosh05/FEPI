@@ -148,7 +148,9 @@ class Convocatoria(models.Model):
             return None
         from nucleo.plazos import vigencia_pruebas_activa
 
-        if vigencia_pruebas_activa() and self.estado == EstadoConvocatoria.PUBLICADA and self.abre_recepcion:
+        # C3.1: en modo de pruebas solo se mueve el calendario de demostración; una convocatoria oficial cierra en su fecha.
+        if (vigencia_pruebas_activa() and self.fechas_demostracion and self.estado == EstadoConvocatoria.PUBLICADA
+                and self.abre_recepcion):
             hoy = timezone.localdate()
             if cierre < hoy:
                 return hoy + timedelta(days=30)
@@ -169,10 +171,7 @@ class Convocatoria(models.Model):
         if cierre and hoy > cierre:
             from nucleo.plazos import vigencia_pruebas_activa
 
-            if vigencia_pruebas_activa() and (
-                self.fechas_demostracion
-                or (self.estado == EstadoConvocatoria.PUBLICADA and self.abre_recepcion)
-            ):
+            if vigencia_pruebas_activa() and self.fechas_demostracion:
                 return ""
             return f"la recepción cerró el {cierre:%d/%m/%Y}"
         return ""

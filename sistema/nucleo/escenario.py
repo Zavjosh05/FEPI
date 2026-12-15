@@ -990,13 +990,22 @@ def _validar_reportes(u, exp, n=1):
     condicionan el depósito. Sigue desde donde vaya cada periodo (por ejemplo, un reporte que la Delegación ya revisó en
     pantalla o una evaluación enviada que falta validar)."""
     from dictamen import seguimiento
-    from ejecucion import comprobaciones, reportes
+    from ejecucion import comprobaciones, obligaciones, reportes
 
     from .demo import archivo_demo
 
     direccion, deleg = u["dir_dpf"], _ventanilla(u, exp)
     for p in reportes.periodos_de_ministracion(exp, n):
         s = reportes.situacion(exp, p)
+        if _vencido_sin_reporte(s):
+            # C3.2: en la demostración el escenario recorre el año completo; el reporte de un mes que ya venció se
+            # entrega en su último día en plazo con el reloj simulado. Nunca pisa uno capturado a mano.
+            with reloj.en(cuando(obligaciones.fecha_limite_periodo(p).isoformat(), 10)):
+                comprobaciones.registrar_envio(
+                    deleg, exp, "reporte_mensual",
+                    archivo=archivo_demo(f"reporte_{exp.folio}_{p['clave']}.pdf", f"Reporte {p['nombre']}", exp),
+                    descripcion="Recorridos de vigilancia y brechas cortafuego.", periodo=p["clave"])
+            s = reportes.situacion(exp, p)
         if s["estado"] in (reportes.ResultadoEvaluacion.NO_CUMPLE, reportes.ResultadoEvaluacion.NO_ENTREGO):
             raise ValidationError(f"{p['nombre']}: {s['etiqueta'].lower()}; lo atiende el seguimiento de incumplimientos.")
         if s["reporte"] is None or s["estado"] == reportes.DEVUELTO:
@@ -1020,6 +1029,16 @@ def _validar_reportes(u, exp, n=1):
                 "validacion_reportes", f"Se valida la evaluación de {p['nombre']}.", [exp], periodo=p["clave"])
 
 
+def _vencido_sin_reporte(s):
+    """El mes venció sin reporte ni evaluación guardada y se está en la demostración (piloto o vigencia de pruebas)."""
+    from ejecucion import reportes
+
+    from .plazos import vigencia_pruebas_activa
+
+    return (s["reporte"] is None and s["evaluacion"] is None and s["automatico"]
+            and (reportes.piloto_sin_fechas() or vigencia_pruebas_activa()))
+
+
 def _sesion_de_seguimiento(u, ejercicio, punto):
     from dictamen import sesiones
     from dictamen.models import TipoSesion
@@ -1038,11 +1057,7 @@ def _sin_recurso(exp):
     return monto is not None and not monto.ministraciones
 
 
-CUAL = {
-    1: "primera", 2: "segunda", 3: "tercera", 4: "cuarta",
-    5: "quinta", 6: "sexta", 7: "séptima", 8: "octava",
-    9: "novena", 10: "décima", 11: "undécima", 12: "duodécima",
-}
+CUAL = {1: "primera", 2: "segunda", 3: "tercera", 4: "cuarta"}
 
 
 def _instruccion(u, exp, n):
@@ -1205,6 +1220,10 @@ def _cerrar_peg(u, exp):
             continue
         if not reportes.periodos_de_ministracion(exp, n):
             faltaron_periodos = True
+            if hechas:  # solo cuando esta corrida avanzó algo: repetir el paso no repite el aviso
+                grupo = next((g for g in reportes.grupos_ministracion(exp) if g["numero"] == n), None)
+                motivo = (grupo or {}).get("motivo_detencion") or f"la {CUAL.get(n, f'{n}.ª')} ministración no tiene meses"
+                hechas.append(f"{exp.folio}: sigue en «{exp.estado}»: {motivo}")
             break
         _validar_reportes(u, exp, n)
         hechas += _ministrar(u, _recargar(exp), n)
@@ -1218,10 +1237,12 @@ def _cerrar_peg(u, exp):
             descripcion="Evidencia de informe anual de actividades al núcleo agrario (escenario de prueba).")
         hechas.append(f"{exp.folio}: evidencia de informe al núcleo agrario registrada")
         exp = _recargar(exp)
-    puede, _ = cierre.puede_cerrar(exp)
+    puede, motivo = cierre.puede_cerrar(exp)
     if puede and exp.estado.clave != "ejercicio_cerrado":
         cierre.cerrar_expediente(_direccion(u, "PEG"), exp)
         hechas.append(f"{exp.folio}: expediente cerrado")
+    elif not puede and exp.estado.clave != "ejercicio_cerrado" and hechas:
+        hechas.append(f"{exp.folio}: sigue en «{exp.estado}»: {motivo}")
     return hechas
 
 
