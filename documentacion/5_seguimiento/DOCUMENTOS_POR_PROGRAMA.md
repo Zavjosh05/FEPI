@@ -2,13 +2,16 @@
 
 Cotejo, contra el texto de las Reglas de Operación (ROP) 2026 de PROBOSQUE, de cada documento que la persona
 solicitante o beneficiaria entrega y de cada documento que PROBOSQUE emite, en cinco programas: **PSAHEM, RHF, PS, MFS y
-PEG** (Capturando Carbono, CC, queda fuera a petición del equipo). Revisión del 15-dic-2026 (`W-53`).
+PEG** (Capturando Carbono, CC, queda fuera a petición del equipo). Revisión del 15-dic-2026 (`W-53`), rectificada el
+mismo día contra las Convocatorias y los checklists de las Solicitudes Únicas (ver «Rectificaciones» al final).
 
 ## Fuentes
 
 - `sistema/especificacion/ROP_PROBOSQUE_2026_texto.txt`: texto de la Gaceta del Gobierno del 27-ene-2026 (Convocatoria
   y ROP de PSAHEM, RHF, PS y MFS, y Manual de formatos FO-PB-501-A, FO-PB-501-B y FO-PB-502) y del 23-mar-2026 (ROP y
   Convocatoria del PEG). El índice por líneas está en `sistema/reglas/indice_rop.json`.
+- Convocatoria general (bases segunda a sexta), Convocatoria del PEG (bases segunda a sexta) y checklist de
+  documentos de FO-PB-501-A y FO-PB-501-B (apartado IV), que también obligan y a veces dicen más que las ROP.
 - `sistema/reglas/<PROGRAMA>.json`: requisitos ya capturados, con su numeral y su línea. Cada renglón de este documento
   se volvió a leer en el texto de las ROP.
 - Búsqueda en la web (15-dic-2026): no apareció fe de erratas ni modificación de estas ROP posterior a esas dos
@@ -59,7 +62,7 @@ PEG** (Capturando Carbono, CC, queda fuera a petición del equipo). Revisión de
 | Manifestación bajo protesta si no hubo asamblea por contingencia sanitaria | **Cond.** (fr. VII a.2) | **Cond.** (inc. h.1 fr. IV) | **No** | **Cond.** (fr. X) | **No** |
 | Acta de defunción y manifestación (falta un integrante del comisariado) | **Cond.** (fr. VII a.1, L1647) | **Cond.** (inc. h.1 fr. II) | **Cond.** (fr. VIII a.1, L5578) | **Cond.** (fr. IX) | **No** |
 | Poder o documento de representación legal (personas físicas o jurídicas) | **Cond.**: poder notarial o carta poder simple (fr. VII b) | **Cond.** (inc. h.2 fr. I y II) | **Cond.** (fr. VIII b y b.1) | **Cond.**: solo poder notarial (fr. XI A núms. 2 y 3) | **No** |
-| Acta constitutiva (personas jurídico colectivas) | **Sí** (fr. VII b, último párr.) | **Sí** (inc. h.2 fr. III) | **Cond.**: cuando se solicita por representante (fr. VIII b.2) | **Sí** (fr. XI A núm. 1) | **No** |
+| Acta constitutiva (personas jurídico colectivas) | **Sí** (fr. VII b, último párr.) | **Sí** (inc. h.2 fr. III) | **Sí** (fr. VIII b.2; checklist de FO-PB-501-A, núm. 7, que aplica a todos los programas) | **Sí** (fr. XI A núm. 1) | **No** |
 
 ### 1.3 Propios de un programa o concepto
 
@@ -100,12 +103,13 @@ PEG** (Capturando Carbono, CC, queda fuera a petición del equipo). Revisión de
 | --- | --- | --- | --- | --- | --- |
 | Documento bancario con CLABE a nombre de la persona beneficiaria | **No**: paga con cheque (8.1.7 fr. XVI) | **Sí**, al firmar el contrato (inc. i, L3034) | **Sí**, al firmar el contrato (fr. XX) | **Sí**, al firmar el contrato (fr. VIII) | **Sí**, si resulta asignada (b fr. III) |
 | Contrato de cuenta mancomunada (núcleos agrarios) | **No** | **Sí** (inc. i, L3037) | **Sí** (fr. XX) | **Sí** (fr. VIII) | **No**: la cuenta es de la persona guardabosque |
+| Escrito de aviso de cambio de cuenta bancaria | **No** (paga con cheque) | **Cond.** (inc. i, L3039) | **Cond.** (fr. XX, L5655) | **Cond.** (fr. VIII, L7021) | **No** |
 | «Aplicación de los recursos asignados» (FO-PB-520 A), anexo al contrato | **Sí** (8.1.2, lineamiento 10; 8.1.7 fr. XII) | **No** | **No** | **No** | **No** |
 | PTRFI ajustado a la superficie asignada (10 días hábiles) | **No** | **Cond.**: si la superficie asignada difiere de la solicitada (inc. i; 8.1.9 b fr. 4) | **No** | **No** | **No** |
 | Contrato de prestación de servicios técnicos | **No** | **No** | **No** | **Cond.**: «en su caso», para liberar el pago (10.1.1 l) | **No** |
 | Carta compromiso para retirar la planta antes de firmar el contrato | **No** | **Opc.** (8.1.6 g; 10.1 i) | **Opc.** (8.1.6 f) | **No** | **No** |
 | Escrito de cambio de lugar del polígono, antes de plantar | **No** | **No** | **Cond.** (8.1.7 j) | **No** | **No** |
-| Aviso escrito de conflictos o siniestros (≤ 15 días hábiles) | **Cond.** (8.1.7 fr. VII) | **Cond.** (8.1.7 i) | **Cond.** (8.1.7 k) | **No** | **No** (solo denunciar irregularidades ante la autoridad, 8.1.7 j) |
+| Aviso escrito de conflictos o siniestros (≤ 15 días hábiles) | **Cond.** (8.1.7 fr. VII) | **Cond.** (8.1.7 i) | **Cond.** (8.1.7 k) | **Cond.**, sin plazo: no informar conflictos o litigios es causa de incumplimiento (8.1.8 b) | **No** (solo denunciar irregularidades ante la autoridad, 8.1.7 j) |
 | Documentos del cambio de representantes o del nuevo comisariado (acta de elección y FO-PB-502) | **Cond.** (fr. XI) | **Cond.** (inc. i) | **Cond.** (fr. XIII y XIV) | **Cond.** (8.1.1.2, párrafos finales, L7247) | **No**: si cambia el órgano de representación, la persona deja de ser guardabosque (8.2) |
 | Carta poder notariada para que siga la segunda persona beneficiaria | **No** | **No** | **No** | **Cond.** (10.2 a) | **No** |
 | Documentación complementaria que pida PROBOSQUE | **Cond.** (10.1 fr. III) | **Cond.** (10.1 e) | **Cond.** (fr. XI) | **Cond.** (10.1.1 e) | **Cond.**: aviso en 10 días naturales (b fr. XII; 10.1 fr. VII) |
@@ -122,13 +126,14 @@ PEG** (Capturando Carbono, CC, queda fuera a petición del equipo). Revisión de
 | --- | --- | --- | --- | --- | --- |
 | Comprobante de recepción con nombre y firma de quien recibe | **Sí** (Conv. base cuarta, L759; FO-PB-501-A) | **Sí**, igual | **Sí**, igual | **Sí** (Conv. base cuarta; FO-PB-501-B) | **Sí** (Conv. PEG base cuarta, L9500) |
 | Aviso de faltantes (5 días hábiles) y folio de solicitud | **Sí** (8.1.1.2, último párr.; Conv. base cuarta) | **Sí** (inc. i) | **Sí** (fr. XII) | **Sí** (8.1.1.2, párrafos finales) | **No** el plazo de 5 días; solo el aviso de documentación complementaria en 10 días naturales (b fr. XII) |
-| Diagnóstico técnico (visita de la Delegación, previa al dictamen) | **No** como documento aparte | **Sí** (3, glosario) | **Sí**, «Diagnóstico Técnico Forestal» (3, glosario) | **No** | **No** |
-| Dictamen técnico | **Sí** (3; 10.1 fr. IV) | **Sí** (3; 10.1 f) | **Sí** (3; 10.1 f) | **Sí** (3; 10.1.1 f) | **Sí**: «dictaminación técnica y jurídica» en no más de 45 días hábiles, antes de someter la solicitud al CASPEG (Conv. PEG base quinta, fr. II, L9514-9519); la base sexta solo reasigna a «solicitudes técnica y jurídicamente procedentes». Las ROP no definen su contenido; la «evaluación interna» (3; 10.1 fr. XIII) es otra cosa: la revisión de los reportes mensuales para pagar |
+| Lugar y fecha de la visita técnica, anotados en el comprobante de recepción | **Sí** (FO-PB-501-A, hoja 1, L12052) | **Sí**, igual | **Sí**, igual | **No**: FO-PB-501-B no trae ese campo | **No** |
+| Diagnóstico técnico (visita de la Delegación, previa al dictamen) | **No** con ese nombre, pero sí hay visita técnica y calificación en campo (8.1.7 fr. II; Conv. base quinta, fr. II) | **Sí** (3, glosario) | **Sí**, «Diagnóstico Técnico Forestal» (3, glosario) | **No** con ese nombre, pero sí hay evaluación en campo y levantamiento de la poligonal (Conv. base quinta, fr. II; 10.1.1 c y f) | **No**: no hay visita al predio |
+| Dictamen técnico | **Sí** (3; 10.1 fr. IV; Conv. base quinta, fr. II) | **Sí** (3; 10.1 f; Conv. base quinta, fr. III) | **Sí** (3; 10.1 f; Conv. base quinta, fr. III) | **Sí** (3; 10.1.1 f; Conv. base quinta, fr. II) | **Sí**: «dictaminación técnica y jurídica» en no más de 45 días hábiles, antes de someter la solicitud al CASPEG (Conv. PEG base quinta, fr. II, L9514-9519); la base sexta solo reasigna a «solicitudes técnica y jurídicamente procedentes». Las ROP no definen su contenido; la «evaluación interna» (3; 10.1 fr. XIII) es otra cosa: la revisión de los reportes mensuales para pagar |
 | Dictamen jurídico | **Sí** (3; 10.1 fr. IV); no en fondos concurrentes (8.1.1.2 fr. X) | **Sí** (3; 10.1 b y f) | **Sí** (3; 10.1 b y f) | **Sí** (3; 10.1.1 b y f) | **Sí**: «Dictaminación jurídica» de la Unidad Jurídica (3; 10.1 fr. III; Conv. PEG base quinta, fr. II) |
 | Listado preliminar de solicitudes factibles y no factibles | **Sí** (10.1 fr. IV) | **Sí** (10.1 f) | **Sí** (10.1 f) | **Sí** (10.1.1 f) | **Sí** (10.1 fr. VIII) |
 | Acta de la sesión del Comité | Acuerdos del Comité Técnico del FIPASAHEM; las actas se rigen por su Reglamento Interno, arts. 25 a 30 (9.4.2) | **Sí** (9.4.2) | **Sí** (9.4.2) | **Sí** (9.4.2) | **Sí** (9.4.2; 9.4.3, Secretaría Técnica núm. 3) |
-| Publicación de resultados | **Sí**: web, oficinas y Gaceta del Gobierno (Conv. base sexta; 10.1 fr. VI) | **Sí**: web y oficinas (Conv. base sexta; 10.1 h) | **Sí** (Conv. base sexta; 10.1 h) | **Sí** (Conv. base sexta; 10.1.1 h) | **Sí** (10.1 fr. XI) |
-| Notificación personal del resultado | **Sí** a las no aprobadas (10.1 fr. VI) | **Cond.**: rechazo por falta de presupuesto a quien esperaba sustitución (10.2) | **Sí**: cita a firmar contrato en 5 días hábiles (10.1 h) | **No** la regulan | **Sí**: oficio a quien entra por sustitución (10.2) |
+| Publicación de resultados | **Sí**: web, oficinas y Gaceta del Gobierno (Conv. base sexta; 10.1 fr. VI) | **Sí**: web y oficinas (Conv. base sexta; 10.1 h) | **Sí** (Conv. base sexta; 10.1 h) | **Sí** (Conv. base sexta; 10.1.1 h) | **Sí** (10.1 fr. XI; Conv. PEG bases quinta, fr. IV, y sexta) |
+| Notificación personal del resultado | **Sí** a las no aprobadas (10.1 fr. VI); y aviso de que el cheque está listo (10.1 fr. X) | **Sí**: aviso de ser persona beneficiaria y de que hay recurso, para firmar en 10 días hábiles (Conv. base quinta, fr. VI; inc. i, L3031); y rechazo por falta de presupuesto a quien esperaba sustitución (10.2) | **Sí**: cita a firmar contrato en 5 días hábiles (10.1 h; Conv. base quinta, fr. VI) | **Sí**: notificación de ser persona beneficiaria; no firmar en 10 días hábiles es causa de baja (8.1.9.2 e) | **Sí**: oficio a quien entra por sustitución (10.2) |
 | Padrón de personas beneficiarias | **Sí** (8.1.5) | **Sí** (8.1.5) | **Sí** (8.1.5) | **Sí** (8.1.5) | **Sí** (8.1.5; 10.1 fr. X) |
 | Lista de espera | **Sí** (Conv. base sexta) | **Sí** (Conv. base sexta; 7.1, L2736) | **Sí** (Conv. base sexta) | **Sí** (Conv. base sexta) | **Sí**, la aprueba el CASPEG (9.4.3 a) |
 | Contrato de Adhesión | **Sí**, o Convenio de Concertación en fondos concurrentes (10.1 fr. VI y VII) | **Sí** (10.1 j y k) | **Sí** (10.1 i y j) | **Sí** (10.1.1 i y j) | **Sí** (8.1.4 c; 10.1 fr. XII) |
@@ -136,8 +141,10 @@ PEG** (Capturando Carbono, CC, queda fuera a petición del equipo). Revisión de
 | Vale de planta | **No** | **Sí**, salvo RFI Modalidad uno (3; 7.1 b; 8.1.7 d y e) | **Sí**, «Vale de Salida de Planta» (3; 8.1.7 e) | **No** | **No** |
 | Oficio o solicitud de pago | **Sí**: oficio y solicitud de cheque por persona beneficiaria al Comité Técnico (10.1 fr. VIII) | **Sí**: oficio de la Delegación (10.1 l y o) | **Sí** (10.1 k) | **Sí** (10.1.1 k) | **Sí**, tras la evaluación interna, sin oficio de la Delegación (10.1 fr. XIII) |
 | Medio de pago | Cheque (8.1.7 fr. XVI; 10.1 fr. X) | Transferencia y/o cheque (10.1 a) | Transferencia y/o cheque (10.1 a) | Transferencia y/o cheque (10.1.1 a) | Transferencia; cheque solo por excepción (7.2.1) |
-| Documento de verificación en campo | **Sí**: minuta firmada por la persona beneficiaria y el técnico (7.2; 10.1 fr. XI) | **Sí**: formato de verificación de conclusión (10 días hábiles) y minutas de verificación (10.1 n, t y u) | **Sí**: anexo o documento de verificación (30 días hábiles) (7.2, criterios generales 6 y 7; 10.1 m) | **No**: solo dar facilidades para visitas (8.1.7 k) | **No**: revisión documental de los reportes mensuales (10.1 fr. XIII) |
+| Documento de verificación en campo | **Sí**: minuta firmada por la persona beneficiaria y el técnico (7.2; 10.1 fr. XI; Conv. base quinta, fr. VII) | **Sí**: formato de verificación de conclusión (10 días hábiles) y minutas de verificación (10.1 n, t y u) | **Sí**: anexo o documento de verificación (30 días hábiles) (7.2, criterios generales 6 y 7; 10.1 m); verificaciones parciales en RHF y PS (Conv. base quinta, fr. VIII) | **No** como documento: la Conv. (base quinta, fr. VIII) fija el periodo de verificación hasta recibir la bitácora o la solicitud de auditoría, y la persona debe dar facilidades para las visitas (8.1.7 k) | **No**: revisión documental de los reportes mensuales (10.1 fr. XIII) |
 | Listado de resultados finales | **Sí** (10.1 fr. XIII) | **Sí** (10.1 p) | **Sí** (10.1 o) | **No** | **Sí**: informe de resultados finales al CASPEG (10.1 fr. XVI) |
+| Listado de Personas Beneficiarias Incumplidas (publicado) | **Sí** (3, L1242; 8.1.9.1) | **Sí** (3, L2620; 8.1.9) | **Sí** (3, L5237; 8.1.9) | **Sí** (3, L6614; 8.1.9.1) | **No** |
+| Informe anual a la Instancia Normativa | **Sí** (16, L2367) | **Sí** (15) | **Sí** (15 y 16) | **Sí** (15) | **Sí**, en la primera sesión del ejercicio siguiente (15) |
 | Credencial de guardabosque | **No** | **No** | **No** | **No** | **Sí** (8.1.6 g) |
 | Oficio al núcleo agrario por incumplimiento o baja | **No** | **No** | **No** | **No** | **Sí** (9.4.3, Secretaría Técnica núm. 5) |
 | Notificación de reintegro | **Sí** (8.1.7 fr. XIV y XXIII) | **Sí** (8.1.7 j y q) | **Sí** (8.1.7 l y r) | **Sí** (8.1.7 j y t) | **Sí** (8.1.7 d) |
@@ -153,8 +160,9 @@ PEG** (Capturando Carbono, CC, queda fuera a petición del equipo). Revisión de
    (10.1 c). PSAHEM pide un croquis con al menos una coordenada y MFS, en los ETF, el *shapefile*.
 3. **MFS acepta menos documentos de propiedad**: ni constancia de posesión ni contrato de usufructo o arrendamiento;
    y la representación debe ser con poder notarial (8.1.1.2 fr. XI A).
-4. **MFS no regula** la visita de verificación de conclusión, el aviso de conflictos en 15 días ni el listado de
-   resultados finales; su comprobación es el entregable (bitácora o solicitud de auditoría).
+4. **MFS no regula** un documento de verificación de conclusión ni el listado de resultados finales; su comprobación es
+   el entregable (bitácora o solicitud de auditoría). Tampoco pone plazo al aviso de conflictos (los demás dan 15 días
+   hábiles), aunque no darlo es causa de incumplimiento (8.1.8 b).
 5. **PEG sí lleva dictamen técnico y jurídico**: lo exige su Convocatoria (base quinta, fr. II: «integración,
    revisión, dictaminación técnica y jurídica» en no más de 45 días hábiles, antes del CASPEG). Sus ROP solo definen la
    dictaminación jurídica (numeral 3 y 10.1 fr. III) y no dicen qué revisa el dictamen técnico ni quién lo firma (no hay
@@ -167,5 +175,22 @@ PEG** (Capturando Carbono, CC, queda fuera a petición del equipo). Revisión de
    formato de verificación, oficio de solicitud de pago, informe final de PSAHEM, Solicitud Única del PEG, reporte
    mensual y Anexo Técnico del PEG. FO-PB-520 A se cita en las ROP de PSAHEM, pero no viene en el Manual de formatos.
 
-Los hallazgos 5 a 8 conviene llevarlos al cliente junto con
+9. **El refrendo no se pide igual en las ROP y en la Solicitud Única**: las ROP de PSAHEM, RHF y PS piden la Solicitud
+   Única y el Registro de Información (RHF y PS también la CURP); la nota del checklist de FO-PB-501-A pide la Solicitud
+   Única, la CURP y la documentación legal actualizada, con el folio del expediente, y no menciona el Registro.
+
+Los hallazgos 5 a 9 conviene llevarlos al cliente junto con
 [PREGUNTAS_PENDIENTES_PROBOSQUE.md](PREGUNTAS_PENDIENTES_PROBOSQUE.md).
+
+## Rectificaciones
+
+Segunda lectura del 15-dic-2026, ahora también contra las Convocatorias y los checklists de las Solicitudes Únicas:
+
+- **PEG, dictamen técnico**: de «No» a «Sí» (Conv. PEG base quinta, fr. II).
+- **PS, acta constitutiva**: de «Cond.» a «Sí» (el checklist de FO-PB-501-A la pide a toda persona jurídico colectiva).
+- **MFS, aviso de conflictos**: de «No» a «Cond.» (8.1.8 b: no informarlos es causa de incumplimiento).
+- **Notificación personal del resultado**: RHF de «Cond.» a «Sí» y MFS de «No» a «Sí» (Conv. base quinta, fr. VI; 8.1.9.2 e).
+- **PSAHEM y MFS, diagnóstico técnico**: siguen sin documento con ese nombre, pero sí hay visita o evaluación en campo.
+- **Renglones nuevos**: aviso de cambio de cuenta bancaria; lugar y fecha de la visita técnica en el comprobante;
+  Listado de Personas Beneficiarias Incumplidas; informe anual a la Instancia Normativa.
+- Se agregaron las citas de la Convocatoria en dictamen técnico, publicación y verificación, y el hallazgo 9.
