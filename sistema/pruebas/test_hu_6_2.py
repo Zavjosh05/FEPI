@@ -170,7 +170,7 @@ def test_hu_6_2_el_requerimiento_suma_el_valor_de_la_planta_no_establecida_en_ps
 def test_hu_6_2_lo_ministrado_de_mas_por_la_verificacion_y_la_incidencia_de_incumplimiento(pagada, usuarios):
     exp = pagada("CC")                                                    # 6 ha: $8,400 pagados
     deleg = delegado_de(usuarios, exp)
-    comprobaciones.registrar_envio(deleg, exp, "aviso_termino", fecha_hecho=timezone.localdate() - timedelta(days=1))
+    comprobaciones.registrar_envio(deleg, exp, "aviso_termino", fecha_hecho=timezone.localdate())   # no antes de la firma (W-69 parte 2)
     verificacion.registrar_verificacion(deleg, exp, "informe_final_firmado", _archivo(), timezone.localdate(), "3",
                                         incidencias=[{"tipo": "incumplimiento", "descripcion": "Solo se trabajaron 3 ha.",
                                                       "archivo": _archivo("acta.pdf")}])

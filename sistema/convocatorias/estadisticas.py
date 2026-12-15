@@ -38,6 +38,19 @@ def _contar_sexo_y_prioritarios(expedientes):
     return hombres, mujeres, nucleos, prioritarios
 
 
+def _superficie_apoyada(exp):
+    from ejecucion import verificacion
+    from nucleo import montos
+
+    v = verificacion.vigente(exp)
+    if v is not None and v.superficie_verificada_ha is not None:
+        return v.superficie_verificada_ha
+    try:
+        return montos.monto_aprobado(exp).superficie_ha or Decimal("0")
+    except Exception:     # sin monto calculable no suma superficie
+        return Decimal("0")
+
+
 def actualizar_resultado_ejercicio_al_cierre(ejercicio, usuario=None, total_cierre=None):
     """Borra cualquier dummy del ejercicio y escribe el ``ResultadoEjercicio`` real en la misma transacción."""
     from seguimiento import cierre as cierre_srv
@@ -46,14 +59,22 @@ def actualizar_resultado_ejercicio_al_cierre(ejercicio, usuario=None, total_cier
         Expediente.objects.filter(ejercicio=ejercicio)
         .select_related("estado", "tipo_persona", "solicitante", "persona_beneficiaria", "predio__municipio")
     )
+    from seguimiento import analisis
+
     beneficiarias = [e for e in exps_todos if hasattr(e, "contrato") and getattr(e.contrato, "firmado_en", None)]
     no_factibles = sum(1 for e in exps_todos if e.estado.clave == "no_factible")
     lista_espera = sum(1 for e in exps_todos if e.estado.clave == "lista_espera")
-    incumplidas = sum(1 for e in exps_todos if e.estado.clave in ("cancelada", "en_devolucion", "reintegrada"))
     municipios = len({e.predio.municipio_id for e in beneficiarias if e.predio_id})
+    # W-70 B2: personas, no folios (CURP o RFC; un folio sin identidad cuenta solo), y los incumplimientos documentados
+    # aunque después se regularicen, en lugar del estado final, que puede ocultar una cancelación o un reintegro.
+    indicadores = analisis.calcular(ejercicio)
+    solicitantes = indicadores["demanda"]["solicitantes"] + indicadores["demanda"]["sin_resolver"]
+    personas_beneficiarias = indicadores["demanda"]["beneficiarias"]
+    incumplidas = indicadores["resultados"]["incumplimientos"]
 
     hombres, mujeres, nucleos, prioritarios = _contar_sexo_y_prioritarios(beneficiarias)
-    sup_total = sum(((e.superficie_solicitada_ha or Decimal("0")) for e in beneficiarias), Decimal("0"))
+    # Superficie apoyada: la verificada en campo o, si aún no hay verificación, la autorizada; nunca la solicitada.
+    sup_total = sum((_superficie_apoyada(e) for e in beneficiarias), Decimal("0"))
 
     if total_cierre is not None:
         monto_pagado = total_cierre.get("pagado", Decimal("0"))
@@ -73,8 +94,8 @@ def actualizar_resultado_ejercicio_al_cierre(ejercicio, usuario=None, total_cier
             defaults={
                 "nombre_historico": ejercicio.programa.nombre,
                 "fuente": f"Cierre oficial del ejercicio {ejercicio.anio} en el Sistema de programas de PROBOSQUE",
-                "personas_solicitantes": len(exps_todos),
-                "personas_beneficiarias": len(beneficiarias),
+                "personas_solicitantes": solicitantes,
+                "personas_beneficiarias": personas_beneficiarias,
                 "hombres": hombres,
                 "mujeres": mujeres,
                 "nucleos_agrarios": nucleos,
@@ -86,7 +107,8 @@ def actualizar_resultado_ejercicio_al_cierre(ejercicio, usuario=None, total_cier
                 "lista_espera": lista_espera,
                 "incumplidas": incumplidas,
                 "reintegros_monto": Decimal(str(reintegros)).quantize(Decimal("0.01")),
-                "notas": "Estadísticas calculadas automáticamente al ejecutar el cierre del ejercicio.",
+                "notas": ("Estadísticas calculadas automáticamente al ejecutar el cierre del ejercicio. Personas distintas por CURP o "
+                          "RFC; superficie verificada o, sin verificación, autorizada."),
             },
         )
     return res

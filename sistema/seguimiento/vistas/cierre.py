@@ -63,6 +63,38 @@ def detalle(request, pk):
         "form_recepcion": RecepcionInformeForm(sesiones=cierre.sesiones_para_informe(informe)) if informe is not None else None})
 
 
+def _corte(request):
+    from datetime import date
+
+    try:
+        return date.fromisoformat(request.GET.get("corte", ""))
+    except ValueError:
+        return None
+
+
+@login_required
+def analisis(request, pk):
+    """W-70 B3 · Indicadores del ejercicio a una fecha de corte (solo agregados; el folio se abre desde los resultados)."""
+    from .. import analisis as srv
+
+    ej = _ejercicio(request, pk)
+    datos = srv.calcular(ej, _corte(request))
+    return render(request, "seguimiento/cierre/analisis.html", {"ejercicio": ej, "d": datos, "sin_dato": srv.SIN_DATO})
+
+
+@login_required
+def analisis_csv(request, pk):
+    from .. import analisis as srv
+
+    ej = _ejercicio(request, pk)
+    datos = srv.calcular(ej, _corte(request))
+    respuesta = HttpResponse(srv.csv_analisis(datos, f"corte={datos['corte'].isoformat()}"),
+                             content_type="text/csv; charset=utf-8")
+    respuesta["Content-Disposition"] = (f'attachment; filename="analisis_{ej.programa.clave}_{ej.anio}_'
+                                        f'{datos["corte"]:%Y%m%d}.csv"')
+    return respuesta
+
+
 @login_required
 def resultados_csv(request, pk):
     ej = _ejercicio(request, pk)

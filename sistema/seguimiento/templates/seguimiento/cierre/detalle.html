@@ -7,6 +7,7 @@
   <div class="small"><a href="{% url 'seguimiento:cierre' %}">Cierre del ejercicio</a></div>
   <h1 class="h4 mb-1">Resultados finales · {{ ejercicio.programa.nombre }} {{ ejercicio.anio }}</h1>
   <div class="small text-secondary">{{ cfg_cierre.cierre_expediente.fundamento }}</div>
+  <a class="btn btn-sm btn-outline-primary mt-2" href="{% url 'seguimiento:analisis' ejercicio.pk %}" data-prueba="abrir-analisis">Análisis del ejercicio</a>
 </div>
 
 <div class="tarjeta mb-3" data-prueba="estado-cierre">

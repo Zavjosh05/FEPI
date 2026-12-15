@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% load moneda %}
+{% block titulo %}Análisis {{ ejercicio.programa.clave }} {{ ejercicio.anio }}{% endblock %}
+{% block contenido %}
+<div class="mb-3">
+  <div class="small"><a href="{% url 'seguimiento:cierre_detalle' ejercicio.pk %}">Resultados finales</a></div>
+  <h1 class="h4 mb-1">Análisis del ejercicio · {{ ejercicio.programa.nombre }} {{ ejercicio.anio }}</h1>
+  <div class="small text-secondary">Consulta operativa al corte, en hora del centro de México. No sustituye el informe enviado al Comité.</div>
+</div>
+
+<form method="get" class="tarjeta mb-3 d-flex flex-wrap align-items-end gap-2">
+  <div><label class="form-label small mb-1" for="corte">Fecha de corte</label>
+    <input class="form-control form-control-sm" type="date" id="corte" name="corte" value="{{ d.corte|date:'Y-m-d' }}"></div>
+  <button class="btn btn-sm btn-primary" type="submit">Consultar</button>
+  <a class="btn btn-sm btn-outline-secondary" href="{% url 'seguimiento:analisis_csv' ejercicio.pk %}?corte={{ d.corte|date:'Y-m-d' }}" data-prueba="exportar-analisis">Exportar a CSV</a>
+</form>
+
+<div class="tarjeta mb-3" data-prueba="demanda">
+  <div class="titulo-seccion">Demanda</div>
+  <div class="row g-2 small">
+    <div class="col-6 col-md-3"><div class="text-secondary">Folios recibidos</div><strong data-dato="recibidos">{{ d.demanda.recibidos }}</strong></div>
+    <div class="col-6 col-md-3"><div class="text-secondary">Solicitantes distintos</div><strong data-dato="solicitantes">{{ d.demanda.solicitantes }}</strong>{% if d.demanda.sin_resolver %}<div class="text-warning-emphasis">{{ d.demanda.sin_resolver }} folio(s) sin CURP ni RFC</div>{% endif %}</div>
+    <div class="col-6 col-md-3"><div class="text-secondary">Altas · refrendos</div><strong>{{ d.demanda.altas }} · {{ d.demanda.refrendos }}</strong></div>
+    <div class="col-6 col-md-3"><div class="text-secondary">Aprobados</div><strong data-dato="aprobados">{{ d.demanda.aprobados }}</strong></div>
+    <div class="col-6 col-md-3"><div class="text-secondary">Rechazados</div><strong>{{ d.demanda.rechazados }}</strong></div>
+    <div class="col-6 col-md-3"><div class="text-secondary">Lista de espera (histórica · vigente)</div><strong data-dato="espera">{{ d.demanda.espera_historica }} · {{ d.demanda.espera_activa }}</strong></div>
+    <div class="col-6 col-md-3"><div class="text-secondary">Contratos firmados</div><strong data-dato="firmados">{{ d.demanda.firmados }}</strong></div>
+    <div class="col-6 col-md-3"><div class="text-secondary">Con pago</div><strong>{{ d.demanda.pagados }}</strong></div>
+  </div>
+  <div class="row g-3 small mt-1">
+    <div class="col-md-6"><div class="text-secondary">Por tipo de solicitante</div><ul class="mb-0">{% for nombre, n in d.demanda.por_tipo %}<li>{{ nombre }}: {{ n }}</li>{% endfor %}</ul></div>
+    <div class="col-md-6"><div class="text-secondary">Situación al consultar</div><ul class="mb-0">{% for nombre, n in d.demanda.situacion %}<li>{{ nombre }}: {{ n }}</li>{% endfor %}</ul></div>
+  </div>
+</div>
+
+<div class="tarjeta mb-3" data-prueba="tasas">
+  <div class="titulo-seccion">Tasas</div>
+  <div class="row g-2 small">
+    <div class="col-md-4"><div class="text-secondary">Aprobación</div><strong data-tasa="aprobacion">{{ d.tasas.aprobacion.texto }}</strong><div class="text-secondary">{{ d.definiciones.tasa_aprobacion }}</div></div>
+    <div class="col-md-4"><div class="text-secondary">Formalización</div><strong data-tasa="formalizacion">{{ d.tasas.formalizacion.texto }}</strong><div class="text-secondary">{{ d.definiciones.tasa_formalizacion }}</div></div>
+    <div class="col-md-4"><div class="text-secondary">Cumplimiento</div><strong data-tasa="cumplimiento">{{ d.tasas.cumplimiento.texto }}</strong><div class="text-secondary">{{ d.definiciones.tasa_cumplimiento }}</div></div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="tarjeta h-100" data-prueba="resultados">
+    <div class="titulo-seccion">Resultados</div>
+    <ul class="small mb-2">
+      {% for nombre, n in d.resultados.cierres %}<li>{{ nombre }}: {{ n }}</li>{% empty %}<li>Sin expedientes cerrados.</li>{% endfor %}
+      <li>Con contrato y abiertos: {{ d.resultados.abiertos }}</li>
+      <li>Con incumplimiento documentado: <strong data-dato="incumplimientos">{{ d.resultados.incumplimientos }}</strong></li>
+    </ul>
+    {% if d.resultados.causas %}<div class="small text-secondary">Por causa</div><ul class="small mb-0">{% for causa, n in d.resultados.causas %}<li>{{ causa }}: {{ n }}</li>{% endfor %}</ul>{% endif %}
+  </div></div>
+  <div class="col-lg-6"><div class="tarjeta h-100" data-prueba="adeudos">
+    <div class="titulo-seccion">Adeudos al corte</div>
+    <ul class="small mb-0">
+      <li>Requerimientos por emitir: {{ d.adeudos.por_emitir }}{% if d.adeudos.por_emitir_monto %} ({{ d.adeudos.por_emitir_monto|moneda }}){% endif %}</li>
+      <li>Emitidos sin depósito: {{ d.adeudos.emitido }}</li>
+      <li>Depositados: {{ d.adeudos.depositado }} · Sin monto: {{ d.adeudos.sin_monto }}</li>
+      <li>Personas deudoras: <strong data-dato="deudores">{{ d.adeudos.personas }}</strong> en {{ d.adeudos.folios }} folio(s)</li>
+      <li>Saldo exigible: <strong data-dato="saldo">{{ d.adeudos.saldo|moneda }}</strong></li>
+      <li class="text-secondary">Vencidos: {{ sin_dato }} (falta acordar la fecha exigible).</li>
+    </ul>
+  </div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="tarjeta h-100" data-prueba="recursos">
+    <div class="titulo-seccion">Recursos</div>
+    <table class="table table-sm small mb-0"><tbody>
+      {% for clave, valor in d.recursos.items %}<tr><th class="fw-normal text-secondary">{{ clave|capfirst }}</th><td>{% if valor is None %}{{ sin_dato }}{% else %}{{ valor|moneda }}{% endif %}</td></tr>{% endfor %}
+    </tbody></table>
+  </div></div>
+  <div class="col-lg-6"><div class="tarjeta h-100" data-prueba="superficie">
+    <div class="titulo-seccion">Superficie (ha)</div>
+    <table class="table table-sm small mb-0"><tbody>
+      {% for clave, valor in d.superficie.items %}<tr><th class="fw-normal text-secondary">{{ clave|capfirst }}</th><td>{% if valor is None %}{{ sin_dato }}{% else %}{{ valor|floatformat:2 }}{% endif %}</td></tr>{% endfor %}
+    </tbody></table>
+  </div></div>
+</div>
+
+<div class="tarjeta mb-3" data-prueba="desgloses">
+  <div class="titulo-seccion">Desgloses</div>
+  <div class="small text-secondary mb-2">Cada desglose reparte los mismos folios; no se suman entre sí.</div>
+  <div class="row g-3">
+    {% for nombre, grupos in d.desgloses.items %}
+    <div class="col-lg-6"><div class="table-responsive"><table class="table table-sm small mb-0">
+      <thead><tr><th>{{ nombre }}</th><th class="text-end">Recibidos</th><th class="text-end">Aprobados</th><th class="text-end">Firmados</th></tr></thead>
+      <tbody>{% for grupo, c in grupos %}<tr><td>{{ grupo }}</td><td class="text-end">{{ c.recibidos }}</td><td class="text-end">{{ c.aprobados }}</td><td class="text-end">{{ c.firmados }}</td></tr>{% endfor %}</tbody>
+    </table></div></div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,7 +1,6 @@
 """HU-4.2 · Recorrido de la verificación en campo: la Delegación ve la comprobación por verificar, registra el resultado con la
 superficie verificada (90 %) y una incidencia con su documento; el área responsable ve el resultado y la segunda ministración
 ajustada a lo verificado y la solicita a Administración y Finanzas."""
-from datetime import timedelta
 
 from django.utils import timezone
 from playwright.sync_api import expect
@@ -18,7 +17,7 @@ def test_hu_4_2_recorrido_verificacion_con_incidencia_y_segunda_ministracion_aju
         datos_e2e, pagada, usuarios, page, live_server, entrar, captura, tmp_path):
     exp = pagada("CC")                                           # 6 ha: 70 % pagado ($8,400), 30 % por verificar
     deleg = delegado_de(usuarios, exp)
-    comprobaciones.registrar_envio(deleg, exp, "aviso_termino", fecha_hecho=timezone.localdate() - timedelta(days=2))
+    comprobaciones.registrar_envio(deleg, exp, "aviso_termino", fecha_hecho=timezone.localdate())   # no antes de la firma (W-69 parte 2)
     formato, acta = tmp_path / "informe_final_firmado.pdf", tmp_path / "acta_de_helada.pdf"
     formato.write_bytes(pdf_prueba("Informe Final firmado"))
     acta.write_bytes(pdf_prueba("Acta de la helada"))
@@ -34,7 +33,7 @@ def test_hu_4_2_recorrido_verificacion_con_incidencia_y_segunda_ministracion_aju
     # Registra el resultado: Informe Final firmado, 5.4 de 6 ha y una helada como caso fortuito con su acta.
     page.select_option("#form-verificacion #id_tipo_documento", "informe_final_firmado")
     page.set_input_files("#form-verificacion #id_archivo", str(formato))
-    page.fill("#form-verificacion #id_fecha_visita", (timezone.localdate() - timedelta(days=1)).isoformat())
+    page.fill("#form-verificacion #id_fecha_visita", timezone.localdate().isoformat())
     page.fill("#form-verificacion #id_superficie_verificada", "5.4")
     page.select_option("#form-verificacion #id_incidencia_1_tipo", "caso_fortuito")
     page.fill("#form-verificacion #id_incidencia_1_descripcion", "Helada en 0.6 ha del rodal norte.")
