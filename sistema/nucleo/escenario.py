@@ -339,7 +339,7 @@ def _datos_del_programa(clave, s):
         if s.modalidad == "mantenimiento_navidenas":
             extra["ps_navidenas_anio"] = "2021"
     elif clave == "PSA":
-        extra.update(psa_fondos_concurrentes="no", asesoria_tecnica="probosque")
+        extra = {"psa_fondos_concurrentes": "no", "asesoria_tecnica": "probosque", **extra}   # un caso puede cambiarlos
     elif clave == "PEG":
         predio = {"vigencia_representacion_inicio": f"{ANIO - 2}-06-01", "vigencia_representacion_fin": f"{ANIO + 1}-05-31"}
         extra["peg_criterio_sin_otro_apoyo"] = True
