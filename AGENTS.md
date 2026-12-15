@@ -260,6 +260,7 @@ su tarea. Si un cambio ajeno rompe tus pruebas, avisa con un mensaje con la prue
 | Agente 4 | HU-5.1 · Número de cuenta del comprobante en Pagos (P-171, MO-148) | Rutas liberadas | 2026-12-14 18:35 | Terminado en `cb3dfa7`. 6/6 pruebas focalizadas y 5/5 específicas tras ajustar la detección de cuentas parcialmente ocultas. |
 | Agente 4 | G-31 · Comprobantes de las guías compatibles con P-171 (MO-149) | Rutas liberadas | 2026-12-14 18:49 | Terminado en `a5c79df`. Lectura de 6/6 PDF y prueba en navegador con el archivo de PS, 1/1. |
 | Agente 2026-12-14 19:27 (máquina 3, Joshua) | W-70 · [Plan en dos partes](documentacion/5_seguimiento/PLAN_REGISTRO_Y_CIERRE_14_DIC.md) y P-177 · Asignación en bandeja | Rutas liberadas | 2026-12-14 19:27 | Terminado. Plan `0158656` actualizado con PEG en `10a82fc` (MO-152). Asignación `6090e69` (MO-153). Diagnóstico 36 rápidas y 4 de navegador. Selección final tras PEG, 28/28 rápidas y 5/5 de navegador. A1 a A3 y B1 a B3 quedan en planificación. |
+| Agente 2026-12-14 20:01 (máquina 3, Joshua) | W-70 · Implementación A1–A3, B1–B3 con tres tareas delegadas | `sistema/{recepcion,contrato,datos,estaticos/js,reglas,nucleo,seguimiento,convocatorias,pruebas}/` solo contratos diferidos, CURP, PDF de solicitud, espera y análisis de cierre. Manual, README, tablero, AVANCE, BITACORA y ficha W-70 | 2026-12-14 20:01 | En curso desde `888194e`. No se modifican la Calculadora ni docs. |
 
 ### Mensajes
 
