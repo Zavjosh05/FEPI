@@ -442,3 +442,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-167 | HU-4.1 · Calendario y acuses de Guardabosques (D-165) | Hecho | 4/4 pruebas dirigidas de periodos, importes, validación previa y cierre. |
 | MO-168 | HU-7.2 · Balance de áreas sin arbolado y referencia estatal (C-21) | Hecho | 7/7 pruebas de cobertura, mapa, uso de suelo y exportación. |
 | MO-169 | HU-5.1 · Integración de reglas, solicitudes, acuses y cierre de PEG (D-166) | Hecho | 13/13 pruebas dirigidas. Ejercicio anual de prueba con 12 reportes, 4 pagos y 4 recepciones verificadas por $25,550 en total. |
+| MO-170 | [La ultima revision de Fernanyahu](La%20ultima%20revision%20de%20Fernanyahu.pdf) · Diagnóstico y reparto para cuatro computadoras (W-71) | Hecho | 8 páginas revisadas visualmente, 16 tareas y enlaces a la evidencia del corte. Sin cambios de aplicación. |
