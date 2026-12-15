@@ -36,7 +36,7 @@ def test_escenario_carga_y_avanza_sin_mover_las_rechazadas(cargado):
         assert e.estado.clave == ("dictaminada" if destino in escenario.DICTAMINADAS else destino)
     assert escenario.cargar() == 0                                    # repetir no duplica
 
-    hechas, detenidas = escenario.avanzar("pagada")
+    hechas, detenidas, problemas = escenario.avanzar("pagada")
     rechazada = escenario.expedientes("CC").filter(estado__clave="no_factible").first()
     assert [h for h in hechas if h.startswith(rechazada.folio)] == [f"{rechazada.folio}: se notificó «Resultados (no factible)»"]
     for clave in escenario.PROGRAMAS:
@@ -45,6 +45,7 @@ def test_escenario_carga_y_avanza_sin_mover_las_rechazadas(cargado):
         assert estados[FINAL_ESPERADO[clave]] == 2, (clave, estados)
         assert estados["lista_espera"] == 1 and estados["no_factible"] == rechazadas
     assert len(detenidas) == escenario.expedientes().count() - 2 * len(escenario.PROGRAMAS)
+    assert problemas == []
     assert escenario.avanzar("pagada")[0] == []                       # repetir no hace nada
 
 
@@ -146,12 +147,12 @@ def test_escenario_paga_aunque_el_comite_apruebe_a_todas(cargado):
     y no dinero (ROP PS 7.2, concepto III): termina con la planta y no detiene a las demás."""
     for clave in escenario.PROGRAMAS:
         escenario._comite(escenario._usuarios(), clave, en_espera=False)
-    _, detenidas = escenario.avanzar("pagada")
+    _, detenidas, problemas = escenario.avanzar("pagada")
     for clave in escenario.PROGRAMAS:
         estados = Counter(e.estado.clave for e in escenario.expedientes(clave))
         sin_dinero = 1 if clave == "PS" else 0
         plazas = 2 if clave == "PEG" else 3          # dos de PEG son del mismo núcleo: solo una recibe plaza
-        assert estados[FINAL_ESPERADO[clave]] == plazas - sin_dinero, (clave, estados)
+        assert estados[FINAL_ESPERADO[clave]] == plazas - sin_dinero, (clave, estados, problemas)
         assert estados["planta_entregada"] == sin_dinero, (clave, estados)
     assert [r[4] for r in detenidas if r[0].startswith("PS-") and "Planta" in r[4]]
 
@@ -183,7 +184,7 @@ def test_escenario_llega_al_cierre_sin_publicar_el_padron(cargado):
     from seguimiento.cierre import pagado
     from nucleo import montos
 
-    escenario.avanzar("cerrada")
+    assert escenario.avanzar("cerrada").problemas == []
     for clave in escenario.PROGRAMAS:
         final = "pagada" if clave == "PEG" else "ejercicio_cerrado"      # PEG sigue con sus reportes del año
         finales = [e for e in escenario.expedientes(clave) if e.estado.clave == final]
@@ -192,3 +193,43 @@ def test_escenario_llega_al_cierre_sin_publicar_el_padron(cargado):
         if clave != "PEG":
             assert all(pagado(e) == sum(m.importe for m in montos.monto_si_aprobado(e).ministraciones) for e in finales)
     assert escenario.avanzar("cerrada")[0] == []
+
+
+def test_escenario_retoma_lo_hecho_a_mano_y_no_se_detiene_por_un_expediente(cargado, monkeypatch):
+    """Si en pantalla se dejó un pago a medias (devuelto por Finanzas), el script sigue desde ahí. Si un expediente no puede
+    avanzar, se anota el motivo y los demás siguen."""
+    from pagos import pagos, solicitudes
+
+    escenario.avanzar("firmada", ["CC"])
+    u = escenario._usuarios()
+    primera, segunda = [e for e in escenario.expedientes("CC") if e.estado.clave == "contratada"]
+    escenario._completar_soportes(u, primera, 1)
+    sol = solicitudes.enviar_solicitud(u["dir_drff"], escenario._recargar(primera), 1, "A mano.")
+    pagos.revisar_solicitud(u["finanzas"], sol, "devuelta", "Revisar la cuenta.")
+
+    original = escenario.PASOS["pagada"]
+
+    def falla_con_la_segunda(usuarios, exp):
+        if exp.pk == segunda.pk:
+            raise ValidationError("Falta algo que se hace a mano.")
+        return original(usuarios, exp)
+
+    monkeypatch.setitem(escenario.PASOS, "pagada", falla_con_la_segunda)
+    avance = escenario.avanzar("pagada", ["CC"])
+    assert escenario._recargar(primera).estado.clave == "pagada"
+    assert escenario._recargar(segunda).estado.clave == "contratada"
+    assert avance.problemas == [f"{segunda.folio} (pagada): Falta algo que se hace a mano."]
+
+
+def test_escenario_agrega_solicitudes_validas_que_entran_a_otra_sesion(cargado):
+    escenario.avanzar("comite", ["CC"])
+    folios, problemas = escenario.agregar("CC", 2)
+    assert problemas == [] and len(folios) == 2 and all("Dictaminada" in f for f in folios)
+    for clave in escenario.PROGRAMAS[1:]:
+        folios, problemas = escenario.agregar(clave, 1)
+        assert problemas == [] and len(folios) == 1, (clave, problemas)
+    avance = escenario.avanzar("pagada")
+    assert avance.problemas == [], "\n".join(avance.problemas)
+    assert any(h.startswith("CC: sesión") for h in avance.hechas)
+    extras = escenario.expedientes().filter(observaciones__contains=escenario.PERFIL_EXTRA)
+    assert extras.count() == 7 and not extras.filter(estado__clave="dictaminada").exists()

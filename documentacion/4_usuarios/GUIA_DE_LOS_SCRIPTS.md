@@ -12,6 +12,29 @@ Para probar el sistema inyectando **únicamente los datos del programa que te to
 Los comandos se escriben en **PowerShell**, dentro de la carpeta `sistema`. En Ubuntu son iguales, sin la palabra `wsl`.
 Todos los usuarios de prueba usan la contraseña `Probosque2026`.
 
+### Con doble clic: `sistema/scripts_prueba/`
+
+Con el sistema levantado (`docker compose up --build`), cada etapa tiene su `.bat`. Al abrirlo pregunta el programa
+(`CC`, `PS`…, varios separados con espacio, o Enter para todos) y al final muestra dónde va cada solicitud.
+
+| Archivo | Qué hace |
+| --- | --- |
+| `00_estado.bat` | Dónde va cada solicitud del escenario. No cambia nada |
+| `01_cargar.bat` | Las solicitudes del escenario más **2 adicionales factibles** por programa |
+| `02_comite.bat` … `09_cierre.bat` | Comité, publicar, notificar, contrato, firma, vale de planta, primer pago y cierre (entrega, verificación, segundo pago y cierre del expediente) |
+| `10_agregar.bat` | Más solicitudes cuando se quiera, también después del Comité: entran a la siguiente sesión. Pregunta cuántas y hasta dónde llegan (factible, no factible técnica o jurídica, validada o con faltantes) |
+| `guardar_punto.bat` / `regresar_punto.bat` | Guarda la base y los archivos subidos para volver a ese punto. Regresar pide escribir `SI` y borra lo hecho después |
+
+- **Se adaptan a lo que se haga a mano.** Cada paso mira el estado del expediente y sigue desde ahí: un oficio ya emitido, un
+  pago devuelto por Finanzas, un vale entregado sin surtir, un cheque a medias, una evaluación de reportes sin validar o una
+  sesión del Comité abierta en pantalla. Lo que se rechazó, quedó en lista de espera o se dio de baja no se mueve.
+- **Las reglas siguen mandando.** Si un expediente no puede avanzar, el script dice cuál y por qué en «No avanzaron» y sigue
+  con los demás. Volver a correr el mismo `.bat` lo retoma.
+- **Todos los programas a la vez.** Las etapas corren un proceso por programa al mismo tiempo (los seis, de Comité a firma,
+  en menos de dos minutos). La carga va en un solo proceso porque los folios de los acuses son un mismo contador.
+- Si sale «no puede ser anterior…», es el reloj de WSL que se atrasó unos segundos: vuelva a correr el mismo `.bat`.
+- Desde PowerShell se puede hacer lo mismo sin preguntas: `wsl -e bash scripts_prueba/correr.sh "avanzar --hasta comite" CC PS`.
+
 ---
 
 ## 1. Preparar la computadora (una sola vez)

@@ -17,9 +17,10 @@ Todas las personas, predios y documentos son ficticios.
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
+from typing import NamedTuple
 
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.utils import timezone
 
 from . import reloj
@@ -453,7 +454,8 @@ def _hasta_direccion(u, exp, s, registro, i):
     if exp.programa.usa_poligono:
         with _paso(habil(registro, 1), 12):
             ultimo = None
-            for d in ((0, 0), (1500, 900), (-1500, -900), (1500, -1500), (-1800, 1500), (2600, 0), (0, 2600)):
+            for d in ((0, 0), (1500, 900), (-1500, -900), (1500, -1500), (-1800, 1500), (2600, 0), (0, 2600),
+                      (-2600, 0), (0, -2600), (3200, 2400), (-3200, -2400), (3200, -2400), (-3200, 2400)):
                 try:
                     with transaction.atomic():
                         visita_y_poligono(deleg, exp, cuadro_en_municipio(exp.predio.municipio, float(s.ha), d),
@@ -611,25 +613,43 @@ def _ventanilla(u, exp):
 
 
 def _comite(u, clave, en_espera=True):
-    """Sesión inmediata de demostración con todas las dictaminadas del programa (también la tramitada a mano). La última
-    factible del escenario queda en lista de espera, como cuando el recurso no alcanza."""
+    """Sesión de aprobación con todas las dictaminadas del programa (también las tramitadas a mano). Si ya hay una sesión de
+    aprobación abierta, por ejemplo una que se empezó en pantalla, la continúa en vez de crear otra; si no hay factibles, el
+    acta solo registra las no factibles. La última factible del escenario queda en lista de espera, como cuando el recurso
+    no alcanza, salvo que el listado ya traiga ajustes hechos a mano o el ejercicio ya tenga una en espera."""
     from dictamen import aprobacion, sesiones
-    from dictamen.models import ResultadoListado, TipoSesion
+    from dictamen.models import EstadoSesion, ResultadoListado, SesionComite, TipoSesion
 
     ejercicio, st = _ejercicio(clave), u["comite"]
-    if not Expediente.objects.filter(ejercicio=ejercicio, estado__clave="dictaminada").exists():
-        return []
-    sesion = sesiones.crear_sesion(
-        st, ejercicio, TipoSesion.APROBACION, None, "Sala de juntas de PROBOSQUE, Metepec",
-        "Lista de asistencia y declaración de quórum\nPresentación del listado preliminar\nAprobación de los listados\n"
-        "Autorización de la publicación de resultados", inmediata=True)
-    sesiones.preparar_inmediata(st, sesion)
-    beneficiarias = sesion.resoluciones.filter(resultado=ResultadoListado.BENEFICIARIA).order_by("orden")
-    if not beneficiarias:
-        raise ValidationError(f"{clave}: la sesión {sesion.numero} no tiene solicitudes factibles programadas.")
+    sesion = (SesionComite.objects.filter(ejercicio=ejercicio, tipo=TipoSesion.APROBACION)
+              .exclude(estado=EstadoSesion.CELEBRADA).order_by("-id").first())
+    if sesion is None:
+        if not Expediente.objects.filter(ejercicio=ejercicio, estado__clave="dictaminada").exists():
+            return []
+        sesion = sesiones.crear_sesion(
+            st, ejercicio, TipoSesion.APROBACION, None, "Sala de juntas de PROBOSQUE, Metepec",
+            "Lista de asistencia y declaración de quórum\nPresentación del listado preliminar\nAprobación de los listados\n"
+            "Autorización de la publicación de resultados", inmediata=True)
+    if not sesion.convocatoria_enviada:
+        if sesion.demostrativa:
+            sesiones.preparar_inmediata(st, sesion)
+        else:                                   # la que se empezó en pantalla: se termina con los mismos pasos
+            if not sesion.resoluciones.exists():
+                aprobacion.proponer_listados(st, sesion)
+            sesiones.generar_documentos(st, sesion)
+            sesiones.enviar_convocatoria(st, sesion)
+        sesion.refresh_from_db()
+    if not sesion.resoluciones.exists():
+        aprobacion.proponer_listados(st, sesion)
+    if not sesion.demostrativa and timezone.now() < sesion.fecha_hora:
+        raise ValidationError(f"La sesión {sesion.numero} está convocada para el "
+                              f"{timezone.localtime(sesion.fecha_hora):%d/%m/%Y a las %H:%M} h: el acta se registra después.")
+    beneficiarias = list(sesion.resoluciones.filter(resultado=ResultadoListado.BENEFICIARIA).order_by("orden"))
     propias = [r for r in beneficiarias if r.expediente.observaciones.startswith(MARCA)]
-    espera = sesion.resoluciones.filter(resultado=ResultadoListado.LISTA_ESPERA).exists()
-    if en_espera and not espera and len(propias) > 1:
+    ajustada = sesion.resoluciones.filter(resultado=ResultadoListado.LISTA_ESPERA).exists() or \
+        sesion.resoluciones.exclude(motivo_ajuste="").exists() or \
+        Expediente.objects.filter(ejercicio=ejercicio, estado__clave="lista_espera").exists()   # ya hay una de una sesión anterior
+    if en_espera and not ajustada and len(propias) > 1:
         aprobacion.ajustar(st, propias[-1], ResultadoListado.LISTA_ESPERA, 1,
                            "El recurso del ejercicio no alcanza para esta solicitud.")
     integrantes = [x["clave"] for x in sesiones.integrantes_sesion(sesion)]
@@ -638,7 +658,9 @@ def _comite(u, clave, en_espera=True):
         st, sesion, True, "Acta del escenario de prueba.",
         asistentes=integrantes if con_voto else "Integrantes del Comité Técnico", quorum_verificado=True,
         votacion={"sentido": "unanimidad"})
-    return [f"{clave}: sesión {sesion.numero} con acta"]
+    cuenta = {r: sesion.resoluciones.filter(resultado=r).count() for r in ResultadoListado.values}
+    return [f"{clave}: sesión {sesion.numero} con acta ({cuenta[ResultadoListado.BENEFICIARIA]} beneficiarias, "
+            f"{cuenta[ResultadoListado.LISTA_ESPERA]} en lista de espera, {cuenta[ResultadoListado.NO_FACTIBLE]} no factibles)"]
 
 
 def _publicar(u, clave):
@@ -667,7 +689,10 @@ def _contrato(u, exp):
 
     direccion = _direccion(u, exp.programa.clave)
     if exp.estado.clave == "notificada":
-        contratos.elaborar_contrato(direccion, exp, contratos.modelos_elegibles(exp)[0])
+        modelos = contratos.modelos_elegibles(exp)
+        if not modelos:
+            raise ValidationError("No hay un modelo de contrato validado para esta modalidad: regístrelo en Contratos.")
+        contratos.elaborar_contrato(direccion, exp, modelos[0])
         exp = _recargar(exp)
     if exp.estado.clave != "contrato_elaborado":
         return []
@@ -693,35 +718,64 @@ def _firma(u, exp):
 
 
 def _planta(u, exp):
+    """Vale de Planta y su salida del vivero. Si el vale ya se entregó en pantalla, solo registra lo que falta surtir."""
     from contrato import planta
     from contrato.models import Especie
 
-    if exp.estado.clave != "contratada" or not planta.situacion_para_emitir(exp)["puede"]:
+    if not planta.aplica(exp)[0] or exp.estado.clave not in ("contratada", "vale_entregado"):
         return []
-    vivero = Unidad.objects.filter(tipo=TipoUnidad.VIVERO, usuarios__isnull=False).first()
-    especie = Especie.objects.get(nombre="Pino patula")
-    total = planta.propuesta(exp)["total"] or 900
-    vale = planta.emitir_vale(_ventanilla(u, exp), exp, vivero, [(especie, total)])
-    planta.registrar_salida(u["vivero"], vale, especie, total)
-    return [f"{exp.folio}: Vale de Planta {vale.folio} surtido ({total} piezas)"]
+    vale = next((v for v in exp.vales.order_by("-id") if v.vigente()), None)
+    hechas = []
+    if vale is None:
+        if any(v.surtido for v in exp.vales.all()):
+            return []
+        situacion = planta.situacion_para_emitir(exp)
+        if not situacion["puede"]:
+            raise ValidationError(situacion["motivo"])
+        vivero = Unidad.objects.filter(tipo=TipoUnidad.VIVERO, usuarios__isnull=False).first()
+        total = planta.propuesta(exp)["total"] or 900
+        vale = planta.emitir_vale(_ventanilla(u, exp), exp, vivero, [(Especie.objects.get(nombre="Pino patula"), total)])
+        hechas.append(f"{exp.folio}: Vale de Planta {vale.folio} entregado")
+    del_vivero = Usuario.objects.filter(unidad=vale.vivero, is_active=True).order_by("id").first() or u["vivero"]
+    surtidas = 0
+    for r in vale.renglones.select_related("especie"):
+        if r.pendiente > 0:
+            planta.registrar_salida(del_vivero, vale, r.especie, r.pendiente)
+            surtidas += r.pendiente
+    if surtidas:
+        hechas.append(f"{exp.folio}: Vale de Planta {vale.folio} surtido ({surtidas} piezas)")
+    return hechas
 
 
-def _validar_reportes(u, exp):
-    """PEG: reporte del primer periodo, su evaluación y la validación del CASPEG, que condicionan el primer depósito."""
+def _validar_reportes(u, exp, n=1):
+    """PEG: reportes de los periodos de la ministración ``n``, su revisión, su evaluación y la validación del CASPEG, que
+    condicionan el depósito. Sigue desde donde vaya cada periodo (por ejemplo, un reporte que la Delegación ya revisó en
+    pantalla o una evaluación enviada que falta validar)."""
     from dictamen import seguimiento
     from ejecucion import comprobaciones, reportes
 
     from .demo import archivo_demo
 
     direccion, deleg = u["dir_dpf"], _ventanilla(u, exp)
-    for p in reportes.periodos_de_ministracion(exp, 1):
-        if reportes.reporte_vigente(exp, p["clave"]) is None:
-            c = comprobaciones.registrar_envio(
+    for p in reportes.periodos_de_ministracion(exp, n):
+        s = reportes.situacion(exp, p)
+        if s["estado"] in (reportes.ResultadoEvaluacion.NO_CUMPLE, reportes.ResultadoEvaluacion.NO_ENTREGO):
+            raise ValidationError(f"{p['nombre']}: {s['etiqueta'].lower()}; lo atiende el seguimiento de incumplimientos.")
+        if s["reporte"] is None or s["estado"] == reportes.DEVUELTO:
+            comprobaciones.registrar_envio(
                 deleg, exp, "reporte_mensual", archivo=archivo_demo(f"reporte_{exp.folio}.pdf", "reporte", exp),
                 descripcion="Recorridos de vigilancia y brechas cortafuego.", periodo=p["clave"])
-            reportes.revisar(deleg, c, "revisado", "")
+            s = reportes.situacion(exp, p)
+        if s["estado"] == reportes.POR_REVISAR:
+            reportes.revisar(deleg, s["reporte"], "revisado", "")
+            s = reportes.situacion(exp, p)
+        if s["evaluacion"] is None:
             reportes.evaluar_periodo(direccion, _recargar(exp), p["clave"], "cumple")
+            s = reportes.situacion(exp, p)
+        if s["envio"] is None:
             reportes.enviar_evaluacion(direccion, exp.ejercicio, p["clave"], expedientes=[exp])
+            s = reportes.situacion(exp, p)
+        if s["validacion"] is None:
             seguimiento.registrar_acuerdo(
                 u["comite"], _sesion_de_seguimiento(u, exp.ejercicio, "Validación de la evaluación de reportes"),
                 "validacion_reportes", f"Se valida la evaluación de {p['nombre']}.", [exp], periodo=p["clave"])
@@ -745,55 +799,105 @@ def _sin_recurso(exp):
     return monto is not None and not monto.ministraciones
 
 
-def _pago(u, exp):
-    """Primera ministración: oficio, comprobante de la cuenta, solicitud, revisión y pago (en PSAHEM, cheque entregado)."""
+CUAL = {1: "primera", 2: "segunda", 3: "tercera", 4: "cuarta"}
+
+
+def _instruccion(u, exp, n):
+    from dictamen import seguimiento
+
+    seguimiento.registrar_acuerdo(
+        u["comite"], _sesion_de_seguimiento(u, exp.ejercicio, "Instrucción de pago a la Fiduciaria"),
+        "instruccion_pago", f"Instruir a la Fiduciaria el pago de la {CUAL.get(n, f'{n}.ª')} ministración.", [exp],
+        Unidad.objects.get(clave="FIDUCIARIA"), ministracion=n)
+
+
+def _completar_soportes(u, exp, n):
+    """Lo que las reglas del programa piden para la ministración ``n`` (``datos/pagos.json``) y todavía falta: oficio,
+    comprobante de la cuenta, instrucción del Comité o validación de reportes. Lo que ya se hizo en pantalla se respeta;
+    lo que sale de otra etapa (firma, verificación, entregable) se deja para su etapa."""
     from pagos import solicitudes
 
     from .demo import archivo_demo
 
-    clave, deleg = exp.programa.clave, _ventanilla(u, exp)
-    if exp.estado.clave not in ("contratada", "planta_entregada") or exp.solicitudes_pago.exists() or _sin_recurso(exp):
+    deleg, hechas = _ventanilla(u, exp), []
+    for s in solicitudes.faltantes(solicitudes.soportes(exp, n)):
+        fuente = solicitudes.fuente_de(s["clave"])
+        if fuente == "oficio_delegacion":
+            solicitudes.emitir_oficio(deleg, exp)
+            hechas.append(f"{exp.folio}: oficio de solicitud de pago emitido")
+        elif fuente == "comprobante_cuenta":
+            solicitudes.adjuntar_comprobante(deleg, exp, archivo_demo(f"cuenta_{exp.folio}.pdf", "Estado de cuenta", exp),
+                                             "Estado de cuenta bancario (escenario de prueba)")
+        elif fuente == "instruccion_comite":
+            _instruccion(u, exp, n)
+        elif fuente == "evaluacion_reportes":
+            _validar_reportes(u, exp, n)
+        exp = _recargar(exp)
+    if exp.programa.clave == "PSA" and not solicitudes.FUENTES["instruccion_comite"](exp, n)[0]:
+        _instruccion(u, exp, n)
+    return hechas
+
+
+def _pago(u, exp):
+    """Primera ministración: oficio, comprobante de la cuenta, solicitud, revisión y pago (en PSAHEM, cheque entregado)."""
+    from pagos import solicitudes
+
+    if _sin_recurso(exp) or not getattr(getattr(exp, "contrato", None), "firmado", False):
         return []
-    claves = {x["clave"] for x in solicitudes.soportes_requeridos(exp, 1)}
-    if "oficio_delegacion" in claves:
-        solicitudes.emitir_oficio(deleg, exp)
-    if "comprobante_cuenta" in claves:
-        solicitudes.adjuntar_comprobante(deleg, exp, archivo_demo(f"cuenta_{exp.folio}.pdf", "Estado de cuenta", exp),
-                                         "Estado de cuenta bancario (escenario de prueba)")
-    if clave == "PEG":
-        _validar_reportes(u, exp)
+    sol = exp.solicitudes_pago.filter(ministracion=1).first()
+    if sol is None and exp.estado.clave not in solicitudes.ESTADOS_PARA_SOLICITAR:
+        return []
     return _ministrar(u, exp, 1)
 
 
 def _ministrar(u, exp, n):
-    """Solicitud, revisión y pago de la ministración ``n``; en PSAHEM, con su instrucción y su cheque entregado."""
-    from dictamen import seguimiento
+    """Solicitud, revisión y pago de la ministración ``n``; en PSAHEM, con su instrucción y su cheque entregado. Sigue desde
+    donde se haya quedado (por enviar, devuelta, enviada, aceptada, remitida, cheque emitido o enviado)."""
     from pagos import cheques, pagos, solicitudes
+    from pagos.models import EstadoSolicitud as E
+    from pagos.models import Pago
 
     clave, deleg = exp.programa.clave, _ventanilla(u, exp)
-    direccion, finanzas = _direccion(u, clave), u["finanzas"]
-    cual = {1: "primera", 2: "segunda"}[n]
-    if clave == "PSA":
-        seguimiento.registrar_acuerdo(
-            u["comite"], _sesion_de_seguimiento(u, exp.ejercicio, "Instrucción de pago a la Fiduciaria"),
-            "instruccion_pago", f"Instruir a la Fiduciaria el pago de la {cual} ministración.", [exp],
-            Unidad.objects.get(clave="FIDUCIARIA"), ministracion=n)
-    sol = solicitudes.enviar_solicitud(direccion, _recargar(exp), n, "Solicitud del escenario de prueba.")
-    pagos.revisar_solicitud(finanzas, sol, "aceptada", "Soportes completos.")
-    if clave != "PSA":
-        pagos.registrar_pago(finanzas, sol, f"DEP-{sol.pk:06d}", timezone.localdate())
-        return [f"{exp.folio}: {cual} ministración pagada"]
-    pagos.remitir_a_fiduciaria(u["comite"], sol, f"ST-FIPASAHEM/{sol.pk:03d}/{ANIO}", "Con la instrucción del Comité.")
+    direccion, finanzas, cual = _direccion(u, clave), u["finanzas"], CUAL.get(n, f"{n}.ª")
+    sol, hechas = exp.solicitudes_pago.filter(ministracion=n).first(), []
+    if sol is not None and sol.estado == E.PAGADA:
+        return []
+    if sol is None or sol.estado in (E.BORRADOR, E.DEVUELTA):
+        hechas += _completar_soportes(u, exp, n)
+        sol = solicitudes.enviar_solicitud(direccion, _recargar(exp), n, "Solicitud del escenario de prueba.")
     sol.refresh_from_db()
-    cheque = cheques.emitir_cheque(u["fiduciaria"], sol, f"FIPASAHEM-{sol.pk:06d}")
-    cheques.enviar_a_delegacion(u["fiduciaria"], cheque)
-    cheques.registrar_entrega(deleg, cheque, exp.solicitante.nombre)
-    return [f"{exp.folio}: cheque de la {cual} ministración entregado"]
+    if sol.estado == E.ENVIADA:
+        pagos.revisar_solicitud(finanzas, sol, "aceptada", "Soportes completos.")
+        sol.refresh_from_db()
+    if sol.estado == E.ACEPTADA:
+        if clave != "PSA":
+            pagos.registrar_pago(finanzas, sol, f"DEP-{sol.pk:06d}", timezone.localdate())
+            return [*hechas, f"{exp.folio}: {cual} ministración pagada"]
+        pagos.remitir_a_fiduciaria(u["comite"], sol, f"ST-FIPASAHEM/{sol.pk:03d}/{ANIO}", "Con la instrucción del Comité.")
+        sol.refresh_from_db()
+    if sol.estado == E.REMITIDA:
+        cheque = Pago.objects.filter(solicitud=sol).first()
+        if cheque is None or not cheque.numero_cheque:
+            cheque = cheques.emitir_cheque(u["fiduciaria"], sol, f"FIPASAHEM-{sol.pk:06d}")
+        if not cheque.enviado:
+            cheques.enviar_a_delegacion(u["fiduciaria"], cheque)
+            cheque.refresh_from_db()
+        if not cheque.entregado:
+            cheques.registrar_entrega(deleg, cheque, exp.solicitante.nombre)
+        return [*hechas, f"{exp.folio}: cheque de la {cual} ministración entregado"]
+    return hechas
+
+
+ENTREGAS = ("bitacora_etf", "solicitud_auditoria_fsc", "aviso_termino", "informe_final")
+SIN_CIERRE = ("ejercicio_cerrado", "baja", "cancelada", "suspendida", "en_devolucion", "reintegrada", "caso_fortuito",
+              "omisiones_por_subsanar", "sustitucion", "prorroga_solicitada")
 
 
 def _cerrar(u, exp):
     """Lo que sigue al primer pago, hasta antes del padrón: entrega de la persona, verificación que cumple, segunda ministración
-    si la hay y cierre del expediente. Guardabosques no entra: su ejercicio son los reportes de todo el año."""
+    si la hay y cierre del expediente. Retoma lo que ya se hizo en pantalla (la entrega, la verificación o un pago). Una
+    verificación con incumplimiento no se cierra sola: la atiende el seguimiento. Guardabosques no entra: su ejercicio son
+    los reportes de todo el año."""
     from ejecucion import comprobaciones, verificacion
     from nucleo import montos
     from seguimiento import cierre
@@ -801,36 +905,74 @@ def _cerrar(u, exp):
     from .demo import archivo_demo
 
     clave, deleg, hoy = exp.programa.clave, _ventanilla(u, exp), timezone.localdate()
-    if clave == "PEG" or exp.estado.clave not in ("pagada", "cheque_entregado") or verificacion.vigente(exp) is not None:
+    if clave == "PEG" or exp.estado.clave in SIN_CIERRE or \
+            not exp.solicitudes_pago.filter(ministracion=1, estado="pagada").exists():
         return []
-    tipos = [t["clave"] for t in comprobaciones.tipos_de_envio(exp)]
-    tipo = next(t for t in ("bitacora_etf", "solicitud_auditoria_fsc", "aviso_termino", "informe_final") if t in tipos)
-    comprobaciones.registrar_envio(
-        deleg, exp, tipo, None if tipo == "aviso_termino" else archivo_demo(f"{tipo}_{exp.folio}.pdf", tipo, exp),
-        descripcion="Entrega del escenario de prueba.", fecha_hecho=hoy if tipo == "aviso_termino" else None)
-    cfg, monto = verificacion.config(exp), montos.monto_si_aprobado(exp)
-    visita = not verificacion.motivo_sin_visita(exp)
-    verificacion.registrar_verificacion(
-        deleg if visita else _direccion(u, clave), _recargar(exp), verificacion.documentos(exp)[0][0],
-        archivo_demo(f"verificacion_{exp.folio}.pdf", "Verificación", exp), fecha_visita=hoy if visita else None,
-        superficie_verificada=monto.superficie_ha if cfg.get("superficie") else None,
-        sobrevivencia="85" if cfg.get("sobrevivencia") else None, observaciones="Verificación del escenario de prueba.")
-    hechas = [f"{exp.folio}: entrega recibida y verificada"]
+    hechas, v = [], verificacion.vigente(exp)
+    if v is None:
+        if not exp.comprobaciones.filter(tipo__in=ENTREGAS).exists():
+            tipos = [t["clave"] for t in comprobaciones.tipos_de_envio(exp)]
+            tipo = next((t for t in ENTREGAS if t in tipos), None)
+            if tipo is None:
+                raise ValidationError("El programa no tiene una entrega con la que se comprueben las actividades.")
+            comprobaciones.registrar_envio(
+                deleg, exp, tipo, None if tipo == "aviso_termino" else archivo_demo(f"{tipo}_{exp.folio}.pdf", tipo, exp),
+                descripcion="Entrega del escenario de prueba.", fecha_hecho=hoy if tipo == "aviso_termino" else None)
+        cfg, monto = verificacion.config(exp), montos.monto_si_aprobado(exp)
+        visita = not verificacion.motivo_sin_visita(exp)
+        verificacion.registrar_verificacion(
+            deleg if visita else _direccion(u, clave), _recargar(exp), verificacion.documentos(exp)[0][0],
+            archivo_demo(f"verificacion_{exp.folio}.pdf", "Verificación", exp), fecha_visita=hoy if visita else None,
+            superficie_verificada=monto.superficie_ha if cfg.get("superficie") else None,
+            sobrevivencia="85" if cfg.get("sobrevivencia") else None, observaciones="Verificación del escenario de prueba.")
+        hechas.append(f"{exp.folio}: entrega recibida y verificada")
+    elif v.resultado == "incumplimiento" and not (v.datos or {}).get("aprobada_por_comite"):
+        raise ValidationError("La verificación registró un incumplimiento: lo atiende el seguimiento de incumplimientos.")
     for n in verificacion.ministraciones_pendientes(_recargar(exp)):
         hechas += _ministrar(u, _recargar(exp), n)
-    cierre.cerrar_expediente(_direccion(u, clave), _recargar(exp))
-    return [*hechas, f"{exp.folio}: expediente cerrado"]
+    exp = _recargar(exp)
+    if exp.estado.clave != "ejercicio_cerrado":
+        cierre.cerrar_expediente(_direccion(u, clave), exp)
+        hechas.append(f"{exp.folio}: expediente cerrado")
+    return hechas
 
 
 PASOS = {"notificada": _notificar, "contrato": _contrato, "firmada": _firma, "planta": _planta, "pagada": _pago,
          "cerrada": _cerrar}
+DETENIDOS = ("no_factible", "desechada", "lista_espera", "faltantes", "validada", "enviada_direccion", "recibida", "baja",
+             "cancelada", "suspendida", "sin_firma_en_plazo")
+
+
+class Avance(NamedTuple):
+    hechas: list
+    detenidas: list       # [(folio, programa, persona, perfil, estado)] que por su estado no siguen
+    problemas: list       # ["folio (etapa): motivo"] de los pasos que no se pudieron hacer
+
+
+def _intentar(problemas, quien, paso, *args):
+    """Hace un paso en su propio punto de guardado: si las reglas no lo permiten, lo anota y deja seguir a las demás."""
+    for intento in range(3):
+        try:
+            with transaction.atomic():
+                return paso(*args)
+        except ValidationError as e:
+            problemas.append(f"{quien}: {'; '.join(e.messages)}")
+        except DatabaseError as e:      # con varios programas a la vez, dos pasos pueden esperar el mismo contador
+            if "deadlock" in str(e).lower() and intento < 2:
+                continue
+            problemas.append(f"{quien}: no se pudo hacer ({type(e).__name__}: {e})")
+        except Exception as e:  # noqa: BLE001 — un expediente con un dato inesperado no debe detener a los demás
+            problemas.append(f"{quien}: no se pudo hacer ({type(e).__name__}: {e})")
+        return None
 
 
 def avanzar(hasta, programas=None):
-    """Lleva las solicitudes del escenario hasta ``hasta`` y devuelve ``(hechas, sin_avance)``.
+    """Lleva las solicitudes del escenario hasta ``hasta`` y devuelve un ``Avance``.
 
-    La sesión del Comité y la publicación son de todo el listado, así que incluyen a la solicitud que se tramita a mano; los
-    demás pasos solo mueven las del escenario. Se puede repetir: cada paso que ya se hizo se omite."""
+    La sesión del Comité y la publicación son de todo el listado, así que incluyen a las solicitudes que se tramitan a mano;
+    los demás pasos solo mueven las del escenario. Cada paso mira el estado actual del expediente: si algo se hizo en
+    pantalla (una firma, un oficio, un rechazo, una baja) lo respeta y sigue desde ahí. Si un expediente no puede avanzar,
+    se anota el motivo y los demás siguen. Se puede repetir: lo que ya se hizo se omite."""
     if hasta not in ETAPAS:
         raise ValidationError(f"Etapa no reconocida: {hasta}. Son {', '.join(ETAPAS)}.")
     if not cargado():
@@ -845,21 +987,91 @@ def avanzar(hasta, programas=None):
                 f"Primero cargue el escenario de {', '.join(faltan)} "
                 f"(escenario_prueba cargar --programa {faltan[0]})."
             )
-    u, hechas = _usuarios(), []
+    u, hechas, problemas = _usuarios(), [], []
     for clave in elegidos:
-        with transaction.atomic():
-            for etapa in ETAPAS[:ETAPAS.index(hasta) + 1]:
-                try:
-                    if etapa == "comite":
-                        hechas += _comite(u, clave)
-                    elif etapa == "publicada":
-                        hechas += _publicar(u, clave)
-                    else:
-                        for exp in expedientes(clave):
-                            hechas += PASOS[etapa](u, _recargar(exp))
-                except ValidationError as e:
-                    raise ValidationError(f"{clave}, etapa «{etapa}»: {'; '.join(e.messages)}") from e
-    detenidos = ("no_factible", "desechada", "lista_espera", "faltantes", "validada", "enviada_direccion")
-    return hechas, [r for e, r in zip(expedientes(elegidos), resumen(elegidos))
-                    if e.estado.clave in detenidos or (
-                        hasta in ("pagada", "cerrada") and e.estado.clave == "planta_entregada" and _sin_recurso(e))]
+        fallidos = set()
+        for etapa in ETAPAS[:ETAPAS.index(hasta) + 1]:
+            if etapa in ("comite", "publicada"):
+                hechas += _intentar(problemas, f"{clave}, {etapa}", _comite if etapa == "comite" else _publicar,
+                                    u, clave) or []
+                continue
+            for exp in expedientes(clave):
+                if exp.pk in fallidos:
+                    continue
+                r = _intentar(problemas, f"{exp.folio} ({etapa})", PASOS[etapa], u, _recargar(exp))
+                if r is None:
+                    fallidos.add(exp.pk)
+                hechas += r or []
+    return Avance(hechas, [r for e, r in zip(expedientes(elegidos), resumen(elegidos))
+                           if e.estado.clave in DETENIDOS or (
+                               hasta in ("pagada", "cerrada") and e.estado.clave == "planta_entregada" and _sin_recurso(e))],
+                  problemas)
+
+
+# ----------------------------------------------------------------------------- solicitudes adicionales
+NOMBRES_EXTRA = (("Adela", "M"), ("Benito", "H"), ("Carmen", "M"), ("Domingo", "H"), ("Esther", "M"), ("Fausto", "H"),
+                 ("Gloria", "M"), ("Héctor", "H"), ("Irene", "M"), ("Julián", "H"), ("Leticia", "M"), ("Moisés", "H"))
+APELLIDOS_EXTRA = ("Albarrán", "Benítez", "Camacho", "Escobar", "Fuentes", "Hinojosa", "Jardón", "Lara", "Mejía", "Nava",
+                   "Olmos", "Pichardo", "Quiroz", "Reza", "Salinas", "Trujillo", "Urbina", "Valdés")
+PERFIL_EXTRA = "Adicional"
+MOTIVOS_EXTRA = {
+    TECNICO_NO: "No cumple un criterio técnico de elegibilidad de las Reglas de Operación (solicitud adicional de prueba).",
+    JURIDICO_NO: "El documento de propiedad no está vigente: no se acredita la legal posesión del predio.",
+}
+DESTINOS_EXTRA = (FACTIBLE, TECNICO_NO, JURIDICO_NO, VALIDADA, FALTANTES)
+
+
+def _persona_extra(k):
+    nombre, sexo = NOMBRES_EXTRA[k % len(NOMBRES_EXTRA)]
+    ap1 = APELLIDOS_EXTRA[k % len(APELLIDOS_EXTRA)]
+    ap2 = APELLIDOS_EXTRA[(7 * k + 3) % len(APELLIDOS_EXTRA)]
+    return (nombre, ap1, ap2, f"19{60 + k % 35}-{1 + k % 12:02d}-{1 + k % 27:02d}", sexo)
+
+
+def _solicitud_extra(clave, destino, k):
+    """Otra solicitud válida con los datos de una factible del programa (la de persona física, si la hay), con persona,
+    predio y, en los núcleos agrarios, núcleo propios, para que las reglas de una plaza por núcleo y de solicitudes repetidas
+    no la detengan."""
+    from dataclasses import replace
+
+    factibles = [s for s in SOLICITUDES[clave] if s.destino == FACTIBLE]
+    base = next((s for s in factibles if s.tipo == "fisica"), factibles[0])
+    persona = _persona_extra(k)
+    cambios = {"persona": persona, "destino": destino, "motivo": MOTIVOS_EXTRA.get(destino, ""),
+               "predio": f"Predio {persona[1]} {k}", "perfil": f"{PERFIL_EXTRA} ({base.perfil.lower()})",
+               "grupos": ("ninguno",)}
+    if destino == JURIDICO_NO and base.propiedad == "escritura":
+        cambios["propiedad"] = "constancia_posesion"
+    if base.organizacion:
+        cambios["organizacion"] = f"{base.organizacion.split()[0]} Loma de {persona[1]} {k}"
+        cambios["predio"] = cambios["organizacion"] if base.guardabosque else cambios["predio"]
+    if base.guardabosque:
+        cambios["guardabosque"] = _persona_extra(k + 997)
+    return replace(base, **cambios)
+
+
+def agregar(programa, cuantas=2, destino=FACTIBLE):
+    """Registra ``cuantas`` solicitudes más del programa, con el mismo camino que las del escenario (ventanilla, validación y
+    dictámenes con las reglas vigentes). Se puede usar en cualquier momento, también después de una sesión del Comité: las
+    nuevas dictaminadas entran a la siguiente. Devuelve ``(folios, problemas)``."""
+    (clave,) = _normalizar_programas(programa)
+    if destino not in DESTINOS_EXTRA:
+        raise ValidationError(f"Destino no reconocido: {destino}. Son {', '.join(DESTINOS_EXTRA)}.")
+    cuantas = int(cuantas)
+    if not 1 <= cuantas <= 10:
+        raise ValidationError("Agregue de 1 a 10 solicitudes a la vez.")
+    if not Usuario.objects.filter(username="comite").exists():
+        preparar()
+    u, ejercicio = _usuarios(), _ejercicio(clave)
+    ya = Expediente.objects.filter(ejercicio=ejercicio, observaciones__startswith=f"{MARCA}. Perfil: {PERFIL_EXTRA}").count()
+    folios, problemas = [], []
+    k = 50 * PROGRAMAS.index(clave) + ya
+    intentos = 0
+    with carga():
+        while len(folios) < cuantas and intentos < 3 * cuantas:
+            s = _solicitud_extra(clave, destino, k)
+            exp = _intentar(problemas, f"{clave} · {s.predio}", _cargar_una, u, ejercicio, s, k % 8, 50 + k % 50)
+            if exp is not None:
+                folios.append(f"{exp.folio} · {exp.beneficiaria.nombre} · {exp.estado.nombre}")
+            k, intentos = k + 1, intentos + 1
+    return folios, problemas
