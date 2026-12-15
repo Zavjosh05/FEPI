@@ -41,6 +41,10 @@ escalones y un corrimiento de hasta 5 m, menor que el error de geolocalización 
 Uso:
     from fuente_landsat import ndvi_landsat
     ndvi, meta = ndvi_landsat(2012, geobox)          # geobox de 10 m del motor
+
+En el motor no hace falta nada: ``prototipo_masa_forestal`` importa este módulo en ``correr``,
+``serie`` y ``compuesto`` y llama ``registrar``, que deja ``FuenteLandsat`` a cargo de 2010-2016
+(los compuestos guardados de esos años llevan ``fuente: landsat-c2-l2``).
 """
 
 from __future__ import annotations
@@ -86,23 +90,37 @@ RADSAT_SENSOR = {"TM": (1 << 2) | (1 << 3) | (1 << 9),
                  "OLI": (1 << 3) | (1 << 4) | (1 << 11)}
 
 # Roy et al. (2016, Remote Sensing of Environment 185:57-70, tabla 2, OLS de reflectancia de
-# superficie): OLI = intercepto + pendiente × ETM+. Solo como referencia: la armonización que se
-# usa es la de NDVI contra Sentinel-2 (abajo), medida en el piloto.
+# superficie): OLI = intercepto + pendiente × ETM+. Solo como referencia (etm_a_oli); para NDVI
+# dan OLI = 0.0235 + 0.9723 × ETM+, es decir, OLI ~0.01 más alto que ETM+ cerca de 0.5, el mismo
+# sentido que lo medido aquí (ver abajo). La armonización que se usa es la medida contra Sentinel-2.
 ROY_2016_ETM_A_OLI = {"red": (0.9047, 0.0061), "nir": (0.8462, 0.0412)}  # (pendiente, intercepto)
 
-# Armonización con Sentinel-2 (piloto Amecameca-Tlalmanalco, zona forestal, compuestos nov-dic;
-# ver resultados/verificacion/landsat_armonizacion/LEEME.md). Por sensor:
+# Armonización con Sentinel-2 (C-23, 15-dic-2026). Medida en el piloto Amecameca-Tlalmanalco,
+# dentro de la zona forestal Serie VII ^(B|S|M|VSA/), compuestos nov-dic, NDVI de Sentinel-2 del
+# motor llevado a 30 m (media de 3 × 3) para la regresión y máscaras a 10 m para el umbral. Tablas
+# en resultados/verificacion/landsat_armonizacion/LEEME.md. Por sensor:
 #   ndvi_s2 = UMBRAL_S2 + pendiente × (ndvi_landsat − umbral)
-# «umbral» es el NDVI de Landsat que mejor reproduce la máscara de bosque de Sentinel-2 con 0.51
-# y «pendiente» la de la regresión de eje mayor reducido (RMA) del NDVI de Sentinel-2 llevado a
-# 30 m contra el de Landsat. Así el umbral 0.51 y el margen de cambio 0.10 del motor se aplican
-# tal cual al NDVI armonizado. TM no coincide en el tiempo con Sentinel-2 ni con OLI; se le dan
-# los valores de ETM+ (TM y ETM+ son casi idénticos en rojo y NIR) y se comprobó con 2010.
+# - umbral: NDVI del sensor cuya máscara reproduce mejor la de Sentinel-2 con 0.51. Criterio: de los
+#   umbrales con kappa medio (por año) a menos de 0.01 del máximo, el de menor diferencia media
+#   absoluta de hectáreas. OLI (Landsat 8, 2017, 2018, 2019 y 2023; L8+L9 en 2023): 0.54, kappa
+#   medio 0.59, acuerdo 93 %, diferencia media −1.3 % (por año de −12 % a +6 %). ETM+ (Landsat 7,
+#   2017-2019; 2023 no sirve: órbita a la deriva, kappa 0.06): 0.51, kappa 0.60, acuerdo 94 %,
+#   −0.3 % (de −5.7 % a +5.3 %).
+# - pendiente: media de la regresión de eje mayor reducido (RMA) de Sentinel-2 contra el sensor
+#   (OLI 1.02, 1.01, 0.97, 0.98 -> 1.00; ETM+ 0.99, 1.07, 1.07 -> 1.04). Solo pesa en el margen de
+#   cambio (0.10 en la escala de Sentinel-2).
+# - TM (Landsat 5) no coincide con Sentinel-2 ni con OLI. Se compone TM -> ETM+ (RMA de 3 pares de
+#   la misma órbita 026/046 a 8 días, dic-2010 y ene-2011, r² 0.95-0.97: ETM+ = 1.0905 × TM −
+#   0.0004; tm_vs_etm.csv) con ETM+ -> Sentinel-2: pendiente 1.04 × 1.0905 = 1.134, umbral
+#   (0.51 + 0.0004) / 1.0905 = 0.468. Solo 2010 tiene una escena TM útil.
+# Con estos valores el motor aplica 0.51 y el margen 0.10 a toda la serie sin saber de qué satélite
+# viene el año. Comprobación cruzada 2013-2016 (ETM+ armonizado contra OLI armonizado): acuerdo
+# 92-98 %, kappa 0.45-0.82, diferencia de −3.7 % a +4.1 % (sin armonizar, de −5.2 % a +0.2 %).
 UMBRAL_S2 = 0.51
 ARMONIZACION = {
-    "OLI": {"pendiente": 1.0, "umbral": 0.51},
-    "ETM+": {"pendiente": 1.0, "umbral": 0.51},
-    "TM": {"pendiente": 1.0, "umbral": 0.51},
+    "OLI": {"pendiente": 1.0, "umbral": 0.54},
+    "ETM+": {"pendiente": 1.04, "umbral": 0.51},
+    "TM": {"pendiente": 1.134, "umbral": 0.468},
 }
 
 
@@ -323,7 +341,7 @@ def _huella(items, gb30, margen_m=1000):
 # ==========================================================================
 def ndvi_landsat(anio, geobox, ventana=VENTANA, nubes_max=NUBES_MAX, *, plataformas=None,
                  categorias=CATEGORIAS, armonizar=True, nieve=True, items=None, dentro=None,
-                 coef=None, devolver_30m=False):
+                 coef=None, devolver_30m=False, fallar_lectura=False):
     """NDVI mediano de noviembre-diciembre (o `ventana`) de Landsat C2 L2 sobre `geobox`.
 
     - `geobox`: malla del motor (10 m, EPSG:32614) o cualquiera en EPSG:32614 norte-arriba.
@@ -333,6 +351,9 @@ def ndvi_landsat(anio, geobox, ventana=VENTANA, nubes_max=NUBES_MAX, *, platafor
     - `items`: escenas ya buscadas (para no repetir la búsqueda en cada bloque).
     - `dentro`: máscara booleana del geobox donde se cuenta el % sin dato (None = todo).
     - `devolver_30m`: además regresa el compuesto en la malla de 30 m (meta['ndvi_30m'], meta['malla_30m']).
+    - `fallar_lectura`: True = una lectura fallida (red caída) es error, en vez de dejar la pasada
+      sin dato en silencio. La fuente del motor lo usa: el compuesto se guarda una sola vez y el
+      bloque que falla se repite al reanudar.
 
     Regresa (ndvi float32 con la forma del geobox y NaN sin dato, metadatos).
     """
@@ -364,7 +385,7 @@ def ndvi_landsat(anio, geobox, ventana=VENTANA, nubes_max=NUBES_MAX, *, platafor
         sensor = sensor_de(its[0])
         escala, offset = _escala(its[0], ASSETS["red"])
         ds = load(its, bands=[ASSETS[k] for k in ("red", "nir", "qa", "radsat")], geobox=gb30,
-                  groupby="solar_day", chunks=ch, resampling="nearest", fail_on_error=False,
+                  groupby="solar_day", chunks=ch, resampling="nearest", fail_on_error=fallar_lectura,
                   patch_url=firmar_url)
         ds = ds.isel(time=0) if "time" in ds.dims else ds
         nd = ndvi_escena(ds[ASSETS["red"]], ds[ASSETS["nir"]], ds[ASSETS["qa"]], ds[ASSETS["radsat"]],
@@ -409,3 +430,74 @@ def ndvi_landsat(anio, geobox, ventana=VENTANA, nubes_max=NUBES_MAX, *, platafor
     if devolver_30m:
         meta["ndvi_30m"], meta["malla_30m"] = med30, gb30
     return out, meta
+
+
+# ==========================================================================
+# 4. Fuente del motor (interfaz de prototipo_masa_forestal.FuenteSentinel2)
+# ==========================================================================
+ANIO_MIN_LANDSAT = 2010        # primer año de la serie C-23
+# El motor cuenta la nieve como dato válido en Sentinel-2 (SCL 11, NDVI bajo = sin bosque); aquí
+# igual, para que los dos lados de la serie traten la nieve del Iztaccíhuatl y el Nevado lo mismo.
+NIEVE_ES_DATO = True
+
+
+def _firma_armonizacion(coef=None) -> str:
+    c = coef or ARMONIZACION
+    return ",".join(f"{s}:{c[s]['pendiente']:.4f}:{c[s]['umbral']:.4f}" for s in sorted(c))
+
+
+def limitar_por_escena_wrs(items, maximo):
+    """Las `maximo` escenas menos nubladas de cada cuadro WRS (path/row), como --escenas-max por
+    tesela en Sentinel-2. None = todas."""
+    if not maximo:
+        return items
+    grupos = defaultdict(list)
+    for it in items:
+        p = it.properties
+        grupos[(p.get("landsat:wrs_path"), p.get("landsat:wrs_row"))].append(it)
+    elegidas = set()
+    for its in grupos.values():
+        its.sort(key=lambda it: (it.properties.get("eo:cloud_cover", 100), str(it.properties.get("datetime")), it.id))
+        elegidas.update(id(it) for it in its[:maximo])
+    return [it for it in items if id(it) in elegidas]
+
+
+class FuenteLandsat:
+    """NDVI anual de Landsat C2 L2 (Planetary Computer) ya en la escala de Sentinel-2 del motor.
+
+    Cumple la interfaz de ``prototipo_masa_forestal.FuenteSentinel2``. El NDVI se convierte por
+    sensor con ``ARMONIZACION`` antes de la mediana, así que el motor aplica a toda la serie el
+    mismo umbral (0.51) y el mismo margen de cambio (0.10) sin saber de qué satélite viene el año.
+    ``calculo`` lleva los coeficientes: si cambian, los compuestos guardados dejan de coincidir y
+    se recalculan."""
+    nombre = COLECCION
+    calculo = (f"ndvi-mediana/qa_pixel+radsat/{'+'.join(CATEGORIAS)}/nieve={'dato' if NIEVE_ES_DATO else 'fuera'}"
+               f"/30m-vecino/s2[{_firma_armonizacion()}]/v1")
+
+    def __init__(self):
+        self.ultimo_meta = None   # metadatos del último compuesto (sensores, pasadas, huecos SLC-off)
+
+    def escenas(self, geobox, anio, ventana, nubes_max, escenas_max):
+        import sys
+        items = buscar_landsat(geobox, anio, tuple(ventana), nubes_max)
+        if not items:
+            sys.exit(f"No hay escenas Landsat T1 del {ventana[0]} al {ventana[1]} de {anio} en la zona.")
+        elegidas = limitar_por_escena_wrs(items, escenas_max)
+        sens = Counter(sensor_de(it) for it in elegidas)
+        extra = f" (de {len(items)}; máximo {escenas_max} por cuadro WRS)" if len(elegidas) < len(items) else ""
+        print(f"  {len(elegidas)} escenas Landsat para el compuesto de {anio}{extra}: "
+              + ", ".join(f"{s} {n}" for s, n in sorted(sens.items())))
+        if set(sens) == {"ETM+"}:
+            print(f"  Aviso: {anio} solo tiene Landsat 7 (SLC-off, franjas sin dato): calidad menor")
+        return elegidas
+
+    def compuesto(self, items, geobox, anio=None):
+        nd, self.ultimo_meta = ndvi_landsat(anio, geobox, items=items, nieve=not NIEVE_ES_DATO,
+                                            fallar_lectura=True)
+        return nd
+
+
+def registrar(registrar_fuente):
+    """Lo llama el motor (_cargar_fuentes_extra): Landsat queda a cargo de 2010-2016. La lectura
+    usa la configuración de GDAL del motor (los archivos de Azure se firman en patch_url)."""
+    registrar_fuente(FuenteLandsat(), range(ANIO_MIN_LANDSAT, ANIO_MIN_SENTINEL))

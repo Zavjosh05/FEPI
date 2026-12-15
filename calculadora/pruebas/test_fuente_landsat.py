@@ -154,3 +154,49 @@ def test_c23_red_compuesto_2012_solo_landsat_7_en_el_piloto():
     assert meta["sensores"] == {"ETM+": meta["pasadas"]} and meta["pasadas"] >= 2
     assert meta["pct_huecos_slc"] is not None
     assert np.isfinite(nd).mean() > 0.9 and -1 <= np.nanmin(nd) and np.nanmax(nd) <= 1.5
+
+
+def _item(i, plat="landsat-7", path="026", row="047", nubes=10.0, fecha="2014-11-10"):
+    return SimpleNamespace(id=i, properties={"platform": plat, "landsat:wrs_path": path, "landsat:wrs_row": row,
+                                             "eo:cloud_cover": nubes, "datetime": f"{fecha}T17:00:00Z"})
+
+
+def test_c23_escenas_max_por_cuadro_wrs():
+    items = [_item("a", nubes=30), _item("b", nubes=5), _item("c", nubes=12),
+             _item("d", row="046", nubes=50), _item("e", row="046", nubes=40)]
+    assert [x.id for x in fl.limitar_por_escena_wrs(items, 2)] == ["b", "c", "d", "e"]
+    assert [x.id for x in fl.limitar_por_escena_wrs(items, 1)] == ["b", "e"]   # conserva el orden
+    assert fl.limitar_por_escena_wrs(items, None) is items
+
+
+def test_c23_fuente_cumple_la_interfaz_del_motor_y_se_registra_para_2010_2016(monkeypatch):
+    f = fl.FuenteLandsat()
+    assert f.nombre == "landsat-c2-l2"
+    # La clave de los compuestos guardados cambia si cambian los coeficientes de armonización
+    for s, c in fl.ARMONIZACION.items():
+        assert f"{s}:{c['pendiente']:.4f}:{c['umbral']:.4f}" in f.calculo
+    registradas = {}
+    fl.registrar(lambda fuente, anios: registradas.update({a: fuente.nombre for a in anios}))
+    assert sorted(registradas) == list(range(2010, 2017))
+
+    # El motor la carga sola (_cargar_fuentes_extra) y le da 2010-2016; 2017 sigue en Sentinel-2
+    import prototipo_masa_forestal as pm
+    monkeypatch.setattr(pm, "FUENTES", dict(pm.FUENTES))
+    monkeypatch.setattr(pm, "ANIOS_FUENTE", {})
+    pm._cargar_fuentes_extra()
+    assert pm.fuente_para(2010).nombre == pm.fuente_para(2016).nombre == "landsat-c2-l2"
+    assert pm.fuente_para(2017).nombre == pm.FUENTE_PREDETERMINADA.nombre
+    p = pm.parametros_compuesto(pm.fuente_para(2014), 2014, ("11-01", "12-31"), 60, None)
+    assert p["fuente"] == "landsat-c2-l2" and p["calculo"] == f.calculo
+
+    # compuesto(items, geobox, anio): la fuente pasa las escenas tal cual y avisa de las lecturas fallidas
+    visto = {}
+
+    def falso(anio, geobox, **kw):
+        visto.update(kw, anio=anio)
+        return np.zeros(geobox.shape, "float32"), {"pasadas": 0}
+    monkeypatch.setattr(fl, "ndvi_landsat", falso)
+    gb = _gb(515180, 2130160, 9, 6)
+    nd = f.compuesto(["x"], gb, 2014)
+    assert nd.shape == (6, 9) and visto["items"] == ["x"] and visto["fallar_lectura"] is True
+    assert visto["nieve"] is (not fl.NIEVE_ES_DATO) and f.ultimo_meta == {"pasadas": 0}
