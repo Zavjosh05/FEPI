@@ -277,6 +277,10 @@ def test_sprint_3_recorrido_completo_peg_reportes_evaluacion_caspeg_y_cuatro_min
             pago = pagos.registrar_pago(finanzas, sol, f"DEP-{n:04d}", timezone.localdate())
             assert pago.tipo == "deposito"
             r.relevo("pagada", finanzas, None, {dpf.username}, u, tipo_acuse="pago_ministracion")
+            # ROP PEG 10.1 fr. XV: el Guardabosque acusa el depósito desde su cuenta y la Delegación lo verifica (D-167).
+            pagos.confirmar_recepcion_pago(guardabosque, pago, fecha_recepcion=timezone.localdate())
+            pago = pagos.verificar_recepcion_pago(deleg, pago, resultado="revisado")
+            assert pago.recepcion_estado == "verificado"
         pagado += sol.importe
     assert [e.nombre_periodo for e in reportes.periodos_senalados(exp)] == []
     assert pagado == montos.monto_aprobado(exp).total == Decimal("25550.00")

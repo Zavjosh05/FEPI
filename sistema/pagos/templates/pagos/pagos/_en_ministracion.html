@@ -5,7 +5,7 @@
 {% endfor %}
 {% if m.pago %}
 <div class="alert alert-success small py-2 mt-2 mb-0" data-prueba="pago-m{{ m.numero }}">
-  <div><strong>Envío (Finanzas):</strong> pagada el <strong data-prueba="fecha-pago">{{ m.pago.fecha_pago|date:"d/m/Y" }}</strong> · {{ m.pago.importe|moneda }} · {{ m.pago.get_tipo_display }} · referencia {{ m.pago.referencia }}{% if m.pago.motivo_cheque %} · motivo del cheque: {{ m.pago.motivo_cheque }}{% endif %}
+  <div><strong>Pagada</strong> por Administración y Finanzas el <strong data-prueba="fecha-pago">{{ m.pago.fecha_pago|date:"d/m/Y" }}</strong> · {{ m.pago.importe|moneda }} · {{ m.pago.get_tipo_display }} · referencia {{ m.pago.referencia }}{% if m.pago.motivo_cheque %} · motivo del cheque: {{ m.pago.motivo_cheque }}{% endif %}
   · pago de la solicitud {{ m.pago.solicitud.folio }}{% if m.pago.periodo %} · periodo {{ m.pago.periodo }}{% endif %}{% if m.pago.acuse %} · acuse <a href="{% url 'nucleo:acuse' m.pago.acuse.folio %}" target="_blank">{{ m.pago.acuse.folio }}</a>{% endif %}</div>
   {% if m.pago.aviso %}<div>Aviso de pago a la persona por la Delegación: {% if m.pago.aviso.notificada_en %}notificada el {{ m.pago.aviso.notificada_en|date:"d/m/Y H:i" }} h{% else %}por notificar{% endif %}.</div>{% endif %}
   {% if es_peg %}
