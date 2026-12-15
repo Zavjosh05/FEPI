@@ -247,8 +247,14 @@ clasificador de destino se siguen leyendo de internet.
 **Compuestos del estado, un año por corrida** (desde `calculadora/`; se retoma si se corta):
 
 ```bash
-python src/prototipo_masa_forestal.py compuesto --aoi datos/edomex/estado_mexico.gpkg --anio 2024 --compuestos datos/compuestos
+python src/prototipo_masa_forestal.py compuesto --aoi datos/edomex/estado_mexico.gpkg --anio 2024 \
+  --zona-forestal datos/edomex/usv_serie7_edomex.gpkg --compuestos datos/compuestos
 ```
+
+Se guardan en float32 recortados a la zona forestal: dan los mismos bits que sin caché y caben en
+el presupuesto (~155 MB por año de Sentinel-2 en el estado, ~1.7 GB para 2010–2026; en toda la
+zona de interés serían ~680 MB por año). A cambio, las corridas que los usen necesitan un umbral
+numérico (el estado usa 0.51) y hay que regenerarlos si se amplía la zona forestal.
 
 Después, cualquier corrida con los mismos parámetros de lectura usa esa carpeta:
 `serie ... --bloques --compuestos datos/compuestos`. Una corrida sobre una zona menor (un
@@ -269,6 +275,19 @@ detiene si la malla no coincide o si el compuesto no cubre los píxeles que usa 
 regenerarlo (`compuesto --reiniciar`) si cambia el cálculo del NDVI (el campo `calculo` de la
 fuente), o si Earth Search reprocesa las escenas del año. El compuesto de nov-dic de un año no está completo hasta enero del
 siguiente: no generarlo antes.
+
+**2010–2016 con Landsat.** Antes de 2017 no hay Sentinel-2 de nov-dic en Earth Search; esos años
+se miden con Landsat Collection 2 Level-2 (STAC de Planetary Computer, sin cuenta, con token SAS
+anónimo) en `src/fuente_landsat.py`, que el motor registra para 2010–2016 en `correr`, `serie` y
+`compuesto`. El compuesto es la mediana nov-dic de todas las pasadas T1 (Landsat 5, 7 y 8) con
+máscara QA_PIXEL/QA_RADSAT, calculada a 30 m y llevada a 10 m por vecino más cercano. Cada escena
+se armoniza a la escala del NDVI de Sentinel-2 (OLI: umbral 0.54; ETM+: 0.51 y pendiente 1.04; TM:
+0.468 y 1.134, medidos en el piloto contra Sentinel-2 de 2017, 2018, 2019 y 2023), así que el
+umbral 0.51 y el margen 0.10 valen para toda la serie. En el piloto un año Landsat reproduce el
+bosque de Sentinel-2 con un acuerdo de 92–96 % y ±5 % de hectáreas (2014: 16,674 ha; 2017 con
+Sentinel-2: 16,667). 2010–2012 dependen de Landsat 7 con bandeo SLC-off y son de menor calidad.
+En comparaciones que terminen en un año Landsat se usa `--no-clasificar-destino` y no se pasan
+incendios de esos años: el clasificador y el dNBR leen bandas de Sentinel-2.
 
 **Fallas de red.** Sin caché, una escena que no se puede leer se omite con un aviso
 (`Ignoring read failure`) y la siguiente corrida la vuelve a intentar. Un compuesto guardado nunca

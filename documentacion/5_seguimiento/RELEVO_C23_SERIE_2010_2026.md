@@ -21,7 +21,7 @@ Leer primero `AGENTS.md` (secciones 1 a 9) y `calculadora/README.md`.
 | 2 | Módulo `fuente_landsat.py` (compuesto nov-dic Landsat 5/7/8, máscara QA_PIXEL, remuestreo a la malla de 10 m) y armonización con Sentinel-2 en el piloto | Hecho (15-dic): `ARMONIZACION` OLI 1.00/0.54, ETM+ 1.04/0.51, TM 1.134/0.468 (umbral Landsat que reproduce la máscara S2 con 0.51; acuerdo 92–96 %, kappa medio 0.59–0.60, ±5 % de ha por año); 11 pruebas (1 con red) | `calculadora/src/fuente_landsat.py`, `calculadora/pruebas/test_fuente_landsat.py`, informe `calculadora/resultados/verificacion/landsat_armonizacion/LEEME.md` (ignorada) |
 | 3 | Verificar en el piloto: con caché vacío, con caché lleno y sin caché deben dar IDÉNTICO (`src/comparar_resultados.py`) | Hecho (15-dic): sin = lleno = vacío IDÉNTICO en las 8 salidas; NDVI bit a bit; dos compuestos generados aparte, iguales bit a bit. 9.8 MB por año (float32, zona de interés); con `compuesto --zona-forestal` 5.2 MB y también IDÉNTICO (umbral 0.50). Tamaños y tiempos del estado en el README («Compuestos anuales guardados») | `calculadora/resultados/verificacion/` |
 | 4 | Conectar Landsat al punto de fuentes por año del motor | Hecho (15-dic): `FuenteLandsat` + `registrar` (2010–2016); NDVI ya en escala S2, el motor usa 0.51 en toda la serie. Piloto: compuesto 2014 por bloques IDÉNTICO a una sola vez; `serie 2014 2017` 16,674 → 16,667 ha | `resultados/verificacion/c23_landsat/`, `c23_serie_2014_2017/` |
-| 5 | Generar los compuestos del estado, un año por corrida, en segundo plano con vigilante (aviso si el log pasa 15 min sin cambiar o aparece un Traceback; pedir que no se suspenda el equipo) | Pendiente | `calculadora/datos/compuestos/` (ignorada por git) |
+| 5 | Generar los compuestos del estado, un año por corrida, en segundo plano con vigilante | En curso desde el 15-dic (tarde): float32 recortado a la zona forestal (decisión por presupuesto: ~155 MB por año, idéntico). Orden 2024, 2023, 2025, 2022…2017 (Sentinel-2), 2016…2010 (Landsat); 3 intentos por año; se retoma con el mismo comando | `calculadora/datos/compuestos/`; cadena y registros en `calculadora/resultados/verificacion/c23_estado/` (`cadena.sh`, `tiempos.txt`, `compuesto_<año>.log`) |
 | 6 | Correr `serie` 2010–2025 desde los compuestos, regenerar la página y validar contra Hansen y MapBiomas | Pendiente | |
 | 7 | README, CHANGELOG, bitácora (C-23 → Hecho), AVANCE y tablero | Pendiente | |
 
@@ -38,21 +38,4 @@ Leer primero `AGENTS.md` (secciones 1 a 9) y `calculadora/README.md`.
 
 ## Último punto exacto
 
-2026-12-15, tarde: pasos 1 y 3 hechos y commiteados («C-23: compuestos Sentinel-2 guardados y verificados en el piloto»).
-Revisión del código: correcto en clave, malla, ventanas, reanudación y nodata; se corrigió que un compuesto se guardara
-con escenas omitidas por fallas de red (ahora lectura estricta, 3 intentos y, si persiste, se detiene sin escribir el
-bloque). Piloto 2023→2024 (umbral auto, de una sola vez): sin caché = caché lleno = caché vacío IDÉNTICO
-(`comparar_resultados.py`, 8 salidas); con `compuesto --zona-forestal` y umbral 0.50, IDÉNTICO. 9.8 MB por año en
-float32 con la zona de interés, 5.2 MB con la zona forestal. Pruebas: `test_compuestos.py` 8; batería completa 115 + 2 del
-navegador que fallaron con la máquina cargada y pasan solas. Hallazgo aparte: la lectura de bandas del clasificador
-(`rasgos_en_puntos`, `fail_on_error` por defecto) se cortó por la red tres veces hoy, con y sin caché; se retoma con el
-mismo comando (propuesta: reintentos ahí también).
-
-**Decisión pendiente de Joshua antes del paso 5:** con float32 y toda la zona de interés el estado ocupa ~680 MB por año
-de Sentinel-2 (~7.5 GB para 2010–2026), fuera del presupuesto. Sin pérdida y dentro del presupuesto: recorte a la zona
-forestal (`compuesto --zona-forestal datos/edomex/usv_serie7_edomex.gpkg`): ~155 MB por año, ~1.7 GB en total; exige
-umbral numérico (0.51) y regenerar si se amplía la zona. Alternativas con pérdida: int16 (~355 MB por año con la zona de
-interés, ~80 MB con la zona forestal; cambia ~0.006 % de los píxeles de bosque). Comando de un año (desde `calculadora/`):
-`python src/prototipo_masa_forestal.py compuesto --aoi datos/edomex/estado_mexico.gpkg --anio 2024 --compuestos
-datos/compuestos` (+ `--zona-forestal datos/edomex/usv_serie7_edomex.gpkg` si se elige el recorte). Estimado: de 40 min a
-2.5 h por año según la red. Siguiente: paso 5, con vigilante.
+2026-12-15 (tarde): pasos 1 a 4 hechos y en commit (`0ca4e57`, `2c9514b`). Paso 5 corriendo: ver `c23_estado/tiempos.txt`. Si se cortó, volver a correr `bash calculadora/resultados/verificacion/c23_estado/cadena.sh`: cada año ya terminado se salta (el compuesto existe y su JSON coincide) y el que quedó a medias se retoma por bloques. Comprobar antes que no siga corriendo otra copia (procesos `python.exe` con `compuesto`). Después: paso 6 (`serie --anios 2010 … 2025 --umbral-ndvi 0.51 --bloques --compuestos datos/compuestos`, con `--no-clasificar-destino` para tramos Landsat; incendios solo 2019–2024), página y validación.
