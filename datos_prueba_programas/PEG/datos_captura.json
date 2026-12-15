@@ -1190,9 +1190,16 @@
    ],
    "boton": "Registrar el pago",
    "resultado": "Ministración 1 «Pagada».",
-   "fin": "Aquí termina la guía de PEG (D-147). Las ministraciones 2 a 4 se pagan con los reportes mensuales de los meses siguientes, que se validan conforme avanza el ejercicio; el expediente no llega al cierre en una sola sesión de prueba."
+   "fin": "Para terminar la prueba corta, confirma la recepción en el portal del Guardabosque. Adjunta complementarios/acuse_deposito_ministracion_1_PEG.pdf o genera la constancia. Verifica el envío y la recepción en Delegación. Para los depósitos 2 a 4 sigue la tabla del recorrido anual."
   }
  ],
+ "acuses_deposito": {
+  "1": "complementarios/acuse_deposito_ministracion_1_PEG.pdf",
+  "2": "complementarios/acuse_deposito_ministracion_2_PEG.pdf",
+  "3": "complementarios/acuse_deposito_ministracion_3_PEG.pdf",
+  "4": "complementarios/acuse_deposito_ministracion_4_PEG.pdf"
+ },
+ "evidencia_informe_nucleo": "complementarios/evidencia_informe_nucleo_PEG.pdf",
  "reportes_mensuales": {
   "2026-01": "02_reporte_mensual_por_el_portal/reporte_mensual_enero_PEG.pdf",
   "2026-02": "02_reporte_mensual_por_el_portal/reporte_mensual_febrero_PEG.pdf",

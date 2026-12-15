@@ -38,19 +38,21 @@ BATS = {
     "pagada": ("11_pago.bat", "Primera ministración (soportes, solicitud, revisión y pago)"),
     "cerrada": ("12_cierre.bat", "Entrega, verificación, segunda ministración y cierre"),
 }
-# Lo que un .bat no hace en un programa (14-dic-2026: PEG no lleva polígono, visita de campo, planta ni cierre técnico).
+# Cada guía describe las etapas que realmente recorre el escenario.
 NO_APLICA = {
-    "PEG": {"visita": "No aplica en PEG: sin visita de campo ni polígono; los casos siguen en «Solicitud recibida»",
-            "planta": "No aplica en PEG: sin Vale de Planta",
-            "cerrada": "No aplica en PEG: la continuidad sigue con los reportes mensuales (sin entrega ni verificación)"},
+    clave: {"planta": f"No aplica en {clave}, sin Vale de Planta"}
+    for clave in ("CC", "MFS", "PSA", "PEG")
 }
+NO_APLICA["PEG"]["visita"] = "Sin visita de campo ni polígono. El caso sigue en «Solicitud recibida»."
 
 
 def que_hace(clave, etapa):
-    """Descripción del .bat para el programa: la general o «No aplica …» si en ese programa no hace nada."""
-    if etapa in NO_APLICA.get(clave, {}):
-        return NO_APLICA[clave][etapa]
-    return BATS[etapa][1]
+    if clave == "PEG" and etapa == "pagada":
+        return "Primer reporte validado por el CASPEG, depósito, acuse y verificación de envío y recepción."
+    if clave == "PEG" and etapa == "cerrada":
+        return ("Procesa los grupos restantes con reportes y depósitos verificados. Si los cuatro tienen meses, "
+                "registra el informe al núcleo y cierra. La tabla muestra la firma de diciembre, con un solo grupo.")
+    return NO_APLICA.get(clave, {}).get(etapa, BATS[etapa][1])
 
 
 TIPOS = {"fisica": "Persona física", "nucleo_agrario": "Núcleo agrario", "juridica_colectiva": "Persona jurídico colectiva",

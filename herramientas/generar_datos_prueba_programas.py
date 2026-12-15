@@ -43,6 +43,32 @@ REPORTES_PEG = [
 ]
 
 
+ACUSES_PEG = {n: f"acuse_deposito_ministracion_{n}_PEG.pdf" for n in range(1, 5)}
+INFORME_PEG = "evidencia_informe_nucleo_PEG.pdf"
+
+
+def soportes_peg(info, reglas):
+    # El primer acuse se conserva en complementarios para los recorridos existentes.
+    from decimal import Decimal
+
+    datos = [f"Núcleo agrario: {info['predio']} ({info['municipio']})",
+             f"Guardabosque: {info['solicitante']['guardabosque']['nombre_completo']}"]
+    prueba = "Ejemplo ficticio para pruebas del PEG 2026. Sin validez oficial."
+    archivos = {}
+    for n, archivo in ACUSES_PEG.items():
+        if n == 1:
+            continue
+        monto = Decimal(str(reglas["montos"][0]["monto"])) * reglas["ministraciones"][n - 1]["porcentaje"] / 100
+        archivos[archivo] = pdf_simple(f"PEG 2026 - Acuse de depósito de la ministración {n}", [
+            *datos, f"Referencia: DEP-PEG-2026-{n:04d}", f"Importe recibido: ${monto:,.2f} MXN",
+            "Confirmo la recepción del depósito en mi cuenta. Firma simulada de la persona beneficiaria.", prueba])
+    archivos[INFORME_PEG] = pdf_simple("PEG 2026 - Constancia de informe al núcleo agrario", [
+        *datos, "El comisariado recibió el informe de actividades del ejercicio 2026 y la bitácora de recorridos.",
+        "Se comunicaron las acciones de vigilancia, prevención de incendios y conservación del bosque.",
+        "Recepción y firma simuladas del comisariado.", prueba])
+    return archivos
+
+
 def reporte_peg(info, numero, mes, actividad, resultado):
     from html import escape
     from weasyprint import HTML
@@ -819,7 +845,9 @@ CASOS = {
             ("comprobante_cuenta_guardabosque_PEG.pdf", "Estado de cuenta bancaria a nombre del Guardabosque"),
             *[(f"reporte_mensual_{mes}_PEG.pdf", f"Reporte mensual de actividades · {mes.capitalize()} 2026")
               for mes, _, _ in REPORTES_PEG],
-            ("acuse_deposito_ministracion_1_PEG.pdf", "Acuse de recibo del depósito firmado por el Guardabosque"),
+            (ACUSES_PEG[1], "Acuse de recibo del depósito firmado por el Guardabosque"),
+            *[(ACUSES_PEG[n], f"Acuse del depósito de la ministración {n}") for n in (2, 3, 4)],
+            (INFORME_PEG, "Evidencia del informe de actividades al núcleo agrario"),
         ],
     },
 }
@@ -2034,9 +2062,9 @@ def _operacion_peg(info):
              _c("fecha_pago", "Fecha del pago", "{hoy}"),
          ],
          "boton": "Registrar el pago", "resultado": "Ministración 1 «Pagada».",
-         "fin": ("Aquí termina la guía de PEG (D-147). Las ministraciones 2 a 4 se pagan con los reportes mensuales de los "
-                 "meses siguientes, que se validan conforme avanza el ejercicio; el expediente no llega al cierre en una sola "
-                 "sesión de prueba.")},
+         "fin": ("Para terminar la prueba corta, confirma la recepción en el portal del Guardabosque. Adjunta "
+                 "complementarios/acuse_deposito_ministracion_1_PEG.pdf o genera la constancia. Verifica el envío "
+                 "y la recepción en Delegación. Para los depósitos 2 a 4 sigue la tabla del recorrido anual.")},
     ]
 
 
@@ -2144,6 +2172,20 @@ def html_guia(clave, info, secciones, carpetas, ruta):
               "<p><strong>Reportes de enero a diciembre.</strong> En <code>02_reporte_mensual_por_el_portal/</code> "
               "hay un PDF por mes. Selecciona el periodo en el portal y adjunta el archivo del mismo mes. "
               "Si el contrato comienza después de enero, usa solo los periodos habilitados desde la firma.</p>"]
+        h += ["<div style='break-inside: avoid'><h2>Recorrido anual de PEG · hasta cuatro ministraciones</h2>",
+              "<p>El caso de prueba reparte el monto en cuatro partes iguales. Cada mes requiere su propio reporte. "
+              "Delegación revisa, <code>dir_dpf</code> evalúa y el CASPEG valida cada periodo del grupo antes "
+              "de solicitar el depósito. Los grupos y porcentajes son supuestos de la demostración.</p>",
+              _tabla(["Pago", "Firma en enero", "Firma en junio", "Acuse opcional en complementarios/"],
+                     [[str(n), enero, junio, f"<code>{ACUSES_PEG[n]}</code>"] for n, enero, junio in (
+                         (1, "Enero", "Junio"), (2, "Febrero y marzo", "Julio y agosto"),
+                         (3, "Abril y mayo", "Septiembre y octubre"), (4, "Junio a diciembre", "Noviembre y diciembre"))]),
+              "<p>Después de cada pago, entra al portal como Guardabosque y elige <strong>Confirmar recepción</strong>. "
+              "Indica la fecha real de recepción y adjunta el acuse o deja que el portal lo genere. Si hay observaciones, "
+              "envía el acuse corregido. Delegación verifica el envío y la recepción antes del siguiente pago.</p>",
+              f"<p>Para cerrar, registra <code>{ruta[INFORME_PEG]}</code> como evidencia del informe al núcleo agrario "
+              "y comprueba los cuatro depósitos verificados. Si la firma es en diciembre, solo hay un periodo. "
+              "El trámite queda pagado en espera de que se defina cómo repartir los grupos sin meses.</p></div>"]
     h += ["<h2>Carpetas de este programa</h2>",
           _tabla(["Carpeta", "Para qué se usa", "Archivos"],
                  [(f"<code>{c}/</code>", e(para), "<br>".join(f"<code>{e(a)}</code>" for a, _ in archivos)) for c, para, archivos in carpetas]),
@@ -2364,6 +2406,8 @@ def datos_captura(clave, info, secciones, ruta=None):
         "operacion": operacion_de(clave, info) or [],
     }
     if clave == "PEG":
+        salida["acuses_deposito"] = {str(n): ruta[nombre] for n, nombre in ACUSES_PEG.items()}
+        salida["evidencia_informe_nucleo"] = ruta[INFORME_PEG]
         salida["reportes_mensuales"] = {
             f"2026-{numero:02d}": ruta[f"reporte_mensual_{mes}_PEG.pdf"]
             for numero, (mes, _, _) in enumerate(REPORTES_PEG, 1)
@@ -2568,6 +2612,7 @@ def _contenido_archivos(clave, info, reglas, reqs_en_base=None):
     )
 
     if clave == "PEG":
+        archivos.update(soportes_peg(info, reglas))
         for numero, (mes, actividad, resultado) in enumerate(REPORTES_PEG, 1):
             archivos[f"reporte_mensual_{mes}_PEG.pdf"] = reporte_peg(info, numero, mes, actividad, resultado)
 
