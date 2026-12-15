@@ -158,10 +158,26 @@ button:focus-visible, input:focus-visible, tr:focus-visible, .cifra-accion:focus
 .nota-mapa a { color: var(--accent); }
 .comp-balance .muestra-inline { margin-right: 4px; }
 #hist-mapa:disabled { background: var(--line); color: var(--ink-2); cursor: default; }
-#hist-limite { flex-basis: 100%; }
+/* Un solo par de años: el comparador y la tabla histórica lo repiten como texto, no como otro selector */
+.periodo-comun { margin: 0; font-size: .9rem; color: var(--ink-2); align-self: center; }
+.periodo-comun b { color: var(--ink); font-variant-numeric: tabular-nums; }
+#hist-periodo { flex-basis: 100%; }
+#comp-panel #comp-cambiar { margin-left: auto; }
+#comp-panel #comp-tabla { margin-left: 0; }
+.comp-anios b.sin-datos { background: var(--aviso-bg); color: var(--aviso-ink); border-color: transparent; }
+.lienzo .comp-anios:not([hidden]) ~ .aviso-capa { top: 48px; }
+.controles .pista-fuentes { font-size: .8rem; color: var(--ink-3); margin: 0; max-width: 52ch; }
+.comparar .pista.sin-datos, .cifra-sin-datos { color: var(--aviso-ink); background: var(--aviso-bg); }
+.comparar .pista.sin-datos { padding: 4px 8px; border-radius: 6px; }
+.cifra-sin-datos { grid-column: 1 / -1; }
+.cifra-sin-datos small { color: inherit; font-size: .9rem; }
+.hist-sin-datos { background: var(--aviso-bg); color: var(--aviso-ink); border-radius: 8px; padding: 8px 12px; }
+#hist-fuegos div.marcado strong { color: var(--accent); }
+#hist-fuegos div.marcado { font-weight: 700; }
+.segmentos button[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 @media (max-width: 620px) {
   #comp-panel label:first-child { width: 100%; }
-  #comp-panel button { margin: 0; }
+  #comp-panel button, #comp-panel #comp-cambiar { margin: 0; }
   #comp-panel select { min-width: 5.5em; }
   #comp-panel { gap: 6px; padding: 10px; }
 }
@@ -408,18 +424,19 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       </div>
       <div class="comparar" id="comparar">
         <div class="selector-anios">
-          <label><span class="etiqueta">Desde</span><select id="desde"></select></label>
+          <label><span class="etiqueta">Desde</span><select id="desde" aria-describedby="pista pista-fuentes"></select></label>
           <span class="flecha" aria-hidden="true">→</span>
-          <label><span class="etiqueta">Hasta</span><select id="hasta"></select></label>
+          <label><span class="etiqueta">Hasta</span><select id="hasta" aria-describedby="pista pista-fuentes"></select></label>
         </div>
-        <p class="pista" id="pista"></p>
+        <p class="pista" id="pista" aria-live="polite"></p>
       </div>
       <div class="comparar" id="un-anio" hidden>
         <div class="selector-anios">
-          <label><span class="etiqueta">Año</span><select id="anio"></select></label>
+          <label><span class="etiqueta">Año</span><select id="anio" aria-describedby="pista-anio pista-fuentes"></select></label>
         </div>
-        <p class="pista" id="pista-anio"></p>
+        <p class="pista" id="pista-anio" aria-live="polite"></p>
       </div>
+      <p class="pista pista-fuentes" id="pista-fuentes"></p>
     </div>
   </header>
 
@@ -436,11 +453,9 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         <option value="fuego">Incendios · CONAFOR</option>
       </select></label>
       <label><span class="etiqueta">Territorio</span><select id="hist-zona"></select></label>
-      <label><span class="etiqueta">Desde</span><select id="hist-desde"></select></label>
-      <label><span class="etiqueta">Hasta</span><select id="hist-hasta"></select></label>
       <button type="button" id="hist-mapa">Ver en el mapa</button>
       <button type="button" id="hist-csv">Descargar CSV</button>
-      <p id="hist-limite" hidden></p>
+      <p id="hist-periodo" class="periodo-comun"></p>
     </div>
     <div id="hist-datos" aria-live="polite"></div>
   </details>
@@ -471,8 +486,8 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
           <option value="uso">Uso y cobertura del suelo</option>
           <option value="fuego">Incendios por municipio</option>
         </select></label>
-        <label><span class="etiqueta">Antes</span><select id="comp-inicio"></select></label>
-        <label><span class="etiqueta">Después</span><select id="comp-fin"></select></label>
+        <p id="comp-periodo" class="periodo-comun"></p>
+        <button type="button" id="comp-cambiar">Cambiar años</button>
         <button type="button" id="comp-tabla">Tabla y CSV</button>
       </div>
       <div class="lienzo" id="lienzo">
@@ -638,7 +653,6 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   const N = S ? S.anios.length : 0;
   const tokenPerdida = t => `--per-${N <= 2 ? 6 : 1 + Math.round((t - 1) * 5 / (N - 2))}`;
   const archivosSet = new Set(D.archivos || []);
-  const tieneComparador = p => !!p && !p.preliminar && archivosSet.has(`cuadriculas/bosque_${p.base}.png`) && archivosSet.has(`cuadriculas/bosque_${p.actual}.png`);
   const CAPAS_USV = D.capas_usv || null;
   const COLORES_TIPO_DEF = {
     "Coníferas": "#1b5e20", "Encino": "#66bb6a", "Mesófilo": "#00897b",
@@ -654,11 +668,16 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   const inicial = anuales.length
     ? anuales.sort((a, b) => (b[0].actual - a[0].actual) || ((a[0].actual - a[0].base) - (b[0].actual - b[0].base)))[0][1]
     : 0;
+  // Un solo par de años (desde, hasta) y un solo año (anio, modo «Un año») gobiernan tarjetas, tablas y
+  // comparador. p y t son derivados: la comparación NDVI de ese par y la posición del año en la serie
+  // (−1 si la serie no lo tiene); ver derivar().
+  const p0 = D.periodos[inicial];
   const st = { modo: "comparar", p: inicial, t: N ? N - 1 : 0, vista: "cobertura", sel: null,
+               desde: p0.base, hasta: p0.actual, anio: N ? S.anios[N - 1] : p0.actual,
                capas: { 1: true, 2: true, 3: true, 4: true }, perd: {},
                usvTipo: CAPAS_USV && CAPAS_USV.tipo_bosque ? Object.fromEntries(CAPAS_USV.tipo_bosque.clases.map(c => [c.id, true])) : {},
                usvUso: CAPAS_USV && CAPAS_USV.uso_suelo ? Object.fromEntries(CAPAS_USV.uso_suelo.clases.map(c => [c.id, true])) : {},
-               aislarIncendios: false, compPos: 50, compCapa: "ndvi", compInicio: null, compFin: null,
+               aislarIncendios: false, compPos: 50, compCapa: "ndvi", previo: null,
                orden: { col: "neto", asc: true }, soloBosque: true, incendios: false, ordenInc: { col: "en_bosque", asc: false } };
   let capasPrevias = null;
   const P = () => D.periodos[st.p];
@@ -754,7 +773,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     if (D.inventario && (e.sel || e.vista === "inventario")) tareas.push(cargarEspecies());
     const todosLosAnios = () => { if (S) { S.anios.forEach((a, t) => tareas.push(cargarAnio(t))); tareas.push(cargarTendencias()); } };
     if (e.modo === "anio") {
-      tareas.push(cargarAnio(e.t));
+      if (e.t >= 0) tareas.push(cargarAnio(e.t));
       if (e.vista === "uso_suelo") tareas.push(cargarUsoSueloResumen());
     } else {
       tareas.push(cargarComparacion(e.p), cargarDestino(e.p));
@@ -771,6 +790,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   async function actualizar(cambio, soloDetalle = false) {
     const nuevo = JSON.parse(JSON.stringify(st));
     if (cambio) cambio(nuevo);
+    derivar(nuevo);
     const yo = ++turno;
     carga(+1);
     try { await Promise.all(necesidades(nuevo)); }
@@ -797,14 +817,15 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   const historico = document.getElementById("historico");
   const hist = id => document.getElementById("hist-" + id);
   const serieHist = hist("serie"), zonaHist = hist("zona");
-  const desdeHist = hist("desde"), hastaHist = hist("hasta");
   let serieHistorica, seleccionAnterior, csvHistorico;
-  const hayCapasAnuales = archivosSet.has("historico.json") && archivosSet.has("cuadriculas/historico_2017.png");
+  const hayCapasAnuales = archivosSet.has("historico.json") && [...archivosSet].some(a => /^cuadriculas\/historico_\d{4}\.png$/.test(a));
   async function cargarHistorico() {
     if (serieHistorica) return;
     const datos = await leer("historico.json");
     if (serieHistorica) return;
     serieHistorica = datos;
+    // Índices anteriores sin historico_anios: los años de incendios por municipio salen del propio archivo
+    if (!HA.incendios.length) HA.incendios.push(...Object.keys(datos.incendios).map(Number).filter(a => datos.incendios[a].length > 1));
     zonaHist.add(new Option(D.titulo, 0));
     serieHistorica.municipios.forEach((n, i) => zonaHist.add(new Option(n, i + 1)));
     hist("controles").hidden = false;
@@ -819,57 +840,35 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       hist("datos").textContent = "No se pudo cargar el histórico. Cierra y abre este panel para reintentar.";
       return;
     }
-    sincronizarHistorico();
+    sincronizarHistorico(true);
   });
 
-  function sincronizarHistorico() {
+  let capaSincronizada = null;
+  function sincronizarHistorico(forzar = false) {
     historico.hidden = enAnio() || !IDX.archivos.includes("historico.json");
     if (!serieHistorica || enAnio()) return;
-    if (enComparador()) {
-      serieHist.value = esHistorico() ? (st.compCapa === "fuego" ? "fuego" : "anual") : "mapa";
-      const [a,b] = periodoComp();
-      desdeHist.replaceChildren(new Option(a,a));
-      hastaHist.replaceChildren(new Option(b,b));
-    }
-    if (enComparador() || st.sel !== seleccionAnterior) {
+    // La tabla sigue al mapa cuando cambia la capa del comparador o el municipio (o al pedirlo con
+    // «Tabla y CSV»); cambiar solo los años no le quita la serie ni el territorio elegidos en la tabla.
+    const capaMapa = enComparador() ? st.compCapa : null;
+    // (si el mapa pasó solo al comparador porque el par no tiene balance NDVI, la tabla conserva su serie)
+    if (capaMapa && (forzar || (capaMapa !== capaSincronizada && !st.previo))) serieHist.value = esHistorico() ? (st.compCapa === "fuego" ? "fuego" : "anual") : "mapa";
+    capaSincronizada = capaMapa;
+    if (forzar || st.sel !== seleccionAnterior) {
       seleccionAnterior = st.sel;
       zonaHist.value = String(serieHistorica.municipios.indexOf(st.sel) + 1);
     }
-    configurarHistorico();
-  }
-
-  function configurarHistorico(reiniciar = false) {
-    const mapa = serieHist.value === "mapa", i = +zonaHist.value;
-    const anios = serieHist.value === "anual" ? serieHistorica.anios :
-      Object.keys(serieHistorica.incendios).map(Number).filter(a => serieHistorica.incendios[a][i] != null);
-    const desde = +desdeHist.value, hasta = +hastaHist.value;
-    const llenar = (sel, lista, valor) => {
-      sel.replaceChildren(...lista.map(a => new Option(a, a)));
-      sel.value = String(valor);
-      sel.disabled = mapa;
-    };
-    const a = reiniciar || !anios.slice(0,-1).includes(desde) ? anios[0] : desde;
-    const b = reiniciar || !anios.includes(hasta) || hasta <= a ? anios.at(-1) : hasta;
-    llenar(desdeHist, mapa ? [P().base] : anios.slice(0,-1), mapa ? P().base : a);
-    llenar(hastaHist, mapa ? [P().actual] : anios.filter(t => t > a), mapa ? P().actual : b);
     pintarHistorico();
   }
-  serieHist.onchange = () => configurarHistorico(true);
-  zonaHist.onchange = desdeHist.onchange = () => configurarHistorico();
-  hastaHist.onchange = () => pintarHistorico();
+  serieHist.onchange = zonaHist.onchange = () => pintarHistorico();
 
   function pintarHistorico() {
     const i = +zonaHist.value, muni = serieHistorica.municipios[i - 1], lugar = muni || D.titulo;
-    const a = +desdeHist.value, b = +hastaHist.value, p = P();
+    // Los años son los del selector de arriba (Desde → Hasta): no hay otro selector de años
+    const a = st.desde, b = st.hasta, p = P();
     const fuente = serieHist.value, anual = fuente === "anual";
-    const limite = fuente === "fuego" && serieHistorica.incendios[a]?.[1] == null
-      ? "Para el mapa de incendios elige dos años desde 2012. Los años anteriores solo tienen total estatal."
-      : fuente === "mapa" && !tieneComparador(p) ? "La comparación preliminar no tiene dos capas anuales NDVI. Elige la serie anual para ver el mapa." : "";
     hist("mapa").hidden = !hayCapasAnuales;
-    hist("mapa").disabled = !!limite;
-    hist("limite").hidden = !limite;
-    hist("limite").textContent = limite;
-    const titulo = anual ? "Impact Observatory · Sentinel-2" : fuente === "mapa" ? "NDVI · " + p.meses : "CONAFOR";
+    hist("periodo").innerHTML = `Años <b>${a} → ${b}</b>: los mismos del selector «Desde» y «Hasta» de arriba.`;
+    const titulo = anual ? "Impact Observatory · Sentinel-2" : fuente === "mapa" ? "NDVI · " + (faltaNdvi() ? "sin datos" : p.meses) : "CONAFOR";
     const csv = [["Territorio","Fuente","Indicador","Unidad","Desde","Hasta","Inicial","Final","Ganancia","Pérdida","Cambio neto"]];
     const filaCSV = (grupo, nombre, unidad, valores, origen = titulo, inicio = a, fin = b) =>
       csv.push([lugar, origen, grupo + " · " + nombre, unidad, inicio, fin, ...valores.map(v => v == null ? "" : +v.toFixed(2))]);
@@ -888,7 +887,10 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     };
 
     let html = `<h3>${esc(lugar)} · ${a} → ${b}</h3>`;
-    if (anual) {
+    const sinDatos = txt => `<p class="hist-sin-datos" role="note"><strong>${esc(txt)}.</strong> No se muestra como cero.</p>`;
+    if (anual && !serieHistorica.pares[`${a}_${b}`]) {
+      html += sinDatos((faltaEnCapa("cambio", a, b) || `Sin datos para ${a} → ${b} en esta capa`).replace("en esta capa", "en esta serie"));
+    } else if (anual) {
       const filas = serieHistorica.pares[`${a}_${b}`][i].map(r => r.map(n => n * serieHistorica.ha));
       const tipos = serieHistorica.tipos.map((n,j) => [n,filas[j]]);
       const usos = serieHistorica.usos.map((n,j) => [n,filas[tipos.length+j]]);
@@ -899,10 +901,12 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       html += `<h3>Arbolado por tipo de bosque</h3>` + balance("Zona INEGI",tipos);
       html += `<h3>Uso y cobertura del suelo</h3><p>Cada fila muestra la superficie que entró en esa clase o salió de ella en todo el territorio.</p>` + balance("Clase",usos);
       html += `<p>Estimaciones a partir de <a href="https://registry.opendata.aws/io-lulc/">Impact Observatory, Microsoft y Esri</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), imágenes Sentinel-2 de la ESA. Las diferencias de clasificación también pueden producir cambios aparentes. Esta serie se consulta por separado del mapa NDVI.</p>`;
+    } else if (fuente === "mapa" && faltaNdvi()) {
+      html += sinDatos(faltaNdvi().replace(/\.$/, ""));
     } else if (fuente === "mapa") {
       const f = muni ? p.filas[muni] : D.campos.map(k => p.tot[k]);
       const convertir = ([x,inc,otras,gan,y]) => [x,y,gan,(inc ?? 0) + otras];
-      html += `<p>Mapa NDVI ${esc(p.meses)}${p.preliminar ? " · preliminar" : ""}. Para cambiar los años usa los controles del mapa.</p>`;
+      html += `<p>Mapa NDVI ${esc(p.meses)}${p.preliminar ? " · preliminar" : ""}. Los años se cambian arriba, en «Desde» y «Hasta».</p>`;
       if (f) html += balance("Cobertura",[["Bosque",convertir([f[I.base],f[I.inc],f[I.otras],f[I.gan],f[I.actual]])]]);
       const tipos = muni ? p.tipos?.filas[muni] : p.tipos?.tot;
       if (tipos) html += balance("Tipo de bosque",Object.entries(tipos).map(([n,r]) => [n,convertir(r)]));
@@ -924,12 +928,16 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     filaCSV("Incendios","Total anual","eventos",[x,y,null,null,cambio],"CONAFOR");
     html += "<h3>Incendios registrados por año</h3>" +
       tabla("Incendios",["CONAFOR",a,b,"Diferencia"],`<tr><th scope="row">Incendios</th><td>${numero(x,false)}</td><td>${numero(y,false)}</td>${saldo(cambio,false)}</tr>`);
-    const periodo = Array.from({length:b-a+1},(_,j) => a+j);
+    // Toda la serie con recuento del territorio (más los años elegidos aunque no tengan): los dos
+    // años elegidos van resaltados. Un año sin recuento dice «Sin dato», nunca cero.
+    const conDato = Object.keys(serieHistorica.incendios).map(Number).filter(t => fuegos(t) != null);
+    const ini = Math.min(a, ...conDato), fin = Math.max(b, ...conDato);
+    const periodo = Array.from({length:fin-ini+1},(_,j) => ini+j);
     const maximo = Math.max(1,...periodo.map(t => fuegos(t) || 0));
-    html += `<div id="hist-fuegos" tabindex="0">${periodo.map(t => {
-      const n = fuegos(t);
+    html += `<div id="hist-fuegos" tabindex="0" aria-label="Incendios registrados por año en ${esc(lugar)}, ${ini}–${fin}">${periodo.map(t => {
+      const n = fuegos(t), marcado = t === a || t === b;
       filaCSV("Incendios","Serie anual","eventos",[null,n],"CONAFOR",t,t);
-      return `<div><strong>${numero(n,false)}</strong><i style="--alto:${100*(n||0)/maximo}%" aria-hidden="true"></i>${t}</div>`;
+      return `<div data-anio="${t}"${marcado ? ' class="marcado"' : ""}><strong>${numero(n,false)}</strong><i style="--alto:${100*(n||0)/maximo}%" aria-hidden="true"></i>${t}</div>`;
     }).join("")}</div>
     <p><a href="https://snif.cnf.gob.mx/incendios/#estadisticasMapas">CONAFOR · SNIF</a> cuenta eventos de enero a diciembre. Hay totales estatales desde 1970 y municipales desde 2012. Estos conteos son independientes de los polígonos disponibles para calcular hectáreas quemadas en el mapa.</p>`;
     hist("datos").innerHTML = html;
@@ -961,46 +969,109 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     if (!(k in porPar) || (D.periodos[porPar[k]].preliminar && !p.preliminar)) porPar[k] = i;
   });
   const valido = (b, a) => par(b, a) in porPar;
-  const aniosDesde = [...new Set(D.periodos.map(p => p.base))].sort();
-  const aniosHasta = [...new Set(D.periodos.map(p => p.actual))].sort();
+
+  // ---------- Años: un solo selector para tarjetas, tablas y comparador del mapa ----------
+  // La lista es la unión de lo que hay: la serie NDVI (y el preliminar), la cobertura anual y los
+  // incendios por municipio. Crece sola si se agregan años a cualquiera de esas fuentes. Un año sin
+  // dato en una capa o en las tarjetas se dice («Sin datos para 2019 en esta capa»), nunca es cero.
+  const HA = IDX.historico_anios ? { cobertura: [...IDX.historico_anios.cobertura], incendios: [...IDX.historico_anios.incendios] }
+    : { cobertura: (D.archivos || []).map(a => /^cuadriculas\/historico_(\d{4})\.png$/.exec(a)).filter(Boolean).map(m => +m[1]), incendios: [] };
+  const numerico = l => [...new Set(l)].sort((x, y) => x - y);
+  // Densidad NDVI del comparador: cada lado es la cuadrícula de bosque de su año (bosque_AAAA.png)
+  const aniosNdviComp = numerico(D.periodos.filter(p => !p.preliminar).flatMap(p => [p.base, p.actual]).concat(S ? S.anios : []))
+    .filter(a => archivosSet.has(`cuadriculas/bosque_${a}.png`));
+  const ANIOS = numerico([...D.periodos.flatMap(p => [p.base, p.actual]), ...(S ? S.anios : []),
+    ...(hayCapasAnuales ? [...HA.cobertura, ...HA.incendios] : [])]);
+  const rangoTxt = l => !l.length ? "ninguno" : l.length > 2 && l.every((a, i) => !i || a === l[i - 1] + 1) ? `${l[0]}–${l[l.length - 1]}` : listaAnios(l);
+  const NOMBRE_CAPA = { ndvi: "densidad de bosque NDVI nov-dic", cambio: "cobertura anual", tipo: "cobertura anual",
+    uso: "cobertura anual", fuego: "incendios por municipio" };
+  const aniosCapa = capa => capa === "ndvi" ? aniosNdviComp : capa === "fuego" ? HA.incendios : HA.cobertura;
+  // "" si la capa del comparador tiene los dos años; si no, el aviso que se muestra en su lugar
+  function faltaEnCapa(capa, a, b) {
+    const lista = aniosCapa(capa), faltan = [a, b].filter(x => !lista.includes(x));
+    return faltan.length ? `Sin datos para ${faltan.join(" ni para ")} en esta capa (${NOMBRE_CAPA[capa]}: ${rangoTxt(lista)})` : "";
+  }
+  const capaConDatos = (capa, a, b) => hayCapasAnuales || capa === "ndvi" ? !faltaEnCapa(capa, a, b) : false;
+  const paresNdvi = () => listaAnios(Object.values(porPar).map(i => D.periodos[i]).sort((x, y) => x.base - y.base || x.actual - y.actual)
+    .map(p => `${p.base} → ${p.actual}${p.preliminar ? " (preliminar)" : ""}`));
+  // "" si las tarjetas y la tabla de municipios tienen datos del par (o del año) elegido; si no, el aviso
+  function faltaNdvi(e = st) {
+    if (e.modo === "anio") return e.t >= 0 ? "" : `Sin datos de bosque NDVI para ${e.anio}: la serie de noviembre-diciembre tiene ${listaAnios(S.anios)}.`;
+    return valido(e.desde, e.hasta) ? "" : `Sin datos de bosque NDVI para ${e.desde} → ${e.hasta}: los balances existen para ${paresNdvi()}.`;
+  }
+  // Vistas del mapa que salen de la comparación NDVI elegida
+  const VISTAS_PERIODO = ["cobertura", "neto", "incendios", "destino", "perdida"];
+
+  // p y t se derivan del par y del año; si el par no tiene balance NDVI, el mapa pasa al comparador
+  // (cobertura anual o incendios) en vez de mostrar otra comparación.
+  function derivar(e) {
+    if (valido(e.desde, e.hasta) && e.p !== porPar[par(e.desde, e.hasta)]) {
+      e.p = porPar[par(e.desde, e.hasta)];
+      perdidaDelPeriodo(e);
+    }
+    e.t = S ? S.anios.indexOf(e.anio) : -1;
+    if (e.modo !== "comparar") return;
+    if (faltaNdvi(e) && VISTAS_PERIODO.includes(e.vista) && (hayCapasAnuales || S)) {
+      // Se recuerda lo que había para volver a ello en cuanto el par vuelva a tener balance
+      e.previo = { vista: e.vista, compCapa: e.compCapa };
+      if (hayCapasAnuales) { e.vista = "comparador"; e.compCapa = mejorCapa(e); }
+      else e.vista = "tendencia";
+    } else if (!faltaNdvi(e) && e.previo) {
+      e.vista = e.previo.vista; e.compCapa = e.previo.compCapa;
+      e.previo = null;
+    }
+  }
+  // La capa del comparador con datos para el par (la elegida si los tiene)
+  const mejorCapa = e => [e.compCapa, "ndvi", "cambio", "fuego"].find(c => capaConDatos(c, e.desde, e.hasta)) || e.compCapa;
+
   const selDesde = document.getElementById("desde"), selHasta = document.getElementById("hasta");
-  // Un año "Hasta" que solo existe como preliminar (p. ej. 2026, que aún no tiene nov-dic) lo dice en su nombre
-  const soloPreliminar = a => D.periodos.filter(p => p.actual === a).every(p => p.preliminar);
-  const nombreHasta = a => {
-    const p = D.periodos.find(x => x.actual === a && x.preliminar);
-    return soloPreliminar(a) && p ? `${a} · ${p.sufijo.replace(/[()]/g, "").trim()} (preliminar)` : String(a);
-  };
-  selDesde.innerHTML = aniosDesde.map(a => `<option value="${a}">${a}</option>`).join("");
-  selHasta.innerHTML = aniosHasta.map(a => `<option value="${a}">${nombreHasta(a)}</option>`).join("");
+  selDesde.innerHTML = ANIOS.slice(0, -1).map(a => `<option value="${a}">${a}</option>`).join("");
+  selHasta.innerHTML = ANIOS.slice(1).map(a => `<option value="${a}">${a}</option>`).join("");
   const cercano = (lista, objetivo, ok) => lista.filter(ok).sort((x, y) => Math.abs(x - objetivo) - Math.abs(y - objetivo) || x - y)[0];
+  // Si el par queda al revés, el otro extremo se mueve: primero a un par con balance NDVI, si no al año vecino
+  const mejorDesde = (a, b0) => cercano(ANIOS, b0, b => b < a && valido(b, a)) ?? ANIOS.filter(b => b < a).at(-1);
+  const mejorHasta = (b, a0) => cercano(ANIOS, a0, a => a > b && valido(b, a)) ?? ANIOS.find(a => a > b);
+  // Se lee el otro selector (no st): si se eligen los dos seguidos, el segundo no deshace el primero
+  // mientras la página aún carga lo que pidió el primero.
+  function elegirAnios(desde, hasta) {
+    if (desde == null || hasta == null) return;
+    selDesde.value = String(desde); selHasta.value = String(hasta);
+    actualizar(e => { e.desde = desde; e.hasta = hasta; restaurarAislamiento(e); });
+  }
   selDesde.addEventListener("change", () => {
     const b = Number(selDesde.value), a0 = Number(selHasta.value);
-    const a = valido(b, a0) ? a0 : cercano(aniosHasta, a0, a => valido(b, a));
-    if (a != null) cambiarPeriodo(porPar[par(b, a)]);
+    elegirAnios(b, a0 > b ? a0 : mejorHasta(b, a0));
   });
   selHasta.addEventListener("change", () => {
     const a = Number(selHasta.value), b0 = Number(selDesde.value);
-    const b = valido(b0, a) ? b0 : cercano(aniosDesde, b0, b => valido(b, a));
-    if (b != null) cambiarPeriodo(porPar[par(b, a)]);
+    elegirAnios(b0 < a ? b0 : mejorDesde(a, b0), a);
   });
+  const fuentesTxt = (() => {
+    const anual = numerico(D.periodos.filter(p => !p.preliminar).flatMap(p => [p.base, p.actual]));
+    const pre = D.periodos.filter(p => p.preliminar).map(p => `${p.base} → ${p.actual} preliminar${(p.sufijo || "").replace(/[()]/g, "").trim() ? `, ${p.sufijo.replace(/[()]/g, "").trim()}` : ""}`);
+    const partes = [`bosque NDVI nov-dic ${rangoTxt(S ? S.anios : anual)}${pre.length ? ` (y ${pre.join("; ")})` : ""}`];
+    if (hayCapasAnuales && HA.cobertura.length) partes.push(`cobertura anual ${rangoTxt(HA.cobertura)}`);
+    if (hayCapasAnuales && HA.incendios.length) partes.push(`incendios por municipio ${rangoTxt(HA.incendios)}`);
+    return `Años con datos: ${partes.join(" · ")}. Este selector cambia a la vez las cifras, las tablas y el «Antes / después» del mapa.`;
+  })();
   function pintarSelector() {
-    const p = P();
-    selDesde.value = String(p.base); selHasta.value = String(p.actual);
-    [...selDesde.options].forEach(o => { o.textContent = o.value + (valido(Number(o.value), p.actual) ? "" : " · sin datos"); });
-    [...selHasta.options].forEach(o => { o.textContent = nombreHasta(Number(o.value)) + (valido(p.base, Number(o.value)) ? "" : " · sin datos"); });
+    const p = P(), falta = faltaNdvi();
+    selDesde.value = String(st.desde); selHasta.value = String(st.hasta);
     const pista = document.getElementById("pista");
-    pista.classList.toggle("preliminar", p.preliminar);
-    pista.textContent = p.preliminar
-      ? `Preliminar: compara las imágenes ${p.meses} de ${p.base} y de ${p.actual}, otra temporada que la de los balances anuales.`
+    pista.classList.toggle("preliminar", !falta && p.preliminar);
+    pista.classList.toggle("sin-datos", !!falta);
+    pista.textContent = falta ? `Sin balance de bosque NDVI para ${st.desde} → ${st.hasta}.${hayCapasAnuales ? " El «Antes / después» del mapa dice qué capas tienen esos años." : ""}`
+      : p.preliminar ? `Preliminar: compara las imágenes ${p.meses} de ${p.base} y de ${p.actual}, otra temporada que la de los balances anuales.`
       : `Compara el bosque ${p.meses} de ${p.base} con el de ${p.actual}${p.serie ? ", de la serie: cada año vale lo mismo en todas las comparaciones" : ""}.`;
   }
-  if (D.periodos.length < 2) document.getElementById("comparar").querySelector(".selector-anios").hidden = true;
+  if (ANIOS.length < 2) document.getElementById("comparar").querySelector(".selector-anios").hidden = true;
+  document.getElementById("pista-fuentes").textContent = fuentesTxt;
 
-  // Selector de un año
+  // Selector de un año: la misma lista de años; en «Un año» ocupa el lugar de Desde → Hasta
   const selAnio = document.getElementById("anio");
   if (S) {
-    selAnio.innerHTML = S.anios.map((a, t) => `<option value="${t}">${a}</option>`).join("");
-    selAnio.addEventListener("change", () => { const t = Number(selAnio.value); actualizar(e => { e.t = t; }); });
+    selAnio.innerHTML = ANIOS.map(a => `<option value="${a}">${a}</option>`).join("");
+    selAnio.addEventListener("change", () => { const a = Number(selAnio.value); actualizar(e => { e.anio = a; }); });
   }
 
   const tile = (etq, valor, nota, token) =>
@@ -1034,10 +1105,21 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     const aviso = document.getElementById("aviso");
     const elCifras = document.getElementById("cifras");
     let notas;
-    if (enAnio()) {
+    const falta = faltaNdvi();
+    const pistaAnio = document.getElementById("pista-anio");
+    pistaAnio.classList.toggle("sin-datos", enAnio() && !!falta);
+    if (falta) {
+      // Sin balance o sin año de la serie: un aviso a la vista en lugar de las cifras (nunca ceros)
+      const quien = enAnio() ? String(st.anio) : `${st.desde} → ${st.hasta}`;
+      if (enAnio()) { selAnio.value = String(st.anio); pistaAnio.textContent = falta; } else pintarSelector();
+      document.getElementById("subtitulo").textContent = `Sin cifras de bosque NDVI para ${quien}.` +
+        (!enAnio() && hayCapasAnuales ? " El mapa compara ese periodo con la cobertura anual o los incendios por municipio, si los hay." : "");
+      elCifras.innerHTML = `<div class="cifra cifra-sin-datos" id="cifra-sin-datos" role="status"><span class="etiqueta">Bosque ${quien}</span><b>Sin datos</b><small>${esc(falta)} Las cifras no se muestran como cero.</small></div>`;
+      notas = [];
+    } else if (enAnio()) {
       const t = st.t, a = S.anios[t], r = S.tot.Todos[t];
-      selAnio.value = String(t);
-      document.getElementById("pista-anio").textContent = `Bosque ${a}: compuesto Sentinel-2 de noviembre-diciembre de ${a} dentro de la zona forestal de INEGI Serie VII.`;
+      selAnio.value = String(a);
+      pistaAnio.textContent = `Bosque ${a}: compuesto Sentinel-2 de noviembre-diciembre de ${a} dentro de la zona forestal de INEGI Serie VII.`;
       document.getElementById("subtitulo").textContent =
         `Superficie con cobertura arbórea dentro de la zona forestal en ${a}, medida con imágenes Sentinel-2 de noviembre-diciembre.`;
       const tiposVal = (D.tipos || []).map(tp => {
@@ -1125,53 +1207,41 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   const comp = id => document.getElementById("comp-" + id);
   const enComparador = () => !enAnio() && st.vista === "comparador";
   const esHistorico = () => enComparador() && st.compCapa !== "ndvi";
-  const periodoComp = () => esHistorico() ? [st.compInicio, st.compFin] : [P().base, P().actual];
-  const aniosComp = capa => capa === "fuego"
-    ? Object.keys(serieHistorica.incendios).map(Number).filter(a => serieHistorica.incendios[a].length > 1)
-    : capa === "ndvi" ? [...new Set(D.periodos.filter(tieneComparador).flatMap(p => [p.base, p.actual]))].sort()
-    : serieHistorica.anios;
+  // El comparador usa el mismo par de años que el resto de la página (selector Desde → Hasta)
+  const periodoComp = () => [st.desde, st.hasta];
+  const faltaComp = () => enComparador() ? faltaEnCapa(st.compCapa, st.desde, st.hasta) : "";
+  // Lado sin datos de la capa: "antes", "despues" o los dos
+  const ladoSinDatos = i => !aniosCapa(st.compCapa).includes(periodoComp()[i]);
+  const TEXTO_CAPA = [...comp("capa").options].map(o => o.textContent);
 
   function opcionesComp() {
-    const [a,b] = periodoComp(), anios = aniosComp(st.compCapa);
-    const posible = (x,y) => x < y && (esHistorico() || tieneComparador(D.periodos[porPar[par(x,y)]]));
+    const [a,b] = periodoComp();
     comp("capa").value = st.compCapa;
-    comp("capa").options[0].disabled = !tieneComparador(P());
-    comp("inicio").replaceChildren(...anios.filter(x => anios.some(y => posible(x,y))).map(x => new Option(x,x,false,x===a)));
-    comp("fin").replaceChildren(...anios.filter(y => posible(a,y)).map(y => new Option(y,y,false,y===b)));
+    // Cada capa dice qué años tiene; ninguna se esconde: si no tiene el par, el mapa lo avisa
+    [...comp("capa").options].forEach((o, i) => {
+      const lista = aniosCapa(o.value);
+      o.textContent = `${TEXTO_CAPA[i]} · ${lista.length ? rangoTxt(lista) : "sin años"}`;
+    });
+    comp("periodo").innerHTML = `Años <b>${a} → ${b}</b>, los del selector de arriba`;
   }
-
-  function elegirComp(capa, inicio, fin) {
-    const anios = aniosComp(capa);
-    const a = anios.slice(0,-1).includes(inicio) ? inicio : anios[0];
-    const validos = anios.filter(y => y > a && (capa !== "ndvi" || tieneComparador(D.periodos[porPar[par(a,y)]])));
-    const b = validos.includes(fin) ? fin : validos.at(-1);
-    if (capa === "ndvi") {
-      st.compCapa = capa;
-      cambiarPeriodo(porPar[par(a,b)]);
-      return;
-    }
-    st.compCapa = capa; st.compInicio = a; st.compFin = b;
-    pintarDetalle(); pintarLeyenda(); pintarRaster();
-    sincronizarHistorico();
+  function elegirComp(capa) {
+    actualizar(e => { e.compCapa = capa; e.previo = null; });
   }
-  comp("capa").onchange = () => {
-    const capa = comp("capa").value;
-    const [a,b] = capa === "ndvi" ? [P().base,P().actual] : [st.compInicio,st.compFin];
-    elegirComp(capa,a,b);
+  comp("capa").onchange = () => elegirComp(comp("capa").value);
+  // Lleva al único selector de años (arriba) sin mover el corte ni la capa
+  comp("cambiar").onclick = () => {
+    const sel = enAnio() ? selAnio : selDesde;
+    sel.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" });
+    sel.focus({ preventScroll: true });
   };
-  comp("inicio").onchange = comp("fin").onchange = () => elegirComp(st.compCapa,+comp("inicio").value,+comp("fin").value);
 
   hist("mapa").onclick = async () => {
     const nombre = serieHistorica.municipios[+zonaHist.value - 1] || null;
     await actualizar(e => {
       restaurarAislamiento(e);
-      e.vista = "comparador"; e.sel = nombre;
+      e.vista = "comparador"; e.sel = nombre; e.previo = null;
       const anual = ["tipo","uso"].includes(e.compCapa) ? e.compCapa : "cambio";
       e.compCapa = serieHist.value === "mapa" ? "ndvi" : serieHist.value === "fuego" ? "fuego" : anual;
-      if (e.compCapa !== "ndvi") {
-        e.compInicio = +desdeHist.value;
-        e.compFin = +hastaHist.value;
-      }
     });
     if (!enComparador()) return;
     if (nombre) zoomA(porNombre[nombre].bbox);
@@ -1179,7 +1249,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     comp("panel").scrollIntoView({block:"start"});
   };
   comp("tabla").onclick = () => {
-    sincronizarHistorico();
+    sincronizarHistorico(true);
     historico.open = true;
     historico.scrollIntoView({block:"start"});
   };
@@ -1225,14 +1295,35 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     lineaComp.style("display", activo ? null : "none");
     if (activo) {
       const [a,b] = periodoComp();
-      if (hayCapasAnuales) opcionesComp();
-      elCompAntes.textContent = `Antes · ${a}`;
-      elCompDespues.textContent = `Después · ${b}`;
-      comp("anios").firstElementChild.textContent = a;
-      comp("anios").lastElementChild.textContent = b;
+      opcionesComp();
+      // Cada lado dice su año; si la capa no lo tiene, lo dice en el mismo rótulo
+      [[elCompAntes,"Antes",a,0],[elCompDespues,"Después",b,1]].forEach(([el,etq,anio,i]) => {
+        el.textContent = `${etq} · ${anio}${ladoSinDatos(i) ? " · sin datos" : ""}`;
+      });
+      [...comp("anios").children].forEach((el,i) => {
+        const sin = ladoSinDatos(i);
+        el.textContent = `${periodoComp()[i]}${sin ? " · sin datos en esta capa" : ""}`;
+        el.classList.toggle("sin-datos", sin);
+      });
       elDeslizadorComp.value = String(st.compPos);
       actualizarClipComparador();
     }
+    pintarAvisoCapa();
+  }
+  // Aviso sobre el mapa: años sin datos en la capa elegida o incendios sin polígonos publicados
+  function textoAvisoCapa() {
+    if (enComparador()) return faltaComp() ? faltaComp() + ". No se muestra como cero." : "";
+    if (enAnio()) return st.t < 0 && st.vista === "bosque" ? `Sin datos para ${st.anio} en esta capa (bosque NDVI: ${rangoTxt(S.anios)}).` : "";
+    if (faltaNdvi() && VISTAS_PERIODO.includes(st.vista)) return `Sin datos para ${st.desde} → ${st.hasta} en esta capa (balances NDVI: ${paresNdvi()}).`;
+    const p = P();
+    if (st.vista === "incendios" && p.incendios_estado !== "completo")
+      return `${sinCapaTxt(p)}: ${esSinDatos(p) ? "no hay incendios que mostrar" : "los puntos no incluyen lo quemado ese año"}. No significa que no los haya habido.`;
+    return "";
+  }
+  function pintarAvisoCapa() {
+    const aviso = document.getElementById("aviso-capa"), txt = textoAvisoCapa();
+    aviso.hidden = !txt;
+    aviso.textContent = txt;
   }
   elDeslizadorComp.addEventListener("input", () => {
     st.compPos = Number(elDeslizadorComp.value);
@@ -1285,7 +1376,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       return vs;
     }
     const vs = [["cobertura", "Cambio de cobertura"]];
-    if (tieneComparador(p) || hayCapasAnuales) vs.push(["comparador", "Antes / después"]);
+    if (aniosNdviComp.length || hayCapasAnuales) vs.push(["comparador", "Antes / después"]);
     vs.push(["neto", "Cambio neto por municipio"], ["incendios", "Incendios"], ["destino", "Destino de la pérdida"]);
     if (S) vs.push(["perdida", "Año de pérdida"], ["tendencia", "Tendencia por municipio"]);
     if (D.inventario) vs.push(["inventario", "Inventario forestal"]);
@@ -1295,26 +1386,29 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   const claseInv = nombre => { const r = ESP && ESP.municipios[nombre]; return r ? { con_registros: "i-con", conglomerado_sin_arbolado: "i-cgl", sin_conglomerado: "i-sin" }[r.situacion] : "poco"; };
   function pintarVistas() {
     const el = document.getElementById("vistas");
-    el.innerHTML = vistasDe(st.modo).map(([v, t]) => `<button type="button" role="radio" data-vista="${v}" aria-checked="${v === st.vista}">${t}</button>`).join("");
+    // Sin balance NDVI para el par elegido, las vistas que salen de él se ven pero no se pueden elegir
+    const sinPeriodo = !enAnio() && faltaNdvi();
+    el.innerHTML = vistasDe(st.modo).map(([v, t]) => {
+      const off = sinPeriodo && VISTAS_PERIODO.includes(v);
+      return `<button type="button" role="radio" data-vista="${v}" aria-checked="${v === st.vista}"${off ? ` disabled aria-disabled="true" title="Sin datos para ${st.desde} → ${st.hasta} en esta vista"` : ""}>${t}</button>`;
+    }).join("");
     el.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
       const v = b.dataset.vista;
       if (v === "comparador") {
         actualizar(e => {
           restaurarAislamiento(e);
-          e.vista = v;
-          if (!tieneComparador(P()) && e.compCapa === "ndvi") {
-            e.compCapa = "cambio"; e.compInicio = 2017; e.compFin = 2024;
-          }
+          e.vista = v; e.previo = null;
+          e.compCapa = mejorCapa(e);
         });
         return;
       }
       if (v === "incendios" || v === "inventario" || v === "tendencia" || v === "uso_suelo") {
-        actualizar(e => { if (v !== "cobertura") restaurarAislamiento(e); e.vista = v; });
+        actualizar(e => { if (v !== "cobertura") restaurarAislamiento(e); e.vista = v; e.previo = null; });
         return;
       }
       const cambioAisl = v !== "cobertura" && st.aislarIncendios;
       if (cambioAisl) restaurarAislamiento(st);
-      st.vista = v;
+      st.vista = v; st.previo = null;
       if (cambioAisl) pintarCabecera();
       pintarVistas(); pintarCoropletas(); pintarLeyenda(); pintarRaster(); pintarPuntos(); pintarDetalle();
     }));
@@ -1455,11 +1549,12 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   const coloresFuego = ["#f5f2de","#f8d594","#f59a55","#dc542d","#9f222b","#511935"];
   const sinMuestra = "#9699ab";
   const indiceMunicipio = nombre => serieHistorica.municipios.indexOf(nombre) + 1;
-  const filaAnual = nombre => serieHistorica.pares[`${st.compInicio}_${st.compFin}`][indiceMunicipio(nombre)];
+  const filaAnual = nombre => serieHistorica.pares[`${st.desde}_${st.hasta}`][indiceMunicipio(nombre)];
   function pintarFuegoComp() {
     periodoComp().forEach((a,i) => {
       const valores = serieHistorica.incendios[a];
-      incendiosComp[i].attr("data-anio",a).selectAll("path").data(D.unidades).join("path")
+      // Un año sin recuento por municipio deja su lado vacío (el rótulo y el aviso lo dicen)
+      incendiosComp[i].attr("data-anio",a).selectAll("path").data(ladoSinDatos(i) || !valores ? [] : D.unidades).join("path")
         .attr("d",u => u.d).attr("data-nombre",u => u.nombre)
         .attr("fill",u => {
           const n = valores[indiceMunicipio(u.nombre)];
@@ -1469,7 +1564,12 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   }
 
   async function rasterAnual(a,b,capa,yo) {
-    const nombres = [a,b].map(t => `historico_${t}.png`);
+    // Con un solo año disponible, tipo y uso pintan ese lado solo; ganancia y pérdida necesita los dos
+    const hay = [0,1].map(i => !ladoSinDatos(i));
+    if (capa === "cambio" && !(hay[0] && hay[1])) hay[0] = hay[1] = false;
+    const anios = [a,b].map((t,i) => hay[i] ? t : hay[1-i] ? [a,b][1-i] : null);
+    if (anios[0] == null) return;
+    const nombres = anios.map(t => `historico_${t}.png`);
     const datos = await Promise.all(nombres.map(n => leerClases(n,urlCuadricula(n),1)));
     if (yo !== pintando) return;
     const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
@@ -1495,7 +1595,9 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       ctx.putImageData(img,0,0);
       return canvas.toDataURL("image/png");
     });
-    [raster,rasterDespues].forEach((r,i) => r.attr("href",urls[i]).attr("data-capa",nombres[i]).attr("data-tema",capa));
+    [raster,rasterDespues].forEach((r,i) => hay[i]
+      ? r.attr("href",urls[i]).attr("data-capa",nombres[i]).attr("data-tema",capa)
+      : r.attr("href",null).attr("data-capa",null).attr("data-tema",null));
   }
 
   function leyendaHistorica(titulo,ul,nota) {
@@ -1526,10 +1628,12 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   function cifrasComp(nombre, completo) {
     const [a,b] = periodoComp(), h = serieHistorica;
     if (st.compCapa === "fuego") {
-      const j = indiceMunicipio(nombre), x = h.incendios[a][j], y = h.incendios[b][j];
-      return `<dl><dt>Incendios en ${a}</dt><dd>${nf.format(x)}</dd><dt>Incendios en ${b}</dt><dd>${nf.format(y)}</dd>
-        <dt>Diferencia</dt><dd>${signo(y-x)}</dd></dl>`;
+      const j = indiceMunicipio(nombre), x = h.incendios[a]?.[j], y = h.incendios[b]?.[j];
+      const n = v => v == null ? "Sin dato" : nf.format(v);
+      return `<dl><dt>Incendios en ${a}</dt><dd>${n(x)}</dd><dt>Incendios en ${b}</dt><dd>${n(y)}</dd>
+        <dt>Diferencia</dt><dd>${x == null || y == null ? "Sin dato" : signo(y-x)}</dd></dl>`;
     }
+    if (!h.pares[`${a}_${b}`]) return `<p class="vacio">${esc(faltaEnCapa(st.compCapa, a, b) || `Sin datos para ${a} → ${b} en esta capa`)}.</p>`;
     const filas = filaAnual(nombre), n = h.tipos.length;
     const zona = filas.slice(1,n).reduce((sum,r) => sum.map((v,i) => v+r[i]),[0,0,0,0]);
     const [x,y,g,l] = (st.compCapa === "cambio" ? zona : filas[n+h.usos.indexOf("Árboles")]).map(v => v*h.ha);
@@ -1565,25 +1669,31 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       if (st.compCapa === "fuego") { pintarFuegoComp(); return; }
       carga(+1);
       try {
-        await rasterAnual(st.compInicio,st.compFin,st.compCapa,yo);
+        await rasterAnual(st.desde,st.hasta,st.compCapa,yo);
       } catch(e) {
         if (yo === pintando) mostrarFalla(e, () => { ocultarFalla(); pintarRaster(); });
       } finally { carga(-1); }
       return;
     }
-    if (!enAnio() && st.vista === "comparador" && tieneComparador(P())) {
-      const p = P(), capaAntes = capaDensidadAnio(p.base), capaDespues = capaDensidadAnio(p.actual);
-      const falta = !clasesCache[capaAntes.clave] || !clasesCache[capaDespues.clave];
-      if (falta) { raster.attr("href", null); rasterDespues.attr("href", null); }
+    if (enComparador()) {
+      // Densidad NDVI: cada lado es el bosque de su año; un año sin cuadrícula deja su lado vacío
+      const capas = periodoComp().map((a, i) => ladoSinDatos(i) ? null : capaDensidadAnio(a));
+      const imagenes = [raster, rasterDespues];
+      capas.forEach((c, i) => { if (!c || !clasesCache[c.clave]) imagenes[i].attr("href", null).attr("data-capa", null); });
+      if (!capas.some(Boolean)) return;
       carga(+1);
       try {
-        const [urlAntes, urlDespues] = await Promise.all([renderizarGris(capaAntes), renderizarGris(capaDespues)]);
+        const urls = await Promise.all(capas.map(c => c ? renderizarGris(c) : null));
         if (yo !== pintando) return;
-        raster.attr("href", urlAntes).attr("data-capa", capaAntes.clave);
-        rasterDespues.attr("href", urlDespues).attr("data-capa", capaDespues.clave);
+        capas.forEach((c, i) => { if (c) imagenes[i].attr("href", urls[i]).attr("data-capa", c.clave); });
       } catch (e) {
         if (yo === pintando) { raster.attr("href", null); rasterDespues.attr("href", null); mostrarFalla(e, () => { ocultarFalla(); pintarRaster(); }); }
       } finally { carga(-1); }
+      return;
+    }
+    // Vista sin datos para el par o el año elegido: el mapa queda sin cuadrícula y el aviso lo dice
+    if ((enAnio() && st.t < 0 && st.vista === "bosque") || (!enAnio() && faltaNdvi() && VISTAS_PERIODO.includes(st.vista))) {
+      raster.attr("href", null).attr("data-capa", null);
       return;
     }
     const capa = capaRaster();
@@ -1600,7 +1710,8 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   }
 
   function pintarCoropletas() {
-    unidades.attr("class", u => "u " + (st.vista === "tendencia" ? claseTend(u.nombre) : st.vista === "inventario" ? claseInv(u.nombre) : clase(fila(u.nombre))));
+    const sinPar = !enAnio() && faltaNdvi();
+    unidades.attr("class", u => "u " + (st.vista === "tendencia" ? claseTend(u.nombre) : st.vista === "inventario" ? claseInv(u.nombre) : sinPar ? "poco" : clase(fila(u.nombre))));
     d3.select("#mapa").classed("vista-coropleta", coropleta());
   }
 
@@ -1610,6 +1721,8 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     let cuerpo;
     if (esHistorico()) {
       cuerpo = cifrasComp(u.nombre,false);
+    } else if (st.vista !== "inventario" && faltaNdvi()) {
+      cuerpo = `<div>${enAnio() ? `Sin datos de bosque NDVI para ${st.anio}` : `Sin balance NDVI para ${st.desde} → ${st.hasta}`}</div>`;
     } else if (st.vista === "inventario") {
       const r = ESP && ESP.municipios[u.nombre];
       cuerpo = r ? `<dl><dt>Inventario ${esc(D.inventario.periodo)}</dt><dd>${TEXTO_SIT[r.situacion]}</dd>${r.situacion === "con_registros" ? `<dt>Árboles registrados</dt><dd>${nf.format(r.arboles)}</dd><dt>Especies</dt><dd>${nf.format(r.especies.length)}</dd>` : ""}</dl>` : "<div>Sin datos</div>";
@@ -1795,7 +1908,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   function pintarDetalle() {
     const el = document.getElementById("detalle");
     if (esHistorico()) {
-      el.innerHTML = `<h3>${esc(st.sel || D.titulo)} · ${st.compInicio} → ${st.compFin}</h3>` +
+      el.innerHTML = `<h3>${esc(st.sel || D.titulo)} · ${st.desde} → ${st.hasta}</h3>` +
         cifrasComp(st.sel,true) + (st.sel ? '<button class="comp-volver" type="button">Ver todo el estado</button>'
           : '<p class="vacio">Toca un municipio para ver sus cifras o búscalo por nombre.</p>');
       const volver = el.querySelector(".comp-volver");
@@ -1806,7 +1919,13 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       };
       return;
     }
-    pintarDetalleBase(el);
+    const falta = faltaNdvi();
+    if (falta) {
+      // Sin cifras NDVI del par o del año: el aviso en lugar de las cifras; las especies no dependen del año
+      const quien = enAnio() ? String(st.anio) : `${st.desde} → ${st.hasta}`;
+      el.innerHTML = `<h3>${esc(st.sel || D.titulo)} · ${quien}</h3><p class="vacio" id="detalle-sin-datos">${esc(falta)} No se muestra como cero.</p>` +
+        (enAnio() ? seccionUsoSuelo(st.sel) : "");
+    } else pintarDetalleBase(el);
     el.insertAdjacentHTML("beforeend", seccionEspecies(st.sel));
   }
   function pintarDetalleBase(el) {
@@ -1916,7 +2035,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     activarGraficas(el);
     el.querySelectorAll("button[data-t]").forEach(b => b.addEventListener("click", () => {
       const t = Number(b.dataset.t);
-      actualizar(e => { if (e.modo !== "anio") cambiarModo(e, "anio"); e.t = t; });
+      actualizar(e => { if (e.modo !== "anio") cambiarModo(e, "anio"); e.anio = S.anios[t]; });
     }));
   }
 
@@ -1936,7 +2055,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   }
   function pintarBalance() {
     const el = document.getElementById("balance");
-    if (enAnio()) { el.hidden = true; return; }
+    if (enAnio() || faltaNdvi()) { el.hidden = true; return; }  // sin par NDVI, el aviso va en las cifras
     el.hidden = false;
     const p = P(), f = st.sel ? p.filas[st.sel] : null;
     const quien = st.sel || D.titulo;
@@ -2048,7 +2167,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     });
   }
   function pintarPuntos() {
-    const p = enAnio() ? null : P(), ver = !!p && st.vista === "incendios" && !!p.inc;
+    const p = enAnio() || faltaNdvi() ? null : P(), ver = !!p && st.vista === "incendios" && !!p.inc;
     const datos = ver ? p.inc.lista.filter(r => r.px != null).map(r => ({ ...r, r: Math.max(2.2, 1.7 * Math.sqrt(r.en_bosque_ha)) * W / 2400 })).sort((a, b) => b.r - a.r) : [];
     const k = d3.zoomTransform(svg.node()).k;
     capaPuntos.selectAll("circle").data(datos, d => d.clave).join("circle")
@@ -2063,10 +2182,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       .on("pointerleave", e => { if (e.pointerType !== "touch") ocultarGlobo(); })
       .on("click", (e, d) => { globoIncendio(e, d); marcarIncendio(d.clave, true); });
     capaPuntos.style("display", ver ? null : "none");
-    const aviso = document.getElementById("aviso-capa");
-    const dice = !!p && st.vista === "incendios" && p.incendios_estado !== "completo";
-    aviso.hidden = !dice;
-    if (dice) aviso.textContent = `${sinCapaTxt(p)}: ${esSinDatos(p) ? "no hay incendios que mostrar" : "los puntos no incluyen lo quemado ese año"}. No significa que no los haya habido.`;
+    pintarAvisoCapa();
   }
   const COLS_INC = [{ c: "fecha", t: "Fecha" }, { c: "municipio", t: "Municipio" }, { c: "poligono_ha", t: "Reportadas (ha)" },
     { c: "en_bosque_ha", t: "Quemadas en bosque (ha)" }, { c: "perdido_ha", t: "Sin copa al cierre (ha)" }, { c: "clave", t: "Clave" }];
@@ -2102,7 +2218,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   }
   function pintarIncendios() {
     const el = document.getElementById("incendios");
-    if (enAnio()) { el.hidden = true; return; }
+    if (enAnio() || faltaNdvi()) { el.hidden = true; return; }
     el.hidden = false;
     const p = P(), inc = p.incendios || {}, quien = st.sel || D.titulo, abierto = st.incendios && p.inc;
     const resumen = esSinDatos(p) ? `${sinCapaTxt(p)}: faltan los polígonos para estimar la superficie quemada.`
@@ -2150,7 +2266,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   }
   function pintarDestino() {
     const el = document.getElementById("destino");
-    if (enAnio()) { el.hidden = true; return; }
+    if (enAnio() || faltaNdvi()) { el.hidden = true; return; }
     el.hidden = false;
     const p = P(), d = p.destino, quien = st.sel || D.titulo;
     const f = st.sel ? fila(st.sel, p) : null;
@@ -2195,6 +2311,12 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       nota.textContent = texto;
     };
     const celdas = `Cada celda de ${nf.format(D.celda)} m`;
+    if ((!enAnio() && faltaNdvi() && VISTAS_PERIODO.includes(st.vista)) || (enAnio() && st.t < 0 && st.vista === "bosque")) {
+      titulo.textContent = "Sin datos";
+      ul.innerHTML = "";
+      nota.textContent = textoAvisoCapa();
+      return;
+    }
     if (st.vista === "cobertura") {
       const p = P(), t = p.tot;
       titulo.textContent = "Capas";
@@ -2219,19 +2341,22 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         : `${celdas} muestra la pérdida o ganancia si la hay, así que se ven más grandes de lo que son; las hectáreas reales están arriba. Apaga capas para ver una sola clase.`;
     } else if (st.vista === "comparador") {
       if (esHistorico()) { leyendaHistorica(titulo,ul,nota); return; }
-      const p = P();
-      titulo.textContent = `Antes / después · ${p.base} → ${p.actual}`;
+      const [a, b] = periodoComp();
+      // Hectáreas de cada lado: las de la serie (valen lo mismo en todas las comparaciones)
+      const haAnio = x => { const t = S ? S.anios.indexOf(x) : -1; return t >= 0 ? ` (${ha(S.tot.Todos[t][IS.bosque])})` : ""; };
+      const lado = (x, i) => ladoSinDatos(i) ? `sin datos para ${x} en esta capa` : `cobertura arbórea de ${x}${haAnio(x)}`;
+      titulo.textContent = `Antes / después · ${a} → ${b}`;
       ul.innerHTML = DENSIDAD.map(c => `<li><span class="muestra" style="background:var(${c.token})"></span>${c.nombre}</li>`).join("") +
         `<li><span class="muestra" style="background:var(--sin-bosque)"></span>Sin bosque o fuera de la zona forestal</li>`;
-      nota.textContent = `Izquierda: cobertura arbórea de ${p.base} (${ha(p.tot.base)}). Derecha: cobertura arbórea de ${p.actual} (${ha(p.tot.actual)}). Usa el deslizador debajo del mapa para comparar ambos años; el acercamiento mantiene sincronizado el corte.`;
+      nota.textContent = `Izquierda: ${lado(a, 0)}. Derecha: ${lado(b, 1)}. Usa el deslizador debajo del mapa para comparar ambos años; el acercamiento mantiene sincronizado el corte.`;
     } else if (st.vista === "bosque") {
       titulo.textContent = `Bosque ${S.anios[st.t]}`;
       ul.innerHTML = DENSIDAD.map(c => `<li><span class="muestra" style="background:var(${c.token})"></span>${c.nombre}</li>`).join("") +
         `<li><span class="muestra" style="background:var(--sin-bosque)"></span>Sin bosque o fuera de la zona forestal</li>`;
       nota.textContent = `${celdas} se pinta según qué parte de ella tenía bosque en ${S.anios[st.t]}. Total: ${ha(S.tot.Todos[st.t][IS.bosque])}.`;
     } else if (st.vista === "tipo_bosque" && CAPAS_USV && CAPAS_USV.tipo_bosque) {
-      const conf = CAPAS_USV.tipo_bosque, a = S.anios[st.t];
-      titulo.textContent = `Tipo de bosque · ${a}`;
+      const conf = CAPAS_USV.tipo_bosque, a = st.t >= 0 ? S.anios[st.t] : null;
+      titulo.textContent = a ? `Tipo de bosque · ${a}` : "Tipo de bosque";
       ul.innerHTML = conf.clases.map(c => {
         const s = serieDe(st.sel, c.nombre), r = s && s[st.t];
         const vHa = r && r[IS.bosque] != null ? ha(r[IS.bosque]) : "";
@@ -2243,7 +2368,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       ul.querySelectorAll("input").forEach(inp => inp.addEventListener("change", () => {
         st.usvTipo[inp.dataset.id] = inp.checked; pintarLeyenda(); pintarRaster();
       }));
-      nota.textContent = `Tipos de vegetación forestal (INEGI Serie VII, 2021). Hectáreas de cobertura arbórea de ${a} en ${st.sel || D.titulo}. Usa las casillas para encender o apagar tipos en el mapa.`;
+      nota.textContent = `Tipos de vegetación forestal (INEGI Serie VII, 2021). ${a ? `Hectáreas de cobertura arbórea de ${a} en ${st.sel || D.titulo}.` : `Sin hectáreas de cobertura arbórea para ${st.anio}: la serie NDVI tiene ${listaAnios(S.anios)}.`} Usa las casillas para encender o apagar tipos en el mapa.`;
     } else if (st.vista === "uso_suelo" && CAPAS_USV && CAPAS_USV.uso_suelo) {
       const conf = CAPAS_USV.uso_suelo;
       const vals = USV_RESUMEN ? (st.sel ? (USV_RESUMEN.por_mun && USV_RESUMEN.por_mun[st.sel]) : USV_RESUMEN.totales) : null;
@@ -2311,7 +2436,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   };
   const enc = document.getElementById("encabezados");
   function pintarEncabezados() {
-    enc.innerHTML = COLS[st.modo].map(col => `<th scope="col" data-c="${col.c}"><button type="button">${col.t}${col.c === "bosque" ? " " + S.anios[st.t] + " (ha)" : ""}${col.c === "inc" && !enAnio() && P().incendios_estado !== "completo" ? "†" : ""}</button></th>`).join("");
+    enc.innerHTML = COLS[st.modo].map(col => `<th scope="col" data-c="${col.c}"><button type="button">${col.t}${col.c === "bosque" ? " " + st.anio + " (ha)" : ""}${col.c === "inc" && !enAnio() && !faltaNdvi() && P().incendios_estado !== "completo" ? "†" : ""}</button></th>`).join("");
     enc.querySelectorAll("th").forEach(th => th.querySelector("button").addEventListener("click", () => {
       const c = th.dataset.c;
       st.orden = { col: c, asc: st.orden.col === c ? !st.orden.asc : ["nombre", "neto", "pct"].includes(c) };
@@ -2321,6 +2446,14 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   document.getElementById("solo-bosque").addEventListener("change", e => { st.soloBosque = e.target.checked; pintarTabla(); });
 
   function pintarTabla() {
+    const falta = faltaNdvi();
+    if (falta) {
+      // Sin datos del par o del año: una fila con el aviso, nunca filas en cero ni de otro periodo
+      document.getElementById("filas").innerHTML = `<tr class="sin-datos"><td colspan="${COLS[st.modo].length}">${esc(falta)} No se muestra como cero.</td></tr>`;
+      document.getElementById("nota-tabla").hidden = true;
+      document.getElementById("tabla-titulo").textContent = `Municipios · ${enAnio() ? st.anio : `${st.desde} → ${st.hasta}`} · sin datos`;
+      return;
+    }
     let lista;
     if (enAnio()) {
       const t = st.t;
@@ -2390,23 +2523,19 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     S.anios.forEach((a, t) => { if (t) e.perd[t] = p.preliminar ? true : (a > p.base && a <= p.actual); });
   }
   function cambiarModo(e, modo) {
-    e.modo = modo;
+    // «Un año» abre el año «Hasta»; al volver, ese año queda como «Hasta» (es la misma elección)
+    if (modo === "anio" && e.modo !== "anio") e.anio = e.hasta;
+    if (modo === "comparar" && e.modo === "anio" && e.anio !== e.hasta) {
+      const a = e.anio, b = e.desde < a ? e.desde : mejorDesde(a, e.desde);
+      if (b != null) { e.desde = b; e.hasta = a; }
+      else { e.desde = a; e.hasta = mejorHasta(a, a + 1); }
+    }
+    e.modo = modo; e.previo = null;
     restaurarAislamiento(e);
     const vs = vistasDe(modo, D.periodos[e.p]);
     e.vista = vs.some(([v]) => v === e.vista) ? e.vista : vs[0][0];
     if (modo === "comparar") perdidaDelPeriodo(e);
     e.orden = { col: modo === "anio" ? "bosque" : "neto", asc: modo !== "anio" };
-  }
-  function cambiarPeriodo(i) {
-    actualizar(e => {
-      e.p = i;
-      perdidaDelPeriodo(e);
-      restaurarAislamiento(e);
-      if (e.vista === "comparador") {
-        e.compCapa = "ndvi";
-        if (!tieneComparador(D.periodos[i])) e.vista = "cobertura";
-      }
-    });
   }
   let pintado = false;
   function pintarTodo() {
@@ -2451,7 +2580,10 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
 
   function pintarPie() {
     let metodo, anios;
-    if (enAnio()) {
+    if (faltaNdvi()) {
+      anios = S ? `${S.anios[0]}–${S.anios[N - 1]}` : `${P().base}–${P().actual}`;
+      metodo = `${faltaNdvi()} El bosque se mide con NDVI de Sentinel-2 L2A dentro de la zona forestal de INEGI Serie VII.`;
+    } else if (enAnio()) {
       const a = S.anios[st.t];
       anios = String(a);
       metodo = `Bosque = NDVI ≥ ${S.umbral.toFixed(2)} (umbral provisional) dentro de la zona forestal de INEGI Serie VII, con el compuesto Sentinel-2 L2A de noviembre-diciembre de ${a}${S.escenas && S.escenas[st.t] ? ` (${S.escenas[st.t]} escenas)` : ""}. Cada año de la serie parte del bosque del anterior y un píxel cambia de clase solo si su NDVI cambió al menos 0.10.`;

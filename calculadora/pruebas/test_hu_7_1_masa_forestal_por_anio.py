@@ -178,12 +178,12 @@ def test_hu_7_1_carga_diferida(abrir, indice, servidor):
     otros = [x for x in indice["anios"] if x != a]
     assert not any(f"anios/{x}.json" in despues for x in otros), despues
     assert not any(r.startswith("cuadriculas/bosque_") and r != f"cuadriculas/bosque_{a}.png" for r in despues)
-    assert page.locator("#anio").input_value() == "0"
+    assert page.locator("#anio").input_value() == str(a)  # el selector de un año lista años, no posiciones
     ev = {e["anio"]: e["bosque_ha"] for e in indice["evolucion_estatal"]}
     assert miles(ev[a]) in page.locator("#cifras").inner_text()
     # Otro año desde el selector
     b = indice["anios"][-1]
-    page.select_option("#anio", str(len(indice["anios"]) - 1))
+    page.select_option("#anio", str(b))
     esperar_lista(page, f"bosque_{b}.png")
     assert f"anios/{b}.json" in reg.datos(servidor)
     assert miles(ev[b]) in page.locator("#cifras").inner_text()

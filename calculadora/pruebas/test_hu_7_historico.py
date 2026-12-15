@@ -53,12 +53,17 @@ def test_hu_7_2_historico_consulta_y_exportacion(abrir, servidor):
     expect(datos).to_contain_text("Agrícola")
     expect(datos).to_contain_text("1,079")
     expect(datos).to_contain_text("796")
+    # La tabla no tiene selector de años propio: usa el de arriba
+    assert page.locator("#hist-controles select[id$='desde'], #hist-controles select[id$='hasta']").count() == 0
+    expect(page.locator("#hist-periodo")).to_contain_text("2024 → 2025")
     page.select_option("#hasta", "2026")
     expect(page.locator("#hist-fuegos")).to_contain_text("Sin dato")
+    expect(datos).to_contain_text("Sin datos de bosque NDVI para 2024 → 2026")
     page.select_option("#hist-serie", "anual")
     page.select_option("#hist-zona", label="Toluca")
-    page.select_option("#hist-desde", "2018")
-    page.select_option("#hist-hasta", "2022")
+    expect(datos).to_contain_text("Sin datos para 2026 en esta serie")
+    page.select_option("#desde", "2018")
+    page.select_option("#hasta", "2022")
     expect(datos).to_contain_text("Toluca · 2018 → 2022")
     expect(datos).to_contain_text("Cultivos")
     expect(datos).to_contain_text("Encino")
@@ -70,10 +75,10 @@ def test_hu_7_2_historico_consulta_y_exportacion(abrir, servidor):
     assert {r["Unidad"] for r in filas} == {"ha", "eventos"}
     assert all(r["Ganancia"] and r["Pérdida"] for r in filas if r["Unidad"] == "ha")
     page.select_option("#hist-serie", "fuego")
-    assert page.locator("#hist-desde option").first.inner_text() == "2012"
+    assert page.locator("#hist-fuegos div").first.get_attribute("data-anio") == "2012"
     page.select_option("#hist-zona", "0")
-    page.select_option("#hist-desde", "1970")
     assert page.locator("#hist-fuegos div").count() == 56
+    expect(page.locator("#hist-fuegos div.marcado")).to_have_count(2)
     assert not registro.errores
 
 
@@ -98,8 +103,8 @@ def test_hu_7_2_mapa_historico_periodo_municipio_y_corte(abrir):
     page.locator("#historico summary").click()
     page.select_option("#hist-serie", "anual")
     page.select_option("#hist-zona", label="Toluca")
-    page.select_option("#hist-desde", "2018")
-    page.select_option("#hist-hasta", "2022")
+    page.select_option("#desde", "2018")
+    page.select_option("#hasta", "2022")
     page.click("#hist-mapa")
     expect(page.locator("#detalle")).to_contain_text("Toluca · 2018 → 2022")
     primero = page.locator("image.raster:not(.raster-despues)")
@@ -112,7 +117,7 @@ def test_hu_7_2_mapa_historico_periodo_municipio_y_corte(abrir):
     expect(page.locator("#detalle")).to_contain_text("Encino")
     expect(segundo).to_have_attribute("data-tema", "tipo")
     page.select_option("#comp-capa", "uso")
-    page.select_option("#comp-fin", "2024")
+    page.select_option("#hasta", "2024")
     expect(segundo).to_have_attribute("data-capa", "historico_2024.png")
     expect(page.locator("#leyenda")).to_contain_text("Cultivos")
     page.locator("#comp-drag").scroll_into_view_if_needed()
@@ -128,8 +133,16 @@ def test_hu_7_2_mapa_historico_periodo_municipio_y_corte(abrir):
     expect(page.locator("#hist-datos")).to_contain_text("Toluca · 2018 → 2024")
     page.click("#hist-mapa")
     expect(page.locator("#comp-capa")).to_have_value("uso")
+    # Densidad NDVI con 2018 → 2024: el lado de 2018 no tiene capa y lo dice; 2024 sí se pinta
     page.select_option("#comp-capa", "ndvi")
+    expect(segundo).to_have_attribute("data-capa", "bosque_2024.png")
+    expect(page.locator("#aviso-capa")).to_contain_text("Sin datos para 2018 en esta capa")
+    expect(page.locator("#comp-anios b").first).to_contain_text("2018 · sin datos")
+    page.select_option("#desde", "2023")
+    page.select_option("#hasta", "2025")
+    expect(primero).to_have_attribute("data-capa", "bosque_2023.png")
     expect(segundo).to_have_attribute("data-capa", "bosque_2025.png")
+    expect(page.locator("#aviso-capa")).to_be_hidden()
     assert not registro.errores
 
 
@@ -138,17 +151,22 @@ def test_hu_7_3_mapa_incendios_movil_archivo_unico(abrir):
     page.set_viewport_size({"width": 375, "height": 812})
     page.locator("#historico summary").click()
     page.select_option("#hist-serie", "fuego")
-    expect(page.locator("#hist-mapa")).to_be_disabled()
-    page.select_option("#hist-desde", "2012")
+    page.select_option("#desde", "2012")
     page.click("#hist-mapa")
     expect(page.locator(".comp-incendios[data-anio='2012'] path")).to_have_count(125)
     expect(page.locator(".comp-incendios[data-anio='2025'] path")).to_have_count(125)
     expect(page.locator("#detalle")).to_contain_text("796")
-    page.select_option("#comp-inicio", "2024")
+    page.select_option("#desde", "2024")
     expect(page.locator("#detalle")).to_contain_text("1,079")
     assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    # Un año sin recuento municipal deja su lado vacío y lo dice; nunca pinta ceros
+    page.select_option("#hasta", "2026")
+    expect(page.locator(".comp-incendios[data-anio='2026'] path")).to_have_count(0)
+    expect(page.locator("#aviso-capa")).to_contain_text("Sin datos para 2026 en esta capa")
+    expect(page.locator("#detalle")).to_contain_text("Sin dato")
+    page.select_option("#hasta", "2025")
     page.select_option("#comp-capa", "uso")
-    expect(page.locator("image.raster-despues")).to_have_attribute("data-tema", "uso")
+    expect(page.locator("image.raster:not(.raster-despues)")).to_have_attribute("data-tema", "uso")
     assert page.evaluate("document.body.scrollWidth <= innerWidth")
     assert not [u for u in registro.peticiones if "/datos/" in u]
     assert not registro.errores

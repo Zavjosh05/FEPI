@@ -40,6 +40,14 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Cambiado
 
+- **Un solo selector de años** (HU-7.2): «Desde → Hasta» (y «Año» en «Un año») gobierna a la vez las
+  cifras, la tabla de municipios, la tabla histórica y el «Antes / después» del mapa; se quitaron los
+  selectores «Antes»/«Después» del comparador y «Desde»/«Hasta» de la tabla histórica. La lista es la
+  unión de los años de todas las fuentes (hoy 2012–2026; crece sola, el índice trae `historico_anios`).
+  Las opciones ya no dicen «· sin datos» (confundían: «2025 · sin datos» significaba «sin par con
+  2025»); en su lugar, cada capa, tarjeta o tabla sin el año elegido lo dice («Sin datos para 2019 en
+  esta capa») y nunca muestra cero. Un par sin balance NDVI pasa el mapa al comparador y vuelve a la
+  vista anterior al elegir un par con balance.
 - **Modo «Un año» puro:** se retiraron tarjetas, columnas, avisos y vistas diferenciales (cambio y
   tendencia) del modo de un solo año para mostrar únicamente estado anual, composición por tipo de
   bosque, uso de suelo e inventario forestal.
