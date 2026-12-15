@@ -1,6 +1,7 @@
 """Modelos del catálogo de programas históricos, convocatorias, bloques libres y documentos oficiales (HU-8.3)."""
 import html
 import re
+from datetime import timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -140,7 +141,20 @@ class Convocatoria(models.Model):
     @property
     def cierre_vigente(self):
         """Fecha en que cierra la recepción; ``None`` si el programa recibe solicitudes de forma permanente."""
-        return None if self.recepcion_permanente else self.cierre_recepcion
+        if self.recepcion_permanente:
+            return None
+        cierre = self.cierre_recepcion
+        if cierre is None:
+            return None
+        from nucleo.plazos import vigencia_pruebas_activa
+
+        # C3.1: en modo de pruebas solo se mueve el calendario de demostración; una convocatoria oficial cierra en su fecha.
+        if (vigencia_pruebas_activa() and self.fechas_demostracion and self.estado == EstadoConvocatoria.PUBLICADA
+                and self.abre_recepcion):
+            hoy = timezone.localdate()
+            if cierre < hoy:
+                return hoy + timedelta(days=30)
+        return cierre
 
     def motivo_sin_recepcion(self, fecha=None):
         """Por qué la ventanilla no recibe solicitudes de esta convocatoria ese día (vacío si las recibe)."""
@@ -155,6 +169,10 @@ class Convocatoria(models.Model):
             return f"la recepción abre el {self.apertura_recepcion:%d/%m/%Y}"
         cierre = self.cierre_vigente
         if cierre and hoy > cierre:
+            from nucleo.plazos import vigencia_pruebas_activa
+
+            if vigencia_pruebas_activa() and self.fechas_demostracion:
+                return ""
             return f"la recepción cerró el {cierre:%d/%m/%Y}"
         return ""
 

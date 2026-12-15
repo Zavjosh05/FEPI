@@ -1,11 +1,16 @@
 """Guardabosques: cinco casos desde el registro (G-32). Ver la descripción de las claves en ``__init__``.
 
 Solicita el núcleo agrario y la persona beneficiaria es la que designa su Asamblea. Son cinco núcleos distintos (una persona
-por núcleo, ROP 8.1.2 k) en las tres Delegaciones, con criterios 8.1.2 marcados y sin marcar. PEG no lleva visita de campo,
-Vale de Planta ni cierre en una sola sesión: después del primer pago sigue con los reportes del año.
+por núcleo, ROP 8.1.2 k) en las tres Delegaciones, con criterios 8.1.2 marcados y sin marcar. PEG no lleva visita de campo
+ni Vale de Planta: en «pagada» se completa el primer reporte mensual, su acuse, la validación del CASPEG y el primer pago
+verificado (envío y recepción con acuse de depósito); en «cerrada» se recorren los reportes, acuses y pagos restantes
+disponibles y se cierra el expediente (``ejercicio_cerrado`` cuando están habilitados todos los periodos del ejercicio; si
+la fecha de firma limita los periodos disponibles, queda en ``pagada`` sin fallo).
 """
 
 # Estados con que queda un caso que sigue todo el trámite, etapa por etapa (los .bat 02 a 12).
+# Nota: cuando la fecha de firma deja meses en los cuatro grupos de ministración, «cerrada» llega a
+# ``ejercicio_cerrado``; con firma en diciembre hay un solo grupo y queda en ``pagada`` (reparto de firmas tardías, C2.1).
 _COMPLETO = {"visita": "recibida", "validada": "validada", "dictaminada": "dictaminada", "comite": "aprobada",
              "publicada": "publicada", "notificada": "notificada", "contrato": "contrato_en_delegacion",
              "firmada": "contratada", "planta": "contratada", "pagada": "pagada", "cerrada": "pagada"}

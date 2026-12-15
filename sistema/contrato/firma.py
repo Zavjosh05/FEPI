@@ -297,11 +297,14 @@ def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, 
     # las dos fechas (R-03)
     programada, liberacion = fechas_de_firma(expediente)
     dia_firma = timezone.localtime(firmado_en).date()
-    if liberacion is not None and liberacion.tiene_fecha and dia_firma > liberacion.vencimiento:
+    fuera_de_plazo = bool(liberacion is not None and liberacion.tiene_fecha and dia_firma > liberacion.vencimiento)
+    if fuera_de_plazo and not plazos.vigencia_pruebas_activa():
         raise ValidationError(
             f"La firma es del {dia_firma:%d/%m/%Y} y el vencimiento para liberar el recurso fue el "
             f"{liberacion.vencimiento:%d/%m/%Y}: el contrato queda señalado como «sin firma en plazo».")
-    en_programada = not (programada is not None and programada.tiene_fecha and dia_firma > programada.vencimiento)
+    en_programada = not fuera_de_plazo and not (
+        programada is not None and programada.tiene_fecha and dia_firma > programada.vencimiento
+    )
     contenido = _contenido(archivo)
     with transaction.atomic():
         contrato.estado = EstadoContrato.FIRMADO
@@ -318,7 +321,7 @@ def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, 
         contrato.fecha_programada = programada.vencimiento if programada is not None else None
         contrato.fecha_liberacion = liberacion.vencimiento if liberacion is not None else None
         contrato.en_fecha_programada = en_programada
-        contrato.dentro_de_plazo = True
+        contrato.dentro_de_plazo = not fuera_de_plazo
         contrato.observaciones_firma = (observaciones or "").strip()
         contrato.firma_registrada_por = usuario
         contrato.firma_registrada_en = ahora
@@ -335,8 +338,12 @@ def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, 
                 datos={"dato_etiqueta": (e.get("dato") or {}).get("etiqueta", ""), "dato": (r.get("dato") or "").strip()},
             )
             el.archivo.save(_nombre(r["archivo"], e["clave"]), ContentFile(contenido_el), save=True)
-        situacion = ("Dentro del plazo, en la fecha programada" if en_programada
-                     else "Dentro del plazo, fuera de la fecha programada")
+        if fuera_de_plazo:
+            situacion = "Fuera de plazo (vigencia de pruebas)"
+        elif en_programada:
+            situacion = "Dentro del plazo, en la fecha programada"
+        else:
+            situacion = "Dentro del plazo, fuera de la fecha programada"
         renglones = [
             ("Contrato", contrato.folio), ("Solicitud", expediente.folio),
             ("Persona beneficiaria", expediente.solicitante.nombre),
@@ -415,6 +422,8 @@ def senalar_sin_firma(expediente, hoy=None, momento=None):
 
 def revisar_firmas(hoy):
     """``manage.py revisar_plazos``: señala los contratos sin firma cuyo vencimiento para liberar el recurso ya pasó."""
+    if plazos.vigencia_pruebas_activa():
+        return 0
     senalados = 0
     for exp in Expediente.objects.filter(estado__clave__in=ESTADOS_SIN_FIRMA).exclude(
             contrato__senalado_en__isnull=False).select_related("estado", "ejercicio__programa"):

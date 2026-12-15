@@ -389,7 +389,7 @@ def cerrar_sesion(usuario, sesion, observaciones="", momento=None):
     """Cierra la sesión de seguimiento; no antes de su fecha y hora (`momento`: solo servicios, pruebas y demo)."""
     exigir_unidad(usuario, TipoUnidad.SECRETARIA_COMITE)
     ahora = momento or timezone.now()
-    if ahora < sesion.fecha_hora:
+    if ahora < sesion.fecha_hora and not sesion.demostrativa:
         raise ValidationError(f"La sesión no se cierra antes de celebrarse: está convocada para el "
                               f"{timezone.localtime(sesion.fecha_hora):%d/%m/%Y a las %H:%M} h.")
     if not sesion.acuerdos.exists():

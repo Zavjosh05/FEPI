@@ -375,7 +375,13 @@ class Ejercicio(models.Model):
         """El programa está entre su fecha de inicio y su fecha de fin (sin fechas, no se puede decir: None)."""
         if not (self.fecha_inicio and self.fecha_fin):
             return None
-        return self.fecha_inicio <= fecha <= self.fecha_fin
+        if self.fecha_inicio <= fecha <= self.fecha_fin:
+            return True
+        from .plazos import vigencia_pruebas_activa
+
+        if vigencia_pruebas_activa() and self.vigente and fecha >= self.fecha_inicio:
+            return True
+        return False
 
     @property
     def periodo_texto(self):
@@ -388,8 +394,13 @@ class Ejercicio(models.Model):
     @classmethod
     def en_vigor_el(cls, fecha):
         """Filtro de los ejercicios cuyo programa está en vigor ese día (los que no tienen fechas no se excluyen)."""
-        return ((models.Q(fecha_inicio__isnull=True) | models.Q(fecha_inicio__lte=fecha))
-                & (models.Q(fecha_fin__isnull=True) | models.Q(fecha_fin__gte=fecha)))
+        inicio_ok = models.Q(fecha_inicio__isnull=True) | models.Q(fecha_inicio__lte=fecha)
+        fin_ok = models.Q(fecha_fin__isnull=True) | models.Q(fecha_fin__gte=fecha)
+        from .plazos import vigencia_pruebas_activa
+
+        if vigencia_pruebas_activa():
+            fin_ok = fin_ok | models.Q(vigente=True)
+        return inicio_ok & fin_ok
 
     def plazo(self, clave):
         """El plazo de las reglas con esa clave. Si los plazos del ejercicio se trajeron con ``prefetch_related("plazos")``

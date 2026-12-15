@@ -101,12 +101,17 @@ def expediente(request, folio):
     proximo = next((s["proximo"] for s in datos if s.get("proximo")), None)
     cerrados = {u for s in datos for u in s.get("plazos_cerrados", ())}
     venc = plazos_abiertos(exp, cerrados)
+    monto = montos.monto_si_aprobado(exp)
+    es_peg = exp.programa.clave == "PEG"
+    usa_superficie = bool(getattr(exp.programa, "usa_superficie", exp.programa.usa_poligono))
     return render(request, "portal/expediente.html", {
         "pendientes": pendientes, "proximo": proximo,
-        "exp": exp, "monto": montos.monto_si_aprobado(exp), "vencimientos": venc,
+        "exp": exp, "monto": monto, "vencimientos": venc,
         "acuses": exp.acuses.exclude(tipo="alta_portal").order_by("fecha_hora"),
         "notificaciones": exp.notificaciones.filter(notificada_en__isnull=False).order_by("notificada_en"),
         "con_cuenta": con_cuenta, "secciones": secciones, "riel_etapas": riel_etapas(exp.estado),
+        "es_peg": es_peg,
+        "etiqueta_predio": "Predio" if usa_superficie else "Núcleo agrario",
     })
 
 

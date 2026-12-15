@@ -8,8 +8,8 @@ from nucleo.demo import CONTRASENA_DEMO
 class Command(BaseCommand):
     help = ("Escenario corto para probar el Comité y lo que sigue: «preparar» deja usuarios y catálogos sin solicitudes, "
             "«cargar --programa CLAVE» inyecta las solicitudes de un programa, «avanzar --hasta ETAPA --programa CLAVE» "
-            "las lleva a esa etapa, «estado [--programa CLAVE]» muestra dónde va cada una y «plazos» abre hasta el 31 de "
-            "diciembre las fechas límite de conclusión. «cargar --inicio» registra los cinco casos de cada programa recién recibidos "
+            "las lleva a esa etapa, «estado [--programa CLAVE]» muestra dónde va cada una y «plazos» mantiene vigentes las "
+            "fechas límite del ejercicio, las convocatorias de demostración y todos los plazos de etapa. «cargar --inicio» registra los cinco casos de cada programa recién recibidos "
             "en la ventanilla, para subirlos juntos desde el registro (visita, validada, dictaminada y las demás etapas). «agregar --programa CLAVE [--cuantas N] [--destino D]» registra "
             "solicitudes adicionales en cualquier momento.")
 

@@ -158,39 +158,59 @@ def test_escenario_paga_aunque_el_comite_apruebe_a_todas(cargado):
 
 
 def test_escenario_abre_las_fechas_limite_y_las_repone_al_arrancar(cargado):
-    """Probar en diciembre no marca «Vencido» el aviso de término ni el informe (CC vence el 13-nov en las reglas)."""
+    """Probar en diciembre o en el año siguiente no marca «Vencido» el aviso de término, el informe ni las convocatorias."""
     from django.conf import settings
 
+    from convocatorias.models import Convocatoria
     from nucleo import plazos
     from nucleo.catalogos import cargar_reglas_programa
     from nucleo.models import Plazo
+
+    esperado = escenario.limite_de_prueba()
+    assert esperado >= escenario.LIMITE_DE_PRUEBA
 
     def limites(clave):
         return set(Plazo.objects.filter(ejercicio__programa__clave=clave, ejercicio__anio=2026,
                                         clave__startswith="fecha_limite_conclusion").values_list("fecha_fin", flat=True))
 
     for clave in ("CC", "PS", "RHF"):
-        assert limites(clave) == {escenario.LIMITE_DE_PRUEBA}
+        assert limites(clave) == {esperado}
         for exp in escenario.expedientes(clave):
-            assert plazos.vencimiento(exp, "entrega_comprobacion").vencimiento > escenario.LIMITE_DE_PRUEBA
+            assert plazos.vencimiento(exp, "entrega_comprobacion").vencimiento > esperado
+    for ej in Ejercicio.objects.filter(anio=2026):
+        assert ej.fecha_fin >= esperado
+    for conv in Convocatoria.objects.filter(ejercicio__anio=2026, fechas_demostracion=True):
+        if conv.programa.clave == "PEG":
+            assert conv.recepcion_permanente and conv.cierre_vigente is None
+        elif conv.cierre_recepcion is not None:
+            assert conv.cierre_recepcion >= esperado
     cargar_reglas_programa(settings.REGLAS_DIR / "CC.json")                    # lo que hace cada arranque
     assert {str(f) for f in limites("CC")} == {"2026-11-13"}
-    assert escenario.cargar() == 0 and limites("CC") == {escenario.LIMITE_DE_PRUEBA}
+    assert escenario.cargar() == 0 and limites("CC") == {esperado}
     assert escenario.abrir_plazos() == []
 
 
 def test_escenario_llega_al_cierre_sin_publicar_el_padron(cargado):
+    from ejecucion import reportes
     from seguimiento import cierre
     from seguimiento.cierre import pagado
     from nucleo import montos
 
     assert escenario.avanzar("cerrada").problemas == []
     for clave in escenario.PROGRAMAS:
-        final = "pagada" if clave == "PEG" else "ejercicio_cerrado"      # PEG sigue con sus reportes del año
+        if clave == "PEG":
+            peg_muestra = next(e for e in escenario.expedientes("PEG") if getattr(getattr(e, "contrato", None), "firmado", False))
+            m_peg = montos.monto_si_aprobado(peg_muestra)
+            peg_completo = bool(m_peg) and all(
+                reportes.periodos_de_ministracion(peg_muestra, m.numero) for m in m_peg.ministraciones
+            )
+            final = "ejercicio_cerrado" if peg_completo else "pagada"
+        else:
+            final = "ejercicio_cerrado"
         finales = [e for e in escenario.expedientes(clave) if e.estado.clave == final]
         assert len(finales) == 2, (clave, Counter(e.estado.clave for e in escenario.expedientes(clave)))
         assert not cierre.padron_publicado(escenario._ejercicio(clave))
-        if clave != "PEG":
+        if final == "ejercicio_cerrado":
             assert all(pagado(e) == sum(m.importe for m in montos.monto_si_aprobado(e).ministraciones) for e in finales)
     assert escenario.avanzar("cerrada")[0] == []
 
@@ -219,6 +239,88 @@ def test_escenario_retoma_lo_hecho_a_mano_y_no_se_detiene_por_un_expediente(carg
     assert escenario._recargar(primera).estado.clave == "pagada"
     assert escenario._recargar(segunda).estado.clave == "contratada"
     assert avance.problemas == [f"{segunda.folio} (pagada): Falta algo que se hace a mano."]
+
+
+def test_c3_3_peg_pago_y_cierre_dos_veces_conservan_lo_capturado_a_mano(cargado):
+    """C3.3 · Lo capturado a mano en un folio de Guardabosques (un reporte devuelto y corregido) se conserva: el pago y el
+    cierre del escenario corridos dos veces usan el reporte corregido y no duplican reportes, acuerdos ni depósitos."""
+    from dictamen.models import Acuerdo
+    from ejecucion import comprobaciones, reportes
+    from nucleo.demo import archivo_demo
+    from pagos.models import Pago
+
+    escenario.avanzar("firmada", ["PEG"])
+    u = escenario._usuarios()
+    exp = next(e for e in escenario.expedientes("PEG") if e.estado.clave == "contratada")
+    deleg = escenario._ventanilla(u, exp)
+    primero = reportes.periodos_de_ministracion(exp, 1)[0]
+    clave = primero["clave"]
+    devuelto = comprobaciones.registrar_envio(
+        deleg, exp, "reporte_mensual", archivo=archivo_demo("reporte_a_mano.pdf", "Reporte a mano", exp),
+        descripcion="Capturado a mano.", periodo=clave)
+    reportes.revisar(deleg, devuelto, "devuelto", "Falta la firma del Guardabosque.")
+    corregido = comprobaciones.registrar_envio(
+        deleg, exp, "reporte_mensual", archivo=archivo_demo("reporte_corregido.pdf", "Reporte corregido", exp),
+        descripcion="Corregido a mano.", periodo=clave)
+
+    def huella():
+        e = escenario._recargar(exp)
+        return (e.estado.clave, e.comprobaciones.filter(tipo="reporte_mensual").count(),
+                Acuerdo.objects.filter(expedientes=e).count(),
+                Pago.objects.filter(solicitud__expediente=e).count(),
+                e.comprobaciones.filter(tipo="acuse_deposito").count())
+
+    tabla = []
+    for etapa in ("pagada", "cerrada"):
+        for intento in (1, 2):
+            avance = escenario.avanzar(etapa, ["PEG"])
+            assert avance.problemas == [], (etapa, intento, avance.problemas)
+            tabla.append((etapa, intento, huella()))
+            assert reportes.reporte_vigente(escenario._recargar(exp), clave).pk == corregido.pk
+        assert tabla[-1][2] == tabla[-2][2], f"el segundo intento de «{etapa}» cambió algo: {tabla[-2:]}"
+    assert exp.comprobaciones.filter(tipo="reporte_mensual", periodo=clave).count() == 2   # el devuelto y el corregido
+    assert reportes.situacion(escenario._recargar(exp), primero)["reporte"].pk == corregido.pk
+    pagos_ = Pago.objects.filter(solicitud__expediente=exp)
+    assert pagos_.exists() and all(p.recepcion_verificada_en for p in pagos_), "cada depósito con recepción verificada"
+    assert escenario._recargar(exp).estado.clave in ("pagada", "ejercicio_cerrado")
+
+
+def test_c3_2_peg_recorre_los_cuatro_grupos_y_cierra_solo_si_la_conciliacion_lo_permite(cargado, settings):
+    """C3.2 · Con la vigencia de pruebas (sin piloto) y una firma de junio, al pedir el cierre en enero de 2027 el escenario
+    recorre los cuatro grupos de meses (CUAL conserva sus cuatro posiciones): cada mes vencido se reporta en su último día
+    en plazo con el reloj simulado, el CASPEG lo valida y cada depósito queda con envío y recepción verificados. Cierra
+    porque la conciliación lo permite; antes de que termine el plazo de diciembre (8-ene-2027) no puede y dice por qué."""
+    from ejecucion import reportes
+    from nucleo import reloj
+    from pagos.models import Pago
+    from seguimiento import cierre
+
+    assert escenario.CUAL == {1: "primera", 2: "segunda", 3: "tercera", 4: "cuarta"}
+    settings.PILOTO_SIN_FECHAS = False
+    settings.VIGENCIA_PRUEBAS = True
+    with reloj.en("2026-06-16 10:00", tic=2):
+        assert escenario.avanzar("firmada", ["PEG"]).problemas == []
+    firmadas = [e for e in escenario.expedientes("PEG") if e.estado.clave == "contratada"]
+    assert firmadas
+    with reloj.en("2026-12-28 10:00", tic=2):
+        # Diciembre se reporta hasta el 8-ene-2027: antes, la cuarta ministración no se puede validar y lo dice.
+        avance = escenario.avanzar("cerrada", ["PEG"])
+        assert avance.problemas and all("Diciembre 2026 todavía no termina" in p for p in avance.problemas)
+    with reloj.en("2027-01-12 10:00", tic=2):                       # cambio de año con la vigencia de pruebas
+        avance = escenario.avanzar("cerrada", ["PEG"])
+        assert avance.problemas == [], avance.problemas
+        for exp in firmadas:
+            exp = escenario._recargar(exp)
+            grupos = [reportes.periodos_de_ministracion(exp, n) for n in range(1, 5)]
+            assert [len(g) for g in grupos] == [1, 2, 2, 2]
+            for p in (p for g in grupos for p in g):
+                s = reportes.situacion(exp, p)
+                assert s["reporte"] is not None and s["validacion"] is not None, (exp.folio, p["clave"], s["etiqueta"])
+            depositos = Pago.objects.filter(solicitud__expediente=exp).order_by("solicitud__ministracion")
+            assert [d.solicitud.ministracion for d in depositos] == [1, 2, 3, 4]
+            assert all(d.recepcion_verificada_en for d in depositos)
+            assert exp.estado.clave == "ejercicio_cerrado", (exp.folio, exp.estado.clave, cierre.puede_cerrar(exp))
+        assert escenario.avanzar("cerrada", ["PEG"]).hechas == []    # el segundo intento no cambia nada
 
 
 def test_escenario_agrega_solicitudes_validas_que_entran_a_otra_sesion(cargado):

@@ -13,7 +13,7 @@
       <h1 data-prueba="folio-portal">{{ exp.predio.nombre }} <span class="folio-titulo">{{ exp.folio }}</span></h1>
       {% include "_glosario_tramite.html" %}
       <div class="dato d-flex flex-wrap column-gap-3 row-gap-1">
-        <span>Predio: <strong class="texto-bosque">{{ exp.predio.nombre }}</strong></span>
+        <span>{{ etiqueta_predio|default:"Predio" }}: <strong class="texto-bosque">{{ exp.predio.nombre }}</strong></span>
         <span>{{ exp.predio.municipio.nombre }}</span>
         <span>Persona beneficiaria: <strong class="texto-bosque">{{ exp.beneficiaria.nombre }}</strong></span>
         {% if exp.persona_beneficiaria_id %}<span data-prueba="nucleo-agrario-portal">Núcleo agrario: <strong class="texto-bosque">{{ exp.solicitante.nombre }}</strong></span>{% endif %}
@@ -51,6 +51,7 @@
         {% if p.confirmar %}<a class="btn btn-primary btn-sm" href="#{{ p.ancla }}" data-prueba="confirmar-deposito">{% if p.estado == "devuelto" %}Corregir el acuse{% else %}Confirmar recepción{% endif %}</a>{% endif %}
         {% if p.llenar %}<a class="btn btn-primary btn-sm" href="?periodo={{ p.periodo|urlencode }}#form-reporte-periodico" data-prueba="llenar-aqui">Llenar aquí</a>{% endif %}
         {% if p.adjuntar %}<a class="btn btn-outline-primary btn-sm" href="{% if p.formulario == 'reporte' %}?periodo={{ p.periodo|urlencode }}#id_rep_archivo{% else %}?tipo={{ p.tipo|urlencode }}&amp;periodo={{ p.periodo|urlencode }}#form-envio-portal{% endif %}" data-prueba="adjuntar">Adjuntar archivo</a>{% endif %}
+        {% if p.enlace_url %}<a class="btn btn-primary btn-sm" href="{{ p.enlace_url }}" data-prueba="{{ p.enlace_prueba|default:'accion-pendiente' }}">{{ p.enlace_texto }}</a>{% endif %}
       </span>
     </li>{% endfor %}</ul>
   {% else %}
