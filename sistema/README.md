@@ -1108,9 +1108,15 @@ convierte las primeras hojas a imagen con pypdfium2 (en `requirements-pruebas.tx
 - **Alta al firmar.** `cuentas.al_firmar` (enganchado a `extensiones.AL_FIRMAR`): cuando la Delegación registra la firma del contrato
   (HU-3.3) da de alta a la persona beneficiaria (en PEG, el Guardabosque) como **usuario externo sin unidad interna**: usuario = su CURP,
   sin contraseña utilizable y con un **código de primer acceso de un solo uso**. También crea el **código de consulta** del expediente
-  (respaldo sin cuenta: folio + código). Los dos códigos se imprimen en el acuse «Acceso al portal de personas beneficiarias»
-  (tipo `alta_portal`, se entrega en persona: no hay correo ni SMS) y en la base quedan cifrados. Sin CURP válida (persona jurídico
-  colectiva, núcleo agrario) no hay cuenta, solo el respaldo. Si la persona ya tiene cuenta, se le suma el expediente.
+  para consultar con el folio. La Delegación entrega en persona el acuse «Acceso al portal de personas beneficiarias»
+  (tipo `alta_portal`). El acuse conserva los códigos impresos para reimpresión. Las verificaciones usan hashes.
+  Para núcleos agrarios y sociedades puede entrar quien los representa con la CURP capturada en la solicitud (D-158).
+  Sin CURP válida solo queda la consulta. Si la cuenta ya está activa, se le suma el expediente y conserva su contraseña.
+  Los pagos no generan un nuevo código de primer acceso.
+- **Pérdida del acuse o de la contraseña.** Antes de activar la cuenta se puede pedir a la Delegación que reimprima el
+  último acuse en **Documentos y acuses**. Después de la activación el código queda consumido, incluso al reimprimir.
+  El portal no ofrece restablecimiento de contraseña. La consulta con folio y código permite leer el expediente sin enviar
+  documentos. Véase la [guía de verificación para PS y PEG](../documentacion/5_seguimiento/pruebas_ps_peg/AGENTE_4_PS_PEG.md).
   `cuentas.dar_acceso(delegacion, expediente, persona, rol="prestador")` sirve también para el prestador de servicios forestales con RFN
   (MFS); todavía sin pantalla.
 - **Entrada separada.** `/portal/entrar/` (CURP y contraseña), `/portal/primer-acceso/` (CURP, código y contraseña nueva: el código deja

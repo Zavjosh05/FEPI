@@ -3,7 +3,7 @@
 - ``dar_acceso``: la Delegación del expediente da de alta a la persona (usuario = su CURP) o, si ya tiene cuenta, le suma
   el expediente. Si la cuenta no se ha activado, emite un **código de un solo uso** para el primer acceso. Siempre deja el
   **código de consulta** del expediente (respaldo sin cuenta: folio + código). Los códigos se imprimen en un acuse con
-  fecha y hora (se entrega en persona: no hay correo ni SMS) y en la base solo se guardan cifrados.
+  fecha y hora. Se comparan mediante hashes. El acuse conserva el texto original para su reimpresión en la Delegación.
 - ``al_firmar``: gancho de ``extensiones.AL_FIRMAR``: al registrar la firma del contrato (HU-3.3) se da el acceso a la
   persona beneficiaria (en PEG, el Guardabosque). Un núcleo agrario o una persona jurídico colectiva no tiene CURP: entra
   quien la representa (D-158), con la suya. Si tampoco se capturó, no hay cuenta y queda el respaldo.
@@ -88,9 +88,10 @@ def dar_acceso(usuario, expediente, persona=None, rol=RolAcceso.BENEFICIARIA, mo
     with transaction.atomic():
         if curp:
             Usuario = get_user_model()
-            existente = Usuario.objects.filter(username=curp).first()
+            # La activación y la emisión de otro código se coordinan sobre el mismo titular.
+            existente = Usuario.objects.select_for_update().filter(username=curp).first()
             if existente is not None and not hasattr(existente, "cuenta_externa"):
-                raise ValidationError(f"La CURP {curp} ya es usuario del personal: no se crea la cuenta del portal.")
+                raise ValidationError("La CURP corresponde al personal. No se creó una cuenta del portal.")
             if existente is None:
                 existente = Usuario(username=curp, first_name=titular[:150], unidad=None)
                 existente.set_unusable_password()
@@ -119,13 +120,19 @@ def dar_acceso(usuario, expediente, persona=None, rol=RolAcceso.BENEFICIARIA, mo
             renglones += [("Consulta sin cuenta", f"Folio {expediente.folio} y código {codigo_consulta}")]
         if not (codigo_acceso or codigo_consulta or cuenta):
             return {"cuenta": None, "codigo_acceso": None, "codigo_consulta": None, "acuse": None}
+        instrucciones = ["Entre en /portal/."]
+        if codigo_acceso:
+            identificacion = f"la CURP de {titular}" if calidad else "su CURP"
+            instrucciones.append(f"Elija «Primer acceso», escriba {identificacion} y el código de primer acceso "
+                                 "y defina su contraseña. Solo sirve el último código emitido y se usa una sola vez.")
+        elif cuenta:
+            instrucciones.append("La cuenta ya está activa. Use la CURP indicada y su contraseña habitual.")
+        if codigo_consulta:
+            instrucciones.append("Para consultar este expediente sin cuenta, use el folio y el código de consulta.")
+        instrucciones.append("No comparta sus datos de acceso.")
         acuse = emitir_acuse(
             expediente, "alta_portal", "Acceso al portal de personas beneficiarias", usuario, renglones,
-            destinatario=persona.nombre,
-            nota=("Entre en /portal/ (pantalla «Personas beneficiarias»): la primera vez escriba "
-                  + (f"la CURP de {titular}" if calidad else "su CURP") + " y el código de "
-                 "primer acceso y defina su contraseña. El código sirve una sola vez. Con el folio y el código de consulta "
-                 "puede ver este expediente sin cuenta. No comparta estos códigos."))
+            destinatario=persona.nombre, nota=" ".join(instrucciones))
         if codigo_consulta:
             consulta.acuse = acuse
             consulta.save(update_fields=["acuse"])
@@ -134,8 +141,7 @@ def dar_acceso(usuario, expediente, persona=None, rol=RolAcceso.BENEFICIARIA, mo
                 cuenta=cuenta, expediente=expediente,
                 defaults={"rol": rol, "otorgado_por": usuario, "otorgado_en": ahora, "acuse": acuse})
         Evento.registrar(expediente, usuario, "alta_portal",
-                         f"Acceso al portal para {persona.nombre}" + (f" (usuario {cuenta.usuario.username})" if cuenta else
-                                                                     " (sin cuenta: folio y código de consulta)"),
+                         "Acceso al portal con cuenta." if cuenta else "Consulta sin cuenta con folio y código.",
                          acuse=acuse)
     return {"cuenta": cuenta, "codigo_acceso": codigo_acceso, "codigo_consulta": codigo_consulta, "acuse": acuse}
 
@@ -179,10 +185,12 @@ def al_firmar(firma):
 
 
 # ----------------------------------------------------------------------------- entrada
+@transaction.atomic
 def primer_acceso(curp, codigo, contrasena):
     """Activa la cuenta: la persona define su contraseña con el código de un solo uso."""
     Usuario = get_user_model()
-    u = Usuario.objects.filter(username=_limpio(curp), cuenta_externa__isnull=False).first()
+    # Leer la cuenta después de tomar el bloqueo evita que dos envíos consuman el mismo código.
+    u = Usuario.objects.select_for_update().filter(username=_limpio(curp), is_active=True).first()
     cuenta = getattr(u, "cuenta_externa", None)
     if cuenta is not None and cuenta.activada_en is None and any(
             check_password(_normal(codigo), c.codigo_hash)
@@ -193,12 +201,11 @@ def primer_acceso(curp, codigo, contrasena):
             or not check_password(_normal(codigo), cuenta.codigo_hash):
         raise ValidationError("La CURP o el código no son válidos, o el código ya se usó.")
     validate_password(contrasena, u)
-    with transaction.atomic():
-        u.set_password(contrasena)
-        u.save(update_fields=["password"])
-        cuenta.activada_en = timezone.now()
-        cuenta.codigo_hash = ""
-        cuenta.save(update_fields=["activada_en", "codigo_hash"])
+    u.set_password(contrasena)
+    u.save(update_fields=["password"])
+    cuenta.activada_en = timezone.now()
+    cuenta.codigo_hash = ""
+    cuenta.save(update_fields=["activada_en", "codigo_hash"])
     return u
 
 

@@ -5,7 +5,7 @@
   <div class="tarjeta tarjeta-acceso p-4" data-prueba="primer-acceso">
     <div class="subtitulo-institucional mb-1" style="color:var(--pb-verde);">Activación de cuenta</div>
     <h1 class="h4 mb-1">Primer acceso</h1>
-    <p class="text-secondary small">Escriba su CURP y el código de primer acceso impreso en el acuse que le entregó la Delegación al firmar su contrato. El código sirve una sola vez.</p>
+    <p class="text-secondary small">Escriba la CURP y el código de primer acceso del último acuse de acceso al portal que le entregó la Delegación. El código sirve una sola vez. El código de consulta es distinto.</p>
     {% if error %}<div class="alert alert-danger py-2 small">{{ error }}</div>{% endif %}
     <form method="post">{% csrf_token %}
       <div class="mb-3"><label class="form-label small" for="curp">CURP</label><input class="form-control text-uppercase dato-mono" id="curp" name="curp" maxlength="30" required></div>
