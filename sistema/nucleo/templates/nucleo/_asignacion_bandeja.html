@@ -1,0 +1,53 @@
+{% if not e.etapa_actual %}
+  <span class="text-secondary">Esta etapa no se asigna en su unidad.</span>
+  <a class="d-block" href="{{ e.abrir_desde_lista }}">Ver expediente</a>
+{% else %}
+  {% if e.asignacion_actual %}
+    <span class="fw-semibold">Responsable: {{ e.asignacion_actual.responsable.get_full_name|default:e.asignacion_actual.responsable.username }}</span>
+  {% else %}
+    <span class="text-secondary">Sin asignar</span>
+  {% endif %}
+  {% if es_jefe %}
+    <form method="post" action="{% url 'nucleo:asignar_expediente' e.folio %}" class="mt-1" style="width: 10rem; max-width: 100%">
+      {% csrf_token %}
+      <input type="hidden" name="vista" value="{{ vista }}">
+      <input type="hidden" name="pagina" value="{{ pagina.number }}">
+      <input type="hidden" name="etapa" value="{{ e.etapa_actual }}">
+      <input type="hidden" name="vigente" value="{{ e.asignacion_actual.pk|default:'' }}">
+      <details>
+        <summary class="text-primary">{% if e.asignacion_actual %}Reasignar{% else %}Asignar{% endif %}</summary>
+        <div class="d-grid gap-1 mt-1" style="grid-template-columns: minmax(0, 1fr)">
+          <label>Responsable
+            <select name="responsable" class="form-select form-select-sm" required>
+              <option value="">Elegir persona</option>
+              {% for u in personal_unidad %}
+                {% if u.pk != e.asignacion_actual.responsable_id %}
+                  <option value="{{ u.pk }}">{{ u.get_full_name|default:u.username }}</option>
+                {% endif %}
+              {% endfor %}
+            </select>
+          </label>
+          {% if e.asignacion_actual %}
+            <label>Motivo del cambio
+              <input type="text" name="motivo" class="form-control form-control-sm" maxlength="500" required>
+            </label>
+          {% endif %}
+          <button type="submit" class="btn btn-primary btn-sm">Guardar</button>
+        </div>
+      </details>
+    </form>
+    {% if not e.asignacion_actual %}
+      {# El reparto automático no pide ni valida la selección manual. #}
+      <form method="post" action="{% url 'nucleo:asignar_expediente' e.folio %}" class="mt-1" data-sin-conservar>
+        {% csrf_token %}
+        <input type="hidden" name="vista" value="{{ vista }}">
+        <input type="hidden" name="pagina" value="{{ pagina.number }}">
+        <input type="hidden" name="etapa" value="{{ e.etapa_actual }}">
+        <input type="hidden" name="modo" value="automatica">
+        <button type="submit" class="btn btn-outline-primary btn-sm">Asignar automáticamente</button>
+      </form>
+    {% endif %}
+  {% elif not e.asignacion_actual and e.grupo_tarea == "Falta asignar" %}
+    <span class="d-none d-xl-block">Use «Tomar» bajo el folio.</span>
+  {% endif %}
+{% endif %}

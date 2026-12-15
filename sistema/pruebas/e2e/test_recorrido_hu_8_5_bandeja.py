@@ -52,3 +52,43 @@ def test_hu_8_5_tomar_y_volver_a_la_lista(datos_e2e, nueva_solicitud, usuarios, 
     assert all("Reservado" not in url and "q=" not in url for url in consultas)
     for exp in (primero, segundo):
         assert exp.asignaciones.get(vigente=True).responsable == usuarios["del_amecameca"]
+
+
+def test_hu_8_5_titular_asigna_y_reasigna_en_bandeja(datos_e2e, nueva_solicitud, usuarios, page, entrar):
+    primero = nueva_solicitud(nombre="Pinar Asignable")
+    segundo = nueva_solicitud(nombre="Cedro Asignable")
+    titular, personal = usuarios["tit_amecameca"], usuarios["del_amecameca"]
+    page.set_viewport_size({"width": 390, "height": 844})
+    entrar("tit_amecameca")
+    tabla = page.locator("#tabla-bandeja")
+    fila = tabla.locator("tbody tr").filter(has_text=primero.folio)
+    otra = tabla.locator("tbody tr").filter(has_text=segundo.folio)
+    expect(page.locator("#cuenta-sin-asignar")).to_have_text("2")
+    asignar = fila.locator("summary:visible")
+    expect(asignar).to_have_text("Asignar")
+    asignar.click()
+    selector = fila.get_by_role("combobox", name="Responsable")
+    caja = selector.bounding_box()
+    assert 0 <= caja["x"] and caja["x"] + caja["width"] <= 390
+    selector.select_option(str(personal.pk))
+    fila.get_by_role("button", name="Guardar").click()
+    expect(page.locator("#cuenta-sin-asignar")).to_have_text("1")
+    expect(fila).to_contain_text(personal.get_full_name() or personal.username)
+    assert primero.asignaciones.get(vigente=True).responsable == personal
+
+    page.set_viewport_size({"width": 1366, "height": 844})
+    expect(asignar).to_have_text("Reasignar")
+    asignar.click()
+    selector.select_option(str(titular.pk))
+    fila.get_by_role("textbox", name="Motivo").fill("Relevo de turno")
+    fila.get_by_role("button", name="Guardar").click()
+    expect(page.locator("#cuenta-mios")).to_have_text("1")
+    assert primero.asignaciones.get(vigente=True).responsable == titular
+    assert primero.asignaciones.get(vigente=False).motivo_reasignacion == "Relevo de turno"
+    with page.expect_response(lambda r: "/bandeja/asignar/" in r.url and r.request.method == "POST") as envio:
+        otra.get_by_role("button", name="Asignar automáticamente").click()
+    assert envio.value.status == 302
+    assert segundo.asignaciones.filter(vigente=True).count() == 1
+    expect(page.locator("#cuenta-sin-asignar")).to_have_text("0")
+    entrar("del_amecameca")
+    expect(tabla.locator("form[action*='/asignar/']")).to_have_count(0)

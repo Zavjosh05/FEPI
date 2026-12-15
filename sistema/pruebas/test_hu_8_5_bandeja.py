@@ -38,6 +38,7 @@ def test_hu_8_5_asignacion_sin_vista_vuelve_a_bandeja(client, usuarios, nueva_so
     r = client.post(reverse("nucleo:asignar_expediente", args=[exp.folio]),
                     {"modo": "automatica", "vista": "caducada", "next": "otra-pantalla/"})
     assert r.url == reverse("nucleo:bandeja")
+    assert exp.asignaciones.get(vigente=True).unidad == usuarios["tit_amecameca"].unidad
 
 
 def test_hu_8_5_pestanas_simples_paginan_sin_escribir_en_sesion(client, usuarios, nueva_solicitud, monkeypatch):
@@ -105,3 +106,35 @@ def test_hu_8_5_entrega_propia_con_acuse_y_espera(client, usuarios, cc):
     assert client.get(ruta, {"alcance": "espera"}).context["total"] == 1
     client.force_login(usuarios["tit_amecameca"])
     assert not client.get(ruta, {"alcance": "enviados"}).context["total"]
+
+
+def test_hu_8_5_asignacion_desde_bandeja_respeta_permisos_y_version(client, usuarios, nueva_solicitud):
+    from nucleo.models import EtapaAsignacion
+
+    exp = nueva_solicitud()
+    titular, personal = usuarios["tit_amecameca"], usuarios["del_amecameca"]
+    ruta = reverse("nucleo:asignar_expediente", args=[exp.folio])
+    primera = {"modo": "automatica", "etapa": EtapaAsignacion.RECEPCION, "vigente": ""}
+    client.force_login(personal)
+    assert client.post(ruta, primera).status_code == 403
+    assert not exp.asignaciones.exists()
+    client.force_login(titular)
+    client.post(ruta, {**primera, "etapa": EtapaAsignacion.VISITA})
+    assert not exp.asignaciones.exists()
+    client.post(ruta, {"responsable": usuarios["del_toluca"].pk})
+    assert not exp.asignaciones.exists()
+    client.post(ruta, {"responsable": personal.pk, "vigente": ""})
+    original = exp.asignaciones.get(vigente=True)
+    assert original.responsable == personal
+
+    # Una pestaña vieja no puede repartir de nuevo ni reasignar sin motivo.
+    client.post(ruta, primera)
+    client.post(ruta, {"responsable": titular.pk, "vigente": original.pk})
+    assert exp.asignaciones.get(vigente=True) == original
+    cambio = {"responsable": titular.pk, "vigente": original.pk, "motivo": "Cambio de turno"}
+    client.post(ruta, cambio)
+    nueva = exp.asignaciones.get(vigente=True)
+    assert nueva.responsable == titular
+    client.post(ruta, {**cambio, "responsable": personal.pk})
+    assert exp.asignaciones.get(vigente=True) == nueva
+    assert exp.asignaciones.count() == 2

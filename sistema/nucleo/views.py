@@ -8,6 +8,7 @@ from django.contrib.auth import update_session_auth_hash, views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 from django.db.models import Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -796,6 +797,7 @@ def ver_bandeja(request):
 
 
 @login_required
+@transaction.atomic
 def asignar_expediente(request, folio):
     """POST: el titular o administrador asigna/reasigna manualmente o de forma automática equitativa (HU-8.5)."""
     from django.http import HttpResponseNotAllowed
@@ -804,19 +806,27 @@ def asignar_expediente(request, folio):
 
     if request.method != "POST":
         return HttpResponseNotAllowed(["POST"])
-    exp = get_object_or_404(Expediente, folio=folio)
+    if not (request.user.es_titular or request.user.es_administrador):
+        raise PermissionDenied("Solo la persona titular o administradora puede asignar expedientes.")
+    # Serializar con «Tomar» y contrastar la asignación que se mostró al abrir la lista.
+    exp = get_object_or_404(Expediente.objects.select_for_update(), folio=folio)
     modo = (request.POST.get("modo") or "manual").strip()
     etapa = srv_asig.etapa_de_expediente(exp, request.user)
     motivo = (request.POST.get("motivo") or "").strip()
     try:
         if not etapa or (request.POST.get("etapa") or etapa).strip() != etapa:
             raise ValidationError("La etapa actual no se puede asignar desde su unidad.")
+        vigente = srv_asig.asignacion_vigente(exp, etapa)
+        version_actual = str(vigente.pk) if vigente else ""
+        if request.POST.get("vigente", "") != version_actual or (vigente and modo == "automatica"):
+            raise ValidationError("La asignación cambió. Revise la persona responsable antes de continuar.")
         if modo == "automatica":
             asig = srv_asig.asignar_automatica_equitativa(request.user, exp, etapa, unidad=request.user.unidad)
             messages.success(request, f"Expediente {exp.folio} asignado automáticamente a {asig.responsable}.")
         else:
             resp_raw = (request.POST.get("responsable") or "").strip()
-            resp = Usuario.objects.filter(pk=int(resp_raw)).first() if resp_raw.isdigit() else None
+            personal = Usuario.objects.filter(unidad=request.user.unidad, is_active=True, cuenta_externa__isnull=True)
+            resp = personal.filter(pk=int(resp_raw)).first() if resp_raw.isdecimal() and len(resp_raw) <= 18 else None
             if resp is None:
                 raise ValidationError("Seleccione la persona responsable para asignar el expediente.")
             asig = srv_asig.asignar_manual(request.user, exp, etapa, resp, unidad=request.user.unidad, motivo=motivo)
@@ -839,7 +849,7 @@ def tomar_expediente(request, folio):
         return HttpResponseNotAllowed(["POST"])
     exp = get_object_or_404(Expediente, folio=folio)
     try:
-        asig = srv_asig.tomar_de_cola(request.user, exp)
+        asig = srv_asig.tomar_de_cola(request.user, exp, etapa=request.POST.get("etapa"))
         messages.success(request, f"Tomaste el expediente {exp.folio} en etapa «{asig.get_etapa_display()}».")
     except (ValidationError, PermissionDenied) as exc:
         msgs = exc.messages if hasattr(exc, "messages") else [str(exc)]

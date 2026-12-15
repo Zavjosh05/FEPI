@@ -177,6 +177,11 @@ La cabecera de la lista permite combinar los siguientes filtros.
   del programa abierto. La jefatura también puede filtrar por responsable. Elige el orden de los resultados.
 
 Para hacerte responsable de un expediente sin asignar, pulsa **Tomar** bajo el folio, también en el celular.
+En **Asignación** (debajo del folio en pantallas pequeñas), la persona titular puede elegir **Asignar**, seleccionar
+a alguien de su unidad y pulsar **Guardar**, o usar **Asignar automáticamente** para repartir por carga.
+Para cambiar de responsable, abre **Reasignar**, elige otra persona y escribe el motivo. Si otra persona ya cambió
+la asignación, revisa la fila actualizada antes de intentarlo de nuevo. Cuando la etapa no se asigna en tu unidad,
+**Ver expediente** permite consultar el avance.
 Al tomar, asignar o reasignar vuelves a la misma página con tus filtros y orden. Si el expediente desaparece de **Sin asignar**
 al tomarlo, puedes encontrarlo en **Mis pendientes**. La búsqueda se conserva en tu sesión.
 El enlace de la lista no contiene el texto que escribiste.
