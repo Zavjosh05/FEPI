@@ -194,16 +194,22 @@ def comprobar_expediente(expediente, pagado_=None, aprobado_=None, reintegrado_=
         pagos_directos = list(
             Pago.objects.filter(solicitud__expediente=expediente, fecha_pago__isnull=False)
             .select_related("solicitud", "acuse_recepcion")
+            .order_by("solicitud__ministracion")
         )
         sin_verificar = [p for p in pagos_directos if p.recepcion_estado != "verificado"]
         if sin_verificar:
-            difs.append({
-                "clave": "recepcion_pago_pendiente",
-                "nombre": "Acuse de recepción de depósito pendiente de verificar",
-                "gravedad": "aviso",
-                "texto": "ROP PEG 10.1 fr. XV: cada depósito debe contar con acuse de recibo verificado.",
-                "detalle": f"{len(sin_verificar)} de {len(pagos_directos)} pago(s) enviado(s) sin recepción verificada.",
-            })
+            conteos = []
+            for clave_est, etiq in (("enviado", "enviado sin confirmar"),
+                                    ("recibido_por_verificar", "confirmado por verificar"),
+                                    ("observado", "observado para corregir")):
+                n = sum(1 for p in sin_verificar if p.recepcion_estado == clave_est)
+                if n:
+                    conteos.append(f"{n} {etiq}")
+            desglose = f" ({', '.join(conteos)})" if conteos else ""
+            difs.append(_diferencia(
+                "recepcion_pago_pendiente",
+                f"{len(sin_verificar)} de {len(pagos_directos)} pago(s) enviado(s) sin recepción verificada{desglose}.",
+            ))
     return difs
 
 

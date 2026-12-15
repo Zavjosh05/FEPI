@@ -114,6 +114,20 @@ def por_ministrar(expediente):
     return max(CERO, total_aprobado(expediente) - ministrado(expediente))
 
 
+def resumen_saldo_sustitucion(expediente):
+    """Saldo del expediente saliente para sustitución o baja (C2.4 / D-159): aprobado, ministrado y saldo disponible."""
+    aprobado = total_aprobado(expediente)
+    pagado = ministrado(expediente)
+    saldo = max(CERO, aprobado - pagado)
+    return {
+        "folio": expediente.folio,
+        "total_aprobado": aprobado,
+        "ministrado": pagado,
+        "saldo_disponible": saldo,
+        "tiene_pago_parcial": pagado > CERO and saldo > CERO,
+    }
+
+
 # ----------------------------------------------------------------------------- recurso liberado
 # El contrato sin firma en plazo lo registra M2 (``dictamen.seguimiento.al_liberar_recurso``, gancho AL_LIBERAR_RECURSO).
 def registrar_recurso(expediente, origen, monto, usuario=None, referencia="", descripcion="", momento=None):
@@ -182,20 +196,35 @@ def lista_de_espera(ejercicio):
 
 
 def calcular(ejercicio, recursos=None):
-    """La propuesta de reasignación antes de enviarla: recurso liberado, lista de espera en orden y a quiénes alcanza."""
+    """La propuesta de reasignación antes de enviarla: recurso liberado, saldo de salientes, lista de espera en orden
+    y cálculo del entrante (disponible, si alcanza y faltante)."""
     cfg = datos_seguimiento()["reasignacion"]
     recursos = list(recursos_disponibles(ejercicio) if recursos is None else recursos)
     total = sum((r["monto"] for r in recursos), CERO)
+    salientes = [
+        {**resumen_saldo_sustitucion(r["expediente"]), "liberado": r["monto"], "origen": r["origen"]}
+        for r in recursos
+    ]
     disponible, renglones, detenida = total, [], False
     candidatos = seleccion_peg.candidatos_de_espera(ejercicio, lista_de_espera(ejercicio))
     for i, x in enumerate(candidatos, 1):
+        disponible_antes = disponible
         alcanza = not detenida and x["monto"] <= disponible
         if alcanza:
             disponible -= x["monto"]
-        elif not cfg.get("saltar_si_no_alcanza"):
-            detenida = True
-        renglones.append({**x, "posicion": i, "alcanza": alcanza, "saldo": disponible if alcanza else None})
-    return {"recursos": recursos, "total": total, "renglones": renglones, "asignado": total - disponible, "saldo": disponible,
+            faltante = CERO
+        else:
+            faltante = max(CERO, x["monto"] - disponible_antes)
+            if not cfg.get("saltar_si_no_alcanza"):
+                detenida = True
+        renglones.append({
+            **x, "posicion": i, "alcanza": alcanza,
+            "disponible_antes": disponible_antes,
+            "faltante": faltante,
+            "saldo": disponible if alcanza else None,
+        })
+    return {"recursos": recursos, "salientes": salientes, "total": total, "renglones": renglones,
+            "asignado": total - disponible, "saldo": disponible,
             "alcanzadas": [r for r in renglones if r["alcanza"]], "regla": cfg["regla_orden"],
             "fundamento": cfg["programas"].get(ejercicio.programa.clave, {}).get("fundamento", "")}
 
@@ -489,7 +518,7 @@ def proponer(usuario, expediente, tipo, descripcion="", resolucion="", momento=N
     total, pagado = total_aprobado(expediente), ministrado(expediente)
     libera = CERO
     datos = {"resolucion": resolucion, "estado_previo": estado_previo(expediente), "ministrado": str(pagado),
-             "total_aprobado": str(total)}
+             "total_aprobado": str(total), "saldo_disponible": str(max(CERO, total - pagado))}
     if tipo in ("desistimiento", "fallecimiento") or (tipo == "caso_fortuito" and resolucion == "liberar"):
         libera = max(CERO, total - pagado)
     cfg_tipo = cfg_tipos["tipos"][tipo]

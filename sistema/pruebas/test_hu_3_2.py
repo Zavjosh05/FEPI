@@ -379,3 +379,23 @@ def test_hu_3_2_el_modelo_identifica_los_campos_que_sustituye_el_sistema(client,
     contratos.validar_version(usuarios["juridica"], m.vigente)
     c = contratos.elaborar_contrato(direccion_de(usuarios, exp.ejercicio), exp, m)
     assert "{{" not in c.texto and exp.solicitante.nombre in c.texto and c.folio in c.texto
+
+
+def test_hu_3_2_contrato_peg_montos_cuatro_ministraciones_y_partes(notificadas, modelo_validado, usuarios):
+    """W-71 C2 · El contrato de PEG muestra $25,550.00 en cuatro ministraciones provisionales de $6,387.50,
+    distingue a la persona Guardabosque del núcleo agrario y no incluye superficie ni notas internas."""
+    from nucleo import reloj
+
+    with reloj.en("2026-12-15 12:00"):
+        _, (exp,) = notificadas("PEG")
+        modelo = modelo_validado(exp.ejercicio)
+        c = contratos.elaborar_contrato(usuarios["dir_dpf"], exp, modelo)
+    exp.refresh_from_db()
+    assert exp.estado.clave == "contrato_elaborado" and c.folio.startswith("CTO-PEG-2026-")
+    assert c.archivo.open("rb").read(4) == b"%PDF" and len(c.huella) == 64
+    d = c.datos
+    assert d["monto_total"] == "$25,550.00"
+    assert d["persona"] == exp.persona_beneficiaria.nombre
+    assert exp.solicitante.nombre in c.texto and exp.persona_beneficiaria.nombre in c.texto
+    assert d["ministraciones"].count("$6,387.50") == 4
+    assert "confirmar con el cliente" not in c.texto and "{{" not in c.texto

@@ -445,3 +445,184 @@ def test_hu_4_1_peg_calendario_desde_la_firma_y_acuses_por_grupo(guardabosque, u
     assert reverse("portal:acuse", args=[exp.folio, acuse.folio]) in tabla
     for numero, meses in MINISTRACIONES.items():
         assert tabla.count(f'data-ministracion="{numero}"') == len(meses)
+
+
+# ----------------------------------------------------------------------------- W-71 · Computadora 02 (C2.1 a C2.3)
+def test_hu_4_3_peg_firma_junio_devolucion_y_soporte_pendiente(contratadas, usuarios, pdf, settings):
+    """C2.1 · Firma en junio (7 periodos): devolver un reporte, corregirlo y dejar otro pendiente en M2."""
+    settings.PILOTO_SIN_FECHAS = False
+    dpf = usuarios["dir_dpf"]
+    with reloj.en(FIRMA):
+        _, (exp_jun,) = contratadas("PEG")
+        deleg_jun = delegado_de(usuarios, exp_jun)
+        solicitudes.adjuntar_comprobante(deleg_jun, exp_jun, pdf("cuenta_jun.pdf"))
+    assert len(reportes.periodos(exp_jun)) == 7
+    assert [g["sin_meses"] for g in reportes.grupos_ministracion(exp_jun)] == [False, False, False, False]
+    _ciclo(usuarios, exp_jun, "2026-06")
+    _pagar(usuarios, exp_jun, 1, _despues_del_plazo(exp_jun, "2026-06") + timedelta(days=1))
+
+    # Julio devuelto para corregir -> se corrige y valida; agosto queda pendiente -> M2 espera todos sus soportes.
+    with reloj.en(_momento(date(2026, 8, 1))):
+        rep_mal = comprobaciones.registrar_envio(
+            deleg_jun, exp_jun, "reporte_mensual", archivo=pdf("jul_incompleto.pdf"), periodo="2026-07"
+        )
+        reportes.revisar(deleg_jun, rep_mal, "devuelto", "Falta bitácora de recorridos.")
+        cumple, detalle, *_ = reportes.fuente_evaluacion(exp_jun, 2)
+        assert not cumple and "Julio 2026" in detalle and "devuelto" in detalle.lower()
+        rep_ok = comprobaciones.registrar_envio(
+            deleg_jun, exp_jun, "reporte_mensual", archivo=pdf("jul_corregido.pdf"), periodo="2026-07"
+        )
+        reportes.revisar(deleg_jun, rep_ok, "revisado")
+    dia_jul = _despues_del_plazo(exp_jun, "2026-07")
+    with reloj.en(_momento(dia_jul)):
+        reportes.evaluar_periodo(dpf, exp_jun, "2026-07", "cumple")
+        reportes.enviar_evaluacion(dpf, exp_jun.ejercicio, "2026-07", expedientes=[exp_jun])
+        _validar(usuarios, exp_jun, "2026-07")
+        cumple, detalle, *_ = reportes.fuente_evaluacion(exp_jun, 2)
+        assert not cumple and "Agosto 2026" in detalle and "Julio 2026" not in detalle
+
+
+def test_hu_4_3_peg_firma_diciembre_muestra_grupos_sin_meses_y_detiene_el_pago(
+    contratadas, usuarios, pdf, client, settings
+):
+    """C2.1 · Firma en diciembre (1 periodo): grupos 2 a 4 sin meses asignados; muestra por qué se detiene el pago."""
+    settings.PILOTO_SIN_FECHAS = False
+    dpf = usuarios["dir_dpf"]
+    with reloj.en("2026-12-10 10:00"):
+        _, (exp_dic,) = contratadas("PEG")
+        deleg_dic = delegado_de(usuarios, exp_dic)
+        solicitudes.adjuntar_comprobante(deleg_dic, exp_dic, pdf("cuenta_dic.pdf"))
+        assert [p["clave"] for p in reportes.periodos(exp_dic)] == ["2026-12"]
+        grupos = reportes.grupos_ministracion(exp_dic)
+        assert [g["claves"] for g in grupos] == [["2026-12"], [], [], []]
+        assert [g["sin_meses"] for g in grupos] == [False, True, True, True]
+        for g in grupos[1:]:
+            assert "2026-12" in g["motivo_detencion"] and "PROBOSQUE" in g["motivo_detencion"]
+            cumple, motivo, *_ = reportes.fuente_evaluacion(exp_dic, g["numero"])
+            assert not cumple and motivo == g["motivo_detencion"]
+        client.force_login(dpf)
+        html = client.get(reverse("recepcion:expediente", args=[exp_dic.folio]) + "?pestana=pagos").content.decode()
+        assert 'data-prueba="grupos-sin-meses-peg"' in html and "Grupos sin meses asignados (3)" in html
+
+
+def test_hu_5_2_peg_conciliacion_reparto_anterior_e_idempotencia_confirmacion(guardabosque, usuarios, pdf, client):
+    """C2.2 · Conciliación de reparto mensual anterior preservando depósitos y acuses reales, e idempotencia
+    ante una segunda confirmación simultánea o repetida de recepción."""
+    exp = guardabosque
+    deleg = delegado_de(usuarios, exp)
+    usuario_portal = exp.accesos_portal.get().cuenta.usuario
+
+    _ciclo(usuarios, exp, "2026-06")
+    dia = _despues_del_plazo(exp, "2026-06") + timedelta(days=1)
+    sol = _pagar(usuarios, exp, 1, dia)
+    pago = sol.pago
+
+    # 1) Primera confirmación -> recibido_por_verificar; segunda confirmación repetida -> rechazada sin duplicar.
+    with reloj.en(_momento(dia, 14)):
+        pagos.confirmar_recepcion_pago(usuario_portal, pago, fecha_recepcion=dia)
+        pago.refresh_from_db()
+        acuse_unico = pago.acuse_recepcion
+        assert pago.recepcion_estado == "recibido_por_verificar" and acuse_unico is not None
+        assert exp.comprobaciones.filter(tipo="acuse_deposito").count() == 1
+        with pytest.raises(ValidationError, match="ya se confirmó y está pendiente de verificación"):
+            pagos.confirmar_recepcion_pago(usuario_portal, pago, fecha_recepcion=dia)
+        pago.refresh_from_db()
+        assert pago.acuse_recepcion_id == acuse_unico.pk
+        assert exp.comprobaciones.filter(tipo="acuse_deposito").count() == 1
+        assert pagos.conciliar_pagos_peg(exp)["total_pagado"] == Decimal("6387.50")
+
+        # Observar/devolver sí habilita corregir y conserva el historial; verificar cierra la recepción.
+        pagos.verificar_recepcion_pago(deleg, pago, resultado="devuelto", observaciones="Falta firma autógrafa.")
+        pago.refresh_from_db()
+        assert pago.recepcion_estado == "observado"
+        pagos.confirmar_recepcion_pago(usuario_portal, pago, archivo=pdf("acuse_corregido.pdf"), fecha_recepcion=dia)
+        pagos.verificar_recepcion_pago(deleg, pago, resultado="revisado")
+        pago.refresh_from_db()
+        assert pago.recepcion_estado == "verificado"
+        assert exp.comprobaciones.filter(tipo="acuse_deposito").count() == 2
+        assert pagos.conciliar_pagos_peg(exp)["total_pagado"] == Decimal("6387.50")
+
+    # 2) Reparto mensual anterior ($2,129.17): preserva depósito y acuses reales y exige conciliación.
+    acuse_pago_folio = pago.acuse.folio
+    exp.solicitudes_pago.filter(pk=sol.pk).update(importe=Decimal("2129.17"))
+    type(pago).objects.filter(pk=pago.pk).update(importe=Decimal("2129.17"))
+    conc = pagos.conciliar_pagos_peg(exp)
+    assert conc["usa_reparto_anterior"] and conc["requiere_conciliacion"]
+    assert conc["total_pagado"] == Decimal("2129.17") and conc["pagos"][0]["acuse_pago"] == acuse_pago_folio
+    assert any(e["tipo"] == "reparto_anterior" for e in conc["excepciones"])
+    puede, motivo = solicitudes.puede_solicitar(exp, 2)
+    assert not puede and "Concilie" in motivo
+    client.force_login(usuarios["dir_dpf"])
+    html = client.get(reverse("recepcion:expediente", args=[exp.folio]) + "?pestana=pagos").content.decode()
+    assert 'data-prueba="conciliacion-peg"' in html
+    # También concilia a nivel de ejercicio sin alterar registros.
+    res_ej = pagos.conciliar_ejercicio_peg(exp.ejercicio)
+    assert len(res_ej["con_excepciones"]) >= 1 and res_ej["folios"][0]["folio"] == exp.folio
+
+
+def test_hu_6_3_peg_cierre_estados_de_recepcion_aviso_vs_error(guardabosque, usuarios, monkeypatch):
+    """C2.3 · El comprobante sin verificar produce aviso (enviado, confirmado sin verificar y observado) sin
+    bloquear el cierre mientras PROBOSQUE no apruebe cambiarlo a error; los errores sí bloquean."""
+    exp = guardabosque
+    deleg = delegado_de(usuarios, exp)
+    usuario_portal = exp.accesos_portal.get().cuenta.usuario
+
+    for n, claves in MINISTRACIONES.items():
+        for clave in claves:
+            _ciclo(usuarios, exp, clave)
+        dia = _despues_del_plazo(exp, claves[-1]) + timedelta(days=1)
+        sol = _pagar(usuarios, exp, n, dia)
+        if n < 4:
+            with reloj.en(_momento(dia, 14)):
+                pagos.confirmar_recepcion_pago(usuario_portal, sol.pago, fecha_recepcion=dia)
+                pagos.verificar_recepcion_pago(deleg, sol.pago, resultado="revisado")
+        else:
+            pago4 = sol.pago
+            dia4 = dia
+
+    # 1) Pago 4 enviado (sin confirmar): aviso, no bloquea cierre.
+    difs_env = cierre.comprobar_expediente(exp)
+    assert len(difs_env) == 1 and difs_env[0]["clave"] == "recepcion_pago_pendiente"
+    assert difs_env[0]["gravedad"] == "aviso" and "enviado sin confirmar" in difs_env[0]["detalle"]
+    assert cierre.puede_cerrar(exp, difs_env) == (True, "")
+
+    # 2) Pago 4 confirmado sin verificar: aviso, no bloquea cierre.
+    with reloj.en(_momento(dia4, 14)):
+        pagos.confirmar_recepcion_pago(usuario_portal, pago4, fecha_recepcion=dia4)
+    difs_conf = cierre.comprobar_expediente(exp)
+    assert len(difs_conf) == 1 and difs_conf[0]["gravedad"] == "aviso"
+    assert "confirmado por verificar" in difs_conf[0]["detalle"]
+    assert cierre.puede_cerrar(exp, difs_conf) == (True, "")
+
+    # 3) Pago 4 observado/devuelto: aviso, no bloquea cierre mientras no haya decisión de PROBOSQUE.
+    with reloj.en(_momento(dia4, 15)):
+        pagos.verificar_recepcion_pago(deleg, pago4, resultado="devuelto", observaciones="Ilegible.")
+    difs_obs = cierre.comprobar_expediente(exp)
+    assert len(difs_obs) == 1 and difs_obs[0]["gravedad"] == "aviso"
+    assert "observado para corregir" in difs_obs[0]["detalle"]
+    assert cierre.puede_cerrar(exp, difs_obs) == (True, "")
+
+    # 4) Si tras decisión de PROBOSQUE la configuración cambia gravedad a «error», sí bloquea el cierre.
+    datos_estrictos = {
+        **cierre.datos_cierre(),
+        "diferencias": {
+            **cierre.datos_cierre()["diferencias"],
+            "recepcion_pago_pendiente": {
+                **cierre.datos_cierre()["diferencias"]["recepcion_pago_pendiente"],
+                "gravedad": "error",
+            },
+        },
+    }
+    monkeypatch.setattr(cierre, "datos_cierre", lambda: datos_estrictos)
+    difs_bloq = cierre.comprobar_expediente(exp)
+    assert difs_bloq[0]["gravedad"] == "error"
+    puede, motivo = cierre.puede_cerrar(exp, difs_bloq)
+    assert not puede and "Acuse de recepción" in motivo
+    monkeypatch.undo()
+
+    # 5) Tras corregir y verificar el pago 4, desaparece el aviso y el cierre queda limpio.
+    with reloj.en(_momento(dia4, 16)):
+        pagos.confirmar_recepcion_pago(usuario_portal, pago4, fecha_recepcion=dia4)
+        pagos.verificar_recepcion_pago(deleg, pago4, resultado="revisado")
+    assert cierre.comprobar_expediente(exp) == []
+    assert cierre.puede_cerrar(exp) == (True, "")

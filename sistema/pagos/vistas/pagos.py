@@ -221,4 +221,7 @@ def contexto_pagos_exp(request, exp, contexto):
     contexto["es_af"] = tipo == TipoUnidad.ADMIN_FINANZAS
     contexto["es_peg"] = es_peg
     contexto["resumen_peg"] = pagos.resumen_mensual_peg(exp) if es_peg else []
+    conciliacion = pagos.conciliar_pagos_peg(exp) if es_peg else None
+    contexto["conciliacion_peg"] = conciliacion
+    contexto["grupos_sin_meses_peg"] = conciliacion["grupos_sin_meses"] if conciliacion else []
     return contexto

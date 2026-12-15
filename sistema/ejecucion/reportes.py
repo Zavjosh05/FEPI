@@ -113,6 +113,50 @@ def ministracion_de_periodo(expediente, clave):
     return None
 
 
+def grupos_ministracion(expediente):
+    """Reparto vigente de periodos por ministración (supuesto R-18: 1, 2, 2 y meses restantes desde la firma).
+    Identifica los grupos sin meses asignados en firmas tardías y explica por qué se detiene el pago."""
+    cfg = config(expediente)
+    if cfg is None:
+        return []
+    meses_cfg = cfg.get("meses_por_ministracion") or {}
+    todos = periodos(expediente)
+    contrato = getattr(expediente, "contrato", None)
+    firmado = bool(contrato and contrato.firmado)
+    mes_firma = timezone.localtime(contrato.firmado_en).strftime("%Y-%m") if firmado else ""
+    ultima_con_meses = 0
+    grupos = []
+    for n in sorted(int(k) for k in meses_cfg):
+        cubiertos = periodos_de_ministracion(expediente, n)
+        if cubiertos:
+            ultima_con_meses = n
+        grupos.append({
+            "numero": n,
+            "periodos": cubiertos,
+            "claves": [p["clave"] for p in cubiertos],
+            "sin_meses": not cubiertos,
+            "motivo_detencion": "",
+        })
+    for g in grupos:
+        if g["sin_meses"]:
+            if not firmado:
+                g["motivo_detencion"] = (
+                    f"Sin meses asignados para la ministración {g['numero']}: el contrato aún no está firmado."
+                )
+            else:
+                cubre_txt = (
+                    f"solo alcanzan hasta la ministración {ultima_con_meses}"
+                    if ultima_con_meses else "no cubren ninguna ministración"
+                )
+                g["motivo_detencion"] = (
+                    f"Pago detenido en la ministración {g['numero']}: el contrato se firmó en {mes_firma} y los "
+                    f"{len(todos)} periodo(s) del ejercicio {cubre_txt} bajo el reparto vigente (1, 2, 2 y meses "
+                    "restantes desde la firma). Este grupo queda sin meses asignados hasta que PROBOSQUE defina "
+                    "la distribución para firmas tardías."
+                )
+    return grupos
+
+
 # ----------------------------------------------------------------------------- situación de un Guardabosque en un periodo
 def reporte_vigente(expediente, periodo):
     """El reporte más reciente del periodo (el que cuenta si el anterior se devolvió)."""
@@ -473,9 +517,17 @@ def fuente_evaluacion(expediente, numero):
     """Soporte «evaluacion_reportes» de ``pagos.solicitudes.FUENTES``: cada periodo que cubre la ministración, evaluado
     «cumple», enviado al CASPEG y validado por él."""
     cubiertos = periodos_de_ministracion(expediente, numero)
-    if config(expediente) is None or not cubiertos:
+    if config(expediente) is None:
         return (False, f"Para la ministración {numero} no hay periodos de reportes que evaluar (supuesto: cada ministración "
                        "cubre los meses desde la previa, a partir de la firma).", "", "")
+    if not cubiertos:
+        grupo = next((g for g in grupos_ministracion(expediente) if g["numero"] == int(numero)), None)
+        motivo = (
+            grupo["motivo_detencion"] if grupo and grupo["motivo_detencion"]
+            else (f"Para la ministración {numero} no hay periodos de reportes que evaluar (supuesto: cada ministración "
+                  "cubre los meses desde la previa, a partir de la firma).")
+        )
+        return False, motivo, "", ""
     hoy = timezone.localdate()
     faltas, acuerdos = [], []
     for p in cubiertos:

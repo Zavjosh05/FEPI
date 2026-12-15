@@ -231,6 +231,11 @@ def puede_solicitar(expediente, numero):
     existente = expediente.solicitudes_pago.filter(ministracion=numero).first()
     if existente is not None and existente.estado in EN_CURSO:
         return False, f"La ministración {numero} ya está solicitada: {existente.get_estado_display().lower()}."
+    if expediente.programa.clave == "PEG":
+        fuera_esquema = expediente.solicitudes_pago.filter(ministracion__gt=len(monto.ministraciones)).exists()
+        if fuera_esquema:
+            return False, ("Existen pagos registrados con otra distribución. "
+                           "Concilie los pagos anteriores antes de solicitar el siguiente.")
     for previa in range(1, numero):
         sol = expediente.solicitudes_pago.filter(ministracion=previa).first()
         if sol is None or sol.estado != EstadoSolicitud.PAGADA:
