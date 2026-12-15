@@ -38,4 +38,30 @@ Leer primero `AGENTS.md` (secciones 1 a 9) y `calculadora/README.md`.
 
 ## Último punto exacto
 
-2026-12-15 (tarde): pasos 1 a 4 hechos y en commit (`0ca4e57`, `2c9514b`). Paso 5 corriendo: ver `c23_estado/tiempos.txt`. Si se cortó, volver a correr `bash calculadora/resultados/verificacion/c23_estado/cadena.sh`: cada año ya terminado se salta (el compuesto existe y su JSON coincide) y el que quedó a medias se retoma por bloques. Comprobar antes que no siga corriendo otra copia (procesos `python.exe` con `compuesto`). Después: paso 6 (`serie --anios 2010 … 2025 --umbral-ndvi 0.51 --bloques --compuestos datos/compuestos`, con `--no-clasificar-destino` para tramos Landsat; incendios solo 2019–2024), página y validación.
+**2026-12-15, ~15:40 (Joshua se fue; guardado antes de un posible corte).**
+
+1. **Compuestos a 10 m (método completo, nov-dic, `datos/compuestos/`, float32 recortado a la zona forestal):**
+   - Terminado: 2016 (Landsat, 37 min).
+   - A medias, se retoman por bloques: 2024 (54 de 84), 2023 (~9 de 84), 2015 (Landsat).
+   - Sin empezar: 2025, 2022–2017 (Sentinel-2) y 2014–2010 (Landsat).
+   - Todas las cadenas están DETENIDAS a propósito; nada corre.
+   - Para retomar (desde la raíz; cada cadena con años distintos):
+     `bash calculadora/resultados/verificacion/c23_estado/cadena.sh A 2024 2025 2021 2019 2017`,
+     `... cadena.sh B 2023 2022 2020 2018` y `... cadena.sh C 2015 2014 2013 2012 2011 2010`.
+   - Medido: dos cadenas de Sentinel-2 en paralelo apenas suman 10–15 % (el límite son las lecturas a Earth Search). Landsat (Planetary Computer) no le quita velocidad a Sentinel-2. Sentinel-2 tarda ~1–2 h por año y Landsat ~40 min.
+2. **Juego rápido (pedido de Joshua: la serie 2010–2025 en ~1 hora):**
+   - Fuente nueva `calculadora/src/fuente_mosaico.py`: mosaicos trimestrales Q4 de Copernicus, sin nubes, del espejo anónimo `https://data.source.coop/tge-labs/sentinel-2-quarterly-cloudless-mosaics/{año}/Q4/{MGRS}_0_0/B04.tif` (y B08).
+     - 2017–2025, 9 teselas; se lee el overview de 20 m (32 s por banda y tesela).
+     - Es oct-dic y el primer cuartil, no la mediana de nov-dic: se armoniza contra `resultados/edomex_serie_2023_2025/bosque_por_anio.tif`.
+   - Se elige con `--fuentes rapidas` y se guarda en `datos/compuestos_rapidos/` (ignorada por git).
+   - Lo estaba construyendo una tarea delegada; si no hay commit «C-23 rápida», su código quedó SIN VERIFICAR en el árbol de trabajo: `fuente_mosaico.py`, `test_fuente_mosaico.py`, cambios en `fuente_landsat.py` y `prototipo_masa_forestal.py`. Ver su punto exacto abajo, si lo dejó.
+   - Pasos que faltan:
+     - armonización (kappa, acuerdo y hectáreas por año);
+     - compuestos rápidos 2010–2025;
+     - `serie --anios 2010 … 2025 --umbral-ndvi 0.51 --bloques --compuestos datos/compuestos_rapidos --fuentes rapidas --no-clasificar-destino`, sin incendios, en `resultados/edomex_serie_2010_2025_rapida/` con su `LEEME.md`;
+     - regenerar la página;
+     - después, los incendios 2019–2024 y el clasificador de los años recientes.
+3. **Interfaz en GitHub:**
+   - C-21 (ahora C-24), C-22 y lo de Angel (`6e9d9e3`) están en la rama `origin/calculadora-interfaz-15-dic`: `1637ed2` y `cfb0de3`, con 103/103 pruebas.
+   - Falta llevarla a `mejoras-interfaz-procesos`: solo chocan las últimas filas de `AVANCE.md` y `BITACORA.md`.
+   - La copia local conserva la C-21 vieja: renumerarla a C-24 al integrar.
