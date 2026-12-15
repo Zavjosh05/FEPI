@@ -123,8 +123,8 @@ PEG** (Capturando Carbono, CC, queda fuera a petición del equipo). Revisión de
 | Comprobante de recepción con nombre y firma de quien recibe | **Sí** (Conv. base cuarta, L759; FO-PB-501-A) | **Sí**, igual | **Sí**, igual | **Sí** (Conv. base cuarta; FO-PB-501-B) | **Sí** (Conv. PEG base cuarta, L9500) |
 | Aviso de faltantes (5 días hábiles) y folio de solicitud | **Sí** (8.1.1.2, último párr.; Conv. base cuarta) | **Sí** (inc. i) | **Sí** (fr. XII) | **Sí** (8.1.1.2, párrafos finales) | **No** el plazo de 5 días; solo el aviso de documentación complementaria en 10 días naturales (b fr. XII) |
 | Diagnóstico técnico (visita de la Delegación, previa al dictamen) | **No** como documento aparte | **Sí** (3, glosario) | **Sí**, «Diagnóstico Técnico Forestal» (3, glosario) | **No** | **No** |
-| Dictamen técnico | **Sí** (3; 10.1 fr. IV) | **Sí** (3; 10.1 f) | **Sí** (3; 10.1 f) | **Sí** (3; 10.1.1 f) | **No** en las ROP (la entrega del pago depende de una «evaluación interna», 10.1 fr. XIII); la Conv. PEG base quinta, II, sí habla de «dictaminación técnica» |
-| Dictamen jurídico | **Sí** (3; 10.1 fr. IV); no en fondos concurrentes (8.1.1.2 fr. X) | **Sí** (3; 10.1 b y f) | **Sí** (3; 10.1 b y f) | **Sí** (3; 10.1.1 b y f) | **Sí** (3; 10.1 fr. III) |
+| Dictamen técnico | **Sí** (3; 10.1 fr. IV) | **Sí** (3; 10.1 f) | **Sí** (3; 10.1 f) | **Sí** (3; 10.1.1 f) | **Sí**: «dictaminación técnica y jurídica» en no más de 45 días hábiles, antes de someter la solicitud al CASPEG (Conv. PEG base quinta, fr. II, L9514-9519); la base sexta solo reasigna a «solicitudes técnica y jurídicamente procedentes». Las ROP no definen su contenido; la «evaluación interna» (3; 10.1 fr. XIII) es otra cosa: la revisión de los reportes mensuales para pagar |
+| Dictamen jurídico | **Sí** (3; 10.1 fr. IV); no en fondos concurrentes (8.1.1.2 fr. X) | **Sí** (3; 10.1 b y f) | **Sí** (3; 10.1 b y f) | **Sí** (3; 10.1.1 b y f) | **Sí**: «Dictaminación jurídica» de la Unidad Jurídica (3; 10.1 fr. III; Conv. PEG base quinta, fr. II) |
 | Listado preliminar de solicitudes factibles y no factibles | **Sí** (10.1 fr. IV) | **Sí** (10.1 f) | **Sí** (10.1 f) | **Sí** (10.1.1 f) | **Sí** (10.1 fr. VIII) |
 | Acta de la sesión del Comité | Acuerdos del Comité Técnico del FIPASAHEM; las actas se rigen por su Reglamento Interno, arts. 25 a 30 (9.4.2) | **Sí** (9.4.2) | **Sí** (9.4.2) | **Sí** (9.4.2) | **Sí** (9.4.2; 9.4.3, Secretaría Técnica núm. 3) |
 | Publicación de resultados | **Sí**: web, oficinas y Gaceta del Gobierno (Conv. base sexta; 10.1 fr. VI) | **Sí**: web y oficinas (Conv. base sexta; 10.1 h) | **Sí** (Conv. base sexta; 10.1 h) | **Sí** (Conv. base sexta; 10.1.1 h) | **Sí** (10.1 fr. XI) |
@@ -155,9 +155,11 @@ PEG** (Capturando Carbono, CC, queda fuera a petición del equipo). Revisión de
    y la representación debe ser con poder notarial (8.1.1.2 fr. XI A).
 4. **MFS no regula** la visita de verificación de conclusión, el aviso de conflictos en 15 días ni el listado de
    resultados finales; su comprobación es el entregable (bitácora o solicitud de auditoría).
-5. **PEG**: sus ROP no definen un dictamen técnico, pero su Convocatoria (base quinta, II) habla de «dictaminación
-   técnica y jurídica» en 45 días hábiles. Tampoco lista el Registro de Información entre los requisitos, aunque sí
-   entre los formatos (8.1.4 a).
+5. **PEG sí lleva dictamen técnico y jurídico**: lo exige su Convocatoria (base quinta, fr. II: «integración,
+   revisión, dictaminación técnica y jurídica» en no más de 45 días hábiles, antes del CASPEG). Sus ROP solo definen la
+   dictaminación jurídica (numeral 3 y 10.1 fr. III) y no dicen qué revisa el dictamen técnico ni quién lo firma (no hay
+   visita ni diagnóstico al predio): conviene preguntarlo al cliente. Las ROP tampoco listan el Registro de Información
+   entre los requisitos, aunque sí entre los formatos (8.1.4 a).
 6. **PS** prevé el acta de defunción cuando falta un integrante del comisariado, pero no la manifestación para cuando no
    se pudo celebrar la asamblea por contingencia, que sí tienen PSAHEM, RHF y MFS.
 7. **Ningún programa emite constancia de cumplimiento, finiquito o cierre** para la persona beneficiaria.
