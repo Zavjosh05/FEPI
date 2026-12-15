@@ -24,6 +24,19 @@ SISTEMA = RAIZ / "sistema"
 SALIDA = RAIZ / "datos_prueba_programas"
 
 _MOD_VARIACIONES = None
+_MOD_CASOS = None
+
+
+def _casos_guia():
+    """``herramientas/casos_guia.py``: los cinco casos desde el registro de cada programa (G-32)."""
+    global _MOD_CASOS
+    if _MOD_CASOS is None:
+        ruta = Path(__file__).resolve().parent / "casos_guia.py"
+        spec = importlib.util.spec_from_file_location("casos_guia", ruta)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _MOD_CASOS = mod
+    return _MOD_CASOS
 
 
 def _variaciones():
@@ -2079,6 +2092,8 @@ def html_guia(clave, info, secciones, carpetas, ruta):
                  [(f"<code>{c}/</code>", e(para), "<br>".join(f"<code>{e(a)}</code>" for a, _ in archivos)) for c, para, archivos in carpetas]),
           "<p>La firma electrónica de prueba (<code>.cer</code>, <code>.key</code>, contraseña <strong>Probosque2026</strong>) está en "
           "<code>../firma_electronica/</code>, común a los seis programas.</p>"]
+    if not info.get("variante"):     # G-32: los cinco casos que suben juntos con los .bat
+        h.append(_casos_guia().html_casos(clave, en_linea=_en_linea, tabla=_tabla))
 
     # Paso 1: registro en el orden de la pantalla
     h.append(f"<h2>Paso 1 · Registro de la solicitud (<code>{deleg}</code> → Bandeja → «Registrar solicitud»)</h2>")
@@ -2295,6 +2310,8 @@ def datos_captura(clave, info, secciones, ruta=None):
         if not salida["registro"] or salida["registro"][-1]["seccion"] != p["seccion"]:
             salida["registro"].append({"seccion": p["seccion"], "campos": []})
         salida["registro"][-1]["campos"].append({k: p[k] for k in ("name", "etiqueta", "mostrar", "enviar") if k in p})
+    if not info.get("variante"):
+        salida["casos_inicio"] = _casos_guia().datos_casos(clave)   # G-32
     return salida
 
 
@@ -2585,7 +2602,7 @@ def _escribir(ruta, contenido):
         ruta.write_bytes(contenido)
 
 
-def generar(renovar_efirma=False):
+def generar(renovar_efirma=False, programas=None):
     import shutil
 
     from weasyprint import HTML
@@ -2618,6 +2635,8 @@ def generar(renovar_efirma=False):
         "| --- | --- | --- | --- | --- | --- |",
     ]
     for clave, info in CASOS.items():
+        if programas and clave not in programas:
+            continue
         pdir = SALIDA / clave
         if pdir.exists():
             shutil.rmtree(pdir)  # carpeta generada: se rehace completa con el orden nuevo
@@ -2714,6 +2733,9 @@ def generar(renovar_efirma=False):
         "`herramientas/revisar_formulario_registro.py`) y después se comprueba la guía con `MODO=validar`.",
         "",
     ]
+    if programas:    # solo algunos programas: el README (que lista los seis) no se toca
+        print(f"Programas regenerados: {', '.join(programas)}")
+        return
     (SALIDA / "README.md").write_text("\n".join(readme), encoding="utf-8")
     print(f"Carpeta generada en: {SALIDA}")
 
@@ -2721,4 +2743,7 @@ def generar(renovar_efirma=False):
 if __name__ == "__main__":
     import sys
 
-    generar(renovar_efirma="--renovar-efirma" in sys.argv)
+    # ``--programa PS PEG``: regenera solo esas carpetas (para trabajar varios programas a la vez sin pisarse).
+    elegidos = sys.argv[sys.argv.index("--programa") + 1:] if "--programa" in sys.argv else None
+    elegidos = [x for x in elegidos or [] if not x.startswith("--")] or None
+    generar(renovar_efirma="--renovar-efirma" in sys.argv, programas=elegidos)

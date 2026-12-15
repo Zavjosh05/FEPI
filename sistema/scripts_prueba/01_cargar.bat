@@ -1,4 +1,4 @@
 @echo off
 setlocal
 chcp 65001 >nul
-call "%~dp0_correr.bat" "Cargar solicitudes (las del escenario y 2 adicionales por programa)" "cargar --extra 2" %1
+call "%~dp0_correr.bat" "Cargar los cinco casos de cada programa, recien recibidos en la ventanilla" "cargar --inicio" %1

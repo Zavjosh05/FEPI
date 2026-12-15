@@ -145,7 +145,7 @@ class Plan:
                 self.agregar("sistema", mapa.PUBLICAS, ruta)
             else:
                 self.completa("sistema", ruta)
-        elif ruta == "herramientas/generar_datos_prueba_programas.py":
+        elif ruta in ("herramientas/generar_datos_prueba_programas.py", "herramientas/casos_guia.py"):
             self.agregar("sistema", f"{mapa.GUIAS} {mapa.ADJUNTOS} nucleo_documentos_prueba", ruta)
         elif ruta.startswith(("calculadora/", "docs/")):
             grupos = [g for patron, g in mapa.CALCULADORA.items() if fnmatchcase(ruta, patron)]

@@ -88,6 +88,12 @@ class Reglas(unittest.TestCase):
         self.assertEqual(len(seleccionar(self.indice, ["fuera/otro.py"]).completas), 2)
         self.assertTrue(seleccionar(self.indice, ["herramientas/impacto/mapa.py"]).herramienta)
 
+    def test_casos_desde_el_registro_y_su_guia_no_amplian(self):
+        plan = seleccionar(self.indice, ["sistema/nucleo/casos_inicio/ps.py", "herramientas/casos_guia.py"])
+        self.assertFalse(plan.completas)
+        self.assertIn("sistema/pruebas/test_nucleo_escenario_inicio.py", plan.archivos)
+        self.assertIn("sistema/pruebas/test_nucleo_documentos_prueba.py", plan.archivos)
+
     def test_raster_alcanza_ambas_aplicaciones(self):
         plan = seleccionar(self.indice, ["calculadora/resultados/serie/cobertura.tif"])
         self.assertIn("calculadora", plan.completas)

@@ -8,8 +8,11 @@ listas para cargar solo el programa elegido) o ``DEMO_ESCENARIO=corto`` (los sei
   de 2026.
 - ``cargar [--programa CLAVE ...]``: registra las solicitudes de ``SOLICITUDES`` (de un programa o de varios) y las lleva
   hasta donde dice su destino. Las factibles y las rechazadas en dictamen quedan «Dictaminada», listas para el Comité.
+- ``cargar_inicio [--programa CLAVE ...]`` (G-32): registra los cinco casos de ``nucleo/casos_inicio/`` de cada programa,
+  recién recibidos en la ventanilla, para subirlos juntos desde el principio.
 - ``avanzar``: lleva las solicitudes del escenario hasta una etapa posterior (``ETAPAS``) para que acompañen a la que una
-  persona tramita a mano. Cada paso usa el servicio del sistema con el usuario que le toca, en la fecha y hora reales: una
+  persona tramita a mano. Las tres primeras etapas (visita, validación y dictamen) solo mueven los casos que empezaron en el
+  registro. Cada paso usa el servicio del sistema con el usuario que le toca, en la fecha y hora reales: una
   solicitud no factible, desechada o en lista de espera se queda donde está.
 
 Todas las personas, predios y documentos son ficticios.
@@ -20,6 +23,7 @@ from decimal import Decimal
 from typing import NamedTuple
 
 from django.core.exceptions import ValidationError
+from django.core.files.base import ContentFile
 from django.db import DatabaseError, transaction
 from django.utils import timezone
 
@@ -31,7 +35,8 @@ MARCA = "Escenario de prueba"
 ANIO = 2026
 LIMITE_DE_PRUEBA = date(ANIO, 12, 31)
 PROGRAMAS = ("CC", "MFS", "PS", "RHF", "PSA", "PEG")
-ETAPAS = ("comite", "publicada", "notificada", "contrato", "firmada", "planta", "pagada", "cerrada")
+ETAPAS_INICIALES = ("visita", "validada", "dictaminada")
+ETAPAS = (*ETAPAS_INICIALES, "comite", "publicada", "notificada", "contrato", "firmada", "planta", "pagada", "cerrada")
 
 # Destinos de una solicitud al cargar el escenario.
 FACTIBLE, TECNICO_NO, JURIDICO_NO = "factible", "tecnico_no", "juridico_no"
@@ -59,6 +64,23 @@ class Solicitud:
     levantado_por: str = "delegacion"
     motivo: str = ""
     extra: dict = field(default_factory=dict)
+    # Casos que empiezan en el registro (G-32, ``nucleo/casos_inicio``): ver la descripción de cada clave allá.
+    caso: int = 0
+    desglose: dict = field(default_factory=dict)
+    predio_extra: dict = field(default_factory=dict)
+    comisariado: dict = field(default_factory=dict)
+    segunda: tuple = ()
+    representante_legal: object = None
+    opcionales: tuple = ()
+    archivo_probosque: tuple = ()
+    faltante: tuple = ()
+    calle: str = ""
+    estado_civil: str = "casado"
+    grado_estudios: str = "bachillerato"
+    localidad: str = ""
+    prueba: tuple = ()
+    estados: dict = field(default_factory=dict)
+    captura_extra: tuple = ()
 
 
 S = Solicitud
@@ -261,16 +283,9 @@ def _ejercicio(clave):
 # ----------------------------------------------------------------------------- datos de la solicitud
 def curp_ficticia(nombre, ap1, ap2, nacimiento, sexo):
     """CURP con las iniciales, la fecha y el dígito verificador que corresponden (persona inventada)."""
-    from .curp import _limpiar_palabra, calcular_digito_verificador, iniciales_esperadas
+    from .casos_inicio import curp_ficticia as calcular
 
-    def consonante(texto):
-        palabra = _limpiar_palabra(texto.split()[0])
-        return next((c for c in palabra[1:] if c not in "AEIOUÑ"), "X")
-
-    anio, mes, dia = nacimiento.split("-")
-    base = (iniciales_esperadas(nombre, ap1, ap2) + anio[2:] + mes + dia + sexo + "MC"
-            + consonante(ap1) + consonante(ap2) + consonante(nombre) + ("A" if int(anio) >= 2000 else "0"))
-    return base + str(calcular_digito_verificador(base))
+    return calcular(nombre, ap1, ap2, nacimiento, sexo)
 
 
 def _correo(nombre, apellido):
@@ -283,7 +298,7 @@ def _comisariado(s, n):
     otras = {"secretario": ("Amalia", "Nieto", "Franco", f"19{60 + n % 30}-05-11", "M"),
              "tesorero": ("Rogelio", "Campos", "Duarte", f"19{61 + n % 30}-08-19", "H")}
     datos = {}
-    for cargo, p in {"presidente": s.persona, **otras}.items():
+    for cargo, p in {"presidente": s.persona, **otras, **s.comisariado}.items():
         datos.update({f"{cargo}_nombre": p[0], f"{cargo}_primer_apellido": p[1], f"{cargo}_segundo_apellido": p[2],
                       f"{cargo}_curp": curp_ficticia(*p)})
     return datos
@@ -313,7 +328,9 @@ def _datos_del_programa(clave, s):
 
     predio = {"pmf_vigente": "no", "predio_certificado": "no"}
     extra = dict(s.extra)
-    if s.modalidad in DESGLOSE:
+    if s.desglose:
+        extra.update({campo: str(ha) for campo, ha in s.desglose.items()})
+    elif s.modalidad in DESGLOSE:
         extra[DESGLOSE[s.modalidad]] = str(s.ha)
     if clave == "CC":
         extra["anio_establecimiento"] = "2019"
@@ -337,6 +354,7 @@ def _datos_del_programa(clave, s):
                          psf_telefono="7225550114", psf_correo="prestador@example.com")
             if s.modalidad == "etf_no_maderables":
                 extra["recursos_aprovechar"] = "No maderables"
+    predio.update(s.predio_extra)
     return predio, extra
 
 
@@ -349,14 +367,14 @@ def _datos_solicitud(clave, s, n):
     nombre, ap1, ap2, nacimiento, sexo = quien
     curp = curp_ficticia(*quien)
     cp, colonia = _codigo_postal(s.municipio)
-    domicilio = {"dom_calle": "Calle Morelos", "dom_num_ext": str(10 + n), "dom_entre_calle": "Hidalgo",
+    domicilio = {"dom_calle": s.calle or "Calle Morelos", "dom_num_ext": str(10 + n), "dom_entre_calle": "Hidalgo",
                  "dom_y_calle": "Juárez", "dom_referencia": "Frente a la plaza principal", "dom_colonia": colonia, "dom_cp": cp,
                  "dom_localidad": s.municipio, "dom_municipio": s.municipio, "dom_entidad": "Estado de México"}
     f502 = {"fecha_nacimiento": nacimiento, "sexo": sexo, "entidad_nacimiento": "MC", "correo": _correo(nombre, ap1),
             **domicilio}
     if clave != "PEG":
-        f502.update({"nombres": nombre, "primer_apellido": ap1, "segundo_apellido": ap2, "estado_civil": "casado",
-                     "grado_estudios": "bachillerato", "nacionalidad": "Mexicana", "tipo_identificacion": "INE",
+        f502.update({"nombres": nombre, "primer_apellido": ap1, "segundo_apellido": ap2, "estado_civil": s.estado_civil,
+                     "grado_estudios": s.grado_estudios, "nacionalidad": "Mexicana", "tipo_identificacion": "INE",
                      "folio_identificacion": f"IDMEX{curp[4:10]}{n:02d}", "telefono_celular": f"55{curp[4:10]}{n:02d}",
                      "aviso_privacidad_aceptado": True})
     nucleo = s.tipo == "nucleo_agrario"
@@ -372,10 +390,10 @@ def _datos_solicitud(clave, s, n):
              "calidad_juridica_otro": otro, "declaratoria_aceptada": True,
              "comisariado": _comisariado(s, n) if nucleo else {}}
     if cfg.get("requiere_segunda_beneficiaria"):
-        segunda = ("Amalia", "Nieto", "Franco") if nucleo else ("Julio", ap1, ap2)
+        segunda = s.segunda or (("Amalia", "Nieto", "Franco") if nucleo else ("Julio", ap1, ap2))
+        cargo = (segunda[3] if len(segunda) > 3 else "secretario") if nucleo else ""
         datos["segunda_beneficiaria"] = {"nombre": segunda[0], "primer_apellido": segunda[1],
-                                         "segundo_apellido": segunda[2], "curp": "",
-                                         "cargo_comisariado": "secretario" if nucleo else ""}
+                                         "segundo_apellido": segunda[2], "curp": "", "cargo_comisariado": cargo}
     if s.tipo != "fisica" and clave != "PEG":
         datos["representante_curp"] = curp
     return datos
@@ -390,16 +408,17 @@ def _registrar(u, ejercicio, s, n):
     curp = curp_ficticia(*s.persona)
     datos = servicios.DatosSolicitud(
         ejercicio=ejercicio, municipio=Municipio.objects.get(nombre=s.municipio), nombre_predio=s.predio,
-        localidad=s.municipio, tipo_persona=ejercicio.tipos_persona.get(clave=s.tipo),
+        localidad=s.localidad or s.municipio, tipo_persona=ejercicio.tipos_persona.get(clave=s.tipo),
         modalidad=ejercicio.modalidades.get(clave=s.modalidad),
         solicitante_nombre=completo if fisica else s.organizacion,
         solicitante_tipo=s.tipo if s.tipo in ("fisica", "juridica_colectiva", "nucleo_agrario") else "juridica_colectiva",
         superficie_solicitada_ha=Decimal(str(s.ha)) if s.ha is not None else None,
         curp=curp if fisica else "", rfc=f"{curp[:10]}A{n % 10}1" if fisica else "",
         telefono=f"72255{n:05d}", correo=_correo(nombre, ap1),
-        representante="" if fisica else completo, con_representante_legal=not fisica and clave != "PEG",
+        representante="" if fisica else completo,
+        con_representante_legal=(not fisica and clave != "PEG") if s.representante_legal is None else s.representante_legal,
         datos_solicitud=_datos_solicitud(clave, s, n), validar_formato_estricto=True,   # completa, como en la ventanilla
-        observaciones=f"{MARCA}. Perfil: {s.perfil}.",
+        observaciones=f"{MARCA}. Perfil: {_perfil_de(s)}.",
         coincidencia_motivo="Otra persona designada por la misma Asamblea." if s.guardabosque else "",
         **({"beneficiaria_nombre": " ".join(s.guardabosque[:3]), "beneficiaria_curp": curp_ficticia(*s.guardabosque),
             "beneficiaria_telefono": f"55130{n:05d}"} if s.guardabosque else {}),
@@ -600,6 +619,185 @@ def cargar(programas=None):
     return creadas
 
 
+# ----------------------------------------------------------------------------- cinco casos desde el registro (G-32)
+def _perfil_de(s):
+    if s.caso:
+        from .casos_inicio import perfil_de
+
+        return perfil_de({"caso": s.caso, "perfil": s.perfil})
+    return s.perfil
+
+
+def casos_inicio(clave):
+    """Los casos de ``nucleo/casos_inicio`` del programa como ``Solicitud``."""
+    from .casos_inicio import casos
+
+    return [Solicitud(**{"destino": FACTIBLE, **c}) for c in casos(clave)]
+
+
+def es_inicio(exp):
+    from .casos_inicio import PREFIJO_PERFIL
+
+    return perfil(exp).startswith(PREFIJO_PERFIL)
+
+
+def caso_de(exp):
+    """La ``Solicitud`` del caso que empezó en el registro (``None`` si el expediente no es uno de ellos)."""
+    if not es_inicio(exp):
+        return None
+    numero = perfil(exp).split("·")[0].removeprefix("Caso").strip()
+    return next((s for s in casos_inicio(exp.programa.clave) if str(s.caso) == numero), None)
+
+
+def _expediente_del_caso(clave, s):
+    return expedientes(clave).filter(observaciones=f"{MARCA}. Perfil: {_perfil_de(s)}.").first()
+
+
+def _registrar_caso(u, ejercicio, s, i, n):
+    """Registro en la ventanilla con todo lo que el caso entrega: requisitos, documento de propiedad, los opcionales que
+    marca y los que «ya obran en PROBOSQUE». Queda «Solicitud recibida» con su acuse."""
+    from recepcion import servicios
+    from recepcion.models import EstadoRevision
+
+    from .demo import archivo_requisito, completar_requisitos
+
+    deleg = u[s.delegacion]
+    exp = _registrar(u, ejercicio, s, n)
+    completar_requisitos(deleg, exp, con_visita=False)
+    _documentos_de_propiedad(deleg, exp, s)
+    for r in exp.revisiones.select_related("requisito").filter(requisito__clave__in=s.opcionales):
+        if r.estado != EstadoRevision.ENTREGADO:
+            servicios.revisar_requisito(deleg, r, EstadoRevision.ENTREGADO, archivo=archivo_requisito(r))
+    for r in exp.revisiones.select_related("requisito").filter(requisito__clave__in=s.archivo_probosque):
+        if servicios.puede_usar_archivo_probosque(r):
+            servicios.revisar_requisito(deleg, r, EstadoRevision.ENTREGADO, en_archivo_probosque=True,
+                                        fecha_documento=timezone.localdate() - timedelta(days=30))
+    return _recargar(exp)
+
+
+@transaction.atomic
+def cargar_inicio(programas=None):
+    """Registra los cinco casos de cada programa (``nucleo/casos_inicio``) recién recibidos en la ventanilla, unos días
+    hábiles antes de hoy para que la convocatoria siga abierta. Los que ya estén registrados no se repiten. Puede convivir
+    con las solicitudes del escenario de siempre. Devuelve los folios nuevos."""
+    elegidos = _normalizar_programas(programas)
+    sin_casos = [c for c in elegidos if not casos_inicio(c)]
+    if programas is not None and sin_casos:
+        raise ValidationError(f"{', '.join(sin_casos)} todavía no tiene casos desde el registro.")
+    elegidos = [c for c in elegidos if c not in sin_casos]
+    ajenas = Expediente.objects.filter(ejercicio__anio=ANIO, ejercicio__programa__clave__in=elegidos) \
+        .exclude(observaciones__startswith=MARCA)
+    if ajenas.exists():
+        raise ValidationError(
+            f"La base ya tiene solicitudes de {ANIO} que no son del escenario. Empiece con una base limpia.")
+    preparar()
+    u, folios = _usuarios(), []
+    with carga():
+        registro = habil_antes(fecha_corte(), 3)
+        for clave in elegidos:
+            ejercicio = _ejercicio(clave)
+            for i, s in enumerate(casos_inicio(clave)):
+                if _expediente_del_caso(clave, s) is not None:
+                    continue
+                try:
+                    with _paso(registro, 9, 10 * (i + 1)):
+                        exp = _registrar_caso(u, ejercicio, s, i, 60 + 6 * PROGRAMAS.index(clave) + s.caso)
+                except ValidationError as e:
+                    raise ValidationError(f"{clave} · caso {s.caso} ({s.perfil}): {'; '.join(e.messages)}") from e
+                folios.append(f"{exp.folio} · {_perfil_de(s)} · {exp.estado.nombre}")
+    return folios
+
+
+def _visita(u, exp):
+    """Visita de campo con su polígono (programas con polígono): la asigna la ventanilla y la cierra el técnico."""
+    from recepcion import servicios
+
+    from .demo import cuadro_en_municipio, visita_y_poligono
+
+    s = caso_de(exp)
+    if s is None or not exp.programa.usa_poligono or servicios.visita_verificada_vigente(exp) is not None or \
+            exp.estado.clave not in ("recibida", "visita_programada"):
+        return []
+    ultimo = None
+    for d in ((0, 0), (1500, 900), (-1500, -900), (1500, -1500), (-1800, 1500), (2600, 0), (0, 2600),
+              (-2600, 0), (0, -2600), (3200, 2400), (-3200, -2400), (3200, -2400), (-3200, 2400)):
+        try:
+            with transaction.atomic():
+                visita_y_poligono(u[s.delegacion], exp, cuadro_en_municipio(exp.predio.municipio, float(s.ha), d),
+                                  levantado_por=s.levantado_por, quien="Brigada de la Delegación")
+            break
+        except ValidationError as e:
+            ultimo = e
+    else:
+        raise ValidationError(f"Ningún polígono de prueba de {s.ha} ha cupo en {s.municipio} ({ultimo}).")
+    return [f"{exp.folio}: visita de campo verificada con polígono de {s.ha} ha"]
+
+
+def _validar(u, exp):
+    """Envío a la Dirección y validación. El caso con ``faltante`` recibe primero el aviso de faltantes y su notificación;
+    al volver a correr (o en la etapa siguiente) entrega otra copia, se reenvía y se valida."""
+    from recepcion import servicios
+    from recepcion.models import EstadoRevision
+
+    from .demo import archivo_requisito
+
+    s = caso_de(exp)
+    if s is None:
+        return []
+    deleg, direccion, hechas = u[s.delegacion], _direccion(u, exp.programa.clave), []
+    if exp.estado.clave == "faltantes":
+        aviso = servicios.aviso_vigente(exp)
+        if aviso is not None and not aviso.notificado_en and aviso.notificacion_id:
+            servicios.registrar_notificacion(deleg, aviso)
+        for r in exp.revisiones.select_related("requisito").filter(estado=EstadoRevision.FALTANTE):
+            otra = archivo_requisito(r).read() + b"\n"   # otra copia: la Dirección no acepta la misma que devolvió (U11)
+            servicios.revisar_requisito(deleg, r, EstadoRevision.ENTREGADO,
+                                        archivo=ContentFile(otra, name=f"otra_copia_{r.requisito.clave}.pdf"))
+        hechas.append(f"{exp.folio}: entregó otra copia de lo faltante")
+        exp = _recargar(exp)
+    if exp.estado.clave in ("recibida", "visita_programada", "visita_realizada", "faltantes"):
+        servicios.enviar_a_direccion(deleg, exp)
+        hechas.append(f"{exp.folio}: expediente enviado a la Dirección")
+        exp = _recargar(exp)
+    if exp.estado.clave != "enviada_direccion":
+        return hechas
+    if s.faltante and not exp.validaciones.exists():
+        clave_req, observacion = s.faltante
+        revision = exp.revisiones.select_related("requisito").get(requisito__clave=clave_req)
+        servicios.validar_expediente(direccion, exp, [revision.pk], "Falta un documento legible.",
+                                     observaciones_requisitos={revision.pk: observacion})
+        aviso = servicios.aviso_vigente(_recargar(exp))
+        servicios.registrar_notificacion(deleg, aviso)
+        return [*hechas, f"{exp.folio}: aviso de faltantes ({clave_req}) emitido y notificado"]
+    servicios.validar_expediente(direccion, exp)
+    return [*hechas, f"{exp.folio}: expediente validado"]
+
+
+def _dictaminar(u, exp):
+    """Dictamen técnico de la Dirección y jurídico de la Unidad Jurídica, con el destino del caso."""
+    from dictamen import juridico, tecnico
+    from dictamen.demo import verificacion_revisada
+
+    s = caso_de(exp)
+    if s is None or exp.estado.clave != "validada":
+        return []
+    direccion = _direccion(u, exp.programa.clave)
+    from dictamen.models import DictamenTecnico
+
+    if not DictamenTecnico.objects.filter(expediente=exp).exists():
+        no = s.destino == TECNICO_NO
+        tecnico.dictaminar(direccion, exp, "no_factible" if no else "factible",
+                           s.motivo if no else "Cumple los criterios técnicos de elegibilidad de las reglas.",
+                           verificacion_revisada(exp))
+        exp = _recargar(exp)
+        if no:
+            return [f"{exp.folio}: dictamen técnico no factible"]
+    no = s.destino == JURIDICO_NO
+    juridico.dictaminar(u["juridica"], exp, "no_procedente" if no else "procedente",
+                        s.motivo if no else "Documentación legal completa y vigente.", propiedad=_propiedad(exp, s))
+    return [f"{exp.folio}: dictámenes técnico y jurídico {'(jurídico no procedente)' if no else 'favorables'}"]
+
+
 # ----------------------------------------------------------------------------- avanzar
 def _recargar(exp):
     """El expediente leído de nuevo: un paso anterior pudo dejar relaciones en memoria."""
@@ -645,7 +843,7 @@ def _comite(u, clave, en_espera=True):
         raise ValidationError(f"La sesión {sesion.numero} está convocada para el "
                               f"{timezone.localtime(sesion.fecha_hora):%d/%m/%Y a las %H:%M} h: el acta se registra después.")
     beneficiarias = list(sesion.resoluciones.filter(resultado=ResultadoListado.BENEFICIARIA).order_by("orden"))
-    propias = [r for r in beneficiarias if r.expediente.observaciones.startswith(MARCA)]
+    propias = [r for r in beneficiarias if r.expediente.observaciones.startswith(MARCA) and not es_inicio(r.expediente)]
     ajustada = sesion.resoluciones.filter(resultado=ResultadoListado.LISTA_ESPERA).exists() or \
         sesion.resoluciones.exclude(motivo_ajuste="").exists() or \
         Expediente.objects.filter(ejercicio=ejercicio, estado__clave="lista_espera").exists()   # ya hay una de una sesión anterior
@@ -937,7 +1135,7 @@ def _cerrar(u, exp):
     return hechas
 
 
-PASOS = {"notificada": _notificar, "contrato": _contrato, "firmada": _firma, "planta": _planta, "pagada": _pago,
+PASOS = {"visita": _visita, "validada": _validar, "dictaminada": _dictaminar, "notificada": _notificar, "contrato": _contrato, "firmada": _firma, "planta": _planta, "pagada": _pago,
          "cerrada": _cerrar}
 DETENIDOS = ("no_factible", "desechada", "lista_espera", "faltantes", "validada", "enviada_direccion", "recibida", "baja",
              "cancelada", "suspendida", "sin_firma_en_plazo")
@@ -1002,9 +1200,10 @@ def avanzar(hasta, programas=None):
                 if r is None:
                     fallidos.add(exp.pk)
                 hechas += r or []
+    tarde = ETAPAS.index(hasta) > ETAPAS.index("dictaminada")
     return Avance(hechas, [r for e, r in zip(expedientes(elegidos), resumen(elegidos))
-                           if e.estado.clave in DETENIDOS or (
-                               hasta in ("pagada", "cerrada") and e.estado.clave == "planta_entregada" and _sin_recurso(e))],
+                           if (tarde or not es_inicio(e)) and (e.estado.clave in DETENIDOS or (
+                               hasta in ("pagada", "cerrada") and e.estado.clave == "planta_entregada" and _sin_recurso(e)))],
                   problemas)
 
 

@@ -9,7 +9,8 @@ class Command(BaseCommand):
     help = ("Escenario corto para probar el Comité y lo que sigue: «preparar» deja usuarios y catálogos sin solicitudes, "
             "«cargar --programa CLAVE» inyecta las solicitudes de un programa, «avanzar --hasta ETAPA --programa CLAVE» "
             "las lleva a esa etapa, «estado [--programa CLAVE]» muestra dónde va cada una y «plazos» abre hasta el 31 de "
-            "diciembre las fechas límite de conclusión. «agregar --programa CLAVE [--cuantas N] [--destino D]» registra "
+            "diciembre las fechas límite de conclusión. «cargar --inicio» registra los cinco casos de cada programa recién recibidos "
+            "en la ventanilla, para subirlos juntos desde el registro (visita, validada, dictaminada y las demás etapas). «agregar --programa CLAVE [--cuantas N] [--destino D]» registra "
             "solicitudes adicionales en cualquier momento.")
 
     def add_arguments(self, parser):
@@ -17,13 +18,15 @@ class Command(BaseCommand):
         parser.add_argument("--hasta", choices=escenario.ETAPAS, help="Etapa a la que se avanza.")
         parser.add_argument("--programa", nargs="+", type=str.upper, choices=escenario.PROGRAMAS, default=None,
                             help="Programas sobre los que actúa (p. ej. --programa CC).")
+        parser.add_argument("--inicio", action="store_true",
+                            help="Al cargar, los cinco casos de cada programa desde el registro (nucleo/casos_inicio).")
         parser.add_argument("--extra", type=int, default=0,
                             help="Al cargar un programa, cuántas solicitudes adicionales factibles se registran además.")
         parser.add_argument("--cuantas", type=int, default=2, help="Cuántas solicitudes registra «agregar».")
         parser.add_argument("--destino", choices=escenario.DESTINOS_EXTRA, default=escenario.FACTIBLE,
                             help="Hasta dónde llegan las que registra «agregar» (por omisión, factible).")
 
-    def handle(self, *args, accion, hasta, programa, extra, cuantas, destino, **opciones):
+    def handle(self, *args, accion, hasta, programa, extra, cuantas, destino, inicio=False, **opciones):
         try:
             if accion == "preparar":
                 escenario.preparar()
@@ -38,6 +41,14 @@ class Command(BaseCommand):
             if accion == "plazos":
                 for texto in escenario.abrir_plazos() or ["Las fechas límite de prueba ya estaban abiertas."]:
                     self.stdout.write(f"  {texto}")
+                return
+            if accion == "cargar" and inicio:
+                folios = escenario.cargar_inicio(programa)
+                for texto in folios or ["Los casos desde el registro ya estaban cargados."]:
+                    self.stdout.write(f"  Nueva: {texto}" if folios else f"  {texto}")
+                if folios:
+                    self.stdout.write(self.style.SUCCESS(
+                        f"{len(folios)} casos registrados. Contraseña de prueba de los usuarios: {CONTRASENA_DEMO}"))
                 return
             if accion == "cargar":
                 elegidos = programa or list(escenario.PROGRAMAS)
