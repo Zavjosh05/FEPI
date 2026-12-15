@@ -1,7 +1,9 @@
 # Plan de trabajo en paralelo (4 agentes)
 **Archivos por programa · PEG hasta 12 reportes mensuales y 4 ministraciones · Vigencias, scripts y guías**
 
-> **Actualización del 15 de diciembre.** Se confirma D1 para Guardabosques. El calendario y la evaluación por ministración ya existen. El portal identifica la ministración de cada reporte. Las ampliaciones de recepción de depósitos, archivos, vigencias y scripts siguen en planeación.
+> **Actualización del 15 de diciembre.** Se confirma D1 para Guardabosques. El calendario y la evaluación por ministración ya existen. El portal identifica la ministración de cada reporte. Se integraron los archivos por programa y la verificación de depósitos del equipo. Quedan por completar las acciones de confirmación directa en el portal, las vigencias y los scripts. El nombre histórico de la migración `pagos/0007_peg_12_pagos_recepcion.py` se conserva por compatibilidad. La cantidad de ministraciones se establece en las reglas.
+>
+> **Para actualizar una instalación existente**, aplicar las migraciones y cargar las reglas como hace el arranque con `PREPARAR_SITIO=1`. Si ya hubo depósitos con el reparto anterior, conciliarlos antes de continuar. Los pagos y acuses históricos se conservan.
 
 ---
 
@@ -12,7 +14,7 @@
 | # | Punto a confirmar | Recomendación incluida en este plan |
 | --- | --- | --- |
 | **D1 confirmada** | **Hasta 12 reportes mensuales y 4 ministraciones.** El apoyo anual de $25,550 por Guardabosque se entrega hasta en cuatro ministraciones, según disponibilidad y previa entrega de reportes. | Contar los meses desde la firma hasta diciembre. El sistema programa cuatro partes de $6,387.50 y agrupa los meses en 1, 2, 2 y el resto. Porcentajes y distribución son supuestos configurables sujetos a confirmación de PROBOSQUE. |
-| **D2 propuesta** | Acuse individual de cada reporte y comprobante separado por cada depósito. | Enlazar varios periodos con una ministración. Sumar importes por pago único y conservar las correcciones de cada reporte. |
+| **D2 parcial** | Acuse individual de cada reporte y comprobante separado por cada depósito. | Enlazar varios periodos con una ministración. Sumar importes por pago único y conservar las correcciones de cada reporte. |
 | **D3** | **Fechas vigentes en pruebas sin alterar las reglas oficiales.** El 20-dic-2026 cierran convocatorias (`convocatorias_2026.json`) y el 31-dic-2026 vencen `Ejercicio.fecha_fin`, `LIMITE_DE_PRUEBA` y `CORTE_MAXIMO`. Además, firmar PEG en diciembre deja hoy solo 1 mes (`2026-12`). | Mantener intactas las fechas oficiales en `reglas/*.json` para producción (`CARGAR_DEMO=0`), y centralizar un **modo de vigencia para pruebas** (`CARGAR_DEMO=1` / `PILOTO_SIN_FECHAS=1` + `escenario_prueba plazos`) que mantenga abiertas convocatorias, ejercicios, el ciclo anual de PEG con firma en enero y todos los plazos de etapa sin bloquear pruebas en diciembre 2026 ni en 2027. |
 
 ---
@@ -43,6 +45,7 @@ Para que **Agente 2**, **Agente 3** y **Agente 4** trabajen en paralelo desde el
 
 ### Relación entre periodos y pagos y campos propuestos para la recepción
 - Conservar la clave mensual en la comprobación. Usar la ministración de la solicitud de pago como unidad de desembolso.
+- Los campos individuales `periodo` y `reporte` solo se usan cuando hay un mes. Los acuses de solicitud y pago enumeran los periodos del grupo completo.
 - Consultar los meses con `reportes.periodos_de_ministracion` y la relación inversa con `ministracion_de_periodo`. Una ministración puede requerir varios reportes validados. Los campos siguientes corresponden a la propuesta D2.
 - `recepcion_confirmada_en`: `DateTimeField(null=True, blank=True)` y `recepcion_confirmada_por`: `ForeignKey(Usuario, null=True, blank=True, related_name="+")`.
 - `acuse_recepcion`: `ForeignKey("ejecucion.Comprobacion", null=True, blank=True, on_delete=SET_NULL, related_name="pagos_confirmados")` — liga 1-a-1 el `Comprobacion(tipo="acuse_deposito")` con el pago concreto.

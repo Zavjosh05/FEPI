@@ -112,7 +112,10 @@ def revisar_solicitud(usuario, solicitud, resultado, observaciones="", momento=N
             if faltan:
                 raise ValidationError("No se acepta la solicitud: falta " + "; ".join(s["nombre"] for s in faltan)
                                       + ". Devuélvala con observaciones.")
-            esperado = next(m for m in montos.monto_aprobado(exp).ministraciones if m.numero == solicitud.ministracion)
+            esperado = next((m for m in montos.monto_aprobado(exp).ministraciones
+                             if m.numero == solicitud.ministracion), None)
+            if esperado is None:
+                raise ValidationError("La ministración no corresponde al esquema actual. Devuelva la solicitud.")
             if esperado.importe != solicitud.importe:
                 raise ValidationError(f"El importe de la solicitud (${solicitud.importe:,.2f}) no es el de la ministración "
                                       f"aprobada (${esperado.importe:,.2f}): devuélvala.")
@@ -192,14 +195,17 @@ def registrar_pago(usuario, solicitud, referencia, fecha_pago, importe=None, tip
                                   f"({timezone.localtime(aceptacion.revisada_en):%d/%m/%Y}).")
         from ejecucion import reportes as mod_reportes
 
-        periodo = solicitud.periodo or ""
-        reporte = None
-        if mod_reportes.config(exp) is not None:
-            if not periodo:
-                cubiertos = mod_reportes.periodos_de_ministracion(exp, solicitud.ministracion)
-                periodo = cubiertos[0]["clave"] if cubiertos else ""
-            if periodo:
-                reporte = mod_reportes.reporte_vigente(exp, periodo)
+        cubiertos = solicitudes.periodos_cubiertos(exp, solicitud.ministracion)
+        periodo = cubiertos[0] if len(cubiertos) == 1 else ""
+        reporte = mod_reportes.reporte_vigente(exp, periodo) if periodo else None
+        if mod_reportes.config(exp):
+            vigente = next((m for m in montos.monto_aprobado(exp).ministraciones
+                            if m.numero == solicitud.ministracion), None)
+            if not vigente or vigente.importe != importe:
+                raise ValidationError("La solicitud no coincide con las ministraciones vigentes. Revise el monto.")
+            cumple, detalle, *_ = mod_reportes.fuente_evaluacion(exp, solicitud.ministracion)
+            if not cumple:
+                raise ValidationError(detalle)
         pago = Pago(solicitud=solicitud, importe=importe, tipo=tipo,
                     referencia=referencia, fecha_pago=fecha_pago, motivo_cheque=motivo_cheque, registrado_por=usuario,
                     registrado_en=ahora, periodo=periodo, reporte=reporte)
@@ -208,7 +214,7 @@ def registrar_pago(usuario, solicitud, referencia, fecha_pago, importe=None, tip
                      ("Persona beneficiaria", exp.beneficiaria.nombre),
                      *([("Núcleo agrario", exp.solicitante.nombre)] if exp.persona_beneficiaria_id else []),
                      ("Ministración", f"{solicitud.ministracion} ({solicitud.porcentaje:g} %)"),
-                     *([("Periodo", periodo)] if periodo else []),
+                     *([("Periodos cubiertos", ", ".join(cubiertos))] if cubiertos else []),
                      ("Importe pagado", f"${importe:,.2f}"), ("Forma de pago", solicitudes.nombre_tipo_pago(tipo)),
                      ("Referencia", referencia), ("Fecha del pago", f"{fecha_pago:%d/%m/%Y}"),
                      ("Registrado", _fmt(ahora)), ("Registra", usuario.unidad.nombre)]
@@ -503,7 +509,7 @@ def verificar_recepcion_pago(usuario, pago, resultado="revisado", observaciones=
 
 
 def resumen_mensual_peg(expediente, hoy=None):
-    """Tabla unificada de los 12 meses de PEG (reporte, acuse de reporte, evaluación/CASPEG, pago enviado y
+    """Tabla de los meses contratados en PEG (reporte, acuse de reporte, evaluación/CASPEG, pago enviado y
     recepción verificada). Contrato compartido con Portal y Escenario."""
     from ejecucion import obligaciones, reportes as mod_reportes
 
@@ -524,11 +530,16 @@ def resumen_mensual_peg(expediente, hoy=None):
     monto = montos.monto_si_aprobado(expediente)
     importes_por_num = {m.numero: m.importe for m in (monto.ministraciones if monto else [])}
     filas = []
-    for idx, p in enumerate(periodos_exp, start=1):
+    grupos = {n: len(mod_reportes.periodos_de_ministracion(expediente, n)) for n in importes_por_num}
+    mostradas = set()
+    for p in periodos_exp:
         clave = p["clave"]
         sit = mod_reportes.situacion(expediente, p, hoy=hoy)
         cal = cal_por_clave.get(clave) or {}
-        sol = solicitudes_por_num.get(idx)
+        numero = sit["ministracion"]
+        primera = numero not in mostradas
+        mostradas.add(numero)
+        sol = solicitudes_por_num.get(numero)
         pago = None
         if sol is not None:
             p_obj = getattr(sol, "pago", None)
@@ -538,10 +549,10 @@ def resumen_mensual_peg(expediente, hoy=None):
         recepcion_estado = pago.recepcion_estado if pago is not None else "pendiente_envio"
         reporte = sit["reporte"]
         filas.append({
-            "numero": idx,
+            "numero": numero, "filas_pago": grupos.get(numero, 1) if primera else 0,
             "periodo": clave,
             "etiqueta": p.get("nombre") or clave,
-            "importe": importes_por_num.get(idx),
+            "importe": importes_por_num.get(numero, 0) if primera else 0,
             "reporte": reporte,
             "acuse_reporte": reporte.acuse if reporte is not None else None,
             "revision_reporte": sit["revision"],
@@ -557,6 +568,6 @@ def resumen_mensual_peg(expediente, hoy=None):
             "recepcion_etiqueta": pago.recepcion_etiqueta if pago is not None else "Pendiente de envío",
             "acuse_recepcion": pago.acuse_recepcion if pago is not None else None,
             "puede_subir_reporte": bool(cal.get("puede_capturar")),
-            "puede_confirmar_recepcion": bool(pago is not None and recepcion_estado in ("enviado", "observado")),
+            "puede_confirmar_recepcion": bool(primera and pago is not None and recepcion_estado in ("enviado", "observado")),
         })
     return filas

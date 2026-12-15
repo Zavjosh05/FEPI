@@ -259,7 +259,7 @@ def test_sprint_2_una_solicitud_se_publica_se_contrata_y_cobra_su_primera_minist
         solicitudes.enviar_solicitud(dir_, exp, 2)                  # no existe la segunda sin la primera
     sol = solicitudes.enviar_solicitud(dir_, exp, 1)
     esperado = montos.monto_aprobado(exp).ministraciones[0]
-    primera = {"PEG": Decimal("8.33")}.get(programa, 70)             # PEG: 1/12 mensual (supuesto marcado en las reglas)
+    primera = {"PEG": 25}.get(programa, 70)                          # PEG: 25 % (supuesto marcado en las reglas)
     assert sol.importe == esperado.importe and sol.porcentaje == esperado.porcentaje == primera and sol.ministracion == 1
     assert sol.enviada_en and sol.acuse_envio.tipo == "solicitud_pago" and all(s["cumple"] for s in sol.soportes)
     assert sol.tipo_pago == {"PSA": "cheque_fiduciaria", "PEG": "deposito"}.get(programa, "transferencia")
@@ -344,15 +344,14 @@ def test_sprint_2_una_solicitud_se_publica_se_contrata_y_cobra_su_primera_minist
     # --- La primera ministración quedó pagada por el importe de las reglas; la segunda sigue bloqueada --------------
     sol.refresh_from_db()
     assert sol.estado == EstadoSolicitud.PAGADA and pagado == sol.importe == esperado.importe
-    if programa == "PEG":
-        assert pagado == Decimal("2129.17")                                   # $25,550 por Guardabosque / 12 meses
-    else:
-        pct = esperado.porcentaje / 100
-        assert Decimal(pagado) == (montos.monto_aprobado(exp).total * pct).quantize(Decimal("0.01"))
+    pct = esperado.porcentaje / 100
+    assert Decimal(pagado) == (montos.monto_aprobado(exp).total * pct).quantize(Decimal("0.01"))
     if programa == "PSA":
         assert pagado == Decimal("73500.00")                                  # 30 ha de cuenca alta (3,500 por ha) × 70 %
     if programa == "MFS":
         assert pagado == Decimal("21000.00")                                  # monto fijo de $30,000 (ETF de 7 a 95 ha) × 70 %
+    if programa == "PEG":
+        assert pagado == Decimal("6387.50")                                   # $25,550 por Guardabosque × 25 %
     assert fecha_pago_o_entrega
     with pytest.raises(ValidationError, match=SEGUNDA_BLOQUEADA.get(programa, "Verificación en campo o evaluación de reportes")):
         solicitudes.enviar_solicitud(dir_, exp, 2)                   # espera su comprobación o verificación (M4)

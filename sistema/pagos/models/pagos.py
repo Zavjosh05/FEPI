@@ -63,7 +63,8 @@ class Pago(models.Model):
                               help_text="Acuse del pago directo o de la remisión a la Fiduciaria (PSAHEM).")
     aviso = models.ForeignKey(Notificacion, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
                               help_text="Aviso de pago a la persona beneficiaria por conducto de la Delegación.")
-    # PEG · Vínculo 1-a-1 con periodo/reporte mensual y verificación de recepción del depósito (10.1 fr. XV)
+    # PEG · Solo se fija el reporte individual si se cubre un único mes. El acuse conserva todos
+    # los periodos de la ministración. La recepción se verifica una vez por depósito (10.1 fr. XV).
     periodo = models.CharField(max_length=7, blank=True, db_index=True,
                                help_text="Periodo mensual asociado (ej. 2026-01 en PEG).")
     reporte = models.ForeignKey("ejecucion.Comprobacion", null=True, blank=True, on_delete=models.SET_NULL,

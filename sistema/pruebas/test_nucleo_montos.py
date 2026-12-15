@@ -101,9 +101,7 @@ def test_nucleo_mfs_certificacion_grupal_suma_sus_componentes(exp_con):
 def test_nucleo_peg_monto_por_guardabosque_en_cuatro_ministraciones_supuestas(exp_con):
     m = montos.monto_aprobado(exp_con("PEG", "apoyo_monetario_guardabosque"))
     assert m.tipo_monto == montos.POR_PERSONA and m.cantidad == 1 and m.total == D("25550.00")
-    esperado = [(n, D("8.33"), D("2129.17")) for n in range(1, 12)] + [(12, D("8.37"), D("2129.13"))]
-    assert _importes(m) == esperado
-    assert sum(x.importe for x in m.ministraciones) == D("25550.00")
+    assert _importes(m) == [(n, D("25"), D("6387.50")) for n in (1, 2, 3, 4)]
     assert m.supuesto and all(x.supuesto for x in m.ministraciones) and "supuesto" in m.nota
     assert m.texto_base == "$25,550.00 por persona beneficiaria al año"
     cc = montos.monto_aprobado(exp_con("CC", "reforestacion"), D("4"))

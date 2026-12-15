@@ -277,6 +277,7 @@ su tarea. Si un cambio ajeno rompe tus pruebas, avisa con un mensaje con la prue
 | Agente 2026-12-15 11:03 | Revisión del 14-dic, presupuesto, listas, periodos PEG y superficies | AGENTS.md, documentacion/5_seguimiento/, documentacion/4_usuarios/MANUAL_DE_USUARIO.md, sistema/{dictamen,ejecucion,portal,pagos,pruebas}/, calculadora/{src,pruebas,README.md}, docs/ | 2026-12-15 11:03 | En curso |
 | Agente 2026-12-15 11:03 | Revisión del 14-dic y plan PEG del 15-dic | Rutas liberadas | 2026-12-15 11:03 | Terminado en `4ebe23c`, `09ea1a5`, `6e9d9e3` y `632936a`. D-166 sustituye los doce pagos de la parte 2 por cuatro ministraciones con hasta doce reportes desde la firma. Pruebas dirigidas 28/28 de Comité, 7/7 de Calculadora y 13/13 de integración PEG. |
 | Agente 2026-12-15 11:21 | Diagnóstico y plan para cuatro computadoras | AGENTS.md, documentacion/5_seguimiento/{La ultima revision de Fernanyahu.pdf,AVANCE.md,BITACORA.md} | 2026-12-15 11:21 | Terminado en `5c2fa45` (W-71, MO-170). PDF de ocho páginas revisado, 16 tareas propuestas y matriz de aceptación. Rutas liberadas. |
+| Agente 2026-12-15 11:03 | Revisión del 14-dic, presupuesto, listas, periodos PEG y superficies | AGENTS.md, documentacion/5_seguimiento/, documentacion/4_usuarios/MANUAL_DE_USUARIO.md, sistema/{dictamen,ejecucion,portal,pagos,pruebas,seguimiento,nucleo,datos,reglas}/, calculadora/{src,pruebas,README.md}, docs/ | 2026-12-15 11:03 | En curso |
 
 ### Mensajes
 

@@ -24,8 +24,8 @@
 
 {% if resumen_peg %}
 <section class="tarjeta mb-3" aria-label="Resumen mensual de reportes y pagos PEG" data-prueba="resumen-mensual-peg">
-  <div class="fw-semibold mb-1">Ciclo mensual de Guardabosques (12 reportes, 12 acuses y 12 pagos)</div>
-  <div class="small text-secondary mb-2">Cada pago mensual corresponde 1 a 1 con su reporte validado por el CASPEG; incluye seguimiento de envío (Finanzas) y verificación de recepción (Guardabosque/Delegación).</div>
+  <div class="fw-semibold mb-1">Guardabosques · Hasta 12 reportes mensuales y 4 ministraciones</div>
+  <div class="small text-secondary mb-2">Cada ministración requiere todos los reportes de su grupo validados por el CASPEG. Finanzas registra un envío y la Delegación verifica la recepción de cada depósito.</div>
   <div class="table-responsive">
     <table class="table table-sm small align-middle mb-0">
       <thead class="table-light">
@@ -48,7 +48,9 @@
             <span class="badge text-bg-{{ f.clase_reporte }}">{{ f.etiqueta_reporte }}</span>
             {% if f.validado_caspeg %}<div class="text-success">CASPEG: {{ f.validado_caspeg.numero }}</div>{% endif %}
           </td>
-          <td>
+          {% if f.filas_pago %}
+          <td rowspan="{{ f.filas_pago }}">
+            <strong>Ministración {{ f.numero }}</strong><br>
             {% if f.pago %}
             <span class="badge text-bg-success">Enviado</span> {{ f.pago.fecha_pago|date:"d/m/Y" }} · {{ f.pago.importe|moneda }}
             {% if f.pago.acuse %}<div><a href="{% url 'nucleo:acuse' f.pago.acuse.folio %}" target="_blank">{{ f.pago.acuse.folio }}</a></div>{% endif %}
@@ -58,7 +60,7 @@
             <span class="text-secondary">Pendiente</span>
             {% endif %}
           </td>
-          <td>
+          <td rowspan="{{ f.filas_pago }}">
             {% if f.recepcion_estado == 'verificado' %}
             <span class="badge text-bg-success" data-prueba="recepcion-estado-m{{ f.numero }}">Verificada</span>
             {% elif f.recepcion_estado == 'recibido_por_verificar' %}
@@ -74,6 +76,7 @@
             <div><a href="{% url 'nucleo:acuse' f.acuse_recepcion.acuse.folio %}" target="_blank">{{ f.acuse_recepcion.acuse.folio }}</a></div>
             {% endif %}
           </td>
+          {% endif %}
         </tr>
         {% endfor %}
       </tbody>

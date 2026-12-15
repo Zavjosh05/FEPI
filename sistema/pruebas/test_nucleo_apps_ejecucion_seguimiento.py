@@ -59,7 +59,7 @@ def test_nucleo_demo_de_mfs_y_peg_lista_para_comprobar_e_idempotente(catalogos):
     san_juan = pagadas.get(predio__nombre="Ejido San Juan")
     pagos_sj = Pago.objects.filter(solicitud__expediente=san_juan).order_by("solicitud__ministracion")
     pago = pagos_sj.first()   # la segunda (22-sep) la cobra con la evaluación de HU-4.3
-    assert pagos_sj.count() == 2 and pago.tipo == "deposito" and pago.importe == Decimal("2129.17")
+    assert pagos_sj.count() == 2 and pago.tipo == "deposito" and pago.importe == Decimal("6387.50")
     assert pagos_sj.count() == 2 and ejecucion_reportes.periodos_senalados(san_juan) == []
     assert [e.resultado for e in ejecucion_reportes.periodos_senalados(pagadas.get(predio__nombre="Ejido San Bartolo"))] == ["no_entrego"]
     assert san_juan.beneficiaria.nombre == "Margarito Sánchez Ruiz"

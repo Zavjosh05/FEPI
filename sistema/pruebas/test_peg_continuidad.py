@@ -46,7 +46,7 @@ OTRA = ("Juana Colín Esquivel", "COEJ850415MMCLSN02")       # otra persona Guar
 CLAVE_NUEVA = "1b4e28ba-2fa1-11d2-883f-0016d3cca427"  # formulario recién abierto (no repite un envío)
 TERCERA = ("Bernardo Flores Nava", "FONB780921HMCLVR01")
 ANUAL = Decimal("25550.00")                                   # ROP PEG 7.2.1
-PRIMERA = Decimal("2129.17")                                  # 1/12 mensual (supuesto operativo configurable)
+PRIMERA = Decimal("6387.50")                                  # 25 % (supuesto de las reglas)
 
 
 # ----------------------------------------------------------------------------------------------------------- ayudas

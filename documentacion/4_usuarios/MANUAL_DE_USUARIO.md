@@ -775,6 +775,10 @@ Esta distribución es configurable. Cada grupo requiere que el CASPEG valide tod
 el pago. Un mes anterior a la firma queda fuera del calendario. Una ministración sin meses asignados queda pendiente
 de definición por PROBOSQUE.
 
+En la pestaña **Pagos**, los meses cubiertos por una misma ministración comparten las columnas de envío y recepción.
+Los acuses de solicitud y de pago enumeran los periodos cubiertos. Si ya se pagó con un reparto diferente,
+el área responsable debe conciliar los importes antes de continuar.
+
 ![Oficio de la Delegación emitido](../3_sprints/sprint_2/capturas/hu_5_1_02_oficio_de_la_delegacion_emitido_con_su_acuse.png)
 
 ![Solicitud incompleta: no se envía y dice qué falta](../3_sprints/sprint_2/capturas/hu_5_1_05_solicitud_incompleta_no_se_envia_y_dice_que_falta.png)
