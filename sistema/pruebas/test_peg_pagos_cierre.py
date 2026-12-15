@@ -1,0 +1,330 @@
+"""W-69, parte 3 (PEG), etapas 07 y 08 · Pagos 1 a 4 con obligaciones pendientes, cierre anual y continuidad de la cuenta
+del portal, fuera del modo piloto y con el reloj del sistema controlado.
+
+El ciclo de cada periodo (entrega, revisión de la Delegación, evaluación de la Dirección de Protección Forestal y validación
+del CASPEG) se prepara con los servicios: lo recorren las etapas 05 y 06. Aquí se comprueba lo que depende de él:
+
+- HU-5.1: la ministración N no se envía mientras un periodo que cubre esté sin evaluar, sin enviar al CASPEG o sin validar;
+  el mensaje dice qué periodo falta y quién lo resuelve. Al cumplirlo se repite y se envía. Montos de ``reglas/PEG.json``.
+- HU-5.1: solo el área responsable del PEG (Dirección de Protección Forestal) envía la solicitud.
+- HU-6.3: el expediente no se cierra con una ministración sin pagar (ni solicitada ni en trámite) y se cierra con las cuatro
+  pagadas y los siete periodos validados; los resultados finales concilian lo pagado con lo aprobado.
+- HU-4.1: la contraseña elegida en el primer acceso sigue sirviendo tras cada pago y tras el cierre, y el código del acuse ya
+  usado sigue rechazado.
+"""
+import json
+from datetime import date, datetime, time, timedelta
+from decimal import Decimal
+
+import pytest
+from django.conf import settings as django_settings
+from django.contrib.auth import authenticate
+from django.contrib.messages import get_messages
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.urls import reverse
+from django.utils import timezone
+
+from dictamen import seguimiento, sesiones
+from dictamen.models import TipoSesion
+from ejecucion import comprobaciones, reportes
+from nucleo import montos, reloj
+from nucleo.demo import pdf_prueba
+from pagos import pagos, solicitudes
+from pagos.models import EstadoSolicitud
+from portal import cuentas
+from seguimiento import cierre
+
+from .fixtures_m2 import *  # noqa: F401,F403
+from .fixtures_m2 import documento_sesion, fecha_sesion
+from .fixtures_m3 import *  # noqa: F401,F403
+from .fixtures_m3 import delegado_de
+from .fixtures_m4 import *  # noqa: F401,F403
+from .fixtures_m4 import CONTRASENA_PORTAL, _codigos
+from .fixtures_m5 import *  # noqa: F401,F403
+
+pytestmark = pytest.mark.django_db
+FIRMA = "2026-06-16 10:00"       # firma del Contrato de Adhesión: el primer mes que se reporta es junio
+# Ministración → periodos que cubre (supuesto R-18 de datos/ejecucion.json: 1 mes, 2, 2 y el resto desde la firma)
+MINISTRACIONES = {1: ["2026-06"], 2: ["2026-07", "2026-08"], 3: ["2026-09", "2026-10"], 4: ["2026-11", "2026-12"]}
+
+
+@pytest.fixture
+def guardabosque(contratadas, usuarios, pdf, settings):
+    """Guardabosque con el contrato firmado el 16-jun, el comprobante de su cuenta y su cuenta del portal activa."""
+    settings.PILOTO_SIN_FECHAS = False
+    with reloj.en(FIRMA):
+        _, (exp,) = contratadas("PEG")
+        solicitudes.adjuntar_comprobante(delegado_de(usuarios, exp), exp, pdf("cuenta.pdf"))
+    with reloj.en("2026-06-17 09:00"):
+        curp = exp.accesos_portal.get().cuenta.usuario.username
+        codigo = _codigos(exp.acuses.get(tipo="alta_portal"))[0]
+        cuentas.primer_acceso(curp, codigo, CONTRASENA_PORTAL)
+    exp.refresh_from_db()
+    exp.portal = {"curp": curp, "codigo": codigo}
+    return exp
+
+
+# ----------------------------------------------------------------------------- ayudantes
+def _momento(dia, hora=10):
+    return timezone.make_aware(datetime.combine(dia, time(hora, 0)))
+
+
+def _periodo(exp, clave):
+    return next(p for p in reportes.periodos(exp) if p["clave"] == clave)
+
+
+def _despues_del_plazo(exp, clave):
+    """Primer día después del plazo de entrega del periodo: ya se puede enviar su evaluación al CASPEG."""
+    return reportes.fecha_limite_periodo(_periodo(exp, clave)) + timedelta(days=1)
+
+
+def _ciclo(usuarios, exp, clave, hasta="validado"):
+    """Etapas 05 y 06 por servicios: entrega en la Delegación y revisión, evaluación «cumple» y envío al CASPEG, y validación
+    con el acuerdo de su sesión de seguimiento. ``hasta``: «revisado», «enviado» o «validado»."""
+    fin = date.fromisoformat(_periodo(exp, clave)["fin"])
+    deleg, dpf = delegado_de(usuarios, exp), usuarios["dir_dpf"]
+    with reloj.en(_momento(fin + timedelta(days=1))):
+        doc = SimpleUploadedFile(f"reporte_{clave}.pdf", pdf_prueba(f"Reporte {clave}"), content_type="application/pdf")
+        c = comprobaciones.registrar_envio(deleg, exp, "reporte_mensual", doc, periodo=clave)
+        reportes.revisar(deleg, c, "revisado")
+    if hasta == "revisado":
+        return
+    dia = _despues_del_plazo(exp, clave)
+    with reloj.en(_momento(dia)):
+        reportes.evaluar_periodo(dpf, exp, clave, "cumple")
+        reportes.enviar_evaluacion(dpf, exp.ejercicio, clave, expedientes=[exp])
+    if hasta == "enviado":
+        return
+    with reloj.en(_momento(dia, 12)):
+        _validar(usuarios, exp, clave)
+
+
+def _validar(usuarios, exp, clave):
+    st = usuarios["comite"]
+    s = sesiones.crear_sesion(st, exp.ejercicio, TipoSesion.SEGUIMIENTO, fecha_sesion(8), "Sala", "Quórum\nValidación")
+    sesiones.agregar_documento(st, s, documento_sesion(), "Reportes")
+    sesiones.enviar_convocatoria(st, s)
+    return seguimiento.registrar_acuerdo(st, s, "validacion_reportes", f"Se valida la evaluación de {clave}", [exp],
+                                         periodo=clave)
+
+
+def _evaluacion(exp, n):
+    return {s["clave"]: s for s in solicitudes.soportes(exp, n)}["evaluacion_reportes"]
+
+
+def _pagar(usuarios, exp, n, dia):
+    """La Dirección de Protección Forestal envía la solicitud; Administración y Finanzas la acepta y registra el depósito."""
+    with reloj.en(_momento(dia, 9)):
+        sol = solicitudes.enviar_solicitud(usuarios["dir_dpf"], exp, n)
+        pagos.revisar_solicitud(usuarios["finanzas"], sol, "aceptada")
+        pagos.registrar_pago(usuarios["finanzas"], sol, f"DEP-PEG-{n:04d}", dia)
+    exp.refresh_from_db()
+    return sol
+
+
+def _sigue_la_cuenta(exp, client):
+    """La contraseña del primer acceso sigue entrando y el código del acuse ya usado sigue rechazado."""
+    curp, codigo = exp.portal["curp"], exp.portal["codigo"]
+    assert authenticate(username=curp, password=CONTRASENA_PORTAL) is not None
+    with pytest.raises(ValidationError, match="ya se usó"):
+        cuentas.primer_acceso(curp, codigo, "Otra-Clave-Distinta-2027")
+    assert authenticate(username=curp, password="Otra-Clave-Distinta-2027") is None
+    client.logout()
+    r = client.post(reverse("portal:entrar"), {"curp": curp, "contrasena": CONTRASENA_PORTAL})
+    assert r.status_code == 302 and r.url == reverse("portal:inicio")
+    assert client.get(reverse("portal:expediente", args=[exp.folio])).status_code == 200
+    client.logout()
+
+
+def _mensajes(respuesta):
+    return " ".join(str(m) for m in get_messages(respuesta.wsgi_request))
+
+
+# ----------------------------------------------------------------------------- montos (reglas/PEG.json)
+def test_hu_5_1_peg_montos_de_las_cuatro_ministraciones_salen_de_las_reglas(guardabosque):
+    with open(django_settings.BASE_DIR / "reglas" / "PEG.json", encoding="utf-8") as f:
+        reglas = json.load(f)
+    total = Decimal(str(reglas["montos"][0]["monto"]))                 # 7.2.1: $25,550.00 por Guardabosque al año
+    porcentajes = [Decimal(str(m["porcentaje"])) for m in reglas["ministraciones"]]
+    assert total == Decimal("25550") and porcentajes == [Decimal("25")] * 4 and all(m["supuesto"] for m in reglas["ministraciones"])
+    monto = montos.monto_aprobado(guardabosque)
+    assert [(m.numero, m.porcentaje, m.importe) for m in monto.ministraciones] == [
+        (n, p, (total * p / 100).quantize(Decimal("0.01"))) for n, p in enumerate(porcentajes, 1)]
+    assert sum(m.importe for m in monto.ministraciones) == total == monto.total
+    assert [p["clave"] for n in MINISTRACIONES for p in reportes.periodos_de_ministracion(guardabosque, n)] == [
+        c for cs in MINISTRACIONES.values() for c in cs]
+
+
+# ----------------------------------------------------------------------------- etapa 07: bloqueo y repetición
+def test_hu_5_1_peg_la_ministracion_se_bloquea_con_un_periodo_pendiente_y_se_envia_al_cumplirlo(guardabosque, usuarios, client):
+    exp, dpf = guardabosque, usuarios["dir_dpf"]
+    client.force_login(dpf)
+    url = reverse("pagos:solicitud_enviar", args=[exp.folio, 1])
+
+    # Junio entregado y revisado por la Delegación, sin evaluar: la pantalla no ofrece el envío y el servicio lo impide.
+    _ciclo(usuarios, exp, "2026-06", hasta="revisado")
+    with reloj.en("2026-07-06 10:00"):
+        ev = _evaluacion(exp, 1)
+        assert not ev["cumple"] and "Junio 2026: falta la evaluación" in ev["detalle"]
+        assert "Dirección de Protección Forestal y el CASPEG" in ev["responsable"]
+        r = client.get(reverse("recepcion:expediente", args=[exp.folio]) + "?pestana=pagos")
+        assert 'data-prueba="pendientes-m1"' in r.content.decode() and 'data-prueba="form-envio-m1"' not in r.content.decode()
+        r = client.post(url, {"observaciones": ""})
+        assert "No se puede enviar la solicitud: falta Evaluación de los reportes" in _mensajes(r)
+        assert "Junio 2026" in _mensajes(r)
+    exp.refresh_from_db()
+    assert exp.estado.clave == "contratada" and not exp.solicitudes_pago.filter(estado=EstadoSolicitud.ENVIADA).exists()
+    assert not exp.acuses.filter(tipo="solicitud_pago").exists()
+
+    # Evaluada y enviada al CASPEG, sin su acuerdo: sigue bloqueada y dice que falta la validación.
+    dia1 = _despues_del_plazo(exp, "2026-06")
+    with reloj.en(_momento(dia1)):
+        reportes.evaluar_periodo(dpf, exp, "2026-06", "cumple")
+        reportes.enviar_evaluacion(dpf, exp.ejercicio, "2026-06", expedientes=[exp])
+        with pytest.raises(ValidationError, match="falta su validación con un acuerdo de seguimiento"):
+            solicitudes.enviar_solicitud(dpf, exp, 1)
+
+    # El CASPEG valida: se repite el envío y pasa, con el importe de la regla.
+    with reloj.en(_momento(dia1, 12)):
+        _validar(usuarios, exp, "2026-06")
+        r = client.post(url, {"observaciones": ""})
+        assert "enviada a Administración y Finanzas" in _mensajes(r)
+    sol = exp.solicitudes_pago.get(ministracion=1)
+    assert sol.estado == EstadoSolicitud.ENVIADA and sol.importe == Decimal("6387.50") and sol.envios == 1
+    exp.refresh_from_db()
+    assert exp.estado.clave == "ministracion_solicitada"
+
+    # La ministración 2 no se solicita antes de pagar la 1, aunque julio y agosto ya estuvieran validados.
+    assert solicitudes.puede_solicitar(exp, 2) == (False, "Primero debe pagarse la ministración 1.")
+    with reloj.en(_momento(dia1, 13)):
+        pagos.revisar_solicitud(usuarios["finanzas"], sol, "aceptada")
+        pagos.registrar_pago(usuarios["finanzas"], sol, "DEP-PEG-0001", dia1)
+
+    # Ministración 2: julio validado y agosto solo enviado al CASPEG. El mensaje nombra agosto, no julio.
+    _ciclo(usuarios, exp, "2026-07")
+    _ciclo(usuarios, exp, "2026-08", hasta="enviado")
+    dia = _despues_del_plazo(exp, "2026-08")
+    with reloj.en(_momento(dia, 11)):
+        ev = _evaluacion(exp, 2)
+        assert not ev["cumple"] and "Agosto 2026" in ev["detalle"] and "Julio 2026" not in ev["detalle"]
+        r = client.post(reverse("pagos:solicitud_enviar", args=[exp.folio, 2]), {})
+        assert "Agosto 2026" in _mensajes(r) and "falta su validación" in _mensajes(r)
+    assert not exp.solicitudes_pago.filter(ministracion=2, estado=EstadoSolicitud.ENVIADA).exists()
+    with reloj.en(_momento(dia, 12)):
+        _validar(usuarios, exp, "2026-08")
+    sol2 = _pagar(usuarios, exp, 2, dia + timedelta(days=1))
+    assert (sol2.ministracion, sol2.importe) == (2, Decimal("6387.50"))
+    assert exp.solicitudes_pago.get(ministracion=2).estado == EstadoSolicitud.PAGADA
+
+
+def test_hu_5_1_peg_la_solicitud_lleva_los_tres_soportes_de_las_reglas(guardabosque, usuarios):
+    """Contrato, comprobante de la cuenta y evaluación validada (datos/pagos.json, ROP PEG 7.2.1 y 10.1 fr. XII y XIII);
+    sin oficio de la Delegación. Administración y Finanzas los vuelve a comprobar al aceptar."""
+    exp = guardabosque
+    _ciclo(usuarios, exp, "2026-06")
+    dia = _despues_del_plazo(exp, "2026-06") + timedelta(days=1)
+    with reloj.en(_momento(dia)):
+        sol = solicitudes.enviar_solicitud(usuarios["dir_dpf"], exp, 1)
+        assert [s["clave"] for s in sol.soportes] == ["contrato_firmado", "comprobante_cuenta", "evaluacion_reportes"]
+        assert all(s["cumple"] for s in sol.soportes)
+        pagos.revisar_solicitud(usuarios["finanzas"], sol, "aceptada")
+
+
+def test_hu_5_1_peg_solo_la_direccion_de_proteccion_forestal_envia_la_solicitud(guardabosque, usuarios, client):
+    exp = guardabosque
+    _ciclo(usuarios, exp, "2026-06")
+    dia = _despues_del_plazo(exp, "2026-06") + timedelta(days=1)
+    url = reverse("pagos:solicitud_enviar", args=[exp.folio, 1])
+    with reloj.en(_momento(dia)):
+        for quien in (delegado_de(usuarios, exp).username, "finanzas", "dir_drff", "comite"):
+            with pytest.raises(PermissionDenied):
+                solicitudes.enviar_solicitud(usuarios[quien], exp, 1)
+        client.force_login(delegado_de(usuarios, exp))
+        pestana = client.get(reverse("recepcion:expediente", args=[exp.folio]) + "?pestana=pagos").content.decode()
+        assert 'data-prueba="solicitud-m1"' in pestana and 'data-prueba="form-envio-m1"' not in pestana
+        client.post(url, {})
+        client.force_login(usuarios["finanzas"])
+        client.post(url, {})
+    assert not exp.solicitudes_pago.filter(estado=EstadoSolicitud.ENVIADA).exists()
+    with reloj.en(_momento(dia, 11)):
+        client.force_login(usuarios["dir_dpf"])
+        assert 'data-prueba="form-envio-m1"' in client.get(
+            reverse("recepcion:expediente", args=[exp.folio]) + "?pestana=pagos").content.decode()
+        client.post(url, {})
+    assert exp.solicitudes_pago.get(ministracion=1).estado == EstadoSolicitud.ENVIADA
+
+
+# ----------------------------------------------------------------------------- etapa 08: cierre y portal
+def test_hu_6_3_peg_el_cierre_concilia_las_cuatro_ministraciones_con_los_periodos_validados(guardabosque, usuarios, client):
+    exp, dpf = guardabosque, usuarios["dir_dpf"]
+    cerrar = reverse("seguimiento:cerrar_expediente", args=[exp.folio])
+    for n, periodos in MINISTRACIONES.items():
+        for clave in periodos:
+            _ciclo(usuarios, exp, clave)
+        dia = _despues_del_plazo(exp, periodos[-1]) + timedelta(days=1)
+        if n == 4:
+            # La cuarta solicitada pero sin pagar: no se cierra (ni con el botón ni con la ruta).
+            with reloj.en(_momento(dia, 9)):
+                sol = solicitudes.enviar_solicitud(dpf, exp, 4)
+                exp.refresh_from_db()
+                puede, motivo = cierre.puede_cerrar(exp)
+                assert not puede and "concluido" in motivo and "Ministración solicitada" in motivo
+                client.force_login(dpf)
+                pestana = client.get(reverse("recepcion:expediente", args=[exp.folio]) + "?pestana=seguimiento").content.decode()
+                assert 'data-prueba="cerrar-expediente"' not in pestana and motivo.split("(")[0] in pestana
+                r = client.post(cerrar, {})
+                assert "Se cierra cuando está concluido" in _mensajes(r)
+                pagos.revisar_solicitud(usuarios["finanzas"], sol, "aceptada")
+                exp.refresh_from_db()
+                assert not cierre.puede_cerrar(exp)[0]
+                pagos.registrar_pago(usuarios["finanzas"], sol, "DEP-PEG-0004", dia)
+            exp.refresh_from_db()
+        else:
+            _pagar(usuarios, exp, n, dia)
+            # Pagada la N, falta la siguiente: el motivo la nombra.
+            with reloj.en(_momento(dia, 15)):
+                assert cierre.puede_cerrar(exp) == (False, f"Falta pagar la ministración {n + 1}.")
+                client.force_login(dpf)
+                r = client.post(cerrar, {})
+                assert f"Falta pagar la ministración {n + 1}." in _mensajes(r)
+        _sigue_la_cuenta(exp, client)
+    exp.refresh_from_db()
+    assert exp.estado.clave == "pagada"
+
+    with reloj.en(_momento(dia + timedelta(days=1))):
+        fila = cierre.resultado_expediente(exp)
+        assert fila["diferencias"] == [] and fila["puede_cerrar"]
+        assert fila["pagado"] == fila["aprobado"] == fila["ajustado"] == Decimal("25550")
+        assert fila["verificado"]["texto"] == "7 de 7 periodos de reportes cumplen"
+        with pytest.raises(PermissionDenied):                                  # cierra el área responsable del PEG
+            cierre.cerrar_expediente(usuarios["dir_drff"], exp)
+        with pytest.raises(PermissionDenied):
+            cierre.cerrar_expediente(delegado_de(usuarios, exp), exp)
+        client.force_login(dpf)
+        r = client.post(cerrar, {})
+        assert "cerrado (acuse" in _mensajes(r)
+    exp.refresh_from_db()
+    assert exp.estado.clave == "ejercicio_cerrado" and exp.cierre.tipo == "con_resultados"
+    assert exp.cierre.resumen["pagado"] == "25550.00"
+    assert [(s.ministracion, s.estado, s.pago.importe) for s in exp.solicitudes_pago.order_by("ministracion")] == [
+        (n, "pagada", Decimal("6387.50")) for n in MINISTRACIONES]
+    assert sorted(exp.evaluaciones_periodo.filter(resultado="cumple").values_list("periodo", flat=True)) == [
+        c for cs in MINISTRACIONES.values() for c in cs]
+    # Cerrado el ejercicio, la persona Guardabosque conserva su cuenta y sigue viendo su expediente.
+    _sigue_la_cuenta(exp, client)
+
+
+def test_hu_4_1_peg_la_cuenta_del_portal_se_conserva_despues_de_cada_pago(guardabosque, usuarios, client):
+    """C10 y C11 del plan en PEG: la contraseña elegida sirve tras el primer pago y los siguientes; el código usado no."""
+    exp = guardabosque
+    cuenta = exp.accesos_portal.get().cuenta
+    activada = cuenta.activada_en
+    for n in (1, 2):
+        for clave in MINISTRACIONES[n]:
+            _ciclo(usuarios, exp, clave)
+        _pagar(usuarios, exp, n, _despues_del_plazo(exp, MINISTRACIONES[n][-1]) + timedelta(days=1))
+        _sigue_la_cuenta(exp, client)
+        cuenta.refresh_from_db()
+        assert cuenta.activada_en == activada and cuenta.codigo_hash == ""
+    assert exp.acuses.filter(tipo="alta_portal").count() == 1              # los pagos no emiten otro acceso

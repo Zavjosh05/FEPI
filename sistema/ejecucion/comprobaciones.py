@@ -94,6 +94,19 @@ def periodos_disponibles(expediente, hoy=None):
     return [p for p in periodos(expediente) if periodo_iniciado(p, hoy)]
 
 
+def evaluacion_enviada(expediente, periodo):
+    """PEG (HU-4.3): la evaluación del periodo que la Dirección ya envió al CASPEG, si la hay. Con ella el periodo queda
+    cerrado: «no se cambia», así que tampoco recibe reportes (uno tardío quedaba sin poder revisarse)."""
+    if not periodo:
+        return None
+    return expediente.evaluaciones_periodo.filter(periodo=periodo, envio__isnull=False).first()
+
+
+def mensaje_periodo_cerrado(evaluacion):
+    return (f"La evaluación de {evaluacion.nombre_periodo} ya se envió al CASPEG («{evaluacion.get_resultado_display()}»): "
+            "ese periodo ya no recibe reportes.")
+
+
 def puede_enviar(expediente):
     """(True, "") o (False, motivo): se comprueba desde la firma del contrato y mientras el apoyo siga vigente."""
     if not getattr(getattr(expediente, "contrato", None), "firmado", False):
@@ -203,6 +216,9 @@ def registrar_envio(usuario, expediente, tipo, archivo=None, descripcion="", fec
         type(expediente).objects.select_for_update().get(pk=expediente.pk)
         if t.get("un_envio_por_periodo") and reportes.hay_envio_vigente(expediente, tipo, periodo):
             raise ValidationError(f"Ya se entregó el {t['nombre'].lower()} de {nombre_periodo}.")
+        cerrada = evaluacion_enviada(expediente, periodo)
+        if cerrada is not None:
+            raise ValidationError(mensaje_periodo_cerrado(cerrada))
     else:
         periodo = ""
     contenido, nombre_archivo = _leer_archivo(archivo)

@@ -151,18 +151,34 @@ def _fecha_minima_refrendo_para(ejercicio, fecha_recepcion):
     return dias_habiles.sumar_meses(fecha_recepcion, -meses)
 
 
+def _sin_plazo_ventanilla(venc):
+    """PEG: las reglas no dan plazo para completar la documentación (8.1.1.2 b, fr. XII; R-18). El uso
+    ``faltantes_ventanilla`` queda «sin plazo en las reglas» en ``datos/sistema.json``."""
+    return venc is not None and not venc.tiene_fecha and venc.sin_plazo_en_reglas
+
+
 def _limite_faltantes_ventanilla(expediente):
     """Devuelve ``(fecha_limite, vencimiento)`` para completar faltantes en ventanilla (5 días hábiles,
-    sin exceder el cierre de la Convocatoria; R-1, decisión del 5-dic-2026)."""
+    sin exceder el cierre de la Convocatoria; R-1, decisión del 5-dic-2026). Sin plazo en las reglas (PEG) no hay
+    fecha límite: ``(None, vencimiento)``."""
     venc = plazos.vencimiento(expediente, "faltantes_ventanilla")
     if venc is not None and venc.tiene_fecha:
         return venc.vencimiento, venc
+    if _sin_plazo_ventanilla(venc):
+        return None, venc
     fecha_rec = timezone.localtime(expediente.fecha_recepcion).date()
     limite = dias_habiles.sumar_dias_habiles(fecha_rec, 5)
     cierre = plazo_recepcion(expediente)
     if cierre is not None and cierre.fecha_fin and limite > cierre.fecha_fin:
         limite = cierre.fecha_fin
     return limite, venc
+
+
+def texto_plazo_faltantes_ventanilla(expediente):
+    """Para los mensajes del registro: «plazo de 5 días hábiles» o, si las reglas no lo dan (PEG), «sin plazo en las
+    reglas»."""
+    limite, _ = _limite_faltantes_ventanilla(expediente)
+    return "plazo de 5 días hábiles" if limite else plazos.SIN_PLAZO
 
 
 def _enviar_aviso_faltantes_correo(expediente, aviso, docs_faltantes, limite, correo_destino):
@@ -174,7 +190,7 @@ def _enviar_aviso_faltantes_correo(expediente, aviso, docs_faltantes, limite, co
         f"- {r.requisito.clave}: {r.requisito.titulo} — {r.observaciones or 'Pendiente de entrega'}"
         for r in docs_faltantes
     )
-    limite_txt = f"{limite:%d/%m/%Y}" if limite else "5 días hábiles a partir del registro"
+    limite_txt = f"{limite:%d/%m/%Y}" if limite else plazos.SIN_PLAZO
     cuerpo = (
         f"Protectora de Bosques del Estado de México (PROBOSQUE)\n"
         f"{expediente.delegacion.nombre}\n\n"
@@ -185,8 +201,11 @@ def _enviar_aviso_faltantes_correo(expediente, aviso, docs_faltantes, limite, co
         f"Predio: {expediente.predio.nombre} ({expediente.predio.municipio.nombre})\n"
         f"Fecha límite para presentar faltantes: {limite_txt}\n\n"
         f"Requisitos pendientes de entrega:\n{lista_txt}\n\n"
-        f"Una vez entregados todos los documentos obligatorios dentro del plazo, la Delegación emitirá "
-        f"el acuse de recepción correspondiente. De no completarlos en tiempo, la solicitud se tendrá por desechada.\n"
+        + ("Una vez entregados todos los documentos obligatorios dentro del plazo, la Delegación emitirá "
+           "el acuse de recepción correspondiente. De no completarlos en tiempo, la solicitud se tendrá por desechada.\n"
+           if limite else
+           "Una vez entregados todos los documentos obligatorios, la Delegación emitirá el acuse de recepción "
+           "correspondiente.\n")
     )
     return correo.enviar(f"PROBOSQUE · Aviso de documentación faltante · {expediente.folio}", cuerpo, correo_destino,
                          [(f"{aviso.folio}.pdf", aviso.archivo)] if aviso.archivo else ())
@@ -207,9 +226,11 @@ def _emitir_acuse_recepcion(expediente, usuario, *, datos_firma=None, con_detall
         tipo__in=[TipoDocumento.REQUISITO, TipoDocumento.POLIGONO]
     ).count()
     visita_para_cita = visita_cita or visita_actual(expediente)
+    venc = plazos.vencimiento(expediente, "faltantes_ventanilla")
+    en_plazo = "" if _sin_plazo_ventanilla(venc) else " dentro del plazo de 5 días hábiles"
     if por_complemento:
         texto_cumplimiento = (
-            f"Cumplió con todos los documentos obligatorios dentro del plazo de 5 días hábiles "
+            f"Cumplió con todos los documentos obligatorios{en_plazo} "
             f"({docs_entregados} de {total_aplicables} requisitos aplicables acreditados; "
             f"{archivos_subidos} archivo(s) digitalizado(s))."
         )
@@ -246,11 +267,10 @@ def _emitir_acuse_recepcion(expediente, usuario, *, datos_firma=None, con_detall
                 "Cita de visita técnica",
                 "Fecha por confirmar (en cola de asignación de la Delegación)",
             ))
-    venc = plazos.vencimiento(expediente, "faltantes_ventanilla")
     limite = venc.vencimiento if venc and venc.tiene_fecha else None
     if por_complemento:
         nota = ("Se hace constar que la persona solicitante cumplió con la entrega de la documentación obligatoria "
-                "en ventanilla dentro del plazo de 5 días hábiles. El detalle completo de los datos capturados y el "
+                f"en ventanilla{en_plazo}. El detalle completo de los datos capturados y el "
                 "checklist de documentos constan por separado en el documento de solicitud del programa. "
                 "La recepción de la solicitud y su documentación anexa no implica compromiso para el otorgamiento "
                 "del apoyo, sujeta a validación y dictamen técnico y jurídico.")
@@ -758,7 +778,7 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                  f"{docs_entregados} entregados, {len(docs_faltantes)} faltantes / {expediente.revisiones.count()} aplicables"),
                 ("Requisitos faltantes", ", ".join(r.requisito.clave for r in docs_faltantes)),
                 ("Plazo para complementar",
-                 f"5 días hábiles — hasta el {limite:%d/%m/%Y}" if limite else "5 días hábiles desde el registro"),
+                 f"5 días hábiles — hasta el {limite:%d/%m/%Y}" if limite else venc.texto),
             ]
             if com_rep:
                 renglones_aviso.append(("Comisariado (Pres./Sec./Tes.)", com_rep))
@@ -776,6 +796,10 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                 f"(fecha límite: {limite:%d/%m/%Y}, sin exceder el cierre de la Convocatoria). "
                 "Una vez entregada la documentación completa dentro del plazo, la Delegación emitirá el acuse de "
                 "recepción correspondiente; de lo contrario, la solicitud se tendrá por desechada."
+            ) if limite else (
+                "Este documento es un AVISO DE DOCUMENTACIÓN FALTANTE y NO constituye acuse de recepción. "
+                f"Las reglas del programa no fijan plazo para presentar los requisitos faltantes ({venc.texto}). "
+                "Una vez entregada la documentación completa, la Delegación emitirá el acuse de recepción correspondiente."
             )
             if venc and venc.evento_despues_del_tope and venc.tope:
                 nota_aviso += f" Aviso: la solicitud se registró después del cierre de la Convocatoria ({venc.tope:%d/%m/%Y})."
@@ -847,7 +871,7 @@ def registrar_solicitud(usuario, datos: DatosSolicitud):
                 expediente, usuario, "registro",
                 f"Solicitud registrada para el predio «{predio.nombre}» ({predio.municipio.nombre}) en {delegacion.nombre} con "
                 f"{len(docs_faltantes)} requisito(s) faltante(s); aviso {aviso.folio} emitido "
-                f"(plazo de 5 días hábiles para complementar).",
+                + ("(plazo de 5 días hábiles para complementar)." if limite else f"({plazos.SIN_PLAZO} para complementar)."),
                 estado_destino=expediente.estado, acuse=aviso,
                 datos={
                     "aviso_faltantes": aviso.folio,
