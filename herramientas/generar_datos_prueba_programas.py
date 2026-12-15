@@ -754,6 +754,41 @@ CASOS = {
     },
 }
 
+# Variante de CC (pedido del 10-dic-2026): persona jurídico colectiva (moral), que actúa por su representante legal.
+# Comparte reglas, ejercicio, flujo y pasos de CC; sale en su propia carpeta. ``programa`` dice de qué programa es.
+CASOS["CC_PERSONA_MORAL"] = {
+    **CASOS["CC"],
+    "programa": "CC",
+    "variante": "persona jurídico colectiva (moral) con representante legal",
+    "nombre": "Capturando Carbono · persona moral",
+    "tipo_persona": "juridica_colectiva",
+    "con_representante_legal": True,
+    "predio": "Predio La Cañada del Ocotal",
+    "solicitante": {
+        "nombre": "Reforestadora Sierra Nevada, S.A. de C.V.", "rfc": "RSN150310AB1",
+        "telefono": "5979784410", "correo": "contacto.sierranevada@example.com",
+        "calidad_juridica": "sociedad",
+        "representante": {
+            "nombre": "Lucía Ramírez Gómez", "curp": curp_con_dv("RAGL780915MMCMMC0"),
+            "nombres": "Lucía", "primer_apellido": "Ramírez", "segundo_apellido": "Gómez",
+            "fecha_nacimiento": "1978-09-15", "sexo": "M", "estado_civil": "casado",
+            "grado_estudios": "bachillerato", "tipo_identificacion": "INE", "folio_identificacion": "IDMEX78091501",
+            "domicilio": {"calle": "Av. Hidalgo", "num_ext": "120", "colonia": "Amecameca Centro", "cp": "56900"},
+        },
+        "fo_pb_502": {
+            "f502_telefono_fijo": "5979784410", "f502_celular": "5523456789",
+            "f502_correo": "contacto.sierranevada@example.com",
+            "f502_notificacion_persona": "Jorge Ramírez Gómez",
+        },
+        "segunda_beneficiaria": {"nombre": "Jorge", "primer_apellido": "Ramírez", "segundo_apellido": "Gómez"},
+    },
+}
+
+
+def _prog(clave):
+    """Programa del caso (``CC_PERSONA_MORAL`` → ``CC``)."""
+    return CASOS.get(clave, {}).get("programa", clave)
+
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Flujo completo por programa (G-10): pasos con los expedientes de la demostración (``cargar_demo``) para seguir el
@@ -1012,6 +1047,26 @@ MODALIDAD_TXT = {
     "CC": "Reforestación", "MFS": "ETF 3.", "PS": "Concepto I.", "RHF": "Restauración Forestal Integral, Modalidad dos",
     "PSA": "Cuenca Alta", "PEG": "Apoyo monetario",
 }
+PARTICULARIDADES["CC_PERSONA_MORAL"] = [
+    "Persona jurídico colectiva (moral): en «Nombre de la persona solicitante» va la razón social y el RFC es el de la "
+    "sociedad; la CURP que se pide es la de la persona representante legal (no hay CURP de la sociedad).",
+    "Se marca «Se solicita por medio de representante legal». Además de lo de persona física se entregan el acta "
+    "constitutiva (CC-REQ-18) y el poder notarial vigente de la representante (CC-REQ-17); la identificación (CC-REQ-06) "
+    "y la CURP (CC-REQ-08) son de la representante.",
+    "El FO-PB-502 se llena con los datos de la representante legal, que es quien firma la solicitud y el contrato.",
+    *PARTICULARIDADES["CC"][1:],
+]
+for _v, _i in list(CASOS.items()):
+    if _i.get("programa", _v) != _v:
+        for _tabla in (DATOS_PASO_31, FLUJO_DEMO, EJERCICIO_TXT, MODALIDAD_TXT, PARTICULARIDADES):
+            _tabla.setdefault(_v, _tabla[_i["programa"]])
+DATOS_PASO_31["CC_PERSONA_MORAL"] = {**DATOS_PASO_31["CC"], "tramos_propios": {
+    **DATOS_PASO_31["CC"]["tramos_propios"],
+    5: "La CURP con dígito erróneo se prueba en «CURP del representante legal» (la sociedad no tiene CURP).",
+    14: "FO-PB-520-B estándar; firma la representante legal; 1ª ministración (70 %); sin cuenta del portal (la sociedad no "
+        "tiene CURP): el aviso de término y el Informe Final FO-PB-509-A los registra la Delegación como entregas en "
+        "ventanilla; verificación por `ver_amecameca`; 2ª ministración (30 %).",
+}}
 PRESTADOR_RFN = {  # din_prestador_selector: catálogo RFN (sistema/datos/tecnicos.json)
     "MFS": {"rfn": "RFN-L3-PF-V2-0145-2021", "nombre": "Ing. Raúl Antonio Ortega Villalobos", "libro": "3",
             "tipo": "Persona Física", "volumen": "II", "numero": "0145", "anio": "2021",
@@ -1022,6 +1077,9 @@ SELECTS_DE_LA_BASE = {"ejercicio", "tipo_persona", "modalidad", "municipio", "di
                       "f502_dom_colonia_select"}  # la colonia sale del código postal (A-03)
 # Técnico del catálogo ligado a cada cuenta de campo de la demostración (nucleo/demo.py). La visita se asigna a él para
 # que la vea la cuenta con que se sigue la guía.
+# Programas con visita de campo cuyo terreno declarado no llega por un requisito (``requisitos_terreno`` vacío en
+# sistema/datos/formularios_programas.json): la guía sube el «Polígono del predio» en el registro (P-89).
+PROGRAMAS_TERRENO_EN_REGISTRO = {"PS"}
 TECNICO_DE_CUENTA = {"tec_amecameca": "Ing. Carlos Alberto Morales Reyes", "tec_valle": "Ing. Roberto Carlos Castañeda López"}
 SIN_DATO = {"f502_red_social": "f502_sin_red_social",
             "f502_segundo_apellido": "f502_sin_segundo_apellido", "f502_telefono_fijo": "f502_sin_telefono_fijo"}
@@ -1037,15 +1095,18 @@ def valores_registro(clave, info):
     """Valor de cada campo del registro del caso de prueba (por nombre del campo del formulario)."""
     s = info["solicitante"]
     nucleo = info["tipo_persona"] == "nucleo_agrario"
+    moral = info["tipo_persona"] == "juridica_colectiva"
     v = {
-        "ejercicio": EJERCICIO_TXT[clave], "tipo_persona": "Núcleo agrario" if nucleo else "Persona física",
-        "modalidad": MODALIDAD_TXT[clave], "es_refrendo": False, "con_representante_legal": False,
+        "ejercicio": EJERCICIO_TXT[clave],
+        "tipo_persona": "Núcleo agrario" if nucleo else ("Persona jurídico colectiva" if moral else "Persona física"),
+        "modalidad": MODALIDAD_TXT[clave], "es_refrendo": False,
+        "con_representante_legal": bool(info.get("con_representante_legal")),
         "calidad_juridica": "nucleo_agrario" if nucleo else s.get("calidad_juridica"), "grupo_prioritario": "ninguno",
         "solicitante_nombre": s["nombre"], "rfc": s.get("rfc"),
         # PEG: el contacto del núcleo es el del Guardabosque designado (el correo es obligatorio para el aviso)
         "telefono": s.get("telefono") or s.get("guardabosque", {}).get("telefono"),
         "correo": s.get("correo") or s.get("guardabosque", {}).get("correo"),
-        "curp": None if nucleo else s.get("curp"),
+        "curp": None if nucleo or moral else s.get("curp"),
         "municipio": info["municipio"], "nombre_predio": info["predio"], "localidad": info["localidad"],
         "superficie_solicitada_ha": info["superficie_ha"], "declaratoria_aceptada": True,
     }
@@ -1060,7 +1121,10 @@ def valores_registro(clave, info):
     if seg:
         v.update({"seg_ben_cargo": seg.get("cargo"), "seg_ben_nombre": seg["nombre"],
                   "seg_ben_primer_apellido": seg["primer_apellido"], "seg_ben_segundo_apellido": seg["segundo_apellido"]})
-    persona = s.get("guardabosque") or s  # FO-PB-502: la persona solicitante (o quien preside el núcleo); en PEG, el Guardabosque
+    rep = s.get("representante")
+    if rep:  # persona moral: nombre y CURP de la representante legal
+        v.update({"representante": rep["nombre"], "representante_curp": rep["curp"]})
+    persona = s.get("guardabosque") or rep or s  # FO-PB-502: la persona solicitante (o quien preside el núcleo); en PEG, el Guardabosque
     if persona.get("fecha_nacimiento"):
         f502 = s.get("fo_pb_502", {})
         dom = persona.get("domicilio", {})
@@ -1091,7 +1155,7 @@ def valores_registro(clave, info):
     for k, valor in info["campos_programa"].items():
         if not isinstance(valor, list) and k != "prestador_rfn":
             v[f"din_{k}"] = valor
-    psf = PRESTADOR_RFN.get(clave)
+    psf = PRESTADOR_RFN.get(_prog(clave))
     if psf:
         v.update({"din_prestador_selector": f"[RFN {psf['rfn']}]", "din_psf_nombre": psf["nombre"],
                   "din_psf_rfn_libro": psf["libro"], "din_psf_rfn_tipo": psf["tipo"], "din_psf_rfn_volumen": psf["volumen"],
@@ -1129,7 +1193,7 @@ def archivos_registro(secciones, clave=None):
     """[(clave del requisito, nombre del archivo, obligatorio)] en el orden en que el formulario pide los archivos,
     con el número e inciso de casilla de la sección IV del formato del programa (§6.1)."""
     obligatorio = {r["clave"]: r["obligatorio"] for s in secciones for r in s["requisitos"]}
-    casillas = _mapa_casillas_formato().get(clave, {}) if clave else {}
+    casillas = _mapa_casillas_formato().get(_prog(clave), {}) if clave else {}
     salida = []
     for s in secciones:
         for c in s["campos"]:
@@ -1175,8 +1239,13 @@ def llenado_registro(clave, info, secciones):
                 paso.update(enviar=None, opcional=True, mostrar="Dejar vacío (opcional; FO-PB-502 imprime «S/N»)")
             elif nombre == "poligono_predio_archivo":
                 mun = info["municipio"].lower().replace(" ", "_")
-                paso.update(enviar=None, opcional=True,
-                            mostrar=f"Opcional en ventanilla (o sube 02_visita_tecnica/poligono_valido_{mun}.geojson para vista previa)")
+                if _prog(clave) in PROGRAMAS_TERRENO_EN_REGISTRO:
+                    # PS no tiene requisito de croquis o plano: sin este archivo la visita no se puede asignar (P-89).
+                    ruta_terreno = f"02_visita_tecnica/terreno_declarado_{mun}.geojson"
+                    paso.update(enviar=ruta_terreno, mostrar=f"Subir {ruta_terreno} (sin él no se puede asignar la visita de campo)")
+                else:
+                    paso.update(enviar=None, opcional=True,
+                                mostrar=f"Opcional en ventanilla (o sube 02_visita_tecnica/poligono_valido_{mun}.geojson para vista previa)")
             elif nombre in ("visita_tecnico", "visita_fecha", "visita_lugar"):
                 paso.update(enviar=None, opcional=True, mostrar={
                     "visita_tecnico": f"Opcional: {info['tecnico_sugerido'][:80]}",
@@ -1208,7 +1277,11 @@ def llenado_registro(clave, info, secciones):
             elif nombre.startswith("doc_fecha_"):
                 rc = nombre.removeprefix("doc_fecha_")
                 paso["requisito"] = rc
-                if estado_de.get(rc) == "entregado":
+                if "PROBOSQUE" in (c.get("etiqueta") or ""):
+                    # D-149: es la fecha de «Ya obra en PROBOSQUE»; se habilita solo con esa casilla y la guía sube el archivo.
+                    paso.update(enviar=None, mostrar="Dejar vacío (solo se usa si en lugar de subir el archivo marcas "
+                                                     "«Ya obra en PROBOSQUE»)")
+                elif estado_de.get(rc) == "entregado":
                     paso.update(enviar="{hoy}", mostrar="Fecha de hoy (el documento no puede tener más de 3 meses)")
                 else:
                     paso.update(enviar=None, mostrar="")
@@ -1320,7 +1393,7 @@ def plan_de_carpetas(clave, info, secciones):
 
     carpetas = [
         ("00_convocatoria", "Tramo 1 · Ficha pública de la convocatoria 2026 y enlaces oficiales",
-         [(f"ficha_convocatoria_{clave}.pdf", f"Referencia de la ficha pública de {clave} (/convocatorias/{clave}/)")]),
+         [(f"ficha_convocatoria_{clave}.pdf", f"Referencia de la ficha pública de {_prog(clave)} (/convocatorias/{_prog(clave)}/)")]),
         ("01_registro", "Tramos 2–7 · Documentos de la sección IV del formato, numerados como las casillas",
          [(nombre, f"{rc}{'' if oblig else ' (condicional u opcional)'}") for rc, nombre, oblig in reg_docs]),
         ("01_registro/faltante", "Tramo 8 · Documento obligatorio que se entrega después del aviso de faltantes",
@@ -1404,11 +1477,13 @@ def operacion_de(clave, info):
     Devuelve ``None`` para los programas cuya guía aún no se detalla así."""
     if clave == "PEG":
         return _operacion_peg(info)
-    if clave != "CC":
+    if clave == "PS":
+        return _operacion_ps(info)
+    if _prog(clave) != "CC":
         return None
     s = info["solicitante"]
     deleg, direc, tec = info["usuario_ventanilla"], info["usuario_direccion"], "tec_amecameca"
-    return [
+    pasos = [
         {"id": "visita_asignar", "quien": deleg, "donde": "Expediente de tu folio → pestaña «Ubicación» → «Asignar técnico del catálogo para visita de campo»",
          "campos": [
              _c("modo", "¿Quién hará la visita?", "Elegir a un técnico"),
@@ -1522,7 +1597,7 @@ def operacion_de(clave, info):
          "resultado": "Ministración 1 «Pagada»; estado «Ministración pagada»."},
         {"id": "portal", "quien": "Persona beneficiaria (sin usuario del sistema)", "donde": "/portal/entrar/ → «Primer acceso»",
          "campos": [
-             _c("curp", "CURP", s["curp"]),
+             _c("curp", "CURP", s.get("curp", "")),
              _c("codigo", "Código de acceso", "El primero del acuse «Acceso al portal»", nota="pestaña «Documentos» del expediente"),
              _c("contrasena", "Contraseña y confirmación", "Bosque-Seguro-2026"),
              _c("aviso_termino", "Envío 1 · Tipo", "Aviso de término de actividades", nota="fecha del hecho: hoy; descripción: «Concluimos la reforestación del predio.»"),
@@ -1551,6 +1626,212 @@ def operacion_de(clave, info):
          ],
          "boton": "Registrar el pago",
          "resultado": "Ministración 2 «Pagada»."},
+        {"id": "cierre", "quien": direc, "donde": "Expediente → pestaña «Seguimiento»", "campos": [],
+         "boton": "Cerrar el expediente",
+         "resultado": "«Expediente cerrado el …» y estado «Ejercicio cerrado». Con eso la persona aparece en el padrón (/padron/) cuando se publica."},
+    ]
+    return _ajustar_persona_moral(pasos, info) if info["tipo_persona"] == "juridica_colectiva" else pasos
+
+
+def _ajustar_persona_moral(pasos, info):
+    """CC con persona moral: firma su representante legal y, como la sociedad no tiene CURP, no hay cuenta del portal
+    (el acuse «Acceso al portal» solo da folio y código de consulta): el aviso de término y el Informe Final los
+    registra la Delegación como entregas recibidas en ventanilla."""
+    s, rep = info["solicitante"], info["solicitante"]["representante"]
+    deleg = info["usuario_ventanilla"]
+    for p in pasos:
+        for c in p["campos"]:
+            if p["id"] == "firma" and c["clave"] == "firmante_nombre":
+                c.update(valor=rep["nombre"], nota=f"representante legal de {s['nombre']}")
+        if p["id"] == "firma":
+            p["resultado"] = ("«Contrato firmado»; en «Documentos» aparece el acuse «Acceso al portal de personas "
+                              "beneficiarias» solo con el folio y el código de consulta (sin CURP no hay cuenta).")
+            if p["id"] == "verificacion" and c["clave"] == "revisar":
+                c.update(campo="Entregas de ventanilla", valor="No se marcan: solo se revisa lo que llega por el portal")
+    n = next(n for n, p in enumerate(pasos) if p["id"] == "portal")
+    pasos[n] = {
+        "id": "entrega_ventanilla", "quien": deleg,
+        "donde": "Expediente → pestaña «Ejecución» → «Registrar una entrega recibida en ventanilla»",
+        "campos": [
+            _c("aviso_termino", "Entrega 1 · Qué envía", "Aviso de término de actividades",
+               nota="fecha del hecho: hoy; descripción: «Concluimos la reforestación del predio.»"),
+            _c("informe_final", "Entrega 2 · Qué envía y archivo",
+               "Informe Final · 05_comprobacion_en_ventanilla/informe_final_FO_PB_509_A.pdf", archivo=True),
+            _c("persona_entrega", "Quién lo entrega", f"{rep['nombre']} (representante legal)"),
+        ],
+        "boton": "Registrar la entrega con su acuse (una vez por entrega)",
+        "resultado": "Dos entregas con su acuse y estado «Comprobación enviada». La sociedad no tiene CURP: el sistema no le "
+                     "crea cuenta del portal y el acuse «Acceso al portal» solo trae el folio y el código de consulta.",
+    }
+    return pasos
+
+def _operacion_ps(info):
+    """C-03 · PS con un solo folio: como CC hasta la firma; después, el Vale de Planta (Delegación) y su salida en el
+    vivero, la ministración 1 (70 %), el aviso de término por el portal, la verificación con superficie y sobrevivencia,
+    la ministración 2 (30 %) y el cierre. La planta propuesta es 1,100 piezas por ha × 3.8 ha factibles = 4,180."""
+    s = info["solicitante"]
+    deleg, direc, tec = info["usuario_ventanilla"], info["usuario_direccion"], "tec_amecameca"
+    vivero = "Vivero Forestal de demostración (personal con usuario)"
+    return [
+        {"id": "visita_asignar", "quien": deleg, "donde": "Expediente de tu folio → pestaña «Ubicación» → «Asignar técnico del catálogo para visita de campo»",
+         "campos": [
+             _c("modo", "¿Quién hará la visita?", "Elegir a un técnico"),
+             _c("tecnico", "Técnico del catálogo", TECNICO_DE_CUENTA[tec], nota=f"es quien entra con {tec}"),
+             _c("fecha_programada", "Fecha programada", "{manana}"),
+             _c("lugar_reunion", "Lugar de reunión", "Cabecera municipal de Tlalmanalco"),
+         ],
+         "boton": "Asignar visita de campo",
+         "resultado": "La tarjeta dice el técnico y la fecha; la visita aparece en «Visitas técnicas de campo por realizar» de la bandeja."},
+        {"id": "visita_campo", "quien": tec, "donde": "Entra directo a /campo/ → la tarjeta de tu folio → «Abrir visita y levantar polígono»",
+         "campos": [
+             _c("importar", "Importar archivo (GeoJSON, KML, SHP .zip o CSV de puntos)", "02_visita_tecnica/puntos_visita_tecnica_tlalmanalco.csv",
+                archivo=True, nota="la tabla de vértices se llena con 4 puntos"),
+             _c("confirmaciones", "Confirmaciones de campo", "Sí en cada una", nota="y las mediciones que pida, con valores que cumplan"),
+             _c("resultado", "Resultado *", "Verificado: coincide con el terreno declarado"),
+         ],
+         "boton": "Cerrar visita y generar constancia + GeoJSON/KML/SHP",
+         "resultado": "«Visita cerrada»; quedan la constancia de visita técnica y el polígono en GeoJSON, KML y SHP (unas 4 ha)."},
+        {"id": "enviar_direccion", "quien": deleg, "donde": "Expediente → pestaña «Requisitos»", "campos": [],
+         "boton": "Enviar expediente digital a la Dirección",
+         "resultado": "Estado «En revisión de la Dirección» y acuse de envío en «Documentos»."},
+        {"id": "validar", "quien": direc, "donde": "Bandeja → tu folio → «Validar expediente»", "campos": [],
+         "boton": "Validar expediente",
+         "resultado": "Estado «Validado · en dictamen»."},
+        {"id": "dictamen_tecnico", "quien": direc, "donde": "Expediente → pestaña «Dictámenes» → «Elaborar dictamen técnico»",
+         "campos": [
+             _c("criterios", "Lista de verificación", "«Cumple» en los criterios que no vienen resueltos", nota="los resueltos con la base o en campo traen su nota"),
+             _c("resultado", "Resultado del dictamen técnico", "Factible"),
+             _c("superficie_factible_ha", "Superficie factible (ha)", "3.8", nota="no mayor que el polígono levantado; con ella se calcula la planta"),
+             _c("motivo", "Motivo", "Terreno apto para la plantación maderable."),
+         ],
+         "boton": "Registrar dictamen técnico",
+         "resultado": "Resumen «Factible» y PDF DT-PS-2026-…; el estado sigue «Validado · en dictamen» hasta el jurídico."},
+        {"id": "dictamen_juridico", "quien": "juridica", "donde": "Expediente → pestaña «Dictámenes» → «Elaborar dictamen jurídico»",
+         "campos": [
+             _c("documentos", "¿Válido? de cada documento legal", "Sí en todos"),
+             _c("tipo_documento", "Tipo de documento (renglón de propiedad)", "Escritura pública",
+                nota="si viene uno precargado, cámbialo a este"),
+             _c("titular_coincide", "¿Está a nombre del titular?", "Sí"),
+             _c("superficie_documento_ha", "Superficie que ampara (ha)", "4"),
+             _c("hay_conflicto", "Hay conflicto de propiedad, posesión o representación", "Sin marcar", obligatorio=False),
+             _c("resultado", "Resultado del dictamen jurídico", "Procedente"),
+             _c("motivo", "Motivo", "Documentación legal vigente."),
+         ],
+         "boton": "Registrar dictamen jurídico",
+         "resultado": "Cotejo «Sin coincidencias», resumen «Procedente», PDF DJ-PS-2026-… y estado «Dictaminada»."},
+        {"id": "comite_sesion", "quien": "comite", "donde": "Menú «Dictamen y Comité» → «Sesiones del Comité» → «Nueva sesión de aprobación»",
+         "campos": [
+             _c("ejercicio", "Programa y ejercicio", "Plantaciones Sustentables 2026"),
+             _c("caracter", "Carácter", "Ordinaria"),
+             _c("inmediata", "Sesión inmediata (solo demostración)", "Marcar"),
+             _c("presupuesto", "Presupuesto disponible", "5000000", nota="alcanza para tu folio y los de la demostración"),
+             _c("lugar", "Lugar o plataforma digital", "Sala de juntas de PROBOSQUE, Metepec"),
+             _c("orden_del_dia", "Orden del día (un punto por renglón)", "Lista de asistencia y quórum\nAprobación de listados\nAutorización de publicación"),
+         ],
+         "boton": "Crear sesión",
+         "resultado": "La sesión dice «Sesión demostrativa», trae el orden del día y el listado propuesto en PDF y tu folio en «Personas beneficiarias»."},
+        {"id": "comite_acta", "quien": "comite", "donde": "La misma sesión → «Acta de la sesión»",
+         "campos": [
+             _c("asistentes", "Lista de asistencia", "«Agregar a todos»", nota="el quórum se calcula solo"),
+             _c("sentido", "Sentido de la votación", "Aprobado por unanimidad"),
+             _c("autoriza_publicacion", "Se autoriza la publicación de los listados", "Marcar"),
+         ],
+         "boton": "Registrar acta con los listados aprobados",
+         "resultado": "«Acta registrada», «Autorización de publicación: Sí» y tu folio en estado «Aprobada»."},
+        {"id": "publicacion", "quien": direc, "donde": "Bandeja → panel «Por publicar» → la sesión", "campos": [],
+         "boton": "Publicar los listados",
+         "resultado": "Acuse AC-… de la publicación; tu folio aparece en /contrato/resultados/ (sin sesión) y pasa a «Resultados publicados»."},
+        {"id": "notificacion", "quien": deleg, "donde": "Expediente → botón «Notificar a la persona beneficiaria»",
+         "campos": [
+             _c("medio", "Medio (renglón «Resultados»)", "En persona, en la Delegación o en el predio"),
+             _c("observaciones", "Observaciones", "Se entregó en la ventanilla de la Delegación.", obligatorio=False),
+         ],
+         "boton": "Registrar notificación",
+         "resultado": "«Notificación registrada» y estado «Persona beneficiaria notificada»."},
+        {"id": "modelo_contrato", "quien": f"{direc} y juridica", "donde": "Expediente → «Elaborar el contrato»: si dice que no hay modelo validado, «Modelos de contrato»",
+         "campos": [
+             _c("programa", f"{direc}: renglón del modelo", "PS 2026", nota="si existe, «Abrir» la plantilla base (trae la marca «BORRADOR – modelo por validar»)"),
+             _c("base_ejercicio", f"{direc}: si no hay renglón de PS 2026, «Crear plantilla base» con", "Plantaciones Sustentables 2026", obligatorio=False),
+             _c("texto", f"{direc}: Cambiar el texto", "Borra la línea «BORRADOR – modelo por validar»", nota="«Guardar versión nueva»"),
+             _c("decision", "juridica: el mismo modelo (panel «Modelos de contrato por validar» de su bandeja) · Decisión", "Validar"),
+             _c("observaciones", "juridica: Observaciones", "Cláusulas conformes con las Reglas de Operación."),
+         ],
+         "boton": "Registrar la revisión",
+         "resultado": "La versión del modelo queda «Validada»; el modelo deja de decir «BORRADOR»."},
+        {"id": "contrato", "quien": direc, "donde": "Expediente → «Elaborar el contrato»", "campos": [],
+         "boton": "Elaborar el contrato → Enviar a la Delegación",
+         "resultado": "Contrato «Elaborado» y acuse AC-… del envío; estado «Contrato en la Delegación · por firmar»."},
+        {"id": "firma", "quien": deleg, "donde": "Expediente → «Registrar la firma del contrato»",
+         "campos": [
+             _c("firmante_nombre", "Nombre de quien firma", s["nombre"]),
+             _c("verificacion", "Puntos de verificación", "Marcar todos"),
+             _c("archivo", "Contrato firmado (PDF)", "03_firma/contrato_firmado_PS.pdf", archivo=True),
+         ],
+         "boton": "Registrar la firma",
+         "resultado": "«Contrato firmado»; en «Documentos» aparece el acuse «Acceso al portal de personas beneficiarias» con dos códigos (acceso y consulta)."},
+        {"id": "vale_planta", "quien": deleg, "donde": "Bandeja → panel «Vales de Planta por entregar» → tu folio",
+         "campos": [
+             _c("propuesta", "Planta propuesta", "4180", nota="1,100 piezas por ha × 3.8 ha factibles; solo se revisa"),
+             _c("vivero", "Vivero", vivero),
+             _c("pino_patula", "Pino patula (piezas)", "3000"),
+             _c("oyamel", "Oyamel (piezas)", "1180"),
+         ],
+         "boton": "Entregar el vale",
+         "resultado": "Vale VP-PS-2026-… con su vigencia («hasta el …»); estado «Vale de Planta entregado · por surtir»."},
+        {"id": "salida_planta", "quien": "vivero", "donde": "Bandeja → panel «Vales por surtir» → «Abrir la salida de planta»",
+         "campos": [
+             _c("folio_vale", "Folio del vale", "El VP-PS-2026-… que dio el paso anterior", nota="«Validar el vale»"),
+             _c("salida_1", "Salida 1 · Especie y cantidad", "Pino patula · 3000"),
+             _c("salida_2", "Salida 2 · Especie y cantidad", "Oyamel · 1180"),
+         ],
+         "boton": "Registrar la salida (una vez por especie)",
+         "resultado": "Las dos salidas en la lista y estado «Planta entregada»."},
+        {"id": "oficio_cuenta", "quien": deleg, "donde": "Bandeja → panel «Oficios por emitir» → tu folio",
+         "campos": [_c("comprobante", "Comprobante de la cuenta bancaria", "complementarios/comprobante_cuenta_bancaria_PS.pdf", archivo=True)],
+         "boton": "Emitir el oficio y, después, guardar el comprobante",
+         "resultado": "Oficio OFP-PS-2026-… y «Recibido el …» en el comprobante."},
+        {"id": "solicitud_m1", "quien": direc, "donde": "Expediente → «Solicitar la ministración 1»", "campos": [],
+         "boton": "Enviar la solicitud a Administración y Finanzas",
+         "resultado": "«Enviada a Administración y Finanzas el …»; estado «Ministración solicitada»."},
+        {"id": "pago_m1", "quien": "finanzas", "donde": "Expediente → «Revisar la solicitud de pago de la ministración 1»",
+         "campos": [
+             _c("aceptar", "Revisión", "«Aceptar»"),
+             _c("referencia", "Referencia", "SPEI-PS-2026-0001"),
+             _c("fecha_pago", "Fecha del pago", "{hoy}"),
+         ],
+         "boton": "Registrar el pago",
+         "resultado": "Ministración 1 (70 %) «Pagada»; estado «Ministración pagada»."},
+        {"id": "portal", "quien": "Persona beneficiaria (sin usuario del sistema)", "donde": "/portal/entrar/ → «Primer acceso»",
+         "campos": [
+             _c("curp", "CURP", s.get("curp", "")),
+             _c("codigo", "Código de acceso", "El primero del acuse «Acceso al portal»", nota="pestaña «Documentos» del expediente"),
+             _c("contrasena", "Contraseña y confirmación", "Bosque-Seguro-2026"),
+             _c("aviso_termino", "Envío · Tipo", "Aviso de término de actividades", nota="fecha del hecho: hoy; descripción: «Concluimos la plantación del predio.»"),
+         ],
+         "boton": "Enviar",
+         "resultado": "El envío aparece en la lista del portal."},
+        {"id": "verificacion", "quien": deleg, "donde": "Expediente → pestaña «Ejecución»",
+         "campos": [
+             _c("revisar", "Envío del portal", "«Marcar como revisado»"),
+             _c("tipo_documento", "Verificación · Documento del resultado", "Formato de verificación de conclusión de actividades en campo"),
+             _c("archivo", "Verificación · Archivo", "complementarios/formato_verificacion_campo_PS.pdf", archivo=True),
+             _c("fecha_visita", "Fecha de la visita", "{hoy}"),
+             _c("superficie_verificada", "Superficie verificada (ha)", "3.8"),
+             _c("sobrevivencia", "Sobrevivencia (%)", "85"),
+         ],
+         "boton": "Registrar el resultado con su acuse",
+         "resultado": "«Verificación registrada», «3.8 ha de 3.8» y estado «Verificada»."},
+        {"id": "solicitud_m2", "quien": direc, "donde": "Expediente → «Solicitar la ministración 2»", "campos": [],
+         "boton": "Enviar la solicitud a Administración y Finanzas",
+         "resultado": "Soporte «Verificación en campo: Completo» y solicitud enviada."},
+        {"id": "pago_m2", "quien": "finanzas", "donde": "Expediente → «Revisar la solicitud de pago de la ministración 2»",
+         "campos": [
+             _c("aceptar", "Revisión", "«Aceptar»"),
+             _c("referencia", "Referencia", "SPEI-PS-2026-0002"),
+             _c("fecha_pago", "Fecha del pago", "{hoy}"),
+         ],
+         "boton": "Registrar el pago",
+         "resultado": "Ministración 2 (30 %) «Pagada»."},
         {"id": "cierre", "quien": direc, "donde": "Expediente → pestaña «Seguimiento»", "campos": [],
          "boton": "Cerrar el expediente",
          "resultado": "«Expediente cerrado el …» y estado «Ejercicio cerrado». Con eso la persona aparece en el padrón (/padron/) cuando se publica."},
@@ -1670,7 +1951,10 @@ def _operacion_peg(info):
              _c("referencia", "Referencia", "SPEI-PEG-2026-0001"),
              _c("fecha_pago", "Fecha del pago", "{hoy}"),
          ],
-         "boton": "Registrar el pago", "resultado": "Ministración 1 «Pagada»."},
+         "boton": "Registrar el pago", "resultado": "Ministración 1 «Pagada».",
+         "fin": ("Aquí termina la guía de PEG (D-147). Las ministraciones 2 a 4 se pagan con los reportes mensuales de los "
+                 "meses siguientes, que se validan conforme avanza el ejercicio; el expediente no llega al cierre en una sola "
+                 "sesión de prueba.")},
     ]
 
 
@@ -1683,7 +1967,8 @@ def _html_operacion(op, ruta):
     import html as _html
 
     e = _html.escape
-    h = ["<h2>Pasos 2 en adelante · El mismo folio hasta el cierre</h2>",
+    hasta = "el cierre" if op and op[-1]["id"] == "cierre" else "la ministración 1"
+    h = [f"<h2>Pasos 2 en adelante · El mismo folio hasta {hasta}</h2>",
          "<p>Todo se hace con <strong>el folio que te dio el registro</strong>. Cada paso dice quién entra, a qué pantalla va, "
          "qué captura en cada campo y qué debe ver al terminar. Entre un paso y otro sal con «Salir» y entra con el usuario "
          "siguiente. El Comité usa la <strong>sesión inmediata</strong> de la demostración, así que nada espera a una fecha.</p>"]
@@ -1700,6 +1985,8 @@ def _html_operacion(op, ruta):
                 renglones.append([e(c["campo"]), "Sí" if c["obligatorio"] else "Opcional", valor])
             h.append(_tabla(["Campo", "Obligatorio", "Qué capturar o subir"], renglones))
         h.append(f"<p><strong>Botón:</strong> «{e(p['boton'])}» → <strong>Debe pasar:</strong> {e(p['resultado'])}</p>")
+        if p.get("fin"):
+            h.append(f"<p><strong>Fin de la guía.</strong> {e(p['fin'])}</p>")
     return "\n".join(h)
 
 
@@ -1715,7 +2002,7 @@ def html_guia(clave, info, secciones, carpetas, ruta):
     anticipacion = "5 días hábiles (1 día si es extraordinaria)" if peg else "3 días hábiles (24 horas si es extraordinaria)"
     extra31 = DATOS_PASO_31[clave]
     u_nuevos = extra31["usuarios_nuevos"]
-    h = [f"<h1>Guía de llenado · {e(clave)} ({e(info['nombre'])})</h1>",
+    h = [f"<h1>Guía de llenado · {e(_prog(clave))} ({e(info['nombre'])})</h1>",
          f"<div class='sub'>Formato {e(info['formato'])} · ventanilla <code>{deleg}</code> · titular <code>{e(u_nuevos['titular'])}</code> · "
          f"técnico <code>{e(u_nuevos['tecnico'])}</code> · verificador <code>{e(u_nuevos['verificador'])}</code> · "
          f"Instancia Ejecutora <code>{direc}</code> · municipio {e(info['municipio'])}</div>",
@@ -1728,11 +2015,14 @@ def html_guia(clave, info, secciones, carpetas, ruta):
          "<li>Sin iniciar sesión abre <strong>http://localhost:8080/</strong> (convocatorias vigentes) y <strong>/historico/</strong>. Luego entra en "
          "<strong>http://localhost:8080/entrar/</strong> con la contraseña de demostración <strong>Probosque2026</strong> (solo pruebas locales).</li>",
          "<li>Revisa en todo momento que solo sea visible el <strong>folio de solicitud</strong> (nunca <code>PRED-</code>) y que el ícono «Expediente» reúna todos los documentos.</li></ol>",
-         "<h2>Flujo completo en 15 tramos (con errores y variantes propias de " + e(clave) + ")</h2>"]
+         "<h2>Flujo completo en 15 tramos (con errores y variantes propias de " + e(_prog(clave)) + ")</h2>"]
+    if info.get("variante"):
+        h.insert(2, f"<div class='caja'><strong>Caso: {e(info['variante'])}.</strong> "
+                    + " ".join(_en_linea(e(x)) for x in PARTICULARIDADES[clave][:3]) + "</div>")
     tramos_rows = []
     for num, titulo_t, rol_t, donde_t, esperado_t in ESQUELETO_15_TRAMOS:
         nota_p = extra31["tramos_propios"].get(num)
-        det = _en_linea(esperado_t) + (f"<br><strong>En {e(clave)}:</strong> {_en_linea(nota_p)}" if nota_p else "")
+        det = _en_linea(esperado_t) + (f"<br><strong>En {e(_prog(clave))}:</strong> {_en_linea(nota_p)}" if nota_p else "")
         tramos_rows.append([str(num), f"<strong>{e(titulo_t)}</strong>", _en_linea(rol_t), _en_linea(donde_t), det])
     h.append(_tabla(["#", "Tramo", "Usuario", "Pantalla", "Qué hacer y resultado esperado"], tramos_rows, {0: "n"}, ["4%", "22%", "13%", "15%", "46%"]))
     revisa_auto = ["que la Delegación ajena no ve el municipio y el buscador da la correcta (tramo 2)"]
@@ -1746,7 +2036,15 @@ def html_guia(clave, info, secciones, carpetas, ruta):
         revisa_auto.append("la visita en la vista móvil del técnico con su constancia (tramo 9)")
     revisa_auto += ["la validación con comentario solo en lo rechazado (tramo 10)", "el bloqueo de la etapa cerrada y la autorización del titular (tramo 11)",
                     "los dictámenes y la cola del Comité (tramos 12 y 13)", "el expediente digital y su ZIP con índice (tramo 15)"]
-    h += ["<h2>Comprobación automática de este flujo</h2>",
+    if info.get("variante"):
+        h += ["<h2>Comprobación automática de este flujo</h2>",
+              "<p>Esta variante no tiene recorrido de navegador propio. Su registro (pasos 1 a 7 con los archivos de "
+              "<code>01_registro/</code>) se comprueba con <code>herramientas/revisar_formulario_registro.py</code> "
+              "(<code>MODO=validar</code>), que registra la solicitud con estos mismos valores y archivos y espera el acuse. "
+              f"Lo que sigue después del registro es el flujo de {e(_prog(clave))}, que recorre "
+              f"<code>sistema/pruebas/e2e/test_flujo_completo_{_prog(clave).lower()}.py</code> con persona física.</p>"]
+    else:
+        h += ["<h2>Comprobación automática de este flujo</h2>",
           f"<p>El recorrido de navegador <code>sistema/pruebas/e2e/test_flujo_completo_{clave.lower()}.py</code> repite este caso "
           "en cada batería de pruebas (revisado en la segunda auditoría, <code>W-49</code>) y comprueba: " + "; ".join(revisa_auto) + ". "
           "Los tramos 11 a 13 se hacen con los servicios del sistema y el navegador solo abre sus pantallas; el 14 solo abre la "
@@ -1766,7 +2064,7 @@ def html_guia(clave, info, secciones, carpetas, ruta):
         h.append("<div class='aviso'><strong>PEG-REQ-01 (Solicitud Única) no se sube:</strong> la genera el sistema con los "
                  "datos del registro y aparece en «Requisitos» como documento generado.</div>")
     reqs_texto = {}
-    reglas = json.loads((SISTEMA / "reglas" / f"{clave}.json").read_text(encoding="utf-8"))
+    reglas = json.loads((SISTEMA / "reglas" / f"{_prog(clave)}.json").read_text(encoding="utf-8"))
     for r in reglas.get("requisitos", []):
         reqs_texto[r["clave"]] = r["texto"]
     pasos = llenado_registro(clave, info, secciones)
@@ -2099,7 +2397,7 @@ def _contenido_archivos(clave, info, reglas):
 
     def pdf_requisito(rc):
         r = texto_req.get(rc, {})
-        return pdf_simple(f"{clave} - {rc}", [
+        return pdf_simple(f"{_prog(clave)} - {rc}", [
             f"Programa: {info['nombre']}",
             f"Predio / Nucleo: {info['predio']} ({info['municipio']})",
             f"Requisito: {r.get('texto', '')[:95]}",
@@ -2109,9 +2407,9 @@ def _contenido_archivos(clave, info, reglas):
 
     # 00_convocatoria
     archivos[f"ficha_convocatoria_{clave}.pdf"] = pdf_simple(
-        f"Ficha de Convocatoria 2026 - {clave} ({info['nombre']})",
+        f"Ficha de Convocatoria 2026 - {_prog(clave)} ({info['nombre']})",
         [
-            f"Ruta publica: http://localhost:8080/convocatorias/{clave}/",
+            f"Ruta publica: http://localhost:8080/convocatorias/{_prog(clave)}/",
             f"Historico publico: http://localhost:8080/historico/",
             f"Formato de solicitud: {info['formato']}",
             f"Delegacion del caso: {info['usuario_ventanilla']} ({info['municipio']})",
@@ -2125,7 +2423,7 @@ def _contenido_archivos(clave, info, reglas):
         json.dumps({"programa": clave, **extra31["antecedentes"]}, indent=2, ensure_ascii=False) + "\n"
     ).encode("utf-8")
     archivos[f"guia_antecedentes_{clave}.pdf"] = pdf_simple(
-        f"Seguimiento de anios anteriores (2023-2025) - {clave}",
+        f"Seguimiento de anios anteriores (2023-2025) - {_prog(clave)}",
         [
             f"PROCEDE: {extra31['antecedentes']['procede']['caso'][:95]}",
             f"  Regla: {extra31['antecedentes']['procede']['regla'][:95]}",
@@ -2137,13 +2435,13 @@ def _contenido_archivos(clave, info, reglas):
     )
 
     for fname, desc in info["docs_etapas_posteriores"]:
-        archivos[fname] = pdf_simple(desc, [f"Programa: {clave} - {info['nombre']}",
+        archivos[fname] = pdf_simple(desc, [f"Programa: {_prog(clave)} - {info['nombre']}",
                                             f"Predio / Nucleo: {info['predio']} ({info['municipio']})",
                                             "Archivo de prueba para recorrido completo del tramite."])
 
     # Pruebas negativas comunes (§6.3)
     archivos["archivo_extension_no_permitida.txt"] = (
-        f"Este archivo .txt debe ser rechazado por el sistema al intentar subirlo en {clave}.\n").encode("utf-8")
+        f"Este archivo .txt debe ser rechazado por el sistema al intentar subirlo en {_prog(clave)}.\n").encode("utf-8")
     archivos["documento_vacio.pdf"] = b""
     archivos["pdf_falso.pdf"] = b"Esto es texto plano con extension .pdf y sin encabezado %PDF-; debe rechazarse.\n"
     archivos["foto_sin_coordenadas.jpg"] = jpg_160x200()
@@ -2193,17 +2491,17 @@ def _contenido_archivos(clave, info, reglas):
         archivos[f"puntos_visita_tecnica_{mun}.csv"] = puntos_visita_csv(ok, info["predio"], info["municipio"])
         archivos["foto_evidencia_campo.jpg"] = jpg_160x200()
         archivos[f"constancia_visita_esperada_{clave}.pdf"] = pdf_simple(
-            f"Constancia de visita tecnica esperada - {clave}",
+            f"Constancia de visita tecnica esperada - {_prog(clave)}",
             [
-                f"Programa: {clave} - {info['nombre']}",
+                f"Programa: {_prog(clave)} - {info['nombre']}",
                 f"Predio: {info['predio']} ({info['municipio']})",
                 f"Tecnico asignado: {extra31['usuarios_nuevos']['tecnico']} ({info['tecnico_sugerido'][:70]})",
                 "Debe incluir encabezado estandar, folio de solicitud, tabla de vertices WGS84/UTM 14N,",
                 "superficie levantada y fotos de evidencia (marcando 'sin coordenadas' si falta EXIF GPS).",
             ],
         )
-        archivos[f"minuta_visita_tecnica_{clave}.pdf"] = pdf_simple(f"Minuta de la visita tecnica de campo - {clave}", [
-            f"Programa: {clave} - {info['nombre']}",
+        archivos[f"minuta_visita_tecnica_{clave}.pdf"] = pdf_simple(f"Minuta de la visita tecnica de campo - {_prog(clave)}", [
+            f"Programa: {_prog(clave)} - {info['nombre']}",
             f"Predio / Nucleo: {info['predio']} ({info['municipio']})",
             f"Tecnico: {info['tecnico_sugerido'][:90]}",
             "Resultado: poligono levantado en campo con GPS; ver archivo GeoJSON adjunto.",
@@ -2261,7 +2559,7 @@ def generar(renovar_efirma=False):
         if pdir.exists():
             shutil.rmtree(pdir)  # carpeta generada: se rehace completa con el orden nuevo
         secciones = formulario[clave]
-        reglas = json.loads((SISTEMA / "reglas" / f"{clave}.json").read_text(encoding="utf-8"))
+        reglas = json.loads((SISTEMA / "reglas" / f"{_prog(clave)}.json").read_text(encoding="utf-8"))
         contenidos, pdf_requisito = _contenido_archivos(clave, info, reglas)
         for rc, nombre, _ in archivos_registro(secciones, clave):
             if rc == "PEG-REQ-17":

@@ -526,8 +526,14 @@
     {% if sec.descripcion %}<div class="small text-secondary mb-2">{{ sec.descripcion }}</div>{% endif %}
     <div class="row g-2">
       {% for c in sec.campos %}
+      {% ifchanged c.grupo %}{% if c.grupo %}
+      <div class="col-12{% if not forloop.first %} mt-3{% endif %}" data-prueba="grupo-campos">
+        <div class="small fw-semibold border-bottom pb-1">{{ c.grupo }}</div>
+        {% if c.grupo_ayuda %}<div class="form-text mt-1">{{ c.grupo_ayuda }}</div>{% endif %}
+      </div>
+      {% endif %}{% endifchanged %}
       {% if c.tipo == "boolean" %}
-      <div class="col-md-6">
+      <div class="{% if c.grupo %}col-12{% else %}col-md-6{% endif %}">
         <div class="form-check">
           <input class="form-check-input" type="checkbox" name="din_{{ c.clave }}" id="din_{{ c.clave }}" {% if c.valor %}checked{% endif %}>
           <label class="form-check-label small" for="din_{{ c.clave }}">{{ c.etiqueta }}</label>
@@ -559,7 +565,7 @@
         <textarea name="din_{{ c.clave }}" id="din_{{ c.clave }}" class="form-control form-control-sm" rows="2"{% if c.depende_de %} data-depende-campo="din_{{ c.depende_de.campo }}" data-depende-valor="{% if c.depende_de.valor == True %}true{% elif c.depende_de.valor == False %}false{% else %}{{ c.depende_de.valor }}{% endif %}"{% if not c.dependencia_activa %} disabled{% endif %}{% endif %}>{{ c.valor }}</textarea>
       </div>
       {% else %}
-      <div class="col-md-4 mb-2">
+      <div class="{% if c.ocultar_si_no_aplica %}col-md-6{% else %}col-md-4{% endif %} mb-2"{% if c.ocultar_si_no_aplica %} data-ocultar-dependiente="1"{% if not c.dependencia_activa %} hidden{% endif %}{% endif %}>
         <label class="form-label small" for="din_{{ c.clave }}">{{ c.etiqueta }}{% if c.obligatorio %} *{% endif %}</label>
         <input type="{% if c.tipo == 'number' or c.tipo == 'integer' %}number{% elif c.tipo == 'email' %}email{% elif c.tipo == 'date' %}date{% else %}text{% endif %}"
                {% if c.tipo == "number" %}step="0.0001"{% endif %}
@@ -646,9 +652,14 @@
                 <div class="d-flex flex-wrap align-items-center gap-1 small mt-1">
                   <div class="form-check mb-0">
                     <input class="form-check-input" type="checkbox" name="doc_archivo_pb_{{ req.clave }}" id="pb_{{ req.clave }}" {% if item.en_archivo_previo %}checked{% endif %}>
-                    <label class="form-check-label" for="pb_{{ req.clave }}">{% if item.permite_archivo_probosque_siempre %}Obra en PROBOSQUE, fecha:{% else %}Obra en PROBOSQUE (refrendo), fecha:{% endif %}</label>
+                    <label class="form-check-label" for="pb_{{ req.clave }}">{% if item.permite_archivo_probosque_siempre %}Ya obra en PROBOSQUE (no se sube). Fecha del documento:{% else %}Ya obra en PROBOSQUE (refrendo). Fecha del documento:{% endif %}</label>
                   </div>
-                  <input type="date" name="doc_fecha_{{ req.clave }}" class="form-control form-control-sm w-auto" value="{{ item.fecha_doc_previo }}">
+                  <input type="date" name="doc_fecha_{{ req.clave }}" class="form-control form-control-sm w-auto" value="{{ item.fecha_doc_previo }}"
+                         aria-label="Fecha del documento que obra en PROBOSQUE"
+                         data-depende-campo="doc_archivo_pb_{{ req.clave }}" data-depende-valor="true"{% if not item.en_archivo_previo %} disabled{% endif %}>
+                  <div class="w-100 form-text mt-0" data-prueba="ayuda-obra-en-probosque">
+                    {% if item.permite_archivo_probosque_siempre %}Márquelo si este documento ya está en los archivos físicos o digitales de algún área de PROBOSQUE{% if req.fundamento %} (ROP {{ req.fundamento }}){% endif %}: el requisito se da por cumplido sin subir archivo y en el expediente queda «Obra en PROBOSQUE» con la fecha del documento, que no puede ser futura.{% else %}En refrendo, márquelo si la documentación del ejercicio anterior sigue vigente en PROBOSQUE: no se sube de nuevo y se revisa que su fecha esté dentro de la vigencia.{% endif %}
+                  </div>
                   {% if item.doc_anterior_probosque %}
                   <div class="w-100 small text-success">
                     Cumplido con expediente anterior <strong>{{ item.doc_anterior_probosque.folio }}</strong> ({{ item.doc_anterior_probosque.anio }}){% if item.doc_anterior_probosque.documento_id %} · <a href="{% url 'nucleo:documento' item.doc_anterior_probosque.documento_id %}" target="_blank" rel="noopener">Ver documento anterior</a>{% endif %}.

@@ -558,16 +558,16 @@
           "titulo": "Criterios de selección del PEG (ROP 8.1.2 a–i) y Persona Cobeneficiaria",
           "descripcion": "Los criterios g) mujer (5 pts) e i) joven de 18 a 29 años (3 pts) se calculan automáticamente a partir de la CURP, sexo y fecha de nacimiento de la persona Guardabosque. Los demás criterios se acreditan documentalmente y se revisan en dictamen técnico.",
           "campos": [
-            {"clave": "peg_criterio_indigena", "etiqueta": "8.1.2 a) Pertenece a comunidad o pueblo originario (5 pts)", "tipo": "boolean", "obligatorio": false, "puntaje": 5},
-            {"clave": "peg_criterio_sin_otro_apoyo", "etiqueta": "8.1.2 b) Núcleo agrario sin otro apoyo de PROBOSQUE (5 pts)", "tipo": "boolean", "obligatorio": false, "puntaje": 5},
-            {"clave": "peg_criterio_zona_critica", "etiqueta": "8.1.2 c) Superficie en zona crítica de tala ilegal, incendios o plagas (5 pts)", "tipo": "boolean", "obligatorio": false, "puntaje": 5},
-            {"clave": "peg_criterio_cosecha_agua", "etiqueta": "8.1.2 d) Infraestructura activa de recarga y cosecha de agua pluvial (5 pts)", "tipo": "boolean", "obligatorio": false, "puntaje": 5},
-            {"clave": "peg_criterio_anp", "etiqueta": "8.1.2 e) Superficie forestal dentro de ANP estatal (4 pts)", "tipo": "boolean", "obligatorio": false, "puntaje": 4},
-            {"clave": "peg_criterio_bosque_agua", "etiqueta": "8.1.2 f) Poligonal Bosque de Agua o cuencas Lerma/Balsas/Pánuco (5 pts)", "tipo": "boolean", "obligatorio": false, "puntaje": 5},
-            {"clave": "peg_criterio_victima_genero", "etiqueta": "8.1.2 h) Víctima u ofendida en delito con perspectiva de género (5 pts)", "tipo": "boolean", "obligatorio": false, "puntaje": 5},
-            {"clave": "peg_registrar_cobeneficiaria", "etiqueta": "Se registra persona cobeneficiaria (8.1.6 h)", "tipo": "boolean", "obligatorio": false},
-            {"clave": "peg_cobeneficiaria_nombre", "etiqueta": "Nombre de la persona cobeneficiaria (8.1.6 h: gestiona apoyo en caso de enfermedad grave)", "tipo": "text", "obligatorio": false, "depende_de": {"campo": "peg_registrar_cobeneficiaria", "valor": true}},
-            {"clave": "peg_cobeneficiaria_curp", "etiqueta": "CURP de la persona cobeneficiaria (se valida si se captura)", "tipo": "text", "obligatorio": false, "depende_de": {"campo": "peg_registrar_cobeneficiaria", "valor": true}}
+            {"clave": "peg_criterio_indigena", "etiqueta": "8.1.2 a) Pertenece a comunidad o pueblo originario (5 pts)", "tipo": "boolean", "obligatorio": false, "puntaje": 5, "grupo": "Criterios de priorización (ROP 8.1.2): marque los que acredite el núcleo agrario"},
+            {"clave": "peg_criterio_sin_otro_apoyo", "etiqueta": "8.1.2 b) Núcleo agrario sin otro apoyo de PROBOSQUE (5 pts)", "tipo": "boolean", "obligatorio": false, "puntaje": 5, "grupo": "Criterios de priorización (ROP 8.1.2): marque los que acredite el núcleo agrario"},
+            {"clave": "peg_criterio_zona_critica", "etiqueta": "8.1.2 c) Superficie en zona crítica de tala ilegal, incendios o plagas (5 pts)", "tipo": "boolean", "obligatorio": false, "puntaje": 5, "grupo": "Criterios de priorización (ROP 8.1.2): marque los que acredite el núcleo agrario"},
+            {"clave": "peg_criterio_cosecha_agua", "etiqueta": "8.1.2 d) Infraestructura activa de recarga y cosecha de agua pluvial (5 pts)", "tipo": "boolean", "obligatorio": false, "puntaje": 5, "grupo": "Criterios de priorización (ROP 8.1.2): marque los que acredite el núcleo agrario"},
+            {"clave": "peg_criterio_anp", "etiqueta": "8.1.2 e) Superficie forestal dentro de ANP estatal (4 pts)", "tipo": "boolean", "obligatorio": false, "puntaje": 4, "grupo": "Criterios de priorización (ROP 8.1.2): marque los que acredite el núcleo agrario"},
+            {"clave": "peg_criterio_bosque_agua", "etiqueta": "8.1.2 f) Poligonal Bosque de Agua o cuencas Lerma/Balsas/Pánuco (5 pts)", "tipo": "boolean", "obligatorio": false, "puntaje": 5, "grupo": "Criterios de priorización (ROP 8.1.2): marque los que acredite el núcleo agrario"},
+            {"clave": "peg_criterio_victima_genero", "etiqueta": "8.1.2 h) Víctima u ofendida en delito con perspectiva de género (5 pts)", "tipo": "boolean", "obligatorio": false, "puntaje": 5, "grupo": "Criterios de priorización (ROP 8.1.2): marque los que acredite el núcleo agrario"},
+            {"clave": "peg_registrar_cobeneficiaria", "etiqueta": "Se registra persona cobeneficiaria (8.1.6 h)", "tipo": "boolean", "obligatorio": false, "grupo": "Persona cobeneficiaria (opcional · ROP 8.1.6 h)", "grupo_ayuda": "Persona que podrá gestionar y recibir el apoyo monetario si la persona Guardabosque tiene una enfermedad grave que le impida recibirlo, o en caso de defunción, por las actividades ya realizadas y reportadas."},
+            {"clave": "peg_cobeneficiaria_nombre", "etiqueta": "Nombre de la persona cobeneficiaria", "tipo": "text", "obligatorio": false, "ocultar_si_no_aplica": true, "depende_de": {"campo": "peg_registrar_cobeneficiaria", "valor": true}},
+            {"clave": "peg_cobeneficiaria_curp", "etiqueta": "CURP de la persona cobeneficiaria (se valida si se captura)", "tipo": "text", "obligatorio": false, "ocultar_si_no_aplica": true, "depende_de": {"campo": "peg_registrar_cobeneficiaria", "valor": true}}
           ]
         }
       ]

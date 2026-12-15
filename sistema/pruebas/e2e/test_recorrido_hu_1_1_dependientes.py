@@ -21,8 +21,23 @@ def test_hu_1_1_recorrido_campos_dependientes_peg_y_ps(datos_e2e, page, live_ser
     expect(chk).not_to_be_checked()
     expect(nom).to_be_disabled()
     expect(curp).to_be_disabled()
+    # Sin la casilla, los recuadros de la cobeneficiaria ni se muestran (revisión del 10-dic)
+    expect(nom).to_be_hidden()
+    expect(curp).to_be_hidden()
+    # Los criterios y la cobeneficiaria van en bloques separados, cada uno con su subtítulo
+    grupos = page.locator("[data-prueba=grupo-campos]")
+    expect(grupos).to_have_count(2)
+    expect(grupos.nth(1)).to_contain_text("Persona cobeneficiaria")
+    # «Obra en PROBOSQUE» explica qué hace y su fecha solo se captura al marcarla
+    expect(page.locator("[data-prueba=ayuda-obra-en-probosque]")).to_contain_text("se da por cumplido sin subir archivo")
+    fecha_pb = page.locator('input[name="doc_fecha_PEG-REQ-02"]')
+    expect(fecha_pb).to_be_disabled()
+    page.check("#pb_PEG-REQ-02")
+    expect(fecha_pb).to_be_enabled()
 
     chk.check()
+    expect(nom).to_be_visible()
+    expect(curp).to_be_visible()
     expect(nom).to_be_enabled()
     expect(curp).to_be_enabled()
     nom.fill("Sofía Torres")
@@ -36,6 +51,7 @@ def test_hu_1_1_recorrido_campos_dependientes_peg_y_ps(datos_e2e, page, live_ser
     expect(curp).to_be_disabled()
     expect(nom).to_have_value("")
     expect(curp).to_have_value("")
+    expect(nom).to_be_hidden()
 
     # En PS: calidad_juridica_otro y otro_programa_donde
     ps = Ejercicio.objects.get(programa__clave="PS", anio=2026)

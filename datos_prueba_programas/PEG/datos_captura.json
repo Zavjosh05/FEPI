@@ -332,7 +332,7 @@
     },
     {
      "name": "din_peg_cobeneficiaria_nombre",
-     "etiqueta": "Nombre de la persona cobeneficiaria (8.1.6 h: gestiona apoyo en caso de enfermedad grave)",
+     "etiqueta": "Nombre de la persona cobeneficiaria",
      "mostrar": "Dejar vacío",
      "enviar": null
     },
@@ -361,9 +361,9 @@
     },
     {
      "name": "doc_fecha_PEG-REQ-02",
-     "etiqueta": "Obra en PROBOSQUE, fecha",
-     "mostrar": "Fecha de hoy (el documento no puede tener más de 3 meses)",
-     "enviar": "{hoy}"
+     "etiqueta": "Fecha del documento que obra en PROBOSQUE",
+     "mostrar": "Dejar vacío (solo se usa si en lugar de subir el archivo marcas «Ya obra en PROBOSQUE»)",
+     "enviar": null
     },
     {
      "name": "doc_estado_PEG-REQ-03",
@@ -1099,7 +1099,8 @@
     }
    ],
    "boton": "Registrar el pago",
-   "resultado": "Ministración 1 «Pagada»."
+   "resultado": "Ministración 1 «Pagada».",
+   "fin": "Aquí termina la guía de PEG (D-147). Las ministraciones 2 a 4 se pagan con los reportes mensuales de los meses siguientes, que se validan conforme avanza el ejercicio; el expediente no llega al cierre en una sola sesión de prueba."
   }
  ]
 }

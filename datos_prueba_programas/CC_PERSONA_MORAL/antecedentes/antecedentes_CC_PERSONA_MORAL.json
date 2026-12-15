@@ -1,0 +1,13 @@
+{
+  "programa": "CC_PERSONA_MORAL",
+  "procede": {
+    "caso": "Refrendo de beneficiaria 2025 que concluyó sus actividades con documentación legal de 2024 (<= 3 años).",
+    "regla": "ROP CC 8.1.1.2 / refrendo vigente; documentación de 2024 obra en PROBOSQUE.",
+    "resultado_esperado": "Procede refrendo y conserva documentos legales vigentes en PROBOSQUE."
+  },
+  "no_procede": {
+    "caso": "Beneficiaria 2025 con incumplimiento registrado o con documentación legal de 2022 (> 3 años).",
+    "regla": "ROP CC 8.1.1.3 / vigencia documental máxima de 3 años.",
+    "resultado_esperado": "No procede el refrendo o exige renovar documentación vencida."
+  }
+}

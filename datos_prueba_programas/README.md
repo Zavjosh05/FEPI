@@ -22,6 +22,7 @@ orden en que los pide la sección 6 del registro.
 | **RHF** (Restauración Hidrológico-Forestal) | [`RHF/GUIA_DE_LLENADO_RHF.pdf`](RHF/GUIA_DE_LLENADO_RHF.pdf) | FO-PB-501-A + FO-PB-502 | `del_amecameca` | Sí | Sí |
 | **PSA** (Pago por Servicios Ambientales Hidrológicos (PSAHEM)) | [`PSA/GUIA_DE_LLENADO_PSA.pdf`](PSA/GUIA_DE_LLENADO_PSA.pdf) | FO-PB-501-A + FO-PB-502 | `del_valle` | Sí | Sí |
 | **PEG** (Programa Estatal de Guardabosques (PEG)) | [`PEG/GUIA_DE_LLENADO_PEG.pdf`](PEG/GUIA_DE_LLENADO_PEG.pdf) | SOLICITUD-PEG (sin FO-PB-502) | `del_amecameca` | No | No |
+| **CC_PERSONA_MORAL** (Capturando Carbono · persona moral) | [`CC_PERSONA_MORAL/GUIA_DE_LLENADO_CC_PERSONA_MORAL.pdf`](CC_PERSONA_MORAL/GUIA_DE_LLENADO_CC_PERSONA_MORAL.pdf) | FO-PB-501-A + FO-PB-502 | `del_amecameca` | Sí | No |
 
 En cada carpeta de programa:
 

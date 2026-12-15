@@ -140,13 +140,18 @@ def _pintar(cliente, ejercicio, tipo_persona, modalidad, extra=None):
     return r.content.decode()
 
 
+def _extra(info):
+    """Casillas del paso 1 que cambian el formulario (p. ej. «Se solicita por medio de representante legal»)."""
+    return {"con_representante_legal": "on"} if info.get("con_representante_legal") else {}
+
+
 def _caso(clave, info):
     from django.test import Client
 
     from nucleo.models import Ejercicio, Usuario
     from recepcion.forms import RegistroSolicitudForm
 
-    ejercicio = Ejercicio.objects.filter(programa__clave=clave, anio=2026).first()
+    ejercicio = Ejercicio.objects.filter(programa__clave=info.get("programa", clave), anio=2026).first()
     assert ejercicio, f"No hay ejercicio 2026 de {clave} en la base"
     tipos = RegistroSolicitudForm(initial={"ejercicio": ejercicio.pk}).fields["tipo_persona"].queryset
     tipo_persona = next(t for t in tipos if t.clave == info["tipo_persona"])
@@ -161,7 +166,7 @@ def extraer():
     salida = {}
     for clave, info in gen.CASOS.items():
         cliente, ejercicio, tipo_persona, modalidad = _caso(clave, info)
-        salida[clave] = _leer_formulario(_pintar(cliente, ejercicio, tipo_persona, modalidad))
+        salida[clave] = _leer_formulario(_pintar(cliente, ejercicio, tipo_persona, modalidad, _extra(info)))
         campos = sum(len(s["campos"]) for s in salida[clave])
         print(f"{clave}: {len(salida[clave])} secciones, {campos} campos")
     SALIDA_JSON.write_text(json.dumps(salida, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -191,7 +196,7 @@ def validar():
     fallas = 0
     for clave, info in gen.CASOS.items():
         cliente, ejercicio, tipo_persona, modalidad = _caso(clave, info)
-        html = _pintar(cliente, ejercicio, tipo_persona, modalidad)
+        html = _pintar(cliente, ejercicio, tipo_persona, modalidad, _extra(info))
         guia = gen.llenado_registro(clave, info, formulario[clave])
         datos, archivos = {}, {}
         for paso in guia:

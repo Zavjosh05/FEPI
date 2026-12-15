@@ -1,0 +1,1258 @@
+{
+ "programa": "CC_PERSONA_MORAL",
+ "nombre": "Capturando Carbono · persona moral",
+ "usuario_ventanilla": "del_amecameca",
+ "usuarios_nuevos": {
+  "tecnico": "tec_amecameca",
+  "verificador": "ver_amecameca",
+  "titular": "tit_amecameca"
+ },
+ "faltante_tramo7": {
+  "clave": "CC-REQ-10",
+  "descripcion": "Casilla 4 · Documento que acredita propiedad o legal posesión"
+ },
+ "pruebas_negativas": {
+  "delegacion_ajena": "del_toluca",
+  "superficie_bajo_minimo": 0.8,
+  "superficie_numeral": "ROP CC 8.1.1.1 (mínimo 1 ha)",
+  "curp_digito_erroneo": "XXXX800101HMCXXX09",
+  "texto_largo_archivo": "pruebas_negativas/texto_largo.txt"
+ },
+ "antecedentes": {
+  "procede": {
+   "caso": "Refrendo de beneficiaria 2025 que concluyó sus actividades con documentación legal de 2024 (<= 3 años).",
+   "regla": "ROP CC 8.1.1.2 / refrendo vigente; documentación de 2024 obra en PROBOSQUE.",
+   "resultado_esperado": "Procede refrendo y conserva documentos legales vigentes en PROBOSQUE."
+  },
+  "no_procede": {
+   "caso": "Beneficiaria 2025 con incumplimiento registrado o con documentación legal de 2022 (> 3 años).",
+   "regla": "ROP CC 8.1.1.3 / vigencia documental máxima de 3 años.",
+   "resultado_esperado": "No procede el refrendo o exige renovar documentación vencida."
+  }
+ },
+ "registro": [
+  {
+   "seccion": "1. Programa, tipo de persona y modalidad",
+   "campos": [
+    {
+     "name": "ejercicio",
+     "etiqueta": "Programa y ejercicio",
+     "mostrar": "Capturando Carbono 2026",
+     "enviar": "Capturando Carbono 2026"
+    },
+    {
+     "name": "tipo_persona",
+     "etiqueta": "Tipo de persona",
+     "mostrar": "Persona jurídico colectiva (sociedad u otra constituida conforme a las leyes mexicanas)",
+     "enviar": "Persona jurídico colectiva"
+    },
+    {
+     "name": "modalidad",
+     "etiqueta": "Modalidad (tipo de superficie)",
+     "mostrar": "Reforestación (de cuatro o más años)",
+     "enviar": "Reforestación"
+    },
+    {
+     "name": "es_refrendo",
+     "etiqueta": "Es refrendo (persona beneficiaria del ejercicio anterior)",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "con_representante_legal",
+     "etiqueta": "Se solicita por medio de representante legal",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    }
+   ]
+  },
+  {
+   "seccion": "2. Datos generales de la persona solicitante (FO-PB-501-A · Apartado I)",
+   "campos": [
+    {
+     "name": "calidad_juridica",
+     "etiqueta": "I.1 Calidad jurídica de la persona solicitante",
+     "mostrar": "Sociedad / Persona Jurídico Colectiva",
+     "enviar": "sociedad"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Ninguno",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Grupos de mujeres y/o pueblos indígenas",
+     "mostrar": "Marcar (Grupos de mujeres y/o pueblos indígenas)",
+     "enviar": "mujeres_indigenas"
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Comunidad y/o grupo de personas que se autorreconocen como afromexicanas",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Personas con enfermedades crónico degenerativas",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Repatriadas",
+     "mostrar": "Sin marcar",
+     "enviar": null
+    },
+    {
+     "name": "grupos_prioritarios",
+     "etiqueta": "Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial",
+     "mostrar": "Marcar (Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial)",
+     "enviar": "mujeres_cuidadoras"
+    },
+    {
+     "name": "calidad_juridica_otro",
+     "etiqueta": "Otro (especificar si eligió «Otro»)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "solicitante_nombre",
+     "etiqueta": "Denominación o razón social",
+     "mostrar": "Reforestadora Sierra Nevada, S.A. de C.V.",
+     "enviar": "Reforestadora Sierra Nevada, S.A. de C.V."
+    },
+    {
+     "name": "rfc",
+     "etiqueta": "RFC",
+     "mostrar": "RSN150310AB1",
+     "enviar": "RSN150310AB1"
+    },
+    {
+     "name": "telefono",
+     "etiqueta": "Teléfono",
+     "mostrar": "5979784410",
+     "enviar": "5979784410"
+    },
+    {
+     "name": "correo",
+     "etiqueta": "Correo electrónico",
+     "mostrar": "contacto.sierranevada@example.com",
+     "enviar": "contacto.sierranevada@example.com"
+    },
+    {
+     "name": "representante",
+     "etiqueta": "Representante legal",
+     "mostrar": "Lucía Ramírez Gómez",
+     "enviar": "Lucía Ramírez Gómez"
+    },
+    {
+     "name": "representante_curp",
+     "etiqueta": "CURP del representante legal",
+     "mostrar": "RAGL780915MMCMMC03",
+     "enviar": "RAGL780915MMCMMC03"
+    },
+    {
+     "name": "seg_ben_nombre",
+     "etiqueta": "Segunda persona beneficiaria — Nombre(s)",
+     "mostrar": "Jorge",
+     "enviar": "Jorge"
+    },
+    {
+     "name": "seg_ben_primer_apellido",
+     "etiqueta": "Segunda persona beneficiaria — Primer apellido",
+     "mostrar": "Ramírez",
+     "enviar": "Ramírez"
+    },
+    {
+     "name": "seg_ben_segundo_apellido",
+     "etiqueta": "Segunda persona beneficiaria — Segundo apellido",
+     "mostrar": "Gómez",
+     "enviar": "Gómez"
+    },
+    {
+     "name": "seg_ben_curp",
+     "etiqueta": "Segunda persona beneficiaria — CURP (opcional)",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    }
+   ]
+  },
+  {
+   "seccion": "3. Registro de Información de la persona solicitante y/o beneficiaria (Anexo 2 · FO-PB-502 v14)",
+   "campos": [
+    {
+     "name": "f502_nombres",
+     "etiqueta": "Nombre(s)",
+     "mostrar": "Lucía",
+     "enviar": "Lucía"
+    },
+    {
+     "name": "f502_primer_apellido",
+     "etiqueta": "Primer apellido",
+     "mostrar": "Ramírez",
+     "enviar": "Ramírez"
+    },
+    {
+     "name": "f502_segundo_apellido",
+     "etiqueta": "Segundo apellido",
+     "mostrar": "Gómez",
+     "enviar": "Gómez"
+    },
+    {
+     "name": "f502_fecha_nacimiento",
+     "etiqueta": "Fecha de nacimiento",
+     "mostrar": "15/09/1978",
+     "enviar": "1978-09-15"
+    },
+    {
+     "name": "f502_sexo",
+     "etiqueta": "Sexo",
+     "mostrar": "Mujer (M)",
+     "enviar": "M"
+    },
+    {
+     "name": "f502_estado_civil",
+     "etiqueta": "Estado civil",
+     "mostrar": "Casado(a)",
+     "enviar": "casado"
+    },
+    {
+     "name": "f502_grado_estudios",
+     "etiqueta": "Grado de estudios",
+     "mostrar": "Preparatoria o bachillerato",
+     "enviar": "bachillerato"
+    },
+    {
+     "name": "f502_tipo_identificacion",
+     "etiqueta": "Tipo de identificación oficial",
+     "mostrar": "Credencial para votar (INE)",
+     "enviar": "INE"
+    },
+    {
+     "name": "f502_folio_identificacion",
+     "etiqueta": "Clave o folio de identificación",
+     "mostrar": "IDMEX78091501",
+     "enviar": "IDMEX78091501"
+    },
+    {
+     "name": "f502_nacionalidad",
+     "etiqueta": "Nacionalidad",
+     "mostrar": "Mexicana",
+     "enviar": "Mexicana"
+    },
+    {
+     "name": "f502_entidad_nacimiento",
+     "etiqueta": "Entidad de nacimiento",
+     "mostrar": "Estado de México (MC)",
+     "enviar": "MC"
+    },
+    {
+     "name": "f502_telefono_fijo",
+     "etiqueta": "Teléfono fijo (10 dígitos)",
+     "mostrar": "5979784410",
+     "enviar": "5979784410"
+    },
+    {
+     "name": "f502_telefono_celular",
+     "etiqueta": "Teléfono celular (10 dígitos)",
+     "mostrar": "5523456789",
+     "enviar": "5523456789"
+    },
+    {
+     "name": "f502_correo",
+     "etiqueta": "Correo electrónico (notificaciones)",
+     "mostrar": "contacto.sierranevada@example.com",
+     "enviar": "contacto.sierranevada@example.com"
+    },
+    {
+     "name": "f502_red_social",
+     "etiqueta": "Cuenta de red social",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "f502_dom_cp",
+     "etiqueta": "Código postal (50000-57999)",
+     "mostrar": "56900",
+     "enviar": "56900"
+    },
+    {
+     "name": "f502_dom_colonia_select",
+     "etiqueta": "Colonia o localidad",
+     "mostrar": "Amecameca Centro",
+     "enviar": "Amecameca Centro"
+    },
+    {
+     "name": "f502_dom_colonia",
+     "etiqueta": "Escriba la colonia o localidad",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "f502_dom_calle",
+     "etiqueta": "Calle",
+     "mostrar": "Av. Hidalgo",
+     "enviar": "Av. Hidalgo"
+    },
+    {
+     "name": "f502_dom_num_ext",
+     "etiqueta": "Núm. exterior",
+     "mostrar": "120",
+     "enviar": "120"
+    },
+    {
+     "name": "f502_dom_num_int",
+     "etiqueta": "Núm. interior",
+     "mostrar": "Dejar vacío (opcional; FO-PB-502 imprime «S/N»)",
+     "enviar": null
+    },
+    {
+     "name": "f502_dom_entre_calle",
+     "etiqueta": "Entre calle",
+     "mostrar": "Benito Juárez",
+     "enviar": "Benito Juárez"
+    },
+    {
+     "name": "f502_dom_y_calle",
+     "etiqueta": "Y calle",
+     "mostrar": "Morelos",
+     "enviar": "Morelos"
+    },
+    {
+     "name": "f502_dom_referencia",
+     "etiqueta": "Otra referencia",
+     "mostrar": "Frente a la plaza principal",
+     "enviar": "Frente a la plaza principal"
+    },
+    {
+     "name": "f502_dom_localidad",
+     "etiqueta": "Localidad",
+     "mostrar": "San Pedro Nexapa",
+     "enviar": "San Pedro Nexapa"
+    },
+    {
+     "name": "f502_dom_municipio",
+     "etiqueta": "Municipio",
+     "mostrar": "Amecameca",
+     "enviar": "Amecameca"
+    },
+    {
+     "name": "f502_dom_entidad",
+     "etiqueta": "Entidad",
+     "mostrar": "Estado de México",
+     "enviar": "Estado de México"
+    },
+    {
+     "name": "f502_aviso_privacidad",
+     "etiqueta": "Aviso de Privacidad (FO-PB-502 v14): (texto completo en la pantalla)",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    }
+   ]
+  },
+  {
+   "seccion": "4. Datos generales del predio y ubicación municipal (FO-PB-501-A · Apartado II)",
+   "campos": [
+    {
+     "name": "municipio",
+     "etiqueta": "Municipio del predio",
+     "mostrar": "Amecameca",
+     "enviar": "Amecameca"
+    },
+    {
+     "name": "q",
+     "etiqueta": "Consultar qué Delegación atiende otro municipio",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "nombre_predio",
+     "etiqueta": "Nombre del predio",
+     "mostrar": "Predio La Cañada del Ocotal",
+     "enviar": "Predio La Cañada del Ocotal"
+    },
+    {
+     "name": "superficie_solicitada_ha",
+     "etiqueta": "Superficie solicitada (ha)",
+     "mostrar": "10.0",
+     "enviar": "10.0"
+    },
+    {
+     "name": "localidad",
+     "etiqueta": "Localidad o paraje",
+     "mostrar": "San Pedro Nexapa",
+     "enviar": "San Pedro Nexapa"
+    },
+    {
+     "name": "din_pmf_vigente",
+     "etiqueta": "¿El predio cuenta con PMF vigente?",
+     "mostrar": "No",
+     "enviar": "no"
+    },
+    {
+     "name": "din_predio_certificado",
+     "etiqueta": "¿El predio cuenta con certificación?",
+     "mostrar": "No",
+     "enviar": "no"
+    },
+    {
+     "name": "din_tipo_certificado",
+     "etiqueta": "Tipo de certificado",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    },
+    {
+     "name": "observaciones",
+     "etiqueta": "Observaciones de la ventanilla",
+     "mostrar": "Dejar vacío",
+     "enviar": null
+    }
+   ]
+  },
+  {
+   "seccion": "5. III.d) Capturando Carbono — Desglose de superficie (FO-PB-501-A)",
+   "campos": [
+    {
+     "name": "din_sup_reforestacion_ha",
+     "etiqueta": "Reforestación (ha)",
+     "mostrar": "10.0",
+     "enviar": "10.0"
+    },
+    {
+     "name": "din_anio_establecimiento",
+     "etiqueta": "Año de establecimiento de la plantación o reforestación",
+     "mostrar": "2019",
+     "enviar": "2019"
+    }
+   ]
+  },
+  {
+   "seccion": "6. Documentación por anexar (FO-PB-501-A · Sección IV. Documentos que anexa)",
+   "campos": [
+    {
+     "name": "doc_estado_CC-REQ-06",
+     "etiqueta": "Estatus CC-REQ-06",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-06",
+     "etiqueta": "Archivo CC-REQ-06",
+     "mostrar": "01_registro/01_casilla_1_CC-REQ-06.pdf",
+     "enviar": "01_registro/01_casilla_1_CC-REQ-06.pdf"
+    },
+    {
+     "name": "doc_estado_CC-REQ-07",
+     "etiqueta": "Estatus CC-REQ-07",
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
+    },
+    {
+     "name": "doc_archivo_CC-REQ-07",
+     "etiqueta": "Archivo CC-REQ-07",
+     "mostrar": "No se sube (queda en 01_registro/02_casilla_1_CC-REQ-07_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_fecha_CC-REQ-07",
+     "etiqueta": "Fecha de expedición",
+     "mostrar": "",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_CC-REQ-08",
+     "etiqueta": "Estatus CC-REQ-08",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-08",
+     "etiqueta": "Archivo CC-REQ-08",
+     "mostrar": "01_registro/03_casilla_2_CC-REQ-08.pdf",
+     "enviar": "01_registro/03_casilla_2_CC-REQ-08.pdf"
+    },
+    {
+     "name": "doc_estado_CC-REQ-10",
+     "etiqueta": "Estatus CC-REQ-10",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-10",
+     "etiqueta": "Archivo CC-REQ-10",
+     "mostrar": "01_registro/04_casilla_4_CC-REQ-10.pdf",
+     "enviar": "01_registro/04_casilla_4_CC-REQ-10.pdf"
+    },
+    {
+     "name": "doc_estado_CC-REQ-18",
+     "etiqueta": "Estatus CC-REQ-18",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-18",
+     "etiqueta": "Archivo CC-REQ-18",
+     "mostrar": "01_registro/05_casilla_7_CC-REQ-18.pdf",
+     "enviar": "01_registro/05_casilla_7_CC-REQ-18.pdf"
+    },
+    {
+     "name": "doc_estado_CC-REQ-17",
+     "etiqueta": "Estatus CC-REQ-17",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-17",
+     "etiqueta": "Archivo CC-REQ-17",
+     "mostrar": "01_registro/06_casilla_8_CC-REQ-17.pdf",
+     "enviar": "01_registro/06_casilla_8_CC-REQ-17.pdf"
+    },
+    {
+     "name": "poligono_predio_archivo",
+     "etiqueta": "Polígono del predio",
+     "mostrar": "Opcional en ventanilla (o sube 02_visita_tecnica/poligono_valido_amecameca.geojson para vista previa)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_CC-REQ-13",
+     "etiqueta": "Estatus CC-REQ-13",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-13",
+     "etiqueta": "Archivo CC-REQ-13",
+     "mostrar": "01_registro/07_CC-REQ-13.pdf",
+     "enviar": "01_registro/07_CC-REQ-13.pdf"
+    },
+    {
+     "name": "doc_estado_CC-REQ-21",
+     "etiqueta": "Estatus CC-REQ-21",
+     "mostrar": "Entregado",
+     "enviar": "entregado"
+    },
+    {
+     "name": "doc_archivo_CC-REQ-21",
+     "etiqueta": "Archivo CC-REQ-21",
+     "mostrar": "01_registro/08_CC-REQ-21.pdf",
+     "enviar": "01_registro/08_CC-REQ-21.pdf"
+    },
+    {
+     "name": "doc_estado_CC-REQ-04",
+     "etiqueta": "Estatus CC-REQ-04",
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
+    },
+    {
+     "name": "doc_archivo_CC-REQ-04",
+     "etiqueta": "Archivo CC-REQ-04",
+     "mostrar": "No se sube (queda en 01_registro/09_CC-REQ-04_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_CC-REQ-11",
+     "etiqueta": "Estatus CC-REQ-11",
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
+    },
+    {
+     "name": "doc_archivo_CC-REQ-11",
+     "etiqueta": "Archivo CC-REQ-11",
+     "mostrar": "No se sube (queda en 01_registro/10_CC-REQ-11_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_CC-REQ-12",
+     "etiqueta": "Estatus CC-REQ-12",
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
+    },
+    {
+     "name": "doc_archivo_CC-REQ-12",
+     "etiqueta": "Archivo CC-REQ-12",
+     "mostrar": "No se sube (queda en 01_registro/11_CC-REQ-12_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    },
+    {
+     "name": "doc_estado_CC-REQ-14",
+     "etiqueta": "Estatus CC-REQ-14",
+     "mostrar": "Opcional (sin archivo)",
+     "enviar": ""
+    },
+    {
+     "name": "doc_archivo_CC-REQ-14",
+     "etiqueta": "Archivo CC-REQ-14",
+     "mostrar": "No se sube (queda en 01_registro/12_CC-REQ-14_opcional.pdf por si quieres probarlo)",
+     "enviar": null
+    }
+   ]
+  },
+  {
+   "seccion": "7. Declaratoria oficial, cita de visita técnica y firma electrónica (e.firma)",
+   "campos": [
+    {
+     "name": "visita_tecnico",
+     "etiqueta": "Técnico de campo",
+     "mostrar": "Opcional: Ing. Carlos Alberto Morales Reyes (Delegación Amecameca — CC NO usa RFN)",
+     "enviar": null
+    },
+    {
+     "name": "visita_fecha",
+     "etiqueta": "Fecha de visita",
+     "mostrar": "Opcional: fecha de cita de visita (si queda vacía el acuse imprime «Fecha por confirmar»)",
+     "enviar": null
+    },
+    {
+     "name": "visita_lugar",
+     "etiqueta": "Lugar de reunión",
+     "mostrar": "Opcional: Cabecera municipal de Amecameca",
+     "enviar": null
+    },
+    {
+     "name": "declaratoria_aceptada",
+     "etiqueta": "DECLARATORIA DE NO LITIGIO NI CONDICIONANTE (FO-PB-501-A) (FO-PB-501-A (Versión 15, revisión 29-ene-2026)): (texto completo en la pantalla)",
+     "mostrar": "Marcar",
+     "enviar": "on"
+    },
+    {
+     "name": "firma_firmante_nombre",
+     "etiqueta": "Nombre de la persona servidora pública que recibe",
+     "mostrar": "Opcional. Déjalo como aparece (la persona servidora pública que recibe)",
+     "enviar": null
+    },
+    {
+     "name": "firma_rfc_curp",
+     "etiqueta": "RFC / CURP (se extrae del certificado y se coteja con el servidor público)",
+     "mostrar": "Opcional. Se llena solo al leer el certificado",
+     "enviar": null
+    },
+    {
+     "name": "firma_cer",
+     "etiqueta": "Certificado público (.cer / .pem)",
+     "mostrar": "Opcional: ../firma_electronica/certificado_prueba_probosque.cer",
+     "enviar": null
+    },
+    {
+     "name": "firma_key",
+     "etiqueta": "Llave privada (.key / .pem)",
+     "mostrar": "Opcional: ../firma_electronica/llave_privada_prueba_probosque.key",
+     "enviar": null
+    },
+    {
+     "name": "firma_contrasena",
+     "etiqueta": "Contraseña de la llave privada",
+     "mostrar": "Opcional: Probosque2026 (sin e.firma el acuse lleva el sello de integridad)",
+     "enviar": null
+    }
+   ]
+  }
+ ],
+ "operacion": [
+  {
+   "id": "visita_asignar",
+   "quien": "del_amecameca",
+   "donde": "Expediente de tu folio → pestaña «Ubicación» → «Asignar técnico del catálogo para visita de campo»",
+   "campos": [
+    {
+     "clave": "modo",
+     "campo": "¿Quién hará la visita?",
+     "obligatorio": true,
+     "valor": "Elegir a un técnico",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "tecnico",
+     "campo": "Técnico del catálogo",
+     "obligatorio": true,
+     "valor": "Ing. Carlos Alberto Morales Reyes",
+     "archivo": false,
+     "nota": "es quien entra con tec_amecameca"
+    },
+    {
+     "clave": "fecha_programada",
+     "campo": "Fecha programada",
+     "obligatorio": true,
+     "valor": "{manana}",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "lugar_reunion",
+     "campo": "Lugar de reunión",
+     "obligatorio": true,
+     "valor": "Cabecera municipal de Amecameca",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Asignar visita de campo",
+   "resultado": "La tarjeta dice el técnico y la fecha; la visita aparece en «Visitas técnicas de campo por realizar» de la bandeja."
+  },
+  {
+   "id": "visita_campo",
+   "quien": "tec_amecameca",
+   "donde": "Entra directo a /campo/ → la tarjeta de tu folio → «Abrir visita y levantar polígono»",
+   "campos": [
+    {
+     "clave": "importar",
+     "campo": "Importar archivo (GeoJSON, KML, SHP .zip o CSV de puntos)",
+     "obligatorio": true,
+     "valor": "02_visita_tecnica/puntos_visita_tecnica_amecameca.csv",
+     "archivo": true,
+     "nota": "la tabla de vértices se llena con 4 puntos"
+    },
+    {
+     "clave": "confirmaciones",
+     "campo": "Confirmaciones de campo",
+     "obligatorio": true,
+     "valor": "Sí en cada una",
+     "archivo": false,
+     "nota": "y las mediciones que pida: densidad 72.5 %, edad 6 años, cobertura «Plantación maderable»"
+    },
+    {
+     "clave": "resultado",
+     "campo": "Resultado *",
+     "obligatorio": true,
+     "valor": "Verificado: coincide con el terreno declarado",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Cerrar visita y generar constancia + GeoJSON/KML/SHP",
+   "resultado": "«Visita cerrada»; quedan la constancia de visita técnica y el polígono en GeoJSON, KML y SHP (unas 9.99 ha)."
+  },
+  {
+   "id": "enviar_direccion",
+   "quien": "del_amecameca",
+   "donde": "Expediente → pestaña «Requisitos»",
+   "campos": [],
+   "boton": "Enviar expediente digital a la Dirección",
+   "resultado": "Estado «En revisión de la Dirección» y acuse de envío en «Documentos»."
+  },
+  {
+   "id": "validar",
+   "quien": "dir_drff",
+   "donde": "Bandeja → tu folio → «Validar expediente»",
+   "campos": [],
+   "boton": "Validar expediente",
+   "resultado": "Estado «Validado · en dictamen». (Variante opcional: marcar un requisito como «Faltante» con su observación y «Emitir aviso de faltantes»; la Delegación registra la notificación, lo entrega y reenvía.)"
+  },
+  {
+   "id": "dictamen_tecnico",
+   "quien": "dir_drff",
+   "donde": "Expediente → pestaña «Dictámenes» → «Elaborar dictamen técnico»",
+   "campos": [
+    {
+     "clave": "criterios",
+     "campo": "Lista de verificación",
+     "obligatorio": true,
+     "valor": "«Cumple» en los criterios que no vienen resueltos",
+     "archivo": false,
+     "nota": "los resueltos con la base o en campo traen su nota"
+    },
+    {
+     "clave": "resultado",
+     "campo": "Resultado del dictamen técnico",
+     "obligatorio": true,
+     "valor": "Factible",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "superficie_factible_ha",
+     "campo": "Superficie factible (ha)",
+     "obligatorio": true,
+     "valor": "9.5",
+     "archivo": false,
+     "nota": "no mayor que el polígono levantado"
+    },
+    {
+     "clave": "motivo",
+     "campo": "Motivo",
+     "obligatorio": true,
+     "valor": "Reforestación con densidad suficiente.",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar dictamen técnico",
+   "resultado": "Resumen «Factible» y PDF DT-CC-2026-…; el estado sigue «Validado · en dictamen» hasta el jurídico."
+  },
+  {
+   "id": "dictamen_juridico",
+   "quien": "juridica",
+   "donde": "Expediente → pestaña «Dictámenes» → «Elaborar dictamen jurídico»",
+   "campos": [
+    {
+     "clave": "documentos",
+     "campo": "¿Válido? de cada documento legal",
+     "obligatorio": true,
+     "valor": "Sí en todos",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "tipo_documento",
+     "campo": "Tipo de documento (renglón de propiedad)",
+     "obligatorio": true,
+     "valor": "Escritura pública",
+     "archivo": false,
+     "nota": "CC-REQ-10 admite varios tipos; si viene uno precargado, cámbialo a este"
+    },
+    {
+     "clave": "titular_coincide",
+     "campo": "¿Está a nombre del titular?",
+     "obligatorio": true,
+     "valor": "Sí",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "superficie_documento_ha",
+     "campo": "Superficie que ampara (ha)",
+     "obligatorio": true,
+     "valor": "10",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "hay_conflicto",
+     "campo": "Hay conflicto de propiedad, posesión o representación",
+     "obligatorio": false,
+     "valor": "Sin marcar",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "resultado",
+     "campo": "Resultado del dictamen jurídico",
+     "obligatorio": true,
+     "valor": "Procedente",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "motivo",
+     "campo": "Motivo",
+     "obligatorio": true,
+     "valor": "Documentación legal vigente.",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar dictamen jurídico",
+   "resultado": "Cotejo «Sin coincidencias», resumen «Procedente», PDF DJ-CC-2026-… y estado «Dictaminada»."
+  },
+  {
+   "id": "comite_sesion",
+   "quien": "comite",
+   "donde": "Menú «Dictamen y Comité» → «Sesiones del Comité» → «Nueva sesión de aprobación»",
+   "campos": [
+    {
+     "clave": "ejercicio",
+     "campo": "Programa y ejercicio",
+     "obligatorio": true,
+     "valor": "Capturando Carbono 2026",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "caracter",
+     "campo": "Carácter",
+     "obligatorio": true,
+     "valor": "Ordinaria",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "inmediata",
+     "campo": "Sesión inmediata (solo demostración)",
+     "obligatorio": true,
+     "valor": "Marcar",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "presupuesto",
+     "campo": "Presupuesto disponible",
+     "obligatorio": true,
+     "valor": "5000000",
+     "archivo": false,
+     "nota": "alcanza para tu folio y los de la demostración"
+    },
+    {
+     "clave": "lugar",
+     "campo": "Lugar o plataforma digital",
+     "obligatorio": true,
+     "valor": "Sala de juntas de PROBOSQUE, Metepec",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "orden_del_dia",
+     "campo": "Orden del día (un punto por renglón)",
+     "obligatorio": true,
+     "valor": "Lista de asistencia y quórum\nAprobación de listados\nAutorización de publicación",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Crear sesión",
+   "resultado": "La sesión dice «Sesión demostrativa», trae el orden del día y el listado propuesto en PDF, la convocatoria enviada y tu folio en «Personas beneficiarias»."
+  },
+  {
+   "id": "comite_acta",
+   "quien": "comite",
+   "donde": "La misma sesión → «Acta de la sesión»",
+   "campos": [
+    {
+     "clave": "asistentes",
+     "campo": "Lista de asistencia",
+     "obligatorio": true,
+     "valor": "«Agregar a todos»",
+     "archivo": false,
+     "nota": "el quórum se calcula solo"
+    },
+    {
+     "clave": "sentido",
+     "campo": "Sentido de la votación",
+     "obligatorio": true,
+     "valor": "Aprobado por unanimidad",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "autoriza_publicacion",
+     "campo": "Se autoriza la publicación de los listados",
+     "obligatorio": true,
+     "valor": "Marcar",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar acta con los listados aprobados",
+   "resultado": "«Acta registrada», «Autorización de publicación: Sí» y tu folio en estado «Aprobada»."
+  },
+  {
+   "id": "publicacion",
+   "quien": "dir_drff",
+   "donde": "Bandeja → panel «Por publicar» → la sesión",
+   "campos": [],
+   "boton": "Publicar los listados",
+   "resultado": "Acuse AC-… de la publicación; tu folio aparece en /contrato/resultados/ (sin sesión) y pasa a «Resultados publicados»."
+  },
+  {
+   "id": "notificacion",
+   "quien": "del_amecameca",
+   "donde": "Expediente → botón «Notificar a la persona beneficiaria»",
+   "campos": [
+    {
+     "clave": "medio",
+     "campo": "Medio (renglón «Resultados»)",
+     "obligatorio": true,
+     "valor": "En persona, en la Delegación o en el predio",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "observaciones",
+     "campo": "Observaciones",
+     "obligatorio": false,
+     "valor": "Se entregó en la ventanilla de la Delegación.",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar notificación",
+   "resultado": "«Notificación registrada» y estado «Persona beneficiaria notificada»."
+  },
+  {
+   "id": "modelo_contrato",
+   "quien": "dir_drff y juridica",
+   "donde": "Expediente → «Elaborar el contrato»: si dice que no hay modelo validado, «Modelos de contrato»",
+   "campos": [
+    {
+     "clave": "programa",
+     "campo": "dir_drff: renglón del modelo",
+     "obligatorio": true,
+     "valor": "CC 2026",
+     "archivo": false,
+     "nota": "«Abrir» la plantilla base de Capturando Carbono (trae la marca «BORRADOR – modelo por validar»)"
+    },
+    {
+     "clave": "base_ejercicio",
+     "campo": "dir_drff: si no hay renglón de CC 2026, «Crear plantilla base» con",
+     "obligatorio": false,
+     "valor": "Capturando Carbono 2026",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "texto",
+     "campo": "dir_drff: Cambiar el texto",
+     "obligatorio": true,
+     "valor": "Borra la línea «BORRADOR – modelo por validar»",
+     "archivo": false,
+     "nota": "«Guardar versión nueva»"
+    },
+    {
+     "clave": "decision",
+     "campo": "juridica: el mismo modelo (panel «Modelos de contrato por validar» de su bandeja) · Decisión",
+     "obligatorio": true,
+     "valor": "Validar",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "observaciones",
+     "campo": "juridica: Observaciones",
+     "obligatorio": true,
+     "valor": "Cláusulas conformes con las Reglas de Operación.",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar la revisión",
+   "resultado": "La versión del modelo queda «Validada»; el modelo deja de decir «BORRADOR»."
+  },
+  {
+   "id": "contrato",
+   "quien": "dir_drff",
+   "donde": "Expediente → «Elaborar el contrato»",
+   "campos": [],
+   "boton": "Elaborar el contrato → Enviar a la Delegación",
+   "resultado": "Contrato «Elaborado» y acuse AC-… del envío; estado «Contrato en la Delegación · por firmar»."
+  },
+  {
+   "id": "firma",
+   "quien": "del_amecameca",
+   "donde": "Expediente → «Registrar la firma del contrato»",
+   "campos": [
+    {
+     "clave": "firmante_nombre",
+     "campo": "Nombre de quien firma",
+     "obligatorio": true,
+     "valor": "Lucía Ramírez Gómez",
+     "archivo": false,
+     "nota": "representante legal de Reforestadora Sierra Nevada, S.A. de C.V."
+    },
+    {
+     "clave": "verificacion",
+     "campo": "Puntos de verificación",
+     "obligatorio": true,
+     "valor": "Marcar todos",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "archivo",
+     "campo": "Contrato firmado (PDF)",
+     "obligatorio": true,
+     "valor": "03_firma/contrato_firmado_CC.pdf",
+     "archivo": true,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar la firma",
+   "resultado": "«Contrato firmado»; en «Documentos» aparece el acuse «Acceso al portal de personas beneficiarias» solo con el folio y el código de consulta (sin CURP no hay cuenta)."
+  },
+  {
+   "id": "oficio_cuenta",
+   "quien": "del_amecameca",
+   "donde": "Bandeja → panel «Oficios por emitir» → tu folio",
+   "campos": [
+    {
+     "clave": "comprobante",
+     "campo": "Comprobante de la cuenta bancaria",
+     "obligatorio": true,
+     "valor": "04_oficio_y_cuenta/comprobante_cuenta_bancaria_CC.pdf",
+     "archivo": true,
+     "nota": ""
+    }
+   ],
+   "boton": "Emitir el oficio y, después, guardar el comprobante",
+   "resultado": "Oficio OFP-CC-2026-… y «Recibido el …» en el comprobante."
+  },
+  {
+   "id": "solicitud_m1",
+   "quien": "dir_drff",
+   "donde": "Expediente → «Solicitar la ministración 1»",
+   "campos": [],
+   "boton": "Enviar la solicitud a Administración y Finanzas",
+   "resultado": "«Enviada a Administración y Finanzas el …»; estado «Ministración solicitada»."
+  },
+  {
+   "id": "pago_m1",
+   "quien": "finanzas",
+   "donde": "Expediente → «Revisar la solicitud de pago de la ministración 1»",
+   "campos": [
+    {
+     "clave": "aceptar",
+     "campo": "Revisión",
+     "obligatorio": true,
+     "valor": "«Aceptar»",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "referencia",
+     "campo": "Referencia",
+     "obligatorio": true,
+     "valor": "SPEI-CC-2026-0001",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "fecha_pago",
+     "campo": "Fecha del pago",
+     "obligatorio": true,
+     "valor": "{hoy}",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar el pago",
+   "resultado": "Ministración 1 «Pagada»; estado «Ministración pagada»."
+  },
+  {
+   "id": "entrega_ventanilla",
+   "quien": "del_amecameca",
+   "donde": "Expediente → pestaña «Ejecución» → «Registrar una entrega recibida en ventanilla»",
+   "campos": [
+    {
+     "clave": "aviso_termino",
+     "campo": "Entrega 1 · Qué envía",
+     "obligatorio": true,
+     "valor": "Aviso de término de actividades",
+     "archivo": false,
+     "nota": "fecha del hecho: hoy; descripción: «Concluimos la reforestación del predio.»"
+    },
+    {
+     "clave": "informe_final",
+     "campo": "Entrega 2 · Qué envía y archivo",
+     "obligatorio": true,
+     "valor": "Informe Final · 05_comprobacion_en_ventanilla/informe_final_FO_PB_509_A.pdf",
+     "archivo": true,
+     "nota": ""
+    },
+    {
+     "clave": "persona_entrega",
+     "campo": "Quién lo entrega",
+     "obligatorio": true,
+     "valor": "Lucía Ramírez Gómez (representante legal)",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar la entrega con su acuse (una vez por entrega)",
+   "resultado": "Dos entregas con su acuse y estado «Comprobación enviada». La sociedad no tiene CURP: el sistema no le crea cuenta del portal y el acuse «Acceso al portal» solo trae el folio y el código de consulta."
+  },
+  {
+   "id": "verificacion",
+   "quien": "del_amecameca",
+   "donde": "Expediente → pestaña «Ejecución»",
+   "campos": [
+    {
+     "clave": "revisar",
+     "campo": "Envíos del portal",
+     "obligatorio": true,
+     "valor": "«Marcar como revisado» en los dos",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "tipo_documento",
+     "campo": "Verificación · Documento del resultado",
+     "obligatorio": true,
+     "valor": "Minuta de verificación en campo",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "archivo",
+     "campo": "Verificación · Archivo",
+     "obligatorio": true,
+     "valor": "06_verificacion_en_campo/minuta_verificacion_campo_CC.pdf",
+     "archivo": true,
+     "nota": ""
+    },
+    {
+     "clave": "fecha_visita",
+     "campo": "Fecha de la visita",
+     "obligatorio": true,
+     "valor": "{hoy}",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "superficie_verificada",
+     "campo": "Superficie verificada (ha)",
+     "obligatorio": true,
+     "valor": "9.5",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar el resultado con su acuse",
+   "resultado": "«Verificación registrada», «9.5 ha de 9.5» y estado «Verificada»."
+  },
+  {
+   "id": "solicitud_m2",
+   "quien": "dir_drff",
+   "donde": "Expediente → «Solicitar la ministración 2»",
+   "campos": [],
+   "boton": "Enviar la solicitud a Administración y Finanzas",
+   "resultado": "Soporte «Verificación en campo: Completo» y solicitud enviada."
+  },
+  {
+   "id": "pago_m2",
+   "quien": "finanzas",
+   "donde": "Expediente → «Revisar la solicitud de pago de la ministración 2»",
+   "campos": [
+    {
+     "clave": "aceptar",
+     "campo": "Revisión",
+     "obligatorio": true,
+     "valor": "«Aceptar»",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "referencia",
+     "campo": "Referencia",
+     "obligatorio": true,
+     "valor": "SPEI-CC-2026-0002",
+     "archivo": false,
+     "nota": ""
+    },
+    {
+     "clave": "fecha_pago",
+     "campo": "Fecha del pago",
+     "obligatorio": true,
+     "valor": "{hoy}",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar el pago",
+   "resultado": "Ministración 2 «Pagada»."
+  },
+  {
+   "id": "cierre",
+   "quien": "dir_drff",
+   "donde": "Expediente → pestaña «Seguimiento»",
+   "campos": [],
+   "boton": "Cerrar el expediente",
+   "resultado": "«Expediente cerrado el …» y estado «Ejercicio cerrado». Con eso la persona aparece en el padrón (/padron/) cuando se publica."
+  }
+ ]
+}

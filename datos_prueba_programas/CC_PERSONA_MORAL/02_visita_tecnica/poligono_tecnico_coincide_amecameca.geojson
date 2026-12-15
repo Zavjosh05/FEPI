@@ -1,0 +1,38 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Predio La Cañada del Ocotal (levantado en campo, coincide)"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -98.744978,
+              19.119952
+            ],
+            [
+              -98.742032,
+              19.119952
+            ],
+            [
+              -98.742032,
+              19.122751
+            ],
+            [
+              -98.744978,
+              19.122751
+            ],
+            [
+              -98.744978,
+              19.119952
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

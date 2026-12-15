@@ -2,7 +2,7 @@
 
 Cotejo, contra el texto de las Reglas de Operación (ROP) 2026 de PROBOSQUE, de cada documento que la persona
 solicitante o beneficiaria entrega y de cada documento que PROBOSQUE emite, en cinco programas: **PSAHEM, RHF, PS, MFS y
-PEG** (Capturando Carbono, CC, queda fuera a petición del equipo). Revisión del 15-dic-2026 (`W-53`), rectificada el
+PEG** (Capturando Carbono, CC, queda fuera a petición del equipo). Revisión del 15-dic-2026 (`W-54`), rectificada el
 mismo día contra las Convocatorias y los checklists de las Solicitudes Únicas (ver «Rectificaciones» al final).
 
 ## Fuentes
