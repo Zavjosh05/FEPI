@@ -8,6 +8,10 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Agregado
 
+- **Compuestos anuales guardados** (C-23): subcomando `compuesto` y opción `--compuestos` de
+  `correr`/`serie`; el NDVI de cada año se lee de internet una sola vez y se guarda sin pérdida
+  (float32, `src/compuestos.py`), y las corridas dan idéntico que sin caché. Punto de conexión de
+  otras fuentes por año (`registrar_fuente`). Ver «Compuestos anuales guardados» en el README.
 - **Superficie que no es bosque** (revisión del 14-dic-2026, observaciones 29 y 30):
   - La vista «Uso de suelo (Serie VII)» separa el antiguo «Otro uso» en vegetación secundaria
     (`VSa/` y `VSh/`, fuera de la zona forestal), cuerpos de agua, otra vegetación no forestal y

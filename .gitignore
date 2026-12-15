@@ -9,6 +9,8 @@ __pycache__/
 
 # Capas descargadas de IDEFOR (se regeneran con calculadora/src/descargar_capas.py)
 calculadora/datos/edomex/
+# Compuestos anuales de NDVI guardados (C-23; se regeneran con el subcomando compuesto)
+calculadora/datos/compuestos/
 
 # Resultados de corridas: solo se versionan el piloto y el estado completo (sin bitácoras)
 calculadora/resultados/*

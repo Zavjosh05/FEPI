@@ -971,6 +971,190 @@ def dnbr_incendio(geobox_total, geom, fecha, nubes_max=NUBES_MAX, catalogo=None,
 
 
 # ==========================================================================
+# 3b. Fuentes del NDVI anual y compuestos guardados (C-23)
+# ==========================================================================
+class FuenteSentinel2:
+    """NDVI anual de Sentinel-2 L2A (Earth Search): mediana de la ventana con la SCL.
+
+    Interfaz de una fuente de NDVI anual (la que use otra fuente, p. ej. Landsat):
+      nombre, calculo   textos que identifican la fuente y el método; van en la clave de los
+                        compuestos guardados (subir `calculo` si cambia cómo se calcula)
+      escenas(geobox, anio, ventana, nubes_max, escenas_max) -> [pystac.Item] de toda la zona
+      compuesto(items, geobox, anio) -> NDVI float32 del geobox (NaN sin dato), con las escenas
+                        que tocan ese geobox. Debe dar los mismos valores con cualquier ventana
+                        alineada a la malla de 10 m (así da igual por bloques).
+    """
+    nombre = "sentinel-2-l2a"
+    calculo = f"ndvi-mediana/scl={','.join(map(str, SCL_VALIDOS))}/bilineal/v1"
+
+    def escenas(self, geobox, anio, ventana, nubes_max, escenas_max):
+        return items_anuales(geobox, anio, nubes_max, escenas_max, tuple(ventana))
+
+    def compuesto(self, items, geobox, anio=None):
+        return compuesto_indice(items, "ndvi", geobox)
+
+
+FUENTE_PREDETERMINADA = FuenteSentinel2()
+FUENTES = {FUENTE_PREDETERMINADA.nombre: FUENTE_PREDETERMINADA}
+ANIOS_FUENTE: dict[int, str] = {}  # año -> nombre de la fuente; los que no están usan Sentinel-2
+
+
+def registrar_fuente(fuente, anios=()):
+    """Punto de conexión de otras fuentes de NDVI anual (p. ej. Landsat para 2010-2016): la fuente
+    cumple la interfaz de FuenteSentinel2 y queda a cargo de esos años en correr, serie y compuesto."""
+    FUENTES[fuente.nombre] = fuente
+    for anio in anios:
+        ANIOS_FUENTE[int(anio)] = fuente.nombre
+
+
+def fuente_para(anio):
+    return FUENTES[ANIOS_FUENTE.get(int(anio), FUENTE_PREDETERMINADA.nombre)]
+
+
+def _cargar_fuentes_extra(log=print):
+    """Si existe src/fuente_landsat.py con una función registrar(registrar_fuente), la llama para
+    que esa fuente tome sus años. Sin ella, todo sigue con Sentinel-2."""
+    import importlib
+    try:
+        modulo = importlib.import_module("fuente_landsat")
+    except ImportError:
+        return
+    except Exception as e:  # un módulo a medias no debe tumbar las corridas de Sentinel-2
+        log(f"Aviso: no se pudo cargar fuente_landsat ({e}); se usa solo Sentinel-2")
+        return
+    if callable(getattr(modulo, "registrar", None)):
+        modulo.registrar(registrar_fuente)
+
+
+def parametros_compuesto(fuente, anio, ventana, nubes_max, escenas_max, formato="float32"):
+    """Lo que cambia los valores de un compuesto anual (su clave). La zona no entra: un compuesto
+    del estado sirve para cualquier zona dentro de él con la misma malla."""
+    return {"indice": "ndvi", "fuente": fuente.nombre, "calculo": fuente.calculo, "anio": int(anio),
+            "ventana": list(ventana), "nubes_max": float(nubes_max),
+            "escenas_max": None if escenas_max is None else int(escenas_max), "formato": formato,
+            "crs": CRS, "res": RES}
+
+
+def huella_aoi(aoi) -> str:
+    """Huella de la geometría de la zona (en CRS): dice si una corrida usa la misma zona que el compuesto."""
+    return hashlib.sha1(aoi.union_all().wkb).hexdigest()[:16]
+
+
+def _sha1_archivo(ruta):
+    h = hashlib.sha1()
+    with open(ruta, "rb") as f:
+        for pedazo in iter(lambda: f.read(2**20), b""):
+            h.update(pedazo)
+    return h.hexdigest()[:16]
+
+
+def _commit_git():
+    import subprocess
+    try:
+        return subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
+                              cwd=Path(__file__).resolve().parent, timeout=10).stdout.strip() or None
+    except Exception:
+        return None
+
+
+def zona_forestal_de(ruta, campo_clase="CLAVE", clases=CLASES_FORESTALES):
+    """Polígonos de la zona forestal (en CRS) de una capa de uso de suelo."""
+    import geopandas as gpd
+    usv = gpd.read_file(ruta).to_crs(CRS)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)
+        forestal = usv[campo_clase].astype(str).str.contains(clases, regex=True)
+    return usv[forestal].copy()
+
+
+def generar_compuesto(aoi, anio, carpeta, *, ventana=VENTANA_COBERTURA, nubes_max=NUBES_MAX,
+                      escenas_max=None, formato="float32", zona=None, recorte_extra=None,
+                      tam_bloque=2 * BLOQUE_COG, reiniciar=False, fuente=None, items=None,
+                      info=None, log=print):
+    """Calcula el compuesto de NDVI del año sobre la malla de la zona, bloque por bloque y en
+    memoria, y lo guarda en `carpeta` (ver compuestos.py). Se retoma si se interrumpe.
+
+    aoi: GeoDataFrame en CRS. zona: polígonos de la zona forestal para recortar (solo se guardan
+    los píxeles de la zona; las corridas con umbral automático no pueden usarlo) o None (se guarda
+    toda la zona de interés). items: escenas ya buscadas (pruebas). Regresa el Compuesto.
+    """
+    from compuestos import Escritor, malla_de
+    fuente = fuente or fuente_para(anio)
+    gb = geobox_de(aoi)
+    params = parametros_compuesto(fuente, anio, ventana, nubes_max, escenas_max, formato)
+    if items is None:
+        items = fuente.escenas(gb, anio, tuple(ventana), nubes_max, escenas_max)
+    esc = Escenas(items, gb.crs)
+    capas = CapasVector(aoi, zona)
+    bloques = [b for b in bloques_alineados(gb, origenes_teselas(items), tam_bloque)
+               if capas.dentro(b.geobox(gb)).any()]
+    recorte = {"tipo": "aoi" if zona is None else "zona", "aoi_sha1": huella_aoi(aoi), **(recorte_extra or {})}
+    colecciones = sorted({getattr(it, "collection_id", None) or "" for it in items})
+    extra = {"fuente": fuente.nombre, "colecciones": colecciones, "tam_bloque": tam_bloque,
+             "programa": {"archivo": "calculadora/src/prototipo_masa_forestal.py", "commit": _commit_git()},
+             **(info or {})}
+    esc_w = Escritor(carpeta, anio, params, malla_de(gb), items, recorte, bloques_total=len(bloques),
+                     info=extra, reiniciar=reiniciar, log=log)
+    faltan = [b for b in bloques if not esc_w.hecho(b.id)]
+    log(f"  Compuesto {anio} ({fuente.nombre}): {len(items)} escenas, {len(bloques)} bloques; faltan {len(faltan)}")
+    t_total = time.perf_counter()
+    for k, b in enumerate(faltan, 1):
+        t0 = time.perf_counter()
+        gbb = b.geobox(gb)
+        dentro, zona_b, *_ = capas.de_bloque(gbb)
+        its = esc.en(gbb)
+        ndvi = (fuente.compuesto(its, gbb, anio) if its
+                else np.full(b.forma, np.nan, dtype="float32"))
+        esc_w.escribir(b.id, b.r0, b.c0, ndvi, dentro if zona is None else zona_b)
+        if len(bloques) > 1:
+            log(f"    [{len(bloques) - len(faltan) + k}/{len(bloques)}] bloque {b.id} {b.malla}: "
+                f"{len(its)} escenas, {time.perf_counter() - t0:.0f} s")
+    comp = esc_w.terminar({"segundos_ultima_sesion": round(time.perf_counter() - t_total, 1)})
+    log(f"  Compuesto {anio} guardado en {comp.ruta} ({comp.datos['bytes'] / 2**20:.1f} MB, "
+        f"{comp.datos['pixeles']['con_dato']:,} píxeles con dato)")
+    return comp
+
+
+def preparar_compuestos(aoi, gb, anios, a, zona=None, log=print):
+    """Compuestos guardados de los años de una corrida (--compuestos): abre los que existen y
+    calcula y guarda los que faltan. Regresa {anio: (Compuesto, (dfilas, dcolumnas), revisar,
+    escenas)}; revisar = la corrida usa otra zona o un recorte, así que hay que comprobar que el
+    compuesto cubre los píxeles que usa."""
+    from compuestos import ErrorCompuesto, abrir, desfase, malla_de
+    formato = getattr(a, "formato_compuesto", "float32")
+    recorte = getattr(a, "recorte_compuesto", "aoi")
+    if recorte == "zona" and zona is None:
+        sys.exit("--recorte-compuesto zona necesita --zona-forestal")
+    h_aoi = huella_aoi(aoi)
+    res = {}
+    for anio in anios:
+        fuente = fuente_para(anio)
+        params = parametros_compuesto(fuente, anio, a.ventana, a.nubes_max, a.escenas_max, formato)
+        try:
+            comp = abrir(a.compuestos, anio, params)
+            if comp is None:
+                log(f"  Compuesto {anio}: no está terminado en {a.compuestos}; se calcula y se guarda")
+                extra = ({"zona_forestal": Path(a.zona_forestal).name, "zona_sha1": _sha1_archivo(a.zona_forestal),
+                          "campo_clase": a.campo_clase, "clases_forestales": a.clases_forestales}
+                         if recorte == "zona" else {})
+                comp = generar_compuesto(aoi, anio, a.compuestos, ventana=a.ventana, nubes_max=a.nubes_max,
+                                         escenas_max=a.escenas_max, formato=formato,
+                                         zona=zona if recorte == "zona" else None, recorte_extra=extra,
+                                         tam_bloque=a.tam_bloque, fuente=fuente,
+                                         info={"aoi": Path(a.aoi).name}, log=log)
+            else:
+                log(f"  Compuesto {anio} guardado: {comp.datos['escenas']['n']} escenas, clave "
+                    f"{comp.datos['clave']}, recorte {comp.recorte['tipo']}")
+            dr, dc = desfase(comp.malla, malla_de(gb))
+        except ErrorCompuesto as e:
+            sys.exit(f"Compuesto {anio}: {e}")
+        mismo = comp.recorte.get("aoi_sha1") == h_aoi
+        escenas = comp.items if mismo else Escenas(comp.items, gb.crs).en(gb)
+        res[anio] = (comp, (dr, dc), not (mismo and comp.recorte["tipo"] == "aoi"), escenas)
+    return res
+
+
+# ==========================================================================
 # 4. Cálculo por bloques
 # ==========================================================================
 @dataclass(frozen=True)
@@ -1827,8 +2011,21 @@ def _ejecutar(a, anios, serie):
             incendios.append((clave, fila["_fecha"], fila.geometry, int(fila["_periodo"])))
 
     print("Cobertura base y actual" if N == 2 else "Cobertura de cada año")
-    escenas = {anio: Escenas(items_anuales(gb, anio, a.nubes_max, a.escenas_max, tuple(a.ventana)), gb.crs)
-               for anio in anios}
+    comps = None
+    if a.compuestos:
+        if str(a.umbral_ndvi).lower() == "auto" and a.recorte_compuesto == "zona":
+            sys.exit("Con --umbral-ndvi auto el umbral se calcula con toda la zona de interés: usa "
+                     "--recorte-compuesto aoi o un umbral numérico.")
+        comps = preparar_compuestos(aoi, gb, anios, a, zona=zf)
+        escenas = {anio: Escenas(c[3], gb.crs) for anio, c in comps.items()}
+        for anio, (comp, _, revisar, _) in comps.items():
+            if revisar and comp.recorte["tipo"] == "zona" and str(a.umbral_ndvi).lower() == "auto":
+                sys.exit(f"El compuesto {anio} guarda solo la zona forestal ({comp.ruta_json}); con "
+                         "--umbral-ndvi auto se necesita el de toda la zona de interés. Usa un umbral numérico.")
+    else:
+        escenas = {anio: Escenas(fuente_para(anio).escenas(gb, anio, tuple(a.ventana), a.nubes_max, a.escenas_max),
+                                 gb.crs)
+                   for anio in anios}
     if a.bloques:
         origenes = origenes_teselas([it for e in escenas.values() for it in e.items])
         bloques = bloques_alineados(gb, origenes, a.tam_bloque)
@@ -1843,9 +2040,34 @@ def _ejecutar(a, anios, serie):
     def leer_ndvi(anio, b):
         gbb = b.geobox(gb)
         its = escenas[anio].en(gbb)
+        if comps is not None:
+            return _leer_de_compuesto(anio, b), len(its)
         if not its:
             return np.full(b.forma, np.nan, dtype="float32"), 0
-        return compuesto_indice(its, "ndvi", gbb), len(its)
+        return fuente_para(anio).compuesto(its, gbb, anio), len(its)
+
+    requeridos = {}
+
+    def requerido(b, tipo):
+        """Píxeles del bloque cuyo NDVI usa la corrida: la zona de interés (umbral automático o
+        compuesto de toda la zona) o la zona forestal (compuesto recortado a ella)."""
+        if (b.id, tipo) not in requeridos:
+            requeridos.clear()
+            gbb = b.geobox(gb)
+            requeridos[(b.id, tipo)] = capas.dentro(gbb) if tipo == "aoi" else capas.de_bloque(gbb)[1]
+        return requeridos[(b.id, tipo)]
+
+    def _leer_de_compuesto(anio, b):
+        comp, (dr, dc), revisar, _ = comps[anio]
+        vals, cubierto = comp.leer(b.r0 + dr, b.r1 + dr, b.c0 + dc, b.c1 + dc)
+        if revisar and not cubierto.all():
+            tipo = "aoi" if str(a.umbral_ndvi).lower() == "auto" else comp.recorte["tipo"]
+            falta = requerido(b, tipo) & ~cubierto
+            if falta.any():
+                sys.exit(f"El compuesto {comp.ruta} no cubre {int(falta.sum()):,} píxeles que usa esta corrida "
+                         f"en el bloque {b.id} (recorte del compuesto: {comp.recorte['tipo']}). Genera el "
+                         "compuesto con una zona que contenga la de la corrida, o usa otra carpeta de --compuestos.")
+        return vals
 
     catalogo = None
     if len(incendios) > 1:
@@ -1863,7 +2085,11 @@ def _ejecutar(a, anios, serie):
 
     guardar = a.guardar_indices if a.guardar_indices is not None else not a.bloques
     # Lo que no cambia el resultado no entra en la firma (se puede reanudar con otro valor)
-    firma = {k: v for k, v in vars(a).items() if k not in ("cmd", "salida", "reiniciar", "hilos_incendios")}
+    # Los compuestos guardados en float32 dan lo mismo que leer de internet: no entran en la firma
+    firma = {k: v for k, v in vars(a).items() if k not in ("cmd", "salida", "reiniciar", "hilos_incendios",
+                                                           "compuestos", "formato_compuesto", "recorte_compuesto")}
+    if a.compuestos and a.formato_compuesto != "float32":
+        firma["formato_compuesto"] = a.formato_compuesto
     firma["escenas"] = {str(anio): _huella_ids(e.items) for anio, e in escenas.items()}
     firma["malla_bloques"] = hashlib.sha1(",".join(b.id for b in bloques).encode()).hexdigest()[:16]
     res = calcular_por_bloques(gb, bloques, capas, leer_ndvi, leer_dnbr, incendios, nombres,
@@ -1908,6 +2134,9 @@ def _ejecutar(a, anios, serie):
             "clases_forestales": a.clases_forestales if a.zona_forestal else None,
             "zona_forestal_ha": round(res.zona_ha, 2) if a.zona_forestal else None,
             "destino": r.resumen_destino,
+            **({"compuestos": {str(k): {"carpeta": str(a.compuestos), "clave": comps[k][0].datos["clave"],
+                                        "formato": comps[k][0].formato} for k in (anios[i], anios[j])}}
+               if comps else {}),
             **({"serie": f"{anios[0]}_{anios[-1]}", "consecutivos": j == i + 1} if serie else {}),
         }, ensure_ascii=False, indent=1), encoding="utf-8")
     # Incendios de cada periodo, con sus cifras contra el bosque de su periodo
@@ -1984,6 +2213,42 @@ def cmd_correr(a):
 
 def cmd_serie(a):
     _ejecutar(a, sorted(set(a.anios)), serie=True)
+
+
+def cmd_compuesto(a):
+    """Compuestos de NDVI de uno o varios años, guardados para no volver a leerlos de internet (C-23)."""
+    import geopandas as gpd
+    from compuestos import ErrorCompuesto, abrir
+    if a.tam_bloque <= 0 or a.tam_bloque % BLOQUE_COG:
+        sys.exit(f"--tam-bloque debe ser múltiplo de {BLOQUE_COG} (la malla interna de los COG).")
+    _configurar_lectura()
+    aoi = gpd.read_file(a.aoi).to_crs(CRS)
+    zona, extra = None, {}
+    if a.zona_forestal:
+        zona = zona_forestal_de(a.zona_forestal, a.campo_clase, a.clases_forestales)
+        extra = {"zona_forestal": Path(a.zona_forestal).name, "zona_sha1": _sha1_archivo(a.zona_forestal),
+                 "campo_clase": a.campo_clase, "clases_forestales": a.clases_forestales}
+        print(f"Recorte a la zona forestal: {len(zona)} polígonos de {a.campo_clase} con {a.clases_forestales!r}")
+    for anio in sorted(set(a.anio)):
+        t0 = time.perf_counter()
+        fuente = fuente_para(anio)
+        params = parametros_compuesto(fuente, anio, a.ventana, a.nubes_max, a.escenas_max, a.formato)
+        try:
+            comp = None if a.reiniciar else abrir(a.compuestos, anio, params)
+            if comp is not None:
+                print(f"Compuesto {anio}: ya está en {comp.ruta} (clave {comp.datos['clave']}); no se recalcula")
+                continue
+            print(f"Compuesto {anio}")
+            comp = generar_compuesto(aoi, anio, a.compuestos, ventana=a.ventana, nubes_max=a.nubes_max,
+                                     escenas_max=a.escenas_max, formato=a.formato, zona=zona,
+                                     recorte_extra=extra, tam_bloque=a.tam_bloque, reiniciar=a.reiniciar,
+                                     fuente=fuente, info={"aoi": Path(a.aoi).name})
+        except ErrorCompuesto as e:
+            sys.exit(f"Compuesto {anio}: {e}")
+        print(f"  {time.perf_counter() - t0:.0f} s")
+    ram = ram_pico_mb()
+    if ram is not None:
+        print(f"RAM pico del proceso: {ram / 1024:.1f} GB")
 
 
 def comprobar_bloques():
@@ -2490,8 +2755,31 @@ def main():
                         "que correr")
     opciones_corrida(s)
 
+    k = sp.add_parser("compuesto", help="calcular y guardar el compuesto de NDVI de uno o varios años "
+                                         "(se lee de internet una sola vez; C-23)")
+    k.add_argument("--aoi", required=True)
+    k.add_argument("--anio", type=int, nargs="+", required=True, help="año o años, p. ej. 2023 2024")
+    k.add_argument("--compuestos", default="datos/compuestos",
+                   help="carpeta de los compuestos; por defecto datos/compuestos (git la ignora). Una "
+                        "carpeta por juego de parámetros (p. ej. otra para la ventana sep-oct)")
+    k.add_argument("--formato", choices=["float32", "int16"], default="float32",
+                   help="float32 (por defecto): sin pérdida, las corridas dan idéntico que sin caché. "
+                        "int16: NDVI x 10000, la mitad de tamaño, con pérdida (puede mover píxeles en el umbral)")
+    k.add_argument("--zona-forestal", help="guardar solo los píxeles de la zona forestal de esta capa (~4 "
+                                           "veces menos disco en el estado); sin ella, toda la zona de interés")
+    k.add_argument("--campo-clase", default="CLAVE")
+    k.add_argument("--clases-forestales", default=CLASES_FORESTALES)
+    k.add_argument("--tam-bloque", type=int, default=2 * BLOQUE_COG,
+                   help=f"lado del bloque en píxeles de 10 m, múltiplo de {BLOQUE_COG}")
+    k.add_argument("--reiniciar", action="store_true",
+                   help="borrar el compuesto del año (terminado o a medias) y calcularlo de nuevo")
+    _opciones_lectura(k)
+
     a = p.parse_args()
-    {"demo": cmd_demo, "calibrar": cmd_calibrar, "correr": cmd_correr, "serie": cmd_serie}[a.cmd](a)
+    if a.cmd in ("correr", "serie", "compuesto"):
+        _cargar_fuentes_extra()
+    {"demo": cmd_demo, "calibrar": cmd_calibrar, "correr": cmd_correr, "serie": cmd_serie,
+     "compuesto": cmd_compuesto}[a.cmd](a)
 
 
 def _opciones_calculo(r):
@@ -2549,6 +2837,14 @@ def _opciones_calculo(r):
                         "(no cambia el balance del bosque)")
     r.add_argument("--reiniciar", action="store_true",
                    help="descartar el avance de una corrida interrumpida y empezar de nuevo")
+    r.add_argument("--compuestos", default=None,
+                   help="carpeta de compuestos de NDVI guardados (subcomando compuesto): el NDVI de cada "
+                        "año se lee de ahí; si falta, se calcula y se guarda. Con otros parámetros, error")
+    r.add_argument("--formato-compuesto", choices=["float32", "int16"], default="float32",
+                   help="formato de los compuestos que se aceptan o se crean; por defecto float32 (sin pérdida)")
+    r.add_argument("--recorte-compuesto", choices=["aoi", "zona"], default="aoi",
+                   help="al crear un compuesto que falta: guardar toda la zona de interés (aoi) o solo la "
+                        "zona forestal (zona, necesita --zona-forestal y umbral numérico)")
 
 
 if __name__ == "__main__":

@@ -37,4 +37,4 @@ Leer primero `AGENTS.md` (secciones 1 a 9) y `calculadora/README.md`.
 
 ## Último punto exacto
 
-2026-12-15: pasos 1 y 2 delegados en paralelo sobre `aa42b9e`. Nada commiteado todavía de C-23.
+2026-12-15 (corte por límite de uso): las dos tareas delegadas se detuvieron a medio camino y su trabajo se commiteó SIN VERIFICAR (commit «C-23 sin verificar»): `src/compuestos.py`, cambios en `src/prototipo_masa_forestal.py`, `src/fuente_landsat.py`, `pruebas/test_compuestos.py`, `pruebas/test_fuente_landsat.py`, `.gitignore` y CHANGELOG. No se sabe si las pruebas pasan ni si el piloto da IDÉNTICO. Siguiente: (1) leer el diff de ese commit; (2) correr `.venv/Scripts/python.exe -m pytest calculadora/pruebas -q -p no:cacheprovider` y `demo`; (3) seguir desde el paso 1 de la tabla (verificación en el piloto) y el paso 2 (armonización de Landsat en el piloto, informe en `resultados/verificacion/landsat_armonizacion/`). Revisar si quedó alguna corrida del piloto a medias en `calculadora/resultados/verificacion/` (log, `progreso_*`) antes de repetirla.
