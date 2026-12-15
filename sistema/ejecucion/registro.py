@@ -239,6 +239,18 @@ def fuentes_trazabilidad(expediente):
     ]
 
 
+def _aplica_reportes(unidad):
+    if unidad is None or unidad.tipo != TipoUnidad.DIRECCION:
+        return True
+    return unidad.programas.filter(clave="PEG").exists()
+
+
+def _aplica_monitoreo(unidad):
+    if unidad is None or unidad.tipo != TipoUnidad.DIRECCION:
+        return True
+    return unidad.programas.filter(clave__in=("PEG", "CC", "PSA")).exists()
+
+
 def registrar():
     if contexto_pestana in [p["contexto"] for p in extensiones.PESTANAS_EXPEDIENTE]:
         return
@@ -254,9 +266,9 @@ def registrar():
     extensiones.MENU.append({"nombre": "Ejecución", "url": "ejecucion:comprobaciones", "grupo": "Ejecución y verificación",
                              "tipos": [T.DELEGACION, T.DIRECCION, T.JURIDICA]})
     extensiones.MENU.append({"nombre": "Evaluación de reportes", "url": "ejecucion:reportes", "grupo": "Ejecución y verificación",
-                             "tipos": [T.DELEGACION, T.DIRECCION, T.SECRETARIA_COMITE]})
+                             "tipos": [T.DELEGACION, T.DIRECCION, T.SECRETARIA_COMITE], "aplica": _aplica_reportes})
     extensiones.MENU.append({"nombre": "Monitoreo de reportes", "url": "ejecucion:monitoreo", "grupo": "Ejecución y verificación",
-                             "tipos": [T.DELEGACION, T.DIRECCION]})
+                             "tipos": [T.DELEGACION, T.DIRECCION], "aplica": _aplica_monitoreo})
     from pagos import solicitudes
 
     from . import comprobaciones

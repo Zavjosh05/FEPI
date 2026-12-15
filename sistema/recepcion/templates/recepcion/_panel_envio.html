@@ -20,7 +20,7 @@
   {% if puede_enviar and sin_poligono %}
   <div class="alert alert-info small py-2 mt-2 mb-0" data-prueba="aviso-poligono">
     El polígono del predio aún no se levanta. Puede enviar el expediente: el polígono se levanta después de entregar
-    la documentación (CC 10.1 fr. III), pero la Dirección lo necesita para el dictamen técnico.
+    la documentación ({% with c=exp.programa.clave %}{% if c == "CC" %}CC 10.1 fr. III{% elif c == "PS" %}PS 10.1 inciso c){% elif c == "RHF" %}RHF 10.1 inciso c){% elif c == "PSA" %}PSAHEM 10.1 fr. I{% elif c == "MFS" %}MFS 10.1.1 inciso c){% else %}Reglas de Operación, numeral 10.1{% endif %}{% endwith %}), pero la Dirección lo necesita para el dictamen técnico.
     <a href="{% url 'recepcion:expediente' exp.folio %}?pestana=ubicacion">Levantar polígono</a>
   </div>
   {% endif %}

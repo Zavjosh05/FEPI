@@ -50,13 +50,20 @@ MINISTRACIONES = {1: ["2026-06"], 2: ["2026-07", "2026-08"], 3: ["2026-09", "202
 
 
 @pytest.fixture
-def guardabosque(contratadas, usuarios, pdf, settings):
+def guardabosque(contratadas, usuarios, pdf, settings, request, peg):
     """Guardabosque con el contrato firmado el 16-jun, el comprobante de su cuenta y su cuenta del portal activa."""
     settings.PILOTO_SIN_FECHAS = False
-    with reloj.en(FIRMA):
+    firma = getattr(request, "param", FIRMA)
+    if firma != FIRMA:
+        # Ejercicio sintético anual. La convocatoria real de 2026 se abre en marzo.
+        from convocatorias.models import Convocatoria
+        peg.fecha_inicio = date(2026, 1, 1)
+        peg.save(update_fields=["fecha_inicio"])
+        Convocatoria.objects.filter(ejercicio=peg).update(apertura_recepcion=peg.fecha_inicio)
+    with reloj.en(firma):
         _, (exp,) = contratadas("PEG")
         solicitudes.adjuntar_comprobante(delegado_de(usuarios, exp), exp, pdf("cuenta.pdf"))
-    with reloj.en("2026-06-17 09:00"):
+    with reloj.en(_momento(date.fromisoformat(firma[:10]) + timedelta(days=1), 9)):
         curp = exp.accesos_portal.get().cuenta.usuario.username
         codigo = _codigos(exp.acuses.get(tipo="alta_portal"))[0]
         cuentas.primer_acceso(curp, codigo, CONTRASENA_PORTAL)
@@ -191,6 +198,7 @@ def test_hu_5_1_peg_la_ministracion_se_bloquea_con_un_periodo_pendiente_y_se_env
         r = client.post(url, {"observaciones": ""})
         assert "enviada a Administración y Finanzas" in _mensajes(r)
     sol = exp.solicitudes_pago.get(ministracion=1)
+    assert sol.periodo == "2026-06"
     assert sol.estado == EstadoSolicitud.ENVIADA and sol.importe == Decimal("6387.50") and sol.envios == 1
     exp.refresh_from_db()
     assert exp.estado.clave == "ministracion_solicitada"
@@ -214,6 +222,9 @@ def test_hu_5_1_peg_la_ministracion_se_bloquea_con_un_periodo_pendiente_y_se_env
     with reloj.en(_momento(dia, 12)):
         _validar(usuarios, exp, "2026-08")
     sol2 = _pagar(usuarios, exp, 2, dia + timedelta(days=1))
+    assert not sol2.periodo
+    assert "2026-07, 2026-08" in str(sol2.acuse_envio.contenido)
+    assert "2026-07, 2026-08" in str(sol2.pago.acuse.contenido)
     assert (sol2.ministracion, sol2.importe) == (2, Decimal("6387.50"))
     assert exp.solicitudes_pago.get(ministracion=2).estado == EstadoSolicitud.PAGADA
 
@@ -256,15 +267,23 @@ def test_hu_5_1_peg_solo_la_direccion_de_proteccion_forestal_envia_la_solicitud(
 
 
 # ----------------------------------------------------------------------------- etapa 08: cierre y portal
-def test_hu_6_3_peg_el_cierre_concilia_las_cuatro_ministraciones_con_los_periodos_validados(guardabosque, usuarios, client):
-    exp, dpf = guardabosque, usuarios["dir_dpf"]
+@pytest.mark.parametrize("guardabosque", ["2026-01-16 10:00"], indirect=True)
+def test_hu_6_3_peg_el_cierre_concilia_las_cuatro_ministraciones_con_los_periodos_validados(guardabosque, usuarios, client, settings):
+    """Recorrido anual completo de PEG: 12 reportes, 12 acuses, 4 pagos enviados y 4 recepciones verificadas."""
+    settings.PILOTO_SIN_FECHAS = False
+    exp = guardabosque
+    dpf, deleg = usuarios["dir_dpf"], delegado_de(usuarios, exp)
+    usuario_portal = exp.accesos_portal.get().cuenta.usuario
     cerrar = reverse("seguimiento:cerrar_expediente", args=[exp.folio])
-    for n, periodos in MINISTRACIONES.items():
+
+    grupos = {1: ["2026-01"], 2: ["2026-02", "2026-03"], 3: ["2026-04", "2026-05"],
+              4: [f"2026-{m:02}" for m in range(6, 13)]}
+    for n, periodos in grupos.items():
         for clave in periodos:
             _ciclo(usuarios, exp, clave)
         dia = _despues_del_plazo(exp, periodos[-1]) + timedelta(days=1)
         if n == 4:
-            # La cuarta solicitada pero sin pagar: no se cierra (ni con el botón ni con la ruta).
+            # Todavía no se puede cerrar mientras el último pago esté pendiente.
             with reloj.en(_momento(dia, 9)):
                 sol = solicitudes.enviar_solicitud(dpf, exp, 4)
                 exp.refresh_from_db()
@@ -278,25 +297,42 @@ def test_hu_6_3_peg_el_cierre_concilia_las_cuatro_ministraciones_con_los_periodo
                 pagos.revisar_solicitud(usuarios["finanzas"], sol, "aceptada")
                 exp.refresh_from_db()
                 assert not cierre.puede_cerrar(exp)[0]
-                pagos.registrar_pago(usuarios["finanzas"], sol, "DEP-PEG-0004", dia)
+                pago = pagos.registrar_pago(usuarios["finanzas"], sol, "DEP-PEG-0004", dia)
+                pagos.confirmar_recepcion_pago(usuario_portal, pago, fecha_recepcion=dia)
+                pagos.verificar_recepcion_pago(deleg, pago, resultado="revisado")
             exp.refresh_from_db()
         else:
-            _pagar(usuarios, exp, n, dia)
-            # Pagada la N, falta la siguiente: el motivo la nombra.
-            with reloj.en(_momento(dia, 15)):
-                assert cierre.puede_cerrar(exp) == (False, f"Falta pagar la ministración {n + 1}.")
-                client.force_login(dpf)
-                r = client.post(cerrar, {})
-                assert f"Falta pagar la ministración {n + 1}." in _mensajes(r)
-        _sigue_la_cuenta(exp, client)
+            sol = _pagar(usuarios, exp, n, dia)
+            with reloj.en(_momento(dia, 14)):
+                pagos.confirmar_recepcion_pago(usuario_portal, sol.pago, fecha_recepcion=dia)
+                pagos.verificar_recepcion_pago(deleg, sol.pago, resultado="revisado")
+            if n in (1, 3):
+                with reloj.en(_momento(dia, 15)):
+                    assert cierre.puede_cerrar(exp) == (False, f"Falta pagar la ministración {n + 1}.")
+                    client.force_login(dpf)
+                    r = client.post(cerrar, {})
+                    assert f"Falta pagar la ministración {n + 1}." in _mensajes(r)
+        if n in (1, 4):
+            _sigue_la_cuenta(exp, client)
     exp.refresh_from_db()
     assert exp.estado.clave == "pagada"
 
     with reloj.en(_momento(dia + timedelta(days=1))):
+        resumen = pagos.resumen_mensual_peg(exp)
+        assert len(resumen) == 12
+        assert [f["numero"] for f in resumen] == [n for n, meses in grupos.items() for _ in meses]
+        assert len({f["pago"].pk for f in resumen}) == 4
+        assert sum(f["importe"] for f in resumen) == Decimal("25550")
+        client.force_login(dpf)
+        html = client.get(reverse("recepcion:expediente", args=[exp.folio]) + "?pestana=pagos").content.decode()
+        assert html.count('data-prueba="mes-peg-') == 12 and html.count('data-prueba="recepcion-estado-m') == 4
+        assert all(f["reporte"] and f["acuse_reporte"] and f["enviado"] and f["recepcion_estado"] == "verificado" and f["acuse_recepcion"]
+                   for f in resumen)
         fila = cierre.resultado_expediente(exp)
         assert fila["diferencias"] == [] and fila["puede_cerrar"]
         assert fila["pagado"] == fila["aprobado"] == fila["ajustado"] == Decimal("25550")
-        assert fila["verificado"]["texto"] == "7 de 7 periodos de reportes cumplen"
+        assert "12 de 12 periodos de reportes cumplen" in fila["verificado"]["texto"]
+        assert "4 pagos enviados · 4 recepciones verificadas" in fila["verificado"]["texto"]
         with pytest.raises(PermissionDenied):                                  # cierra el área responsable del PEG
             cierre.cerrar_expediente(usuarios["dir_drff"], exp)
         with pytest.raises(PermissionDenied):
@@ -307,12 +343,69 @@ def test_hu_6_3_peg_el_cierre_concilia_las_cuatro_ministraciones_con_los_periodo
     exp.refresh_from_db()
     assert exp.estado.clave == "ejercicio_cerrado" and exp.cierre.tipo == "con_resultados"
     assert exp.cierre.resumen["pagado"] == "25550.00"
-    assert [(s.ministracion, s.estado, s.pago.importe) for s in exp.solicitudes_pago.order_by("ministracion")] == [
-        (n, "pagada", Decimal("6387.50")) for n in MINISTRACIONES]
+    esperado = [(n, "pagada", Decimal("6387.50")) for n in range(1, 5)]
+    assert [(s.ministracion, s.estado, s.pago.importe) for s in exp.solicitudes_pago.order_by("ministracion")] == esperado
     assert sorted(exp.evaluaciones_periodo.filter(resultado="cumple").values_list("periodo", flat=True)) == [
-        c for cs in MINISTRACIONES.values() for c in cs]
+        c for cs in grupos.values() for c in cs]
     # Cerrado el ejercicio, la persona Guardabosque conserva su cuenta y sigue viendo su expediente.
     _sigue_la_cuenta(exp, client)
+
+
+def test_hu_5_2_peg_recepcion_observada_piloto_desde_firma_acuse_y_filtros(contratadas, usuarios, pdf, client, settings):
+    """Cubre: Un periodo en PILOTO_SIN_FECHAS al firmar en diciembre, acuses nombrando al Guardabosque y núcleo
+    agrario, confirmación/observación/verificación de recepción de pago y filtros de menú/tarjetas."""
+    settings.PILOTO_SIN_FECHAS = True
+    with reloj.en("2026-12-10 10:00"):
+        _, (exp,) = contratadas("PEG")
+        solicitudes.adjuntar_comprobante(delegado_de(usuarios, exp), exp, pdf("cuenta.pdf"))
+        assert len(comprobaciones.periodos(exp)) == 1
+        assert len(pagos.resumen_mensual_peg(exp)) == 1
+        # Ciclo rápido de diciembre en modo piloto
+        deleg = delegado_de(usuarios, exp)
+        dpf = usuarios["dir_dpf"]
+        rep = comprobaciones.registrar_envio(deleg, exp, "reporte_mensual", archivo=pdf("diciembre.pdf"), periodo="2026-12")
+        assert rep.acuse is not None
+        reportes.revisar(deleg, rep, "revisado")
+        reportes.evaluar_periodo(dpf, exp, "2026-12", "cumple")
+        reportes.enviar_evaluacion(dpf, exp.ejercicio, "2026-12", expedientes=[exp])
+        _validar(usuarios, exp, "2026-12")
+        sol = solicitudes.enviar_solicitud(dpf, exp, 1)
+        assert exp.beneficiaria.nombre in str(sol.acuse_envio.contenido)
+        assert exp.solicitante.nombre in str(sol.acuse_envio.contenido)
+        pagos.revisar_solicitud(usuarios["finanzas"], sol, "aceptada")
+        pago = pagos.registrar_pago(usuarios["finanzas"], sol, "DEP-PILOTO-01", date(2026, 12, 10))
+        assert pago.periodo == "2026-12" and pago.reporte_id == rep.pk
+        assert pago.acuse.destinatario == exp.beneficiaria.nombre
+        assert pago.recepcion_estado == "enviado"
+
+        # Confirmar por Delegación, observar/devolver por Finanzas, reconfirmar y verificar
+        pagos.confirmar_recepcion_pago(deleg, pago, fecha_recepcion=date(2026, 12, 10))
+        pago.refresh_from_db()
+        assert pago.recepcion_estado == "recibido_por_verificar" and pago.acuse_recepcion is not None
+        pagos.verificar_recepcion_pago(usuarios["finanzas"], pago, resultado="devuelto", observaciones="Falta firma")
+        pago.refresh_from_db()
+        assert pago.recepcion_estado == "observado"
+        pagos.confirmar_recepcion_pago(deleg, pago, archivo=pdf("acuse_firmado.pdf"), fecha_recepcion=date(2026, 12, 10))
+        pagos.verificar_recepcion_pago(deleg, pago, resultado="revisado")
+        pago.refresh_from_db()
+        assert pago.recepcion_estado == "verificado"
+
+    # Filtros de menús y tarjeta Fiduciaria
+    from nucleo.contexto import armar_menu
+    urls_drff = {h["url"] for m in armar_menu(usuarios["dir_drff"], usuarios["dir_drff"].unidad) for h in (m.get("hijos") or [m])}
+    urls_dpf = {h["url"] for m in armar_menu(usuarios["dir_dpf"], usuarios["dir_dpf"].unidad) for h in (m.get("hijos") or [m])}
+    assert reverse("ejecucion:reportes") not in urls_drff
+    assert reverse("ejecucion:reportes") in urls_dpf
+
+    client.force_login(usuarios["dir_dpf"])
+    html_lista_dpf = client.get(reverse("pagos:pagos")).content.decode()
+    assert 'data-prueba="remisiones-fiduciaria"' not in html_lista_dpf
+    assert 'data-prueba="pagos-registrados"' in html_lista_dpf
+
+    client.force_login(usuarios["fiduciaria"])
+    html_lista_fid = client.get(reverse("pagos:pagos")).content.decode()
+    assert 'data-prueba="remisiones-fiduciaria"' in html_lista_fid
+    assert 'data-prueba="pagos-registrados"' not in html_lista_fid
 
 
 def test_hu_4_1_peg_la_cuenta_del_portal_se_conserva_despues_de_cada_pago(guardabosque, usuarios, client):
@@ -327,6 +420,10 @@ def test_hu_4_1_peg_la_cuenta_del_portal_se_conserva_despues_de_cada_pago(guarda
         _sigue_la_cuenta(exp, client)
         cuenta.refresh_from_db()
         assert cuenta.activada_en == activada and cuenta.codigo_hash == ""
+    # Un expediente con pagos históricos de otra distribución requiere conciliación.
+    exp.solicitudes_pago.filter(ministracion=1).update(importe=Decimal("2129.17"))
+    puede, motivo = solicitudes.puede_solicitar(exp, 3)
+    assert not puede and "Concilie" in motivo
     assert exp.acuses.filter(tipo="alta_portal").count() == 1              # los pagos no emiten otro acceso
 
 

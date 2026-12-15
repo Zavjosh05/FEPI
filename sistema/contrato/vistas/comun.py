@@ -25,8 +25,14 @@ def contexto_contrato(request, exp):
     from .planta import contexto_planta_exp
     from .publicacion import contexto_publicacion
 
+    from .. import planta
+
+    # Sin Vale de Planta (CC, MFS, PSAHEM, PEG y RHF Modalidad uno) no corre el plazo para recoger la planta.
+    usos = [u for u in USOS_DE_PLAZO if u != "recoger_planta" or planta.aplica(exp)[0]]
     contexto = {"historias": historias_pendientes(), "monto": montos.monto_si_aprobado(exp),
-                "vencimientos": list(plazos.vencimientos(exp, USOS_DE_PLAZO).values())}
+                "vencimientos": [v for v in plazos.vencimientos(exp, usos).values() if v is not None],
+                # La sección «Entrega de planta» solo existe en los programas que entregan planta con Vale (PS y RHF).
+                "programa_con_vale": planta.config_vale(exp) is not None}
     contexto.update(contexto_publicacion(request, exp))
     contexto.update(contexto_contrato_exp(request, exp))
     contexto.update(contexto_firma_exp(request, exp))

@@ -5,10 +5,52 @@
 {% endfor %}
 {% if m.pago %}
 <div class="alert alert-success small py-2 mt-2 mb-0" data-prueba="pago-m{{ m.numero }}">
-  <strong>Pagada</strong> el <strong data-prueba="fecha-pago">{{ m.pago.fecha_pago|date:"d/m/Y" }}</strong> · {{ m.pago.importe|moneda }} · {{ m.pago.get_tipo_display }} · referencia {{ m.pago.referencia }}{% if m.pago.motivo_cheque %} · motivo del cheque: {{ m.pago.motivo_cheque }}{% endif %}
-  · pago de la solicitud {{ m.pago.solicitud.folio }}{% if m.pago.acuse %} · acuse <a href="{% url 'nucleo:acuse' m.pago.acuse.folio %}" target="_blank">{{ m.pago.acuse.folio }}</a>{% endif %}
+  <div><strong>Envío (Finanzas):</strong> pagada el <strong data-prueba="fecha-pago">{{ m.pago.fecha_pago|date:"d/m/Y" }}</strong> · {{ m.pago.importe|moneda }} · {{ m.pago.get_tipo_display }} · referencia {{ m.pago.referencia }}{% if m.pago.motivo_cheque %} · motivo del cheque: {{ m.pago.motivo_cheque }}{% endif %}
+  · pago de la solicitud {{ m.pago.solicitud.folio }}{% if m.pago.periodo %} · periodo {{ m.pago.periodo }}{% endif %}{% if m.pago.acuse %} · acuse <a href="{% url 'nucleo:acuse' m.pago.acuse.folio %}" target="_blank">{{ m.pago.acuse.folio }}</a>{% endif %}</div>
   {% if m.pago.aviso %}<div>Aviso de pago a la persona por la Delegación: {% if m.pago.aviso.notificada_en %}notificada el {{ m.pago.aviso.notificada_en|date:"d/m/Y H:i" }} h{% else %}por notificar{% endif %}.</div>{% endif %}
+  {% if es_peg %}
+  <div class="mt-2 pt-2 border-top" data-prueba="recepcion-pago-m{{ m.numero }}">
+    <strong>Recepción del depósito (ROP PEG 10.1 fr. XV):</strong>
+    {% if m.pago.recepcion_estado == 'verificado' %}
+      <span class="badge text-bg-success">Verificada</span>
+      el {{ m.pago.recepcion_verificada_en|date:"d/m/Y H:i" }} h por {{ m.pago.recepcion_verificada_por.get_full_name|default:m.pago.recepcion_verificada_por.username }}
+    {% elif m.pago.recepcion_estado == 'recibido_por_verificar' %}
+      <span class="badge text-bg-info">Confirmada · pendiente de verificar</span>
+      el {{ m.pago.recepcion_confirmada_en|date:"d/m/Y H:i" }} h
+    {% elif m.pago.recepcion_estado == 'observado' %}
+      <span class="badge text-bg-danger">Observada · por corregir</span>
+      {% if m.pago.acuse_recepcion and m.pago.acuse_recepcion.revision_observaciones %}· <em>{{ m.pago.acuse_recepcion.revision_observaciones }}</em>{% endif %}
+    {% else %}
+      <span class="badge text-bg-warning">Por confirmar recepción</span>
+    {% endif %}
+    {% if m.pago.acuse_recepcion %}
+      {% if m.pago.acuse_recepcion.acuse %} · acuse <a href="{% url 'nucleo:acuse' m.pago.acuse_recepcion.acuse.folio %}" target="_blank">{{ m.pago.acuse_recepcion.acuse.folio }}</a>{% endif %}
+      {% if m.pago.acuse_recepcion.archivo %} · <a href="{% url 'ejecucion:archivo' m.pago.acuse_recepcion.pk %}" target="_blank">ver acuse de depósito</a>{% endif %}
+    {% endif %}
+  </div>
+  {% endif %}
 </div>
+{% if m.puede_confirmar_recepcion %}
+<form method="post" action="{% url 'pagos:confirmar_recepcion' m.pago.pk %}" enctype="multipart/form-data" class="tarjeta mt-2 p-2" data-prueba="form-confirmar-recepcion-m{{ m.numero }}">{% csrf_token %}
+  <div class="fw-semibold small mb-1">Registrar recepción del depósito (ventanilla / Finanzas)</div>
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-3">{{ m.form_confirmar_recepcion.fecha_recepcion.label_tag }}{{ m.form_confirmar_recepcion.fecha_recepcion }}</div>
+    <div class="col-12 col-md-4">{{ m.form_confirmar_recepcion.archivo.label_tag }}{{ m.form_confirmar_recepcion.archivo }}</div>
+    <div class="col-12 col-md-3">{{ m.form_confirmar_recepcion.observaciones.label_tag }}{{ m.form_confirmar_recepcion.observaciones }}</div>
+    <div class="col-12 col-md-2"><button class="btn btn-sm btn-outline-primary w-100" type="submit">Confirmar recepción</button></div>
+  </div>
+</form>
+{% endif %}
+{% if m.puede_verificar_recepcion %}
+<form method="post" action="{% url 'pagos:verificar_recepcion' m.pago.pk %}" class="tarjeta mt-2 p-2" data-prueba="form-verificar-recepcion-m{{ m.numero }}">{% csrf_token %}
+  <div class="fw-semibold small mb-1">Verificar acuse de recepción del depósito</div>
+  <div class="row g-2 align-items-end">
+    <div class="col-12 col-md-4">{{ m.form_verificar_recepcion.resultado.label_tag }}{{ m.form_verificar_recepcion.resultado }}</div>
+    <div class="col-12 col-md-6">{{ m.form_verificar_recepcion.observaciones.label_tag }}{{ m.form_verificar_recepcion.observaciones }}</div>
+    <div class="col-12 col-md-2"><button class="btn btn-sm btn-success w-100" type="submit">Guardar</button></div>
+  </div>
+</form>
+{% endif %}
 {% endif %}
 {% if m.remision %}
 <div class="alert alert-info small py-2 mt-2 mb-0" data-prueba="remision-m{{ m.numero }}">

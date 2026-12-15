@@ -63,6 +63,24 @@ class Pago(models.Model):
                               help_text="Acuse del pago directo o de la remisión a la Fiduciaria (PSAHEM).")
     aviso = models.ForeignKey(Notificacion, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
                               help_text="Aviso de pago a la persona beneficiaria por conducto de la Delegación.")
+    # PEG · Solo se fija el reporte individual si se cubre un único mes. El acuse conserva todos
+    # los periodos de la ministración. La recepción se verifica una vez por depósito (10.1 fr. XV).
+    periodo = models.CharField(max_length=7, blank=True, db_index=True,
+                               help_text="Periodo mensual asociado (ej. 2026-01 en PEG).")
+    reporte = models.ForeignKey("ejecucion.Comprobacion", null=True, blank=True, on_delete=models.SET_NULL,
+                                related_name="pagos_respaldados",
+                                help_text="Reporte mensual que respalda este pago (PEG).")
+    recepcion_confirmada_en = models.DateTimeField(null=True, blank=True,
+                                                   help_text="Fecha y hora en que se confirmó la recepción del pago.")
+    recepcion_confirmada_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                                 on_delete=models.PROTECT, related_name="+")
+    acuse_recepcion = models.ForeignKey("ejecucion.Comprobacion", null=True, blank=True, on_delete=models.SET_NULL,
+                                        related_name="pagos_confirmados",
+                                        help_text="Comprobación (acuse de depósito) que respalda la recepción del pago.")
+    recepcion_verificada_en = models.DateTimeField(null=True, blank=True,
+                                                   help_text="Fecha y hora en que Delegación o Finanzas verificó la recepción.")
+    recepcion_verificada_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                                 on_delete=models.PROTECT, related_name="+")
     # PSAHEM · Remisión a la Fiduciaria (HU-5.2, ROP PSAHEM 10.1 fr. X)
     remitida_por = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT,
                                      related_name="+")
@@ -174,6 +192,28 @@ class Pago(models.Model):
     @property
     def cobrado(self):
         return self.cobrado_en is not None
+
+    @property
+    def recepcion_estado(self):
+        if not self.es_pago_directo:
+            return "pendiente_envio"
+        if self.recepcion_verificada_en is not None:
+            return "verificado"
+        if self.acuse_recepcion_id and getattr(self.acuse_recepcion, "revision_resultado", "") == "devuelto":
+            return "observado"
+        if self.recepcion_confirmada_en is not None:
+            return "recibido_por_verificar"
+        return "enviado"
+
+    @property
+    def recepcion_etiqueta(self):
+        return {
+            "pendiente_envio": "Pendiente de envío",
+            "enviado": "Enviado · por confirmar recepción",
+            "recibido_por_verificar": "Recepción confirmada · por verificar",
+            "verificado": "Recepción verificada",
+            "observado": "Acuse observado · por corregir",
+        }.get(self.recepcion_estado, self.recepcion_estado)
 
     @property
     def situacion(self):

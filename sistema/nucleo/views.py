@@ -897,7 +897,7 @@ def expediente_digital_vista(request, folio):
         "para_portal": False,
         "plantilla_base": "base.html",
         "url_zip": reverse("nucleo:expediente_digital_zip", args=[exp.folio]),
-        "formatos_estandar": ed.FORMATOS_ESTANDAR,
+        "formatos_estandar": ed.formatos_para_programa(exp.programa.clave),
     })
 
 
@@ -948,6 +948,8 @@ def formato_estandar_pdf(request, folio, clave):
         raise PermissionDenied("No tiene permiso para consultar este expediente.")
     if clave not in ed.FORMATOS_ESTANDAR:
         raise Http404("Formato estándar no reconocido.")
+    if not ed.formato_aplica(clave, exp.programa.clave):
+        raise Http404(f"El formato {clave} no corresponde a {exp.programa.nombre}.")
     pdf_bytes = ed.generar_formato_estandar_pdf(exp, clave, usuario=request.user)
     resp = HttpResponse(pdf_bytes, content_type="application/pdf")
     resp["Content-Disposition"] = f'inline; filename="{clave}_{exp.folio}.pdf"'

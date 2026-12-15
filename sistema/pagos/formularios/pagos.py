@@ -29,3 +29,33 @@ class PagoForm(Bs, forms.Form):
 class RemisionForm(Bs, forms.Form):
     oficio = forms.CharField(label="Oficio o referencia de la remisión", required=False, max_length=120)
     observaciones = forms.CharField(label="Observaciones", required=False, widget=forms.Textarea(attrs={"rows": 2}))
+
+
+class ConfirmarRecepcionForm(Bs, forms.Form):
+    fecha_recepcion = forms.DateField(
+        label="Fecha de recepción", required=False,
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+    )
+    archivo = forms.FileField(
+        label="Acuse de recibo firmado (PDF/JPG/PNG, opcional)", required=False,
+        help_text="Si no se adjunta archivo, se genera la constancia estándar del sistema.",
+    )
+    observaciones = forms.CharField(
+        label="Observaciones", required=False, max_length=500,
+        widget=forms.TextInput(attrs={"placeholder": "Observaciones (opcional)"}),
+    )
+
+
+class VerificarRecepcionForm(Bs, forms.Form):
+    resultado = forms.ChoiceField(
+        label="Resultado de la verificación",
+        choices=[
+            ("revisado", "Verificado (correcto)"),
+            ("con_observaciones", "Verificado con observaciones"),
+            ("devuelto", "Observar / devolver para corregir"),
+        ],
+    )
+    observaciones = forms.CharField(
+        label="Observaciones", required=False, max_length=500,
+        widget=forms.TextInput(attrs={"placeholder": "Obligatorias si se devuelve"}),
+    )

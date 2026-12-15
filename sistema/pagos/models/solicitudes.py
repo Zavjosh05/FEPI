@@ -35,6 +35,8 @@ class SolicitudPago(models.Model):
 
     expediente = models.ForeignKey(Expediente, on_delete=models.PROTECT, related_name="solicitudes_pago")
     ministracion = models.PositiveIntegerField(help_text="Número de la ministración (1 = primera).")
+    periodo = models.CharField(max_length=7, blank=True, db_index=True,
+                               help_text="Periodo mensual asociado (ej. 2026-01 en PEG).")
     porcentaje = models.DecimalField(max_digits=6, decimal_places=2)
     importe = models.DecimalField(max_digits=14, decimal_places=2, help_text="El de nucleo.montos.monto_aprobado.")
     tipo_pago = models.CharField(max_length=30, help_text="Clave de datos/pagos.json (tipos_pago).")

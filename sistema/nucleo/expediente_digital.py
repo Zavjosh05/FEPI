@@ -139,10 +139,51 @@ ETAPAS_EXPEDIENTE = [
     ("08_Seguimiento_y_Cierre", "8. Seguimiento, incidencias y cierre"),
 ]
 
+# Título de la etapa 7 según lo que entrega el programa: reportes mensuales (PEG), entregables que condicionan la
+# segunda ministración (MFS) o verificación en campo (CC, PS, RHF y PSAHEM).
+NOMBRE_EJECUCION = {
+    "PEG": "Ejecución y reportes mensuales",
+    "MFS": "Ejecución y entregables",
+}
+NOMBRE_EJECUCION_OMISION = "Ejecución y verificación en campo"
+
+
+def _entrega_planta(expediente):
+    from contrato import planta
+
+    return planta.aplica(expediente)[0]
+
+
+def etapas_para_programa(expediente):
+    """Carpetas del expediente que corresponden a su programa, numeradas en orden.
+
+    Cada renglón es ``{"clave", "carpeta", "nombre"}``: ``clave`` es la etapa fija (``ETAPAS_EXPEDIENTE``) con la que
+    se clasifica cada archivo; ``carpeta`` y ``nombre`` son los que se muestran y los del ZIP. PEG no tiene visita
+    técnica ni polígono; «y Vale de Planta» solo va en los programas que entregan planta con Vale (PS y RHF salvo la
+    Modalidad uno de Restauración Forestal Integral)."""
+    programa = expediente.programa
+    renglones = []
+    for clave, nombre in ETAPAS_EXPEDIENTE:
+        if clave == "02_Visita_tecnica" and not programa.usa_poligono:
+            continue
+        texto = nombre.split(". ", 1)[1]
+        if clave == "06_Pagos_y_Planta" and not _entrega_planta(expediente):
+            texto = "Pagos"
+        elif clave == "07_Ejecucion_y_Verificacion":
+            texto = NOMBRE_EJECUCION.get(programa.clave, NOMBRE_EJECUCION_OMISION)
+        numero = len(renglones) + 1
+        sufijo = clave.split("_", 1)[1]
+        if clave == "06_Pagos_y_Planta" and texto == "Pagos":
+            sufijo = "Pagos"
+        renglones.append({"clave": clave, "carpeta": f"{numero:02d}_{sufijo}", "nombre": f"{numero}. {texto}"})
+    return renglones
+
 FORMATOS_ESTANDAR = {
     "minuta": {
         "titulo": "Minuta de reunión o visita técnica",
         "clave_formato": "MINUTA-PB",
+        # PEG no tiene visita técnica al predio (no usa polígono).
+        "programas": ["CC", "MFS", "PS", "RHF", "PSA"],
         "version_sistema": True,
         "secciones": [
             {"titulo": "1. Asistentes", "columnas": ["Nombre", "Cargo / Calidad", "Unidad / Comunidad"], "filas": [["—", "Personal de PROBOSQUE / Persona solicitante", "—"]]},
@@ -153,6 +194,8 @@ FORMATOS_ESTANDAR = {
     "reporte": {
         "titulo": "Reporte periódico de actividades",
         "clave_formato": "REPORTE-PB",
+        # Solo el Guardabosque entrega reportes mensuales (ROP PEG 8.1.7 l).
+        "programas": ["PEG"],
         "version_sistema": True,
         "secciones": [
             {"titulo": "1. Actividades realizadas en el periodo", "columnas": ["Actividad", "Avance", "Observaciones"], "filas": [["Recorridos, vigilancia y conservación forestal", "En seguimiento", "Sin incidencias reportadas"]]},
@@ -161,6 +204,7 @@ FORMATOS_ESTANDAR = {
     "FO-PB-520-B": {
         "titulo": "Propuesta de actividades para mantener o incrementar almacenes de carbono",
         "clave_formato": "FO-PB-520-B",
+        "programas": ["CC"],
         "version_sistema": True,
         "secciones": [
             {"titulo": "1. Actividades propuestas", "columnas": ["Actividad", "Superficie / Meta", "Periodo"], "filas": [
@@ -172,6 +216,8 @@ FORMATOS_ESTANDAR = {
     "FO-PB-509-A": {
         "titulo": "Informe Final de Actividades",
         "clave_formato": "FO-PB-509-A",
+        # Informe final: CC 7.2 y PSAHEM 8.1.7 fr. XVII (tipos_envio «informe_final» de datos/ejecucion.json).
+        "programas": ["CC", "PSA"],
         "version_sistema": True,
         "secciones": [
             {"titulo": "1. Resumen de cumplimiento de metas", "columnas": ["Concepto", "Comprometido", "Realizado"], "filas": [
@@ -196,6 +242,20 @@ FORMATOS_ESTANDAR = {
         ],
     },
 }
+
+
+def formato_aplica(clave_formato, clave_programa):
+    """True si el formato estándar corresponde al programa (sin ``programas`` aplica a todos)."""
+    cfg = FORMATOS_ESTANDAR.get(clave_formato)
+    if cfg is None:
+        return False
+    programas = cfg.get("programas")
+    return programas is None or (clave_programa or "").upper() in programas
+
+
+def formatos_para_programa(clave_programa):
+    """Formatos estándar del programa, en el orden de ``FORMATOS_ESTANDAR``."""
+    return {clave: cfg for clave, cfg in FORMATOS_ESTANDAR.items() if formato_aplica(clave, clave_programa)}
 
 
 def casilla_de_requisito(clave_programa, clave_requisito):
@@ -253,10 +313,35 @@ def _etapa_de_documento(doc):
     return "01_Recepcion"
 
 
+def _etapa_de_comprobacion(comprobacion):
+    """Carpeta de un envío de M4: el acuse de recibo del depósito va con los pagos; el aviso de caso fortuito, con las
+    incidencias; reportes, informes, avisos de término, bitácoras y solicitudes de auditoría, con la ejecución."""
+    if comprobacion.tipo == "acuse_deposito":
+        return "06_Pagos_y_Planta"
+    if comprobacion.tipo == "caso_fortuito":
+        return "08_Seguimiento_y_Cierre"
+    return "07_Ejecucion_y_Verificacion"
+
+
+def _nombre_archivo_comprobacion(comprobacion):
+    ext = Path(comprobacion.archivo.name).suffix.lower() or ".pdf"
+    partes = [_slug_nombre_doc(comprobacion.nombre)]
+    if comprobacion.periodo:
+        partes.append(comprobacion.periodo)
+    partes.append(comprobacion.expediente.folio)
+    return "-".join(partes) + ext
+
+
 def arbol_expediente(expediente, *, para_portal=False):
-    """Construye el árbol por etapas de todos los acuses y documentos del expediente."""
-    grupos = {clave: {"carpeta": clave, "nombre": nom, "elementos": []} for clave, nom in ETAPAS_EXPEDIENTE}
+    """Construye el árbol por etapas de los acuses, documentos y envíos (M4) del expediente, solo con las carpetas
+    que corresponden a su programa (``etapas_para_programa``)."""
+    etapas = etapas_para_programa(expediente)
+    grupos = {e["clave"]: {"carpeta": e["carpeta"], "nombre": e["nombre"], "elementos": []} for e in etapas}
     cl_prog = expediente.programa.clave
+
+    def _grupo(clave):
+        # Una etapa que el programa no tiene (p. ej., la visita técnica en PEG) no pierde lo que llegue a ella.
+        return grupos.get(clave) or grupos["01_Recepcion"]
 
     qs_acuses = expediente.acuses.select_related("emitido_por", "unidad").order_by("fecha_hora", "id")
     if para_portal:
@@ -268,7 +353,7 @@ def arbol_expediente(expediente, *, para_portal=False):
             if para_portal
             else reverse("nucleo:acuse", args=[a.folio])
         )
-        grupos[etapa]["elementos"].append({
+        _grupo(etapa)["elementos"].append({
             "clase": "acuse",
             "id": a.pk,
             "folio": a.folio,
@@ -302,7 +387,7 @@ def arbol_expediente(expediente, *, para_portal=False):
             if para_portal
             else reverse("nucleo:documento_identificacion", args=[expediente.folio, d.pk])
         )
-        grupos[etapa]["elementos"].append({
+        _grupo(etapa)["elementos"].append({
             "clase": "documento",
             "id": d.pk,
             "folio": "",
@@ -318,6 +403,33 @@ def arbol_expediente(expediente, *, para_portal=False):
             "casilla": casilla,
             "url_identificacion": url_id,
             "obj": d,
+        })
+
+    qs_comp = (expediente.comprobaciones.exclude(archivo="").select_related("enviada_por", "revision_unidad")
+               .order_by("enviada_en", "id"))
+    for c in qs_comp:
+        url_ver = (
+            reverse("ejecucion_portal:archivo", args=[expediente.folio, c.pk])
+            if para_portal
+            else reverse("ejecucion:archivo", args=[c.pk])
+        )
+        titulo = c.nombre + (f" · {c.periodo}" if c.periodo else "")
+        _grupo(_etapa_de_comprobacion(c))["elementos"].append({
+            "clase": "comprobacion",
+            "id": c.pk,
+            "folio": c.acuse.folio if c.acuse_id else "",
+            "titulo": titulo,
+            "tipo_etiqueta": "Envío de la persona beneficiaria",
+            "fecha_local": timezone.localtime(c.enviada_en),
+            "autor": str(c.enviada_por) if c.enviada_por_id else (c.persona_entrega or ""),
+            "unidad": "",
+            "url_ver": url_ver,
+            "url_descarga": url_ver + "?descargar=1",
+            "nombre_archivo": _nombre_archivo_comprobacion(c),
+            "tipo_visor": "",
+            "casilla": "",
+            "url_identificacion": "",
+            "obj": c,
         })
 
     if not para_portal:
@@ -341,8 +453,8 @@ def arbol_expediente(expediente, *, para_portal=False):
         })
 
     salida = []
-    for clave, _ in ETAPAS_EXPEDIENTE:
-        g = grupos[clave]
+    for etapa in etapas:
+        g = grupos[etapa["clave"]]
         g["elementos"].sort(key=lambda e: e["fecha_local"])
         salida.append(g)
     return salida
