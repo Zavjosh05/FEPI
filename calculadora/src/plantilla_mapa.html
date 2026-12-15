@@ -127,7 +127,7 @@ button:focus-visible, input:focus-visible, tr:focus-visible, .cifra-accion:focus
   font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
   padding: 6px 10px; width: min(240px, 60vw);
 }
-.lienzo { position: relative; min-width: 0; }
+.lienzo { position: relative; min-width: 0; overflow: hidden; }
 #mapa { display: block; width: 100%; height: clamp(360px, 64vh, 660px); touch-action: none; cursor: grab; }
 #mapa:active { cursor: grabbing; }
 .raster { image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none; }
@@ -135,6 +135,31 @@ button:focus-visible, input:focus-visible, tr:focus-visible, .cifra-accion:focus
 .comparador-ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--surface); font-size: .9rem; min-width: 0; }
 .comparador-ctrl .comp-etq { font-family: var(--f-titulo); font-weight: 600; font-size: .95rem; color: var(--ink); white-space: nowrap; }
 .comparador-ctrl input[type="range"] { flex: 1 1 140px; min-width: 0; accent-color: var(--accent); cursor: pointer; margin: 0; }
+#comp-panel { padding: 10px 14px; background: var(--hover); border-bottom: 1px solid var(--line); }
+#comp-panel label { min-width: 0; }
+#comp-panel select { min-width: 6em; max-width: 100%; font-size: .94rem; }
+#comp-panel button, #detalle .comp-volver { background: var(--surface); color: var(--accent); border: 1px solid var(--accent);
+  border-radius: 8px; padding: 7px 10px; cursor: pointer; font: 600 .92rem var(--f-texto); }
+#comp-panel button { margin-left: auto; }
+#comp-drag { position: absolute; top: 50%; transform: translate(-50%,-50%); width: 38px; height: 38px;
+  background: var(--accent); color: var(--accent-ink); border: 2px solid white; border-radius: 50%; cursor: ew-resize;
+  touch-action: none; box-shadow: 0 1px 6px #0005; display: grid; place-items: center; font-size: 21px; user-select: none; }
+.comp-anios { position: absolute; top: 12px; left: 12px; right: 62px; display: flex; justify-content: space-between; pointer-events: none; }
+.comp-anios b { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; font-size: .9rem; }
+.comp-incendios { pointer-events: none; fill-rule: evenodd; }
+.comp-balance { font-variant-numeric: tabular-nums; width: 100%; border-collapse: collapse; font-size: .86rem; }
+.comp-balance td, .comp-balance th { text-align: right; padding: 4px; border-bottom: 1px solid var(--line); }
+.comp-balance th:first-child { text-align: left; font-weight: 500; overflow-wrap: anywhere; }
+.nota-mapa a { color: var(--accent); }
+.comp-balance .muestra-inline { margin-right: 4px; }
+#hist-mapa:disabled { background: var(--line); color: var(--ink-2); cursor: default; }
+#hist-limite { flex-basis: 100%; }
+@media (max-width: 620px) {
+  #comp-panel label:first-child { width: 100%; }
+  #comp-panel button { margin: 0; }
+  #comp-panel select { min-width: 5.5em; }
+  #comp-panel { gap: 6px; padding: 10px; }
+}
 .fondo path { fill: var(--sin-bosque); stroke: none; pointer-events: none; }
 .u { stroke: var(--limites); stroke-width: .6; vector-effect: non-scaling-stroke; fill: transparent; cursor: pointer; }
 .vista-coropleta .fondo, .vista-coropleta .raster { display: none; }
@@ -407,7 +432,9 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       <label><span class="etiqueta">Territorio</span><select id="hist-zona"></select></label>
       <label><span class="etiqueta">Desde</span><select id="hist-desde"></select></label>
       <label><span class="etiqueta">Hasta</span><select id="hist-hasta"></select></label>
+      <button type="button" id="hist-mapa">Ver en el mapa</button>
       <button type="button" id="hist-csv">Descargar CSV</button>
+      <p id="hist-limite" hidden></p>
     </div>
     <div id="hist-datos" aria-live="polite"></div>
   </details>
@@ -430,8 +457,22 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
           <datalist id="lista-unidades"></datalist>
         </div>
       </div>
+      <div id="comp-panel" class="selector-anios" hidden>
+        <label><span class="etiqueta">Comparar en el mapa</span><select id="comp-capa">
+          <option value="ndvi">Densidad de bosque · NDVI</option>
+          <option value="cambio">Ganancia y pérdida de bosque</option>
+          <option value="tipo">Arbolado por tipo de bosque</option>
+          <option value="uso">Uso y cobertura del suelo</option>
+          <option value="fuego">Incendios por municipio</option>
+        </select></label>
+        <label><span class="etiqueta">Antes</span><select id="comp-inicio"></select></label>
+        <label><span class="etiqueta">Después</span><select id="comp-fin"></select></label>
+        <button type="button" id="comp-tabla">Tabla y CSV</button>
+      </div>
       <div class="lienzo" id="lienzo">
         <svg id="mapa" role="img" aria-label="Mapa de la masa forestal por municipio"></svg>
+        <div class="comp-anios" id="comp-anios" hidden><b></b><b></b></div>
+        <div id="comp-drag" aria-hidden="true" hidden>↔</div>
         <div class="zoom-botones">
           <button type="button" id="acercar" aria-label="Acercar">+</button>
           <button type="button" id="alejar" aria-label="Alejar">−</button>
@@ -612,7 +653,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
                capas: { 1: true, 2: true, 3: true, 4: true }, perd: {},
                usvTipo: CAPAS_USV && CAPAS_USV.tipo_bosque ? Object.fromEntries(CAPAS_USV.tipo_bosque.clases.map(c => [c.id, true])) : {},
                usvUso: CAPAS_USV && CAPAS_USV.uso_suelo ? Object.fromEntries(CAPAS_USV.uso_suelo.clases.map(c => [c.id, true])) : {},
-               aislarIncendios: false, compPos: 50,
+               aislarIncendios: false, compPos: 50, compCapa: "ndvi", compInicio: null, compFin: null,
                orden: { col: "neto", asc: true }, soloBosque: true, incendios: false, ordenInc: { col: "en_bosque", asc: false } };
   let capasPrevias = null;
   const P = () => D.periodos[st.p];
@@ -712,6 +753,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       if (e.vista === "uso_suelo") tareas.push(cargarUsoSueloResumen());
     } else {
       tareas.push(cargarComparacion(e.p), cargarDestino(e.p));
+      if (e.vista === "comparador" && hayCapasAnuales) tareas.push(cargarHistorico());
       if (e.vista === "incendios" || e.incendios) tareas.push(cargarIncendios(e.p));
       if (e.vista === "tendencia" && S) { tareas.push(cargarAnio(0), cargarTendencias()); }
       if (e.sel) { D.periodos.forEach((p, i) => tareas.push(cargarComparacion(i))); todosLosAnios(); }
@@ -752,26 +794,39 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   const serieHist = hist("serie"), zonaHist = hist("zona");
   const desdeHist = hist("desde"), hastaHist = hist("hasta");
   let serieHistorica, seleccionAnterior, csvHistorico;
+  const hayCapasAnuales = archivosSet.has("historico.json") && archivosSet.has("cuadriculas/historico_2017.png");
+  async function cargarHistorico() {
+    if (serieHistorica) return;
+    const datos = await leer("historico.json");
+    if (serieHistorica) return;
+    serieHistorica = datos;
+    zonaHist.add(new Option(D.titulo, 0));
+    serieHistorica.municipios.forEach((n, i) => zonaHist.add(new Option(n, i + 1)));
+    hist("controles").hidden = false;
+  }
   historico.hidden = !IDX.archivos.includes("historico.json");
   historico.addEventListener("toggle", async () => {
     if (!historico.open || serieHistorica) return;
     hist("datos").textContent = "Consultando series históricas…";
     try {
-      serieHistorica = await leer("historico.json");
+      await cargarHistorico();
     } catch {
       hist("datos").textContent = "No se pudo cargar el histórico. Cierra y abre este panel para reintentar.";
       return;
     }
-    zonaHist.add(new Option(D.titulo, 0));
-    serieHistorica.municipios.forEach((n, i) => zonaHist.add(new Option(n, i + 1)));
-    hist("controles").hidden = false;
     sincronizarHistorico();
   });
 
   function sincronizarHistorico() {
     historico.hidden = enAnio() || !IDX.archivos.includes("historico.json");
     if (!serieHistorica || enAnio()) return;
-    if (st.sel !== seleccionAnterior) {
+    if (enComparador()) {
+      serieHist.value = esHistorico() ? (st.compCapa === "fuego" ? "fuego" : "anual") : "mapa";
+      const [a,b] = periodoComp();
+      desdeHist.replaceChildren(new Option(a,a));
+      hastaHist.replaceChildren(new Option(b,b));
+    }
+    if (enComparador() || st.sel !== seleccionAnterior) {
       seleccionAnterior = st.sel;
       zonaHist.value = String(serieHistorica.municipios.indexOf(st.sel) + 1);
     }
@@ -802,6 +857,13 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     const i = +zonaHist.value, muni = serieHistorica.municipios[i - 1], lugar = muni || D.titulo;
     const a = +desdeHist.value, b = +hastaHist.value, p = P();
     const fuente = serieHist.value, anual = fuente === "anual";
+    const limite = fuente === "fuego" && serieHistorica.incendios[a]?.[1] == null
+      ? "Para el mapa de incendios elige dos años desde 2012. Los años anteriores solo tienen total estatal."
+      : fuente === "mapa" && !tieneComparador(p) ? "La comparación preliminar no tiene dos capas anuales NDVI. Elige la serie anual para ver el mapa." : "";
+    hist("mapa").hidden = !hayCapasAnuales;
+    hist("mapa").disabled = !!limite;
+    hist("limite").hidden = !limite;
+    hist("limite").textContent = limite;
     const titulo = anual ? "Impact Observatory · Sentinel-2" : fuente === "mapa" ? "NDVI · " + p.meses : "CONAFOR";
     const csv = [["Territorio","Fuente","Indicador","Unidad","Desde","Hasta","Inicial","Final","Ganancia","Pérdida","Cambio neto"]];
     const filaCSV = (grupo, nombre, unidad, valores, origen = titulo, inicio = a, fin = b) =>
@@ -957,7 +1019,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     } else {
       restaurarAislamiento(st);
     }
-    pintarCabecera(); pintarVistas(); pintarCoropletas(); pintarLeyenda(); pintarRaster(); pintarPuntos();
+    pintarCabecera(); pintarVistas(); pintarCoropletas(); pintarLeyenda(); pintarRaster(); pintarPuntos(); pintarDetalle();
   }
 
   function pintarCabecera() {
@@ -1029,6 +1091,8 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     .attr("width", 7).attr("height", 7).attr("patternTransform", "rotate(45)");
   patron.append("rect").attr("width", 7).attr("height", 7).style("fill", "var(--surface)");
   patron.append("line").attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", 7).style("stroke", "var(--rayado)").attr("stroke-width", 2.5);
+  const clipAntesRect = defs.append("clipPath").attr("id", "clip-antes")
+    .append("rect").attr("x", 0).attr("y", 0).attr("width", W / 2).attr("height", H);
   const clipDespuesRect = defs.append("clipPath").attr("id", "clip-despues")
     .append("rect").attr("id", "clip-despues-rect").attr("x", W / 2).attr("y", 0).attr("width", W / 2).attr("height", H);
   const g = svg.append("g");
@@ -1036,6 +1100,8 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   const raster = g.append("image").attr("class", "raster").attr("width", W).attr("height", H).attr("x", 0).attr("y", 0);
   const rasterDespues = g.append("image").attr("class", "raster raster-despues").attr("width", W).attr("height", H).attr("x", 0).attr("y", 0)
     .attr("clip-path", "url(#clip-despues)").style("display", "none");
+  const incendiosComp = ["antes","despues"].map(lado => g.append("g").attr("class","comp-incendios")
+    .attr("clip-path",`url(#clip-${lado})`));
   const unidades = g.append("g").selectAll("path").data(D.unidades).join("path")
     .attr("class", "u").attr("d", u => u.d).attr("tabindex", -1)
     .on("pointerenter", (e, u) => { d3.select(e.currentTarget).classed("encima", true).raise(); mostrarGlobo(e, u); })
@@ -1051,23 +1117,114 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   const elDeslizadorComp = document.getElementById("deslizador-comp");
   const elCompAntes = document.getElementById("comp-etq-antes");
   const elCompDespues = document.getElementById("comp-etq-despues");
+  const comp = id => document.getElementById("comp-" + id);
+  const enComparador = () => !enAnio() && st.vista === "comparador";
+  const esHistorico = () => enComparador() && st.compCapa !== "ndvi";
+  const periodoComp = () => esHistorico() ? [st.compInicio, st.compFin] : [P().base, P().actual];
+  const aniosComp = capa => capa === "fuego"
+    ? Object.keys(serieHistorica.incendios).map(Number).filter(a => serieHistorica.incendios[a].length > 1)
+    : capa === "ndvi" ? [...new Set(D.periodos.filter(tieneComparador).flatMap(p => [p.base, p.actual]))].sort()
+    : serieHistorica.anios;
+
+  function opcionesComp() {
+    const [a,b] = periodoComp(), anios = aniosComp(st.compCapa);
+    const posible = (x,y) => x < y && (esHistorico() || tieneComparador(D.periodos[porPar[par(x,y)]]));
+    comp("capa").value = st.compCapa;
+    comp("capa").options[0].disabled = !tieneComparador(P());
+    comp("inicio").replaceChildren(...anios.filter(x => anios.some(y => posible(x,y))).map(x => new Option(x,x,false,x===a)));
+    comp("fin").replaceChildren(...anios.filter(y => posible(a,y)).map(y => new Option(y,y,false,y===b)));
+  }
+
+  function elegirComp(capa, inicio, fin) {
+    const anios = aniosComp(capa);
+    const a = anios.slice(0,-1).includes(inicio) ? inicio : anios[0];
+    const validos = anios.filter(y => y > a && (capa !== "ndvi" || tieneComparador(D.periodos[porPar[par(a,y)]])));
+    const b = validos.includes(fin) ? fin : validos.at(-1);
+    if (capa === "ndvi") {
+      st.compCapa = capa;
+      cambiarPeriodo(porPar[par(a,b)]);
+      return;
+    }
+    st.compCapa = capa; st.compInicio = a; st.compFin = b;
+    pintarDetalle(); pintarLeyenda(); pintarRaster();
+    sincronizarHistorico();
+  }
+  comp("capa").onchange = () => {
+    const capa = comp("capa").value;
+    const [a,b] = capa === "ndvi" ? [P().base,P().actual] : [st.compInicio,st.compFin];
+    elegirComp(capa,a,b);
+  };
+  comp("inicio").onchange = comp("fin").onchange = () => elegirComp(st.compCapa,+comp("inicio").value,+comp("fin").value);
+
+  hist("mapa").onclick = async () => {
+    const nombre = serieHistorica.municipios[+zonaHist.value - 1] || null;
+    await actualizar(e => {
+      restaurarAislamiento(e);
+      e.vista = "comparador"; e.sel = nombre;
+      const anual = ["tipo","uso"].includes(e.compCapa) ? e.compCapa : "cambio";
+      e.compCapa = serieHist.value === "mapa" ? "ndvi" : serieHist.value === "fuego" ? "fuego" : anual;
+      if (e.compCapa !== "ndvi") {
+        e.compInicio = +desdeHist.value;
+        e.compFin = +hastaHist.value;
+      }
+    });
+    if (!enComparador()) return;
+    if (nombre) zoomA(porNombre[nombre].bbox);
+    else svg.call(zoom.transform,d3.zoomIdentity);
+    comp("panel").scrollIntoView({block:"start"});
+  };
+  comp("tabla").onclick = () => {
+    sincronizarHistorico();
+    historico.open = true;
+    historico.scrollIntoView({block:"start"});
+  };
+
+  // El tirador opera en el mismo sistema de coordenadas que el SVG, incluso con márgenes.
+  const tirador = comp("drag");
+  tirador.onpointerdown = e => {
+    tirador.setPointerCapture(e.pointerId);
+    ocultarGlobo();
+  };
+  tirador.onpointermove = e => {
+    if (!tirador.hasPointerCapture(e.pointerId)) return;
+    const [x] = d3.pointer(e,svg.node());
+    st.compPos = Math.max(0,Math.min(100,Math.round(x/W*100)));
+    elDeslizadorComp.value = String(st.compPos);
+    actualizarClipComparador();
+  };
+  new ResizeObserver(() => {
+    ocultarGlobo();
+    if (enComparador()) actualizarClipComparador();
+  }).observe(svg.node());
+
   function actualizarClipComparador(tr) {
     const t = tr || d3.zoomTransform(svg.node());
     const vx = (st.compPos / 100) * W;
     const xSplit = (vx - t.x) / t.k;
     const xc = Math.max(0, Math.min(W, xSplit));
     clipDespuesRect.attr("x", xc).attr("width", Math.max(0, W - xc));
+    clipAntesRect.attr("width", xc);
     lineaComp.attr("x1", vx).attr("x2", vx);
+    const punto = new DOMPoint(vx,0).matrixTransform(svg.node().getScreenCTM());
+    const rect = svg.node().getBoundingClientRect();
+    tirador.style.left = Math.max(19,Math.min(rect.width-19,punto.x-rect.left)) + "px";
   }
   function actualizarComparadorUI() {
-    const activo = !enAnio() && st.vista === "comparador" && tieneComparador(P());
+    const activo = enComparador(), fuego = activo && st.compCapa === "fuego";
+    comp("panel").hidden = !activo || !hayCapasAnuales;
+    tirador.hidden = comp("anios").hidden = !activo;
+    raster.attr("clip-path",activo ? "url(#clip-antes)" : null).style("display",fuego ? "none" : null);
+    incendiosComp.forEach(c => c.style("display",fuego ? null : "none"));
     elCompCtrl.hidden = !activo;
-    rasterDespues.style("display", activo ? null : "none");
+    rasterDespues.style("display", activo && !fuego ? null : "none");
     lineaComp.style("display", activo ? null : "none");
     if (activo) {
-      const p = P();
-      elCompAntes.textContent = `Antes: ${p.base}`;
-      elCompDespues.textContent = `Después: ${p.actual}`;
+      const [a,b] = periodoComp();
+      if (hayCapasAnuales) opcionesComp();
+      elCompAntes.textContent = `Antes · ${a}`;
+      elCompDespues.textContent = `Después · ${b}`;
+      comp("anios").firstElementChild.textContent = a;
+      comp("anios").lastElementChild.textContent = b;
       elDeslizadorComp.value = String(st.compPos);
       actualizarClipComparador();
     }
@@ -1123,7 +1280,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       return vs;
     }
     const vs = [["cobertura", "Cambio de cobertura"]];
-    if (tieneComparador(p)) vs.push(["comparador", "Antes / después"]);
+    if (tieneComparador(p) || hayCapasAnuales) vs.push(["comparador", "Antes / después"]);
     vs.push(["neto", "Cambio neto por municipio"], ["incendios", "Incendios"], ["destino", "Destino de la pérdida"]);
     if (S) vs.push(["perdida", "Año de pérdida"], ["tendencia", "Tendencia por municipio"]);
     if (D.inventario) vs.push(["inventario", "Inventario forestal"]);
@@ -1136,6 +1293,16 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     el.innerHTML = vistasDe(st.modo).map(([v, t]) => `<button type="button" role="radio" data-vista="${v}" aria-checked="${v === st.vista}">${t}</button>`).join("");
     el.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
       const v = b.dataset.vista;
+      if (v === "comparador") {
+        actualizar(e => {
+          restaurarAislamiento(e);
+          e.vista = v;
+          if (!tieneComparador(P()) && e.compCapa === "ndvi") {
+            e.compCapa = "cambio"; e.compInicio = 2017; e.compFin = 2024;
+          }
+        });
+        return;
+      }
       if (v === "incendios" || v === "inventario" || v === "tendencia" || v === "uso_suelo") {
         actualizar(e => { if (v !== "cobertura") restaurarAislamiento(e); e.vista = v; });
         return;
@@ -1144,7 +1311,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       if (cambioAisl) restaurarAislamiento(st);
       st.vista = v;
       if (cambioAisl) pintarCabecera();
-      pintarVistas(); pintarCoropletas(); pintarLeyenda(); pintarRaster(); pintarPuntos();
+      pintarVistas(); pintarCoropletas(); pintarLeyenda(); pintarRaster(); pintarPuntos(); pintarDetalle();
     }));
   }
 
@@ -1276,10 +1443,130 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     }
     return imagenCache[clave];
   }
+  // La clasificación anual conserva la zona INEGI en las celdas con arbolado (12 + tipo).
+  const coloresUso = {1:"#387dbb",2:"#197047",4:"#8078bf",5:"#edae38",7:"#c94845",8:"#ad8264",9:"#e4f6ff",11:"#c4ce81"};
+  const coloresTipo = ["#739c8a",...(CAPAS_USV?.tipo_bosque?.clases || []).map(c => c.color)];
+  const coloresCambio = ["#18704d","#cc4b27","#286ad5"];
+  const coloresFuego = ["#f5f2de","#f8d594","#f59a55","#dc542d","#9f222b","#511935"];
+  const sinMuestra = "#9699ab";
+  const indiceMunicipio = nombre => serieHistorica.municipios.indexOf(nombre) + 1;
+  const filaAnual = nombre => serieHistorica.pares[`${st.compInicio}_${st.compFin}`][indiceMunicipio(nombre)];
+  function pintarFuegoComp() {
+    periodoComp().forEach((a,i) => {
+      const valores = serieHistorica.incendios[a];
+      incendiosComp[i].attr("data-anio",a).selectAll("path").data(D.unidades).join("path")
+        .attr("d",u => u.d).attr("data-nombre",u => u.nombre)
+        .attr("fill",u => {
+          const n = valores[indiceMunicipio(u.nombre)];
+          return coloresFuego[n === 0 ? 0 : n <= 5 ? 1 : n <= 10 ? 2 : n <= 25 ? 3 : n <= 50 ? 4 : 5];
+        });
+    });
+  }
+
+  async function rasterAnual(a,b,capa,yo) {
+    const nombres = [a,b].map(t => `historico_${t}.png`);
+    const datos = await Promise.all(nombres.map(n => leerClases(n,urlCuadricula(n),1)));
+    if (yo !== pintando) return;
+    const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext("2d"), img = ctx.createImageData(W,H);
+    const sinDato = hex(sinMuestra), tipos = coloresTipo.map(hex);
+    const uso = Object.fromEntries(Object.entries(coloresUso).map(([k,v]) => [k,hex(v)]));
+    const [estable,perdida,ganancia] = coloresCambio.map(hex);
+    const urls = datos.map((actual,i) => {
+      const otro = datos[1-i], rgba = img.data;
+      rgba.fill(0);
+      for (let j=0; j<actual.length; j++) {
+        const x = actual[j], y = otro[j];
+        if (!x || !y) continue;
+        let color;
+        if (x === 10 || y === 10) color = sinDato;
+        else if (capa === "uso") color = uso[x >= 12 ? 2 : x];
+        else if (capa === "tipo") color = tipos[x - 12];
+        else if (x > 12) color = y > 12 ? estable : i === 0 ? perdida : ganancia;
+        if (!color) continue;
+        const o = j*4;
+        rgba[o] = color[0]; rgba[o+1] = color[1]; rgba[o+2] = color[2]; rgba[o+3] = 255;
+      }
+      ctx.putImageData(img,0,0);
+      return canvas.toDataURL("image/png");
+    });
+    [raster,rasterDespues].forEach((r,i) => r.attr("href",urls[i]).attr("data-capa",nombres[i]).attr("data-tema",capa));
+  }
+
+  function leyendaHistorica(titulo,ul,nota) {
+    const h = serieHistorica, tema = st.compCapa;
+    const categorias = {
+      cambio: [["Bosque en ambos años","Pérdida · lado anterior","Ganancia · lado posterior"],coloresCambio],
+      tipo: [h.tipos,coloresTipo],
+      uso: [h.usos,Object.values(coloresUso)],
+      fuego: [["0","1 a 5","6 a 10","11 a 25","26 a 50","Más de 50"],coloresFuego],
+    };
+    const [nombres,colores] = categorias[tema];
+    titulo.textContent = tema === "fuego" ? "Incendios al año" : "Clave de colores";
+    const item = (c,n) => `<li><span class="muestra" style="background:${c}"></span>${esc(n)}</li>`;
+    ul.innerHTML = nombres.map((n,i) => item(colores[i],n)).join("");
+    if (tema === "fuego") {
+      nota.textContent = "CONAFOR · SNIF. Cada color representa el número de incendios registrados en el municipio durante el año natural. La escala es igual en ambos lados.";
+    } else {
+      if (tema !== "uso") ul.innerHTML += item("var(--sin-bosque)",tema === "tipo" ? "Sin arbolado" : "Sin bosque o fuera de la zona forestal");
+      ul.innerHTML += item(sinMuestra,"Sin dato comparable");
+      nota.textContent = (tema === "tipo" ? "El color indica la zona fija de INEGI Serie VII donde se detectaron árboles cada año. "
+        : tema === "cambio" ? "Solo se muestra el arbolado en la zona forestal INEGI. Mueve el corte para revelar las pérdidas y ganancias. "
+        : "Clases de cobertura estimadas con Sentinel-2. ") +
+        "Muestreo de " + D.celda + " m. Los cambios pueden incluir errores de clasificación.";
+      nota.insertAdjacentHTML("beforeend", ' <a href="https://registry.opendata.aws/io-lulc/">Impact Observatory, Microsoft y Esri</a> · CC BY 4.0.');
+    }
+  }
+
+  function cifrasComp(nombre, completo) {
+    const [a,b] = periodoComp(), h = serieHistorica;
+    if (st.compCapa === "fuego") {
+      const j = indiceMunicipio(nombre), x = h.incendios[a][j], y = h.incendios[b][j];
+      return `<dl><dt>Incendios en ${a}</dt><dd>${nf.format(x)}</dd><dt>Incendios en ${b}</dt><dd>${nf.format(y)}</dd>
+        <dt>Diferencia</dt><dd>${signo(y-x)}</dd></dl>`;
+    }
+    const filas = filaAnual(nombre), n = h.tipos.length;
+    const zona = filas.slice(1,n).reduce((sum,r) => sum.map((v,i) => v+r[i]),[0,0,0,0]);
+    const [x,y,g,l] = (st.compCapa === "cambio" ? zona : filas[n+h.usos.indexOf("Árboles")]).map(v => v*h.ha);
+    const etiqueta = st.compCapa === "cambio" ? "Bosque" : "Arbolado";
+    const fmt = v => nf2.format(v) + " ha";
+    const resumen = `<dl><dt>${etiqueta} ${a}</dt><dd>${fmt(x)}</dd><dt>${etiqueta} ${b}</dt><dd>${fmt(y)}</dd>
+      <dt>Ganancia</dt><dd>${fmt(g)}</dd><dt>Pérdida</dt><dd>${fmt(l)}</dd>
+      <dt>Cambio neto</dt><dd>${y>x ? "+" : ""}${fmt(y-x)}</dd></dl>`;
+    if (st.compCapa === "cambio") return resumen;
+    const esTipo = st.compCapa === "tipo", nombres = esTipo ? h.tipos : h.usos;
+    const colores = esTipo ? coloresTipo : Object.values(coloresUso);
+    const valores = esTipo ? filas.slice(0,n) : filas.slice(n);
+    const dominante = k => {
+      const max = Math.max(...valores.map(v => v[k]));
+      return max ? esc(nombres[valores.findIndex(v => v[k] === max)]) : "Sin cobertura";
+    };
+    if (!completo) return resumen + `<div>${dominante(0)} → ${dominante(1)}</div>`;
+    const tabla = nombres.map((nombre,j) => `<tr><th scope="row"><span class="muestra-inline" style="background:${colores[j]}"></span>${esc(nombre)}</th>
+      <td>${nf1.format(valores[j][0]*h.ha)}</td><td>${nf1.format(valores[j][1]*h.ha)}</td></tr>`).join("");
+    return resumen + `<table class="comp-balance"><thead><tr><th>${esTipo ? "Tipo" : "Uso"} (ha)</th><th>${a}</th><th>${b}</th></tr></thead><tbody>${tabla}</tbody></table>`;
+  }
+
   let pintando = 0;
   async function pintarRaster() {
+    const yo = ++pintando;
+    ocultarGlobo();
+    unidades.classed("encima",false);
+    raster.attr("data-tema",null);
+    rasterDespues.attr("data-tema",null);
+    actualizarComparadorUI();
+    if (esHistorico()) {
+      [raster,rasterDespues].forEach(r => r.attr("href",null).attr("data-capa",null));
+      if (st.compCapa === "fuego") { pintarFuegoComp(); return; }
+      carga(+1);
+      try {
+        await rasterAnual(st.compInicio,st.compFin,st.compCapa,yo);
+      } catch(e) {
+        if (yo === pintando) mostrarFalla(e, () => { ocultarFalla(); pintarRaster(); });
+      } finally { carga(-1); }
+      return;
+    }
     if (!enAnio() && st.vista === "comparador" && tieneComparador(P())) {
-      const yo = ++pintando;
       const p = P(), capaAntes = capaDensidadAnio(p.base), capaDespues = capaDensidadAnio(p.actual);
       const falta = !clasesCache[capaAntes.clave] || !clasesCache[capaDespues.clave];
       if (falta) { raster.attr("href", null); rasterDespues.attr("href", null); }
@@ -1289,16 +1576,13 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         if (yo !== pintando) return;
         raster.attr("href", urlAntes).attr("data-capa", capaAntes.clave);
         rasterDespues.attr("href", urlDespues).attr("data-capa", capaDespues.clave);
-        actualizarComparadorUI();
       } catch (e) {
         if (yo === pintando) { raster.attr("href", null); rasterDespues.attr("href", null); mostrarFalla(e, () => { ocultarFalla(); pintarRaster(); }); }
       } finally { carga(-1); }
       return;
     }
-    actualizarComparadorUI();
     const capa = capaRaster();
     if (!capa) return;
-    const yo = ++pintando;
     if (!clasesCache[capa.clave]) raster.attr("href", null);  // no dejar otra capa mientras llega
     carga(+1);
     try {
@@ -1319,7 +1603,9 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   const globo = document.getElementById("globo"), lienzo = document.getElementById("lienzo");
   function mostrarGlobo(e, u) {
     let cuerpo;
-    if (st.vista === "inventario") {
+    if (esHistorico()) {
+      cuerpo = cifrasComp(u.nombre,false);
+    } else if (st.vista === "inventario") {
       const r = ESP && ESP.municipios[u.nombre];
       cuerpo = r ? `<dl><dt>Inventario ${esc(D.inventario.periodo)}</dt><dd>${TEXTO_SIT[r.situacion]}</dd>${r.situacion === "con_registros" ? `<dt>Árboles registrados</dt><dd>${nf.format(r.arboles)}</dd><dt>Especies</dt><dd>${nf.format(r.especies.length)}</dd>` : ""}</dl>` : "<div>Sin datos</div>";
     } else if (enAnio()) {
@@ -1360,6 +1646,10 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     globo.style.left = Math.max(8, x) + "px"; globo.style.top = Math.max(8, y) + "px";
   }
   const ocultarGlobo = () => { globo.hidden = true; };
+  lienzo.addEventListener("pointerleave", () => {
+    ocultarGlobo();
+    unidades.classed("encima",false);
+  });
 
   // ---------- Serie: gráfica pequeña (una línea, sin leyenda: el título la nombra) ----------
   // Con pocos años se rotulan todos los puntos; con muchos, el primero y el último.
@@ -1499,6 +1789,18 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
 
   function pintarDetalle() {
     const el = document.getElementById("detalle");
+    if (esHistorico()) {
+      el.innerHTML = `<h3>${esc(st.sel || D.titulo)} · ${st.compInicio} → ${st.compFin}</h3>` +
+        cifrasComp(st.sel,true) + (st.sel ? '<button class="comp-volver" type="button">Ver todo el estado</button>'
+          : '<p class="vacio">Toca un municipio para ver sus cifras o búscalo por nombre.</p>');
+      const volver = el.querySelector(".comp-volver");
+      if (volver) volver.onclick = () => {
+        seleccionar(null,false);
+        document.getElementById("buscar").value = "";
+        svg.transition().duration(dur).call(zoom.transform,d3.zoomIdentity);
+      };
+      return;
+    }
     pintarDetalleBase(el);
     el.insertAdjacentHTML("beforeend", seccionEspecies(st.sel));
   }
@@ -1911,6 +2213,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         ? `Mostrando solo pérdida por incendio (${ha(t.inc)}). Vuelve a hacer clic en la tarjeta de incendios o activa otras casillas para ver todas las clases.`
         : `${celdas} muestra la pérdida o ganancia si la hay, así que se ven más grandes de lo que son; las hectáreas reales están arriba. Apaga capas para ver una sola clase.`;
     } else if (st.vista === "comparador") {
+      if (esHistorico()) { leyendaHistorica(titulo,ul,nota); return; }
       const p = P();
       titulo.textContent = `Antes / después · ${p.base} → ${p.actual}`;
       ul.innerHTML = DENSIDAD.map(c => `<li><span class="muestra" style="background:var(${c.token})"></span>${c.nombre}</li>`).join("") +
@@ -2066,7 +2369,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     const u = porNombre[nombre];
     if (u && acercar) zoomA(u.bbox);
     const tr = [...document.querySelectorAll("#filas tr")].find(t => t.dataset.n === nombre);
-    if (tr && !acercar) tr.scrollIntoView({ block: "nearest" });
+    if (tr && !acercar && !enComparador()) tr.scrollIntoView({ block: "nearest" });
     actualizar(e => { e.sel = nombre; }, true);
   }
   function marcarSeleccion() {
@@ -2094,7 +2397,10 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       e.p = i;
       perdidaDelPeriodo(e);
       restaurarAislamiento(e);
-      if (e.vista === "comparador" && !tieneComparador(D.periodos[i])) e.vista = "cobertura";
+      if (e.vista === "comparador") {
+        e.compCapa = "ndvi";
+        if (!tieneComparador(D.periodos[i])) e.vista = "cobertura";
+      }
     });
   }
   let pintado = false;

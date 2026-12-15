@@ -800,7 +800,7 @@ def main():
     if a.historico:
         from historico import generar
         archivos["historico.json"] = generar(archivos)
-        archivos["indice.json"]["archivos"].append("historico.json")
+        archivos["indice.json"]["archivos"] = sorted(k for k in archivos if k != "indice.json")
     idx = archivos["indice.json"]
     plantilla = (Path(__file__).resolve().parent / "plantilla_mapa.html").read_text(encoding="utf-8")
     resumen = (f"{len(idx['comparaciones'])} comparación(es)"

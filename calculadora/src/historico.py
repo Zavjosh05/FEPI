@@ -8,6 +8,7 @@ from urllib.request import urlopen
 
 import numpy as np
 from openpyxl import load_workbook
+from PIL import Image
 from rasterio import MemoryFile
 from rasterio.features import rasterize
 from rasterio.transform import from_origin
@@ -112,6 +113,16 @@ def comparar(inicio, fin, municipio, tipo, n_mun, n_tipos):
     return np.concatenate((tipos, usos), axis=1).tolist()
 
 
+def capa_anual(clases, tipo, zona):
+    """PNG de una banda. 0 exterior, 10 sin dato, 12 + zona INEGI para los árboles."""
+    pixeles = np.zeros(zona.shape, dtype=np.uint8)
+    ids = np.where(np.isin(clases, list(CLASES)), clases, 10)
+    pixeles[zona] = np.where(clases == 2, 12 + tipo, ids)
+    salida = BytesIO()
+    Image.fromarray(pixeles).save(salida, format="PNG", optimize=True)
+    return salida.getvalue()
+
+
 def generar(archivos):
     idx = archivos["indice.json"]
     malla, forma = idx["malla"], (idx["alto"], idx["ancho"])
@@ -124,6 +135,8 @@ def generar(archivos):
     tipos = ["Fuera de zona forestal"] + idx["tipos"]
     fuegos = incendios(nombres)
     mapas = {a: cobertura(a, malla, *forma)[zona] for a in ANIOS}
+    for anio, clases in mapas.items():
+        archivos[f"cuadriculas/historico_{anio}.png"] = capa_anual(clases, tipo, zona)
     mun = municipios_raster[zona]
     pares = {f"{a}_{b}": comparar(mapas[a], mapas[b], mun, tipo, len(nombres), len(tipos))
              for a, b in combinations(ANIOS, 2)}

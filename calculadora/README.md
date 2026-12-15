@@ -368,6 +368,23 @@ Se puede pedir solo una de las dos (`--salida` o `--sitio`).
 
 #### Comparar bosque, uso del suelo e incendios
 
+En el mapa pulsa **Antes / después** y elige una capa y dos años. Arrastra el círculo de la
+división o usa el deslizador inferior con las flechas del teclado. Las dos mitades conservan
+el mismo acercamiento. Toca un municipio para consultar sus cifras y usa **Tabla y CSV** para
+ver el desglose. También puedes empezar por la tabla y pulsar **Ver en el mapa**.
+
+| Capa del comparador | Qué muestra |
+| --- | --- |
+| Densidad de bosque · NDVI | Los balances anuales del cálculo local, de 2023 a 2025. La comparación preliminar de 2026 no dispone de dos capas anuales. |
+| Ganancia y pérdida de bosque | En 2017–2024, verde para el bosque presente ambos años, naranja para la pérdida en el lado anterior y azul para la ganancia en el posterior. Se limita a la zona forestal de INEGI. |
+| Arbolado por tipo de bosque | Arbolado de cada año según la zona fija de INEGI Serie VII, incluida una clase fuera de la zona forestal. |
+| Uso y cobertura del suelo | Ocho clases observadas por satélite. Las celdas sin datos comparables quedan en gris en las dos mitades. |
+| Incendios por municipio | Conteos de 2012 a 2025 con la misma escala en ambos años. Los datos anteriores solo permiten consultas estatales. |
+
+Las ocho cuadrículas anuales se generan con `--historico`. Se guarda una banda por año
+con las clases de cobertura y la zona de los píxeles arbolados. El sitio pide únicamente
+los años elegidos. Los incendios se representan sobre los límites municipales del mapa.
+
 En **Comparar años**, abre **Comparar bosque, uso del suelo e incendios**. Elige un municipio o
 el Estado de México y descarga el CSV con los años, la fuente y las unidades. Hay tres opciones.
 

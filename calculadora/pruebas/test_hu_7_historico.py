@@ -4,9 +4,10 @@ import json
 from itertools import combinations
 
 import numpy as np
+from PIL import Image
 from playwright.sync_api import expect
 
-from conftest import DATOS, RAIZ
+from conftest import ARCHIVO_UNICO, DATOS, RAIZ
 
 
 def test_hu_7_2_historico_excluye_nubes_y_distingue_cambios_con_saldo_cero(monkeypatch):
@@ -73,4 +74,81 @@ def test_hu_7_2_historico_consulta_y_exportacion(abrir, servidor):
     page.select_option("#hist-zona", "0")
     page.select_option("#hist-desde", "1970")
     assert page.locator("#hist-fuegos div").count() == 56
+    assert not registro.errores
+
+
+def test_hu_7_2_celdas_del_mapa_coinciden_con_las_hectareas_publicadas(indice):
+    h = json.loads((DATOS / "historico.json").read_bytes())
+    capas = {}
+    for anio in h["anios"]:
+        with Image.open(DATOS / "cuadriculas" / f"historico_{anio}.png") as imagen:
+            assert imagen.size == (indice["ancho"], indice["alto"])
+            capas[anio] = np.asarray(imagen)
+    a, b = capas[2017], capas[2024]
+    comunes = (a != 0) & (b != 0) & (a != 10) & (b != 10)
+    filas = h["pares"]["2017_2024"][0]
+    for i in range(len(h["tipos"])):
+        x, y = a == 12 + i, b == 12 + i
+        assert [np.count_nonzero(comunes & m) for m in [x, y, y & ~x, x & ~y]] == filas[i]
+    assert np.count_nonzero(comunes & (b == 5)) == filas[len(h["tipos"]) + h["usos"].index("Cultivos")][1]
+
+
+def test_hu_7_2_mapa_historico_periodo_municipio_y_corte(abrir):
+    page, registro = abrir()
+    page.locator("#historico summary").click()
+    page.select_option("#hist-serie", "anual")
+    page.select_option("#hist-zona", label="Toluca")
+    page.select_option("#hist-desde", "2018")
+    page.select_option("#hist-hasta", "2022")
+    page.click("#hist-mapa")
+    expect(page.locator("#detalle")).to_contain_text("Toluca · 2018 → 2022")
+    primero = page.locator("image.raster:not(.raster-despues)")
+    segundo = page.locator("image.raster-despues")
+    expect(primero).to_have_attribute("data-capa", "historico_2018.png")
+    expect(segundo).to_have_attribute("data-capa", "historico_2022.png")
+    expect(primero).to_have_attribute("clip-path", "url(#clip-antes)")
+    expect(segundo).to_have_attribute("clip-path", "url(#clip-despues)")
+    page.select_option("#comp-capa", "tipo")
+    expect(page.locator("#detalle")).to_contain_text("Encino")
+    expect(segundo).to_have_attribute("data-tema", "tipo")
+    page.select_option("#comp-capa", "uso")
+    page.select_option("#comp-fin", "2024")
+    expect(segundo).to_have_attribute("data-capa", "historico_2024.png")
+    expect(page.locator("#leyenda")).to_contain_text("Cultivos")
+    page.locator("#comp-drag").scroll_into_view_if_needed()
+    caja = page.locator("#comp-drag").bounding_box()
+    x, y = caja["x"] + caja["width"]/2, caja["y"] + caja["height"]/2
+    page.mouse.move(x,y)
+    page.mouse.down()
+    page.mouse.move(x+55,y,steps=3)
+    page.mouse.up()
+    assert int(page.input_value("#deslizador-comp")) > 50
+    assert page.locator("#clip-antes rect").get_attribute("width") == page.locator("#clip-despues-rect").get_attribute("x")
+    page.click("#comp-tabla")
+    expect(page.locator("#hist-datos")).to_contain_text("Toluca · 2018 → 2024")
+    page.click("#hist-mapa")
+    expect(page.locator("#comp-capa")).to_have_value("uso")
+    page.select_option("#comp-capa", "ndvi")
+    expect(segundo).to_have_attribute("data-capa", "bosque_2025.png")
+    assert not registro.errores
+
+
+def test_hu_7_3_mapa_incendios_movil_archivo_unico(abrir):
+    page, registro = abrir(ARCHIVO_UNICO.as_uri())
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.locator("#historico summary").click()
+    page.select_option("#hist-serie", "fuego")
+    expect(page.locator("#hist-mapa")).to_be_disabled()
+    page.select_option("#hist-desde", "2012")
+    page.click("#hist-mapa")
+    expect(page.locator(".comp-incendios[data-anio='2012'] path")).to_have_count(125)
+    expect(page.locator(".comp-incendios[data-anio='2025'] path")).to_have_count(125)
+    expect(page.locator("#detalle")).to_contain_text("796")
+    page.select_option("#comp-inicio", "2024")
+    expect(page.locator("#detalle")).to_contain_text("1,079")
+    assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    page.select_option("#comp-capa", "uso")
+    expect(page.locator("image.raster-despues")).to_have_attribute("data-tema", "uso")
+    assert page.evaluate("document.body.scrollWidth <= innerWidth")
+    assert not [u for u in registro.peticiones if "/datos/" in u]
     assert not registro.errores

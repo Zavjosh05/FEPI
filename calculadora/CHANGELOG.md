@@ -8,6 +8,11 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Agregado
 
+- **Antes / después** permite comparar la cobertura forestal, el arbolado por zona INEGI,
+  el uso del suelo y los incendios municipales. La división se puede arrastrar en el mapa.
+  Cada lado se recorta por separado para que las transparencias no mezclen los dos años.
+  El mapa y la tabla comparten periodo y selección municipal al pasar de uno a otra.
+
 - Comparación y descarga CSV para el estado y los 125 municipios. Se incorporan las coberturas
   de Impact Observatory, Microsoft y Esri de 2017 a 2024, los conteos anuales estatales de CONAFOR
   de 1970 a 2025 y los municipales desde 2012. La calculadora separa el balance por tipo de bosque
