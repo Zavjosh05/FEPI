@@ -1016,10 +1016,22 @@ def fuente_para(anio):
     return FUENTES[ANIOS_FUENTE.get(int(anio), FUENTE_PREDETERMINADA.nombre)]
 
 
-def _cargar_fuentes_extra(log=print):
+JUEGOS_FUENTES = ("estandar", "rapidas")
+
+
+def _cargar_fuentes_extra(log=print, juego="estandar"):
     """Si existe src/fuente_landsat.py con una función registrar(registrar_fuente), la llama para
-    que esa fuente tome sus años. Sin ella, todo sigue con Sentinel-2."""
+    que esa fuente tome sus años. Sin ella, todo sigue con Sentinel-2.
+
+    juego="rapidas" (--fuentes rapidas): mosaico trimestral Q4 de Sentinel-2 a 20 m para 2017-2025
+    (fuente_mosaico.py) y Landsat leído una vez por año para 2010-2016 (registrar_rapida). Sus
+    compuestos tienen otra clave: guardarlos en otra carpeta (p. ej. datos/compuestos_rapidos)."""
     import importlib
+    if juego == "rapidas":
+        for nombre in ("fuente_landsat", "fuente_mosaico"):
+            modulo = importlib.import_module(nombre)  # aquí una falla sí detiene: se pidió este juego
+            getattr(modulo, "registrar_rapida", modulo.registrar)(registrar_fuente)
+        return
     try:
         modulo = importlib.import_module("fuente_landsat")
     except ImportError:
@@ -2754,6 +2766,12 @@ def _opciones_lectura(sub):
                      help="días del año del compuesto, MM-DD MM-DD (por defecto 11-01 12-31). Las dos "
                           "fechas de un balance deben usar la misma ventana; otra temporada da otras "
                           "hectáreas, que no se comparan con las de nov-dic")
+    sub.add_argument("--fuentes", choices=JUEGOS_FUENTES, default="estandar",
+                     help="juego de fuentes del NDVI anual. estandar (por defecto): mediana nov-dic de "
+                          "Sentinel-2 (2017 en adelante) y Landsat (2010-2016). rapidas: mosaico trimestral "
+                          "Q4 de Sentinel-2 a 20 m (2017-2025) y Landsat leído una vez por año (2010-2016), "
+                          "armonizados a la escala del NDVI nov-dic; usar con otra carpeta de --compuestos "
+                          "(p. ej. datos/compuestos_rapidos)")
 
 
 def main():
@@ -2808,7 +2826,7 @@ def main():
 
     a = p.parse_args()
     if a.cmd in ("correr", "serie", "compuesto"):
-        _cargar_fuentes_extra()
+        _cargar_fuentes_extra(juego=getattr(a, "fuentes", "estandar"))
     {"demo": cmd_demo, "calibrar": cmd_calibrar, "correr": cmd_correr, "serie": cmd_serie,
      "compuesto": cmd_compuesto}[a.cmd](a)
 

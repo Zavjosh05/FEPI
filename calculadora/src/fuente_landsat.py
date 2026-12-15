@@ -501,3 +501,61 @@ def registrar(registrar_fuente):
     """Lo llama el motor (_cargar_fuentes_extra): Landsat queda a cargo de 2010-2016. La lectura
     usa la configuración de GDAL del motor (los archivos de Azure se firman en patch_url)."""
     registrar_fuente(FuenteLandsat(), range(ANIO_MIN_LANDSAT, ANIO_MIN_SENTINEL))
+
+
+# ==========================================================================
+# 5. Variante rápida (--fuentes rapidas): el estado entero de una vez por año
+# ==========================================================================
+class FuenteLandsatRapida(FuenteLandsat):
+    """Mismo compuesto que FuenteLandsat, pero calculado UNA vez por año sobre la malla de 30 m de
+    toda la zona (cada escena se lee una sola vez, con dask en paralelo) y guardado en memoria; los
+    bloques del motor se sirven de ahí por vecino más cercano (la misma aritmética de malla_landsat).
+    Sin lecturas por bloque: con la variante normal cada bloque vuelve a abrir y leer sus pasadas.
+    La mediana por píxel solo usa las pasadas que lo cubren, así que el valor es el mismo; el
+    `calculo` lleva «estado-1-vez» para que sus compuestos se guarden aparte (datos/compuestos_rapidos)."""
+    nombre = COLECCION
+    calculo = FuenteLandsat.calculo.replace("/v1", "/estado-1-vez/v1")
+
+    def __init__(self):
+        super().__init__()
+        self._zona, self._cache, self._lock = {}, {}, threading.Lock()
+
+    def escenas(self, geobox, anio, ventana, nubes_max, escenas_max):
+        items = super().escenas(geobox, anio, ventana, nubes_max, escenas_max)
+        self._zona[int(anio)] = (geobox, items)
+        return items
+
+    def _anio(self, anio, items, geobox):
+        anio = int(anio)
+        with self._lock:
+            if anio not in self._cache:
+                gb_zona, todas = self._zona.get(anio, (geobox, items))
+                t0 = time.perf_counter()
+                _, meta = ndvi_landsat(anio, gb_zona, items=todas, nieve=not NIEVE_ES_DATO,
+                                       fallar_lectura=True, devolver_30m=True)
+                self._cache.clear()
+                self._cache[anio] = (meta.pop("ndvi_30m"), meta.pop("malla_30m"))
+                self.ultimo_meta = meta
+                print(f"  Landsat {anio}: {meta['pasadas']} pasadas de toda la zona en "
+                      f"{time.perf_counter() - t0:.0f} s (una sola lectura)", flush=True)
+            return self._cache[anio]
+
+    def compuesto(self, items, geobox, anio=None):
+        arr30, gb30 = self._anio(anio, items, geobox)
+        gb30_b, filas, cols = malla_landsat(geobox)
+        # desfase de la malla de 30 m del bloque respecto a la de toda la zona (misma malla absoluta)
+        dr = int(round((gb30.affine.f - gb30_b.affine.f) / RES_LANDSAT))
+        dc = int(round((gb30_b.affine.c - gb30.affine.c) / RES_LANDSAT))
+        f, c = filas + dr, cols + dc
+        out = np.full(geobox.shape, np.nan, dtype="float32")
+        fok = (f >= 0) & (f < arr30.shape[0])
+        cok = (c >= 0) & (c < arr30.shape[1])
+        if fok.any() and cok.any():
+            fi, ci = np.nonzero(fok)[0], np.nonzero(cok)[0]
+            out[np.ix_(fi, ci)] = arr30[np.ix_(f[fi], c[ci])]
+        return out
+
+
+def registrar_rapida(registrar_fuente):
+    """--fuentes rapidas: Landsat leído una vez por año para 2010-2016."""
+    registrar_fuente(FuenteLandsatRapida(), range(ANIO_MIN_LANDSAT, ANIO_MIN_SENTINEL))
