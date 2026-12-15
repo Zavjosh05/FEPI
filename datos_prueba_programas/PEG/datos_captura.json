@@ -1189,8 +1189,75 @@
     }
    ],
    "boton": "Registrar el pago",
-   "resultado": "Ministración 1 «Pagada».",
-   "fin": "Aquí termina la guía de PEG (D-147). Las ministraciones 2 a 4 se pagan con los reportes mensuales de los meses siguientes, que se validan conforme avanza el ejercicio; el expediente no llega al cierre en una sola sesión de prueba."
+   "resultado": "Ministración 1 «Pagada» (envío registrado por Finanzas; recepción pendiente por confirmar)."
+  },
+  {
+   "id": "confirmacion_recepcion_m1",
+   "quien": "Guardabosque y del_amecameca",
+   "donde": "Portal del Guardabosque (tabla de 12 meses) → «Confirmar recepción y subir acuse», y después Delegación/Finanzas en la pestaña «Pagos»",
+   "campos": [
+    {
+     "clave": "acuse_deposito",
+     "campo": "Acuse de recibo del depósito (mes 1)",
+     "obligatorio": true,
+     "valor": "03_acuses_de_deposito/acuse_deposito_mes_01_PEG.pdf",
+     "archivo": true,
+     "nota": "Hay 12 PDFs, del mes 01 al 12; la Delegación también puede recibirlo en ventanilla"
+    },
+    {
+     "clave": "verificacion_recepcion",
+     "campo": "del_amecameca / finanzas: verificación del acuse",
+     "obligatorio": true,
+     "valor": "Verificado (revisado)",
+     "archivo": false,
+     "nota": ""
+    }
+   ],
+   "boton": "Confirmar recepción → Verificar acuse de recepción",
+   "resultado": "Pago 1 con doble verificación completa: envío registrado por Finanzas y recepción verificada con acuse descargable (visible en portal, expediente digital y ZIP)."
+  },
+  {
+   "id": "ciclo_12_meses",
+   "quien": "Guardabosque → del_amecameca → dir_dpf → comite → finanzas",
+   "donde": "Tabla de 12 meses del portal, «Evaluación de reportes», CASPEG y pestaña «Pagos»",
+   "campos": [
+    {
+     "clave": "reportes_restantes",
+     "campo": "Reportes mensuales (meses 2 a 12)",
+     "obligatorio": true,
+     "valor": "02_reporte_mensual_por_el_portal/reporte_mensual_<mes>_PEG.pdf",
+     "archivo": false,
+     "nota": "Cada envío genera su acuse de recibido (12 reportes y 12 acuses en total)"
+    },
+    {
+     "clave": "acuses_restantes",
+     "campo": "Acuses de depósito (pagos 2 a 12)",
+     "obligatorio": true,
+     "valor": "03_acuses_de_deposito/acuse_deposito_mes_02_PEG.pdf … acuse_deposito_mes_12_PEG.pdf",
+     "archivo": false,
+     "nota": "En modo piloto están habilitados los 12 meses; también puedes avanzar los casos del escenario con 12_cierre.bat"
+    }
+   ],
+   "boton": "Repetir reporte → acuse → evaluación/CASPEG → envío y verificación de recepción (meses 2 a 12)",
+   "resultado": "12 reportes aprobados, 12 acuses de recibido, 12 pagos enviados ($25,550.00 totales) y 12 recepciones verificadas."
+  },
+  {
+   "id": "cierre",
+   "quien": "del_amecameca y dir_dpf",
+   "donde": "Expediente → pestañas «Ejecución» y «Seguimiento»",
+   "campos": [
+    {
+     "clave": "evidencia_informe",
+     "campo": "del_amecameca: Evidencia de informe al núcleo agrario",
+     "obligatorio": true,
+     "valor": "04_cierre_del_ejercicio/evidencia_informe_nucleo_PEG.pdf",
+     "archivo": true,
+     "nota": ""
+    }
+   ],
+   "boton": "Registrar entrega → Cerrar el expediente",
+   "resultado": "«Expediente cerrado el …» y estado «Ejercicio cerrado». El expediente digital y su ZIP muestran únicamente las carpetas de PEG, incluidos los 12 reportes y los 12 acuses de depósito.",
+   "fin": "Aquí termina el recorrido completo de PEG con los 12 reportes, 12 acuses de recibido, 12 pagos verificados (envío y recepción) y el cierre del ejercicio."
   }
  ],
  "reportes_mensuales": {
@@ -1207,6 +1274,21 @@
   "2026-11": "02_reporte_mensual_por_el_portal/reporte_mensual_noviembre_PEG.pdf",
   "2026-12": "02_reporte_mensual_por_el_portal/reporte_mensual_diciembre_PEG.pdf"
  },
+ "acuses_deposito": {
+  "2026-01": "03_acuses_de_deposito/acuse_deposito_mes_01_PEG.pdf",
+  "2026-02": "03_acuses_de_deposito/acuse_deposito_mes_02_PEG.pdf",
+  "2026-03": "03_acuses_de_deposito/acuse_deposito_mes_03_PEG.pdf",
+  "2026-04": "03_acuses_de_deposito/acuse_deposito_mes_04_PEG.pdf",
+  "2026-05": "03_acuses_de_deposito/acuse_deposito_mes_05_PEG.pdf",
+  "2026-06": "03_acuses_de_deposito/acuse_deposito_mes_06_PEG.pdf",
+  "2026-07": "03_acuses_de_deposito/acuse_deposito_mes_07_PEG.pdf",
+  "2026-08": "03_acuses_de_deposito/acuse_deposito_mes_08_PEG.pdf",
+  "2026-09": "03_acuses_de_deposito/acuse_deposito_mes_09_PEG.pdf",
+  "2026-10": "03_acuses_de_deposito/acuse_deposito_mes_10_PEG.pdf",
+  "2026-11": "03_acuses_de_deposito/acuse_deposito_mes_11_PEG.pdf",
+  "2026-12": "03_acuses_de_deposito/acuse_deposito_mes_12_PEG.pdf"
+ },
+ "evidencia_informe_nucleo": "04_cierre_del_ejercicio/evidencia_informe_nucleo_PEG.pdf",
  "casos_inicio": [
   {
    "caso": 1,

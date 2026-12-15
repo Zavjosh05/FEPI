@@ -69,6 +69,39 @@ def reporte_peg(info, numero, mes, actividad, resultado):
     </html>""").write_pdf()
 
 
+def acuse_deposito_peg(info, numero, mes):
+    """Genera el PDF de acuse de recibo del depósito mensual de PEG (12 pagos anuales = $25,550.00)."""
+    from html import escape
+    from weasyprint import HTML
+
+    persona = escape(info["solicitante"]["guardabosque"]["nombre_completo"])
+    nucleo = escape(info["predio"])
+    monto = "$2,129.13" if numero == 12 else "$2,129.17"
+    return HTML(string=f"""<!doctype html><html lang="es"><meta charset="utf-8">
+    <style>
+      @page {{ size: A4; margin: 24mm 21mm; }}
+      body {{ font: 12pt/1.5 sans-serif; color: #193934 }}
+      header {{ border-top: 6pt solid #16604d; padding-top: 12pt; font-size: 10pt; letter-spacing: 1pt }}
+      h1 {{ margin: 24pt 0 0; font-size: 22pt }} h2 {{ margin: 0 0 20pt; color: #16604d }}
+      section {{ background: #edf5f1; padding: 15pt }} h3 {{ margin: 20pt 0 4pt; font-size: 13pt }}
+      p {{ margin: 0 0 8pt }} footer {{ margin-top: 38pt; padding-top: 12pt; border-top: 1pt solid #94aea6; font-size: 10pt }}
+    </style>
+    <header>PROGRAMA ESTATAL DE GUARDABOSQUES · PEG 2026 · ACUSE DE DEPÓSITO</header>
+    <h1>Acuse de recibo del depósito mensual</h1><h2>{mes.capitalize()} 2026 · Pago {numero:02d} de 12 (2026-{numero:02d})</h2>
+    <section><b>Guardabosque</b> · {persona}<br><b>Núcleo agrario</b> · {nucleo}<br>
+    <b>Municipio</b> · {escape(info["municipio"])}<br>
+    <b>Ministración</b> · {numero} de 12 · <b>Importe</b> · {monto} MXN<br>
+    <b>Referencia bancaria de prueba</b> · DEP-PEG-2026-{numero:02d}</section>
+    <h3>Confirmación de recepción del apoyo</h3>
+    <p>Confirmo haber recibido a entera satisfacción el depósito correspondiente al reporte mensual de
+    <strong>{mes} 2026</strong>, conforme a las Reglas de Operación del Programa Estatal de Guardabosques 2026
+    (numeral 10.1 fr. XV).</p>
+    <h3>Verificación de envío y recepción</h3>
+    <p>Envío registrado por Administración y Finanzas · Recepción confirmada por el Guardabosque / Delegación Regional.</p>
+    <footer>Firma de recibido (prueba) · {persona}<br>Datos ficticios para pruebas locales. Sin validez oficial.</footer>
+    </html>""").write_pdf()
+
+
 def _casos_guia():
     """``herramientas/casos_guia.py``: los cinco casos desde el registro de cada programa (G-32)."""
     global _MOD_CASOS
@@ -500,8 +533,8 @@ DATOS_PASO_31 = {
             9: "No aplica en PEG (sin visita técnica de campo ni polígono; pasa directo de recepción completa a envío a `dir_dpf`).",
             12: "Criterios de selección PEG (8.1.2 a–i) con puntaje y cálculo automático de mujer/joven.",
             13: "Programación y sesión de aprobación del CASPEG.",
-            14: "Reportes mensuales por portal (`/portal/envios/<folio>/reporte/`) desde el mes de firma (quinto día hábil siguiente, formato estándar), un reporte devuelto con comentario y corregido, 1 mes sin reporte → señalamiento de suspensión (8.1.9.1), 3 meses seguidos → propuesta de cancelación (8.1.9.2 f), evaluación de `dir_dpf` y validación CASPEG.",
-            15: "Procede ratificación con órgano vigente (8.1.2 k); no procede si el órgano cambió (8.2).",
+            14: "Ciclo completo 1-a-1 de 12 meses: reportes mensuales por portal (`/portal/envios/<folio>/reporte/`) con sus 12 acuses de recibido, revisión de Delegación (un reporte devuelto con comentario y corregido), evaluación de `dir_dpf`, validación CASPEG, 12 pagos verificados (envío por Finanzas y recepción confirmada por Guardabosque/Delegación con los 12 acuses de depósito), señalamiento de suspensión (1 mes sin reporte, 8.1.9.1), propuesta de cancelación (3 meses seguidos, 8.1.9.2 f), evidencia de informe al núcleo agrario y cierre del ejercicio.",
+            15: "Expediente digital y ZIP filtrados solo a PEG (sin `02_Visita_tecnica`, sin Vale de Planta ni `FO-PB-502`/`FO-PB-520-B`/`FO-PB-509-A`; incluye los 12 reportes mensuales y los 12 acuses de depósito), estadísticas reales y ratificación (procede con órgano vigente 8.1.2 k; no procede si cambió 8.2).",
         },
     },
 }
@@ -521,7 +554,7 @@ ESQUELETO_15_TRAMOS = [
     (12, "Dictamen técnico y dictamen jurídico", "Dirección y `juridica`", "Pestaña «Dictámenes»", "Lista filtrada al perfil, tres tipos de criterio (puntaje/preferencia/informativo) y fundamentación en pantalla y PDF."),
     (13, "Programación en sesiones del Comité y sesión de aprobación (HU-8.10)", "`comite`", "`/dictamen/sesiones/programacion/`", "Puntuación desglosada, capacidad, reparto equitativo sin invertir prioridad ROP y acta de aprobación."),
     (14, "Contrato, pagos, verificación (`/verificacion/`) y reportes (HU-8.11)", "Delegación, `ver_*`, Dirección, Portal", "M3, M4 y M5", "Ejecución, verificación o reportes mensuales por portal, monitoreo con semáforo y notificaciones acotadas."),
-    (15, "Expediente digital completo (ZIP), cierre, estadísticas y antecedentes", "Dirección y Ventanilla", "Ícono «Expediente», `/historico/` y Registro", "ZIP con índice PDF, cifras reales en `/historico/` reemplazando dummy 2026 y validación de antecedentes."),
+    (15, "Expediente digital completo (ZIP), cierre, estadísticas y antecedentes", "Dirección y Ventanilla", "Ícono «Expediente», `/historico/` y Registro", "Expediente digital, formatos estándar y ZIP con índice PDF filtrados solo a las carpetas y documentos que corresponden al programa (en PEG incluye los 12 reportes y 12 acuses de depósito), cifras reales en `/historico/` y validación de antecedentes."),
 ]
 
 
@@ -819,7 +852,11 @@ CASOS = {
             ("comprobante_cuenta_guardabosque_PEG.pdf", "Estado de cuenta bancaria a nombre del Guardabosque"),
             *[(f"reporte_mensual_{mes}_PEG.pdf", f"Reporte mensual de actividades · {mes.capitalize()} 2026")
               for mes, _, _ in REPORTES_PEG],
-            ("acuse_deposito_ministracion_1_PEG.pdf", "Acuse de recibo del depósito firmado por el Guardabosque"),
+            *[(f"acuse_deposito_mes_{numero:02d}_PEG.pdf",
+               f"Acuse de recibo del depósito · {mes.capitalize()} 2026 (pago {numero:02d} de 12)")
+              for numero, (mes, _, _) in enumerate(REPORTES_PEG, 1)],
+            ("evidencia_informe_nucleo_PEG.pdf",
+             "Evidencia de que el Guardabosque informó a su núcleo agrario al cierre del ejercicio"),
         ],
     },
 }
@@ -1032,17 +1069,11 @@ FLUJO_DEMO = {
     ],
     "PEG": [
         ("Registro (demostración)", "del_valle", "Ejido San Lorenzo", "PEG-2026-VAL-0004",
-         "Pestaña «Requisitos»: compara con tu solicitud nueva (PEG no tiene pestaña «Ubicación»).",
+         "Pestaña «Requisitos»: compara con tu solicitud nueva (PEG no tiene pestaña «Ubicación» ni visita técnica).",
          "Solicitud recibida"),
-        ("Solicitud de pago", "dir_dpf", "Ejido Santa Ana", "PEG-2026-TOL-0003",
-         "Pestaña «Pagos»: en PEG no hay oficio de la Delegación; la Dirección de Protección Forestal envía la solicitud a Administración y Finanzas.",
-         "Ministración solicitada"),
-        ("Pago por depósito", "finanzas", "Ejido Santa Ana", "PEG-2026-TOL-0003",
-         "Acepta la solicitud y registra el pago por depósito.",
-         "Ministración pagada"),
         ("Reporte mensual por el portal", "Guardabosque", "Ejido San Juan", "PEG-2026-AME-0001",
-         "`/portal/entrar/` con la cuenta del Guardabosque de la demostración (ver «Datos de demostración» del manual): «Mis envíos a la Delegación» → reporte mensual con `documentos/reporte_mensual_junio_PEG.pdf`.",
-         "Reporte mensual entregado · por evaluar"),
+         "`/portal/entrar/` con la cuenta del Guardabosque de la demostración (ver «Datos de demostración» del manual): tabla unificada de 12 meses → sube el reporte mensual con `documentos/reporte_mensual_junio_PEG.pdf` y descarga su acuse de recibido (12 reportes y 12 acuses en el ejercicio).",
+         "Reporte mensual entregado · con acuse de recibido"),
         ("Revisión del reporte", "del_amecameca", "Ejido San Juan", "PEG-2026-AME-0001",
          "Menú «Ejecución y verificación» → «Evaluación de reportes» → «Registrar la revisión».",
          "Sin cambio (revisado)"),
@@ -1051,10 +1082,19 @@ FLUJO_DEMO = {
          "Reportes evaluados · por validar en el CASPEG"),
         ("Validación del CASPEG", "comite", "Periodo evaluado", "—",
          "Sesión de seguimiento → «Registrar acuerdo» de tipo «Validación de la evaluación de reportes mensuales (por periodo)».",
-         "Actividades en ejecución (la siguiente ministración ya se puede solicitar)"),
+         "Actividades en ejecución (el pago mensual correspondiente ya se puede solicitar)"),
+        ("Solicitud de pago", "dir_dpf", "Ejido Santa Ana", "PEG-2026-TOL-0003",
+         "Pestaña «Pagos»: en PEG no hay oficio de la Delegación; la Dirección de Protección Forestal envía la solicitud del pago mensual (1 a 12) a Administración y Finanzas.",
+         "Ministración solicitada"),
+        ("Pago por depósito (envío)", "finanzas", "Ejido Santa Ana", "PEG-2026-TOL-0003",
+         "Acepta la solicitud y registra el envío del depósito mensual (12 pagos por $25,550.00 anuales: 11 × $2,129.17 y 12.ª × $2,129.13).",
+         "Ministración pagada (envío registrado; recepción por confirmar)"),
+        ("Acuses de depósito", "Guardabosque → del_amecameca", "Ejido Santa Ana", "PEG-2026-TOL-0003",
+         "Desde el portal del Guardabosque (o en ventanilla) confirma la recepción del depósito adjuntando `documentos/acuse_deposito_mes_01_PEG.pdf` (hay uno por cada mes, del 01 al 12); después Delegación o Finanzas verifica el acuse de recibo del pago.",
+         "Recepción del pago verificada (envío + recepción con acuse en el expediente digital y ZIP)"),
         ("Cierre del ejercicio", "dir_dpf → comite", "PEG 2026", "—",
-         "Menú «Seguimiento y cierre» → «Cierre del ejercicio»: resultados finales, padrón (muestra el núcleo agrario, no el nombre del Guardabosque) e informe anual.",
-         "Padrón publicado e informe recibido"),
+         "Con los 12 reportes, 12 acuses de recibido y 12 pagos verificados, registra `documentos/evidencia_informe_nucleo_PEG.pdf`, cierra el expediente y consulta «Cierre del ejercicio»: resultados finales, padrón (muestra el núcleo agrario, no el nombre del Guardabosque) e informe anual.",
+         "Ejercicio cerrado · padrón publicado e informe recibido"),
     ],
 }
 
@@ -1091,11 +1131,11 @@ PARTICULARIDADES = {
         "Verificación con minuta; la visita puede hacerla personal de la Delegación o un prestador con RFN vigente.",
     ],
     "PEG": [
-        "Formato propio SOLICITUD-PEG (sin FO-PB-502); el correo de contacto es obligatorio para el aviso de faltantes.",
+        "Formato propio SOLICITUD-PEG (sin FO-PB-502 ni representante legal); el correo de contacto es obligatorio para el aviso de faltantes.",
         "Lo lleva la Dirección de Protección Forestal (`dir_dpf`) y lo aprueba el CASPEG.",
-        "Sin polígono, sin visita técnica, sin revisión satelital y sin verificación en campo.",
-        "Fotografía del Guardabosque en `.jpg` de 160 × 200 px; cuatro ministraciones del 25 % (supuesto) por depósito.",
-        "La ejecución son reportes mensuales: revisión de la Delegación, evaluación de `dir_dpf` y validación del CASPEG.",
+        "Sin polígono, sin visita técnica, sin Vale de Planta, sin revisión satelital y sin verificación en campo: el expediente digital, las pestañas y el ZIP muestran solo las carpetas y formatos que corresponden a PEG.",
+        "Fotografía del Guardabosque en `.jpg` de 160 × 200 px; 12 ministraciones mensuales (1 por reporte, supuesto operativo por $25,550.00 anuales: 11 × $2,129.17 y 12.ª × $2,129.13) por depósito.",
+        "Ciclo completo 1-a-1 de 12 meses: **12 reportes mensuales** con sus **12 acuses de recibido**, evaluación de `dir_dpf`, validación del CASPEG, **12 pagos verificados** (envío por Finanzas y recepción confirmada por el Guardabosque o la Delegación con sus **12 acuses de depósito**), evidencia de informe al núcleo agrario y cierre del ejercicio.",
     ],
 }
 
@@ -1490,6 +1530,9 @@ def plan_de_carpetas(clave, info, secciones, descripciones_variaciones=None):
             if clave == "PEG" and archivo.startswith("reporte_mensual_"):
                 for mes, _, _ in REPORTES_PEG:
                     usados[f"reporte_mensual_{mes}_PEG.pdf"] = (i, etapa)
+            elif clave == "PEG" and archivo.startswith("acuse_deposito_mes_"):
+                for numero in range(1, len(REPORTES_PEG) + 1):
+                    usados[f"acuse_deposito_mes_{numero:02d}_PEG.pdf"] = (i, etapa)
             else:
                 usados.setdefault(archivo, (i, etapa))
     por_paso = {}
@@ -1516,11 +1559,11 @@ def plan_de_carpetas(clave, info, secciones, descripciones_variaciones=None):
         ("archivo_extension_no_permitida.txt", "Extensión que el sistema no admite"),
         ("documento_vacio.pdf", "PDF de 0 bytes (debe rechazarse)"),
         ("pdf_falso.pdf", "Texto plano con extensión .pdf (debe rechazarse por firma mágica)"),
-        ("foto_sin_coordenadas.jpg", "Foto JPEG sin EXIF GPS (se acepta en campo marcando «sin coordenadas»)"),
         ("texto_largo.txt", "Texto de 10 000 caracteres para campo de texto (error de longitud, nunca 500)"),
     ]
     if info["usa_poligono"]:
         negativos += [
+            ("foto_sin_coordenadas.jpg", "Foto JPEG sin EXIF GPS (se acepta en campo marcando «sin coordenadas»)"),
             ("poligono_otra_delegacion.geojson", f"Polígono ubicado en otra Delegación ({extra31['municipio_otra_delegacion']}: bloqueo por jurisdicción)"),
             ("poligono_fuera_municipio_toluca.geojson", "Polígono fuera del municipio del predio"),
             ("poligono_invalido_autocruce.geojson", "Polígono con autocruce (geometría inválida)"),
@@ -1919,9 +1962,10 @@ def _operacion_ps(info):
 
 
 def _operacion_peg(info):
-    """C-03 · PEG con un solo folio: sin visita de campo ni superficie; tras la firma, el Guardabosque reporta su primer
-    mes por el portal, la Delegación lo revisa, la Dirección de Protección Forestal lo evalúa y lo envía al CASPEG, que lo
-    valida en una sesión inmediata de seguimiento; con eso se paga la ministración 1. Usa el modo piloto (D-146)."""
+    """C-03 · PEG con un solo folio: sin visita de campo ni superficie; tras la firma, el Guardabosque recorre el ciclo
+    1-a-1 de 12 meses (12 reportes mensuales → 12 acuses de recibido → evaluación/CASPEG → 12 pagos enviados por Finanzas →
+    12 recepciones confirmadas y verificadas con acuse de depósito), registra la evidencia de informe al núcleo agrario y
+    cierra el ejercicio. Usa el modo piloto y vigencia de pruebas (D-146)."""
     deleg, direc = info["usuario_ventanilla"], info["usuario_direccion"]
     return [
         {"id": "enviar_direccion", "quien": deleg, "donde": "Expediente de tu folio → pestaña «Requisitos»", "campos": [],
@@ -2033,10 +2077,36 @@ def _operacion_peg(info):
              _c("referencia", "Referencia", "SPEI-PEG-2026-0001"),
              _c("fecha_pago", "Fecha del pago", "{hoy}"),
          ],
-         "boton": "Registrar el pago", "resultado": "Ministración 1 «Pagada».",
-         "fin": ("Aquí termina la guía de PEG (D-147). Las ministraciones 2 a 4 se pagan con los reportes mensuales de los "
-                 "meses siguientes, que se validan conforme avanza el ejercicio; el expediente no llega al cierre en una sola "
-                 "sesión de prueba.")},
+         "boton": "Registrar el pago",
+         "resultado": "Ministración 1 «Pagada» (envío registrado por Finanzas; recepción pendiente por confirmar)."},
+        {"id": "confirmacion_recepcion_m1", "quien": f"Guardabosque y {deleg}",
+         "donde": "Portal del Guardabosque (tabla de 12 meses) → «Confirmar recepción y subir acuse», y después Delegación/Finanzas en la pestaña «Pagos»",
+         "campos": [
+             _c("acuse_deposito", "Acuse de recibo del depósito (mes 1)", "03_acuses_de_deposito/acuse_deposito_mes_01_PEG.pdf",
+                archivo=True, nota="Hay 12 PDFs, del mes 01 al 12; la Delegación también puede recibirlo en ventanilla"),
+             _c("verificacion_recepcion", f"{deleg} / finanzas: verificación del acuse", "Verificado (revisado)"),
+         ],
+         "boton": "Confirmar recepción → Verificar acuse de recepción",
+         "resultado": "Pago 1 con doble verificación completa: envío registrado por Finanzas y recepción verificada con acuse descargable (visible en portal, expediente digital y ZIP)."},
+        {"id": "ciclo_12_meses", "quien": f"Guardabosque → {deleg} → {direc} → comite → finanzas",
+         "donde": "Tabla de 12 meses del portal, «Evaluación de reportes», CASPEG y pestaña «Pagos»",
+         "campos": [
+             _c("reportes_restantes", "Reportes mensuales (meses 2 a 12)", "02_reporte_mensual_por_el_portal/reporte_mensual_<mes>_PEG.pdf",
+                nota="Cada envío genera su acuse de recibido (12 reportes y 12 acuses en total)"),
+             _c("acuses_restantes", "Acuses de depósito (pagos 2 a 12)", "03_acuses_de_deposito/acuse_deposito_mes_02_PEG.pdf … acuse_deposito_mes_12_PEG.pdf",
+                nota="En modo piloto están habilitados los 12 meses; también puedes avanzar los casos del escenario con 12_cierre.bat"),
+         ],
+         "boton": "Repetir reporte → acuse → evaluación/CASPEG → envío y verificación de recepción (meses 2 a 12)",
+         "resultado": "12 reportes aprobados, 12 acuses de recibido, 12 pagos enviados ($25,550.00 totales) y 12 recepciones verificadas."},
+        {"id": "cierre", "quien": f"{deleg} y {direc}", "donde": "Expediente → pestañas «Ejecución» y «Seguimiento»",
+         "campos": [
+             _c("evidencia_informe", f"{deleg}: Evidencia de informe al núcleo agrario",
+                "04_cierre_del_ejercicio/evidencia_informe_nucleo_PEG.pdf", archivo=True),
+         ],
+         "boton": "Registrar entrega → Cerrar el expediente",
+         "resultado": "«Expediente cerrado el …» y estado «Ejercicio cerrado». El expediente digital y su ZIP muestran únicamente las carpetas de PEG, incluidos los 12 reportes y los 12 acuses de depósito.",
+         "fin": ("Aquí termina el recorrido completo de PEG con los 12 reportes, 12 acuses de recibido, 12 pagos verificados "
+                 "(envío y recepción) y el cierre del ejercicio.")},
     ]
 
 
@@ -2097,7 +2167,8 @@ def html_guia(clave, info, secciones, carpetas, ruta):
          "<code>docker compose up --build</code>.</li>",
          "<li>Sin iniciar sesión abre <strong>http://localhost:8080/</strong> (convocatorias vigentes) y <strong>/historico/</strong>. Luego entra en "
          "<strong>http://localhost:8080/entrar/</strong> con la contraseña de demostración <strong>Probosque2026</strong> (solo pruebas locales).</li>",
-         "<li>Revisa en todo momento que solo sea visible el <strong>folio de solicitud</strong> (nunca <code>PRED-</code>) y que el ícono «Expediente» reúna todos los documentos.</li></ol>",
+         "<li>Revisa en todo momento que solo sea visible el <strong>folio de solicitud</strong> (nunca <code>PRED-</code>) y que el ícono «Expediente» reúna únicamente las carpetas, formatos y documentos que corresponden a este programa.</li>",
+         "<li><strong>Fechas y plazos vigentes en pruebas:</strong> en modo de demostración/pruebas las convocatorias, la vigencia del ejercicio y todos los plazos de etapa se mantienen abiertos automáticamente (y pueden refrescarse con <code>python manage.py escenario_prueba plazos</code>), conservando intactas las fechas oficiales en <code>reglas/*.json</code>.</li></ol>",
          "<h2>Flujo completo en 15 tramos (con errores y variantes propias de " + e(_prog(clave)) + ")</h2>"]
     if info.get("variante"):
         h.insert(2, f"<div class='caja'><strong>Caso: {e(info['variante'])}.</strong> "
@@ -2138,12 +2209,16 @@ def html_guia(clave, info, secciones, carpetas, ruta):
           "las variantes propias del programa, el contrato, los pagos y los reportes del tramo 14 y los antecedentes del tramo 15. "
           "Esas reglas también tienen sus pruebas unitarias en <code>sistema/pruebas/</code>.</p>"]
     if peg:
-        h += ["<h2>Contrato y 12 reportes mensuales de PEG</h2>",
+        h += ["<h2>Contrato, 12 reportes mensuales, 12 acuses de depósito y cierre de PEG</h2>",
               "<p><strong>Contrato firmado.</strong> Abre <code>complementarios/contrato_firmado_PEG.pdf</code>. "
               "Se adjunta al formalizar en Delegación, junto con la credencial del Guardabosque.</p>",
-              "<p><strong>Reportes de enero a diciembre.</strong> En <code>02_reporte_mensual_por_el_portal/</code> "
-              "hay un PDF por mes. Selecciona el periodo en el portal y adjunta el archivo del mismo mes. "
-              "Si el contrato comienza después de enero, usa solo los periodos habilitados desde la firma.</p>"]
+              "<p><strong>12 reportes mensuales y 12 acuses de recibido.</strong> En <code>02_reporte_mensual_por_el_portal/</code> "
+              "hay un PDF por mes (enero a diciembre). En modo piloto están habilitados los 12 periodos del ejercicio desde la tabla "
+              "unificada del portal; cada envío emite su acuse de recibido descargable.</p>",
+              "<p><strong>12 pagos verificados (envío y recepción) y cierre.</strong> En <code>03_acuses_de_deposito/</code> están "
+              "los 12 acuses de recibo del depósito (<code>acuse_deposito_mes_01_PEG.pdf</code> a <code>acuse_deposito_mes_12_PEG.pdf</code>) "
+              "para confirmar y verificar la recepción de cada pago enviado por Finanzas (11 × $2,129.17 y 12.ª × $2,129.13 = $25,550.00). "
+              "Al completar los 12 meses se adjunta <code>04_cierre_del_ejercicio/evidencia_informe_nucleo_PEG.pdf</code> y se cierra el expediente.</p>"]
     h += ["<h2>Carpetas de este programa</h2>",
           _tabla(["Carpeta", "Para qué se usa", "Archivos"],
                  [(f"<code>{c}/</code>", e(para), "<br>".join(f"<code>{e(a)}</code>" for a, _ in archivos)) for c, para, archivos in carpetas]),
@@ -2368,6 +2443,11 @@ def datos_captura(clave, info, secciones, ruta=None):
             f"2026-{numero:02d}": ruta[f"reporte_mensual_{mes}_PEG.pdf"]
             for numero, (mes, _, _) in enumerate(REPORTES_PEG, 1)
         }
+        salida["acuses_deposito"] = {
+            f"2026-{numero:02d}": ruta[f"acuse_deposito_mes_{numero:02d}_PEG.pdf"]
+            for numero in range(1, len(REPORTES_PEG) + 1)
+        }
+        salida["evidencia_informe_nucleo"] = ruta["evidencia_informe_nucleo_PEG.pdf"]
     for p in llenado_registro(clave, info, secciones):
         if not salida["registro"] or salida["registro"][-1]["seccion"] != p["seccion"]:
             salida["registro"].append({"seccion": p["seccion"], "campos": []})
@@ -2570,6 +2650,7 @@ def _contenido_archivos(clave, info, reglas, reqs_en_base=None):
     if clave == "PEG":
         for numero, (mes, actividad, resultado) in enumerate(REPORTES_PEG, 1):
             archivos[f"reporte_mensual_{mes}_PEG.pdf"] = reporte_peg(info, numero, mes, actividad, resultado)
+            archivos[f"acuse_deposito_mes_{numero:02d}_PEG.pdf"] = acuse_deposito_peg(info, numero, mes)
 
     for fname, desc in info["docs_etapas_posteriores"]:
         if fname in archivos:
@@ -2586,10 +2667,10 @@ def _contenido_archivos(clave, info, reglas, reqs_en_base=None):
         f"Este archivo .txt debe ser rechazado por el sistema al intentar subirlo en {_prog(clave)}.\n").encode("utf-8")
     archivos["documento_vacio.pdf"] = b""
     archivos["pdf_falso.pdf"] = b"Esto es texto plano con extension .pdf y sin encabezado %PDF-; debe rechazarse.\n"
-    archivos["foto_sin_coordenadas.jpg"] = jpg_160x200()
     archivos["texto_largo.txt"] = (("Prueba de longitud maxima para validar que no hay error 500. " * 200)[:10000]).encode("utf-8")
 
     if info["usa_poligono"]:
+        archivos["foto_sin_coordenadas.jpg"] = jpg_160x200()
         mun = info["municipio"].lower().replace(" ", "_")
         cx, cy = centro_municipio(info["municipio"])
         tol = centro_municipio("Toluca")
@@ -2757,7 +2838,7 @@ def generar(renovar_efirma=False, programas=None):
         "| `complementarios/` | Documentos adicionales para seguir con tu propio folio |",
         "| `variaciones/` | Todos los requisitos documentales, polígonos y soportes adicionales necesarios para probar cualquier variación de perfil, modalidad, refrendo o etapa del programa |",
         "| `antecedentes/` | Casos de seguimiento de años anteriores (procede y no procede, 2023–2025) |",
-        "| `pruebas_negativas/` | Archivos inválidos: extensión prohibida, `documento_vacio.pdf`, `pdf_falso.pdf`, `foto_sin_coordenadas.jpg`, `texto_largo.txt` (10 000 car.), `poligono_otra_delegacion.geojson` y variantes geométricas |",
+        "| `pruebas_negativas/` | Archivos inválidos: extensión prohibida, `documento_vacio.pdf`, `pdf_falso.pdf`, `texto_largo.txt` (10 000 car.); en programas con polígono además `foto_sin_coordenadas.jpg`, `poligono_otra_delegacion.geojson` y variantes geométricas |",
         "| `datos_captura.json` | Valores del registro en el orden de la pantalla, usuarios nuevos, variantes negativas (`superficie_bajo_minimo`, `curp_digito_erroneo`) y antecedentes |",
         "",
         "## Catálogo de programas y convocatorias (CRUD)",

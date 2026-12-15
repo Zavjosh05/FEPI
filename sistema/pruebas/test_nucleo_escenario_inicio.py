@@ -47,4 +47,13 @@ def test_g32_cinco_casos_suben_juntos_desde_el_registro(sistema_de_prueba, clave
         assert avance.problemas == [], f"{clave} · {etapa}: {avance.problemas}"
         obtenidos = _estados(clave)
         esperados = {perfil: estados[etapa] for perfil, estados in esperado_de.items()}
+        if clave == "PEG" and etapa == "cerrada":
+            from ejecucion import reportes
+            from nucleo import montos
+
+            for e in escenario.expedientes(clave):
+                if escenario.es_inicio(e) and getattr(getattr(e, "contrato", None), "firmado", False):
+                    m = montos.monto_si_aprobado(e)
+                    if m and all(reportes.periodos_de_ministracion(e, x.numero) for x in m.ministraciones):
+                        esperados[escenario.perfil(e)] = "ejercicio_cerrado"
         assert obtenidos == esperados, f"{clave} · después de «{etapa}»"

@@ -35,14 +35,20 @@ BATS = {
     "contrato": ("08_contrato.bat", "Contrato elaborado y enviado a la Delegación"),
     "firmada": ("09_firma.bat", "Firma del contrato y acuse de acceso al portal"),
     "planta": ("10_planta.bat", "Vale de Planta y salida del vivero (PS y RHF)"),
-    "pagada": ("11_pago.bat", "Primera ministración (soportes, solicitud, revisión y pago)"),
-    "cerrada": ("12_cierre.bat", "Entrega, verificación, segunda ministración y cierre"),
+    "pagada": ("11_pago.bat", "Primer pago (soportes, solicitud, revisión y primera ministración)"),
+    "cerrada": ("12_cierre.bat", "Entrega, verificación, pagos restantes y cierre del expediente"),
 }
-# Lo que un .bat no hace en un programa (14-dic-2026: PEG no lleva polígono, visita de campo, planta ni cierre técnico).
+# Lo que un .bat no hace o adapta en un programa específico.
 NO_APLICA = {
-    "PEG": {"visita": "No aplica en PEG: sin visita de campo ni polígono; los casos siguen en «Solicitud recibida»",
-            "planta": "No aplica en PEG: sin Vale de Planta",
-            "cerrada": "No aplica en PEG: la continuidad sigue con los reportes mensuales (sin entrega ni verificación)"},
+    "CC": {"planta": "No aplica en CC: sin Vale de Planta"},
+    "MFS": {"planta": "No aplica en MFS: sin Vale de Planta"},
+    "PSA": {"planta": "No aplica en PSA: sin Vale de Planta"},
+    "PEG": {
+        "visita": "No aplica en PEG: sin visita de campo ni polígono; los casos siguen en «Solicitud recibida»",
+        "planta": "No aplica en PEG: sin Vale de Planta",
+        "pagada": "Primer pago de PEG: primer reporte mensual, acuse de recibido, evaluación/CASPEG y verificación de envío y recepción del pago",
+        "cerrada": "Reportes mensuales restantes, acuses de recibido, pagos verificados (envío y recepción con acuse de depósito), informe al núcleo agrario y cierre del expediente",
+    },
 }
 
 

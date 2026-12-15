@@ -965,6 +965,11 @@
      "valor": "7"
     },
     {
+     "seccion": "5. Desglose",
+     "campo": "RFI Modalidad dos (ha)",
+     "valor": "7"
+    },
+    {
      "seccion": "5. Datos del programa",
      "campo": "¿Un prestador con RFN elabora o actualiza el PTRFI?",
      "valor": "si"
@@ -1141,6 +1146,11 @@
      "valor": "3"
     },
     {
+     "seccion": "5. Desglose",
+     "campo": "Bosques de Agua (ha)",
+     "valor": "3"
+    },
+    {
      "seccion": "6. Documentos",
      "campo": "Documento de propiedad",
      "valor": "Carpeta básica del núcleo agrario"
@@ -1148,11 +1158,6 @@
     {
      "seccion": "6. Documentos",
      "campo": "RHF-REQ-07 (condicional u opcional)",
-     "valor": "Entregado: se sube el archivo"
-    },
-    {
-     "seccion": "6. Documentos",
-     "campo": "RHF-REQ-31 (condicional u opcional)",
      "valor": "Entregado: se sube el archivo"
     },
     {
@@ -1458,6 +1463,11 @@
      "valor": "2.5"
     },
     {
+     "seccion": "5. Desglose",
+     "campo": "RFI Modalidad uno (ha)",
+     "valor": "2.5"
+    },
+    {
      "seccion": "5. Datos del programa",
      "campo": "¿Un prestador con RFN elabora o actualiza el PTRFI?",
      "valor": "no"
@@ -1611,6 +1621,11 @@
     {
      "seccion": "4. Predio",
      "campo": "Superficie solicitada (ha)",
+     "valor": "1.5"
+    },
+    {
+     "seccion": "5. Desglose",
+     "campo": "RFI Modalidad dos (ha)",
      "valor": "1.5"
     },
     {

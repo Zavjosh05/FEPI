@@ -158,39 +158,59 @@ def test_escenario_paga_aunque_el_comite_apruebe_a_todas(cargado):
 
 
 def test_escenario_abre_las_fechas_limite_y_las_repone_al_arrancar(cargado):
-    """Probar en diciembre no marca «Vencido» el aviso de término ni el informe (CC vence el 13-nov en las reglas)."""
+    """Probar en diciembre o en el año siguiente no marca «Vencido» el aviso de término, el informe ni las convocatorias."""
     from django.conf import settings
 
+    from convocatorias.models import Convocatoria
     from nucleo import plazos
     from nucleo.catalogos import cargar_reglas_programa
     from nucleo.models import Plazo
+
+    esperado = escenario.limite_de_prueba()
+    assert esperado >= escenario.LIMITE_DE_PRUEBA
 
     def limites(clave):
         return set(Plazo.objects.filter(ejercicio__programa__clave=clave, ejercicio__anio=2026,
                                         clave__startswith="fecha_limite_conclusion").values_list("fecha_fin", flat=True))
 
     for clave in ("CC", "PS", "RHF"):
-        assert limites(clave) == {escenario.LIMITE_DE_PRUEBA}
+        assert limites(clave) == {esperado}
         for exp in escenario.expedientes(clave):
-            assert plazos.vencimiento(exp, "entrega_comprobacion").vencimiento > escenario.LIMITE_DE_PRUEBA
+            assert plazos.vencimiento(exp, "entrega_comprobacion").vencimiento > esperado
+    for ej in Ejercicio.objects.filter(anio=2026):
+        assert ej.fecha_fin >= esperado
+    for conv in Convocatoria.objects.filter(ejercicio__anio=2026, fechas_demostracion=True):
+        if conv.programa.clave == "PEG":
+            assert conv.recepcion_permanente and conv.cierre_vigente is None
+        elif conv.cierre_recepcion is not None:
+            assert conv.cierre_recepcion >= esperado
     cargar_reglas_programa(settings.REGLAS_DIR / "CC.json")                    # lo que hace cada arranque
     assert {str(f) for f in limites("CC")} == {"2026-11-13"}
-    assert escenario.cargar() == 0 and limites("CC") == {escenario.LIMITE_DE_PRUEBA}
+    assert escenario.cargar() == 0 and limites("CC") == {esperado}
     assert escenario.abrir_plazos() == []
 
 
 def test_escenario_llega_al_cierre_sin_publicar_el_padron(cargado):
+    from ejecucion import reportes
     from seguimiento import cierre
     from seguimiento.cierre import pagado
     from nucleo import montos
 
     assert escenario.avanzar("cerrada").problemas == []
     for clave in escenario.PROGRAMAS:
-        final = "pagada" if clave == "PEG" else "ejercicio_cerrado"      # PEG sigue con sus reportes del año
+        if clave == "PEG":
+            peg_muestra = next(e for e in escenario.expedientes("PEG") if getattr(getattr(e, "contrato", None), "firmado", False))
+            m_peg = montos.monto_si_aprobado(peg_muestra)
+            peg_completo = bool(m_peg) and all(
+                reportes.periodos_de_ministracion(peg_muestra, m.numero) for m in m_peg.ministraciones
+            )
+            final = "ejercicio_cerrado" if peg_completo else "pagada"
+        else:
+            final = "ejercicio_cerrado"
         finales = [e for e in escenario.expedientes(clave) if e.estado.clave == final]
         assert len(finales) == 2, (clave, Counter(e.estado.clave for e in escenario.expedientes(clave)))
         assert not cierre.padron_publicado(escenario._ejercicio(clave))
-        if clave != "PEG":
+        if final == "ejercicio_cerrado":
             assert all(pagado(e) == sum(m.importe for m in montos.monto_si_aprobado(e).ministraciones) for e in finales)
     assert escenario.avanzar("cerrada")[0] == []
 

@@ -34,6 +34,15 @@ from .models import Ejercicio, Expediente, Municipio, Plazo, TipoUnidad, Unidad,
 MARCA = "Escenario de prueba"
 ANIO = 2026
 LIMITE_DE_PRUEBA = date(ANIO, 12, 31)
+CLAVES_PLAZO_EJERCICIO = (
+    "recepcion_solicitudes",
+    "evaluacion_y_dictaminacion",
+    "dictaminacion_tecnica_juridica",
+    "aprobacion_solicitudes",
+    "fecha_limite_firma",
+    "fecha_limite_reasignados",
+    "representantes_vigentes_1_diciembre",
+)
 PROGRAMAS = ("CC", "MFS", "PS", "RHF", "PSA", "PEG")
 ETAPAS_INICIALES = ("visita", "validada", "dictaminada")
 ETAPAS = (*ETAPAS_INICIALES, "comite", "publicada", "notificada", "contrato", "firmada", "planta", "pagada", "cerrada")
@@ -551,19 +560,50 @@ def _modelos_de_contrato(u):
             contratos.validar_version(u["juridica"], m.vigente, "Cláusulas revisadas (demostración).")
 
 
+def limite_de_prueba():
+    """Fecha límite de prueba siempre vigente: al menos el 31-dic del ejercicio y 90 días adelante de hoy."""
+    return max(LIMITE_DE_PRUEBA, timezone.localdate() + timedelta(days=90))
+
+
 @transaction.atomic
 def abrir_plazos():
-    """Mueve al cierre del ejercicio la fecha límite para concluir las actividades (CC 13-nov, PS 30-sep y RHF 30-sep y 30-oct),
-    para que el aviso de término, el informe y la verificación no nazcan vencidos al probar en diciembre. De ella se calcula
-    el plazo de entrega. Solo cambia la base de prueba: ``reglas/*.json`` conserva la oficial, que se vuelve a cargar en cada
-    arranque y aquí se ajusta de nuevo. Devuelve los plazos movidos."""
+    """Mantiene vigentes en la base de prueba todas las fechas límite del ejercicio (``Ejercicio.fecha_fin``,
+    ``Convocatoria.cierre_recepcion`` de demostración y los ``Plazo`` con fecha límite del ejercicio), para que ninguna
+    etapa nazca vencida al probar en diciembre o en el año siguiente. Solo cambia la base de prueba: ``reglas/*.json``
+    conserva las fechas oficiales, que se vuelven a cargar en cada arranque y aquí se ajustan de nuevo. Devuelve los
+    elementos movidos."""
+    from django.db.models import Q
+    from convocatorias.models import Convocatoria, EstadoConvocatoria
+
+    limite = limite_de_prueba()
     movidos = []
-    for p in Plazo.objects.filter(ejercicio__anio=ANIO, clave__startswith="fecha_limite_conclusion_actividades",
-                                  fecha_fin__lt=LIMITE_DE_PRUEBA).select_related("ejercicio__programa"):
-        movidos.append(f"{p.ejercicio.programa.clave}: conclusión de actividades, del {p.fecha_fin:%d/%m/%Y} al "
-                       f"{LIMITE_DE_PRUEBA:%d/%m/%Y}")
-        p.datos = {**(p.datos or {}), "fecha_oficial": p.fecha_fin.isoformat()}
-        p.fecha_fin = LIMITE_DE_PRUEBA
+    for ej in Ejercicio.objects.filter(anio=ANIO, fecha_fin__lt=limite).select_related("programa"):
+        movidos.append(f"{ej.programa.clave}: vigencia del ejercicio, del {ej.fecha_fin:%d/%m/%Y} al {limite:%d/%m/%Y}")
+        ej.fecha_fin = limite
+        ej.save(update_fields=["fecha_fin"])
+    for conv in (Convocatoria.objects
+                 .filter(ejercicio__anio=ANIO, fechas_demostracion=True,
+                         cierre_recepcion__isnull=False, cierre_recepcion__lt=limite)
+                 .exclude(estado=EstadoConvocatoria.ARCHIVADA)
+                 .select_related("programa", "ejercicio")):
+        if conv.recepcion_permanente:
+            continue
+        movidos.append(
+            f"{conv.programa.clave}: cierre de recepción de la convocatoria, del "
+            f"{conv.cierre_recepcion:%d/%m/%Y} al {limite:%d/%m/%Y}"
+        )
+        conv.cierre_recepcion = limite
+        conv.save(update_fields=["cierre_recepcion"])
+    filtro_plazos = Q(clave__startswith="fecha_limite_conclusion_actividades") | Q(clave__in=CLAVES_PLAZO_EJERCICIO)
+    for p in (Plazo.objects.filter(ejercicio__anio=ANIO, fecha_fin__lt=limite)
+              .filter(filtro_plazos)
+              .select_related("ejercicio__programa")):
+        etiqueta = "conclusión de actividades" if p.clave.startswith("fecha_limite_conclusion_actividades") else p.clave
+        movidos.append(f"{p.ejercicio.programa.clave}: {etiqueta}, del {p.fecha_fin:%d/%m/%Y} al {limite:%d/%m/%Y}")
+        datos = dict(p.datos or {})
+        datos.setdefault("fecha_oficial", p.fecha_fin.isoformat())
+        p.datos = datos
+        p.fecha_fin = limite
         p.save(update_fields=["fecha_fin", "datos"])
     return movidos
 
@@ -577,7 +617,6 @@ def preparar():
     from .demo import crear_usuarios
 
     crear_usuarios()
-    abrir_plazos()
     with carga():
         cargar_convocatorias_demo()
         cargar_antecedentes_demo()
@@ -585,6 +624,7 @@ def preparar():
             planta.cargar_catalogo()
         u = _usuarios()
         _modelos_de_contrato(u)
+    abrir_plazos()
 
 
 @transaction.atomic
@@ -961,7 +1001,8 @@ def _validar_reportes(u, exp, n=1):
             raise ValidationError(f"{p['nombre']}: {s['etiqueta'].lower()}; lo atiende el seguimiento de incumplimientos.")
         if s["reporte"] is None or s["estado"] == reportes.DEVUELTO:
             comprobaciones.registrar_envio(
-                deleg, exp, "reporte_mensual", archivo=archivo_demo(f"reporte_{exp.folio}.pdf", "reporte", exp),
+                deleg, exp, "reporte_mensual",
+                archivo=archivo_demo(f"reporte_{exp.folio}_{p['clave']}.pdf", f"Reporte {p['nombre']}", exp),
                 descripcion="Recorridos de vigilancia y brechas cortafuego.", periodo=p["clave"])
             s = reportes.situacion(exp, p)
         if s["estado"] == reportes.POR_REVISAR:
@@ -997,7 +1038,11 @@ def _sin_recurso(exp):
     return monto is not None and not monto.ministraciones
 
 
-CUAL = {1: "primera", 2: "segunda", 3: "tercera", 4: "cuarta"}
+CUAL = {
+    1: "primera", 2: "segunda", 3: "tercera", 4: "cuarta",
+    5: "quinta", 6: "sexta", 7: "séptima", 8: "octava",
+    9: "novena", 10: "décima", 11: "undécima", 12: "duodécima",
+}
 
 
 def _instruccion(u, exp, n):
@@ -1048,9 +1093,47 @@ def _pago(u, exp):
     return _ministrar(u, exp, 1)
 
 
+def _confirmar_y_verificar_recepcion_peg(u, exp, pago, n):
+    """PEG: registra la recepción del depósito con su acuse y verifica el acuse de recibo (envío + recepción).
+    Usa el contrato compartido de ``pagos.pagos`` cuando está presente, con respaldo vía ``comprobaciones``."""
+    from ejecucion import comprobaciones, reportes
+    from pagos import pagos as srv_pagos
+
+    from .demo import archivo_demo
+
+    deleg = _ventanilla(u, exp)
+    cual = CUAL.get(n, f"{n}.ª")
+    archivo = archivo_demo(f"acuse_deposito_{exp.folio}_m{n:02d}.pdf", f"Acuse de depósito ministración {n}", exp)
+    confirmar = getattr(srv_pagos, "confirmar_recepcion_pago", None)
+    verificar = getattr(srv_pagos, "verificar_recepcion_pago", None)
+    if confirmar is not None:
+        hizo = False
+        if not getattr(pago, "recepcion_confirmada_en", None):
+            confirmar(deleg, pago, archivo=archivo, fecha_recepcion=pago.fecha_pago or timezone.localdate(),
+                      observaciones=f"Recepción confirmada de la {cual} ministración (escenario de prueba).",
+                      medio="ventanilla")
+            pago.refresh_from_db()
+            hizo = True
+        if verificar is not None and not getattr(pago, "recepcion_verificada_en", None):
+            verificar(deleg, pago, resultado="revisado",
+                      observaciones=f"Acuse de depósito de la {cual} ministración verificado (escenario de prueba).")
+            pago.refresh_from_db()
+            hizo = True
+        return hizo
+    fecha_dep = pago.fecha_pago or timezone.localdate()
+    comp = comprobaciones.registrar_envio(
+        deleg, exp, "acuse_deposito", archivo=archivo,
+        descripcion=f"Acuse de recibo del depósito de la {cual} ministración (escenario de prueba).",
+        fecha_hecho=fecha_dep)
+    if reportes.es_revisable(comp):
+        reportes.revisar(deleg, comp, "revisado", "Acuse de depósito verificado (escenario de prueba).")
+    return True
+
+
 def _ministrar(u, exp, n):
-    """Solicitud, revisión y pago de la ministración ``n``; en PSAHEM, con su instrucción y su cheque entregado. Sigue desde
-    donde se haya quedado (por enviar, devuelta, enviada, aceptada, remitida, cheque emitido o enviado)."""
+    """Solicitud, revisión y pago de la ministración ``n``; en PSAHEM, con su instrucción y su cheque entregado; en PEG,
+    con la confirmación y verificación de recepción del depósito. Sigue desde donde se haya quedado (por enviar, devuelta,
+    enviada, aceptada, remitida, cheque emitido o enviado)."""
     from pagos import cheques, pagos, solicitudes
     from pagos.models import EstadoSolicitud as E
     from pagos.models import Pago
@@ -1059,6 +1142,10 @@ def _ministrar(u, exp, n):
     direccion, finanzas, cual = _direccion(u, clave), u["finanzas"], CUAL.get(n, f"{n}.ª")
     sol, hechas = exp.solicitudes_pago.filter(ministracion=n).first(), []
     if sol is not None and sol.estado == E.PAGADA:
+        if clave == "PEG" and getattr(pagos, "confirmar_recepcion_pago", None) is not None:
+            pago = Pago.objects.filter(solicitud=sol).first()
+            if pago is not None and _confirmar_y_verificar_recepcion_peg(u, _recargar(exp), pago, n):
+                return [f"{exp.folio}: recepción de la {cual} ministración verificada"]
         return []
     if sol is None or sol.estado in (E.BORRADOR, E.DEVUELTA):
         hechas += _completar_soportes(u, exp, n)
@@ -1069,7 +1156,10 @@ def _ministrar(u, exp, n):
         sol.refresh_from_db()
     if sol.estado == E.ACEPTADA:
         if clave != "PSA":
-            pagos.registrar_pago(finanzas, sol, f"DEP-{sol.pk:06d}", timezone.localdate())
+            pago = pagos.registrar_pago(finanzas, sol, f"DEP-{sol.pk:06d}", timezone.localdate())
+            if clave == "PEG":
+                _confirmar_y_verificar_recepcion_peg(u, _recargar(exp), pago, n)
+                return [*hechas, f"{exp.folio}: {cual} ministración pagada y recepción verificada"]
             return [*hechas, f"{exp.folio}: {cual} ministración pagada"]
         pagos.remitir_a_fiduciaria(u["comite"], sol, f"ST-FIPASAHEM/{sol.pk:03d}/{ANIO}", "Con la instrucción del Comité.")
         sol.refresh_from_db()
@@ -1091,11 +1181,55 @@ SIN_CIERRE = ("ejercicio_cerrado", "baja", "cancelada", "suspendida", "en_devolu
               "omisiones_por_subsanar", "sustitucion", "prorroga_solicitada")
 
 
+def _cerrar_peg(u, exp):
+    """PEG: recorre las ministraciones restantes cuyos periodos estén disponibles (reporte, acuse, revisión, evaluación,
+    validación CASPEG y pago verificado en envío y recepción), registra la evidencia de informe al núcleo agrario y cierra
+    el expediente cuando ``cierre.puede_cerrar`` lo permite. Si faltan periodos por fecha de firma fuera de piloto, deja lo
+    avanzado sin fallar."""
+    from ejecucion import comprobaciones, reportes
+    from nucleo import montos
+    from seguimiento import cierre
+
+    from .demo import archivo_demo
+
+    if exp.estado.clave in SIN_CIERRE or not exp.solicitudes_pago.filter(ministracion=1, estado="pagada").exists():
+        return []
+    monto = montos.monto_si_aprobado(exp)
+    total_min = len(monto.ministraciones) if monto else 0
+    hechas = []
+    faltaron_periodos = False
+    for n in range(2, total_min + 1):
+        exp = _recargar(exp)
+        if exp.solicitudes_pago.filter(ministracion=n, estado="pagada").exists():
+            hechas += _ministrar(u, exp, n)
+            continue
+        if not reportes.periodos_de_ministracion(exp, n):
+            faltaron_periodos = True
+            break
+        _validar_reportes(u, exp, n)
+        hechas += _ministrar(u, _recargar(exp), n)
+    if faltaron_periodos:
+        return hechas
+    exp = _recargar(exp)
+    if not exp.comprobaciones.filter(tipo="evidencia_informe_nucleo").exists():
+        comprobaciones.registrar_envio(
+            _ventanilla(u, exp), exp, "evidencia_informe_nucleo",
+            archivo=archivo_demo(f"evidencia_informe_nucleo_{exp.folio}.pdf", "Evidencia de informe al núcleo", exp),
+            descripcion="Evidencia de informe anual de actividades al núcleo agrario (escenario de prueba).")
+        hechas.append(f"{exp.folio}: evidencia de informe al núcleo agrario registrada")
+        exp = _recargar(exp)
+    puede, _ = cierre.puede_cerrar(exp)
+    if puede and exp.estado.clave != "ejercicio_cerrado":
+        cierre.cerrar_expediente(_direccion(u, "PEG"), exp)
+        hechas.append(f"{exp.folio}: expediente cerrado")
+    return hechas
+
+
 def _cerrar(u, exp):
-    """Lo que sigue al primer pago, hasta antes del padrón: entrega de la persona, verificación que cumple, segunda ministración
-    si la hay y cierre del expediente. Retoma lo que ya se hizo en pantalla (la entrega, la verificación o un pago). Una
-    verificación con incumplimiento no se cierra sola: la atiende el seguimiento. Guardabosques no entra: su ejercicio son
-    los reportes de todo el año."""
+    """Lo que sigue al primer pago, hasta antes del padrón: entrega de la persona, verificación que cumple, ministraciones
+    restantes si las hay y cierre del expediente. En PEG recorre los reportes mensuales, acuses y pagos verificados
+    disponibles hasta cerrar el ejercicio. Retoma lo que ya se hizo en pantalla. Una verificación con incumplimiento no se
+    cierra sola: la atiende el seguimiento."""
     from ejecucion import comprobaciones, verificacion
     from nucleo import montos
     from seguimiento import cierre
@@ -1103,7 +1237,9 @@ def _cerrar(u, exp):
     from .demo import archivo_demo
 
     clave, deleg, hoy = exp.programa.clave, _ventanilla(u, exp), timezone.localdate()
-    if clave == "PEG" or exp.estado.clave in SIN_CIERRE or \
+    if clave == "PEG":
+        return _cerrar_peg(u, exp)
+    if exp.estado.clave in SIN_CIERRE or \
             not exp.solicitudes_pago.filter(ministracion=1, estado="pagada").exists():
         return []
     hechas, v = [], verificacion.vigente(exp)
