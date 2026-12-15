@@ -15,7 +15,7 @@ from nucleo.models import Municipio, Tecnico, TipoDocumento
 from recepcion import campo as srv_campo, geometria, servicios
 from recepcion.models import ResultadoVisita
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("recepcion_en_marzo")]
 
 
 def _png_valido(nombre="evidencia.png"):

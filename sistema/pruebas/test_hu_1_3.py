@@ -17,7 +17,7 @@ from recepcion import geometria, servicios
 
 from .conftest import historia
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("recepcion_en_marzo")]
 
 
 def _registrar(usuarios, exp, geom, **extra):

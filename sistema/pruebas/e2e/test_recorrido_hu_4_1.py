@@ -2,7 +2,6 @@
 define su contraseña, envía un aviso y un informe y ve sus acuses (y no ve lo ajeno); la Delegación ve lo recibido en su
 bandeja y lo revisa. En el otro, la Delegación registra una entrega en ventanilla y la persona la consulta con folio y código."""
 import re
-from datetime import timedelta
 
 from django.utils import timezone
 from playwright.sync_api import expect
@@ -22,7 +21,7 @@ def test_hu_4_1_recorrido_la_persona_entra_al_portal_envia_un_aviso_y_un_informe
     cuenta_portal(otro, curp="ROSR700101HMCRLM05")
     informe = tmp_path / "informe_final.pdf"
     informe.write_bytes(pdf_prueba("Informe Final de Actividades"))
-    ayer = (timezone.localdate() - timedelta(days=1)).isoformat()
+    concluyo = timezone.localdate().isoformat()   # no antes de la firma del contrato (W-69 parte 2)
 
     # Primer acceso: CURP y código de un solo uso del acuse; la persona define su contraseña.
     page.goto(f"{live_server.url}/portal/entrar/")
@@ -45,7 +44,7 @@ def test_hu_4_1_recorrido_la_persona_entra_al_portal_envia_un_aviso_y_un_informe
     # U22: la fecha del hecho se pide solo para lo que la lleva, con la etiqueta de ese documento.
     expect(page.locator("#form-envio-portal [data-segun-tipo=fecha_hecho] label")).to_have_text(
         "Fecha en que concluyeron las actividades")
-    page.fill("#form-envio-portal #id_fecha_hecho", ayer)
+    page.fill("#form-envio-portal #id_fecha_hecho", concluyo)
     page.fill("#form-envio-portal #id_descripcion", "Concluimos la reforestación del predio.")
     page.click("#form-envio-portal button[type=submit]")
     expect(page.locator(".alert-success")).to_contain_text("Envío registrado: Aviso de término de actividades")

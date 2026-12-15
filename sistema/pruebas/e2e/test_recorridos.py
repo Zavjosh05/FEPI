@@ -424,6 +424,7 @@ def _terreno_y_tecnico(exp):
     return tec
 
 
+@pytest.mark.usefixtures("recepcion_en_marzo")   # fechas fijas de marzo (W-69 parte 2)
 def test_hu_1_3_recorrido_ubicacion_del_predio(datos_e2e, page, live_server, entrar, captura, contrasena):
     """B-03 (W-51): «Ubicación» es de consulta y asignación; el polígono lo levanta el técnico en /campo/ (partiendo
     del terreno declarado) y la corrección se pide con su motivo, que le llega precargado al técnico."""

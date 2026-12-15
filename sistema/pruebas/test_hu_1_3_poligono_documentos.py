@@ -11,7 +11,7 @@ from nucleo.demo import cuadro_en_municipio
 from nucleo.models import Ejercicio, Municipio, TipoDocumento
 from recepcion import geometria, servicios
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("recepcion_en_marzo")]
 
 
 def _geojson_file(geom, nombre="predio.geojson"):

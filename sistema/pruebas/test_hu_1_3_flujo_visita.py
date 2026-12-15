@@ -12,7 +12,7 @@ from recepcion import servicios
 from .ayudantes_campo import respuestas_campo
 from recepcion.models import EstadoVisita, ResultadoVisita
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("recepcion_en_marzo")]
 
 
 def test_hu_1_3_flujo_registro_acuse_visita_constancia(catalogos, usuarios, cc):

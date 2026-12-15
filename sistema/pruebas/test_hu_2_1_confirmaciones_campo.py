@@ -120,6 +120,7 @@ def _vertices(exp):
     return json.dumps([[lat, lon] for lon, lat in anillo])
 
 
+@pytest.mark.usefixtures("recepcion_en_marzo")   # fechas fijas de marzo (W-69 parte 2)
 def test_hu_8_6_campo_pide_las_confirmaciones_y_las_guarda_en_la_constancia(client, nueva_solicitud, usuarios):
     exp, visita = _visita_en_campo(nueva_solicitud, usuarios)
     client.force_login(usuarios["tec_amecameca"])

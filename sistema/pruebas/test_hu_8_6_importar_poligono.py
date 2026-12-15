@@ -17,7 +17,7 @@ from recepcion import campo as srv_campo, exportar_poligono, geometria, servicio
 from .ayudantes_campo import respuestas_campo
 from recepcion.models import ResultadoVisita
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("recepcion_en_marzo")]
 
 # Mismo contenido que datos_prueba_programas/CC/02_visita_tecnica/puntos_visita_tecnica_amecameca.csv
 CSV_PUNTOS_AMECAMECA = (

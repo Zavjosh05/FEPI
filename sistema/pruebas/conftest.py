@@ -207,5 +207,29 @@ def nueva_solicitud(cc, usuarios):
 
 
 @pytest.fixture
+def recepcion_en_marzo():
+    """Las solicitudes que se registren en la prueba quedan recibidas el 2-mar-2026 a las 10:00.
+
+    Desde W-69 parte 2 la visita y el levantamiento del polígono no pueden ser anteriores a la recepción. Las pruebas de
+    ubicación y de campo usan fechas fijas de marzo y abril de 2026, así que la recepción se fija antes de ellas."""
+    from datetime import datetime
+
+    from django.db.models.signals import post_save
+
+    from nucleo.models import Expediente
+
+    momento = timezone.make_aware(datetime(2026, 3, 2, 10, 0))
+
+    def _recibir_en_marzo(sender, instance, created, **kwargs):
+        if created:
+            Expediente.objects.filter(pk=instance.pk).update(fecha_recepcion=momento)
+            instance.fecha_recepcion = momento
+
+    post_save.connect(_recibir_en_marzo, sender=Expediente, dispatch_uid="recepcion_en_marzo")
+    yield momento
+    post_save.disconnect(sender=Expediente, dispatch_uid="recepcion_en_marzo")
+
+
+@pytest.fixture
 def contrasena():
     return CONTRASENA_DEMO

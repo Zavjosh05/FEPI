@@ -13,6 +13,7 @@ from ..ayudantes_campo import responder_en_pagina
 pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.navegador]
 
 
+@pytest.mark.usefixtures("recepcion_en_marzo")   # fechas fijas de marzo (W-69 parte 2)
 def test_hu_8_6_recorrido_movil_tecnico_campo(datos_e2e, page, live_server, contrasena):
     cc = Ejercicio.objects.get(programa__clave="CC", anio=2026)
     mun = Municipio.objects.get(nombre="Amecameca")
@@ -61,6 +62,7 @@ def test_hu_8_6_recorrido_movil_tecnico_campo(datos_e2e, page, live_server, cont
     expect(page.locator("[data-prueba='resumen-superficie-campo']")).to_contain_text("Superficie calculada:")
 
 
+@pytest.mark.usefixtures("recepcion_en_marzo")   # fechas fijas de marzo (W-69 parte 2)
 def test_hu_8_6_recorrido_importar_csv_y_coordenada_utm(datos_e2e, page, live_server, contrasena, tmp_path):
     """B-01 · El técnico importa el CSV de puntos de los datos de prueba, agrega una coordenada en UTM 14N, ve el
     error junto al mapa con el vértice que falla y, al quitarlo, cierra la visita con la superficie esperada."""

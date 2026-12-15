@@ -189,6 +189,7 @@ def test_hu_8_4_restablecer_contrasena_temporal_obliga_cambio(client, usuarios):
 
 
 @pytest.mark.django_db
+@pytest.mark.usefixtures("recepcion_en_marzo")   # fechas fijas de marzo (W-69 parte 2)
 def test_hu_8_4_tecnico_solo_ve_sus_visitas(client, usuarios, nueva_solicitud, pdf):
     exp1 = nueva_solicitud(nombre="Predio Visita Uno")
     exp2 = nueva_solicitud(nombre="Predio Visita Dos")
