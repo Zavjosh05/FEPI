@@ -1,166 +1,52 @@
 {% load static moneda %}
-{% if es_peg and peg_resumen_mensual %}
-<div class="tarjeta mt-3" id="peg-tablero-12-meses" data-prueba="peg-tablero-12-meses">
-  <div class="titulo-seccion mb-1">Mis 12 reportes mensuales, acuses y pagos</div>
-  <div class="small text-secondary mb-2">Consulte sus entregas mensuales, descargue sus acuses de recibido y confirme la recepción de cada pago enviado.</div>
-  <div class="alert alert-light border py-2 px-3 small mb-3" data-prueba="peg-resumen-12-meses">
-    <strong>Reportes entregados:</strong> {{ peg_totales.reportes }}/{{ peg_totales.total_meses }}
-    · <strong>Acuses de recibido:</strong> {{ peg_totales.acuses_reporte }}/{{ peg_totales.total_meses }}
-    · <strong>Pagos enviados:</strong> {{ peg_totales.pagos_enviados }}/{{ peg_totales.total_meses }}
-    · <strong>Recepciones confirmadas/verificadas:</strong> {{ peg_totales.recepciones_confirmadas }}/{{ peg_totales.total_meses }}{% if peg_totales.recepciones_verificadas %} ({{ peg_totales.recepciones_verificadas }} verificadas){% endif %}
-  </div>
-  <div class="table-responsive">
-    <table class="table table-sm small align-middle mb-0" data-prueba="peg-tabla-12-meses">
-      <thead class="table-light">
-        <tr>
-          <th>Mes / Periodo</th>
-          <th>Reporte mensual</th>
-          <th>Acuse de recibido (reporte)</th>
-          <th>Evaluación / CASPEG</th>
-          <th>Pago (envío y recepción)</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for fila in peg_resumen_mensual %}
-        <tr data-peg-mes="{{ fila.periodo }}" data-peg-numero="{{ fila.numero }}" data-recepcion-estado="{{ fila.recepcion_estado }}">
-          <td class="text-nowrap">
-            <div class="fw-semibold">{{ fila.numero }}. {{ fila.etiqueta }}</div>
-            <div class="text-secondary dato-mono">{{ fila.periodo }}{% if fila.fecha_limite %} · límite {{ fila.fecha_limite|date:"d/m/Y" }}{% endif %}</div>
-          </td>
-          <td>
-            {% if fila.reporte %}
-              <div class="d-flex flex-wrap align-items-center gap-1 mb-1">
-                {% if fila.revision_estado == "devuelto" %}
-                  <span class="badge text-bg-warning">Devuelto</span>
-                {% elif fila.revision_estado %}
-                  <span class="badge text-bg-success">Revisado</span>
-                {% else %}
-                  <span class="badge text-bg-info">En revisión</span>
-                {% endif %}
-                {% if fila.reporte.en_plazo is True %}
-                  <span class="badge text-bg-success">En plazo</span>
-                {% elif fila.reporte.en_plazo is False %}
-                  <span class="badge text-bg-danger">Fuera de plazo</span>
-                {% endif %}
-              </div>
-              <div class="d-flex flex-wrap align-items-center gap-2">
-                {% if fila.reporte.archivo %}
-                  <a href="{% url 'ejecucion_portal:archivo' exp.folio fila.reporte.pk %}" data-prueba="peg-ver-reporte">Ver reporte</a>
-                  <a class="text-secondary" href="{% url 'ejecucion_portal:archivo' exp.folio fila.reporte.pk %}?descargar=1">Descargar</a>
-                {% endif %}
-                {% if puede_enviar and fila.puede_subir_reporte %}
-                  <a class="btn btn-outline-primary btn-sm py-0 px-1" href="?periodo={{ fila.periodo|urlencode }}#form-reporte-periodico" data-prueba="peg-corregir-reporte">{% if fila.revision_estado == "devuelto" %}Corregir{% else %}Actualizar{% endif %}</a>
-                {% endif %}
-              </div>
-              {% if fila.revision_estado == "devuelto" and fila.reporte.revision_observaciones %}
-                <div class="text-danger mt-1">{{ fila.reporte.revision_observaciones }}</div>
-              {% endif %}
-            {% elif puede_enviar and fila.puede_subir_reporte %}
-              <a class="btn btn-primary btn-sm py-0 px-2" href="?periodo={{ fila.periodo|urlencode }}#form-reporte-periodico" data-prueba="peg-subir-reporte">Subir reporte</a>
-            {% elif fila.bloqueado_caspeg %}
-              <span class="badge text-bg-secondary">Periodo cerrado</span>
-            {% else %}
-              <span class="text-secondary">No disponible</span>
-            {% endif %}
-          </td>
-          <td>
-            {% if fila.acuse_reporte %}
-              <div class="d-flex flex-wrap align-items-center gap-1" data-prueba="peg-acuse-reporte">
-                <a class="dato-mono fw-semibold" href="{% url 'portal:acuse' exp.folio fila.acuse_reporte.folio %}">{{ fila.acuse_reporte.folio }}</a>
-                <button type="button" class="btn btn-outline-primary btn-sm py-0 px-1" data-visor-url="{% url 'portal:acuse' exp.folio fila.acuse_reporte.folio %}" data-visor-nombre="{{ fila.acuse_reporte.folio }}.pdf" data-visor-tipo="pdf">Ver</button>
-                <a class="text-secondary" href="{% url 'portal:acuse' exp.folio fila.acuse_reporte.folio %}" download="{{ fila.acuse_reporte.folio }}.pdf">PDF</a>
-              </div>
-            {% else %}
-              <span class="text-secondary">—</span>
-            {% endif %}
-          </td>
-          <td>
-            <span class="badge text-bg-{{ fila.eval_color }}" data-prueba="peg-estado-eval">{{ fila.eval_etiqueta }}</span>
-            {% if fila.acuerdo_caspeg_numero %}
-              <div class="text-secondary dato-mono">{{ fila.acuerdo_caspeg_numero }}</div>
-            {% elif fila.evaluacion and fila.evaluacion.motivo %}
-              <div class="text-secondary">{{ fila.evaluacion.motivo }}</div>
-            {% endif %}
-          </td>
-          <td id="{% if fila.pago %}peg-pago-{{ fila.pago.pk }}{% else %}peg-pago-mes-{{ fila.periodo }}{% endif %}">
-            <div class="mb-1" data-prueba="peg-pago-envio">
-              <span class="fw-semibold">Envío:</span>
-              {% if fila.enviado and fila.pago %}
-                <span class="badge text-bg-success">Enviado</span>
-                <div class="text-secondary">
-                  <span class="dato-mono">{{ fila.pago.fecha_pago|date:"d/m/Y" }}</span>
-                  · <strong class="dato-mono">{{ fila.pago.importe|moneda }}</strong>
-                  {% if fila.pago.referencia %} · ref. <span class="dato-mono">{{ fila.pago.referencia }}</span>{% endif %}
-                </div>
-                {% if fila.pago.acuse %}
-                  <div>
-                    Acuse de pago: <a class="dato-mono" href="{% url 'portal:acuse' exp.folio fila.pago.acuse.folio %}">{{ fila.pago.acuse.folio }}</a>
-                    <button type="button" class="btn btn-outline-primary btn-sm py-0 px-1 ms-1" data-visor-url="{% url 'portal:acuse' exp.folio fila.pago.acuse.folio %}" data-visor-nombre="{{ fila.pago.acuse.folio }}.pdf" data-visor-tipo="pdf">Ver</button>
-                  </div>
-                {% endif %}
-              {% elif fila.solicitud_pago %}
-                <span class="badge text-bg-info">Solicitado</span>
-                <span class="text-secondary">({{ fila.solicitud_pago.get_estado_display }})</span>
-              {% else %}
-                <span class="badge text-bg-light text-dark border">Sin solicitar</span>
-              {% endif %}
-            </div>
-            {% if fila.enviado and fila.pago %}
-              <div data-prueba="peg-pago-recepcion">
-                <span class="fw-semibold">Recepción:</span>
-                <span class="badge text-bg-{{ fila.recepcion_color }}">{{ fila.recepcion_etiqueta }}</span>
-                {% if fila.acuse_recepcion_folio or fila.acuse_recepcion_comp_pk %}
-                  <div class="mt-1">
-                    {% if fila.acuse_recepcion_folio %}
-                      Acuse depósito: <a class="dato-mono" href="{% url 'portal:acuse' exp.folio fila.acuse_recepcion_folio %}">{{ fila.acuse_recepcion_folio }}</a>
-                    {% endif %}
-                    {% if fila.acuse_recepcion_comp_pk %}
-                      {% if fila.acuse_recepcion_folio %} · {% endif %}<a href="{% url 'ejecucion_portal:archivo' exp.folio fila.acuse_recepcion_comp_pk %}">Ver documento</a>
-                    {% endif %}
-                  </div>
-                {% endif %}
-                {% if fila.recepcion_estado == "observado" and fila.acuse_recepcion_obs %}
-                  <div class="text-danger">{{ fila.acuse_recepcion_obs }}</div>
-                {% endif %}
-                {% if puede_enviar and fila.puede_confirmar_recepcion %}
-                  <details class="mt-1" data-prueba="peg-confirmar-pago">
-                    <summary class="btn btn-primary btn-sm py-0 px-2">Confirmar recepción y subir acuse</summary>
-                    <form method="post" action="{% url 'ejecucion_portal:confirmar_pago' exp.folio fila.pago.pk %}" enctype="multipart/form-data" class="border rounded p-2 mt-1 bg-light" data-prueba="form-confirmar-pago">
-                      {% csrf_token %}
-                      <input type="hidden" name="periodo" value="{{ fila.periodo }}">
-                      <div class="mb-1">
-                        <label class="form-label mb-0" for="id_acuse_pago_{{ fila.pago.pk }}">Acuse de depósito firmado (PDF, JPG o PNG) *</label>
-                        <input type="file" name="archivo" id="id_acuse_pago_{{ fila.pago.pk }}" accept=".pdf,.jpg,.jpeg,.png" class="form-control form-control-sm" required>
-                      </div>
-                      <div class="mb-1">
-                        <label class="form-label mb-0" for="id_obs_pago_{{ fila.pago.pk }}">Observaciones (opcional)</label>
-                        <input type="text" name="observaciones" id="id_obs_pago_{{ fila.pago.pk }}" class="form-control form-control-sm" maxlength="300" placeholder="Ej. Depósito recibido conforme">
-                      </div>
-                      <button type="submit" class="btn btn-success btn-sm">Confirmar recepción</button>
-                    </form>
-                  </details>
-                {% endif %}
-              </div>
-            {% endif %}
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</div>
-{% endif %}
+<div class="tarjeta mt-3" data-prueba="mis-envios">
+  <div class="titulo-seccion">Mis envíos a la Delegación</div>
+  {% if comprobaciones %}
+  <ul class="small" data-prueba="lista-envios">{% for c in comprobaciones %}
+    <li data-comprobacion="{{ c.tipo }}" data-situacion="{% if c.revision_resultado == 'devuelto' %}devuelto{% elif c.revision_resultado %}aceptado{% elif c.revisada_en %}revisado{% else %}en_revision{% endif %}"><strong>{{ c.nombre }}</strong>{% if c.periodo %} ({{ c.periodo }}){% endif %} · {{ c.get_medio_display|lower }} · {{ c.enviada_en|date:"d/m/Y H:i" }} h{% if c.actualizada_en %} · <span data-prueba="actualizado">actualizado el {{ c.actualizada_en|date:"d/m/Y H:i" }} h (versión {{ c.version }})</span>{% endif %}
+      {% if c.revision_resultado == "devuelto" %}<span class="badge text-bg-warning">Devuelto para corregir</span>{% elif c.revision_resultado %}<span class="badge text-bg-success">Aceptado</span>{% elif c.revisada_en %}<span class="badge text-bg-success" data-prueba="envio-revisado">Revisado por la Delegación</span>{% else %}<span class="badge text-bg-info">Recibido, en revisión</span>{% endif %}
+      {% if c.en_plazo is True %}<span class="badge text-bg-success">en plazo</span>{% elif c.en_plazo is False %}<span class="badge text-bg-danger">fuera de plazo</span>{% endif %}
+      {% if c.acuse %} · acuse <a href="{% url 'portal:acuse' exp.folio c.acuse.folio %}">{{ c.acuse.folio }}</a>{% endif %}
+      {% if c.archivo %} · <a href="{% url 'ejecucion_portal:archivo' exp.folio c.pk %}">documento</a>{% endif %}
+      {% if c.revision_resultado %}<div data-prueba="revision-delegacion" data-resultado="{{ c.revision_resultado }}">Revisión de la Delegación: <strong>{{ c.get_resultado_display }}</strong>{% if c.revision_observaciones %}. {{ c.revision_observaciones }}{% endif %}{% if c.revision_resultado == "devuelto" %} Corríjalo y envíelo de nuevo.{% if puede_enviar %} <a href="{% if reporte_aparte and c.tipo == obligacion_cfg.tipo %}?periodo={{ c.periodo|urlencode }}#form-reporte-periodico{% else %}?tipo={{ c.tipo|urlencode }}&amp;periodo={{ c.periodo|urlencode }}#form-envio-portal{% endif %}" data-prueba="corregir-envio">Corregir este envío</a>{% endif %}{% endif %}</div>{% endif %}</li>
+  {% endfor %}</ul>
+  {% if versiones_anteriores %}
+  <details class="small mb-2" data-prueba="versiones-anteriores">
+    <summary>Versiones anteriores ({{ versiones_anteriores|length }})</summary>
+    <ul class="mb-0">{% for c in versiones_anteriores %}<li><strong>{{ c.nombre }}</strong>{% if c.periodo %} ({{ c.periodo }}){% endif %} · {{ c.enviada_en|date:"d/m/Y H:i" }} h{% if c.revision_resultado %} · {{ c.get_resultado_display|lower }}{% endif %}{% if c.acuse %} · acuse <a href="{% url 'portal:acuse' exp.folio c.acuse.folio %}">{{ c.acuse.folio }}</a>{% endif %}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  {% else %}<div class="small text-secondary mb-2">Todavía no hay envíos.</div>{% endif %}
 
-{% if calendario_obligaciones or es_peg and periodos_capturables %}
+  {% if puede_enviar and form_envio %}
+  {% if reporte_aparte %}<div class="small fw-semibold mb-1" data-prueba="otros-documentos">Enviar otro documento{% if obligacion_cfg %} (el {{ obligacion_cfg.nombre|lower }} se entrega abajo, en su calendario){% endif %}</div>{% endif %}
+  <form method="post" action="{% url 'ejecucion_portal:enviar' exp.folio %}" enctype="multipart/form-data" class="row g-2" id="form-envio-portal">{% csrf_token %}
+    <div class="col-12 col-md-6">{{ form_envio.tipo.label_tag }}{{ form_envio.tipo }}</div>
+    {% if form_envio.fecha_hecho %}<div class="col-12 col-md-3" data-segun-tipo="fecha_hecho">{{ form_envio.fecha_hecho.label_tag }}{{ form_envio.fecha_hecho }}<div class="form-text">{{ form_envio.fecha_hecho.help_text }}</div></div>{% endif %}
+    {% if form_envio.periodo %}<div class="col-12 col-md-3" data-segun-tipo="periodo">{{ form_envio.periodo.label_tag }}{{ form_envio.periodo }}</div>{% endif %}
+    <div class="col-12 col-md-6">{{ form_envio.archivo.label_tag }}{{ form_envio.archivo }}</div>
+    <div class="col-12">{{ form_envio.descripcion.label_tag }}{{ form_envio.descripcion }}</div>
+    <div class="col-12"><button class="btn btn-primary" type="submit">Enviar a la Delegación</button></div>
+  </form>
+  {{ tipos_envio_js|json_script:"tipos-envio-portal" }}
+  <script src="{% static 'js/portal_envio.js' %}"></script>
+  <ul class="small text-secondary mt-2 mb-0">{% for t in tipos_envio %}<li><strong>{{ t.nombre }}</strong>: {{ t.descripcion }}</li>{% endfor %}</ul>
+  {% elif not con_cuenta %}
+  <div class="small text-secondary" data-prueba="consulta-sin-envio">En la consulta sin cuenta solo se ven los envíos y sus acuses. Para enviar, entre con su cuenta (CURP y contraseña) o entréguelo en la Delegación: queda el mismo registro.</div>
+  {% elif motivo_sin_envio %}
+  <div class="small text-secondary">{{ motivo_sin_envio }}</div>
+  {% endif %}
+</div>
+
+{% if calendario_obligaciones %}
 <div class="tarjeta mt-3" data-prueba="obligaciones-periodicas-portal">
-  <div class="titulo-seccion">{{ obligacion_cfg.nombre }} — {% if es_peg %}entrega o corrección{% else %}calendario de entregas{% endif %}</div>
+  <div class="titulo-seccion">{{ obligacion_cfg.nombre }} — calendario de entregas</div>
   <div class="small text-secondary mb-2">{{ obligacion_cfg.fundamento }}</div>
-  {% if es_peg %}
+  {% if exp.programa.clave == "PEG" %}
   <p class="small" data-prueba="periodos-peg">Periodos desde la firma <strong>{{ calendario_obligaciones|length }}</strong> de hasta 12 al año.
     El apoyo se entrega en hasta cuatro ministraciones. Cada una requiere la validación del CASPEG de todos los reportes de su grupo.
     La distribución de meses es orientativa.</p>
   {% endif %}
-  {% if not es_peg %}
   <div class="table-responsive mb-3">
     <table class="table table-sm small align-middle mb-0">
       <thead class="table-light">
@@ -184,7 +70,6 @@
       </tbody>
     </table>
   </div>
-  {% endif %}
 
   {% if puede_enviar and periodos_capturables %}
   <form method="post" action="{% url 'ejecucion_portal:capturar_reporte' exp.folio %}" enctype="multipart/form-data" class="row g-2" data-prueba="form-reporte-periodico" id="form-reporte-periodico">
@@ -240,41 +125,44 @@
 </div>
 {% endif %}
 
-<div class="tarjeta mt-3" data-prueba="mis-envios">
-  <div class="titulo-seccion">Mis envíos a la Delegación</div>
-  {% if comprobaciones %}
-  <ul class="small" data-prueba="lista-envios">{% for c in comprobaciones %}
-    <li data-comprobacion="{{ c.tipo }}" data-situacion="{% if c.revision_resultado == 'devuelto' %}devuelto{% elif c.revision_resultado %}aceptado{% elif c.revisada_en %}revisado{% else %}en_revision{% endif %}"><strong>{{ c.nombre }}</strong>{% if c.periodo %} ({{ c.periodo }}){% endif %} · {{ c.get_medio_display|lower }} · {{ c.enviada_en|date:"d/m/Y H:i" }} h{% if c.actualizada_en %} · <span data-prueba="actualizado">actualizado el {{ c.actualizada_en|date:"d/m/Y H:i" }} h (versión {{ c.version }})</span>{% endif %}
-      {% if c.revision_resultado == "devuelto" %}<span class="badge text-bg-warning">Devuelto para corregir</span>{% elif c.revision_resultado %}<span class="badge text-bg-success">Aceptado</span>{% elif c.revisada_en %}<span class="badge text-bg-success" data-prueba="envio-revisado">Revisado por la Delegación</span>{% else %}<span class="badge text-bg-info">Recibido, en revisión</span>{% endif %}
-      {% if c.en_plazo is True %}<span class="badge text-bg-success">en plazo</span>{% elif c.en_plazo is False %}<span class="badge text-bg-danger">fuera de plazo</span>{% endif %}
-      {% if c.acuse %} · acuse <a href="{% url 'portal:acuse' exp.folio c.acuse.folio %}">{{ c.acuse.folio }}</a>{% endif %}
-      {% if c.archivo %} · <a href="{% url 'ejecucion_portal:archivo' exp.folio c.pk %}">documento</a>{% endif %}
-      {% if c.revision_resultado %}<div data-prueba="revision-delegacion" data-resultado="{{ c.revision_resultado }}">Revisión de la Delegación: <strong>{{ c.get_resultado_display }}</strong>{% if c.revision_observaciones %}. {{ c.revision_observaciones }}{% endif %}{% if c.revision_resultado == "devuelto" %} Corríjalo y envíelo de nuevo.{% if puede_enviar %} <a href="{% if reporte_aparte and c.tipo == obligacion_cfg.tipo %}?periodo={{ c.periodo|urlencode }}#form-reporte-periodico{% else %}?tipo={{ c.tipo|urlencode }}&amp;periodo={{ c.periodo|urlencode }}#form-envio-portal{% endif %}" data-prueba="corregir-envio">Corregir este envío</a>{% endif %}{% endif %}</div>{% endif %}</li>
-  {% endfor %}</ul>
-  {% if versiones_anteriores %}
-  <details class="small mb-2" data-prueba="versiones-anteriores">
-    <summary>Versiones anteriores ({{ versiones_anteriores|length }})</summary>
-    <ul class="mb-0">{% for c in versiones_anteriores %}<li><strong>{{ c.nombre }}</strong>{% if c.periodo %} ({{ c.periodo }}){% endif %} · {{ c.enviada_en|date:"d/m/Y H:i" }} h{% if c.revision_resultado %} · {{ c.get_resultado_display|lower }}{% endif %}{% if c.acuse %} · acuse <a href="{% url 'portal:acuse' exp.folio c.acuse.folio %}">{{ c.acuse.folio }}</a>{% endif %}</li>{% endfor %}</ul>
-  </details>
-  {% endif %}
-  {% else %}<div class="small text-secondary mb-2">Todavía no hay envíos.</div>{% endif %}
-
-  {% if puede_enviar and form_envio %}
-  {% if reporte_aparte %}<div class="small fw-semibold mb-1" data-prueba="otros-documentos">Enviar otro documento{% if obligacion_cfg %} (el {{ obligacion_cfg.nombre|lower }} se entrega arriba, en su formulario){% endif %}</div>{% endif %}
-  <form method="post" action="{% url 'ejecucion_portal:enviar' exp.folio %}" enctype="multipart/form-data" class="row g-2" id="form-envio-portal">{% csrf_token %}
-    <div class="col-12 col-md-6">{{ form_envio.tipo.label_tag }}{{ form_envio.tipo }}</div>
-    {% if form_envio.fecha_hecho %}<div class="col-12 col-md-3" data-segun-tipo="fecha_hecho">{{ form_envio.fecha_hecho.label_tag }}{{ form_envio.fecha_hecho }}<div class="form-text">{{ form_envio.fecha_hecho.help_text }}</div></div>{% endif %}
-    {% if form_envio.periodo %}<div class="col-12 col-md-3" data-segun-tipo="periodo">{{ form_envio.periodo.label_tag }}{{ form_envio.periodo }}</div>{% endif %}
-    <div class="col-12 col-md-6">{{ form_envio.archivo.label_tag }}{{ form_envio.archivo }}</div>
-    <div class="col-12">{{ form_envio.descripcion.label_tag }}{{ form_envio.descripcion }}</div>
-    <div class="col-12"><button class="btn btn-primary" type="submit">Enviar a la Delegación</button></div>
-  </form>
-  {{ tipos_envio_js|json_script:"tipos-envio-portal" }}
-  <script src="{% static 'js/portal_envio.js' %}"></script>
-  <ul class="small text-secondary mt-2 mb-0">{% for t in tipos_envio %}<li><strong>{{ t.nombre }}</strong>: {{ t.descripcion }}</li>{% endfor %}</ul>
-  {% elif not con_cuenta %}
-  <div class="small text-secondary" data-prueba="consulta-sin-envio">En la consulta sin cuenta solo se ven los envíos y sus acuses. Para enviar, entre con su cuenta (CURP y contraseña) o entréguelo en la Delegación: queda el mismo registro.</div>
-  {% elif motivo_sin_envio %}
-  <div class="small text-secondary">{{ motivo_sin_envio }}</div>
-  {% endif %}
+{% if depositos %}
+<div class="tarjeta mt-3" data-prueba="depositos-portal">
+  <div class="titulo-seccion">Depósitos de su apoyo</div>
+  <div class="small text-secondary mb-2">Cada ministración reúne los reportes de sus meses. Cuando la Delegación registre el
+    depósito, confirme aquí que lo recibió: es su acuse de recibo (ROP PEG 10.1 fr. XV).
+    {% if exp.persona_beneficiaria_id %}<br><span data-prueba="partes-deposito">Guardabosque que recibe el depósito:
+      <strong>{{ exp.beneficiaria.nombre }}</strong> · núcleo agrario que la designó: <strong>{{ exp.solicitante.nombre }}</strong></span>{% endif %}</div>
+  {% for d in depositos %}
+  <div class="border-top py-2" id="deposito-m{{ d.numero }}" data-deposito="{{ d.numero }}" data-estado-deposito="{{ d.estado }}">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <strong>Ministración {{ d.numero }}</strong>
+      <span class="small text-secondary" data-prueba="meses-deposito">{{ d.meses|join:", " }}</span>
+      <span class="dato-mono fw-semibold">{{ d.importe|moneda }}</span>
+      <span class="badge text-bg-{{ d.color }} ms-auto">{{ d.etiqueta }}</span>
+    </div>
+    {% if d.pago %}
+    <div class="small">Depósito del <span class="dato-mono">{{ d.pago.fecha_pago|date:"d/m/Y" }}</span>{% if d.pago.referencia %} · referencia <span class="dato-mono">{{ d.pago.referencia }}</span>{% endif %}
+      {% if d.acuse_recepcion %} · su acuse{% if d.acuse_recepcion.acuse %} <a href="{% url 'portal:acuse' exp.folio d.acuse_recepcion.acuse.folio %}" data-prueba="acuse-deposito">{{ d.acuse_recepcion.acuse.folio }}</a>{% endif %}
+        {% if d.acuse_recepcion.archivo %} · <a href="{% url 'ejecucion_portal:archivo' exp.folio d.acuse_recepcion.pk %}" data-prueba="descargar-acuse-deposito">descargar</a>{% endif %}{% endif %}
+    </div>
+    {% endif %}
+    {% if d.observaciones %}<div class="small text-danger" data-prueba="motivo-observacion">Motivo: {{ d.observaciones }}</div>{% endif %}
+    {% if d.anteriores %}
+    <details class="small" data-prueba="acuses-anteriores"><summary>Acuses anteriores ({{ d.anteriores|length }})</summary>
+      <ul class="mb-0">{% for c in d.anteriores %}<li>{{ c.enviada_en|date:"d/m/Y H:i" }} h{% if c.revision_resultado %} · {{ c.get_resultado_display }}{% endif %}{% if c.revision_observaciones %}: {{ c.revision_observaciones }}{% endif %}{% if c.acuse %} · <a href="{% url 'portal:acuse' exp.folio c.acuse.folio %}">{{ c.acuse.folio }}</a>{% endif %}{% if c.archivo %} · <a href="{% url 'ejecucion_portal:archivo' exp.folio c.pk %}">documento</a>{% endif %}</li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+    {% if d.puede_confirmar %}
+    <form method="post" action="{% url 'ejecucion_portal:confirmar_deposito' exp.folio d.pago.pk %}" enctype="multipart/form-data" class="row g-2 mt-1" data-prueba="form-confirmar-deposito-m{{ d.numero }}">{% csrf_token %}
+      <div class="col-12 col-md-3">{{ d.form.fecha_recepcion.label_tag }}{{ d.form.fecha_recepcion }}</div>
+      <div class="col-12 col-md-4">{{ d.form.archivo.label_tag }}{{ d.form.archivo }}<div class="form-text">{{ d.form.archivo.help_text }}</div></div>
+      <div class="col-12 col-md-3">{{ d.form.observaciones.label_tag }}{{ d.form.observaciones }}</div>
+      <div class="col-12 col-md-2 d-flex align-items-end"><button class="btn btn-primary btn-sm" type="submit">{% if d.estado == "observado" %}Enviar acuse corregido{% else %}Confirmar recepción{% endif %}</button></div>
+    </form>
+    {% elif d.estado in "enviado observado" and not con_cuenta %}
+    <div class="small text-secondary" data-prueba="deposito-sin-cuenta">Para confirmar el depósito entre con su cuenta (CURP y contraseña) o acuda a la Delegación.</div>
+    {% endif %}
+  </div>
+  {% endfor %}
 </div>
+{% endif %}

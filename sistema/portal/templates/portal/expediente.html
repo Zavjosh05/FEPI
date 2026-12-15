@@ -16,6 +16,7 @@
         <span>{{ etiqueta_predio|default:"Predio" }}: <strong class="texto-bosque">{{ exp.predio.nombre }}</strong></span>
         <span>{{ exp.predio.municipio.nombre }}</span>
         <span>Persona beneficiaria: <strong class="texto-bosque">{{ exp.beneficiaria.nombre }}</strong></span>
+        {% if exp.persona_beneficiaria_id %}<span data-prueba="nucleo-agrario-portal">Núcleo agrario: <strong class="texto-bosque">{{ exp.solicitante.nombre }}</strong></span>{% endif %}
         <span>{{ exp.delegacion.nombre }}</span>
       </div>
     </div>
@@ -45,8 +46,9 @@
       {% plazo_pendiente exp p as indicador %}
       {% if indicador %}{% include "nucleo/_estado_plazo.html" with indicador=indicador solo_etiqueta=True only %}
       {% else %}<span class="badge text-bg-{{ p.color }}">{% if p.estado == "devuelto" %}Devuelto{% else %}Pendiente{% endif %}</span>{% endif %}
-      <span><strong>{{ p.texto }}</strong>{% if p.fecha_limite %}{% if p.estado == "vencido" %} · fecha límite {% elif p.estado == "devuelto" %} · plazo original: {% else %} · a más tardar el {% endif %}<span class="dato-mono">{{ p.fecha_limite|date:"d/m/Y" }}</span>{% endif %}{% if p.observaciones %}<br><span class="small text-secondary">Observaciones de la Delegación: {{ p.observaciones }}</span>{% endif %}</span>
+      <span><strong>{{ p.texto }}</strong>{% if p.fecha_limite %}{% if p.estado == "vencido" %} · fecha límite {% elif p.estado == "devuelto" %} · plazo original: {% else %} · a más tardar el {% endif %}<span class="dato-mono">{{ p.fecha_limite|date:"d/m/Y" }}</span>{% endif %}{% if p.observaciones %}<br><span class="small text-secondary">Observaciones de la Delegación: {{ p.observaciones }}</span>{% endif %}{% if p.siguiente %}<br><span class="small" data-prueba="siguiente-paso">{{ p.siguiente }}</span>{% endif %}</span>
       <span class="ms-auto d-flex gap-2">
+        {% if p.confirmar %}<a class="btn btn-primary btn-sm" href="#{{ p.ancla }}" data-prueba="confirmar-deposito">{% if p.estado == "devuelto" %}Corregir el acuse{% else %}Confirmar recepción{% endif %}</a>{% endif %}
         {% if p.llenar %}<a class="btn btn-primary btn-sm" href="?periodo={{ p.periodo|urlencode }}#form-reporte-periodico" data-prueba="llenar-aqui">Llenar aquí</a>{% endif %}
         {% if p.adjuntar %}<a class="btn btn-outline-primary btn-sm" href="{% if p.formulario == 'reporte' %}?periodo={{ p.periodo|urlencode }}#id_rep_archivo{% else %}?tipo={{ p.tipo|urlencode }}&amp;periodo={{ p.periodo|urlencode }}#form-envio-portal{% endif %}" data-prueba="adjuntar">Adjuntar archivo</a>{% endif %}
         {% if p.enlace_url %}<a class="btn btn-primary btn-sm" href="{{ p.enlace_url }}" data-prueba="{{ p.enlace_prueba|default:'accion-pendiente' }}">{{ p.enlace_texto }}</a>{% endif %}
@@ -67,12 +69,6 @@
     {% if monto %}<div class="tarjeta">
       <div class="titulo-seccion">Apoyo aprobado</div>
       <div class="mb-2">{{ monto.texto_calculo }}</div>
-      {% if es_peg and resumen_pagos_peg %}
-      <div class="small border rounded p-2 mb-2 bg-light" data-prueba="resumen-pagos-peg">
-        <div><strong>Avance de pagos:</strong> <span class="dato-mono">{{ resumen_pagos_peg.pagos_enviados }}/{{ resumen_pagos_peg.total_ministraciones }}</span> enviados · <span class="dato-mono">{{ resumen_pagos_peg.recepciones_confirmadas }}/{{ resumen_pagos_peg.total_ministraciones }}</span> recepciones confirmadas{% if resumen_pagos_peg.recepciones_verificadas %} (<span class="dato-mono">{{ resumen_pagos_peg.recepciones_verificadas }}</span> verificadas){% endif %}</div>
-        <div><strong>Monto enviado acumulado:</strong> <span class="dato-mono">{{ resumen_pagos_peg.monto_enviado|moneda }}</span>{% if resumen_pagos_peg.pendientes_confirmar %} · <a href="#peg-tablero-12-meses">Confirmar {{ resumen_pagos_peg.pendientes_confirmar }} pago(s) pendiente(s)</a>{% endif %}</div>
-      </div>
-      {% endif %}
       <ul class="small mb-0">{% for m in monto.ministraciones %}<li>{{ m.numero }}.ª ministración: <span class="dato-mono">{{ m.porcentaje|floatformat:"-2" }} %</span> · <strong class="dato-mono">{{ m.importe|moneda }}</strong>{% if m.supuesto %} (reparto por confirmar){% endif %}</li>{% endfor %}</ul>
     </div>{% endif %}
   </div>

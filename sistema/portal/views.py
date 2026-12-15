@@ -104,7 +104,6 @@ def expediente(request, folio):
     monto = montos.monto_si_aprobado(exp)
     es_peg = exp.programa.clave == "PEG"
     usa_superficie = bool(getattr(exp.programa, "usa_superficie", exp.programa.usa_poligono))
-    resumen_pagos_peg = next((s["resumen_pagos_peg"] for s in datos if s.get("resumen_pagos_peg")), None)
     return render(request, "portal/expediente.html", {
         "pendientes": pendientes, "proximo": proximo,
         "exp": exp, "monto": monto, "vencimientos": venc,
@@ -113,7 +112,6 @@ def expediente(request, folio):
         "con_cuenta": con_cuenta, "secciones": secciones, "riel_etapas": riel_etapas(exp.estado),
         "es_peg": es_peg,
         "etiqueta_predio": "Predio" if usa_superficie else "Núcleo agrario",
-        "resumen_pagos_peg": resumen_pagos_peg,
     })
 
 
