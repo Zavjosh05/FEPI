@@ -1,5 +1,40 @@
 {
   "nota": "Datos propios del módulo M3 (contrato). Lo que cambia por programa o por tipo de persona va aquí y no en el código. Las ROP mandan; donde no dicen, queda dicho en la nota de cada bloque.",
+  "celebracion": {
+    "lugar_inicial": "Ciudad de México",
+    "nota": "Sugerencia editable del prototipo. El área debe indicar la sede y la hora local acordadas antes de generar el documento."
+  },
+  "partes": {
+    "nota": "El anexo reproduce los derechos y obligaciones cargados para el ejercicio. Los pasos identifican actuaciones de PROBOSQUE en la mecánica operativa. La facultad de pedir documentos corresponde a la obligación de proporcionarlos.",
+    "documentacion": "Solicitar a la persona beneficiaria la información y los documentos que exigen las Reglas de Operación, dentro de los plazos aplicables.",
+    "reintegro": "Recibir el reintegro de los recursos que proceda devolver, únicamente en los supuestos y conforme al procedimiento previsto en las Reglas de Operación.",
+    "programas": {
+      "CC":  {"documentacion": "8.1.7, fr. I", "reintegro": "8.1.7, fr. VII", "pasos": ["IX", "XII", "XV"]},
+      "PS":  {"documentacion": "8.1.7, inciso a)", "reintegro": "8.1.7, inciso l)", "pasos": ["i", "l", "m"]},
+      "RHF": {"documentacion": "8.1.7, inciso a)", "reintegro": "8.1.7, incisos j) y k)", "pasos": ["k", "m", "n"]},
+      "MFS": {"documentacion": "8.1.7, inciso a)", "reintegro": "8.1.7, inciso j)", "pasos": ["i", "l", "p"]},
+      "PEG": {"documentacion": "8.1.7 a)", "reintegro": "8.1.7 d)", "pasos": ["XII", "XIII", "XIV", "XVII"]},
+      "PSA": {"documentacion": "8.1.7, fr. I", "reintegro": "8.1.7, fr. XIV", "pasos": ["VIII", "IX", "XI"]}
+    },
+    "nucleo_peg": {
+      "nombre": "Núcleo agrario",
+      "derechos": [
+        {"numeral": "8.1.7 k)", "texto": "Recibir de la persona Guardabosque el informe de las actividades realizadas al final del ejercicio fiscal o al término de sus funciones."}
+      ],
+      "obligaciones": [
+        {"numeral": "10.1, fr. XII", "texto": "Intervenir en la formalización del contrato a través de sus representantes y estampar el sello del núcleo agrario."}
+      ]
+    },
+    "conafor": {
+      "nombre": "Comisión Nacional Forestal (CONAFOR)",
+      "derechos": [
+        {"numeral": "3, Convenio de Concertación", "texto": "Exigir a las demás partes el cumplimiento de las condiciones que pacten en el convenio de fondos concurrentes."}
+      ],
+      "obligaciones": [
+        {"numeral": "3, Convenio de Concertación", "texto": "Cumplir las condiciones que le correspondan conforme al convenio suscrito con PROBOSQUE y la persona beneficiaria en el Mecanismo Local de Pago por Servicios Ambientales mediante Fondos Concurrentes."}
+      ]
+    }
+  },
   "verificacion_firmas": {
     "nota": "Puntos que la Delegación verifica en el contrato firmado antes de recibirlo. Las ROP piden la firma y, en núcleos agrarios, el sello, por cada una de las partes que intervienen (PS 10.1 inciso h, línea 6193; RHF 10.1, línea 3559; CC, línea 4880). Los puntos concretos (Presidencia, Secretaría y Tesorería del Comisariado) salen de que el núcleo agrario se representa por esos tres cargos (glosario de PS, línea 5245). El contrato lo firma por PROBOSQUE la persona servidora pública facultada.",
     "por_tipo_persona": {

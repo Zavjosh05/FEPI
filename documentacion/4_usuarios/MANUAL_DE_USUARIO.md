@@ -651,9 +651,19 @@ con fondos concurrentes) ni del Adendum, así que el sistema trabaja con **model
 
 **Elaborar (Dirección).** Con la persona notificada y un modelo validado del mismo programa y ejercicio, el siguiente
 paso del expediente es **Elaborar el contrato**. La pantalla muestra los datos que llevará (persona, predio,
-modalidad, superficie aprobada, monto y ministraciones). Solo aparecen modelos validados; si no hay, la pantalla lo
-dice. El PDF lleva el plazo de firma y la leyenda del modelo y su validación. Mientras no se envíe, **Rehacer** lo
-vuelve a generar con el mismo folio.
+modalidad, superficie aprobada, monto y ministraciones). Solo aparecen modelos validados.
+
+1. Confirma el **lugar de celebración**. El prototipo sugiere Ciudad de México. Sustituye ese texto por la sede
+   acordada cuando corresponda. Indica la **fecha y hora de celebración** en hora del centro de México.
+   La pantalla propone el momento actual. La elaboración y la firma efectiva se registran por separado.
+2. Despliega **Derechos y obligaciones que se adjuntan al documento**. Este anexo también se muestra a la Unidad
+   Jurídica al revisar el modelo. Incluye los numerales de las Reglas de Operación del programa y ejercicio.
+   Revisa qué disposiciones corresponden al tipo de persona, modalidad y apoyo autorizado.
+3. Abre el PDF y verifica el encabezado, las partes, el plazo de firma, las condiciones del apoyo y la versión
+   validada del modelo. En Guardabosques firman por separado la persona Guardabosque y el núcleo agrario,
+   que también sella. En PSAHEM con fondos concurrentes se genera un convenio con participación de CONAFOR.
+4. Mientras no se envíe, **Rehacer** conserva el folio y propone los datos de celebración anteriores para
+   corregirlos o confirmarlos. Los documentos ya enviados conservan el archivo original.
 
 Pulsa **Enviar a la Delegación**: queda fecha, hora y acuse, y el expediente pasa a «Contrato en la Delegación · por
 firmar». La Delegación solo ve el PDF desde el envío.
@@ -1207,7 +1217,7 @@ Cada acuse generado cuenta con dos vistas adicionales a su PDF oficial:
 
 ### 12.2 Expediente digital, interfaz móvil de campo, administración, correcciones y monitoreo (M8)
 
-- **Expediente digital por etapas y descarga ZIP (`/expediente/<folio>/digital/`):** reúne todos los documentos vigentes e históricos del expediente agrupados por etapa (recepción, visita técnica, dictamen, Comité, contrato, pagos, verificación y cierre) y permite descargar un paquete **ZIP** con el documento de solicitud del programa y un **índice en PDF** con folios y huellas SHA-256. Todos los documentos emitidos por el sistema (acuses, dictámenes, constancias, actas y minutas) comparten una plantilla institucional uniforme. Solo aparecen las carpetas y los formatos estándar del programa del expediente (`D-163`): en PEG no hay carpeta de visita técnica y la etapa de ejecución reúne los reportes mensuales y los acuses de depósito; «Pagos y Vale de Planta» solo en PS y RHF; la minuta, el informe FO-PB-509-A (CC y PSAHEM), la propuesta FO-PB-520-B (CC) y el reporte (PEG) solo se ofrecen donde aplican. Los envíos de la persona beneficiaria (reportes, informes, avisos y bitácoras) también entran en su carpeta y en el ZIP.
+- **Expediente digital por etapas y descarga ZIP (`/expediente/<folio>/digital/`):** reúne todos los documentos vigentes e históricos del expediente agrupados por etapa (recepción, visita técnica, dictamen, Comité, contrato, pagos, verificación y cierre) y permite descargar un paquete **ZIP** con el documento de solicitud del programa y un **índice en PDF** con folios y huellas SHA-256. Todos los documentos emitidos por el sistema (acuses, dictámenes, constancias, actas y minutas) comparten una plantilla institucional uniforme. Solo aparecen las carpetas y los formatos estándar del programa del expediente (`D-164`): en PEG no hay carpeta de visita técnica y la etapa de ejecución reúne los reportes mensuales y los acuses de depósito; «Pagos y Vale de Planta» solo en PS y RHF; la minuta, el informe FO-PB-509-A (CC y PSAHEM), la propuesta FO-PB-520-B (CC) y el reporte (PEG) solo se ofrecen donde aplican. Los envíos de la persona beneficiaria (reportes, informes, avisos y bitácoras) también entran en su carpeta y en el ZIP.
 - **Asignación de trabajo e interfaces móviles de campo (`/campo/` y `/verificacion/`):** el titular de Delegación (`tit_*`) asigna expedientes manual o automáticamente (reparto equitativo por carga activa) a técnicos de campo (`tec_*`) y verificadores (`ver_*`). Cada cuenta de campo únicamente ve sus expedientes asignados en su vista móvil dedicada (375 px en adelante):
   - El **técnico de campo** toma visitas de la **cola** (de la más cercana a la más lejana, sin tope por ahora), forma el polígono con el terreno declarado, un archivo importado (`GeoJSON`, `KML`, `Shapefile .zip` o CSV de puntos), coordenadas o GPS, responde las confirmaciones de campo, cierra la visita y genera la **Constancia de visita técnica PDF** (sección 3.3).
   - Los **verificadores**, la **Dirección** y la **Unidad Jurídica** también pueden tomar trabajo de su cola; la toma es con bloqueo, así que nadie toma dos veces lo mismo (`D-135`, `D-136`).
