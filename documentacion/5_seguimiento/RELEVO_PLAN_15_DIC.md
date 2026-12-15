@@ -13,7 +13,7 @@ Ficha de reanudación del [plan del 15-dic](PLAN_ARCHIVOS_PEG_Y_VIGENCIAS_15_DIC
 | 4. Commit del Agente 4, primera entrega (G-35, MO-176) | Hecho | `b7f4b50` |
 | 5. Integrar los Agentes 1 y 2 de la máquina 2 | Hecho | Partes 1 y 2 (`1134bb7`). Lo de Angel (cuatro ministraciones, D-166) se trajo por cherry-pick y `632936a` sin `6e9d9e3` (`aa2b92c`). Después, C1 y C2 de Omar (`6699d26`, `1ddcad6`, `57f1fd0`, `95be8af`; W-73) |
 | 6. Plan de cuatro computadoras, Computadora 03 (C3.1 a C3.4) | Hecho | D-169 y G-36; tabla de folios en [C3_FOLIOS_ESCENARIO.md](C3_FOLIOS_ESCENARIO.md) |
-| 7. Subir la rama | Pendiente | Falta resolver `6e9d9e3` contra los commits locales de la Calculadora sin subir (M-80) y la autorización de Joshua |
+| 7. Subir la rama | Hecho | Solo lo del sistema, desde una copia aparte sobre `origin` (W-74). La Calculadora local sigue sin subir (M-80) |
 
 ## Pendientes
 
@@ -22,8 +22,9 @@ Ficha de reanudación del [plan del 15-dic](PLAN_ARCHIVOS_PEG_Y_VIGENCIAS_15_DIC
 2. `casos_inicio/peg.py`: `_COMPLETO["cerrada"]` sigue en `pagada`. Con la fecha real (firma en diciembre), PEG tiene un
    solo grupo de meses y no cierra hasta que PROBOSQUE decida el reparto de firmas tardías (C2.1). La prueba C3.2 cierra
    PEG con firma de junio y la vigencia de pruebas.
-3. C4 regenera las guías y los datos de prueba (`generar_datos_prueba_programas.py`, `GUIA_DE_LOS_SCRIPTS`) y la
-   persistencia de `pagos/0007`.
+3. C4 regenera las guías y los datos de prueba con cuatro ministraciones (`generar_datos_prueba_programas.py`,
+   `GUIA_DE_LOS_SCRIPTS`); los de G-35 (12 depósitos) quedaron sin subir en `b7f4b50` (M-82). También la persistencia de
+   `pagos/0007`.
 
 ## Notas
 

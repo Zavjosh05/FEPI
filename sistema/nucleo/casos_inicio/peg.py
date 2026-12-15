@@ -9,8 +9,8 @@ la fecha de firma limita los periodos disponibles, queda en ``pagada`` sin fallo
 """
 
 # Estados con que queda un caso que sigue todo el trámite, etapa por etapa (los .bat 02 a 12).
-# Nota: cuando el ejercicio expone todos los periodos del año (modo piloto con 12 periodos), «cerrada» llega a
-# ``ejercicio_cerrado``; mientras la firma en diciembre limite los periodos disponibles a uno solo, queda en ``pagada``.
+# Nota: cuando la fecha de firma deja meses en los cuatro grupos de ministración, «cerrada» llega a
+# ``ejercicio_cerrado``; con firma en diciembre hay un solo grupo y queda en ``pagada`` (reparto de firmas tardías, C2.1).
 _COMPLETO = {"visita": "recibida", "validada": "validada", "dictaminada": "dictaminada", "comite": "aprobada",
              "publicada": "publicada", "notificada": "notificada", "contrato": "contrato_en_delegacion",
              "firmada": "contratada", "planta": "contratada", "pagada": "pagada", "cerrada": "pagada"}
