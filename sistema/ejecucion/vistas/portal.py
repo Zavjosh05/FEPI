@@ -95,6 +95,8 @@ def _periodos_para_envio(exp, cal_obl=None):
     El servidor sigue validando el periodo al registrar el envío."""
     cal_obl = obligaciones.calendario_obligaciones(exp) if cal_obl is None else cal_obl
     cerrados = {f["clave"] for f in cal_obl if f["estado"] == "entregado" and not f["puede_capturar"]}
+    # HU-4.3 (PEG): un mes cuya evaluación ya se envió al CASPEG tampoco se ofrece; el servidor lo rechazaría.
+    cerrados |= set(exp.evaluaciones_periodo.filter(envio__isnull=False).values_list("periodo", flat=True))
     return [p for p in comprobaciones.periodos_disponibles(exp) if p["clave"] not in cerrados]
 
 

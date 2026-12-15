@@ -47,7 +47,7 @@ def fecha_limite_periodo(periodo_dict, dias_habiles_siguiente=None):
     return dias_habiles.sumar_dias_habiles(fin_mes, int(dias_habiles_siguiente))
 
 
-def _estado_periodo_mensual(expediente, periodo_dict, cfg, hoy):
+def _estado_periodo_mensual(expediente, periodo_dict, cfg, hoy, cerradas=None):
     clave = periodo_dict["clave"]
     inicio = date.fromisoformat(periodo_dict["inicio"])
     limite = fecha_limite_periodo(periodo_dict)
@@ -76,6 +76,12 @@ def _estado_periodo_mensual(expediente, periodo_dict, cfg, hoy):
     else:
         estado, etiqueta, color = "por_entregar", "Por entregar", "primary"
         puede_capturar = True
+    cerrada = (cerradas or {}).get(clave)
+    if cerrada is not None and puede_capturar:
+        # HU-4.3: con la evaluación del periodo enviada al CASPEG ya no se entrega ni se corrige. El estado no cambia: la
+        # falta se sigue contando en el monitoreo.
+        etiqueta = f"{etiqueta} · evaluado «{cerrada.get_resultado_display()}» y enviado al CASPEG"
+        puede_capturar = False
 
     return {
         "clave": clave,
@@ -104,7 +110,8 @@ def calendario_obligaciones(expediente, hoy=None):
     periodicidad = cfg.get("periodicidad", "unica")
 
     if periodicidad == "mensual":
-        return [_estado_periodo_mensual(expediente, p, cfg, hoy) for p in comprobaciones.periodos(expediente)]
+        cerradas = {e.periodo: e for e in expediente.evaluaciones_periodo.filter(envio__isnull=False)}
+        return [_estado_periodo_mensual(expediente, p, cfg, hoy, cerradas) for p in comprobaciones.periodos(expediente)]
 
     # Periodicidad única (p. ej. Informe Final en CC / PSAHEM)
     venc = plazos.vencimiento(expediente, "entrega_comprobacion")
@@ -208,6 +215,9 @@ def capturar_o_actualizar_reporte(
     fila = next((f for f in cal if f["clave"] == periodo_str), None)
     if fila is None:
         raise ValidationError("El periodo indicado no corresponde al calendario de obligaciones de este expediente.")
+    cerrada = comprobaciones.evaluacion_enviada(expediente, "" if periodo_str == "unico" else periodo_str)
+    if cerrada is not None:
+        raise ValidationError(comprobaciones.mensaje_periodo_cerrado(cerrada))
     if not fila["puede_capturar"]:
         raise ValidationError("Este periodo ya fue revisado y aprobado o todavía no inicia; no puede modificarse.")
 

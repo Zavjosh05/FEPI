@@ -403,18 +403,19 @@ def _respuesta_registro(request, exp, es_ajax):
         aviso = getattr(exp, "_aviso_faltantes", None) or exp.acuses.filter(tipo="aviso_faltantes_ventanilla").first()
         correo_ok = getattr(exp, "_correo_aviso_enviado", False)
         correo_dest = getattr(exp, "_correo_aviso_destino", "")
+        plazo = servicios.texto_plazo_faltantes_ventanilla(exp)
         if correo_ok:
             messages.warning(
                 request,
                 f"Solicitud {exp.folio} registrada con requisitos faltantes (sin acuse de recepción). "
-                f"Se generó el Aviso de documentación faltante {aviso.folio} (plazo de 5 días hábiles) "
+                f"Se generó el Aviso de documentación faltante {aviso.folio} ({plazo}) "
                 f"y se envió por correo electrónico a {correo_dest}. El acuse de recepción se emitirá al completarlos.",
             )
         else:
             messages.warning(
                 request,
                 f"Solicitud {exp.folio} registrada con requisitos faltantes (sin acuse de recepción). "
-                f"Se generó el Aviso de documentación faltante {aviso.folio} (plazo de 5 días hábiles), "
+                f"Se generó el Aviso de documentación faltante {aviso.folio} ({plazo}), "
                 f"pero no fue posible enviarlo por correo ({getattr(exp, '_correo_aviso_error', '') or correo.SIN_CORREO}): "
                 f"imprímalo y entréguelo en ventanilla.",
             )

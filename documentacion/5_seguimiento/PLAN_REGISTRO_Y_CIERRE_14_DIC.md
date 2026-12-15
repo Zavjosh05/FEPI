@@ -1,7 +1,7 @@
 # Registro y cierre fiscal
 > Plan de trabajo en dos partes  ·  14 de diciembre de 2026  ·  W-70
 
-**Alcance.** Revisión del sistema de programas sobre `c2bc50f` en `mejoras-interfaz-procesos`. Los cinco ajustes solicitados quedan en planificación. La corrección de Asignación en la bandeja se atiende por separado en P-177.
+**Alcance.** Revisión del sistema de programas sobre `c2bc50f` en `mejoras-interfaz-procesos`, con revisión de PEG hasta `0d6d5aa`. Los cinco ajustes solicitados quedan en planificación. La corrección de Asignación en la bandeja se atiende por separado en P-177.
 ## Qué se puede aprovechar
 
 **Padrón y estadísticas · parcial.** HU-6.3 reúne padrón, cifras económicas, CSV e informe. HU-8.2 publica resultados por ejercicio. Falta distinguir personas de folios, recuperar los incumplimientos al cierre y conciliar cuánto sigue pendiente.
@@ -66,7 +66,7 @@
 
 **Seis programas.** Ampliar `test_hu_1_1_acuse_y_solicitud.py` más allá de CC y PEG. Generar archivos reales con `PDF_REAL=1`. Comparar clave, campos y orden contra los originales, con textos largos, acentos, datos ausentes y folio anterior. Revisar visualmente firmas, cortes y anexos y abrir las tres vías de descarga.
 
-**Coordinación.** Antes de editar recepción, revisar M-72 y los cambios de PEG en `origin/w69-parte3-peg-sin-verificar`. Acordar quién integra las funciones compartidas de registro y sus pruebas.
+**Coordinación.** M-75 confirma que W-69 ya integró PEG en `0d6d5aa`. Conservar los avisos de faltantes sin plazo en PEG (P-180). Probar que diferir el contrato no dispare una advertencia en ventanilla.
 
 ---
 
@@ -108,7 +108,7 @@
 
 **Recursos y territorio.** Presupuesto, aprobado, ajustado, pagado, liberado, reasignado, reintegrado y disponible. Superficies solicitada, autorizada y verificada según fuente y unidad. Mostrar por separado otras unidades, tiempos entre hitos y motivos de diferencia.
 
-**Por validar con PROBOSQUE.** Definición de éxito por programa, unidad de la persona beneficiaria, fecha exigible y publicación de desgloses. Registrar cada acuerdo antes de convertirlo en regla.
+**Por validar con PROBOSQUE.** Definición de éxito por programa, unidad de la persona beneficiaria, fecha exigible y publicación de desgloses. En PEG, D-159 mantiene pendiente el monto de sustitución tras un pago. Mostrar la diferencia sin asumir un importe. Registrar cada acuerdo antes de convertirlo en regla.
 
 ---
 
