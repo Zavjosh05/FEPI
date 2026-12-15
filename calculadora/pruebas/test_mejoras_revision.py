@@ -242,7 +242,9 @@ def test_capa_tipo_bosque(abrir, indice, servidor):
 def test_capa_uso_suelo_serie_vii(abrir, indice, servidor):
     assert "capas_usv" in indice and "uso_suelo" in indice["capas_usv"]
     clases = indice["capas_usv"]["uso_suelo"]["clases"]
-    assert len(clases) == 5
+    # Desde la revisión del 14-dic-2026 «Otro uso» se separa en cuatro clases (8 en el mapa)
+    assert [c["nombre"] for c in clases] == ["Zona forestal", "Agrícola", "Pecuario", "Urbano", "Vegetación secundaria",
+                                             "Cuerpos de agua", "Otra vegetación no forestal", "Sin vegetación aparente"]
 
     usv = _leer("uso_suelo_serie_vii.json")
     page, reg = abrir()
@@ -262,21 +264,24 @@ def test_capa_uso_suelo_serie_vii(abrir, indice, servidor):
 
     assert "Uso de suelo (Serie VII)" in page.locator("#leyenda-titulo").inner_text()
     casillas = page.locator("#leyenda input[type=checkbox]")
-    assert casillas.count() == 5
+    assert casillas.count() == len(clases)
     texto_leyenda = page.locator("#leyenda").inner_text()
     for cl in clases:
         assert cl["nombre"] in texto_leyenda, cl["nombre"]
 
+    # El resumen sigue el año elegido (el último de la serie al entrar a «Un año»)
+    t = usv["anios"].index(indice["anios"][-1])
+    visibles = lambda fila: [v for v, capa in zip(fila, usv["capa"]) if capa > 0 or v > 0]
     resumen = page.locator("#usv-resumen")
     expect(resumen).to_be_visible()
     assert indice["titulo"] in resumen.locator("h4").inner_text()
-    assert resumen.locator(".usv-barras li").count() == 5
+    assert resumen.locator(".usv-barras li").count() == len(visibles(usv["totales"][t]))
     texto_estatal = resumen.inner_text()
-    for val in usv["totales"]:
+    for val in visibles(usv["totales"][t]):
         assert miles(val) + " ha" in texto_estatal, (val, texto_estatal)
 
     # Elegir un municipio actualiza #usv-resumen con las cifras municipales
-    muni = "Toluca" if "Toluca" in usv["por_mun"] else next(m for m, vs in usv["por_mun"].items() if vs[0] > 0)
+    muni = "Toluca" if "Toluca" in usv["por_mun"] else next(m for m, vs in usv["por_mun"].items() if vs[t][0] > 0)
     page.fill("#buscar", muni)
     page.dispatch_event("#buscar", "change")
     page.wait_for_function(
@@ -286,7 +291,7 @@ def test_capa_uso_suelo_serie_vii(abrir, indice, servidor):
     )
     texto_muni = resumen.inner_text()
     assert muni in resumen.locator("h4").inner_text()
-    for val in usv["por_mun"][muni]:
+    for val in visibles(usv["por_mun"][muni][t]):
         assert miles(val) + " ha" in texto_muni, (muni, val, texto_muni)
     assert texto_muni != texto_estatal
     assert reg.errores == [], reg.errores

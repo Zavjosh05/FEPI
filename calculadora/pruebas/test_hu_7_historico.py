@@ -90,7 +90,9 @@ def test_hu_7_2_celdas_del_mapa_coinciden_con_las_hectareas_publicadas(indice):
             assert imagen.size == (indice["ancho"], indice["alto"])
             capas[anio] = np.asarray(imagen)
     a, b = capas[2017], capas[2024]
-    comunes = (a != 0) & (b != 0) & (a != 10) & (b != 10)
+    # Una sola superficie común: celdas clasificadas en todos los años
+    comunes = np.logical_and.reduce([(c != 0) & (c != 10) for c in capas.values()])
+    assert np.count_nonzero(comunes) == h["superficie_comun"]
     filas = h["pares"]["2017_2024"][0]
     for i in range(len(h["tipos"])):
         x, y = a == 12 + i, b == 12 + i

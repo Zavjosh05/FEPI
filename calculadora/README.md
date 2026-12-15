@@ -411,11 +411,21 @@ quita la serie ni el territorio elegidos; cambiar la capa del comparador o el mu
   ese rango dice «Sin datos para 2025 en esta serie». Utiliza la tesela 14Q del [catálogo público de Impact Observatory, Microsoft y Esri](https://registry.opendata.aws/io-lulc/)
   (Sentinel-2 de la ESA, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
   Se toma el píxel original de 10 m en el centro de cada celda de la malla publicada de 90 m.
-  Cada muestra representa 0.81 ha. Se conservan solo celdas clasificadas y sin nubes en ambos
-  años. La ganancia cuenta entradas a cada clase y la pérdida, salidas. El saldo es la
-  diferencia entre ambas. La superficie común puede variar entre pares. Los errores de
-  clasificación y el muestreo pueden producir cambios aparentes. No se deben restar valores
-  de esta serie a los del método NDVI.
+  Cada muestra representa 0.81 ha. Se conservan solo las celdas clasificadas y sin nubes en
+  **todos** los años (una sola superficie común), así que cada año vale lo mismo en todos los
+  pares. La ganancia cuenta entradas a cada clase y la pérdida, salidas. El saldo es la
+  diferencia entre ambas. No se deben restar valores de esta serie a los del método NDVI.
+  - **Ruido anual:** `historico.json` publica, para el estado y cada municipio, qué porcentaje del
+    territorio cambia de clase de un año al siguiente (`ruido`). En el estado va de 6.2 % a 8.3 %,
+    mucho más que el cambio real. La tabla marca con ≈ las filas cuyo cambio neto es menor que la
+    mediana de ese porcentaje aplicada a la superficie de la clase: no se distinguen de errores de
+    clasificación.
+  - **2017, menor confianza** (`baja_confianza`): primer año del producto, con menos imágenes; de
+    2017 a 2018 cambia de clase el 8.3 % del estado, sobre todo árboles que pasan a pastizal. Se
+    muestra con un aviso, no se quita.
+  - La «Zona construida» de Impact Observatory (482 mil ha en 2023) incluye asentamientos rurales,
+    caminos y mosaicos de parcelas: no es la mancha urbana de INEGI (asentamientos humanos de la
+    Serie VII, 153 mil ha).
 - **Incendios** usa los [concentrados del SNIF de CONAFOR](https://snif.cnf.gob.mx/incendios/#estadisticasMapas).
   El [total estatal](https://idefor.cnf.gob.mx/documents/1060/download) abarca 1970–2025.
   El [registro por incendio](https://idefor.cnf.gob.mx/documents/3249/download) permite contar
@@ -429,10 +439,53 @@ Las zonas de coníferas, encino y otros tipos son las de INEGI Serie VII. Se est
 de superficie arbolada en cada zona fija. El inventario de especies no tiene mediciones anuales.
 El uso del suelo de la serie anual corresponde a clases observadas por satélite.
 
+#### Superficie que no es bosque y superficie del estado
+
+En **Un año**, la vista **Uso de suelo (Serie VII)** muestra en el detalle el desglose del estado o
+del municipio elegido, en hectáreas y porcentaje, para el año del selector:
+
+- **Zona forestal con copa:** el bosque NDVI de ese año. **Zona forestal sin copa:** el resto de
+  la zona. Un año sin bosque NDVI muestra la zona entera.
+- **Agrícola, pecuario y urbano:** las mismas reglas del clasificador de destino.
+- **Vegetación secundaria (fuera de la zona forestal):** las claves `VSa/` y `VSh/`. Es sobre todo
+  bosque degradado de encino (48 %) y selva baja (29 %). Suma 258,629 ha, el 11.6 % del estado, y
+  no se cuenta como bosque.
+- **Cuerpos de agua** (`H2O`), **otra vegetación no forestal** (pastizal halófilo, pradera de alta
+  montaña, tular, palmar) y **sin vegetación aparente** (`DV`, `ADV`).
+
+Antes todo eso iba en un solo «Otro uso». El mapa pinta las 8 clases (la zona forestal, sin
+dividir). Las cifras salen de contar píxeles de 10 m en la malla de `bosque_por_anio.tif`
+(`preparar_capas_usv` y `contar_uso` en `mapa_interactivo.py`, unos 2 min). Así la zona forestal
+(512,575.73 ha) y la copa cuadran al centavo con la serie. Fuera de la zona, el uso es el de la
+Serie VII (2021) y no cambia entre años. Va en `datos/uso_suelo_serie_vii.json`: un renglón por
+año, para el estado y cada municipio.
+
+**Superficie del estado.** La oficial es de 2,235,175 ha: el área del límite estatal de INEGI
+(`estado_mexico.gpkg`, `--limite-estatal`) sobre el elipsoide, que coincide con los 22,351.8 km²
+de INEGI. Las hectáreas de la página se miden en UTM 14N (EPSG:32614) y suman 2,233,759 ha, un
+0.06 % menos (el factor de escala de la proyección). Las áreas del cálculo NDVI no se corrigen;
+el índice (`superficie`) y la página dan las dos cifras. EPSG:6372 no sirve para comparar: es
+conforme y da 0.56 % menos.
+
+**Cómo leer las cifras** (en «Alcances»; `referencias` del índice):
+
+- **El bosque NDVI es verdor ≥ 0.51 dentro de la zona INEGI, no copa.** En 2023 cuenta 473,148 ha.
+  En la misma zona, Impact Observatory da 352,159 ha de árboles y Hansen GFC 362,130 ha (copa
+  ≥ 30 % en 2000, sin pérdida hasta 2023, con los recortes de `--hansen`). Son unas 110 a 120 mil
+  ha menos: el matorral y la vegetación secundaria siguen verdes en noviembre-diciembre.
+- La pérdida de la selva baja caducifolia probablemente es de temporada.
+- 2025 tiene dos cifras: nov-dic (la serie) y sep-oct (el preliminar).
+- El destino de las otras pérdidas es una estimación (exactitud 54.9 %, kappa 0.39).
+
+La tendencia en %/año no se da cuando el primer año tiene menos de 50 ha de bosque (Acolman,
+2.7 ha, daba +1,244 %/año); la tendencia en ha/año sí se da.
+
 `--historico` ejecuta `src/historico.py` al generar las páginas. Requiere la capa de tipos de
 bosque de INEGI y acceso a Internet para leer las ocho teselas públicas de S3 y los dos libros
-de CONAFOR, sin clave de API. Procesa una tesela a la vez en memoria y guarda únicamente
-agregados en `datos/historico.json`. El sitio los carga al desplegar el panel. El archivo único
+de CONAFOR, sin clave de API. De cada tesela lee por HTTP (`/vsicurl/`) solo las ventanas de la
+malla, unos 15 MB por año (antes bajaba la tesela completa, ~190 MB); el resultado es idéntico.
+Guarda únicamente agregados en `datos/historico.json` (pares, totales anuales `anual`,
+`superficie_comun`, `ruido` y `baja_confianza`). La regeneración completa tarda unos 4 min. El sitio los carga al desplegar el panel. El archivo único
 los lleva incorporados. Los datos son un corte que se actualiza al regenerar las páginas.
 
 **Especies del inventario (HU-7.5).** `src/especies_infys.py` arma el agregado que usa la página a

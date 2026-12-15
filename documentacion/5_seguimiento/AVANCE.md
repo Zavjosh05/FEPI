@@ -437,3 +437,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-162 | HU-7.2 · Comparar y descargar cambios de arbolado, tipo de bosque, uso de suelo e incendios (C-19) | Hecho | 7/7 pruebas específicas. Sitio y archivo único regenerados sin modificar las corridas existentes. |
 | MO-163 | HU-7.2 · Comparación visual de las series históricas con corte móvil y enlace a la tabla y al CSV (C-20) | Hecho | 9/9 pruebas específicas. Se verificaron también las cuatro capas en el servidor local. |
 | MO-164 | HU-7.2 · Un solo selector de años para cifras, tablas y comparador del mapa (C-21) | Hecho | 94/94 pruebas de la Calculadora. Revisado en el servidor local. |
+| MO-165 | Calculadora · Observaciones 27 a 33 del 14-dic: no bosque por clase, superficie oficial, histórico con máscara común y ruido anual, aclaraciones (C-22) | Hecho | 103/103 pruebas de la Calculadora. Revisado en el servidor local. |

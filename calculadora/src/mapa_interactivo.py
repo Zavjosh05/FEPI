@@ -124,15 +124,89 @@ PALETA_USO_SUELO = [
     (233, 196, 106, 210),  # 2: Agrícola (#e9c46a)
     (244, 162, 97, 210),   # 3: Pecuario (#f4a261)
     (231, 111, 81, 210),   # 4: Urbano (#e76f51)
-    (141, 153, 174, 210),  # 5: Otro uso (#8d99ae)
+    (158, 157, 36, 210),   # 5: Vegetación secundaria fuera de la zona (#9e9d24)
+    (58, 134, 200, 210),   # 6: Cuerpos de agua (#3a86c8)
+    (141, 153, 174, 210),  # 7: Otra vegetación no forestal (#8d99ae)
+    (188, 170, 164, 210),  # 8: Sin vegetación aparente (#bcaaa4)
 ]
+# Clases del mapa «Uso de suelo (Serie VII)». Desde la revisión del 14-dic-2026 el antiguo «Otro uso»
+# se separa en vegetación secundaria (VSa/ y VSh/, fuera de la zona forestal), agua, otra vegetación
+# no forestal y sin vegetación (observaciones 29 y 30).
 CLASES_USO_SUELO = [
     {"id": 1, "nombre": "Zona forestal", "color": "#2e7d32", "rgb": [46, 125, 50]},
     {"id": 2, "nombre": "Agrícola", "color": "#e9c46a", "rgb": [233, 196, 106]},
     {"id": 3, "nombre": "Pecuario", "color": "#f4a261", "rgb": [244, 162, 97]},
     {"id": 4, "nombre": "Urbano", "color": "#e76f51", "rgb": [231, 111, 81]},
-    {"id": 5, "nombre": "Otro uso", "color": "#8d99ae", "rgb": [141, 153, 174]},
+    {"id": 5, "nombre": "Vegetación secundaria", "color": "#9e9d24", "rgb": [158, 157, 36]},
+    {"id": 6, "nombre": "Cuerpos de agua", "color": "#3a86c8", "rgb": [58, 134, 200]},
+    {"id": 7, "nombre": "Otra vegetación no forestal", "color": "#8d99ae", "rgb": [141, 153, 174]},
+    {"id": 8, "nombre": "Sin vegetación aparente", "color": "#bcaaa4", "rgb": [188, 170, 164]},
 ]
+# Desglose del resumen (estado y municipios): (clave, nombre, clase del mapa, color). La zona forestal
+# se parte en con copa (bosque NDVI del año) y sin copa; «sin_clave» son huecos de la Serie VII.
+RESUMEN_USO = [
+    ("zona_con_copa", "Zona forestal con copa", 1, "#2e7d32"),
+    ("zona_sin_copa", "Zona forestal sin copa", 1, "#a5d6a7"),
+    ("agricola", "Agrícola", 2, "#e9c46a"),
+    ("pecuario", "Pecuario", 3, "#f4a261"),
+    ("urbano", "Urbano", 4, "#e76f51"),
+    ("veg_secundaria", "Vegetación secundaria (fuera de la zona forestal)", 5, "#9e9d24"),
+    ("agua", "Cuerpos de agua", 6, "#3a86c8"),
+    ("otra_vegetacion", "Otra vegetación no forestal", 7, "#8d99ae"),
+    ("sin_vegetacion", "Sin vegetación aparente", 8, "#bcaaa4"),
+    ("sin_clave", "Sin clave de la Serie VII", 0, "#d9d9d9"),
+]
+TENDENCIA_BASE_MIN_HA = 50  # con menos bosque el primer año, la tendencia no se da en %/año
+COPA_HANSEN_MIN = 30        # % de copa en 2000 para contar bosque en Hansen GFC (referencia en Alcances)
+
+
+def grupo_uso(clave) -> int:
+    """Clase del mapa de uso de suelo (1..8) de una clave de la Serie VII; 0 si no tiene clave."""
+    c = "" if clave is None else str(clave)
+    if not c:
+        return 0
+    if re.match(CLASES_FORESTALES, c):
+        return 1
+    k = clase_destino(c, CLASES_AGRICOLA, CLASES_PECUARIO, CLASES_URBANO)
+    if k < 4:
+        return k + 1
+    if re.match(r"^VS[ah]/", c):
+        return 5
+    if c == "H2O":
+        return 6
+    if re.match(r"^(DV|ADV)$", c):
+        return 8
+    return 7
+
+
+def contar_uso(grupo, unidad, bits, n_unidades, n_anios):
+    """Píxeles por unidad, año y clase de RESUMEN_USO. `grupo` (0..8, ver grupo_uso), `unidad`
+    (0 fuera, 1..n) y `bits` (bit t = bosque el año t; None sin serie) son arreglos del mismo tamaño.
+    Regresa un arreglo (n_unidades + 1, max(n_anios, 1), len(RESUMEN_USO)); la fila 0 es lo de fuera."""
+    k = len(RESUMEN_USO)
+    g = np.asarray(grupo, dtype=np.int64).ravel()
+    u = np.asarray(unidad, dtype=np.int64).ravel()
+    base = np.where(g == 0, k - 1, g)  # 2..8 quedan igual; 1 se decide con el bit; 0 = sin clave
+    salida = []
+    for t in range(max(n_anios, 1)):
+        clase = base.copy()
+        if bits is not None:
+            con = ((np.asarray(bits).ravel() >> t) & 1).astype(bool)
+            clase[g == 1] = np.where(con[g == 1], 0, 1)
+        else:
+            clase[g == 1] = 1  # sin serie no se sabe la copa: toda la zona va como «sin copa»
+        salida.append(np.bincount(u * k + clase, minlength=(n_unidades + 1) * k).reshape(n_unidades + 1, k))
+    return np.stack(salida, axis=1)
+
+
+def superficie_geodesica_ha(ruta) -> float | None:
+    """Área sobre el elipsoide WGS84 (ha) de la unión de los polígonos de `ruta`, o None si no existe."""
+    if not ruta or not Path(ruta).exists():
+        return None
+    import geopandas as gpd
+    from pyproj import Geod
+    g = gpd.read_file(ruta).to_crs(4326).union_all()
+    return abs(Geod(ellps="WGS84").geometry_area_perimeter(g)[0]) / 10_000
 
 
 def _tipos(carpeta, clave):
@@ -313,6 +387,7 @@ def preparar_periodo(carpeta, clave, ancho_px):
             "umbral": round(float(bal["umbral_ndvi"].iloc[0]), 2), "escenas": escenas,
             "fuego_incompleto": any("incendios" in n for n in notas), "tiene_tipos": tipos is not None,
             "tot": tot, "filas": filas, "incendios": inc, "notas": notas, "tipos": tipos,
+            "base_ha": tot["base"], "actual_ha": tot["actual"],
             "destino_estado": destino["estado"], "_destino": destino, "_png_destino": png_destino,
             "_png": _png_clases(cambio), "_malla": (cambio.shape, f, limites, crs), "_ventana": ventana, "_inc": i}
 
@@ -320,7 +395,7 @@ def preparar_periodo(carpeta, clave, ancho_px):
 # Campos de una comparación que van en el índice (los demás van en su archivo)
 LIGEROS = ["id", "clave", "base", "actual", "preliminar", "serie", "etiqueta", "meses", "base_txt",
            "actual_txt", "corto", "sufijo", "umbral", "escenas", "fuego_incompleto", "tiene_tipos",
-           "anios_sin_capa", "incendios_estado", "destino_estado"]
+           "anios_sin_capa", "incendios_estado", "destino_estado", "base_ha", "actual_ha"]
 PESADOS = ["tot", "filas", "incendios", "notas", "tipos"]
 
 
@@ -388,10 +463,16 @@ def preparar_serie(carpeta, f):
         por_anio[t]["estado"] = {tipo: filas[t] for tipo, filas in tot.items()}
         por_anio[t]["destino_estado"] = destino_tot[t]
         por_anio[t]["sin_encadenar_estado"] = sin_enc[t] if sin_enc else None
+    # Con muy poco bosque el primer año, el %/año no dice nada (Acolman: 2.7 ha → +1,244 %/año)
+    base0 = s[s["anio"] == anios[0]].set_index(["unidad", "tipo_bosque"])["bosque_ha"]
+    base0 = {(str(u), t): v for (u, t), v in base0.items()}
     tendencias = {}
     for _, r in tend.iterrows():
-        tendencias.setdefault(str(r["unidad"]), {})[r["tipo_bosque"]] = [_num(r["tendencia_ha_anio"]),
-                                                                         _num(r["tendencia_pct_anio"], 3)]
+        u, tipo = str(r["unidad"]), r["tipo_bosque"]
+        b0 = base0.get((u, tipo))
+        poco = u != TOTAL and not (b0 is not None and b0 >= TENDENCIA_BASE_MIN_HA)
+        pct = None if poco else _num(r["tendencia_pct_anio"], 3)
+        tendencias.setdefault(u, {})[tipo] = [_num(r["tendencia_ha_anio"]), pct]
 
     # Bosque de cada año: parte de la celda con bosque, en 5 clases (0 nada, 1 <25 %, ... 4 >=75 %)
     def densidad(c):
@@ -501,18 +582,27 @@ def _validacion(carpeta):
              "exhaustividad": _num(r.get("exhaustividad"), 3)} for _, r in v.iterrows()]
 
 
-def preparar_capas_usv(ruta_usv, unidades, campo_unidad, nombres, malla, campo_clase="CLAVE"):
+def preparar_capas_usv(ruta_usv, unidades, campo_unidad, nombres, malla, campo_clase="CLAVE",
+                       serie=None, hansen=None):
     """Capas de referencia de INEGI Uso de Suelo y Vegetación Serie VII sobre la malla de salida.
 
     Genera:
       - `tipo_bosque.png`: polígonos forestales (`CLASES_FORESTALES`) clasificados con `tipo_bosque`.
-      - `uso_suelo_serie_vii.png`: zona forestal (1) y usos no forestales (`clase_destino` + 1 → 2..5).
-      - `uso_suelo_serie_vii.json`: hectáreas por municipio y total estatal en CRS métrico EPSG:32614.
-    Regresa (png_tipo, png_uso, resumen_uso, meta_capas_usv).
+      - `uso_suelo_serie_vii.png`: las 8 clases de `CLASES_USO_SUELO` (ver `grupo_uso`).
+      - `uso_suelo_serie_vii.json`: desglose de `RESUMEN_USO` en hectáreas por municipio, año y total
+        estatal. Se cuenta con píxeles de 10 m en EPSG:32614, los mismos del cálculo NDVI, así que la
+        zona forestal y el bosque cuadran al centavo con la serie. Con `serie` = (bosque_por_anio.tif,
+        años) la zona forestal se parte en con copa y sin copa cada año.
+    `hansen` = carpeta con los recortes de Hansen GFC (treecover2000 y lossyear), opcional: da la
+    superficie con copa ≥ COPA_HANSEN_MIN % del primer año de la serie, como referencia.
+    Regresa (png_tipo, png_uso, resumen_uso, meta_capas_usv, hansen_ref o None).
     """
     import geopandas as gpd
+    import rasterio
     from rasterio.features import rasterize
-    from rasterio.transform import from_bounds
+    from rasterio.transform import from_bounds, from_origin
+    from rasterio.windows import Window
+    from rasterio.windows import transform as transform_ventana
 
     (alto, ancho), _f, (izq, abajo, der, arriba), crs = malla
     crs_metrico = crs if (crs is not None and crs.is_projected) else "EPSG:32614"
@@ -534,42 +624,85 @@ def preparar_capas_usv(ruta_usv, unidades, campo_unidad, nombres, malla, campo_c
                 if pares_tipo else np.zeros((alto, ancho), dtype=np.uint8))
     png_tipo = png_indexado(arr_tipo, PALETA_TIPO_BOSQUE)
 
-    clases_uso = [
-        1 if es_f else (clase_destino(c, CLASES_AGRICOLA, CLASES_PECUARIO, CLASES_URBANO) + 1)
-        for es_f, c in zip(forestal, clave_txt)
-    ]
-    pares_uso = [
-        (geom, cls)
-        for geom, cls in zip(usv.geometry, clases_uso)
-        if geom is not None and not geom.is_empty
-    ]
+    grupos = [grupo_uso(c) for c in clave_txt]
+    pares_uso = [(geom, g) for geom, g in zip(usv.geometry, grupos)
+                 if g and geom is not None and not geom.is_empty]
     arr_uso = (rasterize(pares_uso, out_shape=(alto, ancho), transform=tr, fill=0, dtype=np.uint8)
                if pares_uso else np.zeros((alto, ancho), dtype=np.uint8))
     png_uso = png_indexado(arr_uso, PALETA_USO_SUELO)
 
     uni = gpd.read_file(unidades).to_crs(crs_metrico)
-    uni = uni[uni[campo_unidad].astype(str).isin(nombres)][[campo_unidad, "geometry"]].copy()
-    uni[campo_unidad] = uni[campo_unidad].astype(str)
-    usv_cls = gpd.GeoDataFrame({"_clase": clases_uso}, geometry=usv.geometry, crs=crs_metrico)
-    cruce = gpd.overlay(usv_cls, uni, how="intersection")
-    cruce["_area"] = cruce.geometry.area
+    uni = uni[uni[campo_unidad].astype(str).isin(nombres)]
+    pos = {n: i + 1 for i, n in enumerate(nombres)}
+    pares_uni = [(geom, pos[str(n)]) for geom, n in zip(uni.geometry, uni[campo_unidad])]
 
-    areas_tot = cruce.groupby("_clase")["_area"].sum()
-    totales = [round(float(areas_tot.get(k, 0.0)) / 10_000, 1) for k in range(1, 6)]
+    # Malla de 10 m: la de bosque_por_anio.tif si hay serie; si no, la de la cuadrícula de la página
+    ruta_bits, anios = (serie if serie else (None, []))
+    src_bits = rasterio.open(ruta_bits) if ruta_bits else None
+    if src_bits is not None:
+        tr10, alto10, ancho10 = src_bits.transform, src_bits.height, src_bits.width
+    else:
+        tr10 = from_origin(izq, arriba, 10, 10)
+        alto10, ancho10 = round((arriba - abajo) / 10), round((der - izq) / 10)
+    # Hansen (opcional): copa en 2000 y año de pérdida, llevados a la malla de 10 m por vecino más cercano
+    tc_src = ly_src = None
+    anio_h = anios[0] if anios else None
+    if hansen and anio_h and Path(hansen).exists():
+        tc = sorted(Path(hansen).glob("*treecover2000*.tif"))
+        ly = sorted(Path(hansen).glob("*lossyear*.tif"))
+        if tc and ly:
+            tc_src, ly_src = rasterio.open(tc[0]), rasterio.open(ly[0])
+    conteo = np.zeros((len(nombres) + 1, max(len(anios), 1), len(RESUMEN_USO)), dtype=np.int64)
+    copa_h = np.zeros(2, dtype=np.int64)  # [zona forestal, todo el territorio]
+    paso = 1024
+    for r0 in range(0, alto10, paso):
+        h = min(paso, alto10 - r0)
+        ventana = Window(0, r0, ancho10, h)
+        trv = transform_ventana(ventana, tr10)
+        g = rasterize(pares_uso, out_shape=(h, ancho10), transform=trv, fill=0, dtype=np.uint8)
+        u = rasterize(pares_uni, out_shape=(h, ancho10), transform=trv, fill=0, dtype=np.uint16)
+        bits = src_bits.read(1, window=ventana) if src_bits is not None else None
+        conteo += contar_uso(g, u, bits, len(nombres), len(anios))
+        if tc_src is not None:
+            from rasterio.warp import Resampling, reproject
+            copa = np.zeros((h, ancho10), dtype=np.uint8)
+            perdida = np.zeros((h, ancho10), dtype=np.uint8)
+            for s, d in ((tc_src, copa), (ly_src, perdida)):
+                reproject(rasterio.band(s, 1), d, dst_transform=trv, dst_crs=crs_metrico, resampling=Resampling.nearest)
+            bosque_h = (copa >= COPA_HANSEN_MIN) & ~((perdida >= 1) & (perdida <= anio_h - 2000)) & (u > 0)
+            copa_h += [np.count_nonzero(bosque_h & (g == 1)), np.count_nonzero(bosque_h)]
+    for s in (src_bits, tc_src, ly_src):
+        if s is not None:
+            s.close()
 
-    areas_mun = cruce.groupby([campo_unidad, "_clase"])["_area"].sum()
-    por_mun = {
-        nm: [round(float(areas_mun.get((nm, k), 0.0)) / 10_000, 1) for k in range(1, 6)]
-        for nm in nombres
-    }
-
+    ha = conteo / 100  # píxeles de 10 m → ha
+    totales = ha[1:].sum(axis=0)
+    claves = [c for c, *_ in RESUMEN_USO]
+    # Vegetación secundaria fuera de la zona, por el tipo de bosque o selva de origen (para el texto)
+    sec = [(geom, c) for geom, c, g in zip(usv.geometry, clave_txt, grupos) if g == 5]
+    origen = {}
+    if sec:
+        sg = gpd.GeoDataFrame({"tipo": [tipo_bosque(c.split("/", 1)[1]) for _, c in sec]},
+                              geometry=[x for x, _ in sec], crs=crs_metrico)
+        sg = gpd.overlay(sg, gpd.GeoDataFrame(geometry=list(uni.geometry), crs=crs_metrico), how="intersection")
+        area = sg.assign(a=sg.geometry.area / 10_000).groupby("tipo")["a"].sum().sort_values(ascending=False)
+        origen = {str(k): round(float(v), 1) for k, v in area.items()}
     resumen_uso = {
         "fuente": FUENTE_USV_SERIE_VII,
-        "clases": [c["nombre"] for c in CLASES_USO_SUELO],
-        "colores": [c["color"] for c in CLASES_USO_SUELO],
-        "totales": totales,
-        "por_mun": por_mun,
+        "metodo": "Píxeles de 10 m en EPSG:32614 (los del cálculo NDVI); la copa es el bosque NDVI de cada año.",
+        "anios": [int(a) for a in anios],
+        "claves": claves,
+        "clases": [n for _, n, _, _ in RESUMEN_USO],
+        "colores": [c for *_, c in RESUMEN_USO],
+        "capa": [k for _, _, k, _ in RESUMEN_USO],
+        "copa_por_anio": bool(anios),
+        "totales": [[round(float(v), 2) for v in fila] for fila in totales],
+        "por_mun": {n: [[round(float(v), 2) for v in fila] for fila in ha[i + 1]] for i, n in enumerate(nombres)},
+        "superficie_ha": round(float(totales[0].sum()), 2),
+        "veg_secundaria_por_tipo": origen,
     }
+    hansen_ref = ({"anio": int(anio_h), "copa_min": COPA_HANSEN_MIN, "zona_ha": round(copa_h[0] / 100, 2),
+                   "estado_ha": round(copa_h[1] / 100, 2)} if tc_src is not None else None)
     meta_capas = {
         "tipo_bosque": {
             "archivo": "cuadriculas/tipo_bosque.png",
@@ -581,7 +714,7 @@ def preparar_capas_usv(ruta_usv, unidades, campo_unidad, nombres, malla, campo_c
             "clases": CLASES_USO_SUELO,
         },
     }
-    return png_tipo, png_uso, resumen_uso, meta_capas
+    return png_tipo, png_uso, resumen_uso, meta_capas, hansen_ref
 
 
 def _orden_periodo(x, max_lapso):
@@ -599,7 +732,7 @@ def _orden_periodo(x, max_lapso):
 
 
 def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, conafor=None, infys=None,
-                zona_forestal=None):
+                zona_forestal=None, limite=None, hansen=None):
     """Todos los archivos de datos de la página: {ruta relativa a datos/: dict (JSON) o bytes (PNG)}.
     Los dos modos de salida usan exactamente estos archivos."""
     periodos, carpeta_serie = {}, None
@@ -639,7 +772,7 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
 
     archivos = {"municipios.topojson": topo}
     # Capas de referencia de la Serie VII (tipo de bosque y uso de suelo) si existe el GeoPackage
-    capas_usv = None
+    capas_usv, resumen_uso, ref_hansen = None, None, None
     if zona_forestal is None:
         candidato_usv = Path(unidades).parent / "usv_serie7_edomex.gpkg"
         ruta_usv = candidato_usv if candidato_usv.exists() else None
@@ -650,8 +783,12 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
             print(f"Aviso: no se encontró {zona_forestal}; la página no tendrá las capas de la Serie VII.")
         ruta_usv = None
     if ruta_usv is not None:
-        png_tipo, png_uso, resumen_uso, capas_usv = preparar_capas_usv(
-            ruta_usv, unidades, campo_unidad, nombres, malla
+        serie_bits = None
+        if carpeta_serie and (Path(carpeta_serie) / "bosque_por_anio.tif").exists():
+            meta_serie = json.loads(next(Path(carpeta_serie).glob("serie_*.json")).read_text(encoding="utf-8"))
+            serie_bits = (Path(carpeta_serie) / "bosque_por_anio.tif", [int(x) for x in meta_serie["anios"]])
+        png_tipo, png_uso, resumen_uso, capas_usv, ref_hansen = preparar_capas_usv(
+            ruta_usv, unidades, campo_unidad, nombres, malla, serie=serie_bits, hansen=hansen
         )
         archivos["cuadriculas/tipo_bosque.png"] = png_tipo
         archivos["cuadriculas/uso_suelo_serie_vii.png"] = png_uso
@@ -718,6 +855,24 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
         "archivos": sorted(k for k in archivos if k != "indice.json")}
     if capas_usv is not None:
         indice["capas_usv"] = capas_usv
+    # Superficie del estado (observación 28): la oficial, del límite estatal de INEGI medido sobre el
+    # elipsoide, y la que suman las cifras de la página, medidas en la proyección UTM de la malla
+    if limite is None:
+        limite = Path(unidades).parent / "estado_mexico.gpkg"
+    oficial = superficie_geodesica_ha(limite)
+    if oficial is None:
+        oficial = superficie_geodesica_ha(unidades)
+    malla_ha = resumen_uso["superficie_ha"] if resumen_uso else None
+    indice["superficie"] = {
+        "oficial_ha": round(oficial) if oficial else None,
+        "fuente": "límite estatal de INEGI (2025) medido sobre el elipsoide WGS84",
+        "malla_ha": malla_ha, "crs": georef["crs"],
+        "diferencia_pct": round((malla_ha - oficial) / oficial * 100, 3) if oficial and malla_ha else None}
+    # Referencias para leer el bosque NDVI frente a otras fuentes (se completan con --historico)
+    indice["referencias"] = {
+        "hansen": ref_hansen,
+        "urbano_inegi_ha": resumen_uso["totales"][0][resumen_uso["claves"].index("urbano")] if resumen_uso else None}
+    indice["tendencia_base_min_ha"] = TENDENCIA_BASE_MIN_HA
     archivos["indice.json"] = indice
     return archivos
 
@@ -791,12 +946,17 @@ def main():
     p.add_argument("--zona-forestal", default=None,
                    help="polígonos de uso de suelo y vegetación INEGI Serie VII (por defecto busca "
                         "usv_serie7_edomex.gpkg junto a --unidades)")
+    p.add_argument("--limite-estatal", default=None,
+                   help="límite estatal de INEGI para la superficie oficial (por defecto estado_mexico.gpkg "
+                        "junto a --unidades; si no existe, la unión de las unidades)")
+    p.add_argument("--hansen", default="datos/edomex/hansen",
+                   help="recortes de Hansen GFC de src/validar_hansen.py, para comparar el bosque en Alcances")
     a = p.parse_args()
     if not a.salida and not a.sitio:
         p.error("falta --salida, --sitio o los dos")
 
     archivos = armar_datos(a.carpetas, a.unidades, a.campo_unidad, a.titulo, a.ancho_px, a.validacion,
-                           a.incendios, a.infys, a.zona_forestal)
+                           a.incendios, a.infys, a.zona_forestal, a.limite_estatal, a.hansen)
     if a.historico:
         from historico import generar
         h = archivos["historico.json"] = generar(archivos)
@@ -804,7 +964,19 @@ def main():
         # Años del histórico en el índice: la página arma su único selector de años sin bajar historico.json
         archivos["indice.json"]["historico_anios"] = {
             "cobertura": sorted(int(a) for a in h["anios"]),
-            "incendios": sorted(int(a) for a, v in h["incendios"].items() if len(v) > 1)}
+            "incendios": sorted(int(a) for a, v in h["incendios"].items() if len(v) > 1),
+            "incendios_estatal": sorted(int(a) for a in h["incendios"])}
+        # Árboles de Impact Observatory en el primer año de la serie NDVI que también tenga cobertura anual
+        serie = archivos["indice.json"].get("serie") or {}
+        comunes = [x for x in serie.get("anios", []) if x in h["anios"]]
+        if comunes:
+            t = h["anios"].index(comunes[0])
+            arboles = h["anual"]["tipos"][t]
+            archivos["indice.json"]["referencias"]["io"] = {
+                "anio": comunes[0], "zona_ha": round(sum(arboles[1:]) * h["ha"], 2),
+                "estado_ha": round(sum(arboles) * h["ha"], 2),
+                "construido_ha": round(h["anual"]["usos"][t][h["usos"].index("Zona construida")] * h["ha"], 2),
+                "ruido_pct": [min(f[0] for f in h["ruido"]["pct"]), max(f[0] for f in h["ruido"]["pct"])]}
     idx = archivos["indice.json"]
     plantilla = (Path(__file__).resolve().parent / "plantilla_mapa.html").read_text(encoding="utf-8")
     resumen = (f"{len(idx['comparaciones'])} comparación(es)"
