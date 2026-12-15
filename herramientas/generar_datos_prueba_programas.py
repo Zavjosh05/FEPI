@@ -26,6 +26,48 @@ SALIDA = RAIZ / "datos_prueba_programas"
 _MOD_VARIACIONES = None
 _MOD_CASOS = None
 
+# Un ejemplo distinto por periodo. El calendario del contrato determina cuáles se entregan.
+REPORTES_PEG = [
+    ("enero", "Reconocimiento de senderos y actualización del croquis de vigilancia.", "Se identificaron tres accesos y dos puntos de reunión."),
+    ("febrero", "Inspección de señalización preventiva en los accesos del ejido.", "Se reportaron dos señales deterioradas para su reposición."),
+    ("marzo", "Recorridos preventivos en la temporada seca.", "Se ubicaron cuatro zonas con acumulación de material seco."),
+    ("abril", "Orientación a visitantes sobre el cuidado del bosque.", "Se atendieron cinco grupos en los accesos principales."),
+    ("mayo", "Revisión de brechas y registro de obstáculos.", "Se informó al comisariado de dos tramos que requieren atención."),
+    ("junio", "Reconocimiento de escurrimientos al inicio de las lluvias.", "Se registraron dos cruces con erosión incipiente."),
+    ("julio", "Vigilancia de las áreas de reforestación y revisión de cercos.", "Se notificó un tramo de cerco que requiere reparación."),
+    ("agosto", "Monitoreo visual de sanidad forestal junto a los afluentes.", "Se remitieron tres observaciones al personal técnico."),
+    ("septiembre", "Recorridos de seguimiento por senderos afectados por la lluvia.", "Se actualizó el croquis de dos rutas de paso."),
+    ("octubre", "Verificación de los sitios de restauración del suelo.", "Se documentó el estado de cuatro barreras de retención."),
+    ("noviembre", "Revisión de puntos con residuos en las zonas de uso común.", "Se coordinó una jornada de limpieza en dos accesos."),
+    ("diciembre", "Recorrido de cierre y cotejo de la bitácora anual.", "Se entregó al comisariado el resumen de los doce meses."),
+]
+
+
+def reporte_peg(info, numero, mes, actividad, resultado):
+    from html import escape
+    from weasyprint import HTML
+
+    persona = escape(info["solicitante"]["guardabosque"]["nombre_completo"])
+    nucleo = escape(info["predio"])
+    return HTML(string=f"""<!doctype html><html lang="es"><meta charset="utf-8">
+    <style>
+      @page {{ size: A4; margin: 24mm 21mm; }}
+      body {{ font: 12pt/1.5 sans-serif; color: #193934 }}
+      header {{ border-top: 6pt solid #16604d; padding-top: 12pt; font-size: 10pt; letter-spacing: 1pt }}
+      h1 {{ margin: 26pt 0 0; font-size: 23pt }} h2 {{ margin: 0 0 22pt; color: #16604d }}
+      section {{ background: #edf5f1; padding: 15pt }} h3 {{ margin: 24pt 0 3pt; font-size: 13pt }}
+      p {{ margin: 0 }} footer {{ margin-top: 42pt; padding-top: 12pt; border-top: 1pt solid #94aea6; font-size: 10pt }}
+    </style>
+    <header>PROGRAMA ESTATAL DE GUARDABOSQUES · PEG 2026</header>
+    <h1>Reporte mensual de actividades</h1><h2>{mes.capitalize()} 2026 · 2026-{numero:02d}</h2>
+    <section><b>Guardabosque</b> · {persona}<br><b>Núcleo agrario</b> · {nucleo}<br>
+    <b>Municipio</b> · {escape(info["municipio"])}</section>
+    <h3>Actividad realizada</h3><p>{actividad}</p>
+    <h3>Resultado del recorrido</h3><p>{resultado}</p>
+    <h3>Registro del mes</h3><p>Bitácora PEG-2026-{numero:02d} · {6 + numero % 5} recorridos de vigilancia.</p>
+    <footer>Firma de prueba · {persona}<br>Datos ficticios para el portal de demostración. Sin validez oficial.</footer>
+    </html>""").write_pdf()
+
 
 def _casos_guia():
     """``herramientas/casos_guia.py``: los cinco casos desde el registro de cada programa (G-32)."""
@@ -775,7 +817,8 @@ CASOS = {
             ("contrato_firmado_PEG.pdf", "Contrato de Adhesión firmado — Guardabosque y Comisariado"),
             ("credencial_guardabosque_PEG.pdf", "Credencial gratuita de Guardabosque entregada"),
             ("comprobante_cuenta_guardabosque_PEG.pdf", "Estado de cuenta bancaria a nombre del Guardabosque"),
-            ("reporte_mensual_junio_PEG.pdf", "Reporte mensual de actividades — Junio 2026"),
+            *[(f"reporte_mensual_{mes}_PEG.pdf", f"Reporte mensual de actividades · {mes.capitalize()} 2026")
+              for mes, _, _ in REPORTES_PEG],
             ("acuse_deposito_ministracion_1_PEG.pdf", "Acuse de recibo del depósito firmado por el Guardabosque"),
         ],
     },
@@ -1444,7 +1487,11 @@ def plan_de_carpetas(clave, info, secciones, descripciones_variaciones=None):
     for i, (etapa, *_resto) in enumerate(FLUJO_DEMO[clave], 1):
         que = _resto[3]
         for archivo in re.findall(r"documentos/([\w.\-]+\.\w+)", que):
-            usados.setdefault(archivo, (i, etapa))
+            if clave == "PEG" and archivo.startswith("reporte_mensual_"):
+                for mes, _, _ in REPORTES_PEG:
+                    usados[f"reporte_mensual_{mes}_PEG.pdf"] = (i, etapa)
+            else:
+                usados.setdefault(archivo, (i, etapa))
     por_paso = {}
     for archivo, (i, etapa) in usados.items():
         por_paso.setdefault((i, etapa), []).append(archivo)
@@ -1954,7 +2001,8 @@ def _operacion_peg(info):
              _c("tipo", "Lo que le toca", "«Adjuntar archivo» en el reporte del primer mes",
                 nota="abre el formulario del calendario de reportes; ahí también se puede llenar en lugar de adjuntar"),
              _c("periodo", "Periodo a reportar", "El primero de la lista (ya viene elegido)", nota="modo piloto: no hace falta esperar a que empiece"),
-             _c("archivo", "Formato firmado", "02_reporte_mensual_por_el_portal/reporte_mensual_junio_PEG.pdf", archivo=True),
+             _c("archivo", "Formato firmado (ejemplo de junio)", "02_reporte_mensual_por_el_portal/reporte_mensual_junio_PEG.pdf",
+                archivo=True, nota="Usa el PDF del mes seleccionado. Hay uno para cada mes de enero a diciembre."),
          ],
          "boton": "Guardar y enviar reporte", "resultado": "«Reporte registrado» y el reporte aparece en la lista de envíos."},
         {"id": "revision_reporte", "quien": deleg, "donde": "Bandeja → panel «Reportes por revisar» → el periodo",
@@ -2087,6 +2135,13 @@ def html_guia(clave, info, secciones, carpetas, ruta):
           "<p>Lo demás se revisa a mano con esta guía: los archivos de formato equivocado y los polígonos inválidos del tramo 4, "
           "las variantes propias del programa, el contrato, los pagos y los reportes del tramo 14 y los antecedentes del tramo 15. "
           "Esas reglas también tienen sus pruebas unitarias en <code>sistema/pruebas/</code>.</p>"]
+    if peg:
+        h += ["<h2>Contrato y 12 reportes mensuales de PEG</h2>",
+              "<p><strong>Contrato firmado.</strong> Abre <code>complementarios/contrato_firmado_PEG.pdf</code>. "
+              "Se adjunta al formalizar en Delegación, junto con la credencial del Guardabosque.</p>",
+              "<p><strong>Reportes de enero a diciembre.</strong> En <code>02_reporte_mensual_por_el_portal/</code> "
+              "hay un PDF por mes. Selecciona el periodo en el portal y adjunta el archivo del mismo mes. "
+              "Si el contrato comienza después de enero, usa solo los periodos habilitados desde la firma.</p>"]
     h += ["<h2>Carpetas de este programa</h2>",
           _tabla(["Carpeta", "Para qué se usa", "Archivos"],
                  [(f"<code>{c}/</code>", e(para), "<br>".join(f"<code>{e(a)}</code>" for a, _ in archivos)) for c, para, archivos in carpetas]),
@@ -2306,6 +2361,11 @@ def datos_captura(clave, info, secciones, ruta=None):
         # C-03/C-04: del registro al cierre con el mismo folio; lo sigue sistema/pruebas/e2e/test_guia_<clave>.py
         "operacion": operacion_de(clave, info) or [],
     }
+    if clave == "PEG":
+        salida["reportes_mensuales"] = {
+            f"2026-{numero:02d}": ruta[f"reporte_mensual_{mes}_PEG.pdf"]
+            for numero, (mes, _, _) in enumerate(REPORTES_PEG, 1)
+        }
     for p in llenado_registro(clave, info, secciones):
         if not salida["registro"] or salida["registro"][-1]["seccion"] != p["seccion"]:
             salida["registro"].append({"seccion": p["seccion"], "campos": []})
@@ -2505,7 +2565,13 @@ def _contenido_archivos(clave, info, reglas, reqs_en_base=None):
         ],
     )
 
+    if clave == "PEG":
+        for numero, (mes, actividad, resultado) in enumerate(REPORTES_PEG, 1):
+            archivos[f"reporte_mensual_{mes}_PEG.pdf"] = reporte_peg(info, numero, mes, actividad, resultado)
+
     for fname, desc in info["docs_etapas_posteriores"]:
+        if fname in archivos:
+            continue
         if fname.startswith("comprobante_cuenta_"):
             archivos[fname] = _estado_cuenta(clave, info, desc)
             continue

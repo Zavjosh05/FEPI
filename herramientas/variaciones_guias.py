@@ -285,24 +285,6 @@ def archivos_variaciones(clave, info, reglas, reqs_en_base, *, pdf_simple, pdf_r
             "Fotografía JPG válida de 160 × 200 px para registrar un segundo Guardabosque distinto sin duplicar CURP (P-113).",
         )
         agregar(
-            "reporte_mensual_julio_PEG.pdf",
-            pdf_simple("Reporte mensual de actividades - Julio 2026 (PEG)", [
-                "Programa: Programa Estatal de Guardabosques (PEG 2026)",
-                "Periodo: Julio 2026 · Recorridos de vigilancia, prevencion de incendios y limpieza de brechas.",
-                "Uso: Entrega mensual adicional en modo piloto o calendario anual (U05 / U12 / U46).",
-            ]),
-            "Reporte mensual de julio 2026 para probar entregas de varios meses en el portal o ventanilla.",
-        )
-        agregar(
-            "reporte_mensual_agosto_PEG.pdf",
-            pdf_simple("Reporte mensual de actividades - Agosto 2026 (PEG)", [
-                "Programa: Programa Estatal de Guardabosques (PEG 2026)",
-                "Periodo: Agosto 2026 · Vigilancia de afluentes y monitoreo de sanidad forestal.",
-                "Uso: Entrega mensual adicional para evaluar varios periodos y segunda ministracion.",
-            ]),
-            "Reporte mensual de agosto 2026 para pruebas de calendario anual y evaluación en `dir_dpf`.",
-        )
-        agregar(
             "aclaracion_observacion_PEG.pdf",
             pdf_simple("Escrito de aclaracion de observacion - PEG", [
                 "Programa: Programa Estatal de Guardabosques (PEG 2026)",
@@ -855,12 +837,12 @@ def _variaciones_peg():
             "cuando": "Seguimiento mensual desde el mes de firma del contrato: probar adelanto de meses en modo piloto frente a ventanas hábiles reales del calendario D-105.",
             "campos": [
                 ("Entrega por portal (`/portal/entrar/`) o en ventanilla (`del_amecameca`)", "Un solo formulario por obligación mensual en el calendario del portal (U22.b)", "Acepta entregas desde el mes de firma del contrato (U12), nunca meses anteriores."),
-                ("Modo piloto (demostración)", "Permite adelantar meses contratados con `02_reporte_mensual_por_el_portal/reporte_mensual_junio_PEG.pdf`, `variaciones/reporte_mensual_julio_PEG.pdf` y `variaciones/reporte_mensual_agosto_PEG.pdf`", "Los reportes devueltos sin corregir o ausentes quedan fuera del envío anticipado (U05)."),
+                ("Modo piloto (demostración)", "Permite adelantar los meses contratados, cada uno con su propio PDF.", "Los reportes devueltos sin corregir o ausentes quedan fuera del envío anticipado (U05)."),
                 ("Calendario regulado (D-105)", "Plazo hasta el 5° día hábil del mes siguiente; 1 mes sin reporte → suspensión (8.1.9.1); 3 meses seguidos → propuesta de cancelación (8.1.9.2 f)", "Un reporte corregido conserva el acuse original de primera entrega (U13)."),
             ],
             "archivos": [
-                "Mes 1: `02_reporte_mensual_por_el_portal/reporte_mensual_junio_PEG.pdf`.",
-                "Meses adicionales: `variaciones/reporte_mensual_julio_PEG.pdf` y `variaciones/reporte_mensual_agosto_PEG.pdf`.",
+                "En `02_reporte_mensual_por_el_portal/` están los 12 reportes de enero a diciembre de 2026.",
+                "Selecciona cada mes habilitado y adjunta su archivo, por ejemplo `reporte_mensual_julio_PEG.pdf` para julio.",
             ],
             "etapas": "Tras la revisión de `del_amecameca`, `dir_dpf` evalúa el periodo y lo envía al CASPEG; `comite` registra el acuerdo de validación para habilitar la siguiente ministración.",
         },

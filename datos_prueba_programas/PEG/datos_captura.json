@@ -122,7 +122,7 @@
     },
     {
      "campo": "Modo piloto (demostración)",
-     "valor": "Permite adelantar meses contratados con `02_reporte_mensual_por_el_portal/reporte_mensual_junio_PEG.pdf`, `variaciones/reporte_mensual_julio_PEG.pdf` y `variaciones/reporte_mensual_agosto_PEG.pdf`",
+     "valor": "Permite adelantar los meses contratados, cada uno con su propio PDF.",
      "nota": "Los reportes devueltos sin corregir o ausentes quedan fuera del envío anticipado (U05)."
     },
     {
@@ -132,8 +132,8 @@
     }
    ],
    "archivos": [
-    "Mes 1: `02_reporte_mensual_por_el_portal/reporte_mensual_junio_PEG.pdf`.",
-    "Meses adicionales: `variaciones/reporte_mensual_julio_PEG.pdf` y `variaciones/reporte_mensual_agosto_PEG.pdf`."
+    "En `02_reporte_mensual_por_el_portal/` están los 12 reportes de enero a diciembre de 2026.",
+    "Selecciona cada mes habilitado y adjunta su archivo, por ejemplo `reporte_mensual_julio_PEG.pdf` para julio."
    ],
    "etapas": "Tras la revisión de `del_amecameca`, `dir_dpf` evalúa el periodo y lo envía al CASPEG; `comite` registra el acuerdo de validación para habilitar la siguiente ministración."
   }
@@ -1033,11 +1033,11 @@
     },
     {
      "clave": "archivo",
-     "campo": "Formato firmado",
+     "campo": "Formato firmado (ejemplo de junio)",
      "obligatorio": true,
      "valor": "02_reporte_mensual_por_el_portal/reporte_mensual_junio_PEG.pdf",
      "archivo": true,
-     "nota": ""
+     "nota": "Usa el PDF del mes seleccionado. Hay uno para cada mes de enero a diciembre."
     }
    ],
    "boton": "Guardar y enviar reporte",
@@ -1193,6 +1193,20 @@
    "fin": "Aquí termina la guía de PEG (D-147). Las ministraciones 2 a 4 se pagan con los reportes mensuales de los meses siguientes, que se validan conforme avanza el ejercicio; el expediente no llega al cierre en una sola sesión de prueba."
   }
  ],
+ "reportes_mensuales": {
+  "2026-01": "02_reporte_mensual_por_el_portal/reporte_mensual_enero_PEG.pdf",
+  "2026-02": "02_reporte_mensual_por_el_portal/reporte_mensual_febrero_PEG.pdf",
+  "2026-03": "02_reporte_mensual_por_el_portal/reporte_mensual_marzo_PEG.pdf",
+  "2026-04": "02_reporte_mensual_por_el_portal/reporte_mensual_abril_PEG.pdf",
+  "2026-05": "02_reporte_mensual_por_el_portal/reporte_mensual_mayo_PEG.pdf",
+  "2026-06": "02_reporte_mensual_por_el_portal/reporte_mensual_junio_PEG.pdf",
+  "2026-07": "02_reporte_mensual_por_el_portal/reporte_mensual_julio_PEG.pdf",
+  "2026-08": "02_reporte_mensual_por_el_portal/reporte_mensual_agosto_PEG.pdf",
+  "2026-09": "02_reporte_mensual_por_el_portal/reporte_mensual_septiembre_PEG.pdf",
+  "2026-10": "02_reporte_mensual_por_el_portal/reporte_mensual_octubre_PEG.pdf",
+  "2026-11": "02_reporte_mensual_por_el_portal/reporte_mensual_noviembre_PEG.pdf",
+  "2026-12": "02_reporte_mensual_por_el_portal/reporte_mensual_diciembre_PEG.pdf"
+ },
  "casos_inicio": [
   {
    "caso": 1,
