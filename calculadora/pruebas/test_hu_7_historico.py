@@ -63,15 +63,16 @@ def test_hu_7_2_historico_consulta_y_exportacion(abrir, servidor):
     expect(page.locator("#hist-fuegos")).to_contain_text("Sin dato")
     expect(datos).to_contain_text("Sin datos de bosque NDVI para 2024 → 2026")
     page.select_option("#hist-serie", "anual")
+    expect(datos).to_contain_text("Sin datos para 2026 en esta serie")
     page.select_option("#desde", "2017")
     page.select_option("#hasta", "2024")
-    expect(datos.locator("[data-superficie-comun]")).to_contain_text("1,289.52 ha")
-    expect(datos).to_contain_text("1,736,788.23")
+    expect(datos.locator("[data-superficie-comun]")).to_contain_text("2,310.93 ha")
+    expect(datos).to_contain_text("1,735,829.19")
     page.select_option("#hist-zona", label="Toluca")
-    expect(datos).to_contain_text("Sin datos para 2026 en esta serie")
     page.select_option("#desde", "2018")
     page.select_option("#hasta", "2022")
     expect(datos).to_contain_text("Toluca · 2018 → 2022")
+    expect(datos.locator("[data-superficie-comun]")).not_to_contain_text("-0.00")
     expect(datos).to_contain_text("Cultivos")
     expect(datos).to_contain_text("Encino")
     with page.expect_download() as descarga:
@@ -99,7 +100,9 @@ def test_hu_7_2_celdas_del_mapa_coinciden_con_las_hectareas_publicadas(indice):
             assert imagen.size == (indice["ancho"], indice["alto"])
             capas[anio] = np.asarray(imagen)
     a, b = capas[2017], capas[2024]
-    comunes = (a != 0) & (b != 0) & (a != 10) & (b != 10)
+    # Una sola superficie común: celdas clasificadas en todos los años
+    comunes = np.logical_and.reduce([(c != 0) & (c != 10) for c in capas.values()])
+    assert np.count_nonzero(comunes) == h["superficie_comun"]
     assert np.count_nonzero(a) == h["celdas"][0]
     filas = h["pares"]["2017_2024"][0]
     for i in range(len(h["tipos"])):

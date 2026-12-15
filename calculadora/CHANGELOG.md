@@ -8,6 +8,46 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Agregado
 
+- **Superficie que no es bosque** (revisión del 14-dic-2026, observaciones 29 y 30):
+  - La vista «Uso de suelo (Serie VII)» separa el antiguo «Otro uso» en vegetación secundaria
+    (`VSa/` y `VSh/`, fuera de la zona forestal), cuerpos de agua, otra vegetación no forestal y
+    sin vegetación aparente.
+  - El detalle parte la zona forestal en con copa (bosque NDVI) y sin copa, en hectáreas y
+    porcentaje, para el estado y cada municipio y para el año del selector.
+  - Se cuenta con píxeles de 10 m (`grupo_uso`, `contar_uso`), así que cuadra con la serie.
+- **Superficie del estado** (observación 28): el índice trae `superficie` con la oficial de INEGI
+  (2,235,175 ha, límite estatal sobre el elipsoide) y la de la malla UTM (2,233,759 ha,
+  −0.06 %). La página explica la diferencia. Nuevas opciones `--limite-estatal` y `--hansen`.
+  Es la única referencia estatal de la página: sustituye a las 2,235,180 ha (22,351.8 km² de la
+  publicación de INEGI, que se sigue enlazando) comparadas contra el total de la capa.
+- Integración con la separación de coberturas sin árboles (HU-7.2, `6e9d9e3`): la «Cobertura
+  anual» conserva la cuadrícula de cada territorio (`celdas`), las hectáreas excluidas y la fila
+  «Otras coberturas sin árboles», ahora medidas sobre la superficie común de todos los años y con
+  la marca de ruido anual.
+- **Cómo leer las cifras**, en «Alcances» (observación 27):
+  - El bosque NDVI frente a Impact Observatory y Hansen GFC (`referencias` del índice).
+  - La pérdida de temporada de la selva baja.
+  - La «Zona construida» de Impact Observatory, que no es la mancha urbana de INEGI.
+  - Las dos cifras de 2025.
+  - La exactitud del destino.
+- Histórico (observaciones 31 a 33):
+  - `ruido`: el porcentaje del territorio que cambia de clase cada año. Con él se marcan con ≈
+    los cambios netos que no se distinguen del ruido.
+  - `baja_confianza` para 2017, con su aviso en la tabla.
+  - Totales anuales `anual` y `superficie_comun`.
+
+### Cambiado
+
+- El histórico usa una sola superficie común: las celdas clasificadas en todos los años. Así un
+  año vale lo mismo en todos los pares; antes la superficie comparable variaba hasta 650 ha
+  según el par.
+- `historico.py` lee por HTTP solo las ventanas de la malla de cada tesela (~15 MB por año en
+  lugar de ~190 MB). Las cuadrículas salen idénticas.
+- El resumen del panel histórico y la opción «Cobertura anual» toman sus años de los datos. El
+  texto de los incendios también («desde 1970», «desde 2012»).
+- `tendencias.json` deja el %/año en `null` cuando el primer año tiene menos de 50 ha de bosque
+  (Acolman: +1,244 %/año). La página lo dice en lugar de dar el porcentaje.
+
 - **Antes / después** permite comparar la cobertura forestal, el arbolado por zona INEGI,
   el uso del suelo y los incendios municipales. La división se puede arrastrar en el mapa.
   Cada lado se recorta por separado para que las transparencias no mezclen los dos años.

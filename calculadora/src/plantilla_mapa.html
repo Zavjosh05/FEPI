@@ -307,7 +307,8 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
 .usv-barras .usv-cifra { margin-left: auto; color: var(--ink); font-weight: 600; white-space: nowrap; }
 .usv-barras .usv-pista { height: 7px; background: var(--sin-bosque); border-radius: 3px; overflow: hidden; }
 .usv-barras .usv-relleno { display: block; height: 100%; border-radius: 3px; min-width: 1px; }
-.usv-resumen .usv-fuente { margin: 0; font-size: .8rem; color: var(--ink-3); }
+.usv-resumen .usv-fuente { margin: 0 0 4px; font-size: .8rem; color: var(--ink-3); }
+.usv-resumen .usv-total { margin: 4px 0; font-size: .85rem; color: var(--ink-2); }
 /* Balance del periodo (HU-7.2): cascada del balance y histograma de municipios */
 .balance { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .balance .aviso { grid-column: 1 / -1; }
@@ -393,6 +394,8 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
 .hist-tabla td:last-child { font-weight: 650; }
 .hist-tabla .sube { color: var(--accent); }
 .hist-tabla .baja { color: var(--div-0); }
+.hist-tabla tr.en-ruido th, .hist-tabla tr.en-ruido td { color: var(--ink-2); font-style: italic; }
+.nota-ruido { font-size: .9rem; margin-top: 4px; }
 #hist-fuegos { display: flex; gap: 12px; overflow-x: auto; padding: 8px 0; }
 #hist-fuegos div { min-width: 54px; display: grid; gap: 4px; text-align: center; font-size: .9rem; }
 #hist-fuegos i { height: 65px; background: linear-gradient(to top,var(--aviso-ink) var(--alto),var(--hover) var(--alto)); border-radius: 4px; }
@@ -439,11 +442,11 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   <div class="aviso" id="aviso" role="note" hidden></div>
 
   <details class="tarjeta" id="historico" hidden>
-    <summary>Comparar bosque, uso del suelo e incendios <span>Mapa actual · Cobertura 2017–2024 · Incendios desde 1970 · Descargar CSV</span></summary>
+    <summary>Comparar bosque, uso del suelo e incendios <span id="historico-resumen">Mapa actual · Descargar CSV</span></summary>
     <div class="selector-anios" id="hist-controles" hidden>
       <label><span class="etiqueta">Serie</span><select id="hist-serie">
         <option value="mapa">Comparación del mapa</option>
-        <option value="anual">Cobertura anual · 2017–2024</option>
+        <option value="anual">Cobertura anual</option>
         <option value="fuego">Incendios · CONAFOR</option>
       </select></label>
       <label><span class="etiqueta">Territorio</span><select id="hist-zona"></select></label>
@@ -696,7 +699,16 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   // ---------- Serie: acceso ----------
   // S.filas[unidad][tipo][t] = [zona, bosque, inc, otras, gan, neto]; S.tend[unidad][tipo] = [ha/año, %/año]
   const serieDe = (nombre, tipo = "Todos") => S && (nombre ? (S.filas[nombre] || {})[tipo] : S.tot[tipo]);
-  const tendDe = (nombre, tipo = "Todos") => S && ((S.tend[nombre || "Total"] || {})[tipo]);
+  // Sin %/año cuando el primer año tiene menos de D.tendencia_base_min_ha de bosque (p. ej. Acolman,
+  // 2.7 ha → +1,244 %/año): el porcentaje sobre una base tan chica no dice nada
+  const TEND_MIN = D.tendencia_base_min_ha ?? 50;
+  const tendDe = (nombre, tipo = "Todos") => {
+    const tn = S && (S.tend[nombre || "Total"] || {})[tipo];
+    if (!tn || !nombre) return tn;
+    const s = serieDe(nombre, tipo), b0 = s && s[0] ? s[0][IS.bosque] : null;
+    return b0 != null && b0 < TEND_MIN ? [tn[0], null] : tn;
+  };
+  const tendPctTxt = tn => tn[1] == null ? `sin %/año: menos de ${nf.format(TEND_MIN)} ha de bosque el primer año` : `${pct2Txt(tn[1])}/año`;
   const pctZona = r => r && r[IS.zona] > 0 ? r[IS.bosque] / r[IS.zona] * 100 : null;
   const pctAnt = r => r && r[IS.neto] != null && r[IS.bosque] - r[IS.neto] >= D.minimo ? r[IS.neto] / (r[IS.bosque] - r[IS.neto]) * 100 : null;
   const claseTend = nombre => {
@@ -821,6 +833,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     serieHistorica = datos;
     // Índices anteriores sin historico_anios: los años de incendios por municipio salen del propio archivo
     if (!HA.incendios.length) HA.incendios.push(...Object.keys(datos.incendios).map(Number).filter(a => datos.incendios[a].length > 1));
+    if (!HA.estatal.length) { HA.estatal.push(...Object.keys(datos.incendios).map(Number)); pintarResumenHistorico(); }
     zonaHist.add(new Option(D.titulo, 0));
     serieHistorica.municipios.forEach((n, i) => zonaHist.add(new Option(n, i + 1)));
     hist("controles").hidden = false;
@@ -872,13 +885,19 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     const saldo = (v, dec = true) => `<td class="${v > 0 ? 'sube' : v < 0 ? 'baja' : ''}">${v > 0 ? "+" : ""}${numero(v,dec)}</td>`;
     const tabla = (rotulo, encabezados, filas) => `<div class="hist-tabla" tabindex="0"><table aria-label="${esc(rotulo)}">
       <thead><tr>${encabezados.map(t => `<th scope="col">${t}</th>`).join("")}</tr></thead><tbody>${filas}</tbody></table></div>`;
-    const balance = (grupo, entradas) => {
+    // Con `umbral` (% de ruido anual), las filas cuyo cambio neto es menor que ese porcentaje de la
+    // superficie de la clase se marcan con ≈: no se distinguen de errores de clasificación
+    const balance = (grupo, entradas, umbral = null) => {
+      let marcadas = 0;
       const filas = entradas.map(([nombre, valores]) => {
         const [x,y,g,l] = valores, neto = diferencia(x,y);
+        const enRuido = umbral != null && neto != null && Math.abs(neto) < umbral / 100 * Math.max(x, y);
+        if (enRuido) marcadas++;
         filaCSV(grupo,nombre,"ha",[x,y,g,l,neto]);
-        return `<tr><th scope="row">${esc(nombre)}</th>${valores.map(v => `<td>${numero(v)}</td>`).join("")}${saldo(neto)}</tr>`;
+        return `<tr${enRuido ? ' class="en-ruido" title="Menor que el ruido anual de la clasificación"' : ""}><th scope="row">${esc(nombre)}${enRuido ? " ≈" : ""}</th>${valores.map(v => `<td>${numero(v)}</td>`).join("")}${saldo(neto)}</tr>`;
       }).join("");
-      return tabla(grupo, [grupo + " (ha)",a,b,"Ganancia","Pérdida","Cambio neto"],filas);
+      return tabla(grupo, [grupo + " (ha)",a,b,"Ganancia","Pérdida","Cambio neto"],filas)
+        + (marcadas ? `<p class="nota-ruido">≈ Cambio neto menor que el ${nf1.format(umbral)} % de la superficie de la clase (ruido anual): no se distingue de errores de clasificación.</p>` : "");
     };
 
     let html = `<h3>${esc(lugar)} · ${a} → ${b}</h3>`;
@@ -891,21 +910,31 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       const usos = serieHistorica.usos.map((n,j) => [n,filas[tipos.length+j]]);
       const sumar = lista => lista.reduce((s,[,r]) => s.map((v,j) => v+r[j]),[0,0,0,0]);
       const lado = Math.round(Math.sqrt(serieHistorica.ha * 10000));
-      html += `<p>La serie anual usa una muestra de 10 m en el centro de cada celda de ${lado} m. Se excluyen nubes y celdas sin dato en cualquiera de los dos años. La superficie comparable es de ${numero(sumar(usos)[0])} ha.</p>`;
-      const comun = sumar(usos)[0], arboles = sumar(tipos);
+      const comun = serieHistorica.superficie_comun != null;
+      const sup = sumar(usos)[0], arboles = sumar(tipos);
+      html += `<p>La serie anual usa una muestra de 10 m en el centro de cada celda de ${lado} m. ${comun
+        ? `Se excluyen las celdas con nubes o sin dato en cualquiera de los años ${rangoTxt(serieHistorica.anios)}, así que cada año vale lo mismo en todos los pares. La superficie comparable es de ${numero(sup)} ha${i ? "" : ` (${numero(serieHistorica.superficie_comun * serieHistorica.ha)} ha en el estado)`}.`
+        : `Se excluyen nubes y celdas sin dato en cualquiera de los dos años. La superficie comparable es de ${numero(sup)} ha.`}</p>`;
       const celdas = serieHistorica.celdas?.[i];
       if (celdas != null) {
         const superficie = celdas * serieHistorica.ha;
         html += `<p data-superficie-comun>Cuadrícula de ${esc(lugar)} · ${numero(superficie)} ha.
-          Se excluyen ${numero(superficie - comun)} ha por falta de datos comunes. La superficie comparable puede cambiar al elegir otro par de años.</p>`;
+          Se excluyen ${numero(Math.max(0, superficie - sup))} ha por falta de datos comunes${comun ? "" : ". La superficie comparable puede cambiar al elegir otro par de años"}.</p>`;
       }
+      // Años de menor confianza (2017): se muestran, marcados
+      const baja = [a, b].filter(t => serieHistorica.baja_confianza?.[t]);
+      if (baja.length) html += `<p class="hist-sin-datos" role="note" id="hist-baja-confianza"><strong>${listaAnios(baja)}: menor confianza.</strong> ${esc(serieHistorica.baja_confianza[baja[0]])}</p>`;
+      // Ruido anual: qué parte del territorio cambia de clase de un año al siguiente
+      const rd = serieHistorica.ruido, pcts = rd ? rd.pct.map(f => f[i]).filter(v => v != null) : [];
+      const mediana = pcts.length ? [...pcts].sort((x, y) => x - y)[Math.floor((pcts.length - 1) / 2)] : null;
+      if (mediana != null) html += `<p id="hist-ruido">Ruido anual de la clasificación en ${esc(lugar)}: de un año al siguiente cambia de clase entre el ${nf1.format(Math.min(...pcts))} % y el ${nf1.format(Math.max(...pcts))} % del territorio (mediana ${nf1.format(mediana)} %), mucho más de lo que cambia en realidad. Un cambio neto menor que ese porcentaje de la superficie de una clase no es un cambio real.</p>`;
       // En el conjunto sin árboles solo cuentan las transiciones hacia o desde la clase Árboles.
-      const otras = [comun - arboles[0], comun - arboles[1], arboles[3], arboles[2]];
+      const otras = [sup - arboles[0], sup - arboles[1], arboles[3], arboles[2]];
       html += balance("Cobertura", [["Árboles en zona forestal",sumar(tipos.slice(1))],
-        ["Árboles en todo el territorio",arboles], ["Otras coberturas sin árboles",otras]]);
+        ["Árboles en todo el territorio",arboles], ["Otras coberturas sin árboles",otras]], mediana);
       html += "<p>El arbolado en zona forestal forma parte del total de árboles. Las demás coberturas incluyen vegetación inundada, pastizales y matorrales, cultivos, agua y otras clases. El desglose aparece en Uso y cobertura del suelo.</p>";
-      html += `<h3>Arbolado por tipo de bosque</h3>` + balance("Zona INEGI",tipos);
-      html += `<h3>Uso y cobertura del suelo</h3><p>Cada fila muestra la superficie que entró en esa clase o salió de ella en todo el territorio.</p>` + balance("Clase",usos);
+      html += `<h3>Arbolado por tipo de bosque</h3>` + balance("Zona INEGI",tipos,mediana);
+      html += `<h3>Uso y cobertura del suelo</h3><p>Cada fila muestra la superficie que entró en esa clase o salió de ella en todo el territorio. La «Zona construida» de este producto incluye asentamientos rurales, caminos y mosaicos de parcelas: no es la mancha urbana de INEGI${IDX.referencias?.urbano_inegi_ha ? ` (asentamientos humanos de la Serie VII en el estado: ${numero(IDX.referencias.urbano_inegi_ha, false)} ha)` : ""}.</p>` + balance("Clase",usos,mediana);
       html += `<p>Estimaciones a partir de <a href="https://registry.opendata.aws/io-lulc/">Impact Observatory, Microsoft y Esri</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), imágenes Sentinel-2 de la ESA. Las diferencias de clasificación también pueden producir cambios aparentes. Esta serie se consulta por separado del mapa NDVI.</p>`;
     } else if (fuente === "mapa" && faltaNdvi()) {
       html += sinDatos(faltaNdvi().replace(/\.$/, ""));
@@ -946,7 +975,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       filaCSV("Incendios","Serie anual","eventos",[null,n],"CONAFOR",t,t);
       return `<div data-anio="${t}"${marcado ? ' class="marcado"' : ""}><strong>${numero(n,false)}</strong><i style="--alto:${100*(n||0)/maximo}%" aria-hidden="true"></i>${t}</div>`;
     }).join("")}</div>
-    <p><a href="https://snif.cnf.gob.mx/incendios/#estadisticasMapas">CONAFOR · SNIF</a> cuenta eventos de enero a diciembre. Hay totales estatales desde 1970 y municipales desde 2012. Estos conteos son independientes de los polígonos disponibles para calcular hectáreas quemadas en el mapa.</p>`;
+    <p><a href="https://snif.cnf.gob.mx/incendios/#estadisticasMapas">CONAFOR · SNIF</a> cuenta eventos de enero a diciembre. Hay totales estatales desde ${Math.min(...Object.keys(serieHistorica.incendios).map(Number))} y municipales desde ${Math.min(...Object.keys(serieHistorica.incendios).map(Number).filter(t => serieHistorica.incendios[t].length > 1))}. Estos conteos son independientes de los polígonos disponibles para calcular hectáreas quemadas en el mapa.</p>`;
     hist("datos").innerHTML = html;
     csvHistorico = {nombre: `${fuente}-${lugar}-${a}-${b}.csv`,
       contenido: csv.map(r => r.map(v => '"' + String(v).replaceAll('"','""') + '"').join(",")).join("\r\n")};
@@ -981,8 +1010,9 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   // La lista es la unión de lo que hay: la serie NDVI (y el preliminar), la cobertura anual y los
   // incendios por municipio. Crece sola si se agregan años a cualquiera de esas fuentes. Un año sin
   // dato en una capa o en las tarjetas se dice («Sin datos para 2019 en esta capa»), nunca es cero.
-  const HA = IDX.historico_anios ? { cobertura: [...IDX.historico_anios.cobertura], incendios: [...IDX.historico_anios.incendios] }
-    : { cobertura: (D.archivos || []).map(a => /^cuadriculas\/historico_(\d{4})\.png$/.exec(a)).filter(Boolean).map(m => +m[1]), incendios: [] };
+  const HA = IDX.historico_anios ? { cobertura: [...IDX.historico_anios.cobertura], incendios: [...IDX.historico_anios.incendios],
+      estatal: [...(IDX.historico_anios.incendios_estatal || [])] }
+    : { cobertura: (D.archivos || []).map(a => /^cuadriculas\/historico_(\d{4})\.png$/.exec(a)).filter(Boolean).map(m => +m[1]), incendios: [], estatal: [] };
   const numerico = l => [...new Set(l)].sort((x, y) => x - y);
   // Densidad NDVI del comparador: cada lado es la cuadrícula de bosque de su año (bosque_AAAA.png)
   const aniosNdviComp = numerico(D.periodos.filter(p => !p.preliminar).flatMap(p => [p.base, p.actual]).concat(S ? S.anios : []))
@@ -990,6 +1020,17 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   const ANIOS = numerico([...D.periodos.flatMap(p => [p.base, p.actual]), ...(S ? S.anios : []),
     ...(hayCapasAnuales ? [...HA.cobertura, ...HA.incendios] : [])]);
   const rangoTxt = l => !l.length ? "ninguno" : l.length > 2 && l.every((a, i) => !i || a === l[i - 1] + 1) ? `${l[0]}–${l[l.length - 1]}` : listaAnios(l);
+  // Resumen del panel «Comparar bosque, uso del suelo e incendios»: los años salen de los datos
+  function pintarResumenHistorico() {
+    const partes = ["Mapa actual"];
+    if (HA.cobertura.length) partes.push(`Cobertura ${rangoTxt(HA.cobertura)}`);
+    const fuego = HA.estatal.length ? HA.estatal : HA.incendios;
+    if (fuego.length) partes.push(`Incendios desde ${Math.min(...fuego)}`);
+    partes.push("Descargar CSV");
+    document.getElementById("historico-resumen").textContent = partes.join(" · ");
+    serieHist.querySelector("option[value=anual]").textContent = HA.cobertura.length ? `Cobertura anual · ${rangoTxt(HA.cobertura)}` : "Cobertura anual";
+  }
+  pintarResumenHistorico();
   const NOMBRE_CAPA = { ndvi: "densidad de bosque NDVI nov-dic", cambio: "cobertura anual", tipo: "cobertura anual",
     uso: "cobertura anual", fuego: "incendios por municipio" };
   const aniosCapa = capa => capa === "ndvi" ? aniosNdviComp : capa === "fuego" ? HA.incendios : HA.cobertura;
@@ -1743,10 +1784,11 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       }).filter(x => x.val > 0).sort((x, y) => y.val - x.val);
       const dom = tiposMuni[0];
       let extraUso = "";
-      if (st.vista === "uso_suelo" && USV_RESUMEN && USV_RESUMEN.por_mun && USV_RESUMEN.por_mun[u.nombre]) {
-        const vals = USV_RESUMEN.por_mun[u.nombre], totU = vals.reduce((acc, v) => acc + (v || 0), 0);
-        extraUso = USV_RESUMEN.clases.map((cl, i) => vals[i] > 0
-          ? `<dt><span class="muestra-inline" style="background:${USV_RESUMEN.colores[i]}"></span>${esc(cl)}</dt><dd>${ha(vals[i])}${totU > 0 ? ` (${nf1.format(vals[i] / totU * 100)} %)` : ""}</dd>`
+      const usoU = st.vista === "uso_suelo" ? usoDe(u.nombre) : null;
+      if (usoU) {
+        const totU = usoU.reduce((acc, x) => acc + x.v, 0);
+        extraUso = usoU.map(x => x.v > 0
+          ? `<dt><span class="muestra-inline" style="background:${x.color}"></span>${esc(x.nombre)}</dt><dd>${ha(x.v)}${totU > 0 ? ` (${nf1.format(x.v / totU * 100)} %)` : ""}</dd>`
           : "").join("");
       }
       cuerpo = r ? `<dl>
@@ -1803,7 +1845,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         ${rotulados.map(p => rotulo(p, "middle")).join("")}
         ${pts.map(p => `<rect class="blanco" data-t="${p.t}" x="${p.cx - 24}" y="${m.t - 10}" width="48" height="${h - m.t - m.b + 10}"></rect>`).join("")}
       </svg><div class="dato" hidden></div>
-      <p class="pie-graf">${tn ? `Tendencia ${signo(tn[0])} ha/año (${pct2Txt(tn[1])}/año), línea punteada. ` : ""}El eje no empieza en cero: los cambios son pequeños frente al total.</p></div>`;
+      <p class="pie-graf">${tn ? `Tendencia ${signo(tn[0])} ha/año (${tendPctTxt(tn)}), línea punteada. ` : ""}El eje no empieza en cero: los cambios son pequeños frente al total.</p></div>`;
   }
   function activarGraficas(el) {
     el.querySelectorAll(".serie-graf").forEach(gr => {
@@ -1854,30 +1896,48 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     return `<h4>Por tipo de bosque · ${S.anios[t]}</h4><div class="tabla-detalle"><table class="tipos"><thead><tr><th>Tipo</th><th>Bosque (ha)</th><th>% bosque</th><th>% zona</th></tr></thead>
       <tbody>${filas.map(([tp, r]) => `<tr><td><span class="muestra-inline" style="background:${colorTipoBosque(tp)}"></span>${esc(tp)}</td><td>${n0(r[IS.bosque])}</td><td>${totBosque > 0 ? nf1.format(r[IS.bosque] / totBosque * 100) + " %" : "—"}</td><td>${pctZona(r) == null ? "—" : nf1.format(pctZona(r)) + " %"}</td></tr>`).join("")}</tbody></table></div>`;
   }
+  // Desglose del uso de suelo en el año elegido (observaciones 29 y 30): [{nombre, color, capa, v}].
+  // La zona forestal se parte en con copa (bosque NDVI del año) y sin copa; sin bosque NDVI de ese
+  // año, va entera. Acepta también el formato anterior (una fila de 5 clases por territorio).
+  function usoDe(nombre) {
+    const R = USV_RESUMEN;
+    if (!R) return null;
+    const filas = nombre ? R.por_mun && R.por_mun[nombre] : R.totales;
+    if (!filas || !filas.length) return null;
+    if (!Array.isArray(filas[0])) return R.clases.map((n, i) => ({ nombre: n, color: R.colores[i], capa: i + 1, v: filas[i] || 0 }));
+    const t = R.anios && R.anios.length ? R.anios.indexOf(st.anio) : -1;
+    const fila = filas[Math.max(t, 0)];
+    const lista = R.clases.map((n, i) => ({ k: R.claves[i], nombre: n, color: R.colores[i], capa: R.capa[i], v: fila[i] || 0 }));
+    if (t < 0 || !R.copa_por_anio) {
+      const zona = lista.filter(x => x.capa === 1);
+      lista.splice(lista.indexOf(zona[0]), zona.length,
+        { k: "zona", nombre: "Zona forestal", color: zona[0].color, capa: 1, v: zona.reduce((acc, x) => acc + x.v, 0), sinCopa: true });
+    }
+    return lista.filter(x => x.capa > 0 || x.v > 0);
+  }
   function seccionUsoSuelo(nombre) {
-    if (!USV_RESUMEN) return "";
-    const vals = nombre ? (USV_RESUMEN.por_mun && USV_RESUMEN.por_mun[nombre]) : USV_RESUMEN.totales;
-    if (!vals || !vals.length) return "";
-    const tot = vals.reduce((acc, v) => acc + (v || 0), 0);
-    const max = Math.max(...vals, 1e-9);
-    const clases = USV_RESUMEN.clases || [];
-    const colores = USV_RESUMEN.colores || [];
-    const referenciaHa = 22351.8 * 100;  // INEGI, Aspectos geográficos del Estado de México, p. 10.
-    const estatal = !nombre && D.titulo === "Estado de México";
-    const referencia = estatal ? `<p class="usv-fuente" data-referencia-inegi>Superficie estatal de referencia
-      <a href="https://www.inegi.org.mx/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/nueva_estruc/889463914204.pdf#page=10" target="_blank" rel="noopener">INEGI</a> · ${nf2.format(referenciaHa)} ha.
-      Diferencia con la capa · ${nf2.format(Math.abs(referenciaHa - tot))} ha. La diferencia entre fuentes se conserva aparte de las clases de suelo.</p>` : "";
-    return `<div class="usv-resumen" id="usv-resumen"><h4>Uso de suelo (Serie VII) · ${esc(nombre || D.titulo)}</h4>
-      <p>Superficie clasificada · <strong>${nf2.format(tot)} ha</strong>. Los porcentajes usan este total.</p>
-      ${referencia}
-      <ul class="usv-barras">${clases.map((cl, i) => {
-        const v = vals[i] || 0;
-        const pctStr = tot > 0 ? nf1.format(v / tot * 100) + " %" : "—";
-        const col = colores[i] || "#8d99ae";
-        return `<li><div class="usv-fila"><span><span class="muestra-inline" style="background:${col}"></span>${esc(cl)}</span><span class="usv-cifra">${ha(v)} · ${pctStr}</span></div>
-          <div class="usv-pista" aria-hidden="true"><span class="usv-relleno" style="width:${(v / max * 100).toFixed(1)}%;background:${col}"></span></div></li>`;
+    const lista = usoDe(nombre);
+    if (!lista) return "";
+    const tot = lista.reduce((acc, x) => acc + x.v, 0);
+    const max = Math.max(...lista.map(x => x.v), 1e-9);
+    const R = USV_RESUMEN, notas = [];
+    if (lista.some(x => x.sinCopa)) notas.push(R.copa_por_anio ? `No hay bosque NDVI de ${st.anio}: la zona forestal va sin dividir en con copa y sin copa.` : "");
+    else notas.push(`«Con copa» es el bosque NDVI de ${st.anio} (NDVI ≥ ${S ? nf2.format(S.umbral) : "umbral"} en noviembre-diciembre); «sin copa», el resto de la zona forestal.`);
+    const vs = Object.entries(R.veg_secundaria_por_tipo || {}), vsTot = vs.reduce((acc, [, v]) => acc + v, 0);
+    if (vsTot > 0) notas.push(`La vegetación secundaria arbustiva y herbácea (claves VSa/ y VSh/ de INEGI) queda fuera de la zona forestal y no se cuenta como bosque: es sobre todo bosque degradado de ${vs.slice(0, 2).map(([tp, v]) => `${tp.toLowerCase()} (${nf.format(v / vsTot * 100)} %)`).join(" y ")}.`);
+    const sup = D.superficie;
+    // Una sola cifra de referencia estatal: la del límite de INEGI medido sobre el elipsoide, que coincide con los
+    // 22,351.8 km² que publica INEGI (Aspectos geográficos del Estado de México, p. 10)
+    if (!nombre && sup && sup.oficial_ha && sup.malla_ha) notas.push(`<span data-referencia-inegi>Superficie oficial del estado: ${ha(sup.oficial_ha)}, según el ${esc(sup.fuente)}; coincide con los 22,351.8 km² que publica <a href="https://www.inegi.org.mx/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/nueva_estruc/889463914204.pdf#page=10" target="_blank" rel="noopener">INEGI</a>.</span> Las cifras de esta página suman ${ha(sup.malla_ha)}, un ${nf2.format(Math.abs(sup.diferencia_pct))} % menos, porque se miden en la proyección UTM 14N (${esc(sup.crs)}), que reduce un poco las áreas.`);
+    return `<div class="usv-resumen" id="usv-resumen"><h4>Uso de suelo (Serie VII) · ${esc(nombre || D.titulo)} · ${st.anio}</h4>
+      <ul class="usv-barras">${lista.map(x => {
+        const pctStr = tot > 0 ? nf1.format(x.v / tot * 100) + " %" : "—";
+        return `<li data-clase="${esc(x.k || "")}"><div class="usv-fila"><span><span class="muestra-inline" style="background:${x.color}"></span>${esc(x.nombre)}</span><span class="usv-cifra">${ha(x.v)} · ${pctStr}</span></div>
+          <div class="usv-pista" aria-hidden="true"><span class="usv-relleno" style="width:${(x.v / max * 100).toFixed(1)}%;background:${x.color}"></span></div></li>`;
       }).join("")}</ul>
-      <p class="usv-fuente">Fuente: ${esc(USV_RESUMEN.fuente || "INEGI Uso de Suelo y Vegetación Serie VII (2021)")}.</p></div>`;
+      <p class="usv-total">Total: ${ha(tot)} (los porcentajes usan este total). No bosque: ${ha(tot - lista.filter(x => x.k === "zona_con_copa").reduce((acc, x) => acc + x.v, 0))}${lista.some(x => x.k === "zona_con_copa") ? "" : " (sin dato de copa)"}.</p>
+      ${notas.filter(Boolean).map(n => `<p class="usv-fuente">${n}</p>`).join("")}
+      <p class="usv-fuente">Fuente: ${esc(R.fuente || "INEGI Uso de Suelo y Vegetación Serie VII (2021)")}. Fuera de la zona forestal el uso es el de la Serie VII y no cambia entre años.</p></div>`;
   }
 
   // ---------- Especies registradas en el inventario (HU-7.5 / CF-DEV-05) ----------
@@ -2386,7 +2446,8 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       nota.textContent = `Tipos de vegetación forestal (INEGI Serie VII, 2021). ${a ? `Hectáreas de cobertura arbórea de ${a} en ${st.sel || D.titulo}.` : `Sin hectáreas de cobertura arbórea para ${st.anio}: la serie NDVI tiene ${listaAnios(S.anios)}.`} Usa las casillas para encender o apagar tipos en el mapa.`;
     } else if (st.vista === "uso_suelo" && CAPAS_USV && CAPAS_USV.uso_suelo) {
       const conf = CAPAS_USV.uso_suelo;
-      const vals = USV_RESUMEN ? (st.sel ? (USV_RESUMEN.por_mun && USV_RESUMEN.por_mun[st.sel]) : USV_RESUMEN.totales) : null;
+      const usoL = usoDe(st.sel);
+      const vals = usoL ? conf.clases.map(c => usoL.filter(x => x.capa === c.id).reduce((acc, x) => acc + x.v, 0)) : null;
       titulo.textContent = "Uso de suelo (Serie VII)";
       ul.innerHTML = conf.clases.map((c, i) => `<li><label class="${st.usvUso[c.id] ? "" : "apagada"}">
           <input type="checkbox" data-id="${c.id}" ${st.usvUso[c.id] ? "checked" : ""}>
@@ -2395,7 +2456,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       ul.querySelectorAll("input").forEach(inp => inp.addEventListener("change", () => {
         st.usvUso[inp.dataset.id] = inp.checked; pintarLeyenda(); pintarRaster();
       }));
-      nota.textContent = `${(USV_RESUMEN && USV_RESUMEN.fuente) || "INEGI Uso de Suelo y Vegetación Serie VII (2021)"} · ${st.sel || D.titulo}. Activa o desactiva casillas para filtrar cada clase en el mapa.`;
+      nota.textContent = `${(USV_RESUMEN && USV_RESUMEN.fuente) || "INEGI Uso de Suelo y Vegetación Serie VII (2021)"} · ${st.sel || D.titulo}. Activa o desactiva casillas para filtrar cada clase en el mapa. El resumen del detalle parte la zona forestal en con copa y sin copa en ${st.anio}.`;
     } else if (st.vista === "perdida") {
       titulo.textContent = "Año de pérdida";
       const perdidas = t => { const r = S.tot.Todos[t]; return (r[IS.inc] || 0) + (r[IS.otras] || 0); };
@@ -2573,6 +2634,28 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       ["Cuándo", `<p>Un compuesto de noviembre-diciembre por año (${anios.join(", ")}): sin lluvias, con las parcelas secas y antes de la temporada de incendios. Los incendios de cada periodo van del 1 de noviembre al 31 de octubre.${pre.length ? ` Además, un preliminar ${pre.map(p => `${p.meses} ${p.base} → ${p.actual}`).join("; ")}, de otra temporada, que no se compara con los anteriores.` : ""}</p>`],
       ["Con qué fuentes", `<ul><li>Sentinel-2 L2A (ESA Copernicus), del catálogo libre Earth Search en AWS.</li><li>Polígonos de incendios de CONAFOR (IDEFOR), hasta ${D.conafor.ultimo}.</li>${D.inventario ? `<li>${esc(D.inventario.fuente)}, vía IDEFOR: solo para la lista de especies registradas por municipio (muestreo en una malla de ${D.inventario.malla_km} km; no entra en las cifras del bosque).</li>` : ""}<li>Uso de suelo y vegetación Serie VII de INEGI (2021) y límites municipales (IDEFOR). INEGI no ha publicado uso del suelo oficial posterior; el uso al que pasó el terreno perdido es una estimación con Sentinel-2 entrenada con esa serie.</li>${val.length ? "<li>Hansen Global Forest Change v1.13 (UMD), solo para validar.</li>" : ""}</ul>`],
     ];
+    // Cómo leer las cifras frente a otras fuentes (revisión del 14-dic-2026, observaciones 27 a 33)
+    const lectura = [];
+    const ref = D.referencias || {}, rAnio = (ref.io || ref.hansen || {}).anio, tR = S && rAnio ? S.anios.indexOf(rAnio) : -1;
+    if (tR >= 0) {
+      const ndvi = S.tot.Todos[tR][IS.bosque], otras = [];
+      if (ref.io) otras.push(`Impact Observatory, Microsoft y Esri clasifican como árboles ${ha(ref.io.zona_ha)} (${ha(ref.io.estado_ha)} en todo el estado)`);
+      if (ref.hansen) otras.push(`Hansen GFC, con copa de ${ref.hansen.copa_min} % o más en 2000 y sin pérdida registrada hasta ${ref.hansen.anio}, ${ha(ref.hansen.zona_ha)} (${ha(ref.hansen.estado_ha)} en todo el estado)`);
+      const menor = Math.min(...[ref.io, ref.hansen].filter(Boolean).map(r => r.zona_ha)), mayor = Math.max(...[ref.io, ref.hansen].filter(Boolean).map(r => r.zona_ha));
+      lectura.push(`<li id="lectura-ndvi"><strong>El bosque NDVI es verdor, no copa.</strong> Cuenta los píxeles con NDVI ≥ ${nf2.format(umbral)} dentro de la zona forestal de INEGI. En ${rAnio} son ${ha(ndvi)}; en la misma zona, ${otras.join(", y ")}. Son unas ${nf.format(Math.round((ndvi - mayor) / 1000))}–${nf.format(Math.round((ndvi - menor) / 1000))} mil ha menos. En noviembre y diciembre, al terminar las lluvias, el matorral, el pastizal y la vegetación secundaria siguen verdes y pasan el umbral, sobre todo en el encino abierto y la selva baja. Las otras dos fuentes, en cambio, cuentan árboles fuera de la zona, que aquí no entran.</li>`);
+    }
+    const sbc = S && S.tot["Selva baja caducifolia"];
+    if (sbc && N > 1) {
+      const filas = S.anios.slice(1).map((a, i) => [S.anios[i], a, sbc[i + 1][IS.neto], S.tot.Todos[i + 1][IS.neto]]).filter(r => r[2] != null && r[3] != null);
+      if (filas.length) lectura.push(`<li id="lectura-sbc"><strong>La pérdida de la selva baja caducifolia probablemente es de temporada.</strong> En noviembre-diciembre empieza a tirar las hojas, y cuántas depende de las lluvias de cada año. Su cambio neto fue de ${filas.map(([x, y, v, tot]) => `${signo(v)} ha en ${x} → ${y} (todo el bosque del estado: ${signo(tot)} ha)`).join(" y ")}${ref.hansen ? ", mientras Hansen GFC casi no registra pérdida en esa selva" : ""}.</li>`);
+    }
+    if (ref.io) lectura.push(`<li id="lectura-construido"><strong>La «Zona construida» de Impact Observatory no es la mancha urbana de INEGI.</strong> Incluye asentamientos rurales, caminos y mosaicos de parcelas: ${ha(ref.io.construido_ha)} en ${ref.io.anio}${ref.urbano_inegi_ha ? `, contra ${ha(ref.urbano_inegi_ha)} de asentamientos humanos en la Serie VII` : ""}. ${ref.io.ruido_pct ? ` De un año al siguiente su clasificación cambia de clase entre el ${nf1.format(ref.io.ruido_pct[0])} % y el ${nf1.format(ref.io.ruido_pct[1])} % del territorio, mucho más de lo que cambia en realidad.` : ""}</li>`);
+    const dobles = S ? pre.filter(p => S.anios.includes(p.base) && p.base_ha != null) : [];
+    dobles.forEach(p => lectura.push(`<li id="lectura-dos-cifras"><strong>${p.base} tiene dos cifras.</strong> ${ha(S.tot.Todos[S.anios.indexOf(p.base)][IS.bosque])} con las imágenes de noviembre-diciembre (la serie) y ${ha(p.base_ha)} con las ${esc(p.meses)} (el preliminar ${p.base} → ${p.actual}). Son temporadas distintas: no se restan ni se comparan entre sí.</li>`));
+    if (exact.length) lectura.push(`<li id="lectura-destino"><strong>El destino de la pérdida es una estimación.</strong> Exactitud ${exact.map(([k, v]) => `${nf1.format(v.global * 100)} % (kappa ${nf2.format(v.kappa)}) en ${k.slice(-4)}`).join(" y ")} contra muestras reservadas de la Serie VII.</li>`);
+    const sup = D.superficie;
+    if (sup && sup.oficial_ha && sup.malla_ha) lectura.push(`<li id="lectura-superficie"><strong>Superficie del estado.</strong> La oficial es de ${ha(sup.oficial_ha)}, según el ${esc(sup.fuente)}. Las cifras de la página suman ${ha(sup.malla_ha)}, un ${nf2.format(Math.abs(sup.diferencia_pct))} % menos, porque se miden en la proyección UTM 14N (${esc(sup.crs)}).</li>`);
+    if (lectura.length) bloques.push(["Cómo leer las cifras", `<ul>${lectura.join("")}</ul>`, "ancho"]);
     if (S) {
       const sin = S.sin_encadenar;
       const ej = sin && N > 2 ? ` Por ejemplo, ${S.anios[1]} vale ${ha(S.tot.Todos[1][IS.bosque])} en la serie; medido solo con el umbral, como lo tomaría una comparación directa que empezara en ${S.anios[1]}, daría ${ha(sin[1])}.` : "";
