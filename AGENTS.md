@@ -268,6 +268,7 @@ su tarea. Si un cambio ajeno rompe tus pruebas, avisa con un mensaje con la prue
 | Agente 2026-12-14 22:10 (máquina 1, Joshua) | Deshacer sesiones de demostración del Comité, autorizar la publicación después (acuerdo de seguimiento y botón en demostración) y quitar del dictamen técnico de PEG todo lo del polígono y la superficie | `sistema/dictamen/` (sesiones, aprobación, seguimiento, técnico, vistas, plantillas, PDF), `sistema/contrato/publicacion.py` y su plantilla, `sistema/datos/{dictamen.json,flujo_tramite.json}`, `sistema/pruebas/test_hu_2_*`, `herramientas/generar_datos_prueba_programas.py` (solo la tabla de `.bat` de PEG), `datos_prueba_programas/PEG/`, BITACORA, AVANCE, tablero | 2026-12-14 22:10 | Terminado (D-160 a D-162, MO-160). Rutas liberadas. Para verlo en la demo: `docker compose up --build` (migración `dictamen/0009`) |
 | Agente 4 | PEG y comparación histórica de cobertura e incendios (R-23, C-19) | Rutas liberadas | 2026-12-15 05:38 | Terminado en local, sin subir. PEG `8b687db` y Calculadora `b811085`. Cotejo de la convocatoria y 7/7 pruebas específicas. |
 | Agente 4 | HU-7.2 · Comparador histórico del mapa (C-20, MO-163) | Rutas liberadas | 2026-12-15 06:05 | Terminado en `5d7c8c4`. 9/9 pruebas específicas. Publicación autorizada en `mejoras-interfaz-procesos` junto con R-23 y C-19. |
+| Agente 4 | HU-3.2 · Datos de celebración y anexo por parte (D-163, MO-164) | Rutas liberadas | 2026-12-15 06:30 | Terminado en local, sin subir, `235e29c`. 34/34 pruebas específicas con siete PDF. |
 
 ### Mensajes
 
