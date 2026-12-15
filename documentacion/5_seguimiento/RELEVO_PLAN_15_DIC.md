@@ -11,7 +11,7 @@ Ficha de reanudación del [plan del 15-dic](PLAN_ARCHIVOS_PEG_Y_VIGENCIAS_15_DIC
 | 2. Pruebas del cambio | Hecho | Selector por rutas: migraciones correctas; 1 422 rápidas pasan, 1 omitida (sin `herramientas` en el contenedor) y 1 `xfail` (D-159); 122/122 de navegador (`pruebas/e2e` completo) |
 | 3. Commit del Agente 3 (P-187, P-188, D-165, MO-168) | Hecho | `aee68a1` (sus mensajes dicen D-163, P-185 y P-186: renumerados al integrar) |
 | 4. Commit del Agente 4, primera entrega (G-35, MO-169) | Hecho | `b7f4b50` |
-| 5. Integrar los Agentes 1 y 2 de la máquina 2 | En curso | Llegaron a `origin/mejoras-interfaz-procesos` (`5d47e47`, `888b755`, `4c16db8`). Fusión local con los documentos resueltos (se juntan los dos lados y se renumeran los números locales repetidos). Falta verificar la unión con pruebas |
+| 5. Integrar los Agentes 1 y 2 de la máquina 2 | En curso | Llegaron a `origin/mejoras-interfaz-procesos` (`5d47e47`, `888b755`, `4c16db8`). Fusión local con los documentos resueltos (se juntan los dos lados y se renumeran los números locales repetidos). Fusión commiteada en local (`Integra las partes 1 y 2…`), sin subir. Prueba cruzada de la unión: 169 pasan, 1 `xfail` (D-159) y **7 fallan** (ver «Punto exacto») |
 | 6. Fase 2 tras la integración | Pendiente | Ver abajo |
 
 ## Lo que queda de la fase 2 cuando lleguen los Agentes 1 y 2
@@ -37,3 +37,26 @@ Ficha de reanudación del [plan del 15-dic](PLAN_ARCHIVOS_PEG_Y_VIGENCIAS_15_DIC
 - `sistema/datos/dias_inhabiles_2027.json` es un calendario de demostración: se reemplaza por el oficial de la Gaceta.
 - No versionar los archivos sueltos de la raíz (`Comentarios profesor.mp4`, `Consulta_rapida_*.zip`, `debug.log`)
   ni el acceso directo `sistema/estaticos/*.lnk`.
+
+## Punto exacto (15-dic, corte por límite de uso)
+
+Comando de la prueba cruzada (desde `sistema/`, en WSL): `docker compose -p fepi_impacto_1 --profile pruebas run --rm -T
+-e BD_NOMBRE=probosque_impacto_1 pruebas python -m pytest -q -n 8 pruebas/test_portal_peg_12_reportes_pagos.py
+pruebas/test_vigencia_pruebas_etapas.py pruebas/test_nucleo_escenario.py pruebas/test_nucleo_escenario_inicio.py
+pruebas/test_peg_*.py pruebas/test_portal*.py pruebas/test_archivos_por_programa.py pruebas/test_hu_4_3*.py
+pruebas/test_hu_5_2.py pruebas/test_nucleo_mfs_peg.py`.
+
+Fallan 7 tras la unión (antes de la unión pasaban):
+
+- `test_nucleo_escenario.py` (4) y `test_nucleo_escenario_inicio.py::...[PEG]`: con las 12 ministraciones de la parte 2,
+  `avanzar --hasta pagada` deja PEG en `contratada` con el problema «Enero 2026: no entregó; lo atiende el seguimiento de
+  incumplimientos». La 1.ª ministración ahora exige el reporte de enero (1-a-1) y `_validar_reportes(u, exp, n)` en
+  `escenario.py` no lo sube porque el mes ya cuenta como incumplido. Revisar `_validar_reportes` con
+  `reportes.periodos_de_ministracion(exp, n)` de la parte 2 y el modo `PILOTO_SIN_FECHAS`/`VIGENCIA_PRUEBAS`.
+  Después, decidir `_COMPLETO["cerrada"]` de `casos_inicio/peg.py` (paso 1 de la fase 2).
+- `test_portal_peg_12_reportes_pagos.py::test_hu_4_1_portal_peg_muestra_tablero_12_meses_y_etiqueta_nucleo_agrario` y
+  `::test_hu_5_2_portal_peg_pago_enviado_alerta_y_confirmacion_de_recepcion`: el portal ya usa
+  `pagos.pagos.resumen_mensual_peg` de la parte 2 y sus claves o textos no coinciden con lo que esperan las pruebas
+  (paso 3 de la fase 2). Correr cada una con `--tb=long` para ver la diferencia.
+
+Después: pasos 4 a 7 de la fase 2 y subir la rama (no está subida la fusión ni `aee68a1`/`b7f4b50`).
