@@ -324,7 +324,7 @@ def test_hu_6_1_el_caso_fortuito_puede_terminar_sin_sancion_y_liberar_lo_no_mini
 def test_hu_6_1_sobrevivencia_menor_por_causas_no_imputables_la_aprueba_el_comite(pagada, usuarios):
     exp = pagada("PS", cuantas=2)[1]                                 # mantenimiento de plantaciones: sobrevivencia mínima 50 %
     deleg = delegado_de(usuarios, exp)
-    comprobaciones.registrar_envio(deleg, exp, "aviso_termino", fecha_hecho=timezone.localdate() - timedelta(days=1))
+    comprobaciones.registrar_envio(deleg, exp, "aviso_termino", fecha_hecho=timezone.localdate())   # no antes de la firma (W-69 parte 2)
     verificacion.registrar_verificacion(deleg, exp, "formato_verificacion", _archivo("formato.pdf"), timezone.localdate(),
                                         "2.5", "40")
     exp.refresh_from_db()

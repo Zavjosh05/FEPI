@@ -847,5 +847,757 @@
    ]
   }
  ],
- "operacion": []
+ "operacion": [],
+ "casos_inicio": [
+  {
+   "caso": 1,
+   "perfil": "Caso 1 · Ejido en cuenca alta",
+   "ventanilla": "del_toluca",
+   "captura": [
+    {
+     "seccion": "1. Programa",
+     "campo": "Tipo de persona",
+     "valor": "Núcleo agrario"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Modalidad",
+     "valor": "Cuenca Alta o área de captación hídrica (Prioridad 1)"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Es refrendo",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Se solicita por medio de representante legal",
+     "valor": "Marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Calidad jurídica",
+     "valor": "Núcleo agrario"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Ninguno",
+     "valor": "Marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Grupos de mujeres y/o pueblos indígenas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Comunidad y/o grupo de personas que se autorreconocen como afromexicanas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Personas con enfermedades crónico degenerativas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Repatriadas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Nombre de la persona solicitante",
+     "valor": "Ejido San Pedro Atlapulco"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Representante (o quien preside)",
+     "valor": "Leobardo Zamora Peralta"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Comisariado · Presidencia",
+     "valor": "Leobardo Zamora Peralta · CURP ZAPL600612HMCMRB06"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Comisariado · Secretaría",
+     "valor": "Concepción Galindo Ruiz · CURP GARC721208MMCLZN04"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Comisariado · Tesorería",
+     "valor": "Fermín Ortega Cruz · CURP OECF650401HMCRRR05"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Segunda persona beneficiaria",
+     "valor": "Fermín Ortega Cruz (Tesorería del Comisariado)"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Nombre(s) y apellidos",
+     "valor": "Leobardo Zamora Peralta"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Fecha de nacimiento · Sexo",
+     "valor": "12/06/1960 · Hombre"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Estado civil · Grado de estudios",
+     "valor": "casado · secundaria"
+    },
+    {
+     "seccion": "3. Domicilio",
+     "campo": "Calle",
+     "valor": "Calle Ejido"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Municipio",
+     "valor": "Ocoyoacac"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Nombre del predio",
+     "valor": "Monte Agua Blanca"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Localidad",
+     "valor": "Ocoyoacac"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Superficie solicitada (ha)",
+     "valor": "50"
+    },
+    {
+     "seccion": "6. Documentos",
+     "campo": "Documento de propiedad",
+     "valor": "Carpeta básica del núcleo agrario"
+    },
+    {
+     "seccion": "7. Declaratoria",
+     "campo": "Declaratoria oficial",
+     "valor": "Marcar"
+    }
+   ],
+   "estados_por_bat": {
+    "01_cargar.bat": "recibida",
+    "02_visita.bat": "visita_realizada",
+    "03_validacion.bat": "validada",
+    "04_dictamen.bat": "dictaminada",
+    "05_comite.bat": "aprobada",
+    "06_publicar.bat": "publicada",
+    "07_notificar.bat": "notificada",
+    "08_contrato.bat": "contrato_en_delegacion",
+    "09_firma.bat": "contratada",
+    "10_planta.bat": "contratada",
+    "11_pago.bat": "cheque_entregado",
+    "12_cierre.bat": "ejercicio_cerrado"
+   }
+  },
+  {
+   "caso": 2,
+   "perfil": "Caso 2 · Propietaria en cuenca media y baja",
+   "ventanilla": "del_valle",
+   "captura": [
+    {
+     "seccion": "1. Programa",
+     "campo": "Tipo de persona",
+     "valor": "Persona física"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Modalidad",
+     "valor": "Cuenca Media y Baja o áreas de almacenamiento y descarga (Prioridad 2)"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Es refrendo",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Se solicita por medio de representante legal",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Calidad jurídica",
+     "valor": "Propietario(a)"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Ninguno",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Grupos de mujeres y/o pueblos indígenas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Comunidad y/o grupo de personas que se autorreconocen como afromexicanas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Personas con enfermedades crónico degenerativas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Repatriadas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial",
+     "valor": "Marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Nombre de la persona solicitante",
+     "valor": "Josefa Becerril Ayala"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "CURP",
+     "valor": "BEAJ690929MMCCYS09"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Segunda persona beneficiaria",
+     "valor": "Ramiro Becerril Nieto"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Nombre(s) y apellidos",
+     "valor": "Josefa Becerril Ayala"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Fecha de nacimiento · Sexo",
+     "valor": "29/09/1969 · Mujer"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Estado civil · Grado de estudios",
+     "valor": "casado · bachillerato"
+    },
+    {
+     "seccion": "3. Domicilio",
+     "campo": "Calle",
+     "valor": "Calle Presa Villa Victoria"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Municipio",
+     "valor": "Villa Victoria"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Nombre del predio",
+     "valor": "Bosque Los Pinos Altos"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Localidad",
+     "valor": "Villa Victoria"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Superficie solicitada (ha)",
+     "valor": "25"
+    },
+    {
+     "seccion": "6. Documentos",
+     "campo": "Documento de propiedad",
+     "valor": "Escritura pública"
+    },
+    {
+     "seccion": "6. Documentos",
+     "campo": "PSA-REQ-07 (condicional u opcional)",
+     "valor": "Entregado: se sube el archivo"
+    },
+    {
+     "seccion": "7. Declaratoria",
+     "campo": "Declaratoria oficial",
+     "valor": "Marcar"
+    }
+   ],
+   "estados_por_bat": {
+    "01_cargar.bat": "recibida",
+    "02_visita.bat": "visita_realizada",
+    "03_validacion.bat": "validada",
+    "04_dictamen.bat": "dictaminada",
+    "05_comite.bat": "aprobada",
+    "06_publicar.bat": "publicada",
+    "07_notificar.bat": "notificada",
+    "08_contrato.bat": "contrato_en_delegacion",
+    "09_firma.bat": "contratada",
+    "10_planta.bat": "contratada",
+    "11_pago.bat": "cheque_entregado",
+    "12_cierre.bat": "ejercicio_cerrado"
+   }
+  },
+  {
+   "caso": 3,
+   "perfil": "Caso 3 · Asociación civil con asesoría por definir",
+   "ventanilla": "del_valle",
+   "captura": [
+    {
+     "seccion": "1. Programa",
+     "campo": "Tipo de persona",
+     "valor": "Institución educativa u OSC"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Modalidad",
+     "valor": "Cuenca Alta o área de captación hídrica (Prioridad 1)"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Es refrendo",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Se solicita por medio de representante legal",
+     "valor": "Marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Calidad jurídica",
+     "valor": "Sociedad"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Ninguno",
+     "valor": "Marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Grupos de mujeres y/o pueblos indígenas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Comunidad y/o grupo de personas que se autorreconocen como afromexicanas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Personas con enfermedades crónico degenerativas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Repatriadas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Nombre de la persona solicitante",
+     "valor": "Agua y Bosque de Amanalco, A.C."
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Representante (o quien preside)",
+     "valor": "Claudio Navarrete Luna"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Segunda persona beneficiaria",
+     "valor": "Paola Navarrete Ríos"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Nombre(s) y apellidos",
+     "valor": "Claudio Navarrete Luna"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Fecha de nacimiento · Sexo",
+     "valor": "01/12/1979 · Hombre"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Estado civil · Grado de estudios",
+     "valor": "casado · bachillerato"
+    },
+    {
+     "seccion": "3. Domicilio",
+     "campo": "Calle",
+     "valor": "Camino a San Mateo"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Municipio",
+     "valor": "Amanalco"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Nombre del predio",
+     "valor": "Reserva Los Manantiales"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Localidad",
+     "valor": "Amanalco"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Superficie solicitada (ha)",
+     "valor": "22"
+    },
+    {
+     "seccion": "5. Datos del programa",
+     "campo": "¿Quién dará la asesoría técnica?",
+     "valor": "por_definir"
+    },
+    {
+     "seccion": "7. Declaratoria",
+     "campo": "Declaratoria oficial",
+     "valor": "Marcar"
+    }
+   ],
+   "estados_por_bat": {
+    "01_cargar.bat": "recibida",
+    "02_visita.bat": "visita_realizada",
+    "03_validacion.bat": "validada",
+    "04_dictamen.bat": "dictaminada",
+    "05_comite.bat": "aprobada",
+    "06_publicar.bat": "publicada",
+    "07_notificar.bat": "notificada",
+    "08_contrato.bat": "contrato_en_delegacion",
+    "09_firma.bat": "contratada",
+    "10_planta.bat": "contratada",
+    "11_pago.bat": "cheque_entregado",
+    "12_cierre.bat": "ejercicio_cerrado"
+   }
+  },
+  {
+   "caso": 4,
+   "perfil": "Caso 4 · Ejidataria con faltante",
+   "ventanilla": "del_amecameca",
+   "captura": [
+    {
+     "seccion": "1. Programa",
+     "campo": "Tipo de persona",
+     "valor": "Persona física"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Modalidad",
+     "valor": "Cuenca Alta o área de captación hídrica (Prioridad 1)"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Es refrendo",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Se solicita por medio de representante legal",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Calidad jurídica",
+     "valor": "Otro: Ejidatario(a)"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Ninguno",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Grupos de mujeres y/o pueblos indígenas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Comunidad y/o grupo de personas que se autorreconocen como afromexicanas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Personas con enfermedades crónico degenerativas",
+     "valor": "Marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Repatriadas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Nombre de la persona solicitante",
+     "valor": "Teresa Cadena Amador"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "CURP",
+     "valor": "CAAT730303MMCDMR08"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Segunda persona beneficiaria",
+     "valor": "Iván Cadena Amador"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Nombre(s) y apellidos",
+     "valor": "Teresa Cadena Amador"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Fecha de nacimiento · Sexo",
+     "valor": "03/03/1973 · Mujer"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Estado civil · Grado de estudios",
+     "valor": "divorciado · primaria"
+    },
+    {
+     "seccion": "3. Domicilio",
+     "campo": "Calle",
+     "valor": "Calle San Rafael"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Municipio",
+     "valor": "Tlalmanalco"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Nombre del predio",
+     "valor": "Parcela Agua Fría Alta"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Localidad",
+     "valor": "Tlalmanalco"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Superficie solicitada (ha)",
+     "valor": "21"
+    },
+    {
+     "seccion": "6. Documentos",
+     "campo": "Documento de propiedad",
+     "valor": "Certificado parcelario"
+    },
+    {
+     "seccion": "6. Documentos",
+     "campo": "PSA-REQ-04 (condicional u opcional)",
+     "valor": "Entregado: se sube el archivo"
+    },
+    {
+     "seccion": "7. Declaratoria",
+     "campo": "Declaratoria oficial",
+     "valor": "Marcar"
+    }
+   ],
+   "estados_por_bat": {
+    "01_cargar.bat": "recibida",
+    "02_visita.bat": "visita_realizada",
+    "03_validacion.bat": "faltantes",
+    "04_dictamen.bat": "dictaminada",
+    "05_comite.bat": "aprobada",
+    "06_publicar.bat": "publicada",
+    "07_notificar.bat": "notificada",
+    "08_contrato.bat": "contrato_en_delegacion",
+    "09_firma.bat": "contratada",
+    "10_planta.bat": "contratada",
+    "11_pago.bat": "cheque_entregado",
+    "12_cierre.bat": "ejercicio_cerrado"
+   }
+  },
+  {
+   "caso": 5,
+   "perfil": "Caso 5 · Dependencia pública municipal",
+   "ventanilla": "del_toluca",
+   "captura": [
+    {
+     "seccion": "1. Programa",
+     "campo": "Tipo de persona",
+     "valor": "Dependencia pública"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Modalidad",
+     "valor": "Cuenca Media y Baja o áreas de almacenamiento y descarga (Prioridad 2)"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Es refrendo",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Se solicita por medio de representante legal",
+     "valor": "Marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Calidad jurídica",
+     "valor": "Sociedad"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Ninguno",
+     "valor": "Marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Grupos de mujeres y/o pueblos indígenas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Comunidad y/o grupo de personas que se autorreconocen como afromexicanas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Personas con enfermedades crónico degenerativas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Repatriadas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Nombre de la persona solicitante",
+     "valor": "Dirección de Ecología de Temoaya"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Representante (o quien preside)",
+     "valor": "Norma Villar Arzate"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Segunda persona beneficiaria",
+     "valor": "Gabriel Villar Colín"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Nombre(s) y apellidos",
+     "valor": "Norma Villar Arzate"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Fecha de nacimiento · Sexo",
+     "valor": "20/08/1982 · Mujer"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Estado civil · Grado de estudios",
+     "valor": "casado · bachillerato"
+    },
+    {
+     "seccion": "3. Domicilio",
+     "campo": "Calle",
+     "valor": "Plaza Cívica"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Municipio",
+     "valor": "Temoaya"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Nombre del predio",
+     "valor": "Parque Ecológico Temoaya"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Localidad",
+     "valor": "Temoaya"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Superficie solicitada (ha)",
+     "valor": "28"
+    },
+    {
+     "seccion": "7. Declaratoria",
+     "campo": "Declaratoria oficial",
+     "valor": "Marcar"
+    }
+   ],
+   "estados_por_bat": {
+    "01_cargar.bat": "recibida",
+    "02_visita.bat": "visita_realizada",
+    "03_validacion.bat": "validada",
+    "04_dictamen.bat": "dictaminada",
+    "05_comite.bat": "aprobada",
+    "06_publicar.bat": "publicada",
+    "07_notificar.bat": "notificada",
+    "08_contrato.bat": "contrato_en_delegacion",
+    "09_firma.bat": "contratada",
+    "10_planta.bat": "contratada",
+    "11_pago.bat": "cheque_entregado",
+    "12_cierre.bat": "ejercicio_cerrado"
+   }
+  }
+ ]
 }
