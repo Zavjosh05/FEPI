@@ -267,9 +267,9 @@ def test_hu_4_3_el_caspeg_valida_la_evaluacion_y_la_ministracion_pide_esa_valida
     ok, detalle, *_ = fuente(b, 1)
     assert not ok and "no cumple" in detalle and "señalado" in detalle and "firmas" in detalle
     assert reportes.validacion(a, EvaluacionPeriodo.objects.get(expediente=a)) == ac
-    # la ministración 2 cubre julio y agosto (supuesto) y todavía no hay nada
+    # la ministración 2 cubre julio (supuesto 1 a 1) y todavía no hay nada
     ok, detalle, *_ = fuente(a, 2)
-    assert not ok and "Julio 2026" in detalle and "Agosto 2026" in detalle
+    assert not ok and "Julio 2026" in detalle
     # el acuerdo del CASPEG es el de HU-2.4, no uno nuevo
     assert ac.tipo == "validacion_reportes" and seguimiento.tipo_acuerdo("validacion_reportes")["unidad"] == "DPF"
 
@@ -326,8 +326,9 @@ def test_hu_4_3_la_ministracion_se_paga_a_quien_cumplio_y_no_a_quien_no_cumplio_
         pagos.revisar_solicitud(finanzas, sol2, "aceptada")
         sol2.refresh_from_db()
         pagos.registrar_pago(finanzas, sol2, "DEP-0002", date(2026, 9, 11))
-    segunda_b = {s["clave"]: s for s in solicitudes.soportes(b, 2)}["evaluacion_reportes"]
-    assert not segunda_b["cumple"] and "Agosto 2026: no entregó su reporte" in segunda_b["detalle"]
+    # En esquema 1 a 1: ministración 2 cubre julio (b sí cumplió julio) y ministración 3 cubre agosto (b no entregó).
+    tercera_b = {s["clave"]: s for s in solicitudes.soportes(b, 3)}["evaluacion_reportes"]
+    assert not tercera_b["cumple"] and "Agosto 2026: no entregó su reporte" in tercera_b["detalle"]
     assert sorted(a.solicitudes_pago.filter(estado="pagada").values_list("ministracion", flat=True)) == [1, 2]
     assert [e.nombre_periodo for e in reportes.periodos_senalados(b)] == ["Junio 2026", "Agosto 2026"]
 
@@ -335,8 +336,8 @@ def test_hu_4_3_la_ministracion_se_paga_a_quien_cumplio_y_no_a_quien_no_cumplio_
 def test_hu_4_3_que_periodos_cubre_cada_ministracion_es_un_supuesto_configurable(dos, monkeypatch):
     a, _ = dos
     cubre = {n: [p["clave"] for p in reportes.periodos_de_ministracion(a, n)] for n in (1, 2, 3, 4)}
-    assert cubre == {1: ["2026-06"], 2: ["2026-07", "2026-08"], 3: ["2026-09", "2026-10"], 4: ["2026-11", "2026-12"]}
-    assert reportes.periodos_de_ministracion(a, 5) == [] and reportes.ministracion_de_periodo(a, "2026-09") == 3
+    assert cubre == {1: ["2026-06"], 2: ["2026-07"], 3: ["2026-08"], 4: ["2026-09"]}
+    assert reportes.periodos_de_ministracion(a, 13) == [] and reportes.ministracion_de_periodo(a, "2026-09") == 4
     cfg = reportes.config(a)
     assert "supuesto" in cfg["supuesto_correspondencia"].lower() and "R-18" in cfg["supuesto_correspondencia"]
     monkeypatch.setitem(cfg["meses_por_ministracion"], "1", 2)                # configurable en datos/ejecucion.json

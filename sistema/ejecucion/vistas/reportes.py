@@ -133,10 +133,10 @@ def monitoreo(request):
     if tipo not in (TipoUnidad.DELEGACION, TipoUnidad.DIRECCION, TipoUnidad.SECRETARIA_COMITE) and not request.user.is_superuser:
         raise PermissionDenied("El tablero de monitoreo es para Delegaciones, Direcciones y Secretaría Técnica.")
     claves_obl = list((obligaciones.datos_obligaciones().get("programas") or {}).keys())
-    ejercicios = list(
-        Ejercicio.objects.filter(programa__clave__in=claves_obl, reglas_cargadas__isnull=False)
-        .select_related("programa").order_by("programa__clave", "-anio")
-    )
+    qs_ej = Ejercicio.objects.filter(programa__clave__in=claves_obl, reglas_cargadas__isnull=False)
+    if tipo == TipoUnidad.DIRECCION and getattr(request.user, "unidad", None) is not None:
+        qs_ej = qs_ej.filter(programa__in=request.user.unidad.programas.all())
+    ejercicios = list(qs_ej.select_related("programa").order_by("programa__clave", "-anio"))
     ej_id = request.GET.get("ejercicio") or request.POST.get("ejercicio")
     ejercicio = next((e for e in ejercicios if str(e.pk) == str(ej_id)), ejercicios[0] if ejercicios else None)
 

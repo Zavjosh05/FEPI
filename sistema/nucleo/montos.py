@@ -185,10 +185,16 @@ def ministraciones(expediente, total, regimen):
     suma_pct = sum(r.porcentaje for r in reglas)
     if suma_pct != 100:
         raise ValidationError(f"Las ministraciones del régimen «{regimen}» suman {suma_pct} %, no 100 %.")
+    ajuste_regimen = datos_sistema().get("ajustes_reglas", {}).get(expediente.programa.clave, {}).get("regimen_pago", {})
+    partes_iguales = bool(ajuste_regimen.get("partes_iguales"))
+    cantidad = Decimal(len(reglas))
     calculadas, acumulado = [], Decimal("0")
     for i, r in enumerate(reglas):
         if i == len(reglas) - 1:
             importe = total - acumulado
+        elif partes_iguales:
+            importe = (total / cantidad).quantize(CENTAVO, rounding=ROUND_HALF_UP)
+            acumulado += importe
         else:
             importe = (total * r.porcentaje / 100).quantize(CENTAVO, rounding=ROUND_HALF_UP)
             acumulado += importe

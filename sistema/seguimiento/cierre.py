@@ -116,10 +116,23 @@ def verificado(expediente):
             texto += f" · {v.superficie_verificada_ha.normalize():f} ha"
         return {"texto": texto, "resultado": v.resultado, "superficie": v.superficie_verificada_ha, "importe": v.total_verificado}
     total = expediente.evaluaciones_periodo.count()
-    if total:
+    if total or expediente.programa.clave == "PEG":
         cumple = expediente.evaluaciones_periodo.filter(resultado="cumple").count()
-        return {"texto": f"{cumple} de {total} periodos de reportes cumplen", "resultado": "reportes", "superficie": None,
-                "importe": None}
+        if expediente.programa.clave == "PEG":
+            from ejecucion import reportes as mod_reportes
+
+            periodos_total = len(mod_reportes.periodos(expediente)) or total
+            pagos_env = expediente.solicitudes_pago.filter(estado="pagada", pago__fecha_pago__isnull=False).count()
+            rec_verif = expediente.solicitudes_pago.filter(pago__recepcion_verificada_en__isnull=False).count()
+            if total or pagos_env:
+                texto = (f"{cumple} de {periodos_total} periodos de reportes cumplen"
+                         f" · {pagos_env} pagos enviados · {rec_verif} recepciones verificadas")
+                return {"texto": texto, "resultado": "reportes", "superficie": None, "importe": None,
+                        "reportes_cumplen": cumple, "reportes_total": periodos_total,
+                        "pagos_enviados": pagos_env, "recepciones_verificadas": rec_verif}
+        elif total:
+            return {"texto": f"{cumple} de {total} periodos de reportes cumplen", "resultado": "reportes", "superficie": None,
+                    "importe": None}
     return {"texto": "Sin verificación", "resultado": "", "superficie": None, "importe": None}
 
 
@@ -177,6 +190,20 @@ def comprobar_expediente(expediente, pagado_=None, aprobado_=None, reintegrado_=
             difs.append(_diferencia("pago_distinto_solicitud", f"Ministración {pago.ministracion}: pagado "
                                     f"{formato_moneda(pago.importe)}, solicitado {formato_moneda(pago.solicitud.importe)}."))
             break
+    if expediente.programa.clave == "PEG" and not en_curso:
+        pagos_directos = list(
+            Pago.objects.filter(solicitud__expediente=expediente, fecha_pago__isnull=False)
+            .select_related("solicitud", "acuse_recepcion")
+        )
+        sin_verificar = [p for p in pagos_directos if p.recepcion_estado != "verificado"]
+        if sin_verificar:
+            difs.append({
+                "clave": "recepcion_pago_pendiente",
+                "nombre": "Acuse de recepción de depósito pendiente de verificar",
+                "gravedad": "aviso",
+                "texto": "ROP PEG 10.1 fr. XV: cada depósito debe contar con acuse de recibo verificado.",
+                "detalle": f"{len(sin_verificar)} de {len(pagos_directos)} pago(s) enviado(s) sin recepción verificada.",
+            })
     return difs
 
 

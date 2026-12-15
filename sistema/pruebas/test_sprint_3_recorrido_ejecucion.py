@@ -155,7 +155,7 @@ def test_sprint_3_peg_guardabosques_reportan_se_evaluan_y_cobran_dos_ministracio
             sol.refresh_from_db()
             pagos.registrar_pago(finanzas, sol, f"DEP-{exp.pk:04d}", timezone.localdate())
         exp.refresh_from_db()
-        assert exp.estado.clave == "pagada" and sol.importe == Decimal("6387.50")
+        assert exp.estado.clave == "pagada" and sol.importe == Decimal("2129.17")
     julio = periodo("2026-07", [(a, "2026-08-04 10:00"), (b, "2026-08-04 11:00")], "2026-08-05 10:00", "2026-08-08 11:00",
                     "2026-08-10 11:00")
     agosto = periodo("2026-08", [(a, "2026-09-02 10:00")], "2026-09-03 10:00", "2026-09-08 11:00", "2026-09-10 11:00")
@@ -166,10 +166,14 @@ def test_sprint_3_peg_guardabosques_reportan_se_evaluan_y_cobran_dos_ministracio
         pagos.revisar_solicitud(finanzas, sol2, "aceptada")
         sol2.refresh_from_db()
         pagos.registrar_pago(finanzas, sol2, "DEP-A-0002", timezone.localdate())
-        soporte_b = {s["clave"]: s for s in solicitudes.soportes(b, 2)}["evaluacion_reportes"]
+        soporte_b = {s["clave"]: s for s in solicitudes.soportes(b, 3)}["evaluacion_reportes"]
         assert not soporte_b["cumple"] and "Agosto 2026: no entregó su reporte" in soporte_b["detalle"]
+        sol2_b = solicitudes.enviar_solicitud(dpf, b, 2)
+        pagos.revisar_solicitud(finanzas, sol2_b, "aceptada")
+        sol2_b.refresh_from_db()
+        pagos.registrar_pago(finanzas, sol2_b, "DEP-B-0002", timezone.localdate())
         with pytest.raises(ValidationError, match="no entregó"):
-            solicitudes.enviar_solicitud(dpf, b, 2)
+            solicitudes.enviar_solicitud(dpf, b, 3)
     a.refresh_from_db()
     assert a.estado.clave == "pagada" and sorted(a.solicitudes_pago.filter(estado="pagada").values_list("ministracion", flat=True)) == [1, 2]
     assert [e.nombre_periodo for e in reportes.periodos_senalados(b)] == ["Agosto 2026"] and not reportes.periodos_senalados(a)

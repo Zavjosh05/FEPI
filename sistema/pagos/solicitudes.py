@@ -361,7 +361,8 @@ def emitir_oficio(usuario, expediente, momento=None):
         oficio.save()
         oficio.acuse = emitir_acuse(
             expediente, "oficio_solicitud_pago", f"Oficio de solicitud de pago {folio}", usuario,
-            [("Oficio", folio), ("Solicitud", expediente.folio), ("Persona beneficiaria", expediente.solicitante.nombre),
+            [("Oficio", folio), ("Solicitud", expediente.folio), ("Persona beneficiaria", expediente.beneficiaria.nombre),
+             *([("Núcleo agrario", expediente.solicitante.nombre)] if expediente.persona_beneficiaria_id else []),
              ("Contrato firmado", f"{firma.contrato.folio}, el {timezone.localtime(firma.firmado_en):%d/%m/%Y %H:%M} h"),
              ("Monto aprobado", f"${monto.total:,.2f}" if monto else "—"),
              ("Dirigido a", direccion.nombre if direccion else "Área responsable del programa"),
@@ -412,6 +413,15 @@ def adjuntar_comprobante(usuario, expediente, archivo, descripcion="", momento=N
 
 
 # ----------------------------------------------------------------------------- solicitud de la ministración
+def _periodo_de_ministracion(expediente, numero):
+    from ejecucion import reportes
+
+    if reportes.config(expediente) is None:
+        return ""
+    cubiertos = reportes.periodos_de_ministracion(expediente, numero)
+    return cubiertos[0]["clave"] if cubiertos else ""
+
+
 def _preparar(usuario, expediente, numero, momento=None):
     exigir_unidad(usuario, TipoUnidad.DIRECCION)
     exigir_programa(usuario, expediente)
@@ -421,14 +431,19 @@ def _preparar(usuario, expediente, numero, momento=None):
     if not puede:
         raise ValidationError(motivo)
     m = next(x for x in montos.monto_aprobado(expediente).ministraciones if x.numero == numero)
+    periodo = _periodo_de_ministracion(expediente, numero)
     sol = expediente.solicitudes_pago.filter(ministracion=numero).first()
     if sol is None:
         sol = SolicitudPago.objects.create(
-            expediente=expediente, ministracion=numero, porcentaje=m.porcentaje, importe=m.importe,
+            expediente=expediente, ministracion=numero, periodo=periodo, porcentaje=m.porcentaje, importe=m.importe,
             tipo_pago=tipo_pago(expediente), preparada_por=usuario, preparada_en=momento or timezone.now())
     else:  # devuelta o por enviar: el importe y el porcentaje se refrescan con el monto aprobado
         sol.porcentaje, sol.importe, sol.tipo_pago = m.porcentaje, m.importe, tipo_pago(expediente)
-        sol.save(update_fields=["porcentaje", "importe", "tipo_pago"])
+        campos = ["porcentaje", "importe", "tipo_pago"]
+        if periodo and sol.periodo != periodo:
+            sol.periodo = periodo
+            campos.append("periodo")
+        sol.save(update_fields=campos)
     return sol, m
 
 
@@ -460,8 +475,11 @@ def enviar_solicitud(usuario, expediente, numero, observaciones="", momento=None
         sol.save()
         renglones = [
             ("Solicitud de pago", sol.folio), ("Expediente", expediente.folio),
-            ("Persona beneficiaria", expediente.solicitante.nombre),
-            ("Ministración", f"{numero} ({m.porcentaje:g} %)"), ("Importe", f"${m.importe:,.2f}"),
+            ("Persona beneficiaria", expediente.beneficiaria.nombre),
+            *([("Núcleo agrario", expediente.solicitante.nombre)] if expediente.persona_beneficiaria_id else []),
+            ("Ministración", f"{numero} ({m.porcentaje:g} %)"),
+            *([("Periodo", sol.periodo)] if sol.periodo else []),
+            ("Importe", f"${m.importe:,.2f}"),
             ("Forma de pago", nombre_tipo_pago(sol.tipo_pago)),
             ("Fecha y hora del envío", f"{timezone.localtime(ahora):%d/%m/%Y %H:%M:%S} h"),
             ("Envía", usuario.unidad.nombre),

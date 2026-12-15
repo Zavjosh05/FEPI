@@ -168,12 +168,20 @@ def situacion(expediente, periodo, hoy=None):
             "automatico": automatico or bool(ev and ev.automatica), "ministracion": ministracion_de_periodo(expediente, clave)}
 
 
+def _en_vigencia_contrato(expediente, periodo, hoy):
+    contrato = getattr(expediente, "contrato", None)
+    if not contrato or not contrato.firmado:
+        return False
+    desde = timezone.localtime(contrato.firmado_en).date()
+    return _fecha(periodo["fin"]) >= desde and _fecha(periodo["inicio"]) <= hoy
+
+
 def historial(expediente, hoy=None):
     """Una fila por periodo que debe reportar el Guardabosque (los que ya empezaron), con su situación."""
     hoy = hoy or timezone.localdate()
     piloto = piloto_sin_fechas()
     return [situacion(expediente, p, hoy) for p in periodos(expediente)
-            if _fecha(p["inicio"]) <= hoy or (piloto and reporte_vigente(expediente, p["clave"]) is not None)]
+            if _en_vigencia_contrato(expediente, p, hoy) or (piloto and reporte_vigente(expediente, p["clave"]) is not None)]
 
 
 # ----------------------------------------------------------------------------- consultas
@@ -211,10 +219,11 @@ def ejercicios_que_evaluan(usuario):
 def tabla_del_periodo(ejercicio, clave, usuario=None, hoy=None):
     """Guardabosques × estado del periodo: ``[{"expediente", **situacion}]`` (los que deben reportarlo)."""
     hoy = hoy or timezone.localdate()
+    piloto = piloto_sin_fechas()
     filas = []
     for exp in guardabosques(ejercicio, usuario):
         p = next((p for p in periodos(exp) if p["clave"] == clave), None)
-        if p is not None and (_fecha(p["inicio"]) <= hoy or (piloto_sin_fechas() and reporte_vigente(exp, clave) is not None)):
+        if p is not None and (_en_vigencia_contrato(exp, p, hoy) or (piloto and reporte_vigente(exp, clave) is not None)):
             filas.append({"expediente": exp, **situacion(exp, p, hoy)})
     return filas
 

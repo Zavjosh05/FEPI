@@ -45,10 +45,10 @@
       "nota": "MFS paga un monto fijo por apoyo según el concepto (7.2 A y B) y el régimen sale del mapa de las reglas: estudio técnico forestal (etf) 70 % y 30 %, certificación FSC (fsc) 50 % y 50 % (R-17)."
     },
     "PEG": {
-      "regimen_pago": {"fijo": "hasta_cuatro_ministraciones"},
+      "regimen_pago": {"fijo": "doce_ministraciones_mensuales", "partes_iguales": true},
       "tipos_persona_no_seleccionables": ["guardabosque"],
       "persona_beneficiaria": {"tipo_persona": "guardabosque", "tipo_general": "guardabosque", "obligatoria": true, "etiqueta": "Guardabosque designado por la Asamblea", "fundamento": "ROP PEG 3 (glosario: «Personas solicitantes» es el núcleo agrario y «Personas beneficiarias», el Guardabosque) y 8.1.1.2 b) (línea 8458): la solicitud la presenta el núcleo agrario y la persona beneficiaria es quien designa su Asamblea; sus requisitos (8.1.1.2 b) se revisan en el mismo expediente."},
-      "nota": "PEG paga $25,550 por Guardabosque al año hasta en cuatro ministraciones (7.1.1, 7.2.1); el reparto (25 % cada una) es un supuesto marcado en las reglas (R-18)."
+      "nota": "PEG paga $25,550 por Guardabosque al año en 12 ministraciones mensuales (11 de $2,129.17 y la 12.ª de $2,129.13), 1 por cada reporte mensual validado por el CASPEG; supuesto operativo configurable (7.1.1, 7.2.1, R-18)."
     }
   },
   "tipos_de_monto": {
@@ -73,7 +73,7 @@
     "dos_ministraciones": "Dos ministraciones, 70 % y 30 %",
     "etf": "Estudio técnico forestal: dos ministraciones, 70 % y 30 %",
     "fsc": "Certificación FSC: dos ministraciones, 50 % y 50 %",
-    "hasta_cuatro_ministraciones": "Hasta cuatro ministraciones (25 % cada una: supuesto, el reparto no está en las ROP)"
+    "doce_ministraciones_mensuales": "Doce pagos mensuales (1 por reporte: 11 × $2,129.17 y 12.º × $2,129.13; supuesto operativo)"
   },
   "usos_de_plazo": {
     "nota": "Qué plazo de las reglas usa el sistema para cada cosa y qué evento lo arranca, por programa (nucleo/plazos.py). por_omision vale para todos; cada programa cambia solo lo suyo (false = el programa no tiene ese plazo). Eventos: recepcion_solicitud, aviso_direccion, notificacion_persona (con tipo_notificacion), y los hitos que registran los módulos (aprobacion_comite —acta del Comité que aprueba la solicitud—, publicacion_resultados, firma_contrato, entrega_vale, entrega_cheque, solicitud_pago_fiduciaria…). Si el evento no ha ocurrido, el vencimiento queda «sin fecha todavía». Usos de M4 y M6 (S3-02d): aviso_caso_fortuito, entrega_comprobacion (R-04: entrega, no visita), fecha_limite_conclusion, interes_segunda_beneficiaria, subsanar_omisiones y reporte_mensual (PEG); «avisos_de_plazo» dice en qué estados y a qué unidad se avisa.",

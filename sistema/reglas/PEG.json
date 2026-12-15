@@ -617,47 +617,135 @@
   "ministraciones": [
     {
       "numero": 1,
-      "porcentaje": 25,
-      "regimen": "hasta_cuatro_ministraciones",
+      "porcentaje": 8.33,
+      "regimen": "doce_ministraciones_mensuales",
       "supuesto": true,
-      "condicion": "Ministración 1 de hasta 4 del apoyo de $25,550.00 por Guardabosque. EL REPARTO NO ESTÁ EN LAS REGLAS: el 25 % (partes iguales, $6,387.50) es un supuesto del archivo para poder cargar el número, por confirmar con el cliente; tampoco dicen qué meses cubre cada ministración ni cuándo se paga. Condición común de la entrega: reportes mensuales de actividades entregados en la Delegación Regional Forestal (formato preestablecido), evaluados internamente por la Instancia Ejecutora (10.1, fr. XIII) y con la aprobación/validación del CASPEG (Convocatoria base tercera y cuarta); sin incumplimientos que ameriten suspensión (8.1.9.1, «por ministración»); sujeta a disponibilidad presupuestal. Se paga por transferencia a la cuenta de la persona beneficiaria y la Delegación recaba el acuse de recibo del depósito (10.1, fr. XIV y XV).",
+      "condicion": "Ministración mensual 1 de 12 del apoyo de $25,550.00 por Guardabosque ($2,129.17; 11 pagos de $2,129.17 y 12.º de $2,129.13). SUPUESTO OPERATIVO CONFIGURABLE (por confirmar con el cliente): las ROP mencionan «hasta en cuatro ministraciones» sin fijar reparto ni meses; se modela 1 pago mensual por cada reporte mensual entregado en la Delegación, evaluado por la Dirección de Protección Forestal (10.1, fr. XIII) y validado por el CASPEG (Convocatoria base tercera y cuarta), con acuse de recibo del depósito recabado y verificado (10.1, fr. XIV y XV).",
       "numeral": "7.1.1; 7.2.1; 10.1, fr. XIII a XV; Convocatoria base tercera y quinta (fila VI)",
       "linea": 8493,
-      "periodo_que_cubre": null,
-      "monto_pesos": null
+      "periodo_que_cubre": 1,
+      "monto_pesos": 2129.17
     },
     {
       "numero": 2,
-      "porcentaje": 25,
-      "regimen": "hasta_cuatro_ministraciones",
+      "porcentaje": 8.33,
+      "regimen": "doce_ministraciones_mensuales",
       "supuesto": true,
-      "condicion": "Ministración 2 de hasta 4 del apoyo de $25,550.00 por Guardabosque. EL REPARTO NO ESTÁ EN LAS REGLAS: el 25 % (partes iguales, $6,387.50) es un supuesto del archivo para poder cargar el número, por confirmar con el cliente; tampoco dicen qué meses cubre cada ministración ni cuándo se paga. Condición común de la entrega: reportes mensuales de actividades entregados en la Delegación Regional Forestal (formato preestablecido), evaluados internamente por la Instancia Ejecutora (10.1, fr. XIII) y con la aprobación/validación del CASPEG (Convocatoria base tercera y cuarta); sin incumplimientos que ameriten suspensión (8.1.9.1, «por ministración»); sujeta a disponibilidad presupuestal. Se paga por transferencia a la cuenta de la persona beneficiaria y la Delegación recaba el acuse de recibo del depósito (10.1, fr. XIV y XV).",
+      "condicion": "Ministración mensual 2 de 12 del apoyo de $25,550.00 por Guardabosque ($2,129.17). Supuesto operativo configurable (1 pago por reporte mensual validado por el CASPEG, con verificación de envío y recepción del depósito).",
       "numeral": "7.1.1; 7.2.1; 10.1, fr. XIII a XV; Convocatoria base tercera y quinta (fila VI)",
       "linea": 8493,
-      "periodo_que_cubre": null,
-      "monto_pesos": null
+      "periodo_que_cubre": 2,
+      "monto_pesos": 2129.17
     },
     {
       "numero": 3,
-      "porcentaje": 25,
-      "regimen": "hasta_cuatro_ministraciones",
+      "porcentaje": 8.33,
+      "regimen": "doce_ministraciones_mensuales",
       "supuesto": true,
-      "condicion": "Ministración 3 de hasta 4 del apoyo de $25,550.00 por Guardabosque. EL REPARTO NO ESTÁ EN LAS REGLAS: el 25 % (partes iguales, $6,387.50) es un supuesto del archivo para poder cargar el número, por confirmar con el cliente; tampoco dicen qué meses cubre cada ministración ni cuándo se paga. Condición común de la entrega: reportes mensuales de actividades entregados en la Delegación Regional Forestal (formato preestablecido), evaluados internamente por la Instancia Ejecutora (10.1, fr. XIII) y con la aprobación/validación del CASPEG (Convocatoria base tercera y cuarta); sin incumplimientos que ameriten suspensión (8.1.9.1, «por ministración»); sujeta a disponibilidad presupuestal. Se paga por transferencia a la cuenta de la persona beneficiaria y la Delegación recaba el acuse de recibo del depósito (10.1, fr. XIV y XV).",
+      "condicion": "Ministración mensual 3 de 12 del apoyo de $25,550.00 por Guardabosque ($2,129.17). Supuesto operativo configurable (1 pago por reporte mensual validado por el CASPEG, con verificación de envío y recepción del depósito).",
       "numeral": "7.1.1; 7.2.1; 10.1, fr. XIII a XV; Convocatoria base tercera y quinta (fila VI)",
       "linea": 8493,
-      "periodo_que_cubre": null,
-      "monto_pesos": null
+      "periodo_que_cubre": 3,
+      "monto_pesos": 2129.17
     },
     {
       "numero": 4,
-      "porcentaje": 25,
-      "regimen": "hasta_cuatro_ministraciones",
+      "porcentaje": 8.33,
+      "regimen": "doce_ministraciones_mensuales",
       "supuesto": true,
-      "condicion": "Ministración 4 de hasta 4 del apoyo de $25,550.00 por Guardabosque. EL REPARTO NO ESTÁ EN LAS REGLAS: el 25 % (partes iguales, $6,387.50) es un supuesto del archivo para poder cargar el número, por confirmar con el cliente; tampoco dicen qué meses cubre cada ministración ni cuándo se paga. Condición común de la entrega: reportes mensuales de actividades entregados en la Delegación Regional Forestal (formato preestablecido), evaluados internamente por la Instancia Ejecutora (10.1, fr. XIII) y con la aprobación/validación del CASPEG (Convocatoria base tercera y cuarta); sin incumplimientos que ameriten suspensión (8.1.9.1, «por ministración»); sujeta a disponibilidad presupuestal. Se paga por transferencia a la cuenta de la persona beneficiaria y la Delegación recaba el acuse de recibo del depósito (10.1, fr. XIV y XV).",
+      "condicion": "Ministración mensual 4 de 12 del apoyo de $25,550.00 por Guardabosque ($2,129.17). Supuesto operativo configurable (1 pago por reporte mensual validado por el CASPEG, con verificación de envío y recepción del depósito).",
       "numeral": "7.1.1; 7.2.1; 10.1, fr. XIII a XV; Convocatoria base tercera y quinta (fila VI)",
       "linea": 8493,
-      "periodo_que_cubre": null,
-      "monto_pesos": null
+      "periodo_que_cubre": 4,
+      "monto_pesos": 2129.17
+    },
+    {
+      "numero": 5,
+      "porcentaje": 8.33,
+      "regimen": "doce_ministraciones_mensuales",
+      "supuesto": true,
+      "condicion": "Ministración mensual 5 de 12 del apoyo de $25,550.00 por Guardabosque ($2,129.17). Supuesto operativo configurable (1 pago por reporte mensual validado por el CASPEG, con verificación de envío y recepción del depósito).",
+      "numeral": "7.1.1; 7.2.1; 10.1, fr. XIII a XV; Convocatoria base tercera y quinta (fila VI)",
+      "linea": 8493,
+      "periodo_que_cubre": 5,
+      "monto_pesos": 2129.17
+    },
+    {
+      "numero": 6,
+      "porcentaje": 8.33,
+      "regimen": "doce_ministraciones_mensuales",
+      "supuesto": true,
+      "condicion": "Ministración mensual 6 de 12 del apoyo de $25,550.00 por Guardabosque ($2,129.17). Supuesto operativo configurable (1 pago por reporte mensual validado por el CASPEG, con verificación de envío y recepción del depósito).",
+      "numeral": "7.1.1; 7.2.1; 10.1, fr. XIII a XV; Convocatoria base tercera y quinta (fila VI)",
+      "linea": 8493,
+      "periodo_que_cubre": 6,
+      "monto_pesos": 2129.17
+    },
+    {
+      "numero": 7,
+      "porcentaje": 8.33,
+      "regimen": "doce_ministraciones_mensuales",
+      "supuesto": true,
+      "condicion": "Ministración mensual 7 de 12 del apoyo de $25,550.00 por Guardabosque ($2,129.17). Supuesto operativo configurable (1 pago por reporte mensual validado por el CASPEG, con verificación de envío y recepción del depósito).",
+      "numeral": "7.1.1; 7.2.1; 10.1, fr. XIII a XV; Convocatoria base tercera y quinta (fila VI)",
+      "linea": 8493,
+      "periodo_que_cubre": 7,
+      "monto_pesos": 2129.17
+    },
+    {
+      "numero": 8,
+      "porcentaje": 8.33,
+      "regimen": "doce_ministraciones_mensuales",
+      "supuesto": true,
+      "condicion": "Ministración mensual 8 de 12 del apoyo de $25,550.00 por Guardabosque ($2,129.17). Supuesto operativo configurable (1 pago por reporte mensual validado por el CASPEG, con verificación de envío y recepción del depósito).",
+      "numeral": "7.1.1; 7.2.1; 10.1, fr. XIII a XV; Convocatoria base tercera y quinta (fila VI)",
+      "linea": 8493,
+      "periodo_que_cubre": 8,
+      "monto_pesos": 2129.17
+    },
+    {
+      "numero": 9,
+      "porcentaje": 8.33,
+      "regimen": "doce_ministraciones_mensuales",
+      "supuesto": true,
+      "condicion": "Ministración mensual 9 de 12 del apoyo de $25,550.00 por Guardabosque ($2,129.17). Supuesto operativo configurable (1 pago por reporte mensual validado por el CASPEG, con verificación de envío y recepción del depósito).",
+      "numeral": "7.1.1; 7.2.1; 10.1, fr. XIII a XV; Convocatoria base tercera y quinta (fila VI)",
+      "linea": 8493,
+      "periodo_que_cubre": 9,
+      "monto_pesos": 2129.17
+    },
+    {
+      "numero": 10,
+      "porcentaje": 8.33,
+      "regimen": "doce_ministraciones_mensuales",
+      "supuesto": true,
+      "condicion": "Ministración mensual 10 de 12 del apoyo de $25,550.00 por Guardabosque ($2,129.17). Supuesto operativo configurable (1 pago por reporte mensual validado por el CASPEG, con verificación de envío y recepción del depósito).",
+      "numeral": "7.1.1; 7.2.1; 10.1, fr. XIII a XV; Convocatoria base tercera y quinta (fila VI)",
+      "linea": 8493,
+      "periodo_que_cubre": 10,
+      "monto_pesos": 2129.17
+    },
+    {
+      "numero": 11,
+      "porcentaje": 8.33,
+      "regimen": "doce_ministraciones_mensuales",
+      "supuesto": true,
+      "condicion": "Ministración mensual 11 de 12 del apoyo de $25,550.00 por Guardabosque ($2,129.17). Supuesto operativo configurable (1 pago por reporte mensual validado por el CASPEG, con verificación de envío y recepción del depósito).",
+      "numeral": "7.1.1; 7.2.1; 10.1, fr. XIII a XV; Convocatoria base tercera y quinta (fila VI)",
+      "linea": 8493,
+      "periodo_que_cubre": 11,
+      "monto_pesos": 2129.17
+    },
+    {
+      "numero": 12,
+      "porcentaje": 8.37,
+      "regimen": "doce_ministraciones_mensuales",
+      "supuesto": true,
+      "condicion": "Ministración mensual 12 de 12 del apoyo de $25,550.00 por Guardabosque ($2,129.13; absorbe el ajuste de centavos para sumar $25,550.00 exactos). Supuesto operativo configurable (1 pago por reporte mensual validado por el CASPEG, con verificación de envío y recepción del depósito).",
+      "numeral": "7.1.1; 7.2.1; 10.1, fr. XIII a XV; Convocatoria base tercera y quinta (fila VI)",
+      "linea": 8493,
+      "periodo_que_cubre": 12,
+      "monto_pesos": 2129.13
     }
   ],
   "plazos": [

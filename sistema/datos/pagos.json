@@ -221,7 +221,7 @@
     },
     "PEG": {
       "tipo_pago": "deposito",
-      "nota": "PEG: transferencia interbancaria (depósito) a la persona Guardabosque, previa entrega de los reportes mensuales (7.2.1, líneas 8497 a 8504); la Instancia Ejecutora genera la solicitud del recurso tras la evaluación interna de los reportes (10.1 fr. XIII, líneas 9024 y 9025) y el Comité la valida (Convocatoria, líneas 9505 y 9506). La ROP no prevé oficio de la Delegación para el pago. Cada ministración pide la evaluación «cumple» de los periodos que cubre, validada por el CASPEG con un acuerdo de su sesión de seguimiento (supuesto: la 1 cubre el primer mes, la 2 y la 3 dos meses cada una y la 4 el resto del ejercicio; el reparto no está en las ROP, R-18).",
+      "nota": "PEG: transferencia interbancaria (depósito) a la persona Guardabosque en 12 pagos mensuales (1 por cada reporte mensual; 11 de $2,129.17 y 12.º de $2,129.13 = $25,550.00, supuesto operativo configurable, R-18), previa entrega del reporte mensual (7.2.1), evaluación interna de la Instancia Ejecutora (10.1 fr. XIII) y validación del CASPEG (Convocatoria, líneas 9505 y 9506). La ROP no prevé oficio de la Delegación para el pago; tras cada depósito, la persona Guardabosque confirma la recepción con acuse y la Delegación o Finanzas la verifica (10.1 fr. XV).",
       "soportes": {
         "1": [
           {
