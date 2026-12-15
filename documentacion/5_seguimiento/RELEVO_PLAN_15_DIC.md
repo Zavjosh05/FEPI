@@ -22,9 +22,8 @@ Ficha de reanudación del [plan del 15-dic](PLAN_ARCHIVOS_PEG_Y_VIGENCIAS_15_DIC
 2. `casos_inicio/peg.py`: `_COMPLETO["cerrada"]` sigue en `pagada`. Con la fecha real (firma en diciembre), PEG tiene un
    solo grupo de meses y no cierra hasta que PROBOSQUE decida el reparto de firmas tardías (C2.1). La prueba C3.2 cierra
    PEG con firma de junio y la vigencia de pruebas.
-3. C4 regenera las guías y los datos de prueba con cuatro ministraciones (`generar_datos_prueba_programas.py`,
-   `GUIA_DE_LOS_SCRIPTS`); los de G-35 (12 depósitos) quedaron sin subir en `b7f4b50` (M-82). También la persistencia de
-   `pagos/0007`.
+3. C4 completó las guías y los datos para cuatro ministraciones y actualizó la persistencia de `pagos/0007`
+   en la rama compartida. El [informe de C4](C4_FERNANYAHU.md) registra las pruebas dirigidas y el alcance pendiente de U48.
 
 ## Notas
 

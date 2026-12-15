@@ -791,6 +791,11 @@ expediente digital. Si la Delegación observa el acuse, la tarjeta y «Lo que le
 desaparece. La consulta sin cuenta solo muestra el estado, y una recepción ya confirmada no se puede volver a enviar
 (`D-167`).
 
+El recorrido del portal muestra el [depósito por confirmar](capturas/peg_depositos/01_deposito_por_confirmar.png),
+el [acuse descargable](capturas/peg_depositos/02_acuse_del_deposito.png), la
+[corrección de un acuse observado](capturas/peg_depositos/03_corregir_acuse_observado.png) y la
+[recepción verificada](capturas/peg_depositos/04_recepcion_verificada.png).
+
 ![Oficio de la Delegación emitido](../3_sprints/sprint_2/capturas/hu_5_1_02_oficio_de_la_delegacion_emitido_con_su_acuse.png)
 
 ![Solicitud incompleta: no se envía y dice qué falta](../3_sprints/sprint_2/capturas/hu_5_1_05_solicitud_incompleta_no_se_envia_y_dice_que_falta.png)
