@@ -55,8 +55,12 @@ def detalle(request, pk):
     filas, total = cierre.resultados_ejercicio(ej)
     informe = cierre.informe_de(ej)
     u = request.user
+    from ejecucion.verificacion import datos_verificacion
+
+    # «Aprobado ajustado a lo verificado» solo existe donde el pago es proporcional a lo verificado (CC, PS y RHF).
+    proporcional = bool((datos_verificacion()["programas"].get(ej.programa.clave) or {}).get("pago_proporcional"))
     return render(request, "seguimiento/cierre/detalle.html", {
-        "ejercicio": ej, "filas": filas, "total": total, "estado": cierre.estado_cierre(ej, total), "informe": informe,
+        "ejercicio": ej, "filas": filas, "total": total, "pago_proporcional": proporcional, "estado": cierre.estado_cierre(ej, total), "informe": informe,
         "padron": cierre.padron_publicado(ej), "cfg_padron": cierre.config_padron(ej), "cfg_informe": cierre.config_informe(ej),
         "comite": cierre.nombre_comite(ej), "cfg_cierre": cierre.datos_cierre(), "es_area": cierre.es_area_responsable(u, ej),
         "puede_recibir": u.tipo_unidad == TipoUnidad.SECRETARIA_COMITE and informe is not None and informe.recibido_en is None,

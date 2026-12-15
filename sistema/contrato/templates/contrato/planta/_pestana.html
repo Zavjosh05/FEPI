@@ -1,3 +1,4 @@
+{% if programa_con_vale %}
 <div class="titulo-seccion mt-3">Entrega de planta</div>
 {% if not aplica_vale %}
 <div class="small text-secondary" data-prueba="sin-planta">{{ razon_sin_vale }}</div>
@@ -17,4 +18,5 @@
 {% endfor %}
 {% if puede_emitir_vale %}<a class="btn btn-sm btn-primary" href="{% url 'contrato:vale_emitir' exp.folio %}">{% if tipo_emision == "reposicion" %}Reponer el vale{% else %}Entregar el Vale de Planta{% endif %}</a>
 {% elif motivo_sin_emitir and vales %}<div class="small text-secondary" data-prueba="motivo-sin-vale">{{ motivo_sin_emitir }}</div>{% endif %}
+{% endif %}
 {% endif %}

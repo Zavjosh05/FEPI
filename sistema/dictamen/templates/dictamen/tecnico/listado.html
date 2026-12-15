@@ -4,7 +4,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
   <div>
     <h1 class="h4 mb-0">Listado preliminar de solicitudes factibles y no factibles</h1>
-    <div class="small text-secondary">Resultado técnico y jurídico de cada solicitud validada ({{ ejercicio.fuente|truncatechars:60 }}). Lo revisa el Comité en la sesión de aprobación (CC 10.1 fr. VI).</div>
+    <div class="small text-secondary">Resultado técnico y jurídico de cada solicitud validada ({{ ejercicio.fuente|truncatechars:60 }}). Lo revisa el Comité en la sesión de aprobación ({% with c=ejercicio.programa.clave %}{% if c == "CC" %}CC 10.1 fr. VI{% elif c == "PS" %}PS 10.1 inciso f){% elif c == "RHF" %}RHF 10.1 inciso f){% elif c == "PSA" %}PSAHEM 10.1 fr. IV{% elif c == "MFS" %}MFS 10.1.1 inciso f){% elif c == "PEG" %}PEG 10.1 fr. VIII{% else %}Reglas de Operación, numeral 10.1{% endif %}{% endwith %}).</div>
   </div>
   <div class="d-flex gap-2 align-items-end">
     <form method="get" class="d-flex gap-2">

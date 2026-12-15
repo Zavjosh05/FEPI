@@ -7,7 +7,7 @@
       <tr><th class="fw-normal text-secondary">Registró</th><td>{{ exp.registrado_por }}</td></tr>
       <tr><th class="fw-normal text-secondary">Tipo de persona</th><td>{{ exp.tipo_persona.nombre }}</td></tr>
       <tr><th class="fw-normal text-secondary">Modalidad</th><td>{{ exp.modalidad.nombre|default:"—" }}</td></tr>
-      <tr><th class="fw-normal text-secondary">Refrendo</th><td>{{ exp.es_refrendo|yesno:"Sí,No" }}</td></tr>
+      {% if cfg_programa.permite_refrendo is not False %}<tr><th class="fw-normal text-secondary">Refrendo</th><td>{{ exp.es_refrendo|yesno:"Sí,No" }}</td></tr>{% endif %}
       {% with re=exp.datos_solicitud.reingreso %}{% if re %}
       <tr><th class="fw-normal text-secondary">Solicitud anterior del mismo año</th><td data-prueba="dato-reingreso">{{ re.folio }}. Acuerdo del CASPEG: {{ re.acuerdo }}. Causa atendida: {{ re.causa }}</td></tr>
       {% endif %}{% endwith %}
@@ -19,16 +19,17 @@
         <div class="small text-secondary">Folio que entregó la persona; el sistema no tiene ese registro. No cuenta como refrendo hasta cotejarlo.</div>{% else %} <span class="badge {% if ant.estado == "coincide" %}text-bg-success{% else %}text-bg-secondary{% endif %}">{{ ant.cotejo.resultado }}</span>
         <div class="small text-secondary" data-prueba="cotejo-antecedente">{{ ant.cotejo.evidencia }}. {{ ant.cotejo.motivo }} ({{ ant.cotejo.usuario }}, {{ ant.cotejo.fecha }}){% if ant.cotejo.vinculado %}. Registro digitalizado: {{ ant.cotejo.vinculado }}{% endif %}</div>{% endif %}{% endif %}</td></tr>
       {% endif %}{% endwith %}
-      <tr><th class="fw-normal text-secondary">Con representante legal</th><td>{{ exp.con_representante_legal|yesno:"Sí,No" }}</td></tr>
+      {% if cfg_programa.permite_representante_legal is not False %}<tr><th class="fw-normal text-secondary">Con representante legal</th><td>{{ exp.con_representante_legal|yesno:"Sí,No" }}</td></tr>{% endif %}
       {% if exp.ejercicio.programa.usa_poligono %}<tr><th class="fw-normal text-secondary">Superficie solicitada</th><td>{% if exp.superficie_solicitada_ha %}{{ exp.superficie_solicitada_ha }} ha{% else %}—{% endif %}</td></tr>{% endif %}
       {% if exp.enviado_direccion %}<tr><th class="fw-normal text-secondary">Enviado a la Dirección</th><td>{{ exp.enviado_direccion|date:"d/m/Y H:i:s" }} h</td></tr>{% endif %}
       {% if exp.observaciones %}<tr><th class="fw-normal text-secondary">Observaciones</th><td>{{ exp.observaciones }}</td></tr>{% endif %}
     </table>
   </div>
   <div class="col-12 col-lg-6">
-    <div class="titulo-seccion">Predio y persona solicitante</div>
+    {% with usa_sup=cfg_programa.usa_superficie %}
+    <div class="titulo-seccion">{% if usa_sup is not False %}Predio{% else %}Núcleo agrario{% endif %} y persona solicitante</div>
     <table class="table table-sm">
-      <tr><th class="w-50 fw-normal text-secondary">Predio</th><td>{{ exp.predio.nombre }}{% if exp.predio.localidad %}, {{ exp.predio.localidad }}{% endif %}</td></tr>
+      <tr><th class="w-50 fw-normal text-secondary" data-prueba="etiqueta-predio">{% if usa_sup is not False %}Predio{% else %}Núcleo agrario{% endif %}</th><td>{{ exp.predio.nombre }}{% if exp.predio.localidad %}, {{ exp.predio.localidad }}{% endif %}</td></tr>
       <tr><th class="fw-normal text-secondary">Municipio</th><td>{{ exp.predio.municipio.nombre }}</td></tr>
       {% if exp.folios_anteriores %}
       <tr><th class="fw-normal text-secondary">Folios anteriores</th><td class="dato-mono">{{ exp.folios_anteriores|join:", " }}</td></tr>
@@ -45,6 +46,7 @@
       <tr><th class="fw-normal text-secondary">Persona beneficiaria (Guardabosque)</th><td>{{ exp.persona_beneficiaria.nombre }}{% if exp.persona_beneficiaria.curp %} · CURP {{ exp.persona_beneficiaria.curp }}{% endif %}</td></tr>
       {% endif %}
     </table>
+    {% endwith %}
     {% with otros=exp.predio.expedientes.all %}{% if otros|length > 1 %}
     <div class="small text-secondary">Otras solicitudes del mismo predio:
       {% for o in otros %}{% if o != exp %}<span class="badge text-bg-light border">{{ o.folio }} · {{ o.estado.nombre }}</span> {% endif %}{% endfor %}</div>
