@@ -337,6 +337,35 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
 .pie { color: var(--ink-3); font-size: .85rem; display: grid; gap: 6px; max-width: 90ch; }
 .pie p { margin: 0; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+#historico { padding: 14px 18px; border-left: 4px solid var(--accent); }
+#historico summary { cursor: pointer; font-weight: 650; color: var(--accent); }
+#historico summary span { color: var(--ink-2); font-weight: 400; margin-left: 12px; }
+#historico .selector-anios { margin-top: 16px; gap: 12px; }
+#historico label { min-width: 0; max-width: 100%; }
+#historico select { min-width: 6em; max-width: 100%; font-size: .95rem; }
+#historico button { color: var(--accent-ink); background: var(--accent); font: inherit;
+  border: 0; padding: 8px 16px; border-radius: 8px; cursor: pointer; }
+#historico h3 { font: 650 1.3rem var(--f-titulo); margin: 20px 0 6px; }
+#historico p { margin: 6px 0; font-size: .92rem; color: var(--ink-2); }
+#historico a { color: var(--accent); }
+.hist-tabla { overflow: auto; }
+.hist-tabla table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.hist-tabla :is(th,td) { padding: 7px 10px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.hist-tabla th:first-child { text-align: left; }
+.hist-tabla thead, .hist-tabla tr:hover { background: var(--hover); }
+.hist-tabla tbody th { font-weight: 500; }
+.hist-tabla td:last-child { font-weight: 650; }
+.hist-tabla .sube { color: var(--accent); }
+.hist-tabla .baja { color: var(--div-0); }
+#hist-fuegos { display: flex; gap: 12px; overflow-x: auto; padding: 8px 0; }
+#hist-fuegos div { min-width: 54px; display: grid; gap: 4px; text-align: center; font-size: .9rem; }
+#hist-fuegos i { height: 65px; background: linear-gradient(to top,var(--aviso-ink) var(--alto),var(--hover) var(--alto)); border-radius: 4px; }
+@media (max-width: 680px) {
+  #historico summary span { display: block; margin: 4px 0 0; }
+  #historico { padding: 12px; }
+  .hist-tabla { font-size: .9rem; }
+  .hist-tabla tbody th { max-width: 10em; white-space: normal; }
+}
 </style>
 </head>
 <body>
@@ -372,6 +401,22 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   <div class="falla" id="falla" role="alert" hidden></div>
   <section class="cifras" id="cifras" aria-label="Resumen"></section>
   <div class="aviso" id="aviso" role="note" hidden></div>
+
+  <details class="tarjeta" id="historico" hidden>
+    <summary>Comparar bosque, uso del suelo e incendios <span>Mapa actual · Cobertura 2017–2024 · Incendios desde 1970 · Descargar CSV</span></summary>
+    <div class="selector-anios" id="hist-controles" hidden>
+      <label><span class="etiqueta">Serie</span><select id="hist-serie">
+        <option value="mapa">Comparación del mapa</option>
+        <option value="anual">Cobertura anual · 2017–2024</option>
+        <option value="fuego">Incendios · CONAFOR</option>
+      </select></label>
+      <label><span class="etiqueta">Territorio</span><select id="hist-zona"></select></label>
+      <label><span class="etiqueta">Desde</span><select id="hist-desde"></select></label>
+      <label><span class="etiqueta">Hasta</span><select id="hist-hasta"></select></label>
+      <button type="button" id="hist-csv">Descargar CSV</button>
+    </div>
+    <div id="hist-datos" aria-live="polite"></div>
+  </details>
 
   <section class="tarjeta evolucion" id="evolucion" aria-labelledby="evolucion-titulo" hidden></section>
 
@@ -584,7 +629,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
 
   // ---------- Incendios: años sin capa de CONAFOR (no son cero) ----------
   const listaAnios = a => a.length > 1 ? a.slice(0, -1).join(", ") + " y " + a[a.length - 1] : String(a[0]);
-  const sinCapaTxt = p => `CONAFOR aún no publica los incendios de ${listaAnios(p.anios_sin_capa)}`;
+  const sinCapaTxt = p => `El mapa no incluye polígonos de CONAFOR de ${listaAnios(p.anios_sin_capa)}`;
   const esSinDatos = p => p.incendios_estado === "sin_datos";
   const esParcial = p => p.incendios_estado === "parcial";
   const incTxt = (v, p) => esSinDatos(p) ? "sin dato" : n0(v) + (esParcial(p) ? "†" : "");
@@ -703,7 +748,139 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       marcarSeleccion(); pintarDetalle(); pintarBalance(); pintarIncendios(); pintarDestino();
       if (st.vista === "tipo_bosque" || st.vista === "uso_suelo") pintarLeyenda();
     } else pintarTodo();
+    sincronizarHistorico();
   }
+
+  // El histórico se consulta bajo demanda. La serie anual nunca se empalma con el NDVI.
+  const historico = document.getElementById("historico");
+  const hist = id => document.getElementById("hist-" + id);
+  const serieHist = hist("serie"), zonaHist = hist("zona");
+  const desdeHist = hist("desde"), hastaHist = hist("hasta");
+  let serieHistorica, seleccionAnterior, csvHistorico;
+  historico.hidden = !IDX.archivos.includes("historico.json");
+  historico.addEventListener("toggle", async () => {
+    if (!historico.open || serieHistorica) return;
+    hist("datos").textContent = "Consultando series históricas…";
+    try {
+      serieHistorica = await leer("historico.json");
+    } catch {
+      hist("datos").textContent = "No se pudo cargar el histórico. Cierra y abre este panel para reintentar.";
+      return;
+    }
+    zonaHist.add(new Option(D.titulo, 0));
+    serieHistorica.municipios.forEach((n, i) => zonaHist.add(new Option(n, i + 1)));
+    hist("controles").hidden = false;
+    sincronizarHistorico();
+  });
+
+  function sincronizarHistorico() {
+    historico.hidden = enAnio() || !IDX.archivos.includes("historico.json");
+    if (!serieHistorica || enAnio()) return;
+    if (st.sel !== seleccionAnterior) {
+      seleccionAnterior = st.sel;
+      zonaHist.value = String(serieHistorica.municipios.indexOf(st.sel) + 1);
+    }
+    configurarHistorico();
+  }
+
+  function configurarHistorico(reiniciar = false) {
+    const mapa = serieHist.value === "mapa", i = +zonaHist.value;
+    const anios = serieHist.value === "anual" ? serieHistorica.anios :
+      Object.keys(serieHistorica.incendios).map(Number).filter(a => serieHistorica.incendios[a][i] != null);
+    const desde = +desdeHist.value, hasta = +hastaHist.value;
+    const llenar = (sel, lista, valor) => {
+      sel.replaceChildren(...lista.map(a => new Option(a, a)));
+      sel.value = String(valor);
+      sel.disabled = mapa;
+    };
+    const a = reiniciar || !anios.slice(0,-1).includes(desde) ? anios[0] : desde;
+    const b = reiniciar || !anios.includes(hasta) || hasta <= a ? anios.at(-1) : hasta;
+    llenar(desdeHist, mapa ? [P().base] : anios.slice(0,-1), mapa ? P().base : a);
+    llenar(hastaHist, mapa ? [P().actual] : anios.filter(t => t > a), mapa ? P().actual : b);
+    pintarHistorico();
+  }
+  serieHist.onchange = () => configurarHistorico(true);
+  zonaHist.onchange = desdeHist.onchange = () => configurarHistorico();
+  hastaHist.onchange = () => pintarHistorico();
+
+  function pintarHistorico() {
+    const i = +zonaHist.value, muni = serieHistorica.municipios[i - 1], lugar = muni || D.titulo;
+    const a = +desdeHist.value, b = +hastaHist.value, p = P();
+    const fuente = serieHist.value, anual = fuente === "anual";
+    const titulo = anual ? "Impact Observatory · Sentinel-2" : fuente === "mapa" ? "NDVI · " + p.meses : "CONAFOR";
+    const csv = [["Territorio","Fuente","Indicador","Unidad","Desde","Hasta","Inicial","Final","Ganancia","Pérdida","Cambio neto"]];
+    const filaCSV = (grupo, nombre, unidad, valores, origen = titulo, inicio = a, fin = b) =>
+      csv.push([lugar, origen, grupo + " · " + nombre, unidad, inicio, fin, ...valores.map(v => v == null ? "" : +v.toFixed(2))]);
+    const numero = (n, dec = true) => n == null ? "Sin dato" : (dec ? nf2 : nf).format(n);
+    const diferencia = (x,y) => x == null || y == null ? null : +(y-x).toFixed(2);
+    const saldo = (v, dec = true) => `<td class="${v > 0 ? 'sube' : v < 0 ? 'baja' : ''}">${v > 0 ? "+" : ""}${numero(v,dec)}</td>`;
+    const tabla = (rotulo, encabezados, filas) => `<div class="hist-tabla" tabindex="0"><table aria-label="${esc(rotulo)}">
+      <thead><tr>${encabezados.map(t => `<th scope="col">${t}</th>`).join("")}</tr></thead><tbody>${filas}</tbody></table></div>`;
+    const balance = (grupo, entradas) => {
+      const filas = entradas.map(([nombre, valores]) => {
+        const [x,y,g,l] = valores, neto = diferencia(x,y);
+        filaCSV(grupo,nombre,"ha",[x,y,g,l,neto]);
+        return `<tr><th scope="row">${esc(nombre)}</th>${valores.map(v => `<td>${numero(v)}</td>`).join("")}${saldo(neto)}</tr>`;
+      }).join("");
+      return tabla(grupo, [grupo + " (ha)",a,b,"Ganancia","Pérdida","Cambio neto"],filas);
+    };
+
+    let html = `<h3>${esc(lugar)} · ${a} → ${b}</h3>`;
+    if (anual) {
+      const filas = serieHistorica.pares[`${a}_${b}`][i].map(r => r.map(n => n * serieHistorica.ha));
+      const tipos = serieHistorica.tipos.map((n,j) => [n,filas[j]]);
+      const usos = serieHistorica.usos.map((n,j) => [n,filas[tipos.length+j]]);
+      const sumar = lista => lista.reduce((s,[,r]) => s.map((v,j) => v+r[j]),[0,0,0,0]);
+      const lado = Math.round(Math.sqrt(serieHistorica.ha * 10000));
+      html += `<p>La serie anual usa una muestra de 10 m en el centro de cada celda de ${lado} m. Se excluyen nubes y celdas sin dato en cualquiera de los dos años. La superficie comparable es de ${numero(sumar(usos)[0])} ha.</p>`;
+      html += balance("Cobertura", [["Árboles en zona forestal",sumar(tipos.slice(1))],["Árboles en todo el territorio",sumar(tipos)]]);
+      html += `<h3>Arbolado por tipo de bosque</h3>` + balance("Zona INEGI",tipos);
+      html += `<h3>Uso y cobertura del suelo</h3><p>Cada fila muestra la superficie que entró en esa clase o salió de ella en todo el territorio.</p>` + balance("Clase",usos);
+      html += `<p>Estimaciones a partir de <a href="https://registry.opendata.aws/io-lulc/">Impact Observatory, Microsoft y Esri</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), imágenes Sentinel-2 de la ESA. Las diferencias de clasificación también pueden producir cambios aparentes. Esta serie se consulta por separado del mapa NDVI.</p>`;
+    } else if (fuente === "mapa") {
+      const f = muni ? p.filas[muni] : D.campos.map(k => p.tot[k]);
+      const convertir = ([x,inc,otras,gan,y]) => [x,y,gan,(inc ?? 0) + otras];
+      html += `<p>Mapa NDVI ${esc(p.meses)}${p.preliminar ? " · preliminar" : ""}. Para cambiar los años usa los controles del mapa.</p>`;
+      if (f) html += balance("Cobertura",[["Bosque",convertir([f[I.base],f[I.inc],f[I.otras],f[I.gan],f[I.actual]])]]);
+      const tipos = muni ? p.tipos?.filas[muni] : p.tipos?.tot;
+      if (tipos) html += balance("Tipo de bosque",Object.entries(tipos).map(([n,r]) => [n,convertir(r)]));
+      const d = p.destino, uso = d.estado === "completo" && (muni ? d.filas[muni] : d.total);
+      html += "<h3>Uso estimado del suelo tras otras pérdidas</h3>";
+      if (uso) {
+        const nombres = ["Agrícola","Pecuario","Urbano","Otro","Sin clasificar"];
+        html += tabla("Destino de las otras pérdidas",nombres,`<tr>${nombres.map((n,j) => {
+          filaCSV("Destino de otras pérdidas",n,"ha",[null,uso[j+1]]);
+          return `<td>${numero(uso[j+1])} ha</td>`;
+        }).join("")}</tr>`);
+        html += "<p>Solo se clasifica la superficie perdida sin incendio identificado. Para comparar superficies totales por uso, elige «Cobertura anual».</p>";
+      } else html += "<p>Sin dato para este periodo.</p>";
+    }
+    if (fuente !== "fuego") html += "<p>Los tipos corresponden a zonas fijas de INEGI Serie VII. El cambio mide cobertura arbórea dentro de cada zona. El inventario de especies no tiene observaciones anuales.</p>";
+
+    const fuegos = anio => serieHistorica.incendios[anio]?.[i];
+    const x = fuegos(a), y = fuegos(b), cambio = diferencia(x,y);
+    filaCSV("Incendios","Total anual","eventos",[x,y,null,null,cambio],"CONAFOR");
+    html += "<h3>Incendios registrados por año</h3>" +
+      tabla("Incendios",["CONAFOR",a,b,"Diferencia"],`<tr><th scope="row">Incendios</th><td>${numero(x,false)}</td><td>${numero(y,false)}</td>${saldo(cambio,false)}</tr>`);
+    const periodo = Array.from({length:b-a+1},(_,j) => a+j);
+    const maximo = Math.max(1,...periodo.map(t => fuegos(t) || 0));
+    html += `<div id="hist-fuegos" tabindex="0">${periodo.map(t => {
+      const n = fuegos(t);
+      filaCSV("Incendios","Serie anual","eventos",[null,n],"CONAFOR",t,t);
+      return `<div><strong>${numero(n,false)}</strong><i style="--alto:${100*(n||0)/maximo}%" aria-hidden="true"></i>${t}</div>`;
+    }).join("")}</div>
+    <p><a href="https://snif.cnf.gob.mx/incendios/#estadisticasMapas">CONAFOR · SNIF</a> cuenta eventos de enero a diciembre. Hay totales estatales desde 1970 y municipales desde 2012. Estos conteos son independientes de los polígonos disponibles para calcular hectáreas quemadas en el mapa.</p>`;
+    hist("datos").innerHTML = html;
+    csvHistorico = {nombre: `${fuente}-${lugar}-${a}-${b}.csv`,
+      contenido: csv.map(r => r.map(v => '"' + String(v).replaceAll('"','""') + '"').join(",")).join("\r\n")};
+  }
+  hist("csv").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\uFEFF",csvHistorico.contenido],{type:"text/csv;charset=utf-8"}));
+    a.download = csvHistorico.nombre;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
 
   // ---------- Cabecera ----------
   document.getElementById("titulo").textContent = "Masa forestal · " + D.titulo;
@@ -1626,14 +1803,14 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     if (enAnio()) { el.hidden = true; return; }
     el.hidden = false;
     const p = P(), inc = p.incendios || {}, quien = st.sel || D.titulo, abierto = st.incendios && p.inc;
-    const resumen = esSinDatos(p) ? `${sinCapaTxt(p)}: no hay incendios de este periodo que contar.`
+    const resumen = esSinDatos(p) ? `${sinCapaTxt(p)}: faltan los polígonos para estimar la superficie quemada.`
       : `${nf.format(inc.n || 0)} incendios del periodo: CONAFOR reporta ${ha(inc.poligono || 0)} de polígonos; ${ha(inc.quemado || 0)} tienen dNBR ≥ 0.27, ${ha(inc.en_bosque || 0)} dentro del bosque, y ${ha(inc.perdido || 0)} de bosque quedaron sin copa al cierre.`;
     let anios = "", tabla = "";
     if (abierto) {
       const lista = p.inc.lista.filter(r => !st.sel || r.municipio === st.sel);
       const etqAnio = a => a + (p.preliminar ? p.sufijo : p.actual - p.base === 0 ? "" : a === p.base ? " (nov-dic)" : a === p.actual ? " (ene-oct)" : "");
       const filas = d3.range(p.base, p.actual + 1).map(a => {
-        if (p.anios_sin_capa.includes(a)) return `<tr data-anio="${a}" data-sin-capa="1"><td>${etqAnio(a)}</td><td class="sin-capa" colspan="4">CONAFOR aún no publica los incendios de ${a}</td></tr>`;
+        if (p.anios_sin_capa.includes(a)) return `<tr data-anio="${a}" data-sin-capa="1"><td>${etqAnio(a)}</td><td class="sin-capa" colspan="4">El mapa no incluye polígonos de CONAFOR de ${a}</td></tr>`;
         const r = lista.filter(x => x.fecha.slice(0, 4) === String(a));
         const suma = k => r.reduce((t, x) => t + x[k], 0);
         return `<tr data-anio="${a}"><td>${etqAnio(a)}</td><td>${r.length}</td><td>${h1(suma("poligono_ha"))}</td><td>${h1(suma("en_bosque_ha"))}</td><td>${h1(suma("perdido_ha"))}</td></tr>`;
@@ -1646,7 +1823,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         <div class="desliza" id="tabla-incendios-cont"></div></div>`;
     }
     el.innerHTML = `<header><h2 id="incendios-titulo">Incendios del periodo · ${esc(p.etiqueta)}${p.preliminar ? " (preliminar)" : ""}</h2><p id="incendios-resumen">${resumen}</p></header>
-      ${p.incendios_estado !== "completo" ? `<div class="aviso" id="incendios-aviso" role="note"><p><strong>${sinCapaTxt(p)}.</strong> ${esSinDatos(p) ? "Por eso este periodo no trae incendios y su pérdida por incendio no se conoce (no es cero)." : "La pérdida por incendio de este periodo es parcial: no incluye lo quemado ese año, que quedó dentro de “otras pérdidas”."}</p></div>` : ""}
+      ${p.incendios_estado !== "completo" ? `<div class="aviso" id="incendios-aviso" role="note"><p><strong>${sinCapaTxt(p)}.</strong> ${esSinDatos(p) ? "La pérdida por incendio del periodo se desconoce." : "La pérdida por incendio de este periodo es parcial: no incluye lo quemado ese año, que quedó dentro de “otras pérdidas”."}</p></div>` : ""}
       <div class="acciones"><button type="button" id="inc-abrir" aria-expanded="${!!abierto}">${abierto ? "Ocultar la tabla de incendios" : "Ver los incendios y su tabla"}</button>
         <span class="pie-graf">También en el mapa: vista «Incendios».</span></div>
       ${abierto ? `<div style="display:grid;gap:16px">${anios}${tabla}</div>` : ""}`;
@@ -1957,7 +2134,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       `La causa de las “otras pérdidas”: pueden ser tala, plaga, sequía, cambio de uso, caída de hojas o ruido. Ninguna se ha verificado en campo.${val.length ? ` Contra Hansen GFC coinciden poco (precisión ${val.map(v => `${v.periodo.replace("_", "→")}: ${nf.format(v.precision * 100)} %`).join(", ")}, tomando Hansen como referencia).` : ""}`,
       `Que la selva baja caducifolia haya perdido cobertura: en noviembre-diciembre ya empieza a tirar las hojas, así que parte de sus “otras pérdidas” puede ser solo la temporada.`,
       `El uso al que pasó el terreno perdido (agrícola, pecuario, urbano u otro) con certeza: lo estima un clasificador entrenado con INEGI Serie VII (2021), anterior a ${anios[0]}${exact.length ? `; su acuerdo con datos reservados de la misma Serie VII es de ${exact.map(([k, v]) => `${nf.format(v.global * 100)} % (kappa ${nf2.format(v.kappa)}) en ${k.slice(-4)}`).join(" y ")}` : ""}.`,
-      (() => { const sin = [...new Set(D.periodos.flatMap(p => p.anios_sin_capa))].sort(); return sin.length ? `La pérdida por incendio de ${listaAnios(sin)}: CONAFOR todavía no publica sus polígonos, así que lo quemado ese año aparece como “otras pérdidas” y la página lo señala como parcial o sin dato, nunca como cero.` : null; })(),
+      (() => { const sin = [...new Set(D.periodos.flatMap(p => p.anios_sin_capa))].sort(); return sin.length ? `La pérdida por incendio de ${listaAnios(sin)}: el mapa no incluye polígonos de esos años, así que lo quemado ese año aparece como “otras pérdidas” y la página lo señala como parcial o sin dato, nunca como cero.` : null; })(),
       `La recuperación por reforestación de los programas (PS, RHF, CC): faltan sus polígonos con año de plantación y sobrevivencia. Una plantación tarda años en verse desde el satélite.`,
       S ? `Una tendencia firme: con ${N} años, la pendiente es casi el cambio total entre ${N - 1}; hacen falta más años para separarla de la variación de un año a otro.` : null,
       `Cambios menores a una fracción de hectárea, ni la degradación bajo el dosel: el píxel es de 10 m y el NDVI ve sobre todo la copa.`,

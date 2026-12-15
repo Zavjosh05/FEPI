@@ -361,10 +361,44 @@ oscuro. Se adapta al tema y a pantallas de teléfono. Para regenerar las dos (un
 python src/mapa_interactivo.py resultados/edomex_serie_2023_2025 resultados/edomex_2025_2026_sepoct \
   --unidades datos/edomex/municipios_edomex.gpkg --campo-unidad NOM_MUN \
   --titulo "Estado de México" --validacion resultados/validacion_hansen \
-  --salida ../docs/mapa_edomex.html --sitio ../docs/calculadora
+  --historico --salida ../docs/mapa_edomex.html --sitio ../docs/calculadora
 ```
 
 Se puede pedir solo una de las dos (`--salida` o `--sitio`).
+
+#### Comparar bosque, uso del suelo e incendios
+
+En **Comparar años**, abre **Comparar bosque, uso del suelo e incendios**. Elige un municipio o
+el Estado de México y descarga el CSV con los años, la fuente y las unidades. Hay tres opciones.
+
+- **Comparación del mapa** sigue los años de los controles principales. Muestra el balance NDVI,
+  el cambio por tipo de bosque y el destino estimado de las otras pérdidas. Conserva la temporada
+  de cada comparación, incluida la preliminar de septiembre y octubre de 2025 y 2026.
+- **Cobertura anual** ofrece las 28 parejas de años de 2017 a 2024 en tablas independientes
+  del mapa. Utiliza la tesela 14Q del [catálogo público de Impact Observatory, Microsoft y Esri](https://registry.opendata.aws/io-lulc/)
+  (Sentinel-2 de la ESA, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+  Se toma el píxel original de 10 m en el centro de cada celda de la malla publicada de 90 m.
+  Cada muestra representa 0.81 ha. Se conservan solo celdas clasificadas y sin nubes en ambos
+  años. La ganancia cuenta entradas a cada clase y la pérdida, salidas. El saldo es la
+  diferencia entre ambas. La superficie común puede variar entre pares. Los errores de
+  clasificación y el muestreo pueden producir cambios aparentes. No se deben restar valores
+  de esta serie a los del método NDVI.
+- **Incendios** usa los [concentrados del SNIF de CONAFOR](https://snif.cnf.gob.mx/incendios/#estadisticasMapas).
+  El [total estatal](https://idefor.cnf.gob.mx/documents/1060/download) abarca 1970–2025.
+  El [registro por incendio](https://idefor.cnf.gob.mx/documents/3249/download) permite contar
+  por municipio en 2012–2025. Se deduplica por año y clave y se coteja la suma con el total
+  estatal. El conteo es de enero a diciembre. Los polígonos de la capa de área quemada del mapa
+  cubren otros periodos. Un año sin recuento se marca «Sin dato».
+
+Las zonas de coníferas, encino y otros tipos son las de INEGI Serie VII. Se estima el cambio
+de superficie arbolada en cada zona fija. El inventario de especies no tiene mediciones anuales.
+El uso del suelo de la serie anual corresponde a clases observadas por satélite.
+
+`--historico` ejecuta `src/historico.py` al generar las páginas. Requiere la capa de tipos de
+bosque de INEGI y acceso a Internet para leer las ocho teselas públicas de S3 y los dos libros
+de CONAFOR, sin clave de API. Procesa una tesela a la vez en memoria y guarda únicamente
+agregados en `datos/historico.json`. El sitio los carga al desplegar el panel. El archivo único
+los lleva incorporados. Los datos son un corte que se actualiza al regenerar las páginas.
 
 **Especies del inventario (HU-7.5).** `src/especies_infys.py` arma el agregado que usa la página a
 partir de los CSV de `datos/edomex/infys/` (git los ignora; `mapa_interactivo.py` los lee con

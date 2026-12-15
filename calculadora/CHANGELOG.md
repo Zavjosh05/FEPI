@@ -8,6 +8,12 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Agregado
 
+- Comparación y descarga CSV para el estado y los 125 municipios. Se incorporan las coberturas
+  de Impact Observatory, Microsoft y Esri de 2017 a 2024, los conteos anuales estatales de CONAFOR
+  de 1970 a 2025 y los municipales desde 2012. La calculadora separa el balance por tipo de bosque
+  y clase de suelo de la serie NDVI. Los avisos del mapa distinguen la falta de polígonos
+  del conteo de eventos. Ver `--historico` en el README.
+
 - **Capas espaciales INEGI Serie VII (carga diferida)** en `mapa_interactivo.py` (`--zona-forestal`,
   con auto-detección de `usv_serie7_edomex.gpkg`) y `plantilla_mapa.html`:
   - Vista **«Tipo de bosque»** (`cuadriculas/tipo_bosque.png`, 6 tipos diferenciados por color con

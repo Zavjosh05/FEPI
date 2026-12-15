@@ -291,11 +291,11 @@ def preparar_periodo(carpeta, clave, ancho_px):
                "en_bosque": round(float(i["quemado_en_bosque_ha"].sum())),
                "perdido": round(float(i["perdido_al_cierre_ha"].sum()))}
         if (anios == actual).sum() == 0:
-            notas.append(f"No hay polígonos de incendios de {actual} (CONAFOR aún no los publica). La pérdida "
+            notas.append(f"No hay polígonos de incendios de {actual} en la capa utilizada. La pérdida "
                          f"por incendio no incluye lo que se quemó en {actual}; eso quedó dentro de "
                          f"“otras pérdidas”.")
     else:
-        notas.append("No hay polígonos de incendios de CONAFOR para este periodo (aún no se publican), así "
+        notas.append("El mapa no incluye polígonos de incendios de CONAFOR para este periodo, así "
                      "que toda la pérdida aparece como “otras pérdidas”.")
     sufijo = f" ({meses_corto})" if preliminar else ""
     # Identificador de archivo: el par de años, y la ventana si no es la de nov-dic (para que un
@@ -782,6 +782,8 @@ def main():
     p.add_argument("--fragmento", action="store_true",
                    help="con --salida: sin <html>/<head>/<body> (para publicarla como Artifact)")
     p.add_argument("--sitio", help="carpeta del sitio estático (index.html + datos/), p. ej. ../docs/calculadora")
+    p.add_argument("--historico", action="store_true",
+                   help="descargar y agregar las coberturas anuales de 14Q e incendios del Estado de México")
     p.add_argument("--infys", default="datos/edomex/infys",
                    help="carpeta con los CSV del INFyS 2015-2020 (ver su LEEME.md), para las especies por municipio")
     p.add_argument("--incendios", default="datos/edomex/incendios_conafor_edomex.gpkg",
@@ -795,6 +797,10 @@ def main():
 
     archivos = armar_datos(a.carpetas, a.unidades, a.campo_unidad, a.titulo, a.ancho_px, a.validacion,
                            a.incendios, a.infys, a.zona_forestal)
+    if a.historico:
+        from historico import generar
+        archivos["historico.json"] = generar(archivos)
+        archivos["indice.json"]["archivos"].append("historico.json")
     idx = archivos["indice.json"]
     plantilla = (Path(__file__).resolve().parent / "plantilla_mapa.html").read_text(encoding="utf-8")
     resumen = (f"{len(idx['comparaciones'])} comparación(es)"

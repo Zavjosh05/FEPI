@@ -275,19 +275,19 @@ def test_hu_7_3_el_indice_marca_los_anios_sin_capa(indice, comparaciones):
 def test_hu_7_3_anio_sin_capa_se_senala_en_cifras_tabla_y_capa(abrir, comparaciones):
     c = next(x for x in comparaciones if x["id"] == "2024_2025")
     page, reg = abrir()  # el periodo inicial es 2024 → 2025
-    assert "CONAFOR aún no publica los incendios de 2025" in page.locator("#cifras").inner_text()
-    assert "CONAFOR aún no publica los incendios de 2025" in page.locator("#incendios-aviso").inner_text()
+    assert "El mapa no incluye polígonos de CONAFOR de 2025" in page.locator("#cifras").inner_text()
+    assert "El mapa no incluye polígonos de CONAFOR de 2025" in page.locator("#incendios-aviso").inner_text()
     assert "†" in page.locator("#tabla-balance").text_content() and "†" in page.locator("#cascada svg").text_content()
-    assert "CONAFOR aún no publica los incendios de 2025" in page.locator("#nota-tabla").inner_text()
+    assert "El mapa no incluye polígonos de CONAFOR de 2025" in page.locator("#nota-tabla").inner_text()
     _abrir_tabla(page)
     fila = page.locator("#tabla-incendios-anio tr[data-anio='2025']")
     assert fila.get_attribute("data-sin-capa") == "1"
-    assert "CONAFOR aún no publica los incendios de 2025" in fila.inner_text()
+    assert "El mapa no incluye polígonos de CONAFOR de 2025" in fila.inner_text()
     anterior = page.locator("#tabla-incendios-anio tr[data-anio='2024']")
     assert anterior.get_attribute("data-sin-capa") is None
     _vista_incendios(page)
     assert page.locator("#aviso-capa").is_visible()
-    assert "CONAFOR aún no publica los incendios de 2025" in page.locator("#aviso-capa").inner_text()
+    assert "El mapa no incluye polígonos de CONAFOR de 2025" in page.locator("#aviso-capa").inner_text()
     assert "2025" in page.locator("#nota-mapa").inner_text()
     assert reg.errores == [], reg.errores
 
@@ -300,7 +300,7 @@ def test_hu_7_3_periodo_sin_incendios_publicados_no_se_muestra_como_cero(abrir, 
     page.wait_for_function("() => document.getElementById('incendios-titulo')?.textContent.includes('preliminar')", timeout=30_000)
     tile = page.locator("#cifras .cifra", has_text="Pérdida por incendio")
     assert "sin dato" in tile.inner_text()
-    assert "CONAFOR aún no publica los incendios de 2025 y 2026" in tile.inner_text()
+    assert "El mapa no incluye polígonos de CONAFOR de 2025 y 2026" in tile.inner_text()
     assert "sin dato" in page.locator("#tabla-balance").text_content()
     celdas = page.eval_on_selector_all("#filas tr td:nth-child(3)", "ts => ts.map(t => t.textContent)")
     assert celdas and set(celdas) == {"sin dato"}, "ningún municipio muestra 0 ha de incendio"
@@ -317,7 +317,7 @@ def test_hu_7_3_el_periodo_completo_no_lleva_aviso_de_sin_capa(abrir, comparacio
     page, _ = abrir()
     _elegir_par(page, c)
     assert page.locator("#incendios-aviso").count() == 0
-    assert "CONAFOR aún no publica" not in page.locator("#cifras").inner_text()
+    assert "El mapa no incluye polígonos de CONAFOR" not in page.locator("#cifras").inner_text()
     assert page.locator("#nota-tabla").is_hidden()
 
 
