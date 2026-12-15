@@ -17,13 +17,33 @@ from pathlib import Path
 import pytest
 
 RAIZ = Path(__file__).resolve().parents[2]
+RESULTADOS = RAIZ / "calculadora" / "resultados"
 SITIO = RAIZ / "docs" / "calculadora"
 DATOS = SITIO / "datos"
 ARCHIVO_UNICO = RAIZ / "docs" / "mapa_edomex.html"
-SERIE = RAIZ / "calculadora" / "resultados" / "edomex_serie_2023_2025"
+
+
+def _detectar_serie() -> Path:
+    """Carpeta de la serie publicada según datos/indice.json (con fallback a 2023-2025)."""
+    fallback = RESULTADOS / "edomex_serie_2023_2025"
+    ruta_indice = DATOS / "indice.json"
+    if ruta_indice.exists():
+        try:
+            datos = json.loads(ruta_indice.read_text(encoding="utf-8"))
+            anios = (datos.get("serie") or {}).get("anios") or datos.get("anios") or []
+            if len(anios) >= 2:
+                candidato = RESULTADOS / f"edomex_serie_{anios[0]}_{anios[-1]}"
+                if candidato.exists():
+                    return candidato
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+    return fallback
+
+
+SERIE = _detectar_serie()
 CAPTURAS = RAIZ / "documentacion" / "3_sprints" / "sprint_1" / "capturas"
 CAPTURAS_S2 = RAIZ / "documentacion" / "3_sprints" / "sprint_2" / "capturas"
-PRELIMINAR = RAIZ / "calculadora" / "resultados" / "edomex_2025_2026_sepoct"
+PRELIMINAR = RESULTADOS / "edomex_2025_2026_sepoct"
 VIEWPORT = {"width": 1366, "height": 900}
 
 

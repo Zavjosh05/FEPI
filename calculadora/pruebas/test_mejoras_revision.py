@@ -1,0 +1,382 @@
+"""Pruebas de las mejoras de revisión de la Calculadora forestal.
+
+Verifican las mejoras implementadas en `mapa_interactivo.py` y `plantilla_mapa.html`:
+  - Modo «Un año» sin métricas ni columnas de cambio o tendencia;
+  - Histograma de variación anual dentro de `#evolucion` (`#evolucion-var`);
+  - Comparador «Antes / después» con deslizador y recorte sincronizado (`clipPath`);
+  - Capa de referencia «Tipo de bosque» (INEGI Serie VII) con carga diferida y filtrado por clase;
+  - Capa de referencia «Uso de suelo (Serie VII)» con carga diferida y resumen estatal/municipal;
+  - Aislamiento interactivo de pérdida por incendio desde la tarjeta `#cifra-incendio`;
+  - Ausencia de desborde horizontal en móvil (375x812) para las vistas nuevas.
+"""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+from playwright.sync_api import expect
+
+from conftest import DATOS, Registro, esperar_lista, miles
+
+
+def _leer(ruta):
+    return json.loads((DATOS / ruta).read_text(encoding="utf-8"))
+
+
+def _comparacion_inicial(indice):
+    """Balance anual más reciente de un año (mismo criterio que plantilla_mapa.html)."""
+    anuales = [c for c in indice["comparaciones"] if not c["preliminar"]]
+    return sorted(anuales, key=lambda c: (-c["actual"], c["actual"] - c["base"]))[0]
+
+
+def _elegir_par(page, c):
+    page.select_option("#hasta", str(c["actual"]))
+    page.select_option("#desde", str(c["base"]))
+    etiqueta = c["etiqueta"] + (" (preliminar)" if c["preliminar"] else "")
+    page.wait_for_function(
+        "e => document.getElementById('balance-titulo')?.textContent.includes(e) && document.getElementById('cargando').hidden",
+        arg=etiqueta,
+        timeout=30_000,
+    )
+    esperar_lista(page, f"cambio_{c['id']}.png")
+
+
+def _ir_a_un_anio(page, indice):
+    btn = page.get_by_role("radio", name="Un año", exact=True)
+    btn.click()
+    expect(btn).to_be_checked(timeout=30_000)
+    anio = indice["anios"][-1]
+    esperar_lista(page, f"bosque_{anio}.png")
+    return anio
+
+
+def _esperar_comparador(page, capa_antes, capa_despues):
+    page.wait_for_function(
+        """([antes, despues]) => {
+            const c = document.getElementById("cargando");
+            const r1 = document.querySelector("image.raster:not(.raster-despues)");
+            const r2 = document.querySelector("image.raster-despues");
+            return c && c.hidden
+                && r1 && (r1.getAttribute("href") || "").startsWith("data:") && r1.getAttribute("data-capa") === antes
+                && r2 && (r2.getAttribute("href") || "").startsWith("data:") && r2.getAttribute("data-capa") === despues;
+        }""",
+        arg=[capa_antes, capa_despues],
+        timeout=30_000,
+    )
+
+
+def _esperar_cambio_raster(page, href_previo):
+    page.wait_for_function(
+        """prev => {
+            const r = document.querySelector("image.raster:not(.raster-despues)");
+            const c = document.getElementById("cargando");
+            const h = r && r.getAttribute("href");
+            return c && c.hidden && h && h.startsWith("data:") && h !== prev;
+        }""",
+        arg=href_previo,
+        timeout=20_000,
+    )
+
+
+def _esperar_raster_exacto(page, href_esperado):
+    page.wait_for_function(
+        """esperado => {
+            const r = document.querySelector("image.raster:not(.raster-despues)");
+            const c = document.getElementById("cargando");
+            return c && c.hidden && r && r.getAttribute("href") === esperado;
+        }""",
+        arg=href_esperado,
+        timeout=20_000,
+    )
+
+
+def test_modo_un_anio_sin_metricas_de_cambio(abrir, indice):
+    page, reg = abrir()
+    anio = _ir_a_un_anio(page, indice)
+
+    etiquetas = [t.strip() for t in page.locator("#cifras .cifra .etiqueta").all_text_contents()]
+    assert f"Bosque {anio}" in etiquetas, etiquetas
+    assert "Zona forestal" in etiquetas, etiquetas
+    assert "% de la zona forestal" in etiquetas, etiquetas
+
+    texto_cifras = page.locator("#cifras").inner_text()
+    for prohibida in ("Cambio", "Tendencia", "Pérdida por incendio", "Ganancia"):
+        assert prohibida.lower() not in texto_cifras.lower(), (prohibida, texto_cifras)
+
+    encabezados = [t.strip() for t in page.locator("table.municipios thead th").all_text_contents()]
+    claves_col = page.eval_on_selector_all("table.municipios thead th", "ths => ths.map(th => th.dataset.c)")
+    assert encabezados == ["Municipio", f"Bosque {anio} (ha)", "Zona forestal (ha)", "% bosque"], encabezados
+    assert claves_col == ["nombre", "bosque", "zona", "pzona"], claves_col
+    for col in encabezados:
+        for prohibida in ("cambio", "tendencia", "neto", "incendio", "ganancia", "pérdida"):
+            assert prohibida not in col.lower(), (col, prohibida)
+
+    for seccion in ("#balance", "#destino", "#incendios"):
+        el = page.locator(seccion)
+        expect(el).to_have_js_property("hidden", True)
+        expect(el).to_be_hidden()
+
+    assert reg.errores == [], reg.errores
+
+
+def test_histograma_variacion_anual(abrir, indice):
+    page, reg = abrir()
+    anios = indice["anios"]
+    transiciones = [f"{a}→{b}" for a, b in zip(anios, anios[1:])]
+
+    var = page.locator("#evolucion-var")
+    expect(var).to_be_visible()
+
+    grupos = var.locator("svg g[data-trans]")
+    assert grupos.count() == len(anios) - 1
+    assert grupos.evaluate_all("gs => gs.map(g => g.dataset.trans)") == transiciones
+    assert var.locator("line.var-cero").count() == 1
+    assert var.locator("text.var-etiqueta").count() == len(anios) - 1
+    for i in range(len(transiciones)):
+        assert grupos.nth(i).locator("rect.var-barra").count() >= 1, transiciones[i]
+
+    # No altera los conteos propios de la evolución estatal
+    assert page.locator("#evolucion circle.punto").count() == len(anios)
+    assert page.locator("#evolucion tbody tr").count() == len(anios)
+    assert reg.errores == [], reg.errores
+
+
+def test_comparador_antes_despues(abrir, indice, servidor):
+    page, reg = abrir()
+    c0 = _comparacion_inicial(indice)
+    capa_antes = f"bosque_{c0['base']}.png"
+    capa_despues = f"bosque_{c0['actual']}.png"
+
+    # Carga diferida: todavía no se han pedido los rásters anuales ni se ve el control
+    assert f"cuadriculas/{capa_antes}" not in reg.datos(servidor)
+    assert f"cuadriculas/{capa_despues}" not in reg.datos(servidor)
+    expect(page.locator("#comparador-ctrl")).to_be_hidden()
+
+    page.get_by_role("radio", name="Antes / después", exact=True).click()
+    _esperar_comparador(page, capa_antes, capa_despues)
+
+    pedidos = reg.datos(servidor)
+    assert f"cuadriculas/{capa_antes}" in pedidos
+    assert f"cuadriculas/{capa_despues}" in pedidos
+
+    expect(page.locator("#comparador-ctrl")).to_be_visible()
+    expect(page.locator("#deslizador-comp")).to_be_visible()
+    expect(page.locator("#comp-etq-antes")).to_contain_text(str(c0["base"]))
+    expect(page.locator("#comp-etq-despues")).to_contain_text(str(c0["actual"]))
+
+    raster_antes = page.locator("image.raster:not(.raster-despues)")
+    raster_despues = page.locator("image.raster-despues")
+    assert raster_antes.count() == 1
+    assert raster_despues.count() == 1
+    expect(raster_despues).to_be_visible()
+
+    def _clip():
+        return page.evaluate(
+            """() => {
+                const r = document.getElementById("clip-despues-rect");
+                return { x: Number(r.getAttribute("x")), width: Number(r.getAttribute("width")) };
+            }"""
+        )
+
+    w = float(indice["ancho"])
+    c50 = _clip()
+    assert c50["x"] == pytest.approx(w * 0.50, abs=1.0)
+    assert c50["width"] == pytest.approx(w * 0.50, abs=1.0)
+
+    slider = page.locator("#deslizador-comp")
+    slider.evaluate("el => { el.value = '25'; el.dispatchEvent(new Event('input', { bubbles: true })); }")
+    c25 = _clip()
+    assert c25["x"] == pytest.approx(w * 0.25, abs=1.0)
+    assert c25["width"] == pytest.approx(w * 0.75, abs=1.0)
+
+    slider.evaluate("el => { el.value = '80'; el.dispatchEvent(new Event('input', { bubbles: true })); }")
+    c80 = _clip()
+    assert c80["x"] == pytest.approx(w * 0.80, abs=1.0)
+    assert c80["width"] == pytest.approx(w * 0.20, abs=1.0)
+    assert c25["width"] > c50["width"] > c80["width"]
+
+    assert reg.errores == [], reg.errores
+
+
+def test_capa_tipo_bosque(abrir, indice, servidor):
+    assert "capas_usv" in indice and "tipo_bosque" in indice["capas_usv"]
+    clases = indice["capas_usv"]["tipo_bosque"]["clases"]
+    assert len(clases) == 6
+
+    page, reg = abrir()
+    assert "cuadriculas/tipo_bosque.png" not in reg.datos(servidor)
+
+    _ir_a_un_anio(page, indice)
+    assert "cuadriculas/tipo_bosque.png" not in reg.datos(servidor)
+
+    page.get_by_role("radio", name="Tipo de bosque", exact=True).click()
+    esperar_lista(page, "tipo_bosque.png")
+
+    assert "cuadriculas/tipo_bosque.png" in reg.datos(servidor)
+    assert "Tipo de bosque" in page.locator("#leyenda-titulo").inner_text()
+
+    casillas = page.locator("#leyenda input[type=checkbox]")
+    assert casillas.count() == 6
+    texto_leyenda = page.locator("#leyenda").inner_text()
+    for cl in clases:
+        assert cl["nombre"] in texto_leyenda, cl["nombre"]
+    assert all(casillas.nth(i).is_checked() for i in range(6))
+
+    href_inicial = page.locator("image.raster:not(.raster-despues)").get_attribute("href")
+    assert href_inicial and href_inicial.startswith("data:")
+
+    # Desmarcar Coníferas (id=1) actualiza el ráster y marca la etiqueta como apagada
+    page.locator("#leyenda input[data-id='1']").uncheck()
+    _esperar_cambio_raster(page, href_inicial)
+    assert not page.locator("#leyenda input[data-id='1']").is_checked()
+    assert "apagada" in (page.locator("#leyenda input[data-id='1']").locator("xpath=..").get_attribute("class") or "")
+
+    # Volver a marcar restaura el ráster original
+    page.locator("#leyenda input[data-id='1']").check()
+    _esperar_raster_exacto(page, href_inicial)
+    assert page.locator("#leyenda input[data-id='1']").is_checked()
+    assert reg.errores == [], reg.errores
+
+
+def test_capa_uso_suelo_serie_vii(abrir, indice, servidor):
+    assert "capas_usv" in indice and "uso_suelo" in indice["capas_usv"]
+    clases = indice["capas_usv"]["uso_suelo"]["clases"]
+    assert len(clases) == 5
+
+    usv = _leer("uso_suelo_serie_vii.json")
+    page, reg = abrir()
+    assert "cuadriculas/uso_suelo_serie_vii.png" not in reg.datos(servidor)
+    assert "uso_suelo_serie_vii.json" not in reg.datos(servidor)
+
+    _ir_a_un_anio(page, indice)
+    assert "cuadriculas/uso_suelo_serie_vii.png" not in reg.datos(servidor)
+    assert "uso_suelo_serie_vii.json" not in reg.datos(servidor)
+
+    page.get_by_role("radio", name="Uso de suelo (Serie VII)", exact=True).click()
+    esperar_lista(page, "uso_suelo_serie_vii.png")
+
+    pedidos = reg.datos(servidor)
+    assert "cuadriculas/uso_suelo_serie_vii.png" in pedidos
+    assert "uso_suelo_serie_vii.json" in pedidos
+
+    assert "Uso de suelo (Serie VII)" in page.locator("#leyenda-titulo").inner_text()
+    casillas = page.locator("#leyenda input[type=checkbox]")
+    assert casillas.count() == 5
+    texto_leyenda = page.locator("#leyenda").inner_text()
+    for cl in clases:
+        assert cl["nombre"] in texto_leyenda, cl["nombre"]
+
+    resumen = page.locator("#usv-resumen")
+    expect(resumen).to_be_visible()
+    assert indice["titulo"] in resumen.locator("h4").inner_text()
+    assert resumen.locator(".usv-barras li").count() == 5
+    texto_estatal = resumen.inner_text()
+    for val in usv["totales"]:
+        assert miles(val) + " ha" in texto_estatal, (val, texto_estatal)
+
+    # Elegir un municipio actualiza #usv-resumen con las cifras municipales
+    muni = "Toluca" if "Toluca" in usv["por_mun"] else next(m for m, vs in usv["por_mun"].items() if vs[0] > 0)
+    page.fill("#buscar", muni)
+    page.dispatch_event("#buscar", "change")
+    page.wait_for_function(
+        "n => document.querySelector('#usv-resumen h4')?.textContent.includes(n) && document.getElementById('cargando').hidden",
+        arg=muni,
+        timeout=20_000,
+    )
+    texto_muni = resumen.inner_text()
+    assert muni in resumen.locator("h4").inner_text()
+    for val in usv["por_mun"][muni]:
+        assert miles(val) + " ha" in texto_muni, (muni, val, texto_muni)
+    assert texto_muni != texto_estatal
+    assert reg.errores == [], reg.errores
+
+
+def test_clic_perdida_incendio_aisla_en_mapa(abrir, indice):
+    # Comparación principal de la serie (lapso completo cerrado) con pérdida por incendio > 0
+    c = next(
+        x
+        for x in indice["comparaciones"]
+        if not x["preliminar"]
+        and x["incendios_estado"] != "sin_datos"
+        and _leer(f"comparaciones/{x['id']}.json")["tot"]["inc"] > 0
+    )
+
+    page, reg = abrir()
+    _elegir_par(page, c)
+
+    tarjeta = page.locator("#cifra-incendio")
+    expect(tarjeta).to_be_visible()
+    assert tarjeta.get_attribute("role") == "button"
+    assert tarjeta.get_attribute("aria-pressed") == "false"
+    assert "pérdida por incendio" in tarjeta.inner_text().lower()
+
+    def _estado_casillas():
+        raw = page.eval_on_selector_all(
+            "#leyenda input[type=checkbox]",
+            "els => Object.fromEntries(els.map(e => [Number(e.dataset.k), e.checked]))",
+        )
+        return {int(k): v for k, v in raw.items()}
+
+    assert _estado_casillas() == {1: True, 2: True, 3: True, 4: True}
+    href_todas = page.locator("image.raster:not(.raster-despues)").get_attribute("href")
+    assert href_todas and href_todas.startswith("data:")
+
+    # Primer clic: aísla solo pérdida por incendio (clase 2)
+    tarjeta.click()
+    _esperar_cambio_raster(page, href_todas)
+    assert tarjeta.get_attribute("aria-pressed") == "true"
+    assert "activa" in (tarjeta.get_attribute("class") or "")
+    assert _estado_casillas() == {1: False, 2: True, 3: False, 4: False}
+    assert "solo pérdida por incendio" in page.locator("#nota-mapa").inner_text().lower()
+
+    # Segundo clic: restaura todas las clases
+    tarjeta.click()
+    _esperar_raster_exacto(page, href_todas)
+    assert tarjeta.get_attribute("aria-pressed") == "false"
+    assert "activa" not in (tarjeta.get_attribute("class") or "")
+    assert _estado_casillas() == {1: True, 2: True, 3: True, 4: True}
+    assert reg.errores == [], reg.errores
+
+
+def test_movil_nuevas_vistas_sin_desborde(browser, servidor, indice):
+    ctx = browser.new_context(
+        viewport={"width": 375, "height": 812},
+        locale="es-MX",
+        is_mobile=True,
+        device_scale_factor=2,
+    )
+    page = ctx.new_page()
+    reg = Registro(page)
+    try:
+        page.goto(servidor)
+        esperar_lista(page)
+        c0 = _comparacion_inicial(indice)
+
+        # Modo «Comparar años», vista «Antes / después» (comparador)
+        page.get_by_role("radio", name="Antes / después", exact=True).click()
+        _esperar_comparador(page, f"bosque_{c0['base']}.png", f"bosque_{c0['actual']}.png")
+        expect(page.locator("#comparador-ctrl")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), (
+            "scroll horizontal en móvil (comparador)"
+        )
+
+        # Modo «Un año», vista «Tipo de bosque»
+        _ir_a_un_anio(page, indice)
+        page.get_by_role("radio", name="Tipo de bosque", exact=True).click()
+        esperar_lista(page, "tipo_bosque.png")
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), (
+            "scroll horizontal en móvil (tipo_bosque)"
+        )
+
+        # Modo «Un año», vista «Uso de suelo (Serie VII)»
+        page.get_by_role("radio", name="Uso de suelo (Serie VII)", exact=True).click()
+        esperar_lista(page, "uso_suelo_serie_vii.png")
+        expect(page.locator("#usv-resumen")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), (
+            "scroll horizontal en móvil (uso_suelo)"
+        )
+
+        assert reg.errores == [], reg.errores
+    finally:
+        ctx.close()

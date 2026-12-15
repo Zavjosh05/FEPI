@@ -111,7 +111,7 @@ NUBES_MAX = 60               # % máximo de nubes por escena (eo:cloud_cover); -
 BLOQUE_COG = 1024            # bloque interno de los COG: 1024 px de 10 m = 512 px de 20 m = 10.24 km
 LADO_TESELA = 100_000        # las teselas Sentinel-2 (MGRS) arrancan cada 100 km
 HILOS_INCENDIOS = 6          # incendios que se calculan a la vez (--hilos-incendios)
-CACHE_RAM_MB = 512           # caché de GDAL en memoria para las lecturas de los COG
+CACHE_RAM_MB = 1024          # caché de GDAL en memoria para las lecturas de los COG
 
 # Códigos del ráster de cambio
 SIN_BOSQUE, ESTABLE, PERD_INCENDIO, PERD_OTRA, GANANCIA = 0, 1, 2, 3, 4
@@ -729,13 +729,21 @@ def geobox_de(gdf):
 
 def buscar_items(geobox, inicio, fin, nubes_max=NUBES_MAX):
     from pystac_client import Client
+    from pystac_client.exceptions import APIError
     bbox = list(geobox.geographic_extent.boundingbox)
-    cat = Client.open(STAC_URL, timeout=120)  # sin límite, una consulta colgada no termina nunca
-    for col in COLECCIONES:
-        items = list(cat.search(collections=[col], bbox=bbox, datetime=f"{inicio}/{fin}",
-                                query={"eo:cloud_cover": {"lt": nubes_max}}).items())
-        if items:
-            return items
+    for intento in range(3):
+        try:
+            cat = Client.open(STAC_URL, timeout=120)  # sin límite, una consulta colgada no termina nunca
+            for col in COLECCIONES:
+                items = list(cat.search(collections=[col], bbox=bbox, datetime=f"{inicio}/{fin}",
+                                        query={"eo:cloud_cover": {"lt": nubes_max}}).items())
+                if items:
+                    return items
+            return []
+        except APIError:
+            if intento == 2:
+                raise
+            time.sleep(2 * (intento + 1))
     return []
 
 
@@ -823,16 +831,22 @@ def compuesto_indice(items, indice, geobox) -> np.ndarray:
     grupos = defaultdict(list)
     for it in items:
         grupos[_escala(it, b1)].append(it)
+    usar_dask = max(geobox.shape) > 512
+    ch = {"x": 2048, "y": 2048} if usar_dask else None
     partes = []
     for (escala, offset), its in grupos.items():
         ds = load(its, bands=[b1, b2, "scl"], geobox=geobox, groupby="solar_day",
-                  chunks={"x": 2048, "y": 2048}, resampling={"scl": "nearest", "*": "bilinear"})
+                  chunks=ch, resampling={"scl": "nearest", "*": "bilinear"}, fail_on_error=False)
         ok = ds["scl"].isin(SCL_VALIDOS) & (ds[b1] > 0) & (ds[b2] > 0)
         x1 = ds[b1].astype("float32") * escala + offset
         x2 = ds[b2].astype("float32") * escala + offset
         partes.append(((x1 - x2) / (x1 + x2)).where(ok))
     serie = xr.concat(partes, dim="time") if len(partes) > 1 else partes[0]
-    return serie.chunk({"time": -1}).median("time", skipna=True).compute().values
+    if usar_dask:
+        return serie.chunk({"time": -1}).median("time", skipna=True).compute().values
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        return serie.median("time", skipna=True).values
 
 
 def _dif_norm(a, b):
@@ -930,10 +944,15 @@ class CatalogoLocal:
         # Igual que la consulta inicio/fin: desde las 00:00 de inicio hasta el final del día fin
         t0, t1 = pd.Timestamp(str(inicio)), pd.Timestamp(str(fin)) + pd.Timedelta(days=1)
         res = [it for it, h, t in zip(self.items, self.huellas, self.fechas) if t0 <= t < t1 and h.intersects(caja)]
-        return res or buscar_items(geobox, inicio, fin, self.nubes_max)
+        if res:
+            return res
+        try:
+            return buscar_items(geobox, inicio, fin, self.nubes_max)
+        except Exception:
+            return []
 
 
-def dnbr_incendio(geobox_total, geom, fecha, nubes_max=NUBES_MAX, catalogo=None):
+def dnbr_incendio(geobox_total, geom, fecha, nubes_max=NUBES_MAX, catalogo=None, escenas_max=None):
     """dNBR = NBR antes - NBR después, en la ventana del polígono (alineada a la malla total)."""
     w = ventana_incendio(geobox_total, geom)
     if w is None:
@@ -941,8 +960,10 @@ def dnbr_incendio(geobox_total, geom, fecha, nubes_max=NUBES_MAX, catalogo=None)
     r0, r1, c0, c1 = w
     sub = geobox_total[r0:r1, c0:c1]
     buscar = catalogo.buscar if catalogo else (lambda g, i, f: buscar_items(g, i, f, nubes_max))
-    antes = buscar(sub, (fecha - timedelta(days=75)).date(), (fecha - timedelta(days=5)).date())
-    despues = buscar(sub, (fecha + timedelta(days=10)).date(), (fecha + timedelta(days=70)).date())
+    antes = limitar_escenas(buscar(sub, (fecha - timedelta(days=75)).date(), (fecha - timedelta(days=5)).date()),
+                            escenas_max)
+    despues = limitar_escenas(buscar(sub, (fecha + timedelta(days=10)).date(), (fecha + timedelta(days=70)).date()),
+                              escenas_max)
     if not antes or not despues:
         return None
     dnbr = compuesto_indice(antes, "nbr", sub) - compuesto_indice(despues, "nbr", sub)
@@ -1293,11 +1314,24 @@ def calcular_por_bloques(geobox, bloques, capas, leer_ndvi, leer_dnbr, incendios
         log(f"dNBR por incendio ({len(incendios)}; {len(prog.incendios)} ya calculados"
             + (f"; {hilos} a la vez" if hilos > 1 and faltan else "") + ")")
     if hilos > 1 and len(faltan) > 1:
-        # Las lecturas corren adelantadas en paralelo; el proceso y el guardado van en orden
+        # Ventana acotada de lecturas en paralelo: evita saturar RAM/S3 y conserva el orden exacto
         from concurrent.futures import ThreadPoolExecutor
         ejecutor = ThreadPoolExecutor(hilos)
-        futuros = {i: ejecutor.submit(leer_dnbr, geom, fecha) for i, (_, fecha, geom, _) in faltan}
-        obtener = lambda i, geom, fecha: futuros[i].result()  # noqa: E731
+        limite = max(hilos * 2, 8)
+        cola = iter(faltan)
+        futuros = {}
+        def _encolar():
+            while len(futuros) < limite:
+                try:
+                    idx, (_, fch, gm, _) = next(cola)
+                except StopIteration:
+                    break
+                futuros[idx] = ejecutor.submit(leer_dnbr, gm, fch)
+        _encolar()
+        def obtener(i, geom, fecha):
+            res_f = futuros.pop(i).result()
+            _encolar()
+            return res_f
     else:
         ejecutor = None
         obtener = lambda i, geom, fecha: leer_dnbr(geom, fecha)  # noqa: E731
@@ -1772,6 +1806,10 @@ def _ejecutar(a, anios, serie):
     if a.incendios:
         inc = gpd.read_file(a.incendios).to_crs(CRS)
         inc = inc[inc.intersects(zona_aoi)].copy()
+        if a.solo_incendios_forestales and zf is not None and refo is None:
+            antes_n = len(inc)
+            inc = inc[inc.intersects(zf.union_all())].copy()
+            print(f"Incendios que tocan la zona forestal: {len(inc)} de {antes_n}")
         inc["_fecha"] = leer_fechas(inc[a.campo_fecha])
         ini, fin = limites[0], limites[-1]
         fuera = inc[(inc["_fecha"] >= fin)]
@@ -1817,7 +1855,7 @@ def _ejecutar(a, anios, serie):
         print(f"Escenas para el dNBR, buscadas una vez: {len(catalogo.items)}")
 
     def leer_dnbr(geom, fecha):
-        return dnbr_incendio(gb, geom, fecha, a.nubes_max, catalogo)
+        return dnbr_incendio(gb, geom, fecha, a.nubes_max, catalogo, a.escenas_incendio_max)
 
     def leer_rasgos(anio, b, filas, cols):
         gbb = b.geobox(gb)
@@ -2503,6 +2541,12 @@ def _opciones_calculo(r):
     r.add_argument("--hilos-incendios", type=int, default=HILOS_INCENDIOS,
                    help=f"incendios cuyo dNBR se lee a la vez; por defecto {HILOS_INCENDIOS}. No cambia "
                         "el resultado; 1 = uno por uno")
+    r.add_argument("--escenas-incendio-max", type=int, default=None,
+                   help="máximo de escenas por tesela antes y después de cada incendio para el dNBR "
+                        "(las menos nubladas); por defecto todas")
+    r.add_argument("--solo-incendios-forestales", action="store_true",
+                   help="evaluar dNBR solo en incendios cuyo polígono intersecta la zona forestal "
+                        "(no cambia el balance del bosque)")
     r.add_argument("--reiniciar", action="store_true",
                    help="descartar el avance de una corrida interrumpida y empezar de nuevo")
 

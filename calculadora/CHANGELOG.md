@@ -6,6 +6,35 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ## Sin publicar
 
+### Agregado
+
+- **Capas espaciales INEGI Serie VII (carga diferida)** en `mapa_interactivo.py` (`--zona-forestal`,
+  con auto-detección de `usv_serie7_edomex.gpkg`) y `plantilla_mapa.html`:
+  - Vista **«Tipo de bosque»** (`cuadriculas/tipo_bosque.png`, 6 tipos diferenciados por color con
+    casillas interactivas en la leyenda).
+  - Vista **«Uso de suelo (Serie VII)»** (`cuadriculas/uso_suelo_serie_vii.png` y
+    `uso_suelo_serie_vii.json`, 5 usos con casillas interactivas y resumen estatal o por municipio).
+- **Comparador visual «Antes / después»** en modo «Comparar años» con deslizador interactivo (`0–100 %`)
+  y línea divisoria sobre el mapa entre la cobertura del año inicial y el año final.
+- **Histograma de variación anual** dentro de «Evolución del bosque» (ganancia hacia arriba; pérdida por
+  incendio y otras pérdidas hacia abajo por periodo consecutivo).
+- **Aislamiento de incendios desde KPI:** clic sobre la tarjeta «Pérdida por incendio» para aislar en
+  el mapa únicamente los píxeles perdidos por fuego (separados de la ganancia neta).
+- **Pérdida y ganancia por tipo de bosque** en la tarjeta de balance (estatal y por municipio), con
+  aclaración metodológica respecto a las especies del inventario INFyS 2015–2020.
+- Opciones `--escenas-incendio-max` y `--solo-incendios-forestales`, lectura directa sin Dask en
+  ventanas pequeñas y reintentos en `buscar_items` en `src/prototipo_masa_forestal.py`.
+- Pruebas nuevas `pruebas/test_mejoras_revision.py` (7 pruebas de navegador) y compatibilidad dinámica
+  de `conftest.py`, `test_hu_7_1`, `test_hu_7_2` y `test_hu_7_4` para series de distinta longitud.
+
+### Cambiado
+
+- **Modo «Un año» puro:** se retiraron tarjetas, columnas, avisos y vistas diferenciales (cambio y
+  tendencia) del modo de un solo año para mostrar únicamente estado anual, composición por tipo de
+  bosque, uso de suelo e inventario forestal.
+- Ordenamiento de comparaciones en `mapa_interactivo.py` preparado para series de más años (lapso
+  completo cerrado primero, luego periodos consecutivos, lapsos intermedios y preliminares al final).
+
 ### Corregido
 
 - La calibración excluye los puntos sin interpretar y comprueba las etiquetas de bosque. El muestreo predeterminado usa el ráster de la serie anual. Las dos presentaciones del mapa incorporan el icono de la pestaña. El detalle y las verificaciones están en la [bitácora de FEPI](../documentacion/5_seguimiento/BITACORA.md#revisión-de-codex-del-1-de-diciembre-de-2026), W-32, W-34 y W-35.

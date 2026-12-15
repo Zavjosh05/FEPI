@@ -107,12 +107,33 @@ def test_hu_7_4_los_destinos_suman_las_otras_perdidas_del_periodo(comparaciones)
             assert v[0] == pytest.approx(comp["filas"][muni][otras], abs=0.011), (c["id"], muni)
 
 
+def _esperadas_exactitud():
+    """Pares (clave_exactitud, anio) esperados a partir de destino_perdidas_*.csv en SERIE y PRELIMINAR."""
+    esperadas = {}
+    for preliminar, carpeta in ((False, SERIE), (True, PRELIMINAR)):
+        if not carpeta.exists():
+            continue
+        for ruta in sorted(carpeta.glob("destino_perdidas_*.csv")):
+            clave = ruta.stem.removeprefix("destino_perdidas_")
+            base, actual = (int(x) for x in clave.split("_"))
+            pares = [
+                (f"{a}_{a + 1}", a + 1)
+                for a in range(base, actual)
+                if (carpeta / f"destino_exactitud_{a}_{a + 1}.csv").exists()
+            ]
+            if not pares and (carpeta / f"destino_exactitud_{clave}.csv").exists():
+                pares = [(clave, actual)]
+            esperadas[(preliminar, clave)] = pares
+    return esperadas
+
+
 def test_hu_7_4_la_exactitud_es_la_de_los_archivos(comparaciones):
-    esperadas = {"2023_2024": [("2023_2024", 2024)], "2024_2025": [("2024_2025", 2025)],
-                 "2023_2025": [("2023_2024", 2024), ("2024_2025", 2025)]}
+    esperadas = _esperadas_exactitud()
+    assert {(c["preliminar"], c["clave"]) for c in comparaciones} <= set(esperadas)
     for c in comparaciones:
         d = _leer(f"destino/{c['id']}.json")
-        pares = esperadas.get(c["id"]) or [("2025_2026", 2026)]
+        pares = esperadas[(c["preliminar"], c["clave"])]
+        assert pares, c["id"]
         assert [x["anio"] for x in d["exactitud"]] == [a for _, a in pares], c["id"]
         for x, (clave, _) in zip(d["exactitud"], pares):
             g = pd.read_csv(_carpeta(c) / f"destino_exactitud_{clave}.csv").set_index("clase").loc["global"]

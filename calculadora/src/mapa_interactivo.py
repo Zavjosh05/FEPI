@@ -58,6 +58,7 @@ import math
 import re
 import shutil
 import sys
+import warnings
 from datetime import datetime
 from pathlib import Path
 
@@ -66,7 +67,16 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mapa_cambio import leer_cambio_agregado  # noqa: E402
-from prototipo_masa_forestal import DESTINOS, TIPOS_ORDEN  # noqa: E402
+from prototipo_masa_forestal import (  # noqa: E402
+    CLASES_AGRICOLA,
+    CLASES_FORESTALES,
+    CLASES_PECUARIO,
+    CLASES_URBANO,
+    DESTINOS,
+    TIPOS_ORDEN,
+    clase_destino,
+    tipo_bosque,
+)
 
 VERSION_DATOS = 1  # forma de los archivos de datos/ (subirla si cambia)
 BOSQUE_MINIMO_HA = 500
@@ -89,6 +99,41 @@ ULTIMO_ANIO_CONAFOR = 2024
 CAMPOS_INCENDIO = ["clave", "fecha", "municipio", "municipio_conafor", "lon", "lat", "px", "py",
                    "poligono_ha", "quemado_ha", "en_bosque_ha", "perdido_ha"]
 
+# Capas de referencia de INEGI Uso de Suelo y Vegetación Serie VII (carga diferida)
+FUENTE_USV_SERIE_VII = "INEGI Uso de Suelo y Vegetación Serie VII (2021)"
+PALETA_TIPO_BOSQUE = [
+    (0, 0, 0, 0),          # 0: fuera de zona forestal
+    (27, 94, 32, 215),     # 1: Coníferas (#1b5e20)
+    (102, 187, 106, 215),  # 2: Encino (#66bb6a)
+    (0, 137, 123, 215),    # 3: Mesófilo (#00897b)
+    (192, 202, 51, 215),   # 4: Selva baja caducifolia (#c0ca33)
+    (212, 160, 86, 215),   # 5: Zonas semiáridas (#d4a056)
+    (141, 110, 99, 215),   # 6: Otro (#8d6e63)
+]
+CLASES_TIPO_BOSQUE = [
+    {"id": 1, "nombre": "Coníferas", "color": "#1b5e20", "rgb": [27, 94, 32]},
+    {"id": 2, "nombre": "Encino", "color": "#66bb6a", "rgb": [102, 187, 106]},
+    {"id": 3, "nombre": "Mesófilo", "color": "#00897b", "rgb": [0, 137, 123]},
+    {"id": 4, "nombre": "Selva baja caducifolia", "color": "#c0ca33", "rgb": [192, 202, 51]},
+    {"id": 5, "nombre": "Zonas semiáridas", "color": "#d4a056", "rgb": [212, 160, 86]},
+    {"id": 6, "nombre": "Otro", "color": "#8d6e63", "rgb": [141, 110, 99]},
+]
+PALETA_USO_SUELO = [
+    (0, 0, 0, 0),          # 0: fuera del estado
+    (46, 125, 50, 210),    # 1: Zona forestal (#2e7d32)
+    (233, 196, 106, 210),  # 2: Agrícola (#e9c46a)
+    (244, 162, 97, 210),   # 3: Pecuario (#f4a261)
+    (231, 111, 81, 210),   # 4: Urbano (#e76f51)
+    (141, 153, 174, 210),  # 5: Otro uso (#8d99ae)
+]
+CLASES_USO_SUELO = [
+    {"id": 1, "nombre": "Zona forestal", "color": "#2e7d32", "rgb": [46, 125, 50]},
+    {"id": 2, "nombre": "Agrícola", "color": "#e9c46a", "rgb": [233, 196, 106]},
+    {"id": 3, "nombre": "Pecuario", "color": "#f4a261", "rgb": [244, 162, 97]},
+    {"id": 4, "nombre": "Urbano", "color": "#e76f51", "rgb": [231, 111, 81]},
+    {"id": 5, "nombre": "Otro uso", "color": "#8d99ae", "rgb": [141, 153, 174]},
+]
+
 
 def _tipos(carpeta, clave):
     """{"filas": {unidad: {tipo: [cifras]}}, "tot": {tipo: [cifras]}} o None si la corrida no lo tiene."""
@@ -109,6 +154,18 @@ def _png_clases(arr, paso=PASO_CLASES) -> bytes:
     from PIL import Image
     buf = io.BytesIO()
     Image.fromarray((arr * paso).astype(np.uint8), mode="L").save(buf, "PNG", optimize=True)
+    return buf.getvalue()
+
+
+def png_indexado(arr, paleta) -> bytes:
+    """Ráster de índices uint8 como PNG indexado de 8 bits con paleta RGBA."""
+    from PIL import Image
+    img = Image.fromarray(np.asarray(arr, dtype=np.uint8), mode="P")
+    rgb = [c for rgba in paleta for c in rgba[:3]]
+    trns = bytes(rgba[3] for rgba in paleta)
+    img.putpalette(rgb)
+    buf = io.BytesIO()
+    img.save(buf, "PNG", optimize=True, transparency=trns)
     return buf.getvalue()
 
 
@@ -348,11 +405,12 @@ def preparar_serie(carpeta, f):
     codigos = np.zeros(256, dtype=np.uint8)
     for t in range(1, N):
         codigos[anios[t] - 2000] = t
+    paso_perdida = PASO_PERDIDA if (N - 1) * PASO_PERDIDA <= 255 else max(1, 255 // max(1, N - 1))
 
     def ultimo(c):
         yield codigos[c.max(axis=(1, 3))]
     pngs["anio_perdida.png"] = _png_clases(leer_por_celdas(carpeta / "anio_perdida.tif", f, ultimo)[0],
-                                           paso=PASO_PERDIDA)
+                                           paso=paso_perdida)
     exactitud = {k: ({"global": v.get("exactitud_global"), "kappa": v.get("kappa"),
                       "prueba": v.get("muestras_prueba")} if v else None)
                  for k, v in (meta.get("destino") or {}).items()}
@@ -361,7 +419,7 @@ def preparar_serie(carpeta, f):
               "zona_ha": meta.get("zona_forestal_ha"), "clases": meta.get("clases_forestales"),
               "campos": list(CAMPOS_SERIE.values()), "tot": tot, "destino_tot": destino_tot,
               "destinos": DESTINOS, "tend_total": tendencias.get(TOTAL, {}), "sin_encadenar": sin_enc,
-              "exactitud": exactitud, "paso_perdida": PASO_PERDIDA, "fecha": meta.get("fecha")}
+              "exactitud": exactitud, "paso_perdida": paso_perdida, "fecha": meta.get("fecha")}
     return ligero, por_anio, tendencias, pngs
 
 
@@ -443,7 +501,105 @@ def _validacion(carpeta):
              "exhaustividad": _num(r.get("exhaustividad"), 3)} for _, r in v.iterrows()]
 
 
-def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, conafor=None, infys=None):
+def preparar_capas_usv(ruta_usv, unidades, campo_unidad, nombres, malla, campo_clase="CLAVE"):
+    """Capas de referencia de INEGI Uso de Suelo y Vegetación Serie VII sobre la malla de salida.
+
+    Genera:
+      - `tipo_bosque.png`: polígonos forestales (`CLASES_FORESTALES`) clasificados con `tipo_bosque`.
+      - `uso_suelo_serie_vii.png`: zona forestal (1) y usos no forestales (`clase_destino` + 1 → 2..5).
+      - `uso_suelo_serie_vii.json`: hectáreas por municipio y total estatal en CRS métrico EPSG:32614.
+    Regresa (png_tipo, png_uso, resumen_uso, meta_capas_usv).
+    """
+    import geopandas as gpd
+    from rasterio.features import rasterize
+    from rasterio.transform import from_bounds
+
+    (alto, ancho), _f, (izq, abajo, der, arriba), crs = malla
+    crs_metrico = crs if (crs is not None and crs.is_projected) else "EPSG:32614"
+    tr = from_bounds(izq, abajo, der, arriba, ancho, alto)
+
+    usv = gpd.read_file(ruta_usv).to_crs(crs_metrico)
+    clave_txt = usv[campo_clase].fillna("").astype(str)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)
+        forestal = clave_txt.str.contains(CLASES_FORESTALES, regex=True)
+
+    indice_tipo = {t: i + 1 for i, t in enumerate(TIPOS_ORDEN)}
+    pares_tipo = [
+        (geom, indice_tipo[tipo_bosque(c)])
+        for geom, c in zip(usv.geometry[forestal], clave_txt[forestal])
+        if geom is not None and not geom.is_empty
+    ]
+    arr_tipo = (rasterize(pares_tipo, out_shape=(alto, ancho), transform=tr, fill=0, dtype=np.uint8)
+                if pares_tipo else np.zeros((alto, ancho), dtype=np.uint8))
+    png_tipo = png_indexado(arr_tipo, PALETA_TIPO_BOSQUE)
+
+    clases_uso = [
+        1 if es_f else (clase_destino(c, CLASES_AGRICOLA, CLASES_PECUARIO, CLASES_URBANO) + 1)
+        for es_f, c in zip(forestal, clave_txt)
+    ]
+    pares_uso = [
+        (geom, cls)
+        for geom, cls in zip(usv.geometry, clases_uso)
+        if geom is not None and not geom.is_empty
+    ]
+    arr_uso = (rasterize(pares_uso, out_shape=(alto, ancho), transform=tr, fill=0, dtype=np.uint8)
+               if pares_uso else np.zeros((alto, ancho), dtype=np.uint8))
+    png_uso = png_indexado(arr_uso, PALETA_USO_SUELO)
+
+    uni = gpd.read_file(unidades).to_crs(crs_metrico)
+    uni = uni[uni[campo_unidad].astype(str).isin(nombres)][[campo_unidad, "geometry"]].copy()
+    uni[campo_unidad] = uni[campo_unidad].astype(str)
+    usv_cls = gpd.GeoDataFrame({"_clase": clases_uso}, geometry=usv.geometry, crs=crs_metrico)
+    cruce = gpd.overlay(usv_cls, uni, how="intersection")
+    cruce["_area"] = cruce.geometry.area
+
+    areas_tot = cruce.groupby("_clase")["_area"].sum()
+    totales = [round(float(areas_tot.get(k, 0.0)) / 10_000, 1) for k in range(1, 6)]
+
+    areas_mun = cruce.groupby([campo_unidad, "_clase"])["_area"].sum()
+    por_mun = {
+        nm: [round(float(areas_mun.get((nm, k), 0.0)) / 10_000, 1) for k in range(1, 6)]
+        for nm in nombres
+    }
+
+    resumen_uso = {
+        "fuente": FUENTE_USV_SERIE_VII,
+        "clases": [c["nombre"] for c in CLASES_USO_SUELO],
+        "colores": [c["color"] for c in CLASES_USO_SUELO],
+        "totales": totales,
+        "por_mun": por_mun,
+    }
+    meta_capas = {
+        "tipo_bosque": {
+            "archivo": "cuadriculas/tipo_bosque.png",
+            "clases": CLASES_TIPO_BOSQUE,
+        },
+        "uso_suelo": {
+            "archivo": "cuadriculas/uso_suelo_serie_vii.png",
+            "resumen": "uso_suelo_serie_vii.json",
+            "clases": CLASES_USO_SUELO,
+        },
+    }
+    return png_tipo, png_uso, resumen_uso, meta_capas
+
+
+def _orden_periodo(x, max_lapso):
+    """Orden de comparaciones: lapso completo cerrado, consecutivos (1 año), otros intermedios y preliminares."""
+    lapso = x["actual"] - x["base"]
+    if x["preliminar"]:
+        grupo = 3
+    elif lapso == max_lapso and max_lapso > 1:
+        grupo = 0
+    elif lapso == 1:
+        grupo = 1
+    else:
+        grupo = 2
+    return (grupo, lapso, x["base"], x["actual"], x["id"])
+
+
+def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, conafor=None, infys=None,
+                zona_forestal=None):
     """Todos los archivos de datos de la página: {ruta relativa a datos/: dict (JSON) o bytes (PNG)}.
     Los dos modos de salida usan exactamente estos archivos."""
     periodos, carpeta_serie = {}, None
@@ -462,8 +618,8 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
             if llave not in periodos or (pp["serie"] and not periodos[llave]["serie"]):
                 periodos[llave] = pp
     periodos = list(periodos.values())
-    # Primero los balances anuales (los de un año, luego los más largos) y al final los preliminares
-    periodos.sort(key=lambda x: (x["preliminar"], x["actual"] - x["base"], x["base"]))
+    max_lapso = max((x["actual"] - x["base"] for x in periodos if not x["preliminar"]), default=0)
+    periodos.sort(key=lambda x: _orden_periodo(x, max_lapso))
     mallas = {(pp["_malla"][0], pp["_malla"][1], tuple(round(v) for v in pp["_malla"][2])) for pp in periodos}
     if len(mallas) > 1:
         sys.exit("Las corridas no tienen la misma malla (¿distinto --aoi?).")
@@ -482,6 +638,25 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
     ultimo = max(anios_pub) if anios_pub else ULTIMO_ANIO_CONAFOR
 
     archivos = {"municipios.topojson": topo}
+    # Capas de referencia de la Serie VII (tipo de bosque y uso de suelo) si existe el GeoPackage
+    capas_usv = None
+    if zona_forestal is None:
+        candidato_usv = Path(unidades).parent / "usv_serie7_edomex.gpkg"
+        ruta_usv = candidato_usv if candidato_usv.exists() else None
+    elif zona_forestal and Path(zona_forestal).exists():
+        ruta_usv = Path(zona_forestal)
+    else:
+        if zona_forestal:
+            print(f"Aviso: no se encontró {zona_forestal}; la página no tendrá las capas de la Serie VII.")
+        ruta_usv = None
+    if ruta_usv is not None:
+        png_tipo, png_uso, resumen_uso, capas_usv = preparar_capas_usv(
+            ruta_usv, unidades, campo_unidad, nombres, malla
+        )
+        archivos["cuadriculas/tipo_bosque.png"] = png_tipo
+        archivos["cuadriculas/uso_suelo_serie_vii.png"] = png_uso
+        archivos["uso_suelo_serie_vii.json"] = resumen_uso
+
     # Especies registradas en el INFyS (HU-7.5): agregado por municipio, archivo propio que se pide al consultarlo
     inventario = None
     if infys and Path(infys).exists():
@@ -528,7 +703,7 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
         anios = sorted({a for pp in periodos if not pp["preliminar"] for a in (pp["base"], pp["actual"])})
         evolucion = None
     articulo = "del" if titulo.lower().startswith("estado") else "de"
-    archivos["indice.json"] = {
+    indice = {
         "version_datos": VERSION_DATOS, "generado": datetime.now().isoformat(timespec="seconds"),
         "titulo": titulo, "nombre": f"Masa forestal {articulo} {titulo}",
         "ancho": ancho, "alto": alto, "celda": 10 * f, "malla": georef,
@@ -538,9 +713,12 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
         "conafor": {"anios": anios_pub or list(range(2019, ultimo + 1)), "ultimo": ultimo},
         "comparaciones": [{k: pp[k] for k in LIGEROS} for pp in periodos],
         "serie": serie, "validacion": _validacion(validacion), "inventario": inventario,
-        "pasos": {"clases": PASO_CLASES, "perdida": PASO_PERDIDA, "destino": PASO_DESTINO},
+        "pasos": {"clases": PASO_CLASES, "perdida": serie["paso_perdida"] if serie else PASO_PERDIDA, "destino": PASO_DESTINO},
         "destinos": DESTINOS,
         "archivos": sorted(k for k in archivos if k != "indice.json")}
+    if capas_usv is not None:
+        indice["capas_usv"] = capas_usv
+    archivos["indice.json"] = indice
     return archivos
 
 
@@ -608,11 +786,15 @@ def main():
                    help="carpeta con los CSV del INFyS 2015-2020 (ver su LEEME.md), para las especies por municipio")
     p.add_argument("--incendios", default="datos/edomex/incendios_conafor_edomex.gpkg",
                    help="polígonos de incendios de CONAFOR (src/descargar_capas.py), para ubicar cada incendio")
+    p.add_argument("--zona-forestal", default=None,
+                   help="polígonos de uso de suelo y vegetación INEGI Serie VII (por defecto busca "
+                        "usv_serie7_edomex.gpkg junto a --unidades)")
     a = p.parse_args()
     if not a.salida and not a.sitio:
         p.error("falta --salida, --sitio o los dos")
 
-    archivos = armar_datos(a.carpetas, a.unidades, a.campo_unidad, a.titulo, a.ancho_px, a.validacion, a.incendios, a.infys)
+    archivos = armar_datos(a.carpetas, a.unidades, a.campo_unidad, a.titulo, a.ancho_px, a.validacion,
+                           a.incendios, a.infys, a.zona_forestal)
     idx = archivos["indice.json"]
     plantilla = (Path(__file__).resolve().parent / "plantilla_mapa.html").read_text(encoding="utf-8")
     resumen = (f"{len(idx['comparaciones'])} comparación(es)"

@@ -18,8 +18,6 @@ import pytest
 
 from conftest import captura, ARCHIVO_UNICO, CAPTURAS, DATOS, RAIZ, SERIE, Registro, esperar_lista, miles
 
-# Bosque del Estado en la serie 2023-2025 (resultados/edomex_serie_2023_2025/LEEME.md)
-REFERENCIA = {2023: 473_148, 2024: 467_955, 2025: 466_058}
 N_MUNICIPIOS = 125
 TOL_HA = 1.0  # las cifras van redondeadas a 2 decimales (municipios) o 1 (Estado)
 
@@ -30,14 +28,31 @@ def _leer(ruta):
 
 @pytest.fixture(scope="module")
 def serie_csv():
-    return pd.read_csv(SERIE / "serie_2023_2025.csv")
+    rutas = sorted(SERIE.glob("serie_*.csv"))
+    assert rutas, f"falta serie_*.csv en {SERIE}"
+    return pd.read_csv(rutas[0])
+
+
+@pytest.fixture(scope="module")
+def tendencia_csv():
+    rutas = sorted(SERIE.glob("tendencia_*.csv"))
+    assert rutas, f"falta tendencia_*.csv en {SERIE}"
+    return pd.read_csv(rutas[0])
+
+
+@pytest.fixture(scope="module")
+def referencia_estatal(serie_csv):
+    """Bosque total del Estado por año (hectáreas) a partir del CSV de la serie activa."""
+    tot = serie_csv[serie_csv["tipo_bosque"] == "Todos"].groupby("anio")["bosque_ha"].sum()
+    return {int(a): float(v) for a, v in tot.items()}
 
 
 # ---------------------------------------------------------------- Criterio 1: superficie por año
 
-def test_hu_7_1_cada_anio_del_indice_tiene_su_archivo(indice):
+def test_hu_7_1_cada_anio_del_indice_tiene_su_archivo(indice, referencia_estatal):
     anios = indice["anios"]
-    assert anios == sorted(REFERENCIA), "el índice debe listar los años de la serie"
+    assert len(anios) >= 2
+    assert anios == sorted(referencia_estatal), "el índice debe listar los años de la serie"
     for a in anios:
         ruta = DATOS / "anios" / f"{a}.json"
         assert ruta.exists(), f"falta {ruta}"
@@ -58,7 +73,7 @@ def test_hu_7_1_cada_anio_trae_los_125_municipios_y_el_estado(indice):
 
 
 def test_hu_7_1_hectareas_coinciden_con_la_serie(indice, serie_csv):
-    """Cada municipio, tipo y año contra serie_2023_2025.csv."""
+    """Cada municipio, tipo y año contra serie_*.csv."""
     IS = {c: i for i, c in enumerate(indice["serie"]["campos"])}
     columnas = {"zona": "zona_forestal_ha", "bosque": "bosque_ha", "inc": "perdida_incendio_ha",
                 "otras": "otras_perdidas_ha", "gan": "ganancia_ha", "neto": "cambio_neto_ha"}
@@ -79,14 +94,14 @@ def test_hu_7_1_hectareas_coinciden_con_la_serie(indice, serie_csv):
     assert revisadas == len(serie_csv)
 
 
-def test_hu_7_1_estado_coincide_con_la_referencia_y_con_la_suma_de_municipios(indice):
+def test_hu_7_1_estado_coincide_con_la_referencia_y_con_la_suma_de_municipios(indice, referencia_estatal):
     IS = {c: i for i, c in enumerate(indice["serie"]["campos"])}
     for a in indice["anios"]:
         d = _leer(f"anios/{a}.json")
         suma = sum(f["Todos"][IS["bosque"]] for f in d["filas"].values())
         estado = d["estado"]["Todos"][IS["bosque"]]
         assert estado == pytest.approx(suma, abs=TOL_HA), f"{a}: Estado {estado} contra suma {suma}"
-        assert estado == pytest.approx(REFERENCIA[a], abs=TOL_HA), f"{a}: {estado} contra {REFERENCIA[a]}"
+        assert estado == pytest.approx(referencia_estatal[a], abs=TOL_HA), f"{a}: {estado} contra {referencia_estatal[a]}"
         # Lo mismo por tipo de bosque
         for tipo, fila in d["estado"].items():
             s = sum((f[tipo][IS["bosque"]] or 0) for f in d["filas"].values() if tipo in f)
@@ -95,18 +110,20 @@ def test_hu_7_1_estado_coincide_con_la_referencia_y_con_la_suma_de_municipios(in
 
 # ------------------------------------------------------------ Criterio 2: evolución año con año
 
-def test_hu_7_1_indice_trae_la_evolucion_estatal(indice):
+def test_hu_7_1_indice_trae_la_evolucion_estatal(indice, referencia_estatal, tendencia_csv):
     """La evolución del Estado se dibuja solo con el índice (sin cargar los años)."""
     ev = indice["evolucion_estatal"]
     assert [e["anio"] for e in ev] == indice["anios"]
     for e in ev:
-        assert e["bosque_ha"] == pytest.approx(REFERENCIA[e["anio"]], abs=TOL_HA)
+        assert e["bosque_ha"] == pytest.approx(referencia_estatal[e["anio"]], abs=TOL_HA)
     assert ev[0]["cambio_neto_ha"] is None
     for antes, despues in zip(ev, ev[1:]):
         # El cambio neto de cada año es la diferencia con el anterior (balance encadenado)
         assert despues["cambio_neto_ha"] == pytest.approx(despues["bosque_ha"] - antes["bosque_ha"], abs=TOL_HA)
+    fila_tot = tendencia_csv[(tendencia_csv["unidad"] == "Total") & (tendencia_csv["tipo_bosque"] == "Todos")].iloc[0]
     tend = indice["serie"]["tend_total"]["Todos"]
-    assert tend[0] == pytest.approx(-3545.43, abs=0.01)
+    assert tend[0] == pytest.approx(float(fila_tot["tendencia_ha_anio"]), abs=0.01)
+    assert tend[1] == pytest.approx(float(fila_tot["tendencia_pct_anio"]), abs=0.002)
 
 
 def test_hu_7_1_evolucion_de_cada_municipio_en_los_archivos_de_anio(indice):
