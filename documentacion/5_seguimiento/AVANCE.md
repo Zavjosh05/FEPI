@@ -436,3 +436,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-161 | PEG · Verificar los dos dictámenes previos al Comité (R-23) | Hecho | Cotejo de las páginas 131 y 138 del PDF compilado con las reglas de PEG. Se conserva el flujo. |
 | MO-162 | HU-7.2 · Comparar y descargar cambios de arbolado, tipo de bosque, uso de suelo e incendios (C-19) | Hecho | 7/7 pruebas específicas. Sitio y archivo único regenerados sin modificar las corridas existentes. |
 | MO-163 | HU-7.2 · Comparación visual de las series históricas con corte móvil y enlace a la tabla y al CSV (C-20) | Hecho | 9/9 pruebas específicas. Se verificaron también las cuatro capas en el servidor local. |
+| MO-164 | HU-3.2 · Datos de celebración, derechos, obligaciones y firmas por parte en los seis programas y el convenio de PSAHEM (D-163) | Hecho | 34/34 pruebas específicas. Se verificaron siete PDF reales. Los instrumentos enviados conservan su versión. |

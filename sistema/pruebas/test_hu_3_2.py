@@ -1,5 +1,5 @@
 """HU-3.2 · Elaboración del contrato."""
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone as zona
 
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -267,7 +267,19 @@ def test_hu_3_2_pantallas_de_elaboracion_envio_y_pdf(notificadas, modelo_validad
     assert 'data-prueba="sin-modelo-validado"' in sin_modelo
     m = modelo_validado(exp.ejercicio)
     assert "Modelo de prueba" in client.get(f"/contrato/contratos/{exp.folio}/elaborar/").content.decode()
-    r = client.post(f"/contrato/contratos/{exp.folio}/elaborar/", {"modelo": m.pk}, follow=True)
+    url = f"/contrato/contratos/{exp.folio}/elaborar/"
+    assert "Ciudad de México" in client.get(url).content.decode()
+    datos = {"modelo": m.pk, "lugar_celebracion": "Toluca, Estado de México", "fecha_hora_celebracion": "2026-12-16T10:35"}
+    assert client.post(url, {**datos, "lugar_celebracion": " "}).context["form"].errors
+    assert client.post(url, {**datos, "fecha_hora_celebracion": "incorrecta"}).context["form"].errors
+    assert not Contrato.objects.filter(expediente=exp).exists()
+    r = client.post(url, datos, follow=True)
+    elaborado = Contrato.objects.get(expediente=exp)
+    assert "En Toluca, Estado de México, siendo las 10:35 horas del 16 de diciembre de 2026" in elaborado.texto
+    assert not elaborado.firmado_en
+    form = client.get(url).context["form"]
+    assert form.initial["lugar_celebracion"] == datos["lugar_celebracion"]
+    assert timezone.localtime(form.initial["fecha_hora_celebracion"]).strftime("%Y-%m-%dT%H:%M") == datos["fecha_hora_celebracion"]
     html = r.content.decode()
     assert 'data-prueba="contrato"' in html and "CTO-PS-2026-" in html and "Todavía no se envía a la Delegación" in html
     pdf = client.get(f"/contrato/contratos/{exp.folio}/pdf/")
@@ -283,6 +295,39 @@ def test_hu_3_2_pantallas_de_elaboracion_envio_y_pdf(notificadas, modelo_validad
     assert exp.folio in client.get("/bandeja/").content.decode()
     client.login(username="del_toluca", password=contrasena)   # otra Delegación no ve el expediente
     assert client.get(f"/contrato/contratos/{exp.folio}/pdf/").status_code == 404
+
+
+@pytest.mark.parametrize("programa", ["CC", "PS", "RHF", "MFS", "PEG", "PSA", "PSA-FC"])
+def test_hu_3_2_pdf_celebracion_y_partes(notificadas, modelo_validado, usuarios, programa, monkeypatch):
+    from pypdf import PdfReader
+    from weasyprint import HTML
+
+    # Renderizar solo el instrumento, sin encarecer los acuses previos.
+    monkeypatch.setattr(contratos, "_pdf", lambda html: HTML(string=html).write_pdf())
+    _, (exp,) = notificadas(programa.split("-")[0])
+    if programa == "PSA-FC":
+        exp.modalidad = Modalidad.objects.get(ejercicio=exp.ejercicio, clave="fondos_concurrentes")
+        exp.save(update_fields=["modalidad"])
+    modelo = modelo_validado(exp.ejercicio, contratos.tipo_requerido(exp))
+    original = modelo.vigente.texto
+    contrato = contratos.elaborar_contrato(
+        direccion_de(usuarios, exp.ejercicio), exp, modelo,
+        fecha_hora_celebracion=datetime(2026, 12, 17, 2, 15, tzinfo=zona.utc))
+    with contrato.archivo.open("rb") as f:
+        pdf = " ".join(" ".join(p.extract_text() for p in PdfReader(f).pages).split())
+    assert "En Ciudad de México, siendo las 20:15 horas del 16 de diciembre de 2026" in pdf
+    assert modelo.vigente.texto == original and contrato.version_modelo_id == modelo.vigente.pk
+    assert "Derechos y facultades" in pdf and "Obligaciones" in pdf
+    assert "PROBOSQUE" in pdf and "Firmas" in pdf
+    for seccion in ("derechos", "obligaciones"):
+        for item in exp.ejercicio.datos[seccion]:
+            assert item["texto"] in contrato.texto and item["numeral"] in pdf
+    assert ("Por la Comisión Nacional Forestal" in pdf) == (programa == "PSA-FC")
+    if programa == "PEG":
+        assert "Distribución provisional" in pdf and pdf.count("Condición común de la entrega") == 1
+        assert "confirmar con el cliente" not in pdf
+        assert exp.persona_beneficiaria.nombre in pdf.split("Firmas ·")[-1]
+        assert "Firma y sello del núcleo agrario" in pdf and exp.solicitante.nombre in pdf
 
 
 def test_hu_3_2_pantalla_de_contratos_pide_sesion_y_unidad(client, contrasena):

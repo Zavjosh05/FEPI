@@ -15,21 +15,33 @@
   .borrador { border: 2px solid #b02a37; color: #b02a37; font-weight: bold; text-align: center; padding: 6px; margin: 0 0 12px 0; font-size: 11pt; }
   p { text-align: justify; margin: 0 0 9px 0; }
   table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+  tr { break-inside: avoid; }
   th, td { text-align: left; vertical-align: top; padding: 3px 6px; border-bottom: 1px solid #ddd; font-size: 9pt; }
   th { background: #eef3ef; }
   .datos th { width: 32%; background: none; font-weight: normal; color: #444; }
-  .firmas { margin-top: 56px; width: 100%; page-break-inside: avoid; }
-  .firmas td { border: none; width: 50%; text-align: center; padding-top: 34px; }
+  .celebracion { margin: 12px 0; padding: 8px 10px; border-left: 3px solid #1f5130; background: #eef3ef; }
+  .anexo { margin-top: 22px; padding-top: 10px; border-top: 2px solid #1f5130; font-size: 9pt; line-height: 1.35; }
+  .anexo > p { break-after: avoid; }
+  h2, h3, h4 { break-after: avoid; color: #1f5130; }
+  h2 { font-size: 14pt; margin: 0 0 5px; }
+  h3 { font-size: 11pt; padding: 4px 7px; margin: 10px 0 5px; background: #eef3ef; }
+  h4 { font-size: 9.5pt; margin: 7px 0 4px; }
+  .regla { margin: 0 0 5px; text-align: left; break-inside: avoid; }
+  .regla b { color: #1f5130; }
+  .cierre { break-inside: avoid; margin-top: 16px; }
+  .firmas { width: 100%; }
+  .firmas td { border: none; width: 50%; text-align: center; padding-top: 46px; }
   .firmas span { border-top: 1px solid #333; display: inline-block; width: 82%; padding-top: 3px; font-size: 8.5pt; }
   .pie { margin-top: 16px; font-size: 7.5pt; color: #666; }
 </style>
 </head>
 <body>
   <div class="encabezado">
-    <div class="folio">Folio<strong>{{ folio }}</strong>{{ fecha|date:"d/m/Y H:i" }} h</div>
+    <div class="folio">Folio<strong>{{ folio }}</strong>Elaboración · {{ fecha|date:"d/m/Y H:i" }} h</div>
     <div class="org">PROTECTORA DE BOSQUES DEL ESTADO DE MÉXICO · PROBOSQUE</div>
     <h1>{{ tipo }}</h1>
   </div>
+  <p class="celebracion">{{ datos.celebracion }}</p>
   {% for p in parrafos %}<p>{% if forloop.first and "BORRADOR" in p %}<span class="borrador" style="display:block">{{ p }}</span>{% else %}{{ p|linebreaksbr }}{% endif %}</p>{% endfor %}
   <table class="datos">
     <tr><th>Solicitud</th><td>{{ expediente.folio }} · {{ expediente.ejercicio.programa.nombre }} {{ expediente.ejercicio.anio }}</td></tr>
@@ -42,16 +54,37 @@
     <tr><th>Plazo de firma</th><td>{{ datos.plazo_firma }}</td></tr>
   </table>
   {% if ministraciones %}
+  {% if reparto_provisional %}<p class="celebracion"><strong>Distribución provisional.</strong> Las Reglas de Operación no fijan los porcentajes por ministración. El reparto mostrado requiere confirmación de PROBOSQUE.</p>{% endif %}
   <table>
-    <thead><tr><th>Ministración</th><th>Porcentaje</th><th>Importe</th><th>Condición</th></tr></thead>
-    <tbody>{% for m in ministraciones %}<tr><td>{{ m.numero }}</td><td>{{ m.porcentaje }} %</td><td>{{ m.importe }}</td><td>{{ m.condicion|truncatechars:200 }}</td></tr>{% endfor %}</tbody>
+    <thead><tr><th>Ministración</th><th>Porcentaje</th><th>Importe</th>{% if not condicion_comun %}<th>Condición</th>{% endif %}</tr></thead>
+    <tbody>{% for m in ministraciones %}<tr><td>{{ m.numero }}</td><td>{{ m.porcentaje }} %</td><td>{{ m.importe }}</td>{% if not condicion_comun %}<td>{{ m.condicion }}</td>{% endif %}</tr>{% endfor %}</tbody>
   </table>
+  {% if condicion_comun %}<p><strong>Condición común de la entrega · </strong>{{ condicion_comun }}</p>{% endif %}
   {% endif %}
-  <table class="firmas"><tr>
-    <td><span>Por PROBOSQUE<br>{{ expediente.delegacion.nombre }}</span></td>
-    <td><span>La persona beneficiaria<br>{{ expediente.solicitante.nombre }}</span></td>
-  </tr></table>
   <div class="pie">Modelo: {{ version.modelo.nombre }}, versión {{ version.numero }} · validado por la Unidad Jurídica el {{ validada_en|date:"d/m/Y H:i" }} h{% if version.observaciones %} · observaciones: {{ version.observaciones|truncatechars:160 }}{% endif %}.
     Documento generado por el Sistema de programas de PROBOSQUE.</div>
+  <section class="anexo">
+    <h2>Derechos y obligaciones de las partes</h2>
+    <p>Anexo normativo · {{ datos.programa }} · Ejercicio {{ datos.ejercicio }}</p>
+    <p>Los numerales remiten a las Reglas de Operación del programa. Cada disposición aplica según la modalidad, el tipo de persona y las condiciones del apoyo autorizado.</p>
+    {% for parte in partes %}
+      <h3>{{ parte.nombre }}{% if forloop.last %} · {{ datos.persona }}{% elif es_peg and parte.nombre == "Núcleo agrario" %} · {{ datos.solicitante }}{% endif %}</h3>
+      <h4>Derechos{% if parte.nombre == "PROBOSQUE" %} y facultades{% endif %}</h4>
+      {% for item in parte.derechos %}<p class="regla"><b>{{ item.numeral }}</b> · {{ item.texto }}</p>{% endfor %}
+      <h4>Obligaciones</h4>
+      {% for item in parte.obligaciones %}<p class="regla"><b>{{ item.numeral }}</b> · {{ item.texto }}</p>{% endfor %}
+    {% endfor %}
+  </section>
+  <section class="cierre">
+    <h3>Firmas · {{ folio }}</h3>
+    <p>{{ datos.lugar_celebracion }}, {{ datos.fecha_celebracion }}, {{ datos.hora_celebracion }} h.</p>
+    <table class="firmas"><tr>
+      <td><span>Por PROBOSQUE<br>{{ datos.delegacion }}</span></td>
+      <td><span>{% if es_peg %}Persona Guardabosque{% else %}La persona beneficiaria{% endif %}<br>{{ datos.persona }}{% if not es_peg and datos.representante %}<br>Representada por {{ datos.representante }}{% endif %}</span></td>
+    </tr>
+    {% if convenio %}<tr><td colspan="2"><span>Por la Comisión Nacional Forestal (CONAFOR)</span></td></tr>{% endif %}
+    {% if es_peg %}<tr><td colspan="2"><span>Firma y sello del núcleo agrario · {{ datos.solicitante }}{% if datos.representante %}<br>{{ datos.representante }}{% endif %}</span></td></tr>{% endif %}
+    </table>
+  </section>
 </body>
 </html>

@@ -15,7 +15,8 @@
     <div class="tarjeta" data-prueba="datos-contrato">
       <div class="titulo-seccion mb-1">Datos que llevará el contrato</div>
       <table class="table table-sm small mb-0">
-        <tr><th>Persona</th><td>{{ exp.solicitante.nombre }} ({{ exp.tipo_persona.nombre }})</td></tr>
+        <tr><th>Solicitante</th><td>{{ exp.solicitante.nombre }} ({{ exp.tipo_persona.nombre }})</td></tr>
+        {% if exp.persona_beneficiaria_id %}<tr><th>Persona beneficiaria</th><td>{{ exp.persona_beneficiaria.nombre }}</td></tr>{% endif %}
         <tr><th>Predio</th><td>{{ exp.predio.nombre }}, {{ exp.predio.municipio.nombre }}</td></tr>
         <tr><th>Modalidad</th><td>{{ exp.modalidad.nombre|default:"—" }}</td></tr>
         {% if monto.por_hectarea %}<tr><th>Superficie aprobada</th><td>{{ monto.superficie_ha|floatformat:"-4" }} ha</td></tr>{% endif %}
@@ -33,6 +34,9 @@
       <form method="post" id="form-elaborar">
         {% csrf_token %}
         {% include "recepcion/_campo.html" with campo=form.modelo %}
+        {% include "recepcion/_campo.html" with campo=form.lugar_celebracion %}
+        {% include "recepcion/_campo.html" with campo=form.fecha_hora_celebracion %}
+        {% include "contrato/contratos/_anexo.html" %}
         <div class="small text-secondary mb-2">Solo aparecen modelos validados por la Unidad Jurídica. {% if contrato %}El contrato ya elaborado ({{ contrato.folio }}) se sustituye mientras no se envíe.{% endif %}</div>
         <div class="d-flex justify-content-end"><button class="btn btn-primary" type="submit">{% if contrato %}Rehacer el contrato{% else %}Elaborar el contrato{% endif %}</button></div>
       </form>

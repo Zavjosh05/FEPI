@@ -19,6 +19,7 @@
       {% if vigente.revisada_en %}<div class="small mb-2">Revisada el <strong>{{ vigente.revisada_en|date:"d/m/Y H:i" }} h</strong> por {{ vigente.revisada_por.get_full_name|default:vigente.revisada_por.username }}{% if vigente.observaciones %} · Observaciones: {{ vigente.observaciones }}{% endif %}</div>{% endif %}
       <div class="small text-secondary mb-1" data-prueba="ayuda-campos">El sistema sustituye los campos resaltados por los datos de cada solicitud al elaborar el contrato. La lista «Campos de la plantilla» dice qué dato es cada uno.</div>
       <pre class="small border rounded p-2 bg-light" style="white-space: pre-wrap" data-prueba="texto-modelo">{{ texto_resaltado }}</pre>
+      {% include "contrato/contratos/_anexo.html" %}
     </div>
     {% if puede_modificar %}
     <form method="post" action="{% url 'contrato:modelo_version' m.pk %}" class="tarjeta" id="form-version">

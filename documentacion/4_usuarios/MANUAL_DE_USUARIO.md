@@ -651,9 +651,19 @@ con fondos concurrentes) ni del Adendum, así que el sistema trabaja con **model
 
 **Elaborar (Dirección).** Con la persona notificada y un modelo validado del mismo programa y ejercicio, el siguiente
 paso del expediente es **Elaborar el contrato**. La pantalla muestra los datos que llevará (persona, predio,
-modalidad, superficie aprobada, monto y ministraciones). Solo aparecen modelos validados; si no hay, la pantalla lo
-dice. El PDF lleva el plazo de firma y la leyenda del modelo y su validación. Mientras no se envíe, **Rehacer** lo
-vuelve a generar con el mismo folio.
+modalidad, superficie aprobada, monto y ministraciones). Solo aparecen modelos validados.
+
+1. Confirma el **lugar de celebración**. El prototipo sugiere Ciudad de México. Sustituye ese texto por la sede
+   acordada cuando corresponda. Indica la **fecha y hora de celebración** en hora del centro de México.
+   La pantalla propone el momento actual. La elaboración y la firma efectiva se registran por separado.
+2. Despliega **Derechos y obligaciones que se adjuntan al documento**. Este anexo también se muestra a la Unidad
+   Jurídica al revisar el modelo. Incluye los numerales de las Reglas de Operación del programa y ejercicio.
+   Revisa qué disposiciones corresponden al tipo de persona, modalidad y apoyo autorizado.
+3. Abre el PDF y verifica el encabezado, las partes, el plazo de firma, las condiciones del apoyo y la versión
+   validada del modelo. En Guardabosques firman por separado la persona Guardabosque y el núcleo agrario,
+   que también sella. En PSAHEM con fondos concurrentes se genera un convenio con participación de CONAFOR.
+4. Mientras no se envíe, **Rehacer** conserva el folio y propone los datos de celebración anteriores para
+   corregirlos o confirmarlos. Los documentos ya enviados conservan el archivo original.
 
 Pulsa **Enviar a la Delegación**: queda fecha, hora y acuse, y el expediente pasa a «Contrato en la Delegación · por
 firmar». La Delegación solo ve el PDF desde el envío.
