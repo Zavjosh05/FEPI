@@ -1,13 +1,14 @@
 {% extends "dictamen/pdf/_base.html" %}
 {% block cuerpo %}
+{% with usa_pol=exp.ejercicio.programa.usa_poligono %}
 <h2>I. Objeto</h2>
-<p>{{ conf.definicion }} Se dictamina la solicitud {{ exp.folio }} con los criterios de las Reglas de Operación {{ exp.ejercicio.anio }} del programa y el análisis cartográfico del predio.</p>
+<p>{{ conf.definicion }} Se dictamina la solicitud {{ exp.folio }} con los criterios de las Reglas de Operación {{ exp.ejercicio.anio }} del programa{% if usa_pol %} y el análisis cartográfico del predio{% endif %}.</p>
 
+{% if usa_pol %}
 <h2>II. Análisis cartográfico del predio</h2>
 {% if croquis %}<div class="croquis">{{ croquis|safe }}</div>{% endif %}
 <table class="datos" style="width:{% if croquis %}66%{% else %}100%{% endif %}">
-  {% if not analisis.usa_poligono %}<tr><th>Polígono</th><td>El programa no usa polígono.</td></tr>
-  {% elif not analisis.tiene_poligono %}<tr><th>Polígono</th><td class="no">Sin polígono registrado.</td></tr>
+  {% if not analisis.tiene_poligono %}<tr><th>Polígono</th><td class="no">Sin polígono registrado.</td></tr>
   {% else %}
   <tr><th>Superficie del polígono vigente</th><td>{{ analisis.superficie_ha|floatformat:4 }} ha (EPSG:32614)</td></tr>
   {% if poligono %}<tr><th>Levantamiento</th><td>{{ poligono.get_levantado_por_display }} · {{ poligono.responsable }} · {{ poligono.fecha_levantamiento|date:"d/m/Y" }}</td></tr>{% endif %}
@@ -17,8 +18,9 @@
   {% endif %}
 </table>
 <div style="clear: both"></div>
+{% endif %}
 
-<h2>III. Verificación de los criterios del programa</h2>
+<h2>{% if usa_pol %}III{% else %}II{% endif %}. Verificación de los criterios del programa</h2>
 <table class="tabla">
   <thead><tr><th style="width:22%">Grupo</th><th>Criterio</th><th style="width:12%">Numeral</th><th style="width:13%">Revisión</th></tr></thead>
   <tbody>
@@ -30,7 +32,7 @@
 </table>
 <p class="nota">Los criterios de priorización de las reglas no se califican aquí: ordenan las solicitudes factibles en la propuesta de listados al Comité.</p>
 
-<h2>IV. Plazo de dictaminación y fundamentación de la factibilidad</h2>
+<h2>{% if usa_pol %}IV{% else %}III{% endif %}. Plazo de dictaminación y fundamentación de la factibilidad</h2>
 <p>{% if dictamen.fecha_limite %}{% if plazo %}{% if plazo.cantidad %}{{ plazo.texto_plazo }} {% endif %}({{ plazo.fundamento }}). {% endif %}Fecha límite: <strong>{{ dictamen.fecha_limite|date:"d/m/Y" }}</strong>. El dictamen se emite <strong>{% if dictamen.dentro_de_plazo %}dentro{% else %}fuera{% endif %} del plazo</strong>.{% else %}Las reglas del programa no fijan plazo de dictaminación.{% endif %}</p>
 {% if fundamentacion %}
 <p><strong>Fundamentación de la factibilidad ({{ fundamentacion.sentido }}):</strong></p>
@@ -44,12 +46,13 @@
 </ul>
 {% endif %}
 
-<h2>V. Dictamen</h2>
+<h2>{% if usa_pol %}V{% else %}IV{% endif %}. Dictamen</h2>
 <div class="resultado {% if dictamen.resultado != 'factible' %}negativo{% endif %}">
   <div>Con base en el análisis anterior, la solicitud {{ exp.folio }} se dictamina técnicamente:</div>
   <div class="r">{{ dictamen.get_resultado_display|upper }}</div>
-  {% if dictamen.superficie_factible_ha %}<div>Superficie factible de apoyo: <strong>{{ dictamen.superficie_factible_ha|floatformat:4 }} ha</strong></div>{% endif %}
+  {% if usa_pol and dictamen.superficie_factible_ha %}<div>Superficie factible de apoyo: <strong>{{ dictamen.superficie_factible_ha|floatformat:4 }} ha</strong></div>{% endif %}
   <div style="margin-top:4px"><strong>Motivo:</strong> {{ dictamen.motivo }}</div>
 </div>
 <p class="nota">Fundamento: Reglas de Operación {{ exp.ejercicio.anio }} del programa {{ exp.ejercicio.programa.nombre }} (glosario, «Dictamen Técnico»; criterios técnicos de elegibilidad y supuestos de inelegibilidad). El dictamen se integra al listado preliminar que se presenta al Comité junto con el dictamen jurídico.</p>
+{% endwith %}
 {% endblock %}

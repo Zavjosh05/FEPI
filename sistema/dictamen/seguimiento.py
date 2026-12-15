@@ -237,11 +237,14 @@ def _revisar_entradas(ejercicio, entran, liberado_aqui, salen=()):
 # ----------------------------------------------------------------------------- acuerdos
 @registra_usuario
 def registrar_acuerdo(usuario, sesion, tipo, descripcion, expedientes, unidad_responsable=None, ministracion=None,
-                      periodo="", causa="", aplicar_efecto=True):
+                      periodo="", causa="", aplicar_efecto=True, sesion_autorizada=None):
     """Registra el acuerdo y aplica su efecto en los listados (baja, reasignación o sustitución).
 
     ``aplicar_efecto=False``: el acuerdo resuelve una propuesta del área responsable (M6, HU-6.1 y HU-6.2); su efecto se
-    aplica al cumplirse (``seguimiento.reasignacion.ejecutar_acuerdo``), no al registrarlo."""
+    aplica al cumplirse (``seguimiento.reasignacion.ejecutar_acuerdo``), no al registrarlo.
+
+    «Autorización de publicación» (efecto ``autoriza_publicacion``, 14-dic-2026): ``sesion_autorizada`` es la sesión de
+    aprobación con acta que no autorizó publicar; el acuerdo la autoriza al registrarse y aplica a los folios de su acta."""
     exigir_unidad(usuario, TipoUnidad.SECRETARIA_COMITE)
     if sesion.tipo != TipoSesion.SEGUIMIENTO:
         raise ValidationError("Los acuerdos de seguimiento se toman en una sesión de seguimiento.")
@@ -256,6 +259,21 @@ def registrar_acuerdo(usuario, sesion, tipo, descripcion, expedientes, unidad_re
     if definicion.get("programas") and programa.clave not in definicion["programas"]:
         raise ValidationError(f"«{definicion['nombre']}» no aplica al programa {programa.clave}.")
     expedientes = list(expedientes)
+    autoriza = definicion.get("efecto") == "autoriza_publicacion"
+    if autoriza:
+        from .deshacer import resoluciones_con_acta
+
+        if sesion_autorizada is None:
+            raise ValidationError("Indique la sesión de aprobación cuya publicación se autoriza.")
+        if sesion_autorizada.ejercicio_id != sesion.ejercicio_id:
+            raise ValidationError("La sesión que se autoriza debe ser del mismo programa y ejercicio.")
+        if sesion_autorizada.autoriza_publicacion:
+            raise ValidationError(f"El acta de la sesión {sesion_autorizada.numero} ya autoriza la publicación.")
+        expedientes = [r.expediente for r in resoluciones_con_acta(sesion_autorizada)]
+        if not expedientes:
+            raise ValidationError(f"La sesión {sesion_autorizada.numero} no tiene listados aprobados en su acta.")
+    elif sesion_autorizada is not None:
+        raise ValidationError("La sesión de aprobación solo se indica en la autorización de publicación.")
     if not expedientes:
         raise ValidationError("Indique a qué expedientes aplica el acuerdo.")
     if any(e.ejercicio_id != sesion.ejercicio_id for e in expedientes):
@@ -312,7 +330,7 @@ def registrar_acuerdo(usuario, sesion, tipo, descripcion, expedientes, unidad_re
         acuerdo = Acuerdo.objects.create(
             sesion=sesion, numero=f"{sesion.numero}/{n:03d}", tipo=tipo, descripcion=descripcion.strip(),
             unidad_responsable=unidad_responsable, ministracion=ministracion or None, periodo=(periodo or "").strip(),
-            causa=causa, monto_liberado=liberado, monto_reasignado=reasignado,
+            causa=causa, monto_liberado=liberado, monto_reasignado=reasignado, sesion_autorizada=sesion_autorizada,
         )
         acuerdo.expedientes.set(expedientes)
         for e in expedientes:
@@ -332,6 +350,11 @@ def registrar_acuerdo(usuario, sesion, tipo, descripcion, expedientes, unidad_re
                                          + (f" con {formato_moneda(x['monto'])}" if x["monto"] is not None else "") + ".",
                              datos={"acuerdo": acuerdo.pk, "lugar": x["lugar"]})
             registrar_entrada(usuario, e, acuerdo, x["lugar"], x["monto"])
+        if autoriza:
+            from .deshacer import _autorizar
+
+            _autorizar(usuario, sesion_autorizada, f"Acuerdo {acuerdo.numero} de la sesión de seguimiento {sesion.numero}",
+                       acuerdo.numero)
     return acuerdo
 
 

@@ -14,13 +14,13 @@
 </div>
 <div class="row g-2 mb-2 small" data-prueba="totales">
   <div class="col-auto"><span class="badge text-bg-success fs-6">{{ totales.n }} persona{{ totales.n|pluralize:"s" }} beneficiaria{{ totales.n|pluralize:"s" }}</span></div>
-  <div class="col-auto"><span class="badge text-bg-light border fs-6">{{ totales.superficie|floatformat:2 }} ha</span></div>
+  {% if ejercicio.programa.usa_poligono %}<div class="col-auto"><span class="badge text-bg-light border fs-6">{{ totales.superficie|floatformat:2 }} ha</span></div>{% endif %}
   <div class="col-auto"><span class="badge text-bg-light border fs-6">{{ totales.monto|moneda }}</span></div>
 </div>
 <div class="tarjeta p-0 mb-3">
   <div class="table-responsive">
   <table class="table table-sm table-hover mb-0 small" id="tabla-beneficiarios">
-    <thead class="table-light"><tr><th class="ps-3">Folio</th><th>Persona beneficiaria</th><th>Predio</th><th>Delegación</th><th class="text-end">Superficie</th><th class="text-end">Monto</th><th>Cómo entró</th><th>Situación</th></tr></thead>
+    <thead class="table-light"><tr><th class="ps-3">Folio</th><th>Persona beneficiaria</th><th>Predio</th><th>Delegación</th>{% if ejercicio.programa.usa_poligono %}<th class="text-end">Superficie</th>{% endif %}<th class="text-end">Monto</th><th>Cómo entró</th><th>Situación</th></tr></thead>
     <tbody>
     {% for f in vigentes %}
     <tr{% if f.reasignada %} class="table-success" data-prueba="reasignada"{% endif %}>
@@ -28,7 +28,7 @@
       <td>{{ f.beneficiario }}{% if f.curp %}<div class="text-secondary">{{ f.curp }}</div>{% endif %}</td>
       <td>{{ f.predio }}<div class="text-secondary">{{ f.municipio }}</div></td>
       <td>{{ f.delegacion }}</td>
-      <td class="text-end text-nowrap">{{ f.superficie_ha|floatformat:2|default:"—" }} ha</td>
+      {% if ejercicio.programa.usa_poligono %}<td class="text-end text-nowrap">{{ f.superficie_ha|floatformat:2|default:"—" }} ha</td>{% endif %}
       <td class="text-end text-nowrap">{{ f.monto|moneda }}</td>
       <td>{{ f.via }}{% if f.fecha %}<div class="text-secondary">{{ f.fecha|date:"d/m/Y" }}</div>{% endif %}</td>
       <td data-prueba="situacion">{{ f.situacion }}<div class="text-secondary">{% if f.publicada_en %}Publicada el {{ f.publicada_en|date:"d/m/Y" }}{% else %}Resultado por publicar{% endif %}</div></td>

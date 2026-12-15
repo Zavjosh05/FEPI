@@ -330,6 +330,9 @@ class Acuerdo(models.Model):
                                          help_text="Recurso que libera el acuerdo (bajas).")
     monto_reasignado = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True,
                                            help_text="Recurso que el acuerdo asigna a la lista de espera.")
+    sesion_autorizada = models.ForeignKey(
+        SesionComite, null=True, blank=True, on_delete=models.PROTECT, related_name="autorizaciones_publicacion",
+        help_text="Acuerdo «Autorización de publicación»: sesión de aprobación cuya publicación se autoriza.")
     history = HistoricalRecords()
 
     class Meta:

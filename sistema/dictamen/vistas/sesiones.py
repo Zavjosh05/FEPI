@@ -107,7 +107,47 @@ def detalle(request, pk):
     else:
         from .seguimiento import contexto_sesion
     contexto.update(contexto_sesion(request, sesion))
+    if sesion.demostrativa:
+        from .. import deshacer
+
+        contexto["bloqueos_deshacer"] = deshacer.bloqueos(sesion)
+        contexto["acta_con_listados"] = bool(deshacer.resoluciones_con_acta(sesion))
     return render(request, "dictamen/sesiones/detalle.html", contexto)
+
+
+def _accion_demostracion(request, pk, funcion, exito):
+    from .. import deshacer
+
+    sesion = _sesion(request, pk)
+    try:
+        resultado = getattr(deshacer, funcion)(request.user, sesion, request.POST.get("motivo", ""))
+    except (ValidationError, PermissionDenied) as e:
+        for m in mensajes_error(e):
+            messages.error(request, m)
+        return redirect("dictamen:sesion", pk)
+    messages.success(request, exito(sesion, resultado))
+    return redirect("dictamen:sesiones") if funcion == "eliminar_sesion" else redirect("dictamen:sesion", pk)
+
+
+@login_required
+@require_POST
+def deshacer_acta(request, pk):
+    return _accion_demostracion(request, pk, "deshacer_acta",
+                                lambda s, a: f"Se deshizo el acta de la sesión {s.numero} (acuse {a.folio}): las "
+                                             "solicitudes regresaron a «Dictaminada».")
+
+
+@login_required
+@require_POST
+def eliminar(request, pk):
+    return _accion_demostracion(request, pk, "eliminar_sesion", lambda s, n: f"Se eliminó la sesión {n}.")
+
+
+@login_required
+@require_POST
+def autorizar_publicacion(request, pk):
+    return _accion_demostracion(request, pk, "autorizar_publicacion_demo",
+                                lambda s, a: f"Quedó autorizada la publicación de la sesión {s.numero} (acuse {a.folio}).")
 
 
 @login_required

@@ -144,6 +144,15 @@
       "fundamento": "PS 9.4.3 c (líneas 6127 y 6128); RHF 9.4.3 c (líneas 3489 y 3490)"
     },
     {
+      "clave": "autorizacion_publicacion",
+      "nombre": "Autorización de publicación de los listados de una sesión de aprobación",
+      "unidad": "DRFF",
+      "fundamento": "9.4.3 fr. III",
+      "efecto": "autoriza_publicacion",
+      "pide": "sesion_aprobacion",
+      "incidente": false
+    },
+    {
       "clave": "otro",
       "nombre": "Otro acuerdo",
       "unidad": "DRFF",

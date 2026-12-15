@@ -16,7 +16,6 @@
 {% if exp.modalidad or exp.superficie_solicitada_ha %}
   <table class="kv">
     {% if exp.modalidad %}<tr><th>Modalidad / Concepto</th><td>{{ exp.modalidad.nombre }}</td></tr>{% endif %}
-    {% if exp.superficie_solicitada_ha %}<tr><th>Superficie solicitada</th><td>{{ exp.superficie_solicitada_ha }} ha</td></tr>{% endif %}
   </table>
 {% endif %}
 {% include "recepcion/pdf/_solicitud_secciones.html" %}

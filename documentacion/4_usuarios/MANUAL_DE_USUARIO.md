@@ -538,6 +538,16 @@ Usuario de ejemplo: `comite`. En el menú, **Dictamen y Comité → Sesiones del
    se escriben y el quórum se confirma con una casilla. La **votación** es **Aprobado por unanimidad**, **Aprobado por
    mayoría** (con los votos a favor, en contra y abstenciones) o **No aprobado**; con «No aprobado» las solicitudes
    siguen dictaminadas para otra sesión (`D-141`). El acta genera el acta en PDF con la Lista de Personas Beneficiarias, la Lista de espera, la Lista de solicitudes No factibles y la autorización de publicación, y mueve cada expediente a «Aprobada», «Lista de espera» o «No factible». Además del acta general, cada expediente recibe su propio **acuse de resolución del Comité** en PDF, que se ve en «Documentos y acuses», en el Expediente digital y en el ZIP (`D-155`). **Cerrar la sesión (acta registrada)** deja la sesión como celebrada.
+7. **Si el acta no autorizó la publicación**, la Dirección no puede publicar. El Comité la autoriza después en una
+   sesión de seguimiento con el acuerdo **Autorización de publicación de los listados de una sesión de aprobación**:
+   se elige la sesión en **Sesión de aprobación cuya publicación se autoriza** y el acuerdo aplica a los folios del
+   acta. El acta original no cambia; la sesión muestra la autorización posterior y queda en **Por publicar** (`D-161`).
+8. **Solo en las sesiones de demostración** aparece el recuadro **Sesión de demostración: deshacer**, con un motivo
+   obligatorio. **Deshacer el acta** regresa las solicitudes a «Dictaminada» y deja la sesión convocada para registrar
+   el acta otra vez; los acuses anteriores se conservan y se emite uno de anulación. Sin acta, **Eliminar la sesión** la
+   borra con su propuesta y sus documentos. No se puede deshacer si los listados ya se publicaron o si un folio avanzó
+   (notificado, con contrato, dado de baja…). Ahí mismo, si el acta no autorizó la publicación, **Autorizar la
+   publicación** la autoriza sin otra sesión (`D-160`).
 
 ![Listados propuestos](../3_sprints/sprint_1/capturas/hu_2_3_04_listados_propuestos.png)
 

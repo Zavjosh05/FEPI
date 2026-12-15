@@ -595,7 +595,7 @@
   ],
   "criterios_elegibilidad_tecnica": [
     {
-      "texto": "No hay elegibilidad técnica de superficie: no se levanta polígono ni se verifica cobertura. La elegibilidad es documental y jurídica: la Unidad Jurídica dictamina la procedencia de la documentación legal de cada solicitud única (10.1, fr. III) y la Instancia Ejecutora revisa, registra, integra, valida y digitaliza los expedientes (fr. VI). Se emite un listado preliminar de solicitudes factibles y no factibles (fr. VIII) que analiza, valida y autoriza el CASPEG (fr. IX).",
+      "texto": "La elegibilidad es documental y jurídica: la Unidad Jurídica dictamina la procedencia de la documentación legal de cada solicitud única (10.1, fr. III) y la Instancia Ejecutora revisa, registra, integra, valida y digitaliza los expedientes (fr. VI). Se emite un listado preliminar de solicitudes factibles y no factibles (fr. VIII) que analiza, valida y autoriza el CASPEG (fr. IX).",
       "numeral": "10.1, fr. III, VI, VIII y IX",
       "linea": 9000
     }

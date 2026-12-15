@@ -2106,6 +2106,8 @@ def html_guia(clave, info, secciones, carpetas, ruta):
     for num, titulo_t, rol_t, donde_t, esperado_t in ESQUELETO_15_TRAMOS:
         nota_p = extra31["tramos_propios"].get(num)
         det = _en_linea(esperado_t) + (f"<br><strong>En {e(_prog(clave))}:</strong> {_en_linea(nota_p)}" if nota_p else "")
+        if not info.get("usa_poligono"):
+            titulo_t = titulo_t.replace(" y polígono inválido", "")   # PEG: sin polígono (14-dic-2026)
         tramos_rows.append([str(num), f"<strong>{e(titulo_t)}</strong>", _en_linea(rol_t), _en_linea(donde_t), det])
     h.append(_tabla(["#", "Tramo", "Usuario", "Pantalla", "Qué hacer y resultado esperado"], tramos_rows, {0: "n"}, ["4%", "22%", "13%", "15%", "46%"]))
     revisa_auto = ["que la Delegación ajena no ve el municipio y el buscador da la correcta (tramo 2)"]
@@ -2297,7 +2299,7 @@ def html_guia(clave, info, secciones, carpetas, ruta):
         f"Intenta registrar entrando con <code>{e(extra31['delegacion_ajena'])}</code> para {e(info['municipio'])} → el municipio no aparece en la lista y el buscador «¿El predio está en otro municipio?» da la Delegación correcta.",
         "Envía a la Dirección con un requisito faltante o sin constancia de visita (salvo PEG) → el botón no se habilita.",
         "En validación, marca un faltante sin comentario → comentario obligatorio; en aprobados el campo de comentario no aparece.",
-        "Intenta editar requisitos o polígono en una etapa cerrada sin autorización de <code>" + e(u_nuevos["titular"]) + "</code> → bloqueo (HU-8.9).",
+        "Intenta editar requisitos" + (" o polígono" if info["usa_poligono"] else "") + " en una etapa cerrada sin autorización de <code>" + e(u_nuevos["titular"]) + "</code> → bloqueo (HU-8.9).",
         "Dictamen jurídico procedente con documento legal «No válido» o acta sin quórum → el sistema lo impide.",
     ]
     if extra31["superficie_bajo_minimo"] is not None:

@@ -20,7 +20,7 @@
         <div class="small text-secondary" data-prueba="cotejo-antecedente">{{ ant.cotejo.evidencia }}. {{ ant.cotejo.motivo }} ({{ ant.cotejo.usuario }}, {{ ant.cotejo.fecha }}){% if ant.cotejo.vinculado %}. Registro digitalizado: {{ ant.cotejo.vinculado }}{% endif %}</div>{% endif %}{% endif %}</td></tr>
       {% endif %}{% endwith %}
       <tr><th class="fw-normal text-secondary">Con representante legal</th><td>{{ exp.con_representante_legal|yesno:"Sí,No" }}</td></tr>
-      <tr><th class="fw-normal text-secondary">Superficie solicitada</th><td>{% if exp.superficie_solicitada_ha %}{{ exp.superficie_solicitada_ha }} ha{% else %}—{% endif %}</td></tr>
+      {% if exp.ejercicio.programa.usa_poligono %}<tr><th class="fw-normal text-secondary">Superficie solicitada</th><td>{% if exp.superficie_solicitada_ha %}{{ exp.superficie_solicitada_ha }} ha{% else %}—{% endif %}</td></tr>{% endif %}
       {% if exp.enviado_direccion %}<tr><th class="fw-normal text-secondary">Enviado a la Dirección</th><td>{{ exp.enviado_direccion|date:"d/m/Y H:i:s" }} h</td></tr>{% endif %}
       {% if exp.observaciones %}<tr><th class="fw-normal text-secondary">Observaciones</th><td>{{ exp.observaciones }}</td></tr>{% endif %}
     </table>

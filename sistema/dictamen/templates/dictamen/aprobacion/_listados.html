@@ -29,7 +29,7 @@
   <div class="mt-3 fw-semibold">{{ etiqueta }} <span class="badge text-bg-light border">{{ filas|length }}</span></div>
   <div class="table-responsive">
   <table class="table table-sm small align-middle mb-1" data-listado="{{ valor }}">
-    <thead class="table-light"><tr><th>Lugar</th><th>Folio</th><th>Persona solicitante · predio</th><th>Superficie y monto</th><th>Criterios</th>{% if es_st and sesion.estado != "celebrada" %}<th>Ajuste del Comité</th>{% endif %}</tr></thead>
+    <thead class="table-light"><tr><th>Lugar</th><th>Folio</th><th>Persona solicitante · predio</th><th>{% if sesion.ejercicio.programa.usa_poligono %}Superficie y monto{% else %}Monto{% endif %}</th><th>Criterios</th>{% if es_st and sesion.estado != "celebrada" %}<th>Ajuste del Comité</th>{% endif %}</tr></thead>
     <tbody>
     {% for r in filas %}
     <tr data-folio="{{ r.expediente.folio }}">
@@ -37,7 +37,7 @@
       <td class="text-nowrap">{% folio_expediente r.expediente "dictamenes" %}</td>
       <td>{{ r.expediente.solicitante.nombre }}<div class="text-secondary">{{ r.expediente.predio.nombre }}</div>
         {% if r.motivo_ajuste %}<div class="text-warning-emphasis">Constancia: {{ r.motivo_ajuste }} (propuesta: {{ r.get_resultado_propuesto_display }}{% if r.orden_propuesto %}, lugar {{ r.orden_propuesto }}{% endif %})</div>{% endif %}</td>
-      <td>{{ r.expediente.dictamen_tecnico.superficie_factible_ha|default:"—" }} ha{% if r.monto %}<div>{{ r.monto|moneda }}</div>{% endif %}</td>
+      <td>{% if sesion.ejercicio.programa.usa_poligono %}{{ r.expediente.dictamen_tecnico.superficie_factible_ha|default:"—" }} ha{% endif %}{% if r.monto %}<div>{{ r.monto|moneda }}</div>{% endif %}</td>
       <td>{% for c in r.criterios %}<div class="text-secondary">{{ c|truncatechars:50 }}</div>{% empty %}—{% endfor %}
         {% if r.fundamentacion_tecnica %}<div class="text-secondary mt-1" data-prueba="fundamentacion-comite"><strong>Técnico:</strong> {{ r.fundamentacion_tecnica|truncatechars:120 }}</div>{% endif %}
         {% if r.fundamentacion_juridica %}<div class="text-secondary"><strong>Jurídico:</strong> {{ r.fundamentacion_juridica|truncatechars:120 }}</div>{% endif %}</td>
@@ -72,7 +72,9 @@
     {% if detalle_acta.quorum %}<div>Quórum: {{ detalle_acta.quorum }}</div>{% endif %}
     {% if detalle_acta.votacion %}<div data-prueba="acta-votacion">Sentido de la votación: <strong>{{ detalle_acta.votacion }}</strong></div>{% endif %}
     {% if sesion.demostrativa %}<div class="fw-semibold">Sesión demostrativa: no cumple la anticipación de las Reglas</div>{% endif %}
-    {% if sesion.observaciones_acta %}<div>{{ sesion.observaciones_acta }}</div>{% endif %}</div>
+    {% if sesion.observaciones_acta %}<div>{{ sesion.observaciones_acta }}</div>{% endif %}
+    {% if sesion.integrantes.autorizacion_posterior %}<div data-prueba="autorizacion-posterior">Publicación autorizada después del acta: {{ sesion.integrantes.autorizacion_posterior.via }} (acuse {{ sesion.integrantes.autorizacion_posterior.acuse }}).</div>
+    {% elif not sesion.autoriza_publicacion and not sesion.demostrativa %}<div class="text-secondary" data-prueba="como-autorizar">Para publicar, el Comité la autoriza con el acuerdo «Autorización de publicación» en una sesión de seguimiento.</div>{% endif %}</div>
   {% elif es_st %}
   <form method="post" action="{% url 'dictamen:sesion_acta' sesion.pk %}">
     {% csrf_token %}

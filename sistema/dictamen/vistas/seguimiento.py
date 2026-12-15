@@ -39,7 +39,7 @@ def acuerdo(request, pk):
     try:
         a = seguimiento.registrar_acuerdo(request.user, sesion, d["tipo"], d["descripcion"], d["expedientes"],
                                           d.get("unidad_responsable"), d.get("ministracion"), d.get("periodo", ""),
-                                          causa=d.get("causa", ""))
+                                          causa=d.get("causa", ""), sesion_autorizada=d.get("sesion_autorizada"))
     except (ValidationError, PermissionDenied) as e:
         for m in mensajes_error(e):
             messages.error(request, m)
@@ -49,6 +49,8 @@ def acuerdo(request, pk):
             salen = a.movimientos.filter(movimiento="sale").count()
             entran = a.movimientos.filter(movimiento="entra").count()
             cambios = f" Listados: {salen} sale{'n' if salen != 1 else ''} y {entran} entra{'n' if entran != 1 else ''}."
+        if a.sesion_autorizada_id:
+            cambios += f" Queda autorizada la publicación de la sesión {a.sesion_autorizada.numero}."
         messages.success(request, f"Acuerdo {a.numero} registrado; queda pendiente en la bandeja de {a.unidad_responsable}.{cambios}")
     return redirect("dictamen:sesion", pk)
 

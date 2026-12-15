@@ -12,7 +12,7 @@
 {% if sin_autorizacion %}
 <div class="tarjeta mb-3" data-prueba="sin-autorizacion">
   <div class="titulo-seccion">Actas que no autorizaron la publicación ({{ sin_autorizacion|length }})</div>
-  <div class="small text-secondary mb-2">Sin la autorización del Comité no se publica.</div>
+  <div class="small text-secondary mb-2">Sin la autorización del Comité no se publica. Para autorizarla, la Secretaría Técnica registra el acuerdo «Autorización de publicación» en una sesión de seguimiento (en las sesiones de demostración también desde el detalle de la sesión).</div>
   {% include "contrato/publicacion/_tabla_sesiones.html" with sesiones=sin_autorizacion vacio="" %}
 </div>
 {% endif %}

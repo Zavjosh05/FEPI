@@ -21,14 +21,14 @@
 <div class="tarjeta p-0">
   <div class="table-responsive">
   <table class="table table-sm table-hover mb-0 small" id="tabla-candidatos">
-    <thead class="table-light"><tr><th class="ps-3">Folio</th><th>Persona solicitante</th><th>Predio</th><th class="text-end">Superficie</th><th>Técnico</th><th>Jurídico</th><th>Propiedad</th><th>Resultado</th><th>Situación</th><th class="text-end">Monto</th></tr></thead>
+    <thead class="table-light"><tr><th class="ps-3">Folio</th><th>Persona solicitante</th><th>Predio</th>{% if ejercicio.programa.usa_poligono %}<th class="text-end">Superficie</th>{% endif %}<th>Técnico</th><th>Jurídico</th><th>Propiedad</th><th>Resultado</th><th>Situación</th><th class="text-end">Monto</th></tr></thead>
     <tbody>
     {% for f in filas %}
     <tr data-situacion="{{ f.situacion }}">
       <td class="ps-3 text-nowrap"><a href="{% url 'recepcion:expediente' f.folio %}?pestana=dictamenes">{{ f.folio }}</a></td>
       <td>{{ f.solicitante }}<div class="text-secondary">{{ f.delegacion }}</div></td>
       <td>{{ f.predio }}<div class="text-secondary">{{ f.municipio }}</div></td>
-      <td class="text-end text-nowrap">{{ f.superficie_ha|floatformat:2|default:"—" }} ha</td>
+      {% if ejercicio.programa.usa_poligono %}<td class="text-end text-nowrap">{{ f.superficie_ha|floatformat:2|default:"—" }} ha</td>{% endif %}
       <td>{{ f.tecnico }}</td><td>{{ f.juridico }}</td>
       <td>{% if f.propiedad == "Acreditada" %}<span class="text-success">Acreditada</span>{% elif f.propiedad == "No acreditada" %}<span class="text-danger">No acreditada</span>{% else %}<span class="text-secondary">Pendiente</span>{% endif %}</td>
       <td><span class="badge {% if f.resultado == 'factible' %}text-bg-success{% elif f.resultado == 'no_factible' %}text-bg-danger{% else %}text-bg-light border{% endif %}">{{ f.resultado_texto }}</span></td>

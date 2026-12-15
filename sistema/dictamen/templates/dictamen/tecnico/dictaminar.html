@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block titulo %}Dictamen técnico {{ exp.folio }}{% endblock %}
-{% block estilos %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endblock %}
+{% block estilos %}{% if exp.ejercicio.programa.usa_poligono %}<link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">{% endif %}{% endblock %}
 {% block contenido %}
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
   <div>
@@ -12,18 +12,17 @@
   <a class="btn btn-outline-secondary btn-sm" href="{% url 'recepcion:expediente' exp.folio %}?pestana=dictamenes">Ver expediente</a>
 </div>
 
+{% if exp.ejercicio.programa.usa_poligono %}
 <div class="row g-3 mb-3">
   <div class="col-12 col-xl-7">
     <div class="tarjeta h-100">
       <div class="titulo-seccion">Análisis cartográfico</div>
-      {% if exp.ejercicio.programa.usa_poligono %}
       <div id="mapa" style="height: 360px" data-url="{% url 'dictamen:tecnico_mapa' exp.folio %}" data-teselas="{{ MAPA_TESELAS_URL }}"></div>
       <div class="leyenda-mapa small text-secondary mt-1">
         <span style="border-color:#1f5130;background:#1f513033"></span>Polígono vigente
         <span class="ms-3" style="border-color:#b02a37;background:#b02a3722"></span>Polígonos de otros expedientes que se traslapan
         <span class="ms-3" style="border-color:#c47f00"></span>Municipio
       </div>
-      {% else %}<div class="alert alert-secondary small">El programa no usa polígono.</div>{% endif %}
     </div>
   </div>
   <div class="col-12 col-xl-5">
@@ -60,6 +59,14 @@
     </div>
   </div>
 </div>
+{% else %}
+{# PEG y demás programas sin polígono: sin análisis cartográfico ni superficie (decisión de Joshua, 14-dic-2026) #}
+<div class="tarjeta mb-3" data-prueba="plazo-sin-poligono">
+      <div class="small">Plazo de dictaminación:
+        {% if plazo.limite %}{% if plazo.plazo.cantidad %}{{ plazo.plazo.texto_plazo }} · {% endif %}límite <strong>{{ plazo.limite|date:"d/m/Y" }}</strong>
+        ({% for k, v in texto_situacion.items %}{% if k == plazo.situacion %}{{ v }}{% endif %}{% endfor %}){% else %}sin plazo en las reglas{% endif %}</div>
+</div>
+{% endif %}
 
 <form method="post" class="tarjeta" id="form-dictamen-tecnico">
   {% csrf_token %}
@@ -158,7 +165,7 @@
 </form>
 {% endblock %}
 {% block scripts %}
-<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
-<script src="{% static 'js/mapa_dictamen.js' %}?v=2"></script>
+{% if exp.ejercicio.programa.usa_poligono %}<script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+<script src="{% static 'js/mapa_dictamen.js' %}?v=2"></script>{% endif %}
 <script src="{% static 'js/criterios_dictamen.js' %}"></script>
 {% endblock %}

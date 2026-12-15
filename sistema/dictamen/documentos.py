@@ -110,7 +110,8 @@ def fundamentacion_tecnica(dictamen):
         elif item.get("respuesta") == "si":
             cumplidos.append(entrada)
     autos = []
-    if analisis.get("usa_poligono"):
+    # PEG y demás programas sin polígono: la fundamentación no menciona polígono ni superficie (14-dic-2026)
+    if dictamen.expediente.programa.usa_poligono:
         if analisis.get("tiene_poligono"):
             sup_txt = f"Superficie del polígono: {analisis.get('superficie_ha', 0):.4f} ha"
             if analisis.get("superficie_en_rango") is True:
@@ -139,8 +140,6 @@ def fundamentacion_tecnica(dictamen):
             )
         else:
             autos.append("Visita técnica de campo: sin visita verificada.")
-    else:
-        autos.append("Programa sin polígono ni verificación de superficie.")
     es_factible = dictamen.resultado == "factible"
     partes_resumen = []
     if incumplidos:

@@ -38,6 +38,21 @@ BATS = {
     "pagada": ("11_pago.bat", "Primera ministración (soportes, solicitud, revisión y pago)"),
     "cerrada": ("12_cierre.bat", "Entrega, verificación, segunda ministración y cierre"),
 }
+# Lo que un .bat no hace en un programa (14-dic-2026: PEG no lleva polígono, visita de campo, planta ni cierre técnico).
+NO_APLICA = {
+    "PEG": {"visita": "No aplica en PEG: sin visita de campo ni polígono; los casos siguen en «Solicitud recibida»",
+            "planta": "No aplica en PEG: sin Vale de Planta",
+            "cerrada": "No aplica en PEG: la continuidad sigue con los reportes mensuales (sin entrega ni verificación)"},
+}
+
+
+def que_hace(clave, etapa):
+    """Descripción del .bat para el programa: la general o «No aplica …» si en ese programa no hace nada."""
+    if etapa in NO_APLICA.get(clave, {}):
+        return NO_APLICA[clave][etapa]
+    return BATS[etapa][1]
+
+
 TIPOS = {"fisica": "Persona física", "nucleo_agrario": "Núcleo agrario", "juridica_colectiva": "Persona jurídico colectiva",
          "institucion_educativa_o_osc": "Institución educativa u OSC", "dependencia_publica": "Dependencia pública"}
 PROPIEDAD = {"escritura": "Escritura pública", "carpeta_basica": "Carpeta básica del núcleo agrario",
@@ -196,7 +211,7 @@ def html_casos(clave, *, en_linea, tabla):
          "(o varios programas separados con espacio).</li>"
          "<li>Corre los demás <code>.bat</code> en orden. Antes de una etapa que quieras repetir, "
          "<code>guardar_punto.bat</code>; para volver, <code>regresar_punto.bat</code>.</li></ol>",
-         tabla(["Archivo", "Qué hace"], [[f"<code>{BATS[x][0]}</code>", e(BATS[x][1])] for x in etapas],
+         tabla(["Archivo", "Qué hace"], [[f"<code>{BATS[x][0]}</code>", e(que_hace(clave, x))] for x in etapas],
                anchos=["22%", "78%"])]
     resumen = []
     for c in lista:

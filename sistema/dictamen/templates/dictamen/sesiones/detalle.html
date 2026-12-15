@@ -60,4 +60,32 @@
   </div>
 </div>
 {% include plantilla_tipo %}
+{% if es_st and sesion.demostrativa %}
+<div class="tarjeta mt-3 border-warning" data-prueba="deshacer-demostracion">
+  <div class="titulo-seccion">Sesión de demostración: deshacer</div>
+  {% if bloqueos_deshacer %}
+  <div class="small text-secondary mb-1">No se puede deshacer:</div>
+  <ul class="small text-danger mb-2" data-prueba="bloqueos-deshacer">{% for b in bloqueos_deshacer %}<li>{{ b }}</li>{% endfor %}</ul>
+  {% else %}
+  <form method="post" action="{% if sesion.estado == 'celebrada' %}{% url 'dictamen:sesion_deshacer_acta' sesion.pk %}{% else %}{% url 'dictamen:sesion_eliminar' sesion.pk %}{% endif %}"
+        data-confirmar="{% if sesion.estado == 'celebrada' %}¿Deshacer el acta de la sesión {{ sesion.numero }}? Las solicitudes regresan a «Dictaminada».{% else %}¿Eliminar la sesión {{ sesion.numero }} con su propuesta y sus documentos?{% endif %}"
+        onsubmit="return confirm(this.dataset.confirmar)">
+    {% csrf_token %}
+    <p class="small mb-2">{% if sesion.estado == 'celebrada' %}Anula el acta: las solicitudes regresan a «Dictaminada» y la sesión queda convocada para registrar el acta otra vez o eliminarla. Se emite un acuse con el motivo; los acuses anteriores se conservan.{% else %}La sesión no tiene acta: se elimina con su propuesta de listados y sus documentos, y las solicitudes quedan para otra sesión.{% endif %}</p>
+    <label class="form-label small" for="motivo-deshacer">Motivo</label>
+    <textarea class="form-control form-control-sm mb-2" id="motivo-deshacer" name="motivo" rows="2" required></textarea>
+    <button class="btn btn-outline-danger btn-sm" type="submit" data-prueba="{% if sesion.estado == 'celebrada' %}boton-deshacer-acta{% else %}boton-eliminar-sesion{% endif %}">{% if sesion.estado == 'celebrada' %}Deshacer el acta{% else %}Eliminar la sesión{% endif %}</button>
+  </form>
+  {% endif %}
+  {% if sesion.tipo == "aprobacion" and sesion.estado == "celebrada" and not sesion.autoriza_publicacion and acta_con_listados %}
+  <form method="post" action="{% url 'dictamen:sesion_autorizar_publicacion' sesion.pk %}" class="border-top pt-2 mt-3" data-prueba="autorizar-publicacion-demo">
+    {% csrf_token %}
+    <div class="small mb-2">El acta no autorizó la publicación. En la demostración se puede autorizar aquí; en una sesión real se autoriza con el acuerdo «Autorización de publicación» de una sesión de seguimiento.</div>
+    <label class="form-label small" for="motivo-autorizar">Motivo</label>
+    <textarea class="form-control form-control-sm mb-2" id="motivo-autorizar" name="motivo" rows="2" required></textarea>
+    <button class="btn btn-outline-primary btn-sm" type="submit">Autorizar la publicación</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
 {% endblock %}

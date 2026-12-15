@@ -63,7 +63,7 @@
         <div class="small text-secondary mb-2">Al publicar: queda la fecha y hora y su acuse; cada solicitud recibe el hito «publicación de resultados» y las aprobadas pasan a «publicada»; se envía a cada Delegación el aviso del resultado (en PS, también la cita a firma).</div>
         <div class="d-flex justify-content-end"><button class="btn btn-primary" type="submit">Publicar los listados</button></div>
       </form>
-      {% elif not sesion.autoriza_publicacion %}<div class="alert alert-warning small mb-0">El acta no autorizó la publicación: no se puede publicar.</div>
+      {% elif not sesion.autoriza_publicacion %}<div class="alert alert-warning small mb-0">El acta no autorizó la publicación: no se puede publicar hasta que el Comité la autorice con un acuerdo en una sesión de seguimiento.</div>
       {% else %}<div class="small text-secondary">La publicación la hace el área responsable del programa.</div>{% endif %}
     </div>
     {% endif %}
