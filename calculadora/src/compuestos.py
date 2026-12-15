@@ -279,6 +279,7 @@ class Escritor:
         return id_bloque in self.datos["bloques"]["hechos"]
 
     def escribir(self, id_bloque, r0, c0, valores, cubierto):
+        """Escribe un bloque y lo anota como hecho (solo bloques leídos sin fallas)."""
         import rasterio
         from rasterio.windows import Window
         arr = codificar(valores, cubierto, self.formato)

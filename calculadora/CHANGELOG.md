@@ -12,6 +12,14 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
   `correr`/`serie`; el NDVI de cada año se lee de internet una sola vez y se guarda sin pérdida
   (float32, `src/compuestos.py`), y las corridas dan idéntico que sin caché. Punto de conexión de
   otras fuentes por año (`registrar_fuente`). Ver «Compuestos anuales guardados» en el README.
+  - Al escribir un compuesto la lectura no tolera fallas de red (`compuesto_indice(...,
+    estricto=True)`): cada bloque se reintenta tres veces y, si sigue fallando, la corrida se
+    detiene sin escribirlo y el compuesto se retoma con el mismo comando. Nunca se guarda con
+    huecos. Sin `--compuestos` nada cambia (las escenas que fallan se siguen omitiendo).
+  - Verificado en el piloto 2023→2024 (15-dic-2026): sin caché, con caché vacío, con caché lleno
+    y con compuestos recortados a la zona forestal dan IDÉNTICO en todas las salidas; 9.8 MB por
+    año en float32 (5.2 MB con el recorte). Estimado del estado: ~680 MB por año (~155 MB con el
+    recorte a la zona forestal).
 - **Superficie que no es bosque** (revisión del 14-dic-2026, observaciones 29 y 30):
   - La vista «Uso de suelo (Serie VII)» separa el antiguo «Otro uso» en vegetación secundaria
     (`VSa/` y `VSh/`, fuera de la zona forestal), cuerpos de agua, otra vegetación no forestal y

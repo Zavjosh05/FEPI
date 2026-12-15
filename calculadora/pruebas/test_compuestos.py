@@ -174,14 +174,16 @@ def test_hu_7_compuesto_con_otros_parametros_da_error(motor, tmp_path):
     assert cp.desfase(malla, otra) == (7, 3)
 
 
-def test_hu_7_compuesto_interrumpido_se_retoma_por_bloques(motor, tmp_path):
+def test_hu_7_compuesto_interrumpido_se_retoma_por_bloques(motor, monkeypatch, tmp_path):
     pm, cp = motor
     aoi = _aoi(20, 10, 1000, 800)
     completo = _generar(pm, tmp_path / "sin_corte", aoi, FuenteInventada())
     total = completo.datos["bloques"]["total"]
     cortada = FuenteInventada(fallar_tras=3)
-    with pytest.raises(ConnectionError):
+    monkeypatch.setattr(pm, "ESPERA_REINTENTO_S", 0)
+    with pytest.raises(cp.ErrorCompuesto, match="no se pudo leer el bloque"):
         _generar(pm, tmp_path / "con_corte", aoi, cortada)
+    assert cortada.llamadas == 3 + pm.REINTENTOS_COMPUESTO  # el bloque que falla se reintentó
     datos = cp.leer_json(tmp_path / "con_corte", 2024)
     assert datos["estado"] == "incompleto" and len(datos["bloques"]["hechos"]) == 3
     params = pm.parametros_compuesto(cortada, 2024, ("11-01", "12-31"), 60, None)
@@ -198,6 +200,55 @@ def test_hu_7_compuesto_interrumpido_se_retoma_por_bloques(motor, tmp_path):
     assert np.array_equal(ca, cb) and np.array_equal(a, b, equal_nan=True)
     assert comp.datos["pixeles"] == completo.datos["pixeles"]
     assert sorted(comp.datos["bloques"]["hechos"]) == sorted(completo.datos["bloques"]["hechos"])
+
+
+class FuenteEstricta(FuenteInventada):
+    """Como Sentinel-2: con estricto=False una escena que no se lee se omite (deja huecos);
+    con estricto=True la falla es error. Falla en las llamadas de `fallas` (1, 2, ...)."""
+
+    def __init__(self, fallas=()):
+        super().__init__()
+        self.fallas, self.estrictas = set(fallas), []
+
+    def compuesto(self, items, geobox, anio=None, estricto=False):
+        self.estrictas.append(estricto)
+        out = super().compuesto(items, geobox, anio)
+        if self.llamadas in self.fallas:
+            if estricto:
+                raise OSError("CURL error: Could not resolve host (simulado)")
+            out[: out.shape[0] // 2] = np.nan  # la escena que no se leyó deja un hueco
+        return out
+
+
+def test_hu_7_compuesto_no_se_guarda_con_fallas_de_lectura(motor, monkeypatch, tmp_path):
+    """Una falla de red al escribir un compuesto se reintenta; si persiste, el bloque no se guarda
+    (queda pendiente para retomarlo). Nunca se guarda con huecos."""
+    pm, cp = motor
+    monkeypatch.setattr(pm, "ESPERA_REINTENTO_S", 0)
+    aoi = _aoi(20, 10, 1000, 800)
+    completo = _generar(pm, tmp_path / "bien", aoi, FuenteEstricta())
+    gb = pm.geobox_de(aoi)
+    ref, cref = completo.leer(0, gb.shape[0], 0, gb.shape[1])
+    # Falla pasajera (llamada 2): se reintenta y el compuesto sale igual que sin fallas
+    pasajera = FuenteEstricta(fallas={2})
+    comp = _generar(pm, tmp_path / "pasajera", aoi, pasajera)
+    assert all(pasajera.estrictas)  # al escribir siempre se lee sin tolerar fallas
+    assert pasajera.llamadas == completo.datos["bloques"]["total"] + 1
+    v, c = comp.leer(0, gb.shape[0], 0, gb.shape[1])
+    assert np.array_equal(c, cref) and np.array_equal(v, ref, equal_nan=True)
+    # Falla persistente en el tercer bloque: error, sin escribirlo; se retoma después
+    persistente = FuenteEstricta(fallas={3, 4, 5})
+    with pytest.raises(cp.ErrorCompuesto, match="No se guardó con huecos"):
+        _generar(pm, tmp_path / "persistente", aoi, persistente)
+    datos = cp.leer_json(tmp_path / "persistente", 2024)
+    assert datos["estado"] == "incompleto" and len(datos["bloques"]["hechos"]) == 2
+    comp = _generar(pm, tmp_path / "persistente", aoi, FuenteEstricta())
+    v, c = comp.leer(0, gb.shape[0], 0, gb.shape[1])
+    assert np.array_equal(c, cref) and np.array_equal(v, ref, equal_nan=True)
+    # Sin --compuestos nada cambia: la fuente de Sentinel-2 sigue tolerando fallas por defecto
+    import inspect
+    assert inspect.signature(pm.compuesto_indice).parameters["estricto"].default is False
+    assert inspect.signature(pm.FuenteSentinel2.compuesto).parameters["estricto"].default is False
 
 
 def _correr(pm, monkeypatch, tmp_path, nombre, aoi, *extra, umbral="0.55"):

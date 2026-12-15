@@ -235,6 +235,84 @@ python src/prototipo_masa_forestal.py serie --aoi datos/edomex/estado_mexico.gpk
   (`destino_exactitud_<año anterior>_<año>.csv`).
 - `--umbral-ndvi auto` usa Otsu sobre el primer año. Hasta 8 años (un bit por año).
 
+### Compuestos anuales guardados (C-23)
+
+**Para qué.** El compuesto NDVI de un año (mediana de nov-dic con la SCL) es lo más caro de leer
+de internet y no cambia entre corridas. Con `--compuestos CARPETA`, `correr` y `serie` lo leen de
+`CARPETA/ndvi_<año>.tif` por ventanas en lugar de volver a bajar las escenas; si falta, lo
+calculan y lo guardan. Así cada año se lee una sola vez (serie 2010–2026). Es una excepción
+acordada a la regla de no guardar cachés grandes. El dNBR de los incendios y las bandas del
+clasificador de destino se siguen leyendo de internet.
+
+**Compuestos del estado, un año por corrida** (desde `calculadora/`; se retoma si se corta):
+
+```bash
+python src/prototipo_masa_forestal.py compuesto --aoi datos/edomex/estado_mexico.gpkg --anio 2024 --compuestos datos/compuestos
+```
+
+Después, cualquier corrida con los mismos parámetros de lectura usa esa carpeta:
+`serie ... --bloques --compuestos datos/compuestos`. Una corrida sobre una zona menor (un
+municipio) también la usa, siempre que esté dentro de la zona del compuesto.
+
+**Archivos** (`datos/compuestos/`, git la ignora):
+
+| Archivo | Contenido |
+|---|---|
+| `ndvi_<año>.tif` | NDVI float32 sin pérdida (zstd, predictor de punto flotante, mosaico de 512): los mismos bits que sin caché. NaN = sin observación válida; −9999 = fuera del recorte |
+| `ndvi_<año>.json` | Parámetros (fuente, cálculo, ventana, `--nubes-max`, `--escenas-max`, formato, CRS, resolución) y su clave, la malla, el recorte, las escenas usadas, el avance por bloques, píxeles, bytes y fechas |
+| `ndvi_<año>.escenas.json.gz` | Las escenas STAC usadas; con ellas se alinean los bloques y se leen las bandas del clasificador |
+
+**Cuándo se invalidan.** Un compuesto solo se usa con los mismos parámetros que lo crearon; con
+otros (p. ej. `--ventana 09-01 10-20`, otro `--nubes-max` o `--escenas-max`) la corrida se
+detiene con un error que dice qué cambió: se usa otra carpeta por juego de parámetros. También se
+detiene si la malla no coincide o si el compuesto no cubre los píxeles que usa la corrida. Hay que
+regenerarlo (`compuesto --reiniciar`) si cambia el cálculo del NDVI (el campo `calculo` de la
+fuente), o si Earth Search reprocesa las escenas del año. El compuesto de nov-dic de un año no está completo hasta enero del
+siguiente: no generarlo antes.
+
+**Fallas de red.** Sin caché, una escena que no se puede leer se omite con un aviso
+(`Ignoring read failure`) y la siguiente corrida la vuelve a intentar. Un compuesto guardado nunca
+lleva esos huecos: al escribirlo la lectura no tolera fallas, cada bloque se reintenta tres veces
+(10 y 20 s de espera) y, si la falla persiste, la corrida se detiene sin escribir ese bloque. El
+compuesto queda a medias (`estado: incompleto`) y se retoma con el mismo comando.
+
+**Opciones.** `--formato int16` (NDVI × 10000, con pérdida: puede mover píxeles que están en el
+umbral) y `--zona-forestal CAPA` (guarda solo la zona forestal; no sirve con `--umbral-ndvi auto`
+ni si después se amplía la zona). En `correr`/`serie`: `--formato-compuesto` y
+`--recorte-compuesto {aoi,zona}` para los que falten. Con `--guardar-indices` y caché, los
+`ndvi_<año>.tif` de la corrida quedan en NaN fuera de la zona de interés (sin caché traen valores
+en todo el rectángulo); dentro son iguales.
+
+**Tamaño y tiempo** (medidos en el piloto el 15-dic-2026; el estado, estimado por píxel):
+
+| Formato | Piloto (3.4 M px de la zona de interés) | Estado por año S2 (223 M px; zona forestal 51 M px) | 2010–2026 |
+|---|---|---|---|
+| float32, zona de interés (por defecto, sin pérdida) | 9.8 MB por año (3.0 bytes/px) | ~680 MB | ~7.5 GB |
+| float32, solo zona forestal (`--zona-forestal`, sin pérdida) | 5.2 MB | ~155 MB | ~1.7 GB |
+| int16, zona de interés (`--formato int16`, con pérdida) | 5.1 MB | ~355 MB | ~4 GB |
+| int16, solo zona forestal | 2.7 MB | ~80 MB | ~0.9 GB |
+
+Los años Landsat (2010–2016, de 30 m) comprimen más: 1.6 MB el 2014 del piloto (~110 MB del
+estado con la zona de interés). El int16 cambia el bosque de 74 y 124 píxeles de 1.6 millones en
+el piloto (2023 y 2024; error máximo 0.00005 de NDVI): no da idéntico. En el piloto cada
+compuesto S2 tardó 1.5–3 min (bloques de 14–66 s según escenas y red); para el estado, con 84
+bloques de 2048 px y 18–24 escenas por tesela, se estima de 40 min a 2.5 h por año según la
+conexión. El presupuesto acordado (100–200 MB por año, ≤3 GB) solo lo cumple, sin pérdida, el
+recorte a la zona forestal; a cambio, exige umbral numérico (el estado usa 0.51) y regenerar los
+compuestos si se amplía la zona forestal.
+
+**Verificación (15-dic-2026, piloto 2023→2024, umbral automático, de una sola vez, sin fallas
+de lectura):** sin caché contra caché lleno, `comparar_resultados.py` da IDÉNTICO en balance,
+incendios, ráster de cambio, vegetación, tipo de bosque, destino y su ráster; los `ndvi_<año>.tif`
+coinciden bit a bit dentro de la zona de interés, y dos compuestos generados en corridas distintas
+son iguales bit a bit. Con caché vacío (lo calcula y lo guarda en la misma corrida) también
+IDÉNTICO. Con el recorte a la zona forestal (`compuesto --zona-forestal`, 5.2 MB por año en el
+piloto) y umbral fijo 0.50 (el Otsu del piloto), IDÉNTICO a la corrida sin caché. Tiempos de esa
+tarde (red lenta): sin caché 16.7 min, con caché lleno 11.9 min; el dNBR de los incendios y las
+bandas del clasificador se siguen leyendo de internet y son la mayor parte. La lectura de las
+bandas del clasificador (`rasgos_en_puntos`) se cortó tres veces por la red con error, con y sin
+caché; se retoma con el mismo comando.
+
 Salidas propias de `serie`:
 
 | Archivo | Contenido |

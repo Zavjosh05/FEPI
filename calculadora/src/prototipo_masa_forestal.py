@@ -822,8 +822,11 @@ def _escala(item, banda):
     return float(escala), float(offset)
 
 
-def compuesto_indice(items, indice, geobox) -> np.ndarray:
-    """Mediana temporal del índice (ndvi o nbr) con nubes y sombras enmascaradas."""
+def compuesto_indice(items, indice, geobox, estricto=False) -> np.ndarray:
+    """Mediana temporal del índice (ndvi o nbr) con nubes y sombras enmascaradas.
+
+    Por defecto una escena que no se puede leer (falla de red) se omite con un aviso; con
+    estricto=True la lectura falla con error (para los compuestos guardados, que se reintentan)."""
     import xarray as xr
     from odc.stac import load
 
@@ -836,7 +839,7 @@ def compuesto_indice(items, indice, geobox) -> np.ndarray:
     partes = []
     for (escala, offset), its in grupos.items():
         ds = load(its, bands=[b1, b2, "scl"], geobox=geobox, groupby="solar_day",
-                  chunks=ch, resampling={"scl": "nearest", "*": "bilinear"}, fail_on_error=False)
+                  chunks=ch, resampling={"scl": "nearest", "*": "bilinear"}, fail_on_error=bool(estricto))
         ok = ds["scl"].isin(SCL_VALIDOS) & (ds[b1] > 0) & (ds[b2] > 0)
         x1 = ds[b1].astype("float32") * escala + offset
         x2 = ds[b2].astype("float32") * escala + offset
@@ -980,9 +983,11 @@ class FuenteSentinel2:
       nombre, calculo   textos que identifican la fuente y el método; van en la clave de los
                         compuestos guardados (subir `calculo` si cambia cómo se calcula)
       escenas(geobox, anio, ventana, nubes_max, escenas_max) -> [pystac.Item] de toda la zona
-      compuesto(items, geobox, anio) -> NDVI float32 del geobox (NaN sin dato), con las escenas
-                        que tocan ese geobox. Debe dar los mismos valores con cualquier ventana
-                        alineada a la malla de 10 m (así da igual por bloques).
+      compuesto(items, geobox, anio[, estricto]) -> NDVI float32 del geobox (NaN sin dato), con
+                        las escenas que tocan ese geobox. Debe dar los mismos valores con cualquier
+                        ventana alineada a la malla de 10 m (así da igual por bloques). Si acepta
+                        estricto=True, una escena que no se puede leer da error en lugar de omitirse
+                        (así generar_compuesto reintenta y no guarda una falla pasajera de red).
     """
     nombre = "sentinel-2-l2a"
     calculo = f"ndvi-mediana/scl={','.join(map(str, SCL_VALIDOS))}/bilineal/v1"
@@ -990,8 +995,8 @@ class FuenteSentinel2:
     def escenas(self, geobox, anio, ventana, nubes_max, escenas_max):
         return items_anuales(geobox, anio, nubes_max, escenas_max, tuple(ventana))
 
-    def compuesto(self, items, geobox, anio=None):
-        return compuesto_indice(items, "ndvi", geobox)
+    def compuesto(self, items, geobox, anio=None, estricto=False):
+        return compuesto_indice(items, "ndvi", geobox, estricto=estricto)
 
 
 FUENTE_PREDETERMINADA = FuenteSentinel2()
@@ -1067,6 +1072,32 @@ def zona_forestal_de(ruta, campo_clase="CLAVE", clases=CLASES_FORESTALES):
     return usv[forestal].copy()
 
 
+REINTENTOS_COMPUESTO, ESPERA_REINTENTO_S = 3, 10
+
+
+def _compuesto_bloque(fuente, its, gbb, anio, log=print):
+    """NDVI de un bloque para guardarlo. Sin caché, una escena que falla al leerse (red caída) se
+    omite con un aviso y la siguiente corrida la vuelve a intentar; en un compuesto guardado ese
+    hueco quedaría para siempre. Por eso se lee sin tolerar fallas (estricto=True si la fuente lo
+    acepta; la de Landsat ya falla por su cuenta) y se reintenta. Si la falla persiste, ErrorCompuesto:
+    el bloque no se escribe y el compuesto queda a medias, para retomarlo con el mismo comando."""
+    import inspect
+    from compuestos import ErrorCompuesto
+    kw = {"estricto": True} if "estricto" in inspect.signature(fuente.compuesto).parameters else {}
+    ultimo = None
+    for k in range(1, REINTENTOS_COMPUESTO + 1):
+        try:
+            return fuente.compuesto(its, gbb, anio, **kw)
+        except Exception as e:  # noqa: BLE001 (rasterio, GDAL, red o dask: cualquier falla de lectura)
+            ultimo = e
+            log(f"    falla de lectura (intento {k} de {REINTENTOS_COMPUESTO}): {type(e).__name__}: {str(e)[:200]}")
+            if k < REINTENTOS_COMPUESTO:
+                time.sleep(ESPERA_REINTENTO_S * k)
+    raise ErrorCompuesto(f"no se pudo leer el bloque tras {REINTENTOS_COMPUESTO} intentos "
+                         f"({type(ultimo).__name__}: {str(ultimo)[:200]}). No se guardó con huecos: "
+                         "vuelve a correr el mismo comando para retomarlo") from ultimo
+
+
 def generar_compuesto(aoi, anio, carpeta, *, ventana=VENTANA_COBERTURA, nubes_max=NUBES_MAX,
                       escenas_max=None, formato="float32", zona=None, recorte_extra=None,
                       tam_bloque=2 * BLOQUE_COG, reiniciar=False, fuente=None, items=None,
@@ -1103,7 +1134,7 @@ def generar_compuesto(aoi, anio, carpeta, *, ventana=VENTANA_COBERTURA, nubes_ma
         gbb = b.geobox(gb)
         dentro, zona_b, *_ = capas.de_bloque(gbb)
         its = esc.en(gbb)
-        ndvi = (fuente.compuesto(its, gbb, anio) if its
+        ndvi = (_compuesto_bloque(fuente, its, gbb, anio, log) if its
                 else np.full(b.forma, np.nan, dtype="float32"))
         esc_w.escribir(b.id, b.r0, b.c0, ndvi, dentro if zona is None else zona_b)
         if len(bloques) > 1:
