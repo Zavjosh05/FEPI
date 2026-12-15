@@ -19,7 +19,7 @@
   <div class="titulo-seccion">Totales del programa</div>
   <div class="row g-2 small">
     <div class="col-6 col-md-3"><div class="text-secondary">Aprobado</div><strong data-total="aprobado">{{ total.aprobado|moneda }}</strong></div>
-    <div class="col-6 col-md-3"><div class="text-secondary">Aprobado ajustado a lo verificado</div><strong data-total="ajustado">{{ total.ajustado|moneda }}</strong></div>
+    {% if pago_proporcional %}<div class="col-6 col-md-3"><div class="text-secondary">Aprobado ajustado a lo verificado</div><strong data-total="ajustado">{{ total.ajustado|moneda }}</strong></div>{% endif %}
     <div class="col-6 col-md-3"><div class="text-secondary">Pagado</div><strong data-total="pagado">{{ total.pagado|moneda }}</strong></div>
     <div class="col-6 col-md-3"><div class="text-secondary">Reintegrado</div><strong data-total="reintegrado">{{ total.reintegrado|moneda }}</strong></div>
     <div class="col-6 col-md-3"><div class="text-secondary">Recurso liberado</div><strong data-total="liberado">{{ total.liberado_ejercicio|moneda }}</strong>{% if total.liberado_ejercicio != total.liberado %}<div class="small text-secondary">{{ total.liberado|moneda }} de personas beneficiarias; el resto, de bajas antes de firmar</div>{% endif %}</div>
@@ -45,7 +45,7 @@
     <tr data-folio="{{ f.folio }}" data-diferencias="{{ f.diferencias|length }}" data-cerrado="{% if f.cierre %}si{% else %}no{% endif %}">
       <td class="text-nowrap">{% folio_expediente f.expediente "seguimiento" %}</td>
       <td>{{ f.persona }}<div class="text-secondary">{{ f.municipio }}</div></td>
-      <td class="text-end text-nowrap">{{ f.aprobado|moneda }}{% if f.ajustado != f.aprobado %}<div class="text-secondary">ajustado {{ f.ajustado|moneda }}</div>{% endif %}</td>
+      <td class="text-end text-nowrap">{{ f.aprobado|moneda }}{% if pago_proporcional and f.ajustado != f.aprobado %}<div class="text-secondary">ajustado {{ f.ajustado|moneda }}</div>{% endif %}</td>
       <td>{{ f.verificado.texto }}</td>
       <td class="text-end text-nowrap">{{ f.pagado|moneda }}</td>
       <td class="text-end text-nowrap">{{ f.reintegrado|moneda }}</td>

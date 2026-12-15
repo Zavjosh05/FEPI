@@ -780,6 +780,9 @@ def fo_pb_502_pdf(request, folio):
     from nucleo import acuses
 
     exp = _expediente(request, folio)
+    if not formularios_dinamicos.config_programa(exp.ejercicio).get("requiere_fo_pb_502", True):
+        # PEG no usa el Registro de Información FO-PB-502 (su Solicitud Única propia no lo pide).
+        raise Http404(f"{exp.programa.nombre} no usa el formato FO-PB-502.")
     f502 = (exp.datos_solicitud or {}).get("fo_pb_502") or {}
     num_int = (f502.get("dom_num_int") or "").strip() or "S/N"
     html = render_to_string("recepcion/pdf/fo_pb_502.html", {

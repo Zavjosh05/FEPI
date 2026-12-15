@@ -152,5 +152,5 @@ def test_mfs_y_peg_el_contrato_dice_su_base_de_monto(en_delegacion):
     assert "por hectárea" not in mfs_exp.contrato.texto
     p = peg_exp.contrato.datos
     assert p["persona"] == "Margarito Sánchez Ruiz" and "Ejido San Juan" in p["tipo_persona"]
-    assert p["monto_total"] == "$25,550.00" and "25 %" in p["ministraciones"]
+    assert p["monto_total"] == "$25,550.00" and "8.33 %" in p["ministraciones"] and "$2,129.17" in p["ministraciones"]
     assert Decimal(p["superficie_ha"]) == 0

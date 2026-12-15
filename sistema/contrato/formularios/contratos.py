@@ -36,6 +36,12 @@ class RevisionForm(Bs, forms.Form):
 
 class ElaborarForm(Bs, forms.Form):
     modelo = forms.ModelChoiceField(label="Modelo validado", queryset=ModeloContrato.objects.none(), empty_label=None)
+    lugar_celebracion = forms.CharField(label="Lugar de celebración", max_length=160,
+                                       help_text="Confirme la localidad y la entidad donde se celebrará el instrumento.")
+    fecha_hora_celebracion = forms.DateTimeField(
+        label="Fecha y hora de celebración",
+        widget=forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
+        help_text="Hora del centro de México. La Delegación registrará la firma por separado.")
 
     def __init__(self, *args, modelos=(), **kwargs):
         super().__init__(*args, **kwargs)

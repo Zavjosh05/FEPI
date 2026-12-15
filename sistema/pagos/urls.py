@@ -22,6 +22,8 @@ urlpatterns = [
     path("solicitud-pago/<int:pk>/revisar/", pagos.revisar, name="revisar"),
     path("solicitud-pago/<int:pk>/pagar/", pagos.pagar, name="pagar"),
     path("solicitud-pago/<int:pk>/remitir/", pagos.remitir, name="remitir"),
+    path("pago/<int:pk>/confirmar-recepcion/", pagos.confirmar_recepcion, name="confirmar_recepcion"),
+    path("pago/<int:pk>/verificar-recepcion/", pagos.verificar_recepcion, name="verificar_recepcion"),
     # HU-5.3: entrega de cheques
     path("cheques/", cheques.lista, name="cheques"),
     path("cheques/solicitud/<int:pk>/emitir/", cheques.emitir, name="cheque_emitir"),

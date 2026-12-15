@@ -1,17 +1,21 @@
 """HU-3.2 · Pantallas: modelos de contrato (área responsable y Unidad Jurídica), elaboración y envío del contrato
 (área responsable) y el contexto de la pestaña «Contrato»."""
+from datetime import datetime
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from nucleo import montos
 from nucleo.models import Ejercicio, TipoUnidad
 
 from .. import contratos
+from ..firma import datos_contrato
 from ..formularios.contratos import ElaborarForm, ModeloForm, RevisionForm, TextoModeloForm
 from ..models import Contrato, EstadoVersion, ModeloContrato, TipoModelo
 from .comun import expediente_visible, mensajes_error
@@ -27,6 +31,14 @@ def _exigir_modelos(request):
 def _errores(request, e):
     for m in mensajes_error(e):
         messages.error(request, m)
+
+
+def _anexo(request, ejercicio, tipo):
+    try:
+        return contratos.partes_del_instrumento(ejercicio, tipo)
+    except ValidationError as error:
+        _errores(request, error)
+        return []
 
 
 def _programas(request):
@@ -69,6 +81,7 @@ def modelo(request, pk):
     es_uj = request.user.tipo_unidad == TipoUnidad.JURIDICA
     return render(request, "contrato/contratos/modelo.html", {
         "m": m, "vigente": vigente, "texto_resaltado": contratos.resaltar_campos(vigente.texto), "versiones": m.versiones.select_related("creada_por", "revisada_por"),
+        "partes": _anexo(request, m.ejercicio, m.tipo),
         "form_texto": TextoModeloForm(initial={"texto": vigente.texto}), "form_revision": RevisionForm(),
         "puede_modificar": es_area, "puede_revisar": es_uj and vigente.estado == EstadoVersion.PENDIENTE,
         "campos": contratos.CAMPOS,
@@ -131,10 +144,16 @@ def elaborar(request, folio):
         raise PermissionDenied("El contrato lo elabora el área responsable del programa.")
     contrato = Contrato.objects.filter(expediente=exp, folio__isnull=False).first()
     elegibles = contratos.modelos_elegibles(exp)
-    form = ElaborarForm(request.POST or None, modelos=elegibles)
+    previos = contrato.datos if contrato else {}
+    fecha = previos.get("fecha_hora_celebracion")
+    form = ElaborarForm(request.POST or None, modelos=elegibles, initial={
+        "modelo": contrato.version_modelo.modelo_id if contrato and contrato.version_modelo_id else None,
+        "lugar_celebracion": previos.get("lugar_celebracion", datos_contrato()["celebracion"]["lugar_inicial"]),
+        "fecha_hora_celebracion": datetime.fromisoformat(fecha) if fecha else timezone.now(),
+    })
     if request.method == "POST" and form.is_valid():
         try:
-            c = contratos.elaborar_contrato(request.user, exp, form.cleaned_data["modelo"])
+            c = contratos.elaborar_contrato(request.user, exp, **form.cleaned_data)
         except (ValidationError, PermissionDenied) as e:
             _errores(request, e)
         else:
@@ -143,6 +162,7 @@ def elaborar(request, folio):
     return render(request, "contrato/contratos/elaborar.html", {
         "exp": exp, "form": form, "contrato": contrato, "elegibles": elegibles,
         "tipo": TipoModelo(contratos.tipo_requerido(exp)).label,
+        "partes": _anexo(request, exp.ejercicio, contratos.tipo_requerido(exp)),
         "todos": ModeloContrato.objects.filter(ejercicio=exp.ejercicio, tipo=contratos.tipo_requerido(exp)),
         "puede_elaborar": (contrato is None and exp.estado.clave == "notificada")
         or (contrato is not None and not contrato.enviado),

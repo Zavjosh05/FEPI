@@ -18,28 +18,34 @@
 {% endif %}
 {% include "pagos/pagos/_tabla.html" with titulo="Devueltas al área responsable" clave="devueltas" filas=devueltas accion="Ver" %}
 
+{% if ve_pagos_directos %}
 <div class="tarjeta mb-3" data-prueba="pagos-registrados">
   <div class="titulo-seccion">Pagos registrados ({{ pagos|length }})</div>
   {% if pagos %}
   <div class="table-responsive"><table class="table table-sm small align-middle">
-    <thead class="table-light"><tr><th>Solicitud</th><th>Persona · predio</th><th>Ministración</th><th>Importe</th><th>Forma de pago</th><th>Fecha del pago</th><th>Acuse</th></tr></thead>
+    <thead class="table-light"><tr><th>Solicitud</th><th>Persona · predio</th><th>Ministración</th><th>Importe</th><th>Envío (Finanzas)</th><th>Fecha del pago</th><th>Recepción</th><th>Acuse</th></tr></thead>
     <tbody>{% for p in pagos %}<tr data-folio="{{ p.expediente.folio }}"><td class="fw-semibold text-nowrap"><a href="{% url 'pagos:expediente' p.expediente.folio %}">{{ p.solicitud.folio }}</a></td>
-      <td>{{ p.expediente.solicitante.nombre }}<div class="text-secondary">{{ p.expediente.predio.nombre }}</div></td>
-      <td>{{ p.ministracion }}</td><td class="text-nowrap">{{ p.importe|moneda }}</td><td>{{ p.get_tipo_display }} · {{ p.referencia }}</td>
-      <td class="text-nowrap">{{ p.fecha_pago|date:"d/m/Y" }}</td><td>{% if p.acuse %}<a href="{% url 'nucleo:acuse' p.acuse.folio %}" target="_blank">{{ p.acuse.folio }}</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+      <td>{{ p.expediente.beneficiaria.nombre }}<div class="text-secondary">{{ p.expediente.predio.nombre }}</div></td>
+      <td>{{ p.ministracion }}{% if p.periodo %}<div class="text-secondary">{{ p.periodo }}</div>{% endif %}</td><td class="text-nowrap">{{ p.importe|moneda }}</td><td>{{ p.get_tipo_display }} · {{ p.referencia }}</td>
+      <td class="text-nowrap">{{ p.fecha_pago|date:"d/m/Y" }}</td>
+      <td>{% if p.expediente.programa.clave == 'PEG' %}<span class="badge text-bg-{% if p.recepcion_estado == 'verificado' %}success{% elif p.recepcion_estado == 'recibido_por_verificar' %}info{% elif p.recepcion_estado == 'observado' %}danger{% else %}warning{% endif %}">{{ p.recepcion_etiqueta }}</span>{% if p.acuse_recepcion and p.acuse_recepcion.acuse %}<div><a href="{% url 'nucleo:acuse' p.acuse_recepcion.acuse.folio %}" target="_blank">{{ p.acuse_recepcion.acuse.folio }}</a></div>{% endif %}{% else %}<span class="text-secondary">—</span>{% endif %}</td>
+      <td>{% if p.acuse %}<a href="{% url 'nucleo:acuse' p.acuse.folio %}" target="_blank">{{ p.acuse.folio }}</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
   {% else %}<div class="small text-secondary">Todavía no hay pagos registrados.</div>{% endif %}
 </div>
+{% endif %}
 
+{% if ve_fiduciaria %}
 <div class="tarjeta mb-3" data-prueba="remisiones-fiduciaria">
   <div class="titulo-seccion">Pagos solicitados a la Fiduciaria ({{ remisiones|length }})</div>
   {% if remisiones %}
   <div class="table-responsive"><table class="table table-sm small align-middle">
     <thead class="table-light"><tr><th>Solicitud</th><th>Persona · predio</th><th>Ministración</th><th>Fecha y hora de la remisión</th><th>Plazo</th><th>Acuse</th></tr></thead>
     <tbody>{% for r in remisiones %}<tr data-folio="{{ r.expediente.folio }}"><td class="fw-semibold text-nowrap"><a href="{% url 'pagos:expediente' r.expediente.folio %}">{{ r.solicitud.folio }}</a></td>
-      <td>{{ r.expediente.solicitante.nombre }}<div class="text-secondary">{{ r.expediente.predio.nombre }}</div></td>
+      <td>{{ r.expediente.beneficiaria.nombre }}<div class="text-secondary">{{ r.expediente.predio.nombre }}</div></td>
       <td>{{ r.ministracion }}</td><td class="text-nowrap">{{ r.remitida_en|date:"d/m/Y H:i" }} h</td>
       <td>{% if r.en_plazo %}<span class="badge text-bg-success">en plazo</span>{% else %}<span class="badge text-bg-danger">fuera de plazo</span>{% endif %} hasta {{ r.vence_el|date:"d/m/Y" }}</td>
       <td>{% if r.acuse %}<a href="{% url 'nucleo:acuse' r.acuse.folio %}" target="_blank">{{ r.acuse.folio }}</a>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
   {% else %}<div class="small text-secondary">Todavía no se solicita ningún pago a la Fiduciaria.</div>{% endif %}
 </div>
+{% endif %}
 {% endblock %}

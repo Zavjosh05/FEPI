@@ -7,6 +7,7 @@
         <span class="badge {% if contrato.enviado %}text-bg-success{% else %}text-bg-info{% endif %}" data-prueba="estado-contrato">{{ contrato.get_estado_display }}</span></div>
       <div class="small">Elaborado el {{ contrato.elaborado_en|date:"d/m/Y H:i:s" }} h por {{ contrato.elaborado_por.get_full_name|default:contrato.elaborado_por.username }}{% if contrato.rehechos %} · rehecho {{ contrato.rehechos }} vez{{ contrato.rehechos|pluralize:"es" }}{% endif %}</div>
       <div class="small">Modelo: {{ contrato.version_modelo.modelo.nombre }}, versión {{ contrato.version_modelo.numero }} · validado el {{ contrato.version_modelo.revisada_en|date:"d/m/Y H:i" }} h por la Unidad Jurídica</div>
+      {% if contrato.datos.celebracion %}<div class="small">Celebración · {{ contrato.datos.lugar_celebracion }}, {{ contrato.datos.fecha_celebracion }}, {{ contrato.datos.hora_celebracion }} h</div>{% endif %}
       {% if contrato.enviado %}
       <div class="small" data-prueba="envio-contrato">Enviado a la Delegación el <strong>{{ contrato.enviado_en|date:"d/m/Y H:i:s" }} h</strong>{% if contrato.acuse_envio %} · acuse <a href="{% url 'nucleo:acuse' contrato.acuse_envio.folio %}" target="_blank">{{ contrato.acuse_envio.folio }}</a>{% endif %}</div>
       {% else %}<div class="small text-warning-emphasis">Todavía no se envía a la Delegación.</div>{% endif %}

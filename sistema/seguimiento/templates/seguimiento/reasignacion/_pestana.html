@@ -27,15 +27,20 @@
     <div class="col-12 col-md-6">{{ form_solicitud.tipo.label_tag }}{{ form_solicitud.tipo }}</div>
     <div class="col-12 col-md-6">{{ form_solicitud.archivo.label_tag }}{{ form_solicitud.archivo }}</div>
     <div class="col-12 col-md-6">{{ form_solicitud.persona_presenta.label_tag }}{{ form_solicitud.persona_presenta }}</div>
-    <div class="col-6 col-md-3">{{ form_solicitud.fecha_hecho.label_tag }}{{ form_solicitud.fecha_hecho }}</div>
-    <div class="col-6 col-md-3">{{ form_solicitud.causa.label_tag }}{{ form_solicitud.causa }}</div>
+    {# Solo los campos de los tipos de solicitud del programa (datos/seguimiento.json): PEG no tiene segunda persona beneficiaria. #}
+    {% for t in tipos_solicitud %}{% if t.pide_fecha_hecho %}{% ifchanged %}
+    <div class="col-6 col-md-3" data-prueba="campo-fecha-hecho">{{ form_solicitud.fecha_hecho.label_tag }}{{ form_solicitud.fecha_hecho }}</div>{% endifchanged %}{% endif %}{% endfor %}
+    {% for t in tipos_solicitud %}{% if t.pide_segunda_persona %}{% ifchanged %}
+    <div class="col-6 col-md-3">{{ form_solicitud.causa.label_tag }}{{ form_solicitud.causa }}</div>{% endifchanged %}{% endif %}{% endfor %}
     <div class="col-12">{{ form_solicitud.motivo.label_tag }}{{ form_solicitud.motivo }}</div>
-    <div class="col-12 col-md-4">{{ form_solicitud.segunda_nombre.label_tag }}{{ form_solicitud.segunda_nombre }}</div>
+    {% for t in tipos_solicitud %}{% if t.pide_segunda_persona %}{% ifchanged %}
+    <div class="col-12 col-md-4" data-prueba="campo-segunda-persona">{{ form_solicitud.segunda_nombre.label_tag }}{{ form_solicitud.segunda_nombre }}</div>
     <div class="col-6 col-md-3">{{ form_solicitud.segunda_curp.label_tag }}{{ form_solicitud.segunda_curp }}</div>
     <div class="col-6 col-md-2">{{ form_solicitud.segunda_telefono.label_tag }}{{ form_solicitud.segunda_telefono }}</div>
-    <div class="col-12 col-md-3">{{ form_solicitud.segunda_parentesco.label_tag }}{{ form_solicitud.segunda_parentesco }}</div>
-    <div class="col-12"><div class="form-label">{{ form_solicitud.firmas.label }} (desistimiento)</div>
-      {% for c in form_solicitud.firmas %}<div class="form-check form-check-inline">{{ c.tag }}<label class="form-check-label" for="{{ c.id_for_label }}">{{ c.choice_label }}</label></div>{% endfor %}</div>
+    <div class="col-12 col-md-3">{{ form_solicitud.segunda_parentesco.label_tag }}{{ form_solicitud.segunda_parentesco }}</div>{% endifchanged %}{% endif %}{% endfor %}
+    {% for t in tipos_solicitud %}{% if t.pide_firmas %}{% ifchanged %}
+    <div class="col-12" data-prueba="campo-firmas"><div class="form-label">{{ form_solicitud.firmas.label }} (desistimiento)</div>
+      {% for c in form_solicitud.firmas %}<div class="form-check form-check-inline">{{ c.tag }}<label class="form-check-label" for="{{ c.id_for_label }}">{{ c.choice_label }}</label></div>{% endfor %}</div>{% endifchanged %}{% endif %}{% endfor %}
     <div class="col-12"><button class="btn btn-sm btn-primary" type="submit">Registrar con su acuse</button></div>
   </form>
 </div>

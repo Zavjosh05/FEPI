@@ -59,9 +59,18 @@
             {% for clave, nombre in perfiles %}<option value="{{ clave }}" {% if perfil == clave %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
           </select>
         </div>
-        <div class="col-md-4">
+        {% if conceptos %}
+        <div class="col-md-5" data-prueba="selector-concepto">
+          <label class="form-label small mb-1" for="sel-concepto">Concepto de apoyo:</label>
+          <select class="form-select form-select-sm" id="sel-concepto" name="concepto" onchange="this.form.submit()">
+            {% for clave, nombre in conceptos %}<option value="{{ clave }}" {% if concepto == clave or not concepto and forloop.first %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+          </select>
+        </div>
+        {% endif %}
+        {# PEG no admite representante legal: la casilla se conserva oculta y sin marcar para el filtro instantáneo. #}
+        <div class="col-md-4{% if not permite_representante_legal %} d-none{% endif %}" data-prueba="opcion-representante">
           <div class="form-check mb-1">
-            <input class="form-check-input" type="checkbox" id="chk-rep" name="rep" value="1" {% if rep_legal %}checked{% endif %}>
+            <input class="form-check-input" type="checkbox" id="chk-rep" name="rep" value="1" {% if rep_legal %}checked{% endif %}{% if not permite_representante_legal %} disabled{% endif %}>
             <label class="form-check-label small" for="chk-rep">Tengo representante legal</label>
           </div>
         </div>

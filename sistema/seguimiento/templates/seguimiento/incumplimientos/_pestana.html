@@ -1,5 +1,6 @@
 {% load moneda %}
-<div class="titulo-seccion mt-3">Incumplimientos y reintegros</div>
+{% if senalamientos_exp or avisos_omision or form_aviso or aviso_por_subsanar or inscripcion_listado or requerimientos_exp %}
+<div class="titulo-seccion mt-3" data-prueba="titulo-incumplimientos">Incumplimientos y reintegros</div>
 
 {% for s in senalamientos_exp %}
 <div class="alert alert-warning small d-flex flex-wrap justify-content-between align-items-center gap-2" data-prueba="senalamiento" data-tipo="{{ s.tipo }}">
@@ -84,3 +85,4 @@
   {% endif %}
 </div>
 {% endfor %}
+{% endif %}

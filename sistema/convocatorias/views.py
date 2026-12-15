@@ -212,11 +212,37 @@ NOMBRES_PERFIL = {
 
 
 def perfiles_de(convocatoria):
-    """Los perfiles de la ficha: los tres generales y los institucionales que admiten las reglas del programa (U08)."""
+    """Los perfiles de la ficha: los tres generales y los institucionales que admiten las reglas del programa (U08).
+
+    Con ejercicio, solo los tipos de persona que el programa admite: PEG solo recibe solicitudes de núcleos agrarios
+    (la persona Guardabosque no es un perfil de la ficha: la designa el núcleo)."""
     propios = set()
     if convocatoria.ejercicio_id:
         propios = set(convocatoria.ejercicio.tipos_persona.filter(vigente=True).values_list("clave", flat=True))
-    return tuple(c for c in NOMBRES_PERFIL if c in PERFILES_FICHA or c in propios)
+    perfiles = tuple(c for c in NOMBRES_PERFIL if c in PERFILES_FICHA or c in propios)
+    if propios:
+        perfiles = tuple(c for c in perfiles if c in propios) or perfiles
+    return perfiles
+
+
+# MFS: conceptos de apoyo con documentos propios en la Solicitud Única FO-PB-501-B (casillas 8 a 13). El valor se
+# evalúa con ``documentos_formato.grupo_concepto_mfs``; sin concepto se muestran los de los Estudios Técnicos Forestales.
+CONCEPTOS_FICHA_MFS = (
+    ("etf", "Estudios Técnicos Forestales (ETF 1 a 10)"),
+    ("fsc_certificacion_manejo_grupal", "FSC 11. Certificación de manejo forestal grupal"),
+    ("fsc_certificacion_cadena_custodia", "FSC 12. Certificación de cadena de custodia"),
+    ("fsc_mantenimiento_manejo_grupal", "FSC 13. Mantenimiento de la certificación de manejo grupal"),
+    ("fsc_mantenimiento_cadena_custodia", "FSC 14. Mantenimiento de la certificación de cadena de custodia"),
+    ("fsc_declaracion_servicios_ecosistemicos", "FSC 15. Declaración de servicios ecosistémicos"),
+)
+
+
+def _casillas_de_otro_programa(clave_programa):
+    """Números de las casillas del formato que pertenecen solo a otros programas (``programas`` en la casilla)."""
+    _, cfg = documentos_formato.formato_de_programa(clave_programa)
+    clave = (clave_programa or "").upper()
+    return {raw["numero"] for raw in cfg.get("casillas", [])
+            if raw.get("programas") and clave not in raw["programas"]}
 
 _APARTADOS_CRITERIOS_MFS = {
     "todos": "Criterios generales",
@@ -326,6 +352,9 @@ def _casillas_con_combinaciones(clave_programa, *, perfil, rep_legal, modalidad=
         con_representante_legal=rep_legal,
         modalidad=modalidad,
     )
+    # Como en el PDF informativo: las casillas exclusivas de otro programa no se listan (ni cuentan como «no aplica»).
+    ajenas = _casillas_de_otro_programa(clave_programa)
+    casillas = [c for c in casillas if c["numero"] not in ajenas]
     aplica_por_num = {c["numero"]: [] for c in casillas}
     razones_por_num = {c["numero"]: {} for c in casillas}
     for p in perfiles:
@@ -339,6 +368,8 @@ def _casillas_con_combinaciones(clave_programa, *, perfil, rep_legal, modalidad=
             )
             for c in ev:
                 num = c["numero"]
+                if num in ajenas:
+                    continue
                 if c["activa"]:
                     aplica_por_num[num].append(combo)
                 elif c["razon_desactivada"]:
@@ -380,9 +411,14 @@ def ficha_convocatoria(request, clave, anio=None):
     perfil = request.GET.get("perfil", "fisica").strip() or "fisica"
     perfiles = perfiles_de(conv)
     if perfil not in perfiles:
-        perfil = "fisica"
-    rep_legal = request.GET.get("rep", "") == "1"
+        perfil = "fisica" if "fisica" in perfiles else perfiles[0]
+    cfg_prog = formularios_dinamicos.config_programa(conv.programa.clave)
+    permite_rep = cfg_prog.get("permite_representante_legal", True) is not False
+    rep_legal = permite_rep and request.GET.get("rep", "") == "1"
     concepto = request.GET.get("concepto", "").strip()
+    conceptos = CONCEPTOS_FICHA_MFS if conv.programa.clave == "MFS" else ()
+    if conceptos and concepto not in dict(conceptos):
+        concepto = ""
     municipio_q = request.GET.get("municipio", "").strip()
 
     fmt_clave, fmt_nombre, casillas, generados = _casillas_con_combinaciones(
@@ -404,7 +440,9 @@ def ficha_convocatoria(request, clave, anio=None):
         "perfil": perfil,
         "perfiles": [(p, NOMBRES_PERFIL[p]) for p in perfiles],
         "rep_legal": rep_legal,
+        "permite_representante_legal": permite_rep,
         "concepto": concepto,
+        "conceptos": conceptos,
         "formato_clave": fmt_clave,
         "formato_nombre": fmt_nombre,
         "tiene_solicitud_unica_pdf": fmt_clave in FORMATOS_SOLICITUD_INFORMATIVA,

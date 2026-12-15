@@ -72,14 +72,27 @@ def tipo_de_envio(expediente, clave):
     return t
 
 
+def _periodos_completos_activos():
+    from .reportes import piloto_sin_fechas
+
+    if piloto_sin_fechas():
+        return True
+    vigencia = getattr(plazos, "vigencia_pruebas_activa", None)
+    return bool(vigencia and vigencia())
+
+
 def periodos(expediente):
-    """Meses cubiertos por el contrato, incluidos los futuros para el calendario y las ministraciones."""
+    """Meses cubiertos por el contrato, incluidos los futuros para el calendario y las ministraciones.
+    En modo piloto o vigencia de pruebas expone los 12 meses del ejercicio aunque el contrato se haya firmado
+    avanzado el año."""
     contrato = getattr(expediente, "contrato", None)
     if not contrato or not contrato.firmado:
         return []
+    todos = [p for p in (expediente.ejercicio.datos or {}).get("periodos_reportes", []) if isinstance(p, dict)]
+    if _periodos_completos_activos():
+        return todos
     desde = timezone.localtime(contrato.firmado_en).date()
-    return [p for p in (expediente.ejercicio.datos or {}).get("periodos_reportes", [])
-            if isinstance(p, dict) and date.fromisoformat(p["fin"]) >= desde]
+    return [p for p in todos if date.fromisoformat(p["fin"]) >= desde]
 
 
 def periodo_iniciado(periodo, hoy):

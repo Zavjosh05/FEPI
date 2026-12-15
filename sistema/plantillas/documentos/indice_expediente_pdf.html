@@ -2,11 +2,11 @@
 {% block cuerpo %}
 <table>
   <tr><th>Programa y ejercicio</th><td>{{ exp.ejercicio.programa.nombre }} {{ exp.ejercicio.anio }}</td></tr>
-  <tr><th>Predio y municipio</th><td>{{ exp.predio.nombre }}, {{ exp.predio.municipio.nombre }}</td></tr>
+  <tr><th>{% if exp.ejercicio.programa.usa_poligono %}Predio{% else %}Núcleo agrario{% endif %} y municipio</th><td>{{ exp.predio.nombre }}, {{ exp.predio.municipio.nombre }}</td></tr>
   <tr><th>Persona solicitante / beneficiaria</th><td>{{ exp.solicitante.nombre }}</td></tr>
   <tr><th>Delegación</th><td>{{ exp.delegacion.nombre }}</td></tr>
   <tr><th>Estado actual</th><td>{{ exp.estado.nombre }}</td></tr>
-  <tr><th>Total de documentos y acuses</th><td>{{ total_elementos }}</td></tr>
+  <tr><th>Total de documentos, envíos y acuses</th><td>{{ total_elementos }}</td></tr>
 </table>
 {% for etapa in arbol %}
 <h2>{{ etapa.carpeta }} · {{ etapa.nombre }} ({{ etapa.elementos|length }})</h2>

@@ -1,0 +1,13 @@
+{% if partes %}
+<details class="small mb-3 border rounded p-2">
+  <summary class="fw-semibold">Derechos y obligaciones que se adjuntan al documento</summary>
+  <p class="mt-2">El sistema agrega el lugar, la fecha y la hora de celebración al inicio. Después del modelo incorpora este anexo según las reglas del ejercicio y la modalidad que corresponda.</p>
+  {% for parte in partes %}
+    <h3 class="h6 mt-3">{{ parte.nombre }}</h3>
+    <strong>Derechos{% if parte.nombre == "PROBOSQUE" %} y facultades{% endif %}</strong>
+    <ul>{% for item in parte.derechos %}<li>{{ item.texto }} ({{ item.numeral }})</li>{% endfor %}</ul>
+    <strong>Obligaciones</strong>
+    <ul>{% for item in parte.obligaciones %}<li>{{ item.texto }} ({{ item.numeral }})</li>{% endfor %}</ul>
+  {% endfor %}
+</details>
+{% endif %}

@@ -21,7 +21,7 @@
   <div class="row g-2">
     <div class="col-12 col-md-4"><strong>Persona beneficiaria:</strong> {{ exp.solicitante.nombre }}</div>
     <div class="col-6 col-md-4"><strong>Superficie aprobada:</strong> {% if compromisos.superficie_aprobada_ha %}{{ compromisos.superficie_aprobada_ha }} ha{% else %}—{% endif %}</div>
-    <div class="col-6 col-md-4"><strong>Sobrevivencia mínima:</strong> {% if compromisos.sobrevivencia_minima %}{{ compromisos.sobrevivencia_minima }} %{% else %}No aplica{% endif %}</div>
+    {% if compromisos.sobrevivencia_minima %}<div class="col-6 col-md-4" data-prueba="sobrevivencia-minima"><strong>Sobrevivencia mínima:</strong> {{ compromisos.sobrevivencia_minima }} %</div>{% endif %}
   </div>
 </div>
 

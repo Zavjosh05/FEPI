@@ -29,6 +29,6 @@
   {% elif puede_dictaminar_juridico %}
   <a class="btn btn-primary btn-sm mt-2" href="{% url 'dictamen:juridico' exp.folio %}">Elaborar dictamen jurídico</a>
   {% else %}
-  <div class="small text-secondary">Lo elabora la Unidad Jurídica{% if exp.es_refrendo %} (en refrendo también: CC 10.1 fr. IV){% endif %}.</div>
+  <div class="small text-secondary">Lo elabora la Unidad Jurídica{% if exp.es_refrendo and exp.programa.clave == "CC" %} (en refrendo también: CC 10.1 fr. IV){% elif exp.es_refrendo and exp.programa.clave == "PSA" %} (en refrendo también: PSAHEM 10.1 fr. II){% endif %}.</div>
   {% endif %}
 </div>

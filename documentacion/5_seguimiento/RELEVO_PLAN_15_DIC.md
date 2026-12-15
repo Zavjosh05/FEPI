@@ -9,9 +9,9 @@ Ficha de reanudación del [plan del 15-dic](PLAN_ARCHIVOS_PEG_Y_VIGENCIAS_15_DIC
 | --- | --- | --- |
 | 1. Revisar lo que dejó la otra unidad de proceso (Agentes 3 y 4, sin commit) | Hecho | Agente 3 completo; Agente 4 con fase 1 y la parte de la fase 2 que no depende de los Agentes 1 y 2 |
 | 2. Pruebas del cambio | Hecho | Selector por rutas: migraciones correctas; 1 422 rápidas pasan, 1 omitida (sin `herramientas` en el contenedor) y 1 `xfail` (D-159); 122/122 de navegador (`pruebas/e2e` completo) |
-| 3. Commit del Agente 3 (P-185, P-186, D-163, MO-166) | Pendiente | Solo sus rutas (ver tablero) |
-| 4. Commit del Agente 4, primera entrega (G-35, MO-167) | Pendiente | Solo sus rutas |
-| 5. Integrar los Agentes 1 y 2 de la máquina 2 | Pendiente | Al 15-dic 11:30 no estaban en GitHub. Al llegar: `git fetch`, fusionar en `mejoras-interfaz-procesos` |
+| 3. Commit del Agente 3 (P-187, P-188, D-165, MO-168) | Hecho | `aee68a1` (sus mensajes dicen D-163, P-185 y P-186: renumerados al integrar) |
+| 4. Commit del Agente 4, primera entrega (G-35, MO-169) | Hecho | `b7f4b50` |
+| 5. Integrar los Agentes 1 y 2 de la máquina 2 | En curso | Llegaron a `origin/mejoras-interfaz-procesos` (`5d47e47`, `888b755`, `4c16db8`). Fusión local con los documentos resueltos (se juntan los dos lados y se renumeran los números locales repetidos). Falta verificar la unión con pruebas |
 | 6. Fase 2 tras la integración | Pendiente | Ver abajo |
 
 ## Lo que queda de la fase 2 cuando lleguen los Agentes 1 y 2

@@ -28,6 +28,7 @@ from nucleo.acuses import _pdf, emitir_acuse
 from nucleo.models import Consecutivo, Evento, TipoUnidad, expedientes_visibles
 from nucleo.templatetags.moneda import formato_moneda
 
+from .clausulas import celebracion, partes_del_instrumento, texto_anexo
 from .models import Contrato, EstadoContrato, EstadoVersion, ModeloContrato, TipoModelo, VersionModelo
 from nucleo.trazabilidad import registra_usuario
 
@@ -52,6 +53,9 @@ CAMPOS = {
     "ministraciones": "Ministraciones (número, porcentaje e importe)",
     "plazo_firma": "Plazo para la firma",
     "fecha_elaboracion": "Fecha de elaboración",
+    "lugar_celebracion": "Lugar de celebración",
+    "fecha_celebracion": "Fecha de celebración en letras",
+    "hora_celebracion": "Hora de celebración en el centro de México",
     "folio_solicitud": "Folio de la solicitud",
 }
 _CAMPO = re.compile(r"\{\{\s*(\w+)\s*\}\}")
@@ -127,8 +131,12 @@ def _validar_texto(texto):
 
 
 def llenar(texto, datos):
-    """Llena los campos «{{campo}}» con los datos (un campo sin dato queda como «—»)."""
-    return _CAMPO.sub(lambda m: str(datos.get(m.group(1)) or "—"), texto)
+    """Una frase opcional se omite entera. Los demás campos sin dato muestran una raya."""
+    def sustituir(campo):
+        clave = campo.group(1)
+        return str(datos.get(clave) or ("" if clave == "superficie_texto" else "—"))
+
+    return _CAMPO.sub(sustituir, texto)
 
 
 def resaltar_campos(texto):
@@ -262,6 +270,13 @@ def datos_del_contrato(expediente, folio, ahora):
         # PEG: el contrato es de la persona Guardabosque; el núcleo agrario que la designó firma y sella (10.1 fr. XII).
         persona, tipo_persona = expediente.persona_beneficiaria.nombre, f"{conf['etiqueta']}, {sol.nombre}"
     superficie = f"{m.superficie_ha.normalize():f}"
+    # PEG reúne una nota sobre el reparto provisional y la misma condición en cada pago.
+    # Si las condiciones difieren, se conserva el texto individual de cada ministración.
+    condicion_comun = ""
+    if m.supuesto:
+        condiciones = {x.condicion.partition("Condición común de la entrega:")[2].strip() for x in m.ministraciones}
+        if len(condiciones) == 1:
+            condicion_comun = condiciones.pop()
     return {
         "folio_contrato": folio, "folio_solicitud": expediente.folio,
         "programa": expediente.programa.nombre, "ejercicio": str(expediente.ejercicio.anio),
@@ -278,13 +293,13 @@ def datos_del_contrato(expediente, folio, ahora):
         # solo para el PDF (no se guardan en el JSON del contrato)
         "_detalle": [{"numero": x.numero, "porcentaje": f"{x.porcentaje.normalize():f}", "importe": formato_moneda(x.importe),
                       "condicion": x.condicion} for x in m.ministraciones],
-        "_regimen": m.regimen_nombre or m.regimen,
+        "_regimen": m.regimen_nombre or m.regimen, "_condicion_comun": condicion_comun, "_supuesto": m.supuesto,
         "_por_hectarea": m.por_hectarea, "_nota_monto": m.nota,
     }
 
 
 @registra_usuario
-def elaborar_contrato(usuario, expediente, modelo, momento=None):
+def elaborar_contrato(usuario, expediente, modelo, momento=None, *, lugar_celebracion=None, fecha_hora_celebracion=None):
     """Elabora (o rehace, si aún no se envía) el contrato del expediente sobre un modelo validado."""
     _exigir_area(usuario, expediente.programa)
     expediente.refresh_from_db()
@@ -315,12 +330,18 @@ def elaborar_contrato(usuario, expediente, modelo, momento=None):
             f"CTO-{expediente.programa.clave}-{expediente.ejercicio.anio}-"
             f"{Consecutivo.siguiente(f'contrato-{expediente.programa.clave}-{expediente.ejercicio.anio}'):04d}")
         datos = datos_del_contrato(expediente, folio, ahora)
-        texto = llenar(version.texto, datos)
+        datos.update(celebracion(tipo, lugar_celebracion, fecha_hora_celebracion or ahora))
+        partes = partes_del_instrumento(expediente.ejercicio, tipo)
+        cuerpo = llenar(version.texto, datos)
+        texto = "\n\n".join((datos["celebracion"], cuerpo, texto_anexo(partes)))
         html = render_to_string("contrato/contratos/contrato_pdf.html", {
-            "texto": texto, "parrafos": [p.strip() for p in texto.split("\n\n") if p.strip()], "folio": folio,
+            "parrafos": [p.strip() for p in cuerpo.split("\n\n") if p.strip()], "folio": folio,
+            "partes": partes, "convenio": tipo == TipoModelo.CONVENIO_CONCERTACION,
+            "es_peg": expediente.programa.clave == "PEG",
             "expediente": expediente, "version": version, "tipo": TipoModelo(tipo).label, "datos": datos,
             "validada_en": timezone.localtime(version.revisada_en), "fecha": timezone.localtime(ahora),
             "ministraciones": datos["_detalle"], "regimen": datos["_regimen"],
+            "condicion_comun": datos["_condicion_comun"], "reparto_provisional": datos["_supuesto"],
         })
         pdf = _pdf(html)
         datos_json = {k: v for k, v in datos.items() if not k.startswith("_")}

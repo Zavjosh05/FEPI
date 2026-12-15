@@ -28,7 +28,8 @@ def test_nucleo_pestanas_contrato_y_pagos_dicen_que_historia_las_llena(client, n
     assert "La pestaña «Contrato» se abre cuando la solicitud llegue a" in html and "Entrega de planta" not in html
     Expediente.objects.filter(pk=exp.pk).update(estado=Estado.objects.get(clave="aprobada"))
     html = client.get(f"/recepcion/expediente/{exp.folio}/?pestana=contrato").content.decode()
-    assert "Entrega de planta" in html and 'data-prueba="por-construir"' not in html
+    # CC no entrega planta con Vale: la sección no aparece (plan del 15-dic, parte 1).
+    assert "Entrega de planta" not in html and 'data-prueba="por-construir"' not in html
     assert "Fecha programada de firma del contrato" in html and "sin fecha todavía" in html
     assert "Ver lo que sigue: publicación y contrato" in html  # siguiente paso de lo aprobado
     assert "La pestaña «Pagos» se abre cuando la solicitud llegue a" in client.get(
