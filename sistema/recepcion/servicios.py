@@ -160,8 +160,8 @@ def _limite_faltantes_ventanilla(expediente):
     fecha_rec = timezone.localtime(expediente.fecha_recepcion).date()
     limite = dias_habiles.sumar_dias_habiles(fecha_rec, 5)
     cierre = plazo_recepcion(expediente)
-    if cierre is not None and cierre.fecha_fin and limite > cierre.fecha_fin:
-        limite = cierre.fecha_fin
+    if cierre is not None and limite > cierre:
+        limite = cierre
     return limite, venc
 
 
@@ -1334,6 +1334,11 @@ def registrar_poligono(usuario, expediente, geom, origen, levantado_por, respons
         fecha_levantamiento = timezone.localdate()
     if fecha_levantamiento > timezone.localdate():
         raise ValidationError("La fecha del levantamiento del polígono no puede ser futura.")
+    if expediente.fecha_recepcion and fecha_levantamiento < timezone.localtime(expediente.fecha_recepcion).date():
+        raise ValidationError(
+            f"La fecha del levantamiento del polígono no puede ser anterior a la recepción de la solicitud "
+            f"({timezone.localtime(expediente.fecha_recepcion):%d/%m/%Y})."
+        )
     geometria.revisar_validez(geom)
     errores_geom = geometria.validar_reglas_geometricas(expediente.ejercicio, expediente.tipo_persona, geom)
     if errores_geom:
@@ -1587,6 +1592,11 @@ def asignar_tecnico(usuario, expediente, tecnico, fecha_programada, lugar_reunio
     _validar_tecnico_visita(expediente, tecnico)
     if fecha_programada is None:
         raise ValidationError("Indique la fecha programada de la visita de campo.")
+    if expediente.fecha_recepcion and fecha_programada < timezone.localtime(expediente.fecha_recepcion).date():
+        raise ValidationError(
+            f"La fecha programada de la visita no puede ser anterior a la recepción de la solicitud "
+            f"({timezone.localtime(expediente.fecha_recepcion):%d/%m/%Y})."
+        )
     if not (lugar_reunion or "").strip():
         raise ValidationError("Indique el lugar de reunión para la visita de campo.")
     with transaction.atomic():
@@ -1663,6 +1673,11 @@ def registrar_resultado_visita(usuario, visita, fecha_realizada, resultado, *, g
         fecha_realizada = timezone.localdate()
     if fecha_realizada > timezone.localdate():
         raise ValidationError("La fecha de realización de la visita no puede ser futura.")
+    if exp.fecha_recepcion and fecha_realizada < timezone.localtime(exp.fecha_recepcion).date():
+        raise ValidationError(
+            f"La fecha de realización de la visita no puede ser anterior a la recepción de la solicitud "
+            f"({timezone.localtime(exp.fecha_recepcion):%d/%m/%Y})."
+        )
     if minuta is not None and getattr(minuta, "name", ""):
         if not minuta.name.lower().endswith(EXTENSIONES_MINUTA):
             raise ValidationError("La minuta o formato de campo debe ser PDF, JPG o PNG.")

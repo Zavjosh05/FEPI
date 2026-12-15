@@ -32,7 +32,7 @@
       {% if analisis.tiene_poligono %}
       <table class="table table-sm small mb-2">
         <tr><th class="fw-normal text-secondary">Superficie del polígono vigente</th><td><strong>{{ analisis.superficie_ha|floatformat:4 }} ha</strong> (EPSG:32614)</td></tr>
-        <tr><th class="fw-normal text-secondary">Rango del programa</th><td>{{ analisis.superficie_minima_ha }} a {{ analisis.superficie_maxima_ha }} ha ·
+        <tr><th class="fw-normal text-secondary">Rango del programa</th><td>{% if analisis.superficie_maxima_ha is not None %}{{ analisis.superficie_minima_ha }} a {{ analisis.superficie_maxima_ha }} ha{% elif analisis.superficie_minima_ha is not None %}Desde {{ analisis.superficie_minima_ha }} ha (sin tope){% else %}—{% endif %} ·
           {% if analisis.superficie_en_rango %}<span class="text-success">dentro</span>{% elif analisis.superficie_en_rango is False %}<span class="text-danger">fuera</span>{% else %}—{% endif %}</td></tr>
         <tr><th class="fw-normal text-secondary">Municipio {{ analisis.municipio }}</th><td>{% if analisis.ubicacion_municipio == "dentro" %}<span class="text-success">Dentro del municipio</span>{% else %}<span class="text-danger">{{ analisis.aviso_municipio }}</span>{% endif %}</td></tr>
         <tr><th class="fw-normal text-secondary">Traslapes con otros expedientes de {{ exp.ejercicio }}</th><td data-prueba="traslapes">

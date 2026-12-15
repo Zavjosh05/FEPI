@@ -24,6 +24,7 @@
         {% if vale.motivo_ajuste %}<tr><th>Ajuste</th><td>{{ vale.motivo_ajuste }} (propuesta: {{ vale.propuesta_total }})</td></tr>{% endif %}
       </table>
       {% include "contrato/planta/_tabla_renglones.html" %}
+      {% if etiqueta_por_vencer %}<div class="alert alert-warning small mt-2 mb-0" data-prueba="aviso-vale-por-vencer"><strong>{{ etiqueta_por_vencer }}.</strong> El vale vence el <strong>{{ vale.vence_el|date:"d/m/Y" }}</strong>; un vale vencido no es válido para recoger planta.</div>{% endif %}
       {% if puede_reponer %}<a class="btn btn-sm btn-primary mt-2" href="{% url 'contrato:vale_emitir' exp.folio %}">Reponer el vale</a>{% endif %}
       {% if sin_reposicion %}<div class="alert alert-warning small mt-2 mb-0" data-prueba="sin-reposicion">Vale vencido, no válido. {{ cfg.reposicion_texto }}</div>{% endif %}
       {% if situacion == "vencido" and not sin_reposicion and es_vivero %}<div class="alert alert-warning small mt-2 mb-0">Vale vencido, no válido: la persona debe solicitar a la Delegación un nuevo vale.</div>{% endif %}

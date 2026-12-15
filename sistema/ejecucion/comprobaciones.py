@@ -187,6 +187,13 @@ def registrar_envio(usuario, expediente, tipo, archivo=None, descripcion="", fec
             raise ValidationError(f"Falta la fecha: {t['fecha_hecho'].lower()}.")
         if fecha_hecho > hoy:
             raise ValidationError("La fecha del hecho no puede ser posterior al envío.")
+        if tipo == "aviso_termino":
+            contrato = getattr(expediente, "contrato", None)
+            if contrato is not None and contrato.firmado_en and fecha_hecho < timezone.localtime(contrato.firmado_en).date():
+                raise ValidationError(
+                    f"La fecha de conclusión de actividades no puede ser anterior a la firma del contrato "
+                    f"({timezone.localtime(contrato.firmado_en):%d/%m/%Y})."
+                )
     else:
         fecha_hecho = None
     nombre_periodo = ""

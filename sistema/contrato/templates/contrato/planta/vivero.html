@@ -17,12 +17,12 @@
   <div class="table-responsive"><table class="table table-sm small align-middle">
     <thead class="table-light"><tr><th>Vale</th><th>Persona · predio</th><th>Vigente hasta</th><th>Por entregar</th><th></th></tr></thead>
     <tbody>{% for v in por_surtir %}<tr><td class="fw-semibold">{{ v.folio }}</td><td>{{ v.expediente.solicitante.nombre }}<div class="text-secondary">{{ v.expediente.predio.nombre }}</div></td>
-      <td>{{ v.vence_el|date:"d/m/Y"|default:"—" }}</td><td>{% for r in v.renglones.all %}{{ r.especie.nombre }}: {{ r.pendiente }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+      <td>{{ v.vence_el|date:"d/m/Y"|default:"—" }}{% if v.etiqueta_por_vencer %} <span class="badge text-bg-warning ms-1" data-prueba="vale-por-vencer">{{ v.etiqueta_por_vencer }}</span>{% endif %}</td><td>{% for r in v.renglones.all %}{{ r.especie.nombre }}: {{ r.pendiente }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
       <td class="text-end"><a class="btn btn-sm btn-primary" href="{% url 'contrato:vale' v.folio %}">Entregar planta</a></td></tr>
     {% empty %}<tr><td colspan="5" class="text-secondary">No hay vales vigentes por surtir.</td></tr>{% endfor %}</tbody></table></div>
 </div>
 <div class="tarjeta" data-prueba="otros-vales">
   <div class="titulo-seccion">Surtidos, vencidos y repuestos</div>
-  <ul class="small mb-0">{% for v in otros %}<li><a href="{% url 'contrato:vale' v.folio %}">{{ v.folio }}</a> · {{ v.expediente.solicitante.nombre }} {% include "contrato/planta/_situacion.html" with situacion=v.situacion %}</li>{% empty %}<li class="text-secondary">Ninguno.</li>{% endfor %}</ul>
+  <ul class="small mb-0">{% for v in otros %}<li><a href="{% url 'contrato:vale' v.folio %}">{{ v.folio }}</a> · {{ v.expediente.solicitante.nombre }} {% include "contrato/planta/_situacion.html" with situacion=v.situacion vale=v %}</li>{% empty %}<li class="text-secondary">Ninguno.</li>{% endfor %}</ul>
 </div>
 {% endblock %}

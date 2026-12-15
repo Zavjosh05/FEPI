@@ -40,9 +40,11 @@ from .models import Incidencia, ResultadoVerificacion, Verificacion
 
 CENTAVO = Decimal("0.01")
 # Estados en los que todavía no puede existir una verificación (no se consulta la base para ajustar el monto).
+# No incluye "contratada": si Finanzas devuelve la solicitud de una ministración posterior, el expediente regresa
+# a "contratada" conservando su verificación vigente y el ajuste proporcional debe mantenerse al reenviarla.
 SIN_VERIFICACION = {"recibida", "faltantes", "enviada_direccion", "validada", "dictaminada", "aprobada", "lista_espera",
                     "no_factible", "desechada", "publicada", "notificada", "contrato_elaborado", "contrato_en_delegacion",
-                    "contratada", "vale_entregado", "planta_entregada", "sin_firma_en_plazo", "recurso_liberado"}
+                    "vale_entregado", "planta_entregada", "sin_firma_en_plazo", "recurso_liberado"}
 
 
 # ----------------------------------------------------------------------------- datos
@@ -250,6 +252,13 @@ def registrar_verificacion(usuario, expediente, tipo_documento, archivo, fecha_v
     hoy = timezone.localtime(ahora).date()
     if fecha_visita and fecha_visita > hoy:
         raise ValidationError("La fecha de la visita no puede ser posterior al registro.")
+    if fecha_visita:
+        contrato = getattr(expediente, "contrato", None)
+        if contrato is not None and contrato.firmado_en and fecha_visita < timezone.localtime(contrato.firmado_en).date():
+            raise ValidationError(
+                f"La fecha de la visita de verificación no puede ser anterior a la firma del contrato "
+                f"({timezone.localtime(contrato.firmado_en):%d/%m/%Y})."
+            )
     monto = montos.monto_si_aprobado(expediente)
     aprobada = monto.superficie_ha if monto is not None and monto.por_hectarea else None
     verificada = ajuste = None

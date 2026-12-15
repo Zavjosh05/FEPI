@@ -12,6 +12,12 @@
   {% else %}<div class="small text-secondary">No hay expedientes por entregar vale.</div>{% endif %}
 </div>
 {% endif %}
+{% if por_vencer %}
+<div class="tarjeta mb-3 border-warning bg-warning-subtle" data-prueba="vales-por-vencer">
+  <div class="titulo-seccion">Vales por vencer ({{ por_vencer|length }})</div>
+  <ul class="small mb-0">{% for v in por_vencer %}<li><a href="{% url 'contrato:vale' v.folio %}">{{ v.folio }}</a> · {{ v.expediente.solicitante.nombre }} · vence el {{ v.vence_el|date:"d/m/Y" }} · <span class="badge text-bg-warning" data-prueba="vale-por-vencer">{{ v.etiqueta_por_vencer }}</span></li>{% endfor %}</ul>
+</div>
+{% endif %}
 <div class="tarjeta mb-3" data-prueba="vales-vencidos">
   <div class="titulo-seccion">Vales vencidos ({{ por_reponer|length }})</div>
   {% if por_reponer %}<ul class="small mb-0">{% for v in por_reponer %}<li><a href="{% url 'contrato:vale' v.folio %}">{{ v.folio }}</a> · {{ v.expediente.solicitante.nombre }} · venció el {{ v.vence_el|date:"d/m/Y" }} · por entregar {{ v.total_pendiente }} piezas</li>{% endfor %}</ul>
@@ -24,7 +30,7 @@
     <tbody>{% for v in vales %}<tr><td class="fw-semibold"><a href="{% url 'contrato:vale' v.folio %}">{{ v.folio }}</a></td>
       <td>{{ v.expediente.solicitante.nombre }}<div class="text-secondary">{{ v.expediente.predio.nombre }}</div></td><td>{{ v.vivero.nombre }}</td>
       <td class="text-nowrap">{{ v.vence_el|date:"d/m/Y"|default:"—" }}</td><td>{{ v.total_entregado }} / {{ v.total_autorizado }}</td>
-      <td>{% include "contrato/planta/_situacion.html" with situacion=v.situacion %}</td></tr>
+      <td>{% include "contrato/planta/_situacion.html" with situacion=v.situacion vale=v %}</td></tr>
     {% empty %}<tr><td colspan="6" class="text-secondary">Todavía no hay vales.</td></tr>{% endfor %}</tbody></table></div>
 </div>
 {% endblock %}

@@ -173,7 +173,8 @@ def registrar_pago(usuario, solicitud, referencia, fecha_pago, importe=None, tip
         importe = solicitud.importe if importe in (None, "") else Decimal(importe)
         if importe != solicitud.importe:
             raise ValidationError(f"El importe pagado (${importe:,.2f}) debe ser igual al solicitado (${solicitud.importe:,.2f}).")
-        hoy = timezone.localdate()
+        ahora = momento or timezone.now()
+        hoy = timezone.localtime(ahora).date()
         if fecha_pago is None:
             raise ValidationError("Indique la fecha del pago.")
         if fecha_pago > hoy:
@@ -181,7 +182,10 @@ def registrar_pago(usuario, solicitud, referencia, fecha_pago, importe=None, tip
         if fecha_pago < timezone.localtime(solicitud.enviada_en).date():
             raise ValidationError("El pago no puede ser anterior al envío de la solicitud "
                                   f"({timezone.localtime(solicitud.enviada_en):%d/%m/%Y}).")
-        ahora = momento or timezone.now()
+        aceptacion = solicitud.revisiones.filter(resultado=ResultadoRevision.ACEPTADA).order_by("-revisada_en").first()
+        if aceptacion is not None and fecha_pago < timezone.localtime(aceptacion.revisada_en).date():
+            raise ValidationError("El pago no puede ser anterior a la aceptación de la solicitud "
+                                  f"({timezone.localtime(aceptacion.revisada_en):%d/%m/%Y}).")
         pago = Pago(solicitud=solicitud, importe=importe, tipo=tipo,
                     referencia=referencia, fecha_pago=fecha_pago, motivo_cheque=motivo_cheque, registrado_por=usuario,
                     registrado_en=ahora)

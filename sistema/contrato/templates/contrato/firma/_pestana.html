@@ -11,6 +11,7 @@
       <div class="small text-secondary">Fecha programada: {{ firma.fecha_programada|date:"d/m/Y"|default:"sin fecha" }} · vencimiento para liberar el recurso: {{ firma.fecha_liberacion|date:"d/m/Y"|default:"sin fecha" }}</div>
       <ul class="small mb-1 mt-1" data-prueba="verificacion-firma">{% for p in firma.verificacion %}<li>{{ p.texto }}: <strong>{% if p.cumple %}verificado{% else %}no cumple{% endif %}</strong></li>{% endfor %}</ul>
       {% for e in firma.elementos.all %}<div class="small" data-prueba="elemento-formalizacion"><strong>{{ e.nombre }}</strong>{% if e.dato %} · {{ e.dato_etiqueta }}: {{ e.dato }}{% endif %} · <a href="{% url 'contrato:firma_archivo' exp.folio e.clave %}" target="_blank">ver archivo</a></div>{% endfor %}
+      {% if acuse_portal %}<div class="small mt-1" data-prueba="acuse-acceso-portal"><strong>Acceso al portal de personas beneficiarias:</strong> acuse <a href="{% url 'nucleo:acuse' acuse_portal.folio %}" target="_blank">{{ acuse_portal.folio }}</a> · <a href="{% url 'nucleo:acuse_imprimir' acuse_portal.folio %}" target="_blank">Imprimir</a> · <a href="{% url 'nucleo:acuse' acuse_portal.folio %}?descargar=1">Descargar PDF</a></div>{% endif %}
     </div>
     <div class="d-flex flex-wrap gap-2"><a class="btn btn-sm btn-outline-primary" href="{% url 'contrato:firma_archivo' exp.folio 'contrato' %}" target="_blank">Ver el contrato firmado</a>
       <a class="btn btn-sm btn-outline-secondary" href="{% url 'contrato:firma_archivo' exp.folio 'contrato' %}?descargar=1">Descargar</a></div>

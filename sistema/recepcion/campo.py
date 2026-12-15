@@ -795,6 +795,13 @@ def publicar_en_cola(usuario, exp, *, fecha, lugar, motivo_correccion_tipo="", m
         raise ValidationError(problema)
     if fecha is None:
         raise ValidationError({"fecha_programada": "Indique la fecha propuesta de la visita de campo."})
+    if exp.fecha_recepcion and fecha < timezone.localtime(exp.fecha_recepcion).date():
+        raise ValidationError({
+            "fecha_programada": (
+                f"La fecha propuesta de la visita no puede ser anterior a la recepción de la solicitud "
+                f"({timezone.localtime(exp.fecha_recepcion):%d/%m/%Y})."
+            ),
+        })
     if not (lugar or "").strip():
         raise ValidationError({"lugar_reunion": "Indique el lugar de reunión propuesto para la visita de campo."})
     with transaction.atomic():

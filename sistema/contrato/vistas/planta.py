@@ -36,8 +36,11 @@ def lista(request):
     if tipo == TipoUnidad.VIVERO:
         return redirect("contrato:vivero")
     vales = list(planta.vales_visibles(request.user))
+    for v in vales:
+        v.etiqueta_por_vencer = planta.etiqueta_por_vencer(v)
     return render(request, "contrato/planta/lista.html", {
         "por_entregar": planta.por_entregar_vale(request.user) if tipo == TipoUnidad.DELEGACION else [],
+        "por_vencer": [v for v in vales if v.etiqueta_por_vencer],
         "por_reponer": [v for v in vales if v.situacion() == "vencido"],
         "vales": vales[:200], "es_delegacion": tipo == TipoUnidad.DELEGACION,
     })
@@ -56,7 +59,7 @@ def emitir(request, folio):
             vale = planta.emitir_vale(
                 request.user, exp, form.cleaned_data["vivero"], form.renglones(), form.cleaned_data["carta_compromiso"],
                 form.cleaned_data["motivo_ajuste"], form.cleaned_data["planta_disponible"],
-                form.cleaned_data["fecha_hora"])
+                entregado_en=form.cleaned_data["fecha_hora"])
         except (ValidationError, PermissionDenied) as e:
             _errores(request, e)
         else:
@@ -77,12 +80,14 @@ def emitir(request, folio):
 @login_required
 def detalle(request, folio):
     vale = _vale(request, folio)
+    vale.etiqueta_por_vencer = planta.etiqueta_por_vencer(vale)
     tipo = request.user.tipo_unidad
     exp = vale.expediente
     situacion = vale.situacion()
     cfg = planta.config_vale(exp) or {}
     return render(request, "contrato/planta/vale.html", {
-        "vale": vale, "exp": exp, "situacion": situacion, "salidas": vale.salidas.select_related("renglon__especie", "acuse"),
+        "vale": vale, "exp": exp, "situacion": situacion, "etiqueta_por_vencer": vale.etiqueta_por_vencer,
+        "salidas": vale.salidas.select_related("renglon__especie", "acuse"),
         "es_vivero": tipo == TipoUnidad.VIVERO, "form_salida": SalidaForm(vale=vale),
         "puede_salida": tipo == TipoUnidad.VIVERO and situacion == "vigente" and vale.total_pendiente > 0,
         "puede_reponer": tipo == TipoUnidad.DELEGACION and situacion == "vencido" and cfg.get("reposicion"),
@@ -108,7 +113,10 @@ def salida(request, folio):
                 msg += f" El vale quedó surtido y la solicitud pasó a «{vale.expediente.estado.nombre}»."
             messages.success(request, msg)
     else:
-        messages.error(request, "Indique la especie y una cantidad mayor que cero.")
+        for campo, errs in form.errors.items():
+            etiqueta = form.fields[campo].label if campo in form.fields else ""
+            for err in errs:
+                messages.error(request, f"{etiqueta}: {err}" if etiqueta else err)
     return redirect("contrato:vale", vale.folio)
 
 
@@ -131,6 +139,8 @@ def vivero(request):
             else:
                 return redirect("contrato:vale", encontrado.folio)
     vales = list(planta.vales_visibles(request.user))
+    for v in vales:
+        v.etiqueta_por_vencer = planta.etiqueta_por_vencer(v)
     return render(request, "contrato/planta/vivero.html", {
         "por_surtir": [v for v in vales if v.vigente() and v.total_pendiente > 0],
         "otros": [v for v in vales if not (v.vigente() and v.total_pendiente > 0)][:100],
@@ -166,6 +176,8 @@ def contexto_planta_exp(request, exp):
         "renglones__especie", "renglones__salidas__acuse", "reposiciones"))
     if tipo == TipoUnidad.VIVERO:
         vales = [v for v in vales if v.vivero_id == request.user.unidad_id]
+    for v in vales:
+        v.etiqueta_por_vencer = planta.etiqueta_por_vencer(v)
     situacion = planta.situacion_para_emitir(exp) if aplica else {"puede": False, "motivo": razon, "tipo": "", "repone": None}
     return {
         "aplica_vale": aplica, "razon_sin_vale": razon, "vales": [{"v": v, "situacion": v.situacion()} for v in vales],

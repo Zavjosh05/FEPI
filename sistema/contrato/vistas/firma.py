@@ -71,8 +71,11 @@ def firmar(request, folio):
             for m in mensajes_error(e):
                 messages.error(request, m)
         else:
-            messages.success(request, f"Firma registrada ({f.situacion.lower()}), acuse {f.acuse.folio}. "
-                                      "El contrato queda firmado.")
+            acuse_portal = exp.acuses.filter(tipo="alta_portal").order_by("-fecha_hora", "-pk").first()
+            msg = f"Firma registrada ({f.situacion.lower()}), acuse {f.acuse.folio}. El contrato queda firmado."
+            if acuse_portal is not None:
+                msg += f" Se emitió el acuse de acceso al portal ({acuse_portal.folio})."
+            messages.success(request, msg)
             return redirect(destino)
     programada, liberacion = firma.fechas_de_firma(exp)
     return render(request, "contrato/firma/firmar.html", {
@@ -137,6 +140,7 @@ def contexto_firma_exp(request, exp):
 
     return {
         "firma": f,
+        "acuse_portal": exp.acuses.filter(tipo="alta_portal").order_by("-fecha_hora", "-pk").first() if f else None,
         "verificacion_firma": firma_electronica.verificar_sello_contrato(f) if (f and f.sello_digital) else None,
         "sin_firma": senal, "fecha_programada": programada, "fecha_liberacion": liberacion,
         "faltan_firma": firma.dias_que_faltan(liberacion) if liberacion else None,

@@ -101,7 +101,10 @@ def aprobado(expediente):
 
 def aprobado_ajustado(expediente):
     """El monto aprobado ajustado a lo verificado donde las reglas lo piden (``montos.monto_aprobado``)."""
-    return montos.monto_aprobado(expediente).total or CERO
+    m = montos.monto_aprobado(expediente)
+    if m.ajuste and m.ajuste.get("total_verificado") is not None:
+        return m.ajuste["total_verificado"]
+    return m.total or CERO
 
 
 def verificado(expediente):

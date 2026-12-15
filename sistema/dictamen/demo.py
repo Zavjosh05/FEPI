@@ -43,7 +43,7 @@ def _validada(u_del, u_dir, ejercicio, municipio, predio, persona, modalidad, ha
         completar_requisitos(u_del, exp, con_visita=False)
         if usa_poligono:
             visita_y_poligono(u_del, exp, cuadro_en_municipio(exp.predio.municipio, ha, desplazamiento),
-                              timezone.localdate() - timedelta(days=5), levantado_por=levantado_por, quien=quien)
+                              timezone.localdate(), levantado_por=levantado_por, quien=quien)
         recepcion.enviar_a_direccion(u_del, exp)
         recepcion.validar_expediente(u_dir, exp)
         exp.refresh_from_db()

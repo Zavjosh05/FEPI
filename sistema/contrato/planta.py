@@ -37,6 +37,34 @@ from nucleo.trazabilidad import registra_usuario
 ESTADOS_ANTICIPADOS = ("notificada", "contrato_elaborado", "contrato_en_delegacion")
 ESTADOS_CON_CONTRATO = ("contratada", "vale_entregado")
 EXTENSIONES_CARTA = (".pdf", ".jpg", ".jpeg", ".png")
+DIAS_POR_VENCER = 5
+
+
+def dias_restantes(vale, hoy=None):
+    """Días naturales que faltan para el vencimiento del vale, o None si no tiene fecha de vigencia."""
+    if vale.vence_el is None:
+        return None
+    return (vale.vence_el - (hoy or timezone.localdate())).days
+
+
+def vale_por_vencer(vale, hoy=None):
+    """True si el vale está vigente y vence en los próximos ``DIAS_POR_VENCER`` días (incluyendo hoy)."""
+    if vale.situacion(hoy) != "vigente" or vale.vence_el is None:
+        return False
+    dias = dias_restantes(vale, hoy)
+    return dias is not None and 0 <= dias <= DIAS_POR_VENCER
+
+
+def etiqueta_por_vencer(vale, hoy=None):
+    """Texto breve de aviso cuando el vale está por vencer; cadena vacía en caso contrario."""
+    if not vale_por_vencer(vale, hoy):
+        return ""
+    dias = dias_restantes(vale, hoy)
+    if dias == 0:
+        return "Vence hoy"
+    if dias == 1:
+        return "Por vencer · vence mañana"
+    return f"Por vencer · {dias} días"
 
 
 # ----------------------------------------------------------------------------- datos por programa
@@ -160,6 +188,11 @@ def por_entregar_vale(usuario):
             if aplica(e)[0] and not e.vales.exists()]
 
 
+def por_vencer(usuario, hoy=None):
+    """Vales vigentes que vencen en los próximos ``DIAS_POR_VENCER`` días."""
+    return [v for v in vales_visibles(usuario) if vale_por_vencer(v, hoy)]
+
+
 def por_reponer(usuario):
     """Vales vencidos (no surtidos ni repuestos) de la Delegación, que pueden reponerse si el programa lo prevé."""
     return [v for v in vales_visibles(usuario) if v.situacion() == "vencido"]
@@ -184,9 +217,16 @@ def _validar_carta(carta):
     archivos.exigir_formato(carta, EXTENSIONES_CARTA, "La carta compromiso")   # D-68
 
 
+def _referencia_fecha(referencia, fecha):
+    """Si ``fecha`` viene sin segundos (campo ``datetime-local``), compara con tolerancia de minuto."""
+    if fecha.second == 0 and fecha.microsecond == 0:
+        return referencia.replace(second=0, microsecond=0)
+    return referencia
+
+
 @registra_usuario
 def emitir_vale(usuario, expediente, vivero, renglones, carta=None, motivo_ajuste="", planta_disponible=True,
-                momento=None):
+                momento=None, entregado_en=None):
     """La Delegación emite el Vale de Planta. ``renglones``: lista de ``(especie, cantidad)``."""
     exigir_unidad(usuario, TipoUnidad.DELEGACION)
     exigir_acceso(usuario, expediente)
@@ -196,6 +236,29 @@ def emitir_vale(usuario, expediente, vivero, renglones, carta=None, motivo_ajust
     situacion = situacion_para_emitir(expediente, timezone.localtime(ahora).date())
     if not situacion["puede"]:
         raise ValidationError(situacion["motivo"])
+    if entregado_en is not None:
+        if entregado_en > ahora:
+            raise ValidationError("La fecha y la hora de entrega del vale no pueden ser futuras.")
+        estado = expediente.estado.clave
+        if estado in ESTADOS_CON_CONTRATO:
+            contrato = getattr(expediente, "contrato", None)
+            if contrato is not None and contrato.firmado_en:
+                base = _referencia_fecha(contrato.firmado_en, entregado_en)
+                if entregado_en < base:
+                    raise ValidationError(
+                        f"La entrega del vale no puede ser anterior a la firma del contrato "
+                        f"({timezone.localtime(contrato.firmado_en):%d/%m/%Y %H:%M} h)."
+                    )
+        elif estado in ESTADOS_ANTICIPADOS:
+            ref = plazos.fecha_de_evento(expediente, "publicacion_resultados") or expediente.fecha_recepcion
+            if ref is not None:
+                base = _referencia_fecha(ref, entregado_en)
+                if entregado_en < base:
+                    raise ValidationError(
+                        f"La entrega del vale no puede ser anterior a la publicación de resultados "
+                        f"({timezone.localtime(ref):%d/%m/%Y %H:%M} h)."
+                    )
+    fecha_entrega = entregado_en if entregado_en is not None else ahora
     cfg = config_vale(expediente)
     repone = situacion["repone"]
     if situacion["tipo"] == "reposicion" and not planta_disponible:
@@ -238,13 +301,13 @@ def emitir_vale(usuario, expediente, vivero, renglones, carta=None, motivo_ajust
         sugerida = propuesta(expediente)["total"]
     if sugerida is not None and total != sugerida and not (motivo_ajuste or "").strip():
         raise ValidationError(f"La cantidad ({total}) difiere de la propuesta ({sugerida}): indique el motivo del ajuste.")
-    vigencia = plazos.vencimiento(expediente, "recoger_planta", fecha_evento=ahora)
+    vigencia = plazos.vencimiento(expediente, "recoger_planta", fecha_evento=fecha_entrega)
     anio = expediente.ejercicio.anio
     with transaction.atomic():
         folio = (f"VP-{expediente.programa.clave}-{anio}-"
                  f"{Consecutivo.siguiente(f'vale-{expediente.programa.clave}-{anio}'):04d}")
         vale = ValePlanta.objects.create(
-            folio=folio, expediente=expediente, vivero=vivero, entregado_en=ahora, entregado_por=usuario,
+            folio=folio, expediente=expediente, vivero=vivero, entregado_en=fecha_entrega, entregado_por=usuario,
             vence_el=vigencia.vencimiento if vigencia is not None and vigencia.tiene_fecha else None,
             vigencia_texto=vigencia.texto if vigencia is not None else "", anticipado=anticipado,
             propuesta_total=sugerida, motivo_ajuste=(motivo_ajuste or "").strip() if sugerida is not None and total != sugerida else "",
@@ -267,7 +330,7 @@ def emitir_vale(usuario, expediente, vivero, renglones, carta=None, motivo_ajust
             ("Persona beneficiaria", expediente.solicitante.nombre), ("Predio", expediente.predio.nombre),
             ("Vivero que entrega", vivero.nombre),
             ("Planta autorizada", "; ".join(f"{e.nombre}: {c}" for e, c in limpios) + f" (total {total})"),
-            ("Fecha y hora de entrega del vale", f"{timezone.localtime(ahora):%d/%m/%Y %H:%M:%S} h"),
+            ("Fecha y hora de entrega del vale", f"{timezone.localtime(fecha_entrega):%d/%m/%Y %H:%M:%S} h"),
             ("Vigencia", f"hasta el {vale.vence_el:%d/%m/%Y}" if vale.vence_el else "sin fecha en las reglas"),
             ("Plazo de las reglas", vigencia.texto if vigencia is not None else "—"),
             ("Antes de la firma del contrato", "Sí, con carta compromiso" if anticipado else "No"),
@@ -280,7 +343,7 @@ def emitir_vale(usuario, expediente, vivero, renglones, carta=None, motivo_ajust
         vale.acuse = emitir_acuse(expediente, "entrega_vale", f"Entrega del Vale de Planta {folio}", usuario,
                                   renglones_acuse, destinatario=expediente.solicitante.nombre)
         vale.save(update_fields=["acuse"])
-        plazos.registrar_hito(expediente, "entrega_vale", usuario, ahora, referencia=folio, datos={"vale": vale.pk})
+        plazos.registrar_hito(expediente, "entrega_vale", usuario, fecha_entrega, referencia=folio, datos={"vale": vale.pk})
         descripcion = (f"Vale de Planta {folio} entregado ({total} piezas, {vivero.nombre})"
                        + (f", repone al {repone.folio}" if repone else "") + (" antes de la firma del contrato" if anticipado else ""))
         if expediente.estado.clave == "contratada":
@@ -330,12 +393,17 @@ def registrar_salida(usuario, vale, especie, cantidad, salido_en=None, observaci
     ahora = momento or timezone.now()
     salido_en = salido_en or ahora
     vale = ValePlanta.objects.get(pk=vale.pk)
-    validar_vale(usuario, vale, timezone.localtime(salido_en).date())
     if salido_en > ahora:
         raise ValidationError("La fecha y la hora de la salida no pueden ser futuras.")
-    if salido_en < vale.entregado_en:
+    base_entrega = _referencia_fecha(vale.entregado_en, salido_en)
+    if salido_en < base_entrega:
         raise ValidationError("La salida no puede ser anterior a la entrega del vale "
                               f"({timezone.localtime(vale.entregado_en):%d/%m/%Y %H:%M} h).")
+    dia_ahora = timezone.localtime(ahora).date()
+    dia_salida = timezone.localtime(salido_en).date()
+    validar_vale(usuario, vale, dia_ahora)
+    if dia_salida != dia_ahora:
+        validar_vale(usuario, vale, dia_salida)
     if not isinstance(especie, Especie):
         raise ValidationError("Indique la especie que sale.")
     renglon = vale.renglones.filter(especie=especie).first()

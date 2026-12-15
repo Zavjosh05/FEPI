@@ -382,6 +382,8 @@ def adjuntar_comprobante(usuario, expediente, archivo, descripcion="", momento=N
     exigir_unidad(usuario, TipoUnidad.DELEGACION, TipoUnidad.DIRECCION)
     exigir_programa(usuario, expediente)
     exigir_acceso(usuario, expediente)
+    if not tiene_ministraciones(expediente):
+        raise ValidationError("Esta modalidad no recibe recurso económico ni requiere comprobante de cuenta bancaria.")
     if not any(s["clave"] == "comprobante_cuenta" for s in soportes_requeridos(expediente, 1)):
         raise ValidationError(f"{expediente.programa.nombre} no pide comprobante de cuenta bancaria: "
                               f"{config(expediente).get('nota') or 'las reglas no lo piden.'}")
