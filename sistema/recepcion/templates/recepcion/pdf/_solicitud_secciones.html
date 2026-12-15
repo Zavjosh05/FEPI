@@ -1,0 +1,8 @@
+{% for sec in secciones_programa %}
+{% if sec.titulo %}<h3>{{ sec.titulo }}</h3>{% endif %}
+<table class="kv">
+  {% for k, v in sec.filas %}
+  <tr><th>{{ k }}</th><td>{{ v }}</td></tr>
+  {% endfor %}
+</table>
+{% endfor %}

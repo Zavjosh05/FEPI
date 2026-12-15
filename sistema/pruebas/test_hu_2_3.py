@@ -72,6 +72,8 @@ def test_hu_2_3_existe_acta_con_listados_aprobados_y_autorizacion_de_publicacion
     assert (res[a.pk].resultado, res[a.pk].orden) == (ResultadoListado.BENEFICIARIA, 1)
     assert (res[c.pk].resultado, res[c.pk].orden) == (ResultadoListado.BENEFICIARIA, 2)
     assert (res[b.pk].resultado, res[b.pk].orden) == (ResultadoListado.LISTA_ESPERA, 1)
+    b.refresh_from_db()
+    assert b.estado.clave == "dictaminada"  # la propuesta aún no es un acuerdo
     assert res[d.pk].resultado == ResultadoListado.NO_FACTIBLE
     acta = aprobacion.registrar_acta(
         usuarios["comite"], s, True, "Unanimidad", momento=despues_de(s),
@@ -235,6 +237,13 @@ def test_hu_2_3_candidatos_y_beneficiarios_en_dos_vistas(sesion, dictaminada, va
     assert all(f["via"].startswith(f"Acta de la sesión {s.numero}") for f in vigentes)
     assert listados.totales(vigentes)["monto"] == Decimal("20000.00")
     client.login(username="comite", password=contrasena)
+    espera = client.get("/bandeja/", {"alcance": "espera", "etapa": "lista_espera"})
+    fila, = espera.context["expedientes"]
+    assert fila.pk == b.pk and fila.lugar_espera == 1
+    assert "Lugar 1 en el acta" in fila.tarea_actual
+    detalle = client.get(fila.abrir_desde_lista)
+    assert "Lista de espera del Comité · Lugar 1 en el acta" in detalle.content.decode()
+    assert "acuerdo de reasignación" in detalle.content.decode()
     html = client.get(f"/dictamen/candidatos/?ejercicio={cc.pk}").content.decode()
     assert b.folio in html and en_dictamen.folio in html and a.folio not in html
     html = client.get(f"/dictamen/candidatos/?ejercicio={cc.pk}&situacion=lista_espera").content.decode()

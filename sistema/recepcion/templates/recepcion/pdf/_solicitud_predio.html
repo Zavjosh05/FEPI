@@ -1,0 +1,11 @@
+<table class="kv">
+  <tr><th>{{ etiqueta_predio|default:"Nombre del predio" }}</th><td>{{ exp.predio.nombre }}</td></tr>
+  <tr><th>Municipio</th><td>{{ exp.predio.municipio.nombre }}</td></tr>
+  {% if exp.predio.localidad %}<tr><th>Localidad / Paraje</th><td>{{ exp.predio.localidad }}</td></tr>{% endif %}
+  {% if incluir_superficie %}
+    {% if exp.superficie_solicitada_ha %}<tr><th>Superficie solicitada</th><td>{{ exp.superficie_solicitada_ha }} ha</td></tr>{% endif %}
+  {% endif %}
+  {% for k, v in filas_predio_extra %}
+  <tr><th>{{ k }}</th><td>{{ v }}</td></tr>
+  {% endfor %}
+</table>

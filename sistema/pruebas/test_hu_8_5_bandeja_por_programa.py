@@ -21,6 +21,9 @@ def test_hu_8_5_etapa_de_cada_estado():
     assert etapas.etapa_de("ejercicio_cerrado") == (6, "hecha")
     assert "faltantes" in etapas.estados_de_etapa(1) and "pagada" in etapas.estados_de_etapa(5)
     assert etapas.nombre_etapa(4) == "Pagos"
+    assert "lista_espera" not in etapas.estados_de_etapa(2)
+    assert etapas.nombre_etapa(etapas.etapa_de("lista_espera")[0]) == "En espera"
+    assert [p["estado"] for p in etapas.riel_etapas("lista_espera")] == ["hecha"] * 2 + ["pendiente"] * 4
 
 
 def test_hu_8_5_pestanas_por_programa_y_todos(client, usuarios, nueva_solicitud):
@@ -81,3 +84,34 @@ def test_hu_8_5_programa_ordena_por_etapa_con_riel_y_conteo(client, usuarios, nu
     assert 'data-prueba="separador-etapa"' not in r.content.decode()
     r = client.post(ruta, {"programa": "CC", "alcance": "todos", "q": "Predio Etapa", "orden": "antiguos"})
     assert 'data-prueba="separador-etapa"' not in r.content.decode()
+
+
+def test_hu_8_5_lista_espera_separa_dictamen_y_otras_esperas(client, usuarios, nueva_solicitud):
+    espera = nueva_solicitud(nombre="Predio sin recurso")
+    dictamen = nueva_solicitud(nombre="Predio con dictamen")
+    aprobado = nueva_solicitud(nombre="Predio aprobado")
+    _a_estado(espera, "lista_espera")
+    _a_estado(dictamen, "dictaminada")
+    _a_estado(aprobado, "aprobada")
+    client.force_login(usuarios["del_amecameca"])
+    ruta = reverse("nucleo:bandeja")
+    filtros = {"programa": "CC", "alcance": "todos"}
+    lista = client.post(ruta, filtros)
+    assert [e.pk for e in lista.context["expedientes"]] == [dictamen.pk, espera.pk, aprobado.pk]
+    assert lista.context["total_lista_espera"] == 1
+    assert lista.context["etapas_bandeja"][1]["cuenta"] == 1
+    assert "En espera · 1" in lista.content.decode()
+    solo_dictamen = client.post(ruta, {**filtros, "etapa": "2"})
+    assert [e.pk for e in solo_dictamen.context["expedientes"]] == [dictamen.pk]
+    solo_lista = client.post(ruta, {**filtros, "etapa": "lista_espera", "alcance": "espera"},
+                             HTTP_HX_REQUEST="true", HTTP_HX_TARGET="tabla-bandeja")
+    fila, = solo_lista.context["expedientes"]
+    assert fila.pk == espera.pk and fila.grupo_tarea == "En espera"
+    assert fila.lugar_espera is None and "Lugar" not in fila.tarea_actual
+    assert "Etapa lista_espera" not in solo_lista.content.decode()
+    assert [e.pk for e in client.get(solo_lista.headers["HX-Replace-Url"]).context["expedientes"]] == [espera.pk]
+    # Al reasignar pasa a Contrato y deja de contar en la lista.
+    _a_estado(espera, "aprobada")
+    final = client.post(ruta, filtros)
+    assert final.context["total_lista_espera"] == 0
+    assert final.context["etapas_bandeja"][2]["cuenta"] == 2

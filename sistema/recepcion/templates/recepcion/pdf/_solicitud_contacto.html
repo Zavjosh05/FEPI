@@ -1,0 +1,18 @@
+{% if f502_personales or f502_domicilio %}
+{% if f502_personales %}
+<h3>Datos personales y de identificación</h3>
+<table class="kv">
+  {% for k, v in f502_personales %}
+  <tr><th>{{ k }}</th><td>{{ v }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% if f502_domicilio %}
+<h3>Domicilio</h3>
+<table class="kv">
+  {% for k, v in f502_domicilio %}
+  <tr><th>{{ k }}</th><td>{{ v }}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+{% endif %}

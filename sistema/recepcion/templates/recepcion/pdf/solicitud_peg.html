@@ -1,0 +1,22 @@
+<h2>Persona propuesta como Guardabosque</h2>
+{% if exp.persona_beneficiaria %}
+  <table class="kv">
+    <tr><th>Nombre</th><td>{{ exp.persona_beneficiaria.nombre }}</td></tr>
+    {% if exp.persona_beneficiaria.curp %}<tr><th>CURP</th><td>{{ exp.persona_beneficiaria.curp }}</td></tr>{% endif %}
+    {% if exp.persona_beneficiaria.telefono %}<tr><th>Teléfono</th><td>{{ exp.persona_beneficiaria.telefono }}</td></tr>{% endif %}
+  </table>
+{% endif %}
+{% include "recepcion/pdf/_solicitud_contacto.html" %}
+
+<h2>Núcleo agrario, comunidad o pueblo originario</h2>
+{% include "recepcion/pdf/_solicitud_datos.html" %}
+{% include "recepcion/pdf/_solicitud_predio.html" %}
+
+<h2>Programa Estatal de Guardabosques</h2>
+{% if exp.modalidad or exp.superficie_solicitada_ha %}
+  <table class="kv">
+    {% if exp.modalidad %}<tr><th>Modalidad / Concepto</th><td>{{ exp.modalidad.nombre }}</td></tr>{% endif %}
+    {% if exp.superficie_solicitada_ha %}<tr><th>Superficie solicitada</th><td>{{ exp.superficie_solicitada_ha }} ha</td></tr>{% endif %}
+  </table>
+{% endif %}
+{% include "recepcion/pdf/_solicitud_secciones.html" %}

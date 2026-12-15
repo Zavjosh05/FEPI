@@ -7,12 +7,24 @@ from pathlib import Path
 
 from django.utils import timezone
 
-from convocatorias.documentos_formato import texto_requisito_para_persona, tipo_documento_generado
+from convocatorias.documentos_formato import formato_de_programa, texto_requisito_para_persona, tipo_documento_generado
 from nucleo.expediente_digital import casilla_de_requisito
 from nucleo.models import TipoDocumento
 
 from . import continuidad, formularios_dinamicos
 from .models import EstadoRevision
+from .servicios import revisiones_de_recepcion
+
+
+class FormatoSolicitudNoDisponible(Exception):
+    """El programa y su formato deben coincidir antes de entregar el PDF o incluirlo en el ZIP."""
+
+
+PLANTILLAS_SOLICITUD = {
+    "FO-PB-501-A": "recepcion/pdf/solicitud_501_a.html",
+    "FO-PB-501-B": "recepcion/pdf/solicitud_501_b.html",
+    "SOLICITUD-PEG": "recepcion/pdf/solicitud_peg.html",
+}
 
 
 def _mapa_catalogo(clave_cat):
@@ -133,6 +145,7 @@ def _filas_dinamicas(exp, cfg, datos):
             filas_predio.append((etiq, _etiqueta_opcion(def_predio.get(k), v)))
 
     secciones_prog = []
+    prestador = []
     vistos_prog = set()
     for sec in cfg.get("secciones") or []:
         filas = []
@@ -141,14 +154,26 @@ def _filas_dinamicas(exp, cfg, datos):
             if k not in programa_extra:
                 continue
             val = programa_extra[k]
-            if c.get("tipo") == "boolean":
+            if c.get("tipo") == "tecnico_rfn" and programa_extra.get("psf_nombre"):
+                # El id del selector es interno. La solicitud lleva los datos y el RFN capturados.
+                vistos_prog.add(k)
+            elif c.get("tipo") == "boolean":
                 filas.append((c["etiqueta"], "Sí" if val else "No"))
                 vistos_prog.add(k)
             elif val not in ("", None):
-                filas.append((c["etiqueta"], _etiqueta_opcion(c, val)))
+                destino = prestador if c.get("solo_modalidades_rfn") else filas
+                destino.append((c["etiqueta"], _etiqueta_opcion(c, val)))
                 vistos_prog.add(k)
         if filas:
-            secciones_prog.append({"titulo": sec.get("titulo") or "Datos del programa", "filas": filas})
+            # El encabezado III de MFS ya se imprime aunque no haya datos adicionales en FSC.
+            titulo = "" if cfg.get("formato") == "FO-PB-501-B" else sec.get("titulo") or "Datos del programa"
+            secciones_prog.append({"titulo": titulo, "filas": filas})
+
+    if programa_extra.get("psf_rfn") and "psf_rfn" not in vistos_prog:
+        prestador.append(("Registro Forestal Nacional", programa_extra["psf_rfn"]))
+        vistos_prog.add("psf_rfn")
+    if prestador:
+        secciones_prog.append({"titulo": "Prestador de Servicios Forestales propuesto", "filas": prestador})
 
     restantes = []
     for k, v in programa_extra.items():
@@ -177,7 +202,7 @@ def _checklist_documentos(exp):
     clave_prog = exp.ejercicio.programa.clave
     filas = []
     revisiones = (
-        exp.revisiones.select_related("requisito", "documento")
+        revisiones_de_recepcion(exp).select_related("requisito", "documento")
         .exclude(estado=EstadoRevision.NO_APLICA)
         .order_by("requisito__orden", "requisito__clave")
     )
@@ -229,6 +254,11 @@ def _checklist_documentos(exp):
             "soporte": f"Archivo subido: {nombre_arch}" if nombre_arch else t.nombre,
         })
 
+    # Las casillas del formato conservan sus incisos y el orden del catálogo.
+    # Al final quedan los requisitos complementarios y el terreno declarado.
+    _, formato = formato_de_programa(clave_prog)
+    orden = {c.get("etiqueta") or c["numero"]: i for i, c in enumerate(formato["casillas"])}
+    filas.sort(key=lambda fila: orden.get(fila["casilla"], len(orden)))
     return {
         "filas": filas,
         "marcados": marcados,
@@ -241,13 +271,22 @@ def contexto_solicitud_pdf(exp, *, solo_declaratoria=False):
     """Arma el contexto completo para ``recepcion/pdf/solicitud_generada.html``."""
     cfg = formularios_dinamicos.config_programa(exp.ejercicio)
     datos = exp.datos_solicitud or {}
-    formato_clave = datos.get("formato") or cfg.get("formato") or "Solicitud Única"
-    nombre_formato = cfg.get("nombre_formato") or formato_clave
+    # Los folios antiguos pueden no guardar la clave. Evitar que el valor por
+    # omisión de un programa sin correspondencia produzca una solicitud A.
+    clave = exp.ejercicio.programa.clave
+    esperado, formato = formato_de_programa(clave)
+    formato_clave = datos.get("formato") or cfg.get("formato")
+    if (clave not in formato["programas"] or formato_clave != esperado
+            or formato_clave not in PLANTILLAS_SOLICITUD):
+        raise FormatoSolicitudNoDisponible(
+            "No se pudo emitir la solicitud. Solicite a la administración revisar el formato del programa y ejercicio."
+        )
+    nombre_formato = datos.get("declaratoria_version") or cfg.get("nombre_formato") or formato_clave
 
     if solo_declaratoria:
         titulo_doc = cfg.get("declaratoria_titulo") or "Declaratoria bajo protesta de decir verdad y de no litigio"
     else:
-        titulo_doc = f"Solicitud del programa · {exp.ejercicio.programa.nombre} ({formato_clave})"
+        titulo_doc = f"Solicitud Única · {exp.ejercicio.programa.nombre}"
 
     # Calidad jurídica y grupos prioritarios traducidos
     calidades = _mapa_catalogo("calidades_juridicas")
@@ -303,6 +342,7 @@ def contexto_solicitud_pdf(exp, *, solo_declaratoria=False):
         "exp": exp,
         "cfg": cfg,
         "formato_clave": formato_clave,
+        "plantilla_solicitud": PLANTILLAS_SOLICITUD[formato_clave],
         "nombre_formato": nombre_formato,
         "titulo_doc": titulo_doc,
         "solo_declaratoria": solo_declaratoria,

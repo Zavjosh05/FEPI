@@ -47,7 +47,11 @@
     "RHF": ["RHF-REQ-01", "RHF-REQ-03", "RHF-REQ-14", "RHF-REQ-25", "RHF-REQ-26", "RHF-REQ-27", "RHF-REQ-28", "RHF-REQ-29", "RHF-REQ-30", "RHF-REQ-31"],
     "PSA": ["PSA-REQ-01", "PSA-REQ-03"],
     "MFS": ["MFS-REQ-01", "MFS-REQ-03", "MFS-REQ-04", "MFS-REQ-10", "MFS-REQ-11", "MFS-REQ-12", "MFS-REQ-13"],
-    "PEG": ["PEG-REQ-09", "PEG-REQ-13", "PEG-REQ-14"]
+    "PEG": ["PEG-REQ-09", "PEG-REQ-13"]
+  },
+  "requisitos_de_formalizacion": {
+    "MFS": ["MFS-REQ-30"],
+    "PEG": ["PEG-REQ-14"]
   },
   "formatos": {
     "FO-PB-501-A": {

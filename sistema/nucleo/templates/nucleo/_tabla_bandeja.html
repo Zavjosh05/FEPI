@@ -15,6 +15,13 @@
     </button>
     {% endfor %}
   </div>
+  {% if total_lista_espera or filtros.etapa == "lista_espera" %}
+  <button type="button" class="etapa-bandeja mt-2 w-100{% if filtros.etapa == 'lista_espera' %} activa{% endif %}"
+          data-etapa-bandeja="lista_espera" aria-pressed="{% if filtros.etapa == 'lista_espera' %}true{% else %}false{% endif %}">
+    Lista de espera del Comité · <strong class="dato-mono">{{ total_lista_espera }}</strong>
+    {% if filtros.etapa == "lista_espera" %} · Quitar filtro{% endif %}
+  </button>
+  {% endif %}
 </div>
 {% if filtros.alcance == "enviados" %}
 <p class="small px-3 pt-3 mb-1">Se muestra su última entrega por folio, solo mientras conserve permiso para consultar el expediente.</p>
@@ -61,7 +68,11 @@
           <div class="small"><strong>{{ e.etapa_nombre }}</strong> · <span class="estado-fila estado-{{ e.etapa_situacion }}">{{ e.estado.nombre }}</span></div>
           <div class="d-sm-none small mt-1"><span class="text-secondary">{{ e.grupo_tarea }}:</span> <strong>{{ e.tarea_actual }}</strong>
             {% if e.plazo_visible %}<div class="mt-1">{% include "nucleo/_estado_plazo.html" with indicador=e.plazo_visible.indicador only %}</div>{% endif %}</div>
+          {% if e.etapa_num == "lista_espera" %}
+          <span class="visually-hidden">Dictamen concluido, pendiente de recurso.</span>
+          {% else %}
           <span class="visually-hidden">Etapa {{ e.etapa_num }} de 6{% if e.etapa_situacion == "alterno" %}, en espera o corrección{% elif e.etapa_situacion == "detenida" %}, detenida{% endif %}</span>
+          {% endif %}
         </td>
         <td class="d-none d-sm-table-cell">
           <div class="small" data-prueba="tarea-folio">

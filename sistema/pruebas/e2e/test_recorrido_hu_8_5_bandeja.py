@@ -92,3 +92,31 @@ def test_hu_8_5_titular_asigna_y_reasigna_en_bandeja(datos_e2e, nueva_solicitud,
     expect(page.locator("#cuenta-sin-asignar")).to_have_text("0")
     entrar("del_amecameca")
     expect(tabla.locator("form[action*='/asignar/']")).to_have_count(0)
+
+
+def test_hu_8_5_lista_del_comite_en_movil(datos_e2e, nueva_solicitud, page, entrar):
+    from nucleo.models import Estado, Expediente
+
+    lista = nueva_solicitud(nombre="Predio en lista")
+    otro = nueva_solicitud(nombre="Predio en análisis")
+    Expediente.objects.filter(pk=lista.pk).update(estado=Estado.objects.get(clave="lista_espera"))
+    Expediente.objects.filter(pk=otro.pk).update(estado=Estado.objects.get(clave="dictaminada"))
+    page.set_viewport_size({"width": 390, "height": 844})
+    entrar("del_amecameca")
+    tabla = page.locator("#tabla-bandeja")
+    page.locator("label[for=alcance-espera]").tap()
+    boton = tabla.locator("[data-etapa-bandeja=lista_espera]")
+    expect(boton).to_contain_text("Lista de espera del Comité · 1")
+    expect(tabla).to_contain_text(otro.folio)
+    boton.tap()
+    expect(boton).to_have_attribute("aria-pressed", "true")
+    expect(tabla).not_to_contain_text(otro.folio)
+    fila = tabla.locator("tr").filter(has_text=lista.folio)
+    expect(fila.locator(".celda-etapa")).to_contain_text("Pendiente de recurso")
+    expect(fila.get_by_role("button", name="Tomar")).to_have_count(0)
+    tabla.locator("[data-etapa-bandeja='2']").tap()
+    expect(tabla).to_contain_text(otro.folio)
+    expect(tabla).not_to_contain_text(lista.folio)
+    page.locator("#filtro-estado").select_option("lista_espera")
+    expect(tabla).to_contain_text(lista.folio)
+    expect(tabla).not_to_contain_text(otro.folio)

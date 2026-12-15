@@ -97,10 +97,16 @@ def tipo_documento_generado(clave_programa, clave_requisito):
 
 
 def claves_sin_archivo_registro(clave_programa):
-    """Conjunto de claves que no se piden como archivo en el registro (condiciones o etapas posteriores)."""
+    """Condiciones que sí se acreditan en ventanilla aunque no requieran adjunto."""
     clave = (clave_programa or "").upper()
     tabla = tabla_formatos_documentos()
     return set((tabla.get("requisitos_sin_archivo_registro") or {}).get(clave, []))
+
+
+def claves_diferidas_registro(clave_programa):
+    """Documentos de formalización que la ventanilla no recibe ni da por acreditados."""
+    por_programa = tabla_formatos_documentos().get("requisitos_de_formalizacion", {})
+    return set(por_programa.get(clave_programa.upper(), []))
 
 
 def grupo_concepto_mfs(modalidad_clave_o_nombre):

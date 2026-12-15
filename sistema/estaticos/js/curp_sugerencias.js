@@ -197,17 +197,40 @@
     return [];
   }
 
-  function manejarBlurCurp(evt) {
-    const inp = evt.target;
-    if (!inp || !inp.name || inp.name === "firma_rfc_curp" || inp.name.indexOf("curp") === -1) return;
-    analizarCampoCurp(inp);
+  // La procedencia dura solo en esta pantalla. Una corrección manual deja de
+  // pertenecer al autollenado, incluso si la persona volvió a elegir el mismo valor.
+  const sugeridos = new Map();
+  const analizados = new WeakMap();
+
+  function procesarCurp(evt) {
+    const el = evt.target;
+    if (!el.form || el.form.id !== "formulario-registro" || !el.name) return;
+    if (evt.type !== "blur") sugeridos.delete(el.name);
+    if (el.name === "firma_rfc_curp" || !el.name.includes("curp")) return;
+    analizarCampoCurp(el, evt.type !== "blur", evt.type === "input");
   }
 
-  function analizarCampoCurp(inp) {
-    const info = analizarCurp(inp.value);
+  function analizarCampoCurp(inp, completar = false, escribiendo = false) {
+    const valor = inp.value.trim().toUpperCase();
+    const info = analizarCurp(valor);
+    if (completar && !inp.disabled) {
+      const cfg = configuracionCurp(inp.form, inp.name) || { destinos: [] };
+      for (const d of cfg.destinos) {
+        const anterior = sugeridos.get(d.campo);
+        if (!anterior || anterior.origen !== inp.name || anterior.curp === valor) continue;
+        const el = inp.form.elements.namedItem(d.campo);
+        sugeridos.delete(d.campo);
+        if (el && el.value === anterior.valor) {
+          el.value = "";
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      }
+    }
     const panel = panelPara(inp);
+    if (info && info.valida && analizados.get(inp) === valor) return;
+    analizados.delete(inp);
     panel.textContent = "";
-    if (!info) return;
+    if (!info || inp.disabled || (escribiendo && valor.length < 18)) return;
     if (!info.valida) {
       panel.innerHTML = '<span class="text-danger">' + info.error + "</span>";
       return;
@@ -243,29 +266,44 @@
 
     const btn = panel.querySelector('[data-usar-sugerencia-curp="1"]');
     const resEl = panel.querySelector('[data-prueba="resultado-llenar-curp"]');
-    if (btn && form) {
-      btn.addEventListener("click", function () {
-        const llenados = [];
-        destinosPresentes.forEach(function (d) {
-          const el = form.querySelector('[name="' + d.campo + '"]');
-          if (asignarSiVacio(el, valoresDeInfo(info, d.clave))) {
-            llenados.push(d.etiqueta);
-          }
-        });
-        if (resEl) {
-          if (llenados.length) {
-            resEl.className = "text-success fw-semibold mt-1";
-            resEl.textContent = "Se llenaron: " + llenados.join(", ") + ".";
-          } else {
-            resEl.className = "text-secondary mt-1";
-            resEl.textContent = "No hab\u00eda campos vac\u00edos que llenar.";
-          }
+    analizados.set(inp, valor);
+    function llenar(automatico) {
+      const llenados = [];
+      destinosPresentes.forEach(function (d) {
+        const el = form.elements.namedItem(d.campo);
+        if (el && !el.disabled && !el.readOnly && asignarSiVacio(el, valoresDeInfo(info, d.clave))) {
+          sugeridos.set(d.campo, { origen: inp.name, curp: valor, valor: el.value });
+          llenados.push(d.etiqueta);
         }
       });
+      if (llenados.length) {
+        resEl.className = "text-success fw-semibold mt-1";
+        resEl.textContent = "Se llenaron: " + llenados.join(", ") + ".";
+      } else if (!automatico) {
+        resEl.className = "text-secondary mt-1";
+        resEl.textContent = "No había campos vacíos que llenar.";
+      }
     }
+    btn.addEventListener("click", function () { llenar(false); });
+    if (completar) llenar(true);
   }
 
-  document.addEventListener("blur", manejarBlurCurp, true);
+  document.addEventListener("input", procesarCurp);
+  document.addEventListener("change", procesarCurp);
+  document.addEventListener("blur", procesarCurp, true);
+
+  function reactivar() {
+    const form = document.getElementById("formulario-registro");
+    if (!form) return;
+    for (const [campo, origen] of sugeridos) {
+      if (!form.elements.namedItem(origen.origen)) sugeridos.delete(campo);
+    }
+    form.querySelectorAll('input[name*="curp"]:not([name="firma_rfc_curp"])').forEach(function (inp) {
+      if (inp.value && !inp.disabled) analizarCampoCurp(inp, true);
+    });
+  }
+  document.addEventListener("DOMContentLoaded", reactivar);
+  document.addEventListener("htmx:afterSettle", reactivar);
 
   // Si se corrige el nombre después de la CURP, se vuelve a comparar con la CURP ya capturada.
   document.addEventListener("blur", function (evt) {
@@ -274,6 +312,7 @@
     el.form.querySelectorAll('input[name*="curp"]').forEach(function (inpCurp) {
       const nombres = camposNombre(inpCurp.name);
       if (nombres && nombres.indexOf(el.name) !== -1 && String(inpCurp.value || "").trim()) {
+        analizados.delete(inpCurp);
         analizarCampoCurp(inpCurp);
       }
     });

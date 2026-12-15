@@ -53,6 +53,9 @@ def test_hu_1_1_recorrido_curp_error_sugerencia_e_iniciales(datos_e2e, page, liv
     page.fill("input[name=f502_primer_apellido]", "González")
     page.fill("input[name=f502_segundo_apellido]", "López")
     page.fill("#id_curp", curp)
+    expect(page.locator("input[name=f502_fecha_nacimiento]")).to_have_value("1984-06-20")
+    expect(page.locator("select[name=f502_sexo]")).to_have_value("H")
+    expect(page.locator("select[name=f502_entidad_nacimiento]")).to_have_value("MC")
     page.locator("#id_curp").blur()
     expect(panel).to_contain_text("Sugerencia CURP: nac. 1984-06-20")
     expect(panel.locator("[data-prueba=aviso-iniciales-curp]")).to_contain_text("MESC")
@@ -87,6 +90,16 @@ def test_hu_1_1_recorrido_curp_error_sugerencia_e_iniciales(datos_e2e, page, liv
     expect(page.locator("select[name=f502_entidad_nacimiento]")).to_have_value("DF")
     expect(panel.locator("[data-prueba=resultado-llenar-curp]")).to_contain_text("No había campos vacíos que llenar")
 
+    # Cambiar la CURP invalida lo sugerido, sin borrar el dato corregido a mano.
+    page.fill("#id_curp", erronea)
+    expect(page.locator("input[name=f502_fecha_nacimiento]")).to_have_value("")
+    expect(page.locator("select[name=f502_sexo]")).to_have_value("")
+    expect(page.locator("select[name=f502_entidad_nacimiento]")).to_have_value("DF")
+    page.fill("#id_curp", _curp_con_dv("LORM990822MMCLRN0"))
+    expect(page.locator("input[name=f502_fecha_nacimiento]")).to_have_value("1999-08-22")
+    expect(page.locator("select[name=f502_sexo]")).to_have_value("M")
+    expect(page.locator("select[name=f502_entidad_nacimiento]")).to_have_value("DF")
+
 
 def test_hu_1_1_recorrido_curp_peg_presidente_y_guardabosque(datos_e2e, page, live_server, entrar):
     """A-02 (P-68): en PEG, la CURP del Presidente no muestra botón ni altera al Guardabosque;
@@ -118,7 +131,6 @@ def test_hu_1_1_recorrido_curp_peg_presidente_y_guardabosque(datos_e2e, page, li
     btn_gb = panel_gb.locator("[data-usar-sugerencia-curp='1']")
     expect(btn_gb).to_have_text("Llenar con la CURP")
     expect(panel_gb.locator("[data-prueba=ayuda-llenar-curp]")).to_contain_text("la persona Guardabosque")
-    btn_gb.click()
     expect(page.locator("input[name=f502_fecha_nacimiento]")).to_have_value("1999-08-22")
     expect(page.locator("select[name=f502_sexo]")).to_have_value("M")
     expect(page.locator("select[name=f502_entidad_nacimiento]")).to_have_value("MC")

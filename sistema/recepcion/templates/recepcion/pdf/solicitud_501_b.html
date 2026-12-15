@@ -1,0 +1,18 @@
+<h2>I. Datos generales de la persona solicitante</h2>
+{% include "recepcion/pdf/_solicitud_datos.html" %}
+
+<h2>II. Predio o conjunto predial</h2>
+{% include "recepcion/pdf/_solicitud_predio.html" with etiqueta_predio="Nombre del predio o predios" incluir_superficie=True %}
+
+<h2>III. Concepto y modalidad a solicitar</h2>
+{% if exp.modalidad %}
+  {% if exp.modalidad.clave in cfg.rfn_obligatorio_modalidades %}
+    <h3>a) Estudios Técnicos Forestales (ETF)</h3>
+  {% elif exp.modalidad.clave|slice:":4" == "fsc_" %}
+    <h3>b) Certificación Internacional FSC</h3>
+  {% endif %}
+  <table class="kv">
+    <tr><th>Modalidad</th><td>{{ exp.modalidad.nombre }}</td></tr>
+  </table>
+{% endif %}
+{% include "recepcion/pdf/_solicitud_secciones.html" %}

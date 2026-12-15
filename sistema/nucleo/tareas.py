@@ -3,6 +3,7 @@ from django.db.models import Exists, OuterRef, Q
 from django.urls import reverse
 
 from .models import Evento, TipoUnidad
+from .etapas import ESPERA_COMITE
 
 
 # Eventos de entrega entre puestos, incluidos los que no cambian el estado del expediente.
@@ -119,9 +120,30 @@ def datos_lista(qs, alcance, por_atender):
     )
 
 
+def lugares_espera(expedientes):
+    """Lugar aprobado en el acta de cada folio en espera de la página, sin numerar de nuevo al filtrar."""
+    from dictamen.models import EstadoSesion, ResolucionSesion, ResultadoListado, TipoSesion
+
+    ids = [e.pk for e in expedientes if e.estado.clave == ESPERA_COMITE]
+    if not ids:
+        return {}
+    resoluciones = ResolucionSesion.objects.filter(
+        expediente_id__in=ids, sesion__tipo=TipoSesion.APROBACION, sesion__estado=EstadoSesion.CELEBRADA,
+        resultado=ResultadoListado.LISTA_ESPERA,
+    ).order_by("sesion__fecha_hora", "pk")
+    return dict(resoluciones.values_list("expediente_id", "orden"))
+
+
+def texto_espera(lugar):
+    posicion = f" · Lugar {lugar} en el acta" if lugar else ""
+    return f"Lista de espera del Comité{posicion}"
+
+
 def tarea_fila(exp, usuario, alcance, tareas_firma):
     """Usar el estado, la etapa, el responsable vigente y las excepciones por módulo ya consultadas."""
     estado = exp.estado.clave
+    if estado == ESPERA_COMITE:
+        return "En espera", texto_espera(exp.lugar_espera) + " · Pendiente de recurso y acuerdo de reasignación"
     if exp.estado.final:
         return "Consulta", "Consultar el cierre"
     if exp.pk in tareas_firma:

@@ -6,8 +6,16 @@
   // En captura, para que el campo quede limpio antes de que HTMX arme la consulta.
   document.addEventListener("change", function (evt) {
     var f = formulario();
-    if (f && evt.target && evt.target.name === "programa" && f.contains(evt.target)) {
-      f.querySelector("#filtro-etapa").value = "";
+    if (!f || !evt.target || !f.contains(evt.target)) return;
+    var campo = f.querySelector("#filtro-etapa");
+    if (evt.target.name === "programa" ||
+        (evt.target.name === "alcance" && (campo.value === "lista_espera" || evt.target.value === "espera"))) {
+      campo.value = "";
+    }
+    if (evt.target.name === "estado" && evt.target.value === "lista_espera") {
+      // Por atender excluye las solicitudes resueltas en el acta.
+      campo.value = "";
+      f.querySelector("#alcance-espera").checked = true;
     }
   }, true);
 

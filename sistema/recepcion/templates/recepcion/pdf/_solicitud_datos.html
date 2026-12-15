@@ -1,0 +1,40 @@
+<table class="kv">
+  <tr><th>Registró en ventanilla</th><td>{{ exp.registrado_por }}</td></tr>
+  <tr><th>Tipo de persona</th><td>{{ exp.tipo_persona.nombre }}</td></tr>
+  {% if calidad_juridica_texto %}<tr><th>Calidad jurídica</th><td>{{ calidad_juridica_texto }}</td></tr>{% endif %}
+  {% if grupos_etiquetas %}<tr><th>Grupos prioritarios</th><td>{{ grupos_etiquetas|join:"; " }}</td></tr>{% endif %}
+  <tr><th>Refrendo / ratificación</th><td>{{ texto_refrendo }}</td></tr>
+  {% if exp.folios_anteriores %}<tr><th>Folios anteriores</th><td>{{ exp.folios_anteriores|join:", " }}</td></tr>{% endif %}
+  {% if antecedente %}<tr><th>Registro anterior capturado</th><td>{{ antecedente.folio }} ({{ antecedente.anio }}){% if antecedente.origen == "externo" %} · Folio externo ({{ antecedente.estado }}){% endif %}</td></tr>{% endif %}
+  {% if reingreso %}<tr><th>Solicitud anterior del mismo año</th><td>{{ reingreso.folio }} · Acuerdo CASPEG: {{ reingreso.acuerdo }} · Causa atendida: {{ reingreso.causa }}</td></tr>{% endif %}
+  {% if segunda_solicitud %}<tr><th>Otras solicitudes del mismo año</th><td>{{ segunda_solicitud.folios|join:", " }} · En qué se distingue: {{ segunda_solicitud.motivo }}</td></tr>{% endif %}
+  <tr><th>Con representante legal</th><td>{{ exp.con_representante_legal|yesno:"Sí,No" }}</td></tr>
+  {% if exp.observaciones %}<tr><th>Observaciones de ventanilla</th><td>{{ exp.observaciones }}</td></tr>{% endif %}
+  <tr><th>Nombre / Razón social / Núcleo agrario</th><td>{{ exp.solicitante.nombre }}</td></tr>
+  {% if exp.solicitante.curp %}<tr><th>CURP</th><td>{{ exp.solicitante.curp }}</td></tr>{% endif %}
+  {% if exp.solicitante.rfc %}<tr><th>RFC</th><td>{{ exp.solicitante.rfc }}</td></tr>{% endif %}
+  {% if exp.solicitante.telefono %}<tr><th>Teléfono</th><td>{{ exp.solicitante.telefono }}</td></tr>{% endif %}
+  {% if exp.solicitante.correo %}<tr><th>Correo electrónico</th><td>{{ exp.solicitante.correo }}</td></tr>{% endif %}
+  {% if exp.solicitante.domicilio %}<tr><th>Domicilio registrado</th><td>{{ exp.solicitante.domicilio }}</td></tr>{% endif %}
+  {% if exp.solicitante.representante %}
+  <tr><th>Representante legal / Presidencia</th><td>{{ exp.solicitante.representante }}{% if representante_curp %} · CURP: {{ representante_curp }}{% endif %}</td></tr>
+  {% endif %}
+</table>
+
+{% if comisariado_filas %}
+<h3>Órgano de Representación del Núcleo Agrario (Comisariado)</h3>
+<table class="kv">
+  {% for item in comisariado_filas %}
+  <tr><th>{{ item.cargo }}</th><td>{{ item.nombre }}{% if item.curp %} · CURP: {{ item.curp }}{% endif %}</td></tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+{% if segunda_info %}
+<h3>Segunda persona beneficiaria</h3>
+<table class="kv">
+  {% if segunda_info.cargo %}<tr><th>Cargo en el Comisariado</th><td>{{ segunda_info.cargo }}</td></tr>{% endif %}
+  <tr><th>Nombre completo</th><td>{{ segunda_info.nombre }}</td></tr>
+  {% if segunda_info.curp %}<tr><th>CURP</th><td>{{ segunda_info.curp }}</td></tr>{% endif %}
+</table>
+{% endif %}

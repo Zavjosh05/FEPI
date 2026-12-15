@@ -1,0 +1,13 @@
+<h2>I. Datos generales de la persona solicitante</h2>
+{% include "recepcion/pdf/_solicitud_datos.html" %}
+
+<h2>II. Datos generales del predio</h2>
+{% include "recepcion/pdf/_solicitud_predio.html" %}
+
+<h2>III. Programa a solicitar</h2>
+<table class="kv">
+  <tr><th>Programa</th><td>{{ exp.ejercicio.programa.nombre }} ({{ exp.ejercicio.programa.clave }})</td></tr>
+  {% if exp.modalidad %}<tr><th>Modalidad / Concepto</th><td>{{ exp.modalidad.nombre }}</td></tr>{% endif %}
+  {% if exp.superficie_solicitada_ha %}<tr><th>Superficie solicitada</th><td>{{ exp.superficie_solicitada_ha }} ha</td></tr>{% endif %}
+</table>
+{% include "recepcion/pdf/_solicitud_secciones.html" %}

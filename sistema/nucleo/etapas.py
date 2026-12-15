@@ -14,7 +14,12 @@ ETAPAS = (
     (6, "Cierre"),
 )
 
-# Mapa (clave_estado -> (etapa_actual_1a6, situacion_en_esa_etapa))
+# La espera por recurso es una salida del dictamen, no otra etapa del trámite.
+ESPERA_COMITE = "lista_espera"
+GRUPOS_BANDEJA = ETAPAS[:2] + ((ESPERA_COMITE, "En espera"),) + ETAPAS[2:]
+ORDEN_GRUPO = {grupo: indice for indice, (grupo, _) in enumerate(GRUPOS_BANDEJA)}
+
+# Mapa (clave_estado -> (grupo, situacion_en_esa_etapa))
 # Cuando etapa_actual == 7, las seis etapas están concluidas.
 _MAPA_ESTADOS = {
     "recibida": (1, "actual"),
@@ -25,7 +30,7 @@ _MAPA_ESTADOS = {
     "desechada": (1, "detenida"),
     "validada": (2, "actual"),
     "dictaminada": (2, "actual"),
-    "lista_espera": (2, "alterno"),
+    "lista_espera": (ESPERA_COMITE, "alterno"),
     "no_factible": (2, "detenida"),
     "aprobada": (3, "actual"),
     "publicada": (3, "actual"),
@@ -76,7 +81,9 @@ def riel_etapas(estado):
     paso, situacion = _MAPA_ESTADOS.get(clave, (1, "actual"))
     salida = []
     for num, nombre in ETAPAS:
-        if paso > 6 or num < paso:
+        if paso == ESPERA_COMITE:
+            est = "hecha" if num <= 2 else "pendiente"
+        elif paso > 6 or num < paso:
             est = "hecha"
         elif num == paso:
             est = situacion
@@ -93,16 +100,16 @@ def riel_etapas(estado):
 
 
 def etapa_de(estado):
-    """Etapa del trámite (1 a 6) y su situación (actual, alterno, detenida o hecha) para ordenar y agrupar la bandeja."""
+    """Grupo de bandeja (etapa de 1 a 6 o espera del Comité) y su situación."""
     clave = getattr(estado, "clave", estado)
     paso, situacion = _MAPA_ESTADOS.get(clave, (1, "actual"))
-    if paso > 6:
+    if paso != ESPERA_COMITE and paso > 6:
         return 6, "hecha"
     return paso, situacion
 
 
 def nombre_etapa(numero):
-    return dict(ETAPAS).get(numero, "")
+    return dict(GRUPOS_BANDEJA).get(numero, "")
 
 
 def estados_de_etapa(numero):

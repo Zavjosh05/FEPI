@@ -595,8 +595,8 @@ def ver_bandeja(request):
     programa_guardado = programa
     if len(claves_programa) == 1:
         programa, programa_guardado = claves_programa[0], "todos"
-    etapa_filtro = datos.get("etapa", "").strip()[:2]
-    etapa_filtro = int(etapa_filtro) if etapa_filtro in ("1", "2", "3", "4", "5", "6") else None
+    grupos = {str(numero): numero for numero, _ in srv_etapas.GRUPOS_BANDEJA}
+    etapa_filtro = grupos.get(datos.get("etapa", "").strip())
     estado = datos.get("estado", "").strip()[:64]
     municipio = datos.get("municipio", "").strip()[:64]
     plazo = datos.get("plazo", "").strip()[:64]
@@ -636,7 +636,9 @@ def ver_bandeja(request):
                            | Q(predio__municipio__nombre__icontains=q))
         return qs
 
-    por_atender = filtrar(srv_asig.con_asignacion_actual(bandeja(request.user), request.user))
+    # Incluso quien administra todos los programas consulta la lista sin tener que dictaminarla de nuevo.
+    pendientes = bandeja(request.user).exclude(estado__clave=srv_etapas.ESPERA_COMITE)
+    por_atender = filtrar(srv_asig.con_asignacion_actual(pendientes, request.user))
     todos = filtrar(srv_asig.con_asignacion_actual(visibles_base, request.user))
     tareas_firma = tareas.tras_firma(request.user, todos)
     if tareas_firma:
@@ -677,7 +679,7 @@ def ver_bandeja(request):
         lejos = _date(9999, 12, 31)
         lista_ordenada = sorted(
             qs.select_related("estado"),
-            key=lambda e: (srv_etapas.etapa_de(e.estado)[0], e.estado.orden,
+            key=lambda e: (srv_etapas.ORDEN_GRUPO[srv_etapas.etapa_de(e.estado)[0]], e.estado.orden,
                            mapa_venc[e.pk]["indicador"].fecha if e.pk in mapa_venc else lejos, e.fecha_recepcion, e.pk),
         )
     else:
@@ -690,7 +692,7 @@ def ver_bandeja(request):
         )
 
     # Conteo por etapa del programa abierto (P-162); el filtro de etapa se aplica después de contar.
-    cuentas_etapa = {numero: 0 for numero, _ in srv_etapas.ETAPAS}
+    cuentas_etapa = {numero: 0 for numero, _ in srv_etapas.GRUPOS_BANDEJA}
     for e in lista_ordenada:
         cuentas_etapa[srv_etapas.etapa_de(e.estado)[0]] += 1
     total_sin_etapa = len(lista_ordenada)
@@ -724,8 +726,10 @@ def ver_bandeja(request):
         ultimos = (tareas.envios_propios(request.user).filter(expediente_id__in=[e.pk for e in exp_pagina])
                    .select_related("acuse").order_by("expediente_id", "-fecha_hora", "-pk").distinct("expediente_id"))
         envios = {ev.expediente_id: ev for ev in ultimos}
+    lugares_espera = tareas.lugares_espera(exp_pagina)
     for e in exp_pagina:
         e.asignacion_actual = asigs_pag.get((e.pk, e.etapa_actual))
+        e.lugar_espera = lugares_espera.get(e.pk)
         e.plazo_visible = mapa_venc.get(e.pk)
         e.grupo_tarea, e.tarea_actual = tareas.tarea_fila(e, request.user, alcance, tareas_firma)
         e.riel = srv_etapas.riel_etapas(e.estado)
@@ -767,6 +771,7 @@ def ver_bandeja(request):
         "etapas_bandeja": [
             {"numero": n, "nombre": nombre, "cuenta": cuentas_etapa[n]} for n, nombre in srv_etapas.ETAPAS
         ],
+        "total_lista_espera": cuentas_etapa[srv_etapas.ESPERA_COMITE],
         "total_sin_etapa": total_sin_etapa,
         "agrupar_por_etapa": orden_efectivo == "etapa",
         "estados": Estado.objects.all(),
@@ -899,13 +904,18 @@ def expediente_digital_vista(request, folio):
 @login_required
 def expediente_digital_zip(request, folio):
     """Descarga el expediente digital completo en ZIP con índice PDF y hojas de identificación (HU-8.8)."""
+    from recepcion.solicitud_pdf import FormatoSolicitudNoDisponible
+
     from . import expediente_digital as ed
     from .models import Expediente
 
     exp = get_object_or_404(Expediente, folio=folio)
     if not puede_ver_expediente(request.user, exp):
         raise PermissionDenied("No tiene permiso para descargar este expediente.")
-    contenido = ed.exportar_expediente_zip(exp, para_portal=False)
+    try:
+        contenido = ed.exportar_expediente_zip(exp, para_portal=False)
+    except FormatoSolicitudNoDisponible as exc:
+        return HttpResponse(str(exc), status=409, content_type="text/plain; charset=utf-8")
     resp = HttpResponse(contenido, content_type="application/zip")
     resp["Content-Disposition"] = f'attachment; filename="Expediente_{exp.folio}.zip"'
     return resp

@@ -11,6 +11,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from convocatorias.documentos_formato import claves_diferidas_registro
 from nucleo import archivos, correo, dias_habiles, notificaciones, plazos, reglas
 from nucleo.acuses import emitir_acuse
 from nucleo.catalogos import datos_sistema
@@ -56,7 +57,9 @@ def fmt_fecha_hora(valor):
 def requisitos_aplicables(ejercicio, tipo_persona, modalidad=None):
     """Requisitos del programa-ejercicio para el tipo de persona y la modalidad (vacío = todos). Si la persona
     beneficiaria no es quien solicita (PEG: el Guardabosque), se suman los requisitos de su tipo (8.1.1.2 b)."""
-    qs = ejercicio.requisitos.filter(vigente=True)
+    # MFS 10.1.1 l) y PEG 8.1.1.2 b) VIII. Los contratos de posesión del predio sí siguen en recepción.
+    diferidos = claves_diferidas_registro(ejercicio.programa.clave)
+    qs = ejercicio.requisitos.filter(vigente=True).exclude(clave__in=diferidos)
     filtro = Q(tipos_persona=tipo_persona) | Q(tipos_persona__isnull=True)
     beneficiaria = reglas.persona_beneficiaria_distinta(ejercicio)
     if beneficiaria:
@@ -67,6 +70,12 @@ def requisitos_aplicables(ejercicio, tipo_persona, modalidad=None):
     else:
         qs = qs.filter(modalidades__isnull=True)
     return qs.distinct().order_by("orden")
+
+
+def revisiones_de_recepcion(expediente):
+    """Conserva las revisiones históricas de contratos sin contarlas como entregas o faltantes iniciales."""
+    diferidos = claves_diferidas_registro(expediente.programa.clave)
+    return expediente.revisiones.exclude(requisito__clave__in=diferidos)
 
 
 def delegacion_que_corresponde(municipio):
@@ -220,11 +229,12 @@ def _emitir_acuse_recepcion(expediente, usuario, *, datos_firma=None, con_detall
     cfg = formularios_dinamicos.config_programa(expediente.ejercicio)
     conf_beneficiaria = reglas.persona_beneficiaria_distinta(expediente.ejercicio)
     beneficiaria = expediente.persona_beneficiaria
-    docs_entregados = expediente.revisiones.filter(estado=EstadoRevision.ENTREGADO).count()
-    total_aplicables = expediente.revisiones.exclude(estado=EstadoRevision.NO_APLICA).count()
+    revisiones = revisiones_de_recepcion(expediente)
+    docs_entregados = revisiones.filter(estado=EstadoRevision.ENTREGADO).count()
+    total_aplicables = revisiones.exclude(estado=EstadoRevision.NO_APLICA).count()
     archivos_subidos = expediente.documentos.filter(
         tipo__in=[TipoDocumento.REQUISITO, TipoDocumento.POLIGONO]
-    ).count()
+    ).exclude(requisito__clave__in=claves_diferidas_registro(expediente.programa.clave)).count()
     visita_para_cita = visita_cita or visita_actual(expediente)
     venc = plazos.vencimiento(expediente, "faltantes_ventanilla")
     en_plazo = "" if _sin_plazo_ventanilla(venc) else " dentro del plazo de 5 días hábiles"
@@ -1005,6 +1015,8 @@ def revisar_requisito(usuario, revision, estado, archivo=None, en_archivo_probos
     exp = revision.expediente
     _exigir_unidad(usuario, TipoUnidad.DELEGACION)
     _exigir_acceso(usuario, exp)
+    if revision.requisito.clave in claves_diferidas_registro(exp.programa.clave):
+        raise ValidationError("Este contrato se revisa al formalizar el apoyo.")
     from nucleo import correcciones as srv_corr
     from nucleo.models import EtapaCorreccion
 
@@ -1127,7 +1139,7 @@ def problemas_para_enviar(expediente, *, ignorar_acuse_recepcion=False):
     El polígono no es condición: las ROP lo levantan después de entregar el expediente (CC 10.1 fr. III).
     """
     problemas = []
-    revisiones = list(expediente.revisiones.select_related("requisito"))
+    revisiones = list(revisiones_de_recepcion(expediente).select_related("requisito"))
     if not revisiones:
         problemas.append("El expediente no tiene requisitos que revisar.")
     from convocatorias.documentos_formato import claves_generadas_sistema, claves_sin_archivo_registro
@@ -1193,7 +1205,7 @@ def detalle_requisitos(expediente):
     return [{"clave": r.requisito.clave, "texto": r.requisito.titulo,
              "estado": r.get_estado_display() + (" (archivo PROBOSQUE)" if r.en_archivo_probosque else "")
              + _respuesta(r)}
-            for r in expediente.revisiones.select_related("requisito")]
+            for r in revisiones_de_recepcion(expediente).select_related("requisito")]
 
 
 def respuestas_por_resolver(expediente):
@@ -1203,6 +1215,7 @@ def respuestas_por_resolver(expediente):
         return {}
     pendientes = (RespuestaObservacion.objects
                   .filter(observacion__validacion__in=avisos, resolucion=ResolucionRespuesta.PENDIENTE)
+                  .exclude(observacion__revision__requisito__clave__in=claves_diferidas_registro(expediente.programa.clave))
                   .select_related("observacion__revision__requisito", "observacion__validacion", "documento",
                                   "documento_anterior", "registrada_por"))
     return {r.observacion.revision_id: r for r in pendientes}
@@ -1844,7 +1857,7 @@ def evaluar_para_validacion(expediente):
     plazo = vigencia_refrendo(expediente)
     cl_prog = expediente.ejercicio.programa.clave
     claves_auto = claves_generadas_sistema(cl_prog) | claves_sin_archivo_registro(cl_prog)
-    for r in expediente.revisiones.select_related("requisito", "documento"):
+    for r in revisiones_de_recepcion(expediente).select_related("requisito", "documento"):
         if r.estado == EstadoRevision.NO_APLICA:
             resultado.append(RevisionEvaluada(r, True, "No aplica"))
         elif r.estado != EstadoRevision.ENTREGADO:

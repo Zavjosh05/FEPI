@@ -1,5 +1,6 @@
 """Acciones de un expediente y tareas que aún corresponden a otra unidad (HU-8.5, U29)."""
 from . import extensiones
+from .etapas import ESPERA_COMITE
 from .models import TipoUnidad, puede_ver_expediente
 
 
@@ -34,6 +35,14 @@ def pasos_expediente(usuario, expediente):
 
     # En el relevo de ventanilla la unidad anterior aún puede consultar el expediente.
     estado = expediente.estado
+    if estado.clave == ESPERA_COMITE:
+        from .tareas import lugares_espera, texto_espera
+
+        lugar = lugares_espera([expediente]).get(expediente.pk)
+        esperas.append(_normalizar({
+            "texto": texto_espera(lugar), "actor": "En espera",
+            "bloqueo": "Para continuar se necesita recurso disponible y un acuerdo de reasignación en el orden de la lista.",
+        }, usuario, expediente))
     if not acciones and not esperas and estado.clave in (
         "recibida", "visita_programada", "visita_realizada", "enviada_direccion", "faltantes",
     ):

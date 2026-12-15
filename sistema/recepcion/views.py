@@ -802,11 +802,14 @@ def solicitud_generada_pdf(request, folio):
     from django.template.loader import render_to_string
     from nucleo import acuses
 
-    from .solicitud_pdf import contexto_solicitud_pdf
+    from .solicitud_pdf import FormatoSolicitudNoDisponible, contexto_solicitud_pdf
 
     exp = _expediente(request, folio)
     solo_decl = request.GET.get("doc") == "declaratoria"
-    ctx = contexto_solicitud_pdf(exp, solo_declaratoria=solo_decl)
+    try:
+        ctx = contexto_solicitud_pdf(exp, solo_declaratoria=solo_decl)
+    except FormatoSolicitudNoDisponible as exc:
+        return HttpResponse(str(exc), status=409, content_type="text/plain; charset=utf-8")
     html = render_to_string("recepcion/pdf/solicitud_generada.html", ctx)
     pdf_bytes = acuses._pdf(html)
     resp = HttpResponse(pdf_bytes, content_type="application/pdf")
@@ -967,7 +970,7 @@ def contexto_expediente(request, exp):
     puede_req_normal = es_delegacion and exp.estado.clave in servicios.ESTADOS_EDITABLES_DELEGACION
     puede_req_autoriz = es_delegacion and srv_corr.autorizacion_vigente(exp, EtapaCorreccion.REQUISITOS) is not None
     puede_editar_req = puede_req_normal or puede_req_autoriz
-    todas_revisiones = list(exp.revisiones.select_related("requisito", "documento"))
+    todas_revisiones = list(servicios.revisiones_de_recepcion(exp).select_related("requisito", "documento"))
     revisiones = [
         _enriquecer_revision(exp, rev, puede_editar=puede_editar_req, puede_autoriz=puede_req_autoriz)
         for rev in todas_revisiones
@@ -1018,7 +1021,7 @@ def contexto_expediente(request, exp):
 @require_POST
 def revisar_requisito(request, folio, pk):
     exp = _expediente(request, folio)
-    revision = get_object_or_404(exp.revisiones.select_related("requisito"), pk=pk)
+    revision = get_object_or_404(servicios.revisiones_de_recepcion(exp).select_related("requisito"), pk=pk)
     form = RevisionForm(request.POST, request.FILES)
     error = None
     if form.is_valid():
