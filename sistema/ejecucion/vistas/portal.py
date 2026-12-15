@@ -802,6 +802,12 @@ def seccion_portal(request, exp, con_cuenta):
     cfg_obl = obligaciones.config_obligacion(exp)
     todos = list(exp.comprobaciones.select_related("acuse"))
     vigentes = _ultimas_versiones(todos)
+    if cal_obl and reportes.config(exp):
+        acuses = {c.pk: c.acuse for c in vigentes}
+        for fila in cal_obl:
+            fila["ministracion"] = reportes.ministracion_de_periodo(exp, fila["clave"])
+            if fila["envio"]:
+                fila["acuse_reporte"] = acuses.get(fila["envio"].pk)
     es_peg = exp.programa.clave == "PEG"
     peg_resumen = _resumen_mensual_peg(exp, cal_obl=cal_obl, todos_envios=todos) if es_peg else []
     peg_totales = _totales_peg(peg_resumen, monto=montos.monto_si_aprobado(exp)) if es_peg else None
