@@ -6,7 +6,7 @@ usan; además, la firma electrónica X.509 de prueba común a todos.
 El orden del registro sale del formulario que pinta el sistema (``herramientas/formulario_registro.json``, de
 ``revisar_formulario_registro.py``), y ese mismo script comprueba la guía registrando una solicitud con sus valores.
 
-Uso (con la imagen de pruebas, que trae WeasyPrint y cryptography)::
+Uso (con la imagen de pruebas, que trae WeasyPrint, cryptography y pypdf)::
 
     docker run --rm -v "$(pwd):/repo" -w /repo --entrypoint python probosque-sistema-pruebas:0.1 \
         herramientas/generar_datos_prueba_programas.py [--renovar-efirma]
@@ -2418,6 +2418,31 @@ def generar_efirma_x509_prueba(efirma_dir: Path):
     del ac_key
 
 
+def _estado_cuenta(clave, info, titulo):
+    """HU-5.1 · El número impreso y el metadato coinciden, incluso con ceros iniciales."""
+    from pypdf import PdfWriter
+
+    spec = importlib.util.spec_from_file_location("documentos_prueba", SISTEMA / "nucleo" / "documentos_prueba.py")
+    documentos = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(documentos)
+    solicitante = info["solicitante"]
+    titular = solicitante["guardabosque"] if clave == "PEG" else solicitante
+    cuenta = {
+        "CC": "00123456701", "CC_PERSONA_MORAL": "00123456702", "MFS": "00123456703",
+        "PS": "00123456789", "RHF": "00123456705", "PEG": "00123456706",
+    }[clave]
+    contenido = documentos.pdf(
+        "documento_bancario", titulo=titulo, persona=titular.get("nombre_completo") or titular["nombre"],
+        rfc=titular.get("rfc") or "XAXX010101000", predio=info["predio"], municipio=info["municipio"],
+        cuenta=cuenta, clabe="9990000" + cuenta,
+    )
+    pdf = PdfWriter(clone_from=io.BytesIO(contenido))
+    pdf.add_metadata({"/NumeroCuenta": cuenta})
+    salida = io.BytesIO()
+    pdf.write(salida)
+    return salida.getvalue()
+
+
 def _contenido_archivos(clave, info, reglas, reqs_en_base=None):
     """Bytes de cada archivo del programa, por nombre (las carpetas las decide ``plan_de_carpetas``)."""
     texto_req = {r["clave"]: r for r in reglas.get("requisitos", [])}
@@ -2464,6 +2489,9 @@ def _contenido_archivos(clave, info, reglas, reqs_en_base=None):
     )
 
     for fname, desc in info["docs_etapas_posteriores"]:
+        if fname.startswith("comprobante_cuenta_"):
+            archivos[fname] = _estado_cuenta(clave, info, desc)
+            continue
         archivos[fname] = pdf_simple(desc, [f"Programa: {_prog(clave)} - {info['nombre']}",
                                             f"Predio / Nucleo: {info['predio']} ({info['municipio']})",
                                             "Archivo de prueba para recorrido completo del tramite."])

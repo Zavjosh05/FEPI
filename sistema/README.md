@@ -878,7 +878,8 @@ En **Expediente → Pagos**, cuando el programa pide el comprobante, la Delegaci
 El sistema busca en el servidor un número de cuenta identificado en los metadatos de PDF, PNG o JPG y en el texto
 de las tres primeras páginas del PDF. La lectura previa no guarda el archivo ni crea un documento en el expediente.
 Permite corregir el número, conservar los ceros iniciales o borrar la sugerencia antes de pulsar **Guardar**.
-Para probarlo se puede usar el [estado de cuenta ficticio de PS](../datos_prueba_programas/PS/complementarios/estado_cuenta_ejemplo.pdf).
+Para probarlo, seleccione el [comprobante de la guía de PS](../datos_prueba_programas/PS/complementarios/comprobante_cuenta_bancaria_PS.pdf).
+El campo debe mostrar la cuenta ficticia `00123456789`, incluidos los dos ceros iniciales. La CLABE figura por separado.
 
 La sugerencia acepta de 6 a 17 dígitos como criterio técnico. No deriva la cuenta de la CLABE. Si aparecen varias
 cuentas distintas, el archivo supera 10 MiB, está protegido o solo contiene una imagen sin metadatos útiles, queda

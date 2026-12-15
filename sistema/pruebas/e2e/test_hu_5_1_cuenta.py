@@ -2,7 +2,7 @@
 from playwright.sync_api import expect
 
 from nucleo.demo import pdf_prueba
-from nucleo.documentos_prueba import pdf
+from pruebas.e2e._guia import archivo as archivo_guia, paso
 from pruebas.fixtures_m3 import aprobadas, contratadas, delegado_de, en_delegacion, modelo_validado, notificadas  # noqa: F401
 
 
@@ -10,8 +10,7 @@ def test_hu_5_1_precarga_correccion_y_consulta(datos_e2e, contratadas, usuarios,
     _, (exp,) = contratadas("PS")
     entrar(delegado_de(usuarios, exp).username)
     page.goto(f"{live_server.url}/recepcion/expediente/{exp.folio}/?pestana=pagos")
-    archivo = tmp_path / "cuenta.pdf"
-    archivo.write_bytes(pdf("documento_bancario", cuenta="00123456789"))
+    archivo = archivo_guia("PS", paso("PS", "oficio_cuenta")["comprobante"])
     otro = tmp_path / "otro.pdf"
     otro.write_bytes(pdf_prueba("Comprobante sin número"))
     form = page.locator("#form-comprobante")
