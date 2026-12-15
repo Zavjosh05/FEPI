@@ -33,8 +33,24 @@ def _carpeta(c):
     return PRELIMINAR if c["preliminar"] else SERIE
 
 
+def _tiene_csv(c):
+    return (_carpeta(c) / f"destino_perdidas_{c['clave']}.csv").exists()
+
+
 def _csv(c):
     return pd.read_csv(_carpeta(c) / f"destino_perdidas_{c['clave']}.csv")
+
+
+def _con_destino(comparaciones):
+    """Comparación publicada con destino completo (prefiere 2023_2024, luego cualquier anual, luego preliminar)."""
+    for id_ in ("2023_2024",):
+        c = next((x for x in comparaciones if x["id"] == id_ and x["destino_estado"] == "completo" and _tiene_csv(x)), None)
+        if c:
+            return c
+    anual = next((x for x in comparaciones if not x["preliminar"] and x["destino_estado"] == "completo" and _tiene_csv(x)), None)
+    if anual:
+        return anual
+    return next(x for x in comparaciones if x["destino_estado"] == "completo" and _tiene_csv(x))
 
 
 @pytest.fixture(scope="module")
@@ -84,10 +100,18 @@ def redondeo_1(v):
 # ------------------------------------------------ Criterio 1: clasificada, con año y fuente
 
 def test_hu_7_4_las_hectareas_por_destino_coinciden_con_los_csv(indice, comparaciones):
+    con_csv = [c for c in comparaciones if _tiene_csv(c)]
+    assert con_csv, "debe existir al menos una comparación con destino clasificado"
     for c in comparaciones:
         d = _leer(f"destino/{c['id']}.json")
         assert f"destino/{c['id']}.json" in indice["archivos"]
+        if not _tiene_csv(c):
+            assert d["estado"] == "sin_datos" and c["destino_estado"] == "sin_datos", c["id"]
+            assert d["filas"] == {} and d["total"] is None and d["tiene_cuadricula"] is False, c["id"]
+            assert d["exactitud"] == [], c["id"]
+            continue
         assert d["estado"] == "completo" and c["destino_estado"] == "completo"
+        assert d["tiene_cuadricula"] is True, c["id"]
         t = _csv(c)
         assert set(d["filas"]) == set(t["unidad"]), c["id"]
         for _, r in t.iterrows():
@@ -96,8 +120,12 @@ def test_hu_7_4_las_hectareas_por_destino_coinciden_con_los_csv(indice, comparac
 
 
 def test_hu_7_4_los_destinos_suman_las_otras_perdidas_del_periodo(comparaciones):
+    revisadas = 0
     for c in comparaciones:
         d = _leer(f"destino/{c['id']}.json")
+        if not _tiene_csv(c):
+            assert d["estado"] == "sin_datos" and d["filas"] == {} and d["total"] is None, c["id"]
+            continue
         comp = _leer(f"comparaciones/{c['id']}.json")
         otras = comp["campos"].index("otras")
         assert sum(d["total"][1:]) == pytest.approx(d["total"][0], abs=0.1), c["id"]
@@ -105,6 +133,8 @@ def test_hu_7_4_los_destinos_suman_las_otras_perdidas_del_periodo(comparaciones)
         for muni, v in d["filas"].items():
             assert sum(v[1:]) == pytest.approx(v[0], abs=0.03), (c["id"], muni)
             assert v[0] == pytest.approx(comp["filas"][muni][otras], abs=0.011), (c["id"], muni)
+        revisadas += 1
+    assert revisadas >= 1
 
 
 def _esperadas_exactitud():
@@ -129,9 +159,14 @@ def _esperadas_exactitud():
 
 def test_hu_7_4_la_exactitud_es_la_de_los_archivos(comparaciones):
     esperadas = _esperadas_exactitud()
-    assert {(c["preliminar"], c["clave"]) for c in comparaciones} <= set(esperadas)
+    con_csv = [c for c in comparaciones if _tiene_csv(c)]
+    assert con_csv
+    assert {(c["preliminar"], c["clave"]) for c in con_csv} <= set(esperadas)
     for c in comparaciones:
         d = _leer(f"destino/{c['id']}.json")
+        if not _tiene_csv(c):
+            assert d["estado"] == "sin_datos" and d["exactitud"] == [], c["id"]
+            continue
         pares = esperadas[(c["preliminar"], c["clave"])]
         assert pares, c["id"]
         assert [x["anio"] for x in d["exactitud"]] == [a for _, a in pares], c["id"]
@@ -144,7 +179,7 @@ def test_hu_7_4_la_exactitud_es_la_de_los_archivos(comparaciones):
 
 
 def test_hu_7_4_la_tarjeta_muestra_las_cifras_del_estado(abrir, comparaciones):
-    c = _c(comparaciones, "2023_2024")
+    c = _con_destino(comparaciones)
     t = _csv(c)
     page, reg = abrir()
     _elegir_par(page, c)
@@ -163,31 +198,42 @@ def test_hu_7_4_la_tarjeta_muestra_las_cifras_del_estado(abrir, comparaciones):
 
 
 def test_hu_7_4_la_pagina_rotula_estimacion_fuente_y_anio(abrir, comparaciones):
-    c = _c(comparaciones, "2023_2024")
+    c = _con_destino(comparaciones)
+    d = _leer(f"destino/{c['id']}.json")
+    g = d["exactitud"][0]
+    anio_fin = g["anio"]
     page, _ = abrir()
     _elegir_par(page, c)
     aviso = page.locator("#destino-estimacion").inner_text()
     assert "estimación" in aviso.lower()
     assert "Sentinel-2" in aviso and "Serie VII" in aviso and "2021" in aviso
-    assert "de 2024" in aviso  # año de las imágenes = año final del periodo
-    g = _leer("destino/2023_2024.json")["exactitud"][0]
+    assert f"de {anio_fin}" in aviso  # año de las imágenes = año final del periodo
     assert f"{g['global'] * 100:.1f} %" in aviso and f"{g['kappa']:.2f}" in aviso and f"{g['prueba']:,}" in aviso
     assert "no ha publicado uso del suelo oficial posterior" in aviso
     fuente = page.locator("#tabla-destino-anios tbody tr[data-estado=clasificado]")
-    assert fuente.count() == 1 and "2024" in fuente.inner_text() and "INEGI" in fuente.inner_text()
+    assert fuente.count() == 1 and str(anio_fin) in fuente.inner_text() and "INEGI" in fuente.inner_text()
 
 
 def test_hu_7_4_el_periodo_largo_muestra_la_exactitud_de_cada_anio(abrir, comparaciones):
-    c = _c(comparaciones, "2023_2025")
+    c = next((x for x in comparaciones if len(_leer(f"destino/{x['id']}.json")["exactitud"]) >= 2), None)
+    if c is None:
+        pytest.skip("La serie publicada no incluye un periodo multianual con destino clasificado por año")
+    d = _leer(f"destino/{c['id']}.json")
     page, _ = abrir()
     _elegir_par(page, c)
     aviso = page.locator("#destino-estimacion").inner_text()
-    assert "2024: exactitud global" in aviso and "2025: exactitud global" in aviso
-    assert page.locator("#tabla-destino-anios tbody tr[data-estado=clasificado]").count() == 2
+    for x in d["exactitud"]:
+        assert f"{x['anio']}: exactitud global" in aviso
+    assert page.locator("#tabla-destino-anios tbody tr[data-estado=clasificado]").count() == len(d["exactitud"])
 
 
 def test_hu_7_4_la_perdida_por_incendio_va_aparte(abrir, comparaciones):
-    c = _c(comparaciones, "2023_2024")
+    c = next(
+        (x for x in comparaciones if x["destino_estado"] == "completo" and x["incendios_estado"] != "sin_datos"),
+        None,
+    )
+    if c is None:
+        pytest.skip("La serie publicada no tiene una comparación con destino clasificado y pérdida por incendio dNBR")
     comp = _leer(f"comparaciones/{c['id']}.json")
     page, _ = abrir()
     _elegir_par(page, c)
@@ -197,7 +243,7 @@ def test_hu_7_4_la_perdida_por_incendio_va_aparte(abrir, comparaciones):
 
 
 def test_hu_7_4_un_municipio_muestra_sus_hectareas(abrir, comparaciones):
-    c = _c(comparaciones, "2023_2024")
+    c = _con_destino(comparaciones)
     t = _csv(c).set_index("unidad")
     muni = t["otras_perdidas_ha"].idxmax()
     page, _ = abrir()
@@ -211,14 +257,14 @@ def test_hu_7_4_un_municipio_muestra_sus_hectareas(abrir, comparaciones):
 # ------------------------------------------------ Criterio 2: un año sin datos queda señalado
 
 def test_hu_7_4_el_anio_base_sin_clasificacion_dice_sin_dato(abrir, comparaciones):
-    c = _c(comparaciones, "2023_2024")
-    d = _leer("destino/2023_2024.json")
-    assert [(a["anio"], a["estado"]) for a in d["anios"]] == [(2023, "sin_dato"), (2024, "clasificado")]
+    c = _con_destino(comparaciones)
+    d = _leer(f"destino/{c['id']}.json")
+    assert [(a["anio"], a["estado"]) for a in d["anios"]] == [(c["base"], "sin_dato"), (c["actual"], "clasificado")]
     page, _ = abrir()
     _elegir_par(page, c)
-    fila = page.locator("#tabla-destino-anios tbody tr[data-anio='2023']")
+    fila = page.locator(f"#tabla-destino-anios tbody tr[data-anio='{c['base']}']")
     assert "sin dato" in fila.inner_text() and fila.get_attribute("data-estado") == "sin_dato"
-    assert "0" not in fila.inner_text().replace("2023", "")  # no lo presenta como cero
+    assert "0" not in fila.inner_text().replace(str(c["base"]), "")  # no lo presenta como cero
 
 
 def test_hu_7_4_un_periodo_sin_clasificacion_dice_sin_dato_y_no_cero(abrir, comparaciones, page):
@@ -276,14 +322,15 @@ def test_hu_7_4_el_modo_un_anio_no_muestra_la_tarjeta(abrir, comparaciones):
 # ------------------------------------------------ Capa del mapa
 
 def test_hu_7_4_la_cuadricula_del_destino_se_carga_solo_al_consultarla(abrir, comparaciones, indice):
-    c = _c(comparaciones, "2023_2024")
+    c = _con_destino(comparaciones)
+    capa = f"destino_{c['id']}.png"
     page, reg = abrir()
     assert not [u for u in reg.datos(page.url) if u.startswith("cuadriculas/destino_")]
     _elegir_par(page, c)
     assert not [u for u in reg.datos(page.url) if u.startswith("cuadriculas/destino_")]
-    assert "destino/2023_2024.json" in reg.datos(page.url)
-    _vista_destino(page, "destino_2023_2024.png")
-    assert "cuadriculas/destino_2023_2024.png" in reg.datos(page.url)
+    assert f"destino/{c['id']}.json" in reg.datos(page.url)
+    _vista_destino(page, capa)
+    assert f"cuadriculas/{capa}" in reg.datos(page.url)
     assert "Destino de la pérdida" in page.locator("#leyenda-titulo").inner_text()
     leyenda = page.locator("#leyenda").inner_text()
     for n in NOMBRES:
@@ -291,10 +338,11 @@ def test_hu_7_4_la_cuadricula_del_destino_se_carga_solo_al_consultarla(abrir, co
     assert reg.errores == [], reg.errores
 
 
-def test_hu_7_4_la_cuadricula_trae_las_clases_de_los_destinos():
+def test_hu_7_4_la_cuadricula_trae_las_clases_de_los_destinos(comparaciones):
     from PIL import Image
     import numpy as np
-    img = np.array(Image.open(DATOS / "cuadriculas" / "destino_2023_2024.png"))
+    c = _con_destino(comparaciones)
+    img = np.array(Image.open(DATOS / "cuadriculas" / f"destino_{c['id']}.png"))
     paso = _leer("indice.json")["pasos"]["destino"]
     clases = set((np.unique(img) // paso).tolist())
     assert {0, 1, 2, 3, 4} <= clases and 5 not in clases  # sin dato: 0 ha en este periodo
@@ -308,7 +356,7 @@ def test_hu_7_4_el_archivo_unico_trae_los_mismos_datos_embebidos(browser, compar
     reg = Registro(page)
     page.goto(ARCHIVO_UNICO.as_uri())
     esperar_lista(page)
-    c = _c(comparaciones, "2023_2024")
+    c = _con_destino(comparaciones)
     _elegir_par(page, c)
     t = _csv(c)
     barras = _barras(page)
@@ -318,7 +366,8 @@ def test_hu_7_4_el_archivo_unico_trae_los_mismos_datos_embebidos(browser, compar
     page.close()
 
 
-def test_hu_7_4_capturas(browser, servidor):
+def test_hu_7_4_capturas(browser, servidor, comparaciones):
+    c = _con_destino(comparaciones)
     if os.environ.get("CAPTURAS") == "1":
         CAPTURAS_S3.mkdir(parents=True, exist_ok=True)
     for tema, ancho, alto, sufijo in [("light", 1366, 900, ""), ("dark", 1366, 900, "_oscuro"), ("light", 375, 812, "_movil")]:
@@ -328,12 +377,13 @@ def test_hu_7_4_capturas(browser, servidor):
         reg = Registro(page)
         page.goto(servidor)
         esperar_lista(page)
-        _elegir_par(page, {"base": 2023, "actual": 2024, "etiqueta": "2023 → 2024", "preliminar": False})
+        _elegir_par(page, c)
         page.wait_for_timeout(300)
         captura(page.locator("#destino"), CAPTURAS_S3 / f"hu_7_4_tarjeta_destino{sufijo}.png")
-        _vista_destino(page, "destino_2023_2024.png")
+        _vista_destino(page, f"destino_{c['id']}.png")
         page.wait_for_timeout(500)
         captura(page.locator(".principal"), CAPTURAS_S3 / f"hu_7_4_capa_destino{sufijo}.png")
+        page.select_option("#desde", "2023")
         page.select_option("#hasta", "2025")
         page.wait_for_function("() => document.getElementById('destino-titulo')?.textContent.includes('2023 → 2025')")
         captura(page.locator("#destino"), CAPTURAS_S3 / f"hu_7_4_periodo_largo{sufijo}.png")

@@ -14,7 +14,7 @@ import json
 import pandas as pd
 import pytest
 
-from conftest import captura, ARCHIVO_UNICO, CAPTURAS_S2, DATOS, PRELIMINAR, SERIE, Registro, esperar_lista
+from conftest import captura, ARCHIVO_UNICO, CAPTURAS_S2, DATOS, PRELIMINAR, RAIZ, SERIE, Registro, esperar_lista
 
 BORDES = [-10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10]
 MINIMO = 500
@@ -84,13 +84,20 @@ def _tabla(page, selector):
 
 # ---------------------------------------------------------------- Criterio 1: pérdida, ganancia y neto
 
-def test_hu_7_2_balance_del_estado_coincide_con_los_csv(indice, comparaciones):
+def test_hu_7_2_balance_del_estado_coincide_con_los_csv(indice, comparaciones, monkeypatch):
     anios = indice["serie"]["anios"]
-    pares_serie = {(a, b) for i, a in enumerate(anios) for b in anios[i + 1:]}
+    ruta_meta = SERIE / f"serie_{indice['serie']['clave']}.json"
+    meta = json.loads(ruta_meta.read_text(encoding="utf-8")) if ruta_meta.exists() else {}
+    if meta.get("pares") == "clave":
+        monkeypatch.syspath_prepend(str(RAIZ / "calculadora" / "src"))
+        from prototipo_masa_forestal import pares_clave
+        pares_serie = {(anios[i], anios[j]) for i, j in pares_clave(anios)}
+    else:
+        pares_serie = {(a, b) for i, a in enumerate(anios) for b in anios[i + 1:]}
     anuales = [c for c in comparaciones if not c["preliminar"]]
     preliminares = [c for c in comparaciones if c["preliminar"]]
     assert {(c["base"], c["actual"]) for c in anuales} == pares_serie
-    assert len(anuales) == len(anios) * (len(anios) - 1) // 2
+    assert len(anuales) == len(pares_serie)
     if PRELIMINAR.exists() and list(PRELIMINAR.glob("balance_*.csv")):
         assert len(preliminares) >= 1
     assert len(comparaciones) == len(anuales) + len(preliminares) >= 4
@@ -334,7 +341,7 @@ def _opciones(page, sel):
     return page.eval_on_selector_all(f"{sel} option", "os => os.map(o => [o.value, o.textContent])")
 
 
-def test_hu_7_2_un_solo_selector_de_anios_gobierna_cifras_tabla_y_comparador(abrir):
+def test_hu_7_2_un_solo_selector_de_anios_gobierna_cifras_tabla_y_comparador(abrir, indice):
     from playwright.sync_api import expect
     page, reg = abrir()
     # Ya no hay selectores de años en el comparador ni en la tabla histórica
@@ -356,21 +363,42 @@ def test_hu_7_2_un_solo_selector_de_anios_gobierna_cifras_tabla_y_comparador(abr
     expect(page.locator("#comp-periodo")).to_contain_text("2024 → 2025")
 
     # Un año sin capa NDVI: las cifras, la tabla y el mapa lo dicen; nada en cero
-    page.select_option("#desde", "2019")
-    expect(page.locator("#cifra-sin-datos")).to_contain_text("Sin datos de bosque NDVI para 2019 → 2025")
-    expect(page.locator("#filas")).to_contain_text("Sin datos de bosque NDVI para 2019 → 2025")
+    anios_ndvi = set(indice["anios"])
+    sin_antes = next((a for a in anios if a not in anios_ndvi and a < 2025), None)
+    if sin_antes is not None:
+        page.select_option("#desde", str(sin_antes))
+        par_sin = f"{sin_antes} → 2025"
+        anio_sin = sin_antes
+        lado_sin, img_con, capa_con, img_sin = (
+            page.locator("#comp-anios b").first, segundo, "bosque_2025.png", primero
+        )
+        anio_sin_cob = 2025
+    else:
+        anio_sin = next(a for a in reversed(anios) if a not in anios_ndvi)
+        page.select_option("#hasta", str(anio_sin))
+        par_sin = f"2024 → {anio_sin}"
+        lado_sin, img_con, capa_con, img_sin = (
+            page.locator("#comp-anios b").last, primero, "bosque_2024.png", segundo
+        )
+        anio_sin_cob = anio_sin
+
+    expect(page.locator("#cifra-sin-datos")).to_contain_text(f"Sin datos de bosque NDVI para {par_sin}")
+    expect(page.locator("#filas")).to_contain_text(f"Sin datos de bosque NDVI para {par_sin}")
     expect(page.locator("#balance")).to_be_hidden()
-    expect(page.locator("#comp-periodo")).to_contain_text("2019 → 2025")
-    expect(page.locator("#aviso-capa")).to_contain_text("Sin datos para 2019 en esta capa")
-    expect(page.locator("#comp-anios b").first).to_contain_text("2019 · sin datos")
-    expect(segundo).to_have_attribute("data-capa", "bosque_2025.png")
-    assert primero.get_attribute("href") is None
+    expect(page.locator("#comp-periodo")).to_contain_text(par_sin)
+    expect(page.locator("#aviso-capa")).to_contain_text(f"Sin datos para {anio_sin} en esta capa")
+    expect(lado_sin).to_contain_text(f"{anio_sin} · sin datos")
+    expect(img_con).to_have_attribute("data-capa", capa_con)
+    assert img_sin.get_attribute("href") is None
     expect(page.get_by_role("radio", name="Cambio de cobertura", exact=True)).to_be_disabled()
     assert " 0 " not in page.locator("#cifras").inner_text()
 
     # Otra capa del comparador con el mismo par: dice qué año le falta
     page.select_option("#comp-capa", "cambio")
-    expect(page.locator("#aviso-capa")).to_contain_text("Sin datos para 2025 en esta capa (cobertura anual: 2017–2024)")
+    expect(page.locator("#aviso-capa")).to_contain_text(
+        f"Sin datos para {anio_sin_cob} en esta capa (cobertura anual: 2017–2024)"
+    )
+    page.select_option("#desde", "2019")
     page.select_option("#hasta", "2024")
     expect(primero).to_have_attribute("data-capa", "historico_2019.png")
     expect(segundo).to_have_attribute("data-capa", "historico_2024.png")

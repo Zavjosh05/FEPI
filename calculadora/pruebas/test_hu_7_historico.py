@@ -36,6 +36,8 @@ def test_hu_7_2_historico_cuadra_por_zona_y_por_municipio():
         tipos, usos = np.split(datos, [len(h["tipos"])], axis=1)
         np.testing.assert_array_equal(tipos.sum(axis=1), usos[:, h["usos"].index("Árboles")])
         np.testing.assert_array_equal(usos[:, :, 0].sum(axis=1), usos[:, :, 1].sum(axis=1))
+        assert (usos[:, :, 0].sum(axis=1) <= h["celdas"]).all()
+        assert sum(h["celdas"][1:]) == h["celdas"][0]
     for anio in range(1970, 2026):
         total, *municipales = h["incendios"][str(anio)]
         if anio < 2012:
@@ -44,13 +46,18 @@ def test_hu_7_2_historico_cuadra_por_zona_y_por_municipio():
             assert len(municipales) == 125 and sum(municipales) == total
 
 
-def test_hu_7_2_historico_consulta_y_exportacion(abrir, servidor):
+def test_hu_7_2_historico_consulta_y_exportacion(abrir, servidor, indice):
     page, registro = abrir()
     assert "historico.json" not in registro.datos(servidor)
     page.locator("#historico summary").click()
     datos = page.locator("#hist-datos")
     expect(datos).to_contain_text("Coníferas")
-    expect(datos).to_contain_text("Agrícola")
+    c_ini = next(c for c in indice["comparaciones"] if c["id"] == "2024_2025")
+    if c_ini["destino_estado"] == "completo":
+        expect(datos).to_contain_text("Agrícola")
+        expect(datos).to_contain_text("Exactitud estimada del destino")
+    else:
+        expect(datos).to_contain_text("Sin dato para este periodo.")
     expect(datos).to_contain_text("1,079")
     expect(datos).to_contain_text("796")
     # La tabla no tiene selector de años propio: usa el de arriba
@@ -59,12 +66,26 @@ def test_hu_7_2_historico_consulta_y_exportacion(abrir, servidor):
     page.select_option("#hasta", "2026")
     expect(page.locator("#hist-fuegos")).to_contain_text("Sin dato")
     expect(datos).to_contain_text("Sin datos de bosque NDVI para 2024 → 2026")
+    if c_ini["destino_estado"] != "completo":
+        pre = next((c for c in indice["comparaciones"] if c["destino_estado"] == "completo"), None)
+        if pre is not None:
+            page.select_option("#hasta", str(pre["actual"]))
+            page.select_option("#desde", str(pre["base"]))
+            expect(datos).to_contain_text("Agrícola")
+            expect(datos).to_contain_text("Exactitud estimada del destino")
+            page.select_option("#desde", "2024")
+            page.select_option("#hasta", "2026")
     page.select_option("#hist-serie", "anual")
-    page.select_option("#hist-zona", label="Toluca")
     expect(datos).to_contain_text("Sin datos para 2026 en esta serie")
+    page.select_option("#desde", "2017")
+    page.select_option("#hasta", "2024")
+    expect(datos.locator("[data-superficie-comun]")).to_contain_text("2,310.93 ha")
+    expect(datos).to_contain_text("1,735,829.19")
+    page.select_option("#hist-zona", label="Toluca")
     page.select_option("#desde", "2018")
     page.select_option("#hasta", "2022")
     expect(datos).to_contain_text("Toluca · 2018 → 2022")
+    expect(datos.locator("[data-superficie-comun]")).not_to_contain_text("-0.00")
     expect(datos).to_contain_text("Cultivos")
     expect(datos).to_contain_text("Encino")
     with page.expect_download() as descarga:
@@ -72,6 +93,8 @@ def test_hu_7_2_historico_consulta_y_exportacion(abrir, servidor):
     with descarga.value.path().open(encoding="utf-8-sig", newline="") as f:
         filas = list(csv.DictReader(f))
     assert {r["Territorio"] for r in filas} == {"Toluca"}
+    arboles, otras = [r for r in filas if r["Indicador"].endswith(("Árboles en todo el territorio", "Otras coberturas sin árboles"))]
+    assert arboles["Ganancia"] == otras["Pérdida"] and arboles["Pérdida"] == otras["Ganancia"]
     assert {r["Unidad"] for r in filas} == {"ha", "eventos"}
     assert all(r["Ganancia"] and r["Pérdida"] for r in filas if r["Unidad"] == "ha")
     page.select_option("#hist-serie", "fuego")
@@ -93,6 +116,7 @@ def test_hu_7_2_celdas_del_mapa_coinciden_con_las_hectareas_publicadas(indice):
     # Una sola superficie común: celdas clasificadas en todos los años
     comunes = np.logical_and.reduce([(c != 0) & (c != 10) for c in capas.values()])
     assert np.count_nonzero(comunes) == h["superficie_comun"]
+    assert np.count_nonzero(a) == h["celdas"][0]
     filas = h["pares"]["2017_2024"][0]
     for i in range(len(h["tipos"])):
         x, y = a == 12 + i, b == 12 + i
@@ -100,7 +124,7 @@ def test_hu_7_2_celdas_del_mapa_coinciden_con_las_hectareas_publicadas(indice):
     assert np.count_nonzero(comunes & (b == 5)) == filas[len(h["tipos"]) + h["usos"].index("Cultivos")][1]
 
 
-def test_hu_7_2_mapa_historico_periodo_municipio_y_corte(abrir):
+def test_hu_7_2_mapa_historico_periodo_municipio_y_corte(abrir, indice):
     page, registro = abrir()
     page.locator("#historico summary").click()
     page.select_option("#hist-serie", "anual")
@@ -135,11 +159,21 @@ def test_hu_7_2_mapa_historico_periodo_municipio_y_corte(abrir):
     expect(page.locator("#hist-datos")).to_contain_text("Toluca · 2018 → 2024")
     page.click("#hist-mapa")
     expect(page.locator("#comp-capa")).to_have_value("uso")
-    # Densidad NDVI con 2018 → 2024: el lado de 2018 no tiene capa y lo dice; 2024 sí se pinta
+    # Densidad NDVI: un año sin capa NDVI deja su lado vacío y lo señala
     page.select_option("#comp-capa", "ndvi")
-    expect(segundo).to_have_attribute("data-capa", "bosque_2024.png")
-    expect(page.locator("#aviso-capa")).to_contain_text("Sin datos para 2018 en esta capa")
-    expect(page.locator("#comp-anios b").first).to_contain_text("2018 · sin datos")
+    anios_ndvi = set(indice["anios"])
+    if 2018 not in anios_ndvi:
+        expect(segundo).to_have_attribute("data-capa", "bosque_2024.png")
+        expect(page.locator("#aviso-capa")).to_contain_text("Sin datos para 2018 en esta capa")
+        expect(page.locator("#comp-anios b").first).to_contain_text("2018 · sin datos")
+    else:
+        expect(primero).to_have_attribute("data-capa", "bosque_2018.png")
+        expect(segundo).to_have_attribute("data-capa", "bosque_2024.png")
+        expect(page.locator("#aviso-capa")).to_be_hidden()
+        page.select_option("#hasta", "2026")
+        expect(primero).to_have_attribute("data-capa", "bosque_2018.png")
+        expect(page.locator("#aviso-capa")).to_contain_text("Sin datos para 2026 en esta capa")
+        expect(page.locator("#comp-anios b").last).to_contain_text("2026 · sin datos")
     page.select_option("#desde", "2023")
     page.select_option("#hasta", "2025")
     expect(primero).to_have_attribute("data-capa", "bosque_2023.png")

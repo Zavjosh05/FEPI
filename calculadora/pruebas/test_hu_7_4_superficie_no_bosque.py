@@ -174,6 +174,10 @@ def test_hu_7_2_alcances_explican_como_leer_las_cifras(abrir, indice):
     pre = [c for c in indice["comparaciones"] if c["preliminar"] and c["base"] in indice["anios"]]
     if pre:
         expect(page.locator("#lectura-dos-cifras")).to_contain_text(miles(pre[0]["base_ha"]) + " ha")
-    expect(page.locator("#lectura-destino")).to_contain_text("kappa")
+    exact = (indice.get("serie") or {}).get("exactitud") or {}
+    if any(v and v.get("global") is not None for v in exact.values()):
+        expect(page.locator("#lectura-destino")).to_contain_text("kappa")
+    else:
+        expect(page.locator("#lectura-destino")).to_have_count(0)
     expect(lectura).to_contain_text("Superficie del estado")
     assert not registro.errores

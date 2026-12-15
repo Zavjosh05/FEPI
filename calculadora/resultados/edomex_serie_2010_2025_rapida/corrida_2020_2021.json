@@ -1,0 +1,36 @@
+{
+ "anio_base": 2020,
+ "anio": 2021,
+ "ventana": [
+  "11-01",
+  "12-31"
+ ],
+ "umbral_ndvi": 0.51,
+ "umbral_pedido": "0.51",
+ "escenas": {
+  "2020": 9,
+  "2021": 9
+ },
+ "incendios": 0,
+ "nubes_max": 60,
+ "escenas_max": null,
+ "bloques": true,
+ "fecha": "2026-12-15T16:55:34",
+ "clases_forestales": "^(B|S|M|VSA/)",
+ "zona_forestal_ha": 512575.73,
+ "destino": null,
+ "compuestos": {
+  "2020": {
+   "carpeta": "calculadora\\datos\\compuestos_rapidos",
+   "clave": "1a56eb8bee33",
+   "formato": "float32"
+  },
+  "2021": {
+   "carpeta": "calculadora\\datos\\compuestos_rapidos",
+   "clave": "b76956000fb8",
+   "formato": "float32"
+  }
+ },
+ "serie": "2010_2025",
+ "consecutivos": true
+}

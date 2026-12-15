@@ -159,6 +159,13 @@ def capa_anual(clases, tipo, zona):
     return salida.getvalue()
 
 
+def celdas_por_territorio(municipios_raster, n_mun):
+    """Tamaño de la huella de cada territorio antes de excluir las celdas sin clase en algún año."""
+    conteos = np.bincount(municipios_raster.ravel(), minlength=n_mun + 1)
+    conteos[0] = conteos[1:].sum()
+    return conteos.tolist()
+
+
 def generar(archivos):
     idx = archivos["indice.json"]
     malla, forma = idx["malla"], (idx["alto"], idx["ancho"])
@@ -184,4 +191,4 @@ def generar(archivos):
             "anual": anual(mapas, tipo, comun, len(tipos)),
             "ruido": ruido(mapas, mun, comun, len(nombres)),
             "baja_confianza": {str(a): m for a, m in BAJA_CONFIANZA.items() if a in ANIOS},
-            "incendios": fuegos}
+            "incendios": fuegos, "celdas": celdas_por_territorio(municipios_raster, len(nombres))}

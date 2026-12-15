@@ -1,0 +1,225 @@
+unidad,tipo_bosque,zona_forestal_ha,bosque_base_ha,perdida_incendio_ha,otras_perdidas_ha,ganancia_ha,bosque_actual_ha,cambio_neto_ha
+Acambay de Ruíz Castañeda,Coníferas,1047.61,874.81,0.0,4.34,6.99,877.46,2.65
+Acambay de Ruíz Castañeda,Encino,8215.85,7374.96,0.0,30.4,57.35,7401.91,26.95
+Acolman,Vegetación de zonas semiáridas,378.17,2.95,0.0,0.0,111.86,114.81,111.86
+Aculco,Encino,2592.52,2410.9,0.0,6.7,2.85,2407.05,-3.85
+Aculco,Selva baja caducifolia,69.3,49.63,0.0,0.19,2.43,51.87,2.24
+Aculco,Vegetación de zonas semiáridas,59.36,15.83,0.0,8.65,0.0,7.18,-8.65
+Almoloya de Alquisiras,Coníferas,2302.28,2150.25,0.0,8.46,5.92,2147.71,-2.54
+Almoloya de Alquisiras,Encino,3344.61,3127.88,0.0,6.61,11.68,3132.95,5.07
+Almoloya de Alquisiras,Mesófilo de montaña,498.43,491.82,0.0,2.16,0.96,490.62,-1.2
+Almoloya de Juárez,Coníferas,1478.82,1217.9,0.0,5.48,13.17,1225.59,7.69
+Amanalco,Coníferas,9866.6,8462.11,0.0,39.59,13.85,8436.37,-25.74
+Amanalco,Encino,581.7,555.15,0.0,2.47,2.16,554.84,-0.31
+Amatepec,Coníferas,4716.06,4486.1,0.0,23.1,17.3,4480.3,-5.8
+Amatepec,Encino,8891.16,8081.05,0.0,25.09,30.04,8086.0,4.95
+Amatepec,Mesófilo de montaña,198.16,182.37,0.0,0.12,0.78,183.03,0.66
+Amatepec,Selva baja caducifolia,628.95,575.07,0.0,1.82,8.37,581.62,6.55
+Amecameca,Coníferas,7246.81,5864.06,0.0,86.8,16.83,5794.09,-69.97
+Amecameca,Encino,746.81,732.02,0.0,3.9,1.36,729.48,-2.54
+Apaxco,Encino,0.55,0.01,0.0,0.0,0.0,0.01,0.0
+Apaxco,Vegetación de zonas semiáridas,352.08,44.23,0.0,1.5,0.56,43.29,-0.94
+Atizapán de Zaragoza,Coníferas,0.43,0.06,0.0,0.04,0.0,0.02,-0.04
+Atizapán de Zaragoza,Encino,491.95,341.62,0.0,4.32,20.31,357.61,15.99
+Atlacomulco,Coníferas,1201.45,1180.87,0.0,2.71,0.99,1179.15,-1.72
+Atlacomulco,Encino,1909.7,1738.44,0.0,16.85,4.33,1725.92,-12.52
+Atlautla,Coníferas,5803.59,4955.16,0.0,178.15,26.22,4803.23,-151.93
+Atlautla,Encino,1022.62,955.59,0.0,37.53,3.02,921.08,-34.51
+Axapusco,Encino,89.67,78.6,0.0,0.0,4.8,83.4,4.8
+Axapusco,Vegetación de zonas semiáridas,1686.88,46.61,0.0,1.79,61.67,106.49,59.88
+Axapusco,Otro,76.77,2.6,0.0,0.08,3.22,5.74,3.14
+Ayapango,Coníferas,40.27,35.7,0.0,1.78,2.56,36.48,0.78
+Ayapango,Encino,32.49,31.25,0.0,0.04,0.28,31.49,0.24
+Capulhuac,Encino,180.48,157.83,0.0,0.77,0.32,157.38,-0.45
+Coacalco de Berriozábal,Encino,281.13,234.91,0.0,1.14,27.75,261.52,26.61
+Coacalco de Berriozábal,Vegetación de zonas semiáridas,365.39,188.23,0.0,0.14,100.59,288.68,100.45
+Coatepec Harinas,Coníferas,9238.33,8725.28,0.0,106.14,43.24,8662.38,-62.9
+Coatepec Harinas,Encino,643.84,581.83,0.0,3.44,2.64,581.03,-0.8
+Coatepec Harinas,Mesófilo de montaña,2382.71,2271.68,0.0,25.91,19.32,2265.09,-6.59
+Coyotepec,Encino,67.45,61.11,0.0,0.0,0.0,61.11,0.0
+Coyotepec,Vegetación de zonas semiáridas,77.92,3.11,0.0,0.32,0.17,2.96,-0.15
+Chalco,Coníferas,3961.52,3787.49,0.0,12.8,22.39,3797.08,9.59
+Chalco,Encino,782.45,663.66,0.0,16.08,11.18,658.76,-4.9
+Chalco,Otro,78.23,5.63,0.0,0.04,4.18,9.77,4.14
+Chapa de Mota,Coníferas,2029.94,1952.82,0.0,2.59,10.27,1960.5,7.68
+Chapa de Mota,Encino,8291.14,8049.83,0.0,14.71,8.25,8043.37,-6.46
+Chicoloapan,Otro,100.58,27.39,0.0,0.0,5.5,32.89,5.5
+Donato Guerra,Coníferas,10367.72,9796.43,0.0,69.35,21.52,9748.6,-47.83
+Donato Guerra,Encino,26.85,26.84,0.0,0.0,0.0,26.84,0.0
+Donato Guerra,Mesófilo de montaña,117.9,114.84,0.0,0.04,0.0,114.8,-0.04
+Ecatepec de Morelos,Encino,5.22,4.53,0.0,0.0,0.18,4.71,0.18
+Ecatepec de Morelos,Vegetación de zonas semiáridas,1183.99,299.16,0.0,1.96,323.92,621.12,321.96
+Ecatzingo,Coníferas,1170.48,1130.24,0.0,20.63,0.96,1110.57,-19.67
+Ecatzingo,Encino,245.57,213.74,0.0,13.09,0.58,201.23,-12.51
+Huehuetoca,Encino,664.03,507.41,0.0,6.97,2.28,502.72,-4.69
+Huehuetoca,Vegetación de zonas semiáridas,544.1,32.1,0.0,7.39,16.72,41.43,9.33
+Hueypoxtla,Coníferas,160.44,28.87,0.0,0.0,84.62,113.49,84.62
+Hueypoxtla,Encino,203.39,54.7,0.0,0.0,96.56,151.26,96.56
+Hueypoxtla,Vegetación de zonas semiáridas,1756.25,12.98,0.0,0.0,44.54,57.52,44.54
+Huixquilucan,Coníferas,1937.16,1829.95,0.0,13.44,7.47,1823.98,-5.97
+Huixquilucan,Encino,2924.46,2539.97,0.0,14.6,26.07,2551.44,11.47
+Isidro Fabela,Coníferas,2649.41,2444.21,0.0,6.05,3.0,2441.16,-3.05
+Isidro Fabela,Encino,1159.59,1036.08,0.0,3.84,6.65,1038.89,2.81
+Isidro Fabela,Otro,1504.8,1267.61,0.0,8.69,0.33,1259.25,-8.36
+Ixtapaluca,Coníferas,14168.14,13042.48,0.0,46.46,105.25,13101.27,58.79
+Ixtapaluca,Encino,251.54,211.58,0.0,3.54,1.7,209.74,-1.84
+Ixtapaluca,Otro,1409.21,391.25,0.0,9.15,55.34,437.44,46.19
+Ixtapan de la Sal,Coníferas,466.3,371.29,0.0,8.42,1.95,364.82,-6.47
+Ixtapan de la Sal,Encino,350.17,308.15,0.0,1.06,1.0,308.09,-0.06
+Ixtapan del Oro,Coníferas,4241.94,4091.02,0.0,12.67,1.51,4079.86,-11.16
+Ixtapan del Oro,Encino,422.61,400.85,0.0,3.97,0.04,396.92,-3.93
+Ixtapan del Oro,Selva baja caducifolia,382.99,364.93,0.0,6.31,0.35,358.97,-5.96
+Ixtlahuaca,Coníferas,53.52,2.34,0.0,0.4,17.84,19.78,17.44
+Ixtlahuaca,Encino,129.71,111.19,0.0,0.04,0.93,112.08,0.89
+Xalatlaco,Coníferas,1280.91,1146.77,0.0,63.66,1.44,1084.55,-62.22
+Jilotepec,Coníferas,225.73,142.51,0.0,0.95,17.15,158.71,16.2
+Jilotepec,Encino,5262.43,4749.86,0.0,16.52,62.89,4796.23,46.37
+Jilotzingo,Coníferas,1535.07,1452.12,0.0,10.77,4.63,1445.98,-6.14
+Jilotzingo,Encino,2471.67,2268.47,0.0,19.87,8.44,2257.04,-11.43
+Jilotzingo,Otro,1990.51,1818.6,0.0,86.07,1.62,1734.15,-84.45
+Jiquipilco,Coníferas,2481.64,2391.84,0.0,6.02,8.67,2394.49,2.65
+Jiquipilco,Encino,1578.23,1514.55,0.0,3.46,12.09,1523.18,8.63
+Jiquipilco,Otro,390.74,306.21,0.0,0.0,0.08,306.29,0.08
+Jocotitlán,Coníferas,1927.48,1864.88,0.0,4.98,2.47,1862.37,-2.51
+Jocotitlán,Encino,711.06,686.4,0.0,5.65,2.36,683.11,-3.29
+Joquicingo,Coníferas,1235.39,1167.7,0.0,8.99,1.44,1160.15,-7.55
+Joquicingo,Encino,160.17,138.81,0.0,1.67,0.63,137.77,-1.04
+Juchitepec,Coníferas,1614.81,1551.27,0.0,12.27,17.55,1556.55,5.28
+Malinalco,Coníferas,592.79,571.37,0.0,6.75,0.73,565.35,-6.02
+Malinalco,Encino,1658.54,1631.33,0.0,23.89,3.1,1610.54,-20.79
+Malinalco,Mesófilo de montaña,66.64,66.5,0.0,0.28,0.01,66.23,-0.27
+Malinalco,Selva baja caducifolia,571.77,545.08,0.0,4.39,0.14,540.83,-4.25
+Morelos,Coníferas,1846.56,1736.81,0.0,32.72,22.48,1726.57,-10.24
+Morelos,Encino,3594.88,3412.03,0.0,30.16,19.54,3401.41,-10.62
+Naucalpan de Juárez,Coníferas,1184.99,1126.84,0.0,2.88,0.7,1124.66,-2.18
+Naucalpan de Juárez,Encino,1981.43,1199.11,0.0,11.27,58.88,1246.72,47.61
+Naucalpan de Juárez,Otro,189.93,100.27,0.0,4.18,3.17,99.26,-1.01
+Nezahualcóyotl,Otro,0.86,0.0,0.0,0.0,0.0,0.0,0.0
+Nicolás Romero,Coníferas,3006.41,2834.19,0.0,21.09,18.73,2831.83,-2.36
+Nicolás Romero,Encino,3418.18,2740.1,0.0,21.31,54.82,2773.61,33.51
+Nicolás Romero,Otro,1532.51,1197.06,0.0,41.63,0.04,1155.47,-41.59
+Nopaltepec,Vegetación de zonas semiáridas,380.45,2.28,0.0,0.04,9.72,11.96,9.68
+Ocoyoacac,Coníferas,3818.28,3632.11,0.0,5.36,5.08,3631.83,-0.28
+Ocoyoacac,Encino,899.9,820.55,0.0,4.12,1.73,818.16,-2.39
+Ocuilan,Coníferas,14422.1,13774.96,0.0,101.65,22.91,13696.22,-78.74
+Ocuilan,Encino,3018.68,2912.98,0.0,66.34,0.49,2847.13,-65.85
+Ocuilan,Mesófilo de montaña,2287.03,2259.95,0.0,5.74,6.22,2260.43,0.48
+Ocuilan,Selva baja caducifolia,1.32,1.32,0.0,0.04,0.0,1.28,-0.04
+El Oro,Coníferas,3448.38,2942.82,0.0,10.16,16.25,2948.91,6.09
+Otumba,Coníferas,58.16,22.59,0.0,0.0,0.33,22.92,0.33
+Otumba,Encino,180.13,80.62,0.0,0.04,12.59,93.17,12.55
+Otumba,Vegetación de zonas semiáridas,934.45,22.35,0.0,0.27,96.52,118.6,96.25
+Otumba,Otro,5.14,0.15,0.0,0.0,0.18,0.33,0.18
+Otzoloapan,Coníferas,1794.42,1748.78,0.0,4.14,0.33,1744.97,-3.81
+Otzoloapan,Encino,51.97,50.56,0.0,3.1,0.0,47.46,-3.1
+Otzoloapan,Mesófilo de montaña,360.72,358.55,0.0,1.76,0.01,356.8,-1.75
+Otzoloapan,Selva baja caducifolia,2778.6,2381.9,0.0,65.42,40.04,2356.52,-25.38
+Otzolotepec,Coníferas,1585.98,1546.28,0.0,1.92,0.62,1544.98,-1.3
+Otzolotepec,Otro,981.91,939.7,0.0,0.02,0.0,939.68,-0.02
+Ozumba,Encino,159.01,137.65,0.0,15.98,1.48,123.15,-14.5
+La Paz,Coníferas,141.52,5.68,0.0,0.18,0.0,5.5,-0.18
+La Paz,Otro,3.69,2.16,0.0,0.1,0.0,2.06,-0.1
+San Felipe del Progreso,Coníferas,1869.85,1623.74,0.0,13.99,7.69,1617.44,-6.3
+San Felipe del Progreso,Encino,191.37,178.02,0.0,0.38,1.23,178.87,0.85
+San Martín de las Pirámides,Vegetación de zonas semiáridas,516.2,16.01,0.0,0.0,155.37,171.38,155.37
+San Martín de las Pirámides,Otro,20.23,0.01,0.0,0.0,0.89,0.9,0.89
+San Simón de Guerrero,Coníferas,5265.86,4614.43,0.0,195.27,11.56,4430.72,-183.71
+San Simón de Guerrero,Encino,781.29,568.78,0.0,10.51,94.46,652.73,83.95
+San Simón de Guerrero,Mesófilo de montaña,218.92,197.74,0.0,0.84,0.2,197.1,-0.64
+Santo Tomás,Coníferas,600.1,587.49,0.0,5.11,0.15,582.53,-4.96
+Santo Tomás,Encino,103.91,98.33,0.0,2.58,0.0,95.75,-2.58
+Santo Tomás,Mesófilo de montaña,70.66,70.22,0.0,0.37,0.0,69.85,-0.37
+Santo Tomás,Selva baja caducifolia,1684.99,1494.12,0.0,55.11,5.37,1444.38,-49.74
+Soyaniquilpan de Juárez,Coníferas,115.62,45.02,0.0,0.32,29.49,74.19,29.17
+Soyaniquilpan de Juárez,Encino,39.39,26.07,0.0,0.0,3.05,29.12,3.05
+Sultepec,Coníferas,4040.32,3870.89,0.0,10.28,19.53,3880.14,9.25
+Sultepec,Encino,11629.64,9850.14,0.0,58.05,141.23,9933.32,83.18
+Sultepec,Mesófilo de montaña,954.67,928.38,0.0,6.09,3.02,925.31,-3.07
+Tejupilco,Coníferas,2495.88,2180.05,0.0,8.5,13.0,2184.55,4.5
+Tejupilco,Encino,8573.76,7648.24,0.0,186.1,73.43,7535.57,-112.67
+Tejupilco,Selva baja caducifolia,2149.11,2024.96,0.0,48.86,8.26,1984.36,-40.6
+Temascalapa,Vegetación de zonas semiáridas,351.2,1.81,0.0,0.0,0.51,2.32,0.51
+Temascalcingo,Coníferas,787.31,743.03,0.0,0.58,1.33,743.78,0.75
+Temascalcingo,Encino,5129.21,4516.57,0.0,37.57,40.0,4519.0,2.43
+Temascaltepec,Coníferas,28211.88,25802.42,0.0,313.05,91.54,25580.91,-221.51
+Temascaltepec,Encino,2958.26,2765.07,0.0,66.43,5.57,2704.21,-60.86
+Temascaltepec,Mesófilo de montaña,2309.88,2190.47,0.0,39.32,16.15,2167.3,-23.17
+Temoaya,Coníferas,1215.93,1167.27,0.0,0.69,1.97,1168.55,1.28
+Temoaya,Encino,201.23,155.86,0.0,1.02,7.87,162.71,6.85
+Temoaya,Otro,831.77,717.28,0.0,1.68,0.2,715.8,-1.48
+Tenancingo,Coníferas,1621.61,1469.95,0.0,19.03,4.81,1455.73,-14.22
+Tenancingo,Encino,1351.97,1279.0,0.0,3.41,1.87,1277.46,-1.54
+Tenango del Aire,Encino,0.01,0.01,0.0,0.0,0.0,0.01,0.0
+Tenango del Valle,Coníferas,4439.32,3418.9,0.0,45.51,20.91,3394.3,-24.6
+Tenango del Valle,Encino,1337.27,1124.72,0.0,11.82,3.32,1116.22,-8.5
+Tenango del Valle,Mesófilo de montaña,113.86,100.17,0.0,1.03,0.14,99.28,-0.89
+Teotihuacán,Vegetación de zonas semiáridas,403.26,19.99,0.0,0.0,138.5,158.49,138.5
+Tepetlaoxtoc,Coníferas,2178.63,1567.3,0.0,2.27,64.08,1629.11,61.81
+Tepetlaoxtoc,Encino,31.72,10.92,0.0,0.0,1.98,12.9,1.98
+Tepetlaoxtoc,Vegetación de zonas semiáridas,1429.93,52.67,0.0,0.0,212.22,264.89,212.22
+Tepetlaoxtoc,Otro,553.72,7.49,0.0,0.04,72.26,79.71,72.22
+Tepetlixpa,Coníferas,135.45,129.1,0.0,3.36,0.48,126.22,-2.88
+Tepotzotlán,Encino,825.07,592.29,0.0,2.42,6.7,596.57,4.28
+Tepotzotlán,Vegetación de zonas semiáridas,807.14,61.27,0.0,0.0,106.15,167.42,106.15
+Tequixquiac,Vegetación de zonas semiáridas,1580.87,94.09,0.0,19.26,27.93,102.76,8.67
+Texcaltitlán,Coníferas,4687.07,4381.64,0.0,23.49,20.53,4378.68,-2.96
+Texcaltitlán,Encino,1122.83,1024.95,0.0,2.19,2.24,1025.0,0.05
+Texcaltitlán,Mesófilo de montaña,104.43,104.31,0.0,0.0,0.08,104.39,0.08
+Texcalyacac,Coníferas,269.51,262.25,0.0,0.2,0.08,262.13,-0.12
+Texcalyacac,Encino,596.44,545.31,0.0,2.41,0.51,543.41,-1.9
+Texcoco,Coníferas,10239.22,9123.98,0.0,26.17,33.63,9131.44,7.46
+Texcoco,Encino,607.09,470.19,0.0,11.66,72.24,530.77,60.58
+Texcoco,Vegetación de zonas semiáridas,199.04,10.49,0.0,0.0,2.81,13.3,2.81
+Texcoco,Otro,1039.93,221.67,0.0,1.51,73.9,294.06,72.39
+Timilpan,Coníferas,130.8,98.7,0.0,4.06,1.4,96.04,-2.66
+Timilpan,Encino,3041.42,2929.92,0.0,11.53,9.3,2927.69,-2.23
+Tlalmanalco,Coníferas,8185.95,7165.31,0.0,38.1,4.26,7131.47,-33.84
+Tlalmanalco,Encino,1970.94,1912.89,0.0,11.89,2.95,1903.95,-8.94
+Tlalnepantla de Baz,Vegetación de zonas semiáridas,279.14,84.82,0.0,0.04,81.54,166.32,81.5
+Tlalnepantla de Baz,Otro,26.81,0.08,0.0,0.0,0.0,0.08,0.0
+Tlatlaya,Coníferas,1481.32,1418.92,0.0,80.18,1.72,1340.46,-78.46
+Tlatlaya,Encino,4723.6,4539.59,0.0,16.21,14.31,4537.69,-1.9
+Tlatlaya,Selva baja caducifolia,20253.65,19615.84,0.0,160.95,133.21,19588.1,-27.74
+Toluca,Coníferas,4287.5,3500.22,0.0,26.17,18.73,3492.78,-7.44
+Tonatico,Coníferas,260.78,222.71,0.0,3.61,0.66,219.76,-2.95
+Tultitlán,Encino,7.94,5.39,0.0,0.0,1.82,7.21,1.82
+Tultitlán,Vegetación de zonas semiáridas,349.8,178.96,0.0,0.16,51.67,230.47,51.51
+Valle de Bravo,Coníferas,22089.09,20707.14,0.0,167.62,30.2,20569.72,-137.42
+Valle de Bravo,Encino,677.55,642.85,0.0,1.18,1.2,642.87,0.02
+Valle de Bravo,Mesófilo de montaña,215.5,212.71,0.0,0.27,0.0,212.44,-0.27
+Villa de Allende,Coníferas,11922.28,11007.33,0.0,73.13,76.64,11010.84,3.51
+Villa de Allende,Mesófilo de montaña,42.62,39.95,0.0,0.46,0.21,39.7,-0.25
+Villa de Allende,Otro,177.82,154.42,0.0,2.42,2.66,154.66,0.24
+Villa Guerrero,Coníferas,8372.27,7743.96,0.0,91.84,40.64,7692.76,-51.2
+Villa Guerrero,Encino,7.75,7.56,0.0,0.0,0.0,7.56,0.0
+Villa Guerrero,Mesófilo de montaña,425.86,422.76,0.0,1.21,0.0,421.55,-1.21
+Villa Victoria,Coníferas,3949.84,3476.23,0.0,69.8,34.17,3440.6,-35.63
+Villa Victoria,Encino,184.25,152.04,0.0,1.28,0.08,150.84,-1.2
+Xonacatlán,Coníferas,1170.69,1129.39,0.0,3.12,2.04,1128.31,-1.08
+Xonacatlán,Otro,133.94,128.84,0.0,0.74,0.0,128.1,-0.74
+Zacazonapan,Coníferas,509.79,484.56,0.0,1.13,0.36,483.79,-0.77
+Zacazonapan,Encino,823.32,768.66,0.0,10.43,1.15,759.38,-9.28
+Zacazonapan,Mesófilo de montaña,23.92,23.73,0.0,0.0,0.0,23.73,0.0
+Zacualpan,Coníferas,429.92,410.54,0.0,1.04,0.7,410.2,-0.34
+Zacualpan,Encino,2967.95,2740.59,0.0,5.54,10.16,2745.21,4.62
+Zacualpan,Mesófilo de montaña,966.69,942.99,0.0,1.45,0.24,941.78,-1.21
+Zinacantepec,Coníferas,10658.52,7948.9,0.0,141.72,42.66,7849.84,-99.06
+Zinacantepec,Otro,43.84,36.19,0.0,4.5,1.63,33.32,-2.87
+Zumpahuacán,Coníferas,278.82,247.38,0.0,3.89,1.51,245.0,-2.38
+Zumpahuacán,Encino,466.63,428.48,0.0,13.1,6.05,421.43,-7.05
+Zumpango,Vegetación de zonas semiáridas,429.66,123.25,0.0,51.04,0.04,72.25,-51.0
+Cuautitlán Izcalli,Otro,620.13,91.93,0.0,1.85,27.59,117.67,25.74
+Luvianos,Coníferas,3613.23,3236.19,0.0,65.84,13.73,3184.08,-52.11
+Luvianos,Encino,8149.44,7484.48,0.0,54.29,30.4,7460.59,-23.89
+Luvianos,Selva baja caducifolia,14048.27,12441.2,0.0,497.8,289.88,12233.28,-207.92
+San José del Rincón,Coníferas,14686.09,13395.94,0.0,61.01,54.63,13389.56,-6.38
+San José del Rincón,Encino,298.6,199.88,0.0,8.48,11.67,203.07,3.19
+Lerma,Coníferas,3910.81,3716.32,0.0,16.71,13.04,3712.65,-3.67
+Lerma,Encino,977.94,879.84,0.0,5.42,8.83,883.25,3.41
+Calimaya,Coníferas,1066.08,866.81,0.0,5.28,3.73,865.26,-1.55
+Calimaya,Encino,135.52,128.4,0.0,0.86,0.55,128.09,-0.31
+Tianguistenco,Coníferas,1124.97,1106.02,0.0,7.73,0.04,1098.33,-7.69
+Tianguistenco,Encino,709.22,600.06,0.0,20.4,3.74,583.4,-16.66
+Villa del Carbón,Coníferas,6505.06,6250.59,0.0,31.48,38.67,6257.78,7.19
+Villa del Carbón,Encino,3143.07,2654.88,0.0,20.81,44.64,2678.71,23.83
+Villa del Carbón,Otro,251.88,222.9,0.0,0.04,0.0,222.86,-0.04

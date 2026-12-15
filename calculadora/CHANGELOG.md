@@ -8,6 +8,27 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Agregado
 
+- **Serie rápida estatal de 16 años (2010–2025) y soporte `uint16`** (C-23):
+  - `src/prototipo_masa_forestal.py` eleva `MAX_ANIOS = 16`, usa `uint16` en `bosque_por_anio.tif` y
+    máscaras de bits cuando la serie supera 8 años (conserva `uint8` hasta 8 años), agrega `--pares clave`
+    (consecutivos de 1 año + lapso completo + hitos de era) y registra `fuentes_anios` por año.
+  - Corrida completa 2010–2025 armonizada (Landsat Collection 2 a 30 m en 2010–2016 con 2012 marcado
+    como Landsat 7 SLC-off; mosaicos trimestrales Q4 de Sentinel-2 a 20 m en 2017–2025) en
+    `resultados/edomex_serie_2010_2025_rapida/` y publicada en `docs/calculadora/` y `docs/mapa_edomex.html`.
+- **Mejoras de interfaz para 16 años y uso institucional (Bloques A, B y C)** (C-25):
+  - **Multi-sensor (Bloque A):** línea divisoria `Landsat · 30 m | Sentinel-2` (2016 | 2017) en las gráficas
+    de evolución y variación anual, badges de sensor/resolución en controles y comparador, marcador de menor
+    calidad en 2012, aviso automático al comparar entre eras, barras de variación anual clicables, tabla de
+    evolución con encabezado fijo y leyenda agrupada por tramos de 3 años en «Año de pérdida» con filtros
+    `Todos / Landsat / Sentinel-2`.
+  - **Claridad analítica (Bloque B):** barra superior fija al hacer scroll con chip del municipio seleccionado
+    y saltos rápidos, atajos de periodo dinámicos (*Último año*, *2023–2025*, *Era Sentinel-2*, *Era Landsat*,
+    *Serie completa*), selector **«Todos los tipos / Núcleo forestal»** (excluye selva baja y zonas semiáridas),
+    gráfica anual responsiva de Impact Observatory con banda de ruido, gráfica responsiva de incendios CONAFOR
+    (`Últimos 15 años | Por década | 1970–2025`) y matriz visual de cobertura temporal en *Alcances*.
+  - **Usabilidad e impresión (Bloque C):** descarga CSV (UTF-8 con BOM) en evolución, tabla municipal,
+    incendios y especies INFyS; sincronización de estado en la URL; hoja `@media print`; botón visible de tema
+    claro/oscuro; flechas de orden en CSS; botón limpiar búsqueda (`×`) y coincidencia sin acentos.
 - **Compuestos anuales guardados** (C-23): subcomando `compuesto` y opción `--compuestos` de
   `correr`/`serie`; el NDVI de cada año se lee de internet una sola vez y se guarda sin pérdida
   (float32, `src/compuestos.py`), y las corridas dan idéntico que sin caché. Punto de conexión de

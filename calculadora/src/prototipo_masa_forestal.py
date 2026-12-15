@@ -1019,6 +1019,56 @@ def fuente_para(anio):
 JUEGOS_FUENTES = ("estandar", "rapidas")
 
 
+def metadatos_fuentes_anios(anios, fuentes="estandar") -> dict[str, dict]:
+    """Metadatos de sensor, resolución y calidad por año de una serie multi-sensor (C-23)."""
+    es_rapidas = str(fuentes or "estandar").lower() == "rapidas"
+    salida = {}
+    for anio in anios:
+        a = int(anio)
+        if a <= 2011:
+            info = {
+                "sensor": "Landsat 5/7",
+                "grupo": "landsat",
+                "resolucion_m": 30,
+                "calidad": "media",
+                "nota": "Compuesto Landsat Collection 2 armonizado (30 m remuestreado a 10 m)",
+            }
+        elif a == 2012:
+            info = {
+                "sensor": "Landsat 7 SLC-off",
+                "grupo": "landsat",
+                "resolucion_m": 30,
+                "calidad": "baja",
+                "nota": "Solo Landsat 7 ETM+ (SLC-off, bandas interpoladas): menor calidad",
+            }
+        elif a <= 2016:
+            info = {
+                "sensor": "Landsat 8",
+                "grupo": "landsat",
+                "resolucion_m": 30,
+                "calidad": "media",
+                "nota": "Compuesto Landsat 8 OLI armonizado (30 m remuestreado a 10 m)",
+            }
+        elif es_rapidas and a <= 2025:
+            info = {
+                "sensor": "Sentinel-2 Q4",
+                "grupo": "sentinel2",
+                "resolucion_m": 20,
+                "calidad": "alta",
+                "nota": "Mosaico trimestral Q4 de Sentinel-2 armonizado (20 m → 10 m)",
+            }
+        else:
+            info = {
+                "sensor": "Sentinel-2",
+                "grupo": "sentinel2",
+                "resolucion_m": 10,
+                "calidad": "alta",
+                "nota": "Compuesto Sentinel-2 L2A de noviembre-diciembre (10 m)",
+            }
+        salida[str(a)] = info
+    return salida
+
+
 def _cargar_fuentes_extra(log=print, juego="estandar"):
     """Si existe src/fuente_landsat.py con una función registrar(registrar_fuente), la llama para
     que esa fuente tome sus años. Sin ella, todo sigue con Sentinel-2.
@@ -1332,9 +1382,9 @@ class Progreso:
                         comprimida
       bloques.jsonl     una línea por bloque terminado: conteos de cada comparación por unidad,
                         por clave y por incendio
-      cambio/<id>.npz   el bosque de cada año (bits en uint8), el quemado de cada periodo (bits) y
-                        los rasgos del clasificador; de ahí salen al final los rásters de cambio,
-                        destino, bosque por año y año de pérdida
+      cambio/<id>.npz   el bosque de cada año (bits en uint8 o uint16), el quemado de cada periodo
+                        (bits) y los rasgos del clasificador; de ahí salen al final los rásters de
+                        cambio, destino, bosque por año y año de pérdida
     Las líneas JSON pesan pocos KB. Cada línea se escribe completa o se ignora al reanudar.
     """
 
@@ -1477,12 +1527,52 @@ class ResultadoSerie:
 
 
 
-MAX_ANIOS = 8  # bosque_por_anio.tif guarda un bit por año en uint8
+MAX_ANIOS = 16  # bosque_por_anio.tif guarda un bit por año (uint8 hasta 8 años, uint16 hasta 16)
+MODOS_PARES = ("todos", "clave")
+HITOS_SERIE = ((2010, 2016), (2017, 2025), (2020, 2025), (2023, 2025))
+
+
+def _dtype_bits(n_anios):
+    """Tipo entero mínimo para empaquetar un bit por año (uint8 <= 8 años, uint16 hasta 16)."""
+    return np.uint16 if n_anios > 8 else np.uint8
 
 
 def pares_de(n_anios):
     """Todas las comparaciones (i, j), i < j, entre los años de la corrida."""
     return [(i, j) for i in range(n_anios) for j in range(i + 1, n_anios)]
+
+
+def pares_clave(anios):
+    """Comparaciones clave de una serie: consecutivos de 1 año, lapso completo e hitos de era
+    presentes en `anios`, sin duplicados y en orden (i, j)."""
+    anios = list(anios)
+    n = len(anios)
+    if n < 2:
+        return []
+    elegidos = {(i, i + 1) for i in range(n - 1)}
+    elegidos.add((0, n - 1))
+    pos = {int(a): i for i, a in enumerate(anios)}
+    for a0, a1 in HITOS_SERIE:
+        if a0 in pos and a1 in pos and pos[a0] < pos[a1]:
+            elegidos.add((pos[a0], pos[a1]))
+    return sorted(elegidos)
+
+
+def _resolver_pares(anios, pares):
+    n = len(anios)
+    if pares is None or pares == "todos":
+        return pares_de(n)
+    if pares == "clave":
+        return pares_clave(anios)
+    if isinstance(pares, str):
+        raise ValueError(f"Modo de pares inválido: {pares!r}. Use 'todos' o 'clave'.")
+    lista = sorted({(int(i), int(j)) for i, j in pares})
+    if not lista:
+        raise ValueError("Se necesita al menos un par de años para comparar.")
+    for i, j in lista:
+        if not (0 <= i < j < n):
+            raise ValueError(f"Par de años fuera de rango: ({i}, {j}) para {n} años")
+    return lista
 
 
 def _llave(i, j):
@@ -1493,7 +1583,7 @@ def calcular_por_bloques(geobox, bloques, capas, leer_ndvi, leer_dnbr, incendios
                          anios, umbral, margen, umbral_dnbr, salida, firma,
                          guardar_indices=False, reiniciar=False, hilos=1, log=print,
                          claves=None, descripciones=None, leer_rasgos=None,
-                         muestreo=Muestreo(), capas_serie=False) -> ResultadoSerie:
+                         muestreo=Muestreo(), capas_serie=False, pares="todos") -> ResultadoSerie:
     """Bosque de cada año, balance de cada par de años, incendios y rásters, bloque por bloque.
 
     `correr` es el caso de dos años; `serie`, el de varios (CF-DEV-08). Procesar de una sola vez es
@@ -1573,7 +1663,8 @@ def calcular_por_bloques(geobox, bloques, capas, leer_ndvi, leer_dnbr, incendios
     return _calcular_bloques(geobox, bloques, capas, leer_ndvi, nombres, prog, indices, quemas,
                              anios=anios, umbral=umbral, margen=margen, salida=salida, sufijo=sufijo,
                              log=log, claves=claves, descripciones=descripciones,
-                             leer_rasgos=leer_rasgos, muestreo=muestreo, capas_serie=capas_serie)
+                             leer_rasgos=leer_rasgos, muestreo=muestreo, capas_serie=capas_serie,
+                             pares=pares)
 
 
 def _procesar_incendio(i, clave, fecha, geom, periodo, res, geobox, umbral_dnbr, indices, prog, quemas, log):
@@ -1617,7 +1708,9 @@ def _rasgos_bloque(b, gbb, cambios, anios, dentro, zona, r_uni, capas, leer_rasg
 
 def _de_bits(bits, n):
     """Lista de n máscaras booleanas a partir de un arreglo de bits (bit t = máscara t)."""
-    return [((bits >> t) & 1).astype(bool) for t in range(n)]
+    arr = np.asarray(bits)
+    uno = arr.dtype.type(1)
+    return [((arr >> arr.dtype.type(t)) & uno).astype(bool) for t in range(n)]
 
 
 def _quemado_entre(quemados, i, j):
@@ -1627,12 +1720,14 @@ def _quemado_entre(quemados, i, j):
 
 def _calcular_bloques(geobox, bloques, capas, leer_ndvi, nombres, prog, indices, quemas, *,
                       anios, umbral, margen, salida, sufijo, log, claves=None,
-                      descripciones=None, leer_rasgos=None, muestreo=Muestreo(), capas_serie=False):
+                      descripciones=None, leer_rasgos=None, muestreo=Muestreo(), capas_serie=False,
+                      pares="todos"):
     """Pasos 2 a 5 de calcular_por_bloques, con los incendios ya calculados."""
     n = len(nombres)
     N = len(anios)
     nk = len(claves) if claves is not None else 0  # número de claves de la Serie VII
-    pares = pares_de(N)
+    pares = _resolver_pares(anios, pares)
+    dtype_bits = _dtype_bits(N)
 
     # 2. Bloques que tocan la zona; de los demás solo importa qué unidades tocan
     pendientes, n_zona = [], 0
@@ -1727,12 +1822,12 @@ def _calcular_bloques(geobox, bloques, capas, leer_ndvi, nombres, prog, indices,
                 consecutivos[j] = cambio
         info["sin_encadenar"] = {str(u): sin_encadenar[u].tolist() for u in np.flatnonzero(sin_encadenar.any(axis=1))}
 
-        bits = np.zeros(b.forma, dtype=np.uint8)
+        bits = np.zeros(b.forma, dtype=dtype_bits)
         for t, m in enumerate(bosques):
-            bits |= m.astype(np.uint8) << t
-        qbits = np.zeros(b.forma, dtype=np.uint8)
+            bits |= m.astype(dtype_bits) << dtype_bits(t)
+        qbits = np.zeros(b.forma, dtype=dtype_bits)
         for p in range(1, N):
-            qbits |= quemados[p].astype(np.uint8) << (p - 1)
+            qbits |= quemados[p].astype(dtype_bits) << dtype_bits(p - 1)
         piezas = {"bosque": bits, "quemado": qbits}
         if leer_rasgos is not None:
             piezas.update(_rasgos_bloque(b, gbb, consecutivos, anios, dentro, zona, r_uni, capas,
@@ -1818,12 +1913,12 @@ def _calcular_bloques(geobox, bloques, capas, leer_ndvi, nombres, prog, indices,
     import rasterio
     from rasterio.windows import Window
     with contextlib.ExitStack() as pila:
-        def abrir(nombre):
-            return pila.enter_context(rasterio.open(salida / nombre, "w", **_perfil_tif(geobox, "uint8")))
+        def abrir(nombre, dtype="uint8"):
+            return pila.enter_context(rasterio.open(salida / nombre, "w", **_perfil_tif(geobox, dtype)))
         dst_cambio = {(i, j): abrir(f"cambio_{anios[i]}_{anios[j]}.tif") for i, j in pares}
         dst_destino = ({(i, j): abrir(f"destino_{anios[i]}_{anios[j]}.tif") for i, j in pares}
                        if leer_rasgos is not None else {})
-        dst_bosque = abrir("bosque_por_anio.tif") if capas_serie else None
+        dst_bosque = abrir("bosque_por_anio.tif", dtype=np.dtype(dtype_bits).name) if capas_serie else None
         dst_anio = abrir("anio_perdida.tif") if capas_serie else None
         for reg in prog.bloques.values():
             r0, r1, c0, c1 = reg["ventana"]
@@ -2140,7 +2235,8 @@ def _ejecutar(a, anios, serie):
                                margen=a.margen_cambio, umbral_dnbr=a.umbral_dnbr, salida=out,
                                firma=firma, guardar_indices=guardar, reiniciar=a.reiniciar,
                                hilos=a.hilos_incendios, claves=claves, descripciones=descripciones,
-                               leer_rasgos=leer_rasgos if etq is not None else None, capas_serie=serie)
+                               leer_rasgos=leer_rasgos if etq is not None else None, capas_serie=serie,
+                               pares=getattr(a, "pares", "todos"))
     if a.zona_forestal:
         print(f"  Zona forestal de referencia: {res.zona_ha:,.0f} ha")
 
@@ -2189,6 +2285,7 @@ def _ejecutar(a, anios, serie):
         pd.concat(inc_tablas, ignore_index=True).to_csv(out / "incendios_dnbr.csv", index=False)
 
     if serie:
+        juego_fuentes = getattr(a, "fuentes", "estandar")
         tserie = tabla_serie(res)
         ttend = tabla_tendencia(tserie)
         tserie.to_csv(out / f"serie_{anios[0]}_{anios[-1]}.csv", index=False)
@@ -2196,6 +2293,9 @@ def _ejecutar(a, anios, serie):
         (out / f"serie_{anios[0]}_{anios[-1]}.json").write_text(json.dumps({
             "anios": anios, "ventana": list(a.ventana), "umbral_ndvi": round(float(res.umbral), 4),
             "umbral_pedido": str(a.umbral_ndvi), "margen_cambio": a.margen_cambio,
+            "fuentes": juego_fuentes,
+            "fuentes_anios": metadatos_fuentes_anios(anios, juego_fuentes),
+            "pares": getattr(a, "pares", "todos"),
             "escenas": {str(k): len(e.items) for k, e in escenas.items()},
             "incendios_por_periodo": {f"{anios[p - 1]}_{anios[p]}": sum(q == p for *_, q in incendios)
                                       for p in range(1, N)},
@@ -2501,10 +2601,11 @@ def comprobar_bloques():
                                        "destino_r": destino_r}
         assert set(salida["pares"][(0, 1)]["destino_r"][salida["pares"][(0, 1)]["cambio"] == PERD_OTRA]) \
             >= {1, 3, SIN_DATO_DESTINO}, "El demo debe tener destinos variados"
-        bits = np.zeros((n, n), dtype=np.uint8)
+        dtype_bits = _dtype_bits(N)
+        bits = np.zeros((n, n), dtype=dtype_bits)
         anio_perd = np.zeros((n, n), dtype=np.uint8)
         for t in range(N):
-            bits += bos[t].astype(np.uint8) * 2 ** t
+            bits |= bos[t].astype(dtype_bits) << dtype_bits(t)
             if t:
                 anio_perd[bos[t - 1] & ~bos[t]] = anios[t] - 2000
         salida.update(bits=bits, anio_perdida=anio_perd,
@@ -2802,6 +2903,9 @@ def main():
     s.add_argument("--anios", type=int, nargs="+", required=True,
                    help=f"años de la serie (de 2 a {MAX_ANIOS}), p. ej. 2023 2024 2025. Con dos da lo mismo "
                         "que correr")
+    s.add_argument("--pares", choices=MODOS_PARES, default="todos",
+                   help="qué comparaciones entre pares de años calcular: todos (por defecto, todos los "
+                        "pares i < j) o clave (consecutivos de 1 año, lapso completo e hitos de era)")
     opciones_corrida(s)
 
     k = sp.add_parser("compuesto", help="calcular y guardar el compuesto de NDVI de uno o varios años "

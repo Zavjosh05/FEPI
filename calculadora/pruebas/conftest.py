@@ -32,9 +32,10 @@ def _detectar_serie() -> Path:
             datos = json.loads(ruta_indice.read_text(encoding="utf-8"))
             anios = (datos.get("serie") or {}).get("anios") or datos.get("anios") or []
             if len(anios) >= 2:
-                candidato = RESULTADOS / f"edomex_serie_{anios[0]}_{anios[-1]}"
-                if candidato.exists():
-                    return candidato
+                for sufijo in ("", "_rapida"):
+                    candidato = RESULTADOS / f"edomex_serie_{anios[0]}_{anios[-1]}{sufijo}"
+                    if candidato.exists():
+                        return candidato
         except (OSError, ValueError, KeyError, TypeError):
             pass
     return fallback
@@ -112,6 +113,7 @@ class Registro:
 
     def datos(self, base):
         """Rutas pedidas dentro de datos/ (relativas a datos/)."""
+        base = base.split("?", 1)[0].split("#", 1)[0]
         return [u.removeprefix(base + "datos/") for u in self.peticiones if u.startswith(base + "datos/")]
 
 

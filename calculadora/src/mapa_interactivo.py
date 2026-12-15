@@ -75,6 +75,7 @@ from prototipo_masa_forestal import (  # noqa: E402
     DESTINOS,
     TIPOS_ORDEN,
     clase_destino,
+    metadatos_fuentes_anios,
     tipo_bosque,
 )
 
@@ -187,11 +188,12 @@ def contar_uso(grupo, unidad, bits, n_unidades, n_anios):
     g = np.asarray(grupo, dtype=np.int64).ravel()
     u = np.asarray(unidad, dtype=np.int64).ravel()
     base = np.where(g == 0, k - 1, g)  # 2..8 quedan igual; 1 se decide con el bit; 0 = sin clave
+    bits_arr = None if bits is None else np.asarray(bits, dtype=np.uint16).ravel()
     salida = []
     for t in range(max(n_anios, 1)):
         clase = base.copy()
-        if bits is not None:
-            con = ((np.asarray(bits).ravel() >> t) & 1).astype(bool)
+        if bits_arr is not None:
+            con = ((bits_arr >> np.uint16(t)) & np.uint16(1)).astype(bool)
             clase[g == 1] = np.where(con[g == 1], 0, 1)
         else:
             clase[g == 1] = 1  # sin serie no se sabe la copa: toda la zona va como «sin copa»
@@ -400,8 +402,9 @@ PESADOS = ["tot", "filas", "incendios", "notas", "tipos"]
 
 
 def leer_por_celdas(ruta, f, funcion, capas=1):
-    """Reduce un ráster uint8 a celdas de f x f píxeles con `funcion(celdas)` (celdas de forma
-    (filas, f, columnas, f)), que regresa `capas` arreglos (filas, columnas). Lee por franjas."""
+    """Reduce un ráster entero (uint8 o uint16) a celdas de f x f píxeles con `funcion(celdas)`
+    (celdas de forma (filas, f, columnas, f)), que regresa `capas` arreglos uint8 (filas, columnas).
+    Lee por franjas."""
     import rasterio
     from rasterio.windows import Window
     with rasterio.open(ruta) as src:
@@ -476,8 +479,10 @@ def preparar_serie(carpeta, f):
 
     # Bosque de cada año: parte de la celda con bosque, en 5 clases (0 nada, 1 <25 %, ... 4 >=75 %)
     def densidad(c):
+        c_bits = c if (c.dtype != np.uint8 or N <= 8) else c.astype(np.uint16)
+        uno = c_bits.dtype.type(1)
         for t in range(N):
-            frac = ((c >> t) & 1).mean(axis=(1, 3))
+            frac = ((c_bits >> c_bits.dtype.type(t)) & uno).mean(axis=(1, 3))
             yield np.where(frac == 0, 0, 1 + np.searchsorted(CORTES_DENSIDAD, frac, side="right")).astype(np.uint8)
     pngs = {f"bosque_{a}.png": _png_clases(arr)
             for a, arr in zip(anios, leer_por_celdas(carpeta / "bosque_por_anio.tif", f, densidad, N))}
@@ -495,12 +500,14 @@ def preparar_serie(carpeta, f):
     exactitud = {k: ({"global": v.get("exactitud_global"), "kappa": v.get("kappa"),
                       "prueba": v.get("muestras_prueba")} if v else None)
                  for k, v in (meta.get("destino") or {}).items()}
+    fuentes_anios = meta.get("fuentes_anios") or metadatos_fuentes_anios(anios, meta.get("fuentes"))
     ligero = {"anios": anios, "clave": cola, "umbral": round(float(meta["umbral_ndvi"]), 2),
               "escenas": escenas, "incendios": meta.get("incendios_por_periodo"),
               "zona_ha": meta.get("zona_forestal_ha"), "clases": meta.get("clases_forestales"),
               "campos": list(CAMPOS_SERIE.values()), "tot": tot, "destino_tot": destino_tot,
               "destinos": DESTINOS, "tend_total": tendencias.get(TOTAL, {}), "sin_encadenar": sin_enc,
-              "exactitud": exactitud, "paso_perdida": paso_perdida, "fecha": meta.get("fecha")}
+              "exactitud": exactitud, "paso_perdida": paso_perdida, "fecha": meta.get("fecha"),
+              "fuentes_anios": fuentes_anios}
     return ligero, por_anio, tendencias, pngs
 
 

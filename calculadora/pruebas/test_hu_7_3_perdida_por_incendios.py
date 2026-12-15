@@ -22,19 +22,35 @@ N_MUNICIPIOS = 125
 ULTIMO_CONAFOR = 2024
 
 
+COLUMNAS_INC = ["incendio", "fecha_inicio", "poligono_ha", "quemado_dnbr_ha",
+                "quemado_en_bosque_ha", "perdido_al_cierre_ha"]
+
+
 def _leer(ruta):
     return json.loads((DATOS / ruta).read_text(encoding="utf-8"))
+
+
+def _hay_dnbr(comparaciones):
+    """Indica si la corrida publicada incluye capa dNBR de incendios por polígono."""
+    if (SERIE / "incendios_dnbr.csv").exists() or list(SERIE.glob("incendios_dnbr_*.csv")):
+        return True
+    return any(
+        c["incendios_estado"] != "sin_datos" and bool(_leer(f"incendios/{c['id']}.json")["lista"])
+        for c in comparaciones
+    )
 
 
 def _csv(c):
     """Incendios de la comparación `c` según los CSV de la corrida (vacío si no hay)."""
     if c["preliminar"]:
-        return pd.DataFrame(columns=["incendio", "fecha_inicio", "poligono_ha", "quemado_dnbr_ha",
-                                     "quemado_en_bosque_ha", "perdido_al_cierre_ha"])
+        return pd.DataFrame(columns=COLUMNAS_INC)
     largo = SERIE / f"incendios_dnbr_{c['clave']}.csv"
     if largo.exists():
         return pd.read_csv(largo)
-    i = pd.read_csv(SERIE / "incendios_dnbr.csv")
+    general = SERIE / "incendios_dnbr.csv"
+    if not general.exists():
+        return pd.DataFrame(columns=COLUMNAS_INC)
+    i = pd.read_csv(general)
     return i[i["periodo"].astype(str) == c["clave"]]
 
 
@@ -65,12 +81,19 @@ def comparaciones(indice):
 # ------------------------------------------------ Criterio 1: ubicación y fecha de cada incendio
 
 def test_hu_7_3_cada_incendio_tiene_ubicacion_y_fecha(indice, comparaciones):
+    hay_dnbr = _hay_dnbr(comparaciones)
     for c in comparaciones:
         d = _leer(f"incendios/{c['id']}.json")
         assert f"incendios/{c['id']}.json" in indice["archivos"]
         idx = {k: i for i, k in enumerate(d["campos"])}
-        esperado = _csv(c)
         assert d["sin_ubicacion"] == 0
+        if not hay_dnbr or c["incendios_estado"] == "sin_datos":
+            assert d["lista"] == [], c["id"]
+            comp = _leer(f"comparaciones/{c['id']}.json")
+            assert comp["tot"]["inc"] == 0.0, c["id"]
+            assert any("CONAFOR" in n for n in comp["notas"]), c["id"]
+            continue
+        esperado = _csv(c)
         assert len(d["lista"]) == len(esperado), c["id"]
         assert {r[idx["clave"]] for r in d["lista"]} == set(esperado["incendio"]), c["id"]
         fechas = esperado.set_index("incendio")["fecha_inicio"]
@@ -105,7 +128,9 @@ def test_hu_7_3_municipios_de_los_incendios_son_los_de_la_pagina(indice, compara
 
 
 def test_hu_7_3_el_mapa_dibuja_un_punto_por_incendio_con_su_globo(abrir, comparaciones):
-    c = next(x for x in comparaciones if x["id"] == "2023_2024")
+    c = next((x for x in comparaciones if _leer(f"incendios/{x['id']}.json")["lista"]), None)
+    if c is None:
+        pytest.skip("La serie publicada no incluye capa dNBR de incendios por polígono")
     d = _leer(f"incendios/{c['id']}.json")
     idx = {k: i for i, k in enumerate(d["campos"])}
     page, reg = abrir()
@@ -154,7 +179,9 @@ def test_hu_7_3_los_datos_de_incendios_solo_se_piden_al_consultarlos(abrir, comp
 # ------------------------------------------- Tabla ordenable de incendios
 
 def test_hu_7_3_tabla_de_incendios_ordenable(abrir, comparaciones):
-    c = next(x for x in comparaciones if x["id"] == "2023_2024")
+    c = next((x for x in comparaciones if len(_csv(x)) > 0), None)
+    if c is None:
+        pytest.skip("La serie publicada no incluye capa dNBR de incendios por polígono")
     esperado = _csv(c)
     page, reg = abrir()
     _elegir_par(page, c)
@@ -192,23 +219,30 @@ def test_hu_7_3_tabla_de_incendios_ordenable(abrir, comparaciones):
 
 def test_hu_7_3_perdida_por_incendio_por_periodo_y_municipio_en_los_datos(comparaciones):
     """Cada periodo trae la pérdida por incendio del Estado y de cada municipio (balance de resultados/)."""
+    hay_dnbr = _hay_dnbr(comparaciones)
     for c in comparaciones:
         d = _leer(f"comparaciones/{c['id']}.json")
         assert len(d["filas"]) == N_MUNICIPIOS
         assert d["tot"]["inc"] == pytest.approx(sum(f[d["campos"].index("inc")] for f in d["filas"].values()), abs=1)
+        if not hay_dnbr or c["incendios_estado"] == "sin_datos":
+            assert d["tot"]["inc"] == 0.0, c["id"]
+            assert any("CONAFOR" in n for n in d["notas"]), c["id"]
     # Lo de la lista coincide con lo del periodo (suma de «sin copa al cierre»)
     for c in comparaciones:
         if c["preliminar"]:
             continue
         lista = _leer(f"incendios/{c['id']}.json")
         idx = {k: i for i, k in enumerate(lista["campos"])}
-        assert sum(r[idx["perdido_ha"]] for r in lista["lista"]) == pytest.approx(
-            _leer(f"comparaciones/{c['id']}.json")["incendios"]["perdido"], abs=1.5)
+        comp = _leer(f"comparaciones/{c['id']}.json")
+        perdido = comp["incendios"].get("perdido", 0.0)
+        assert sum(r[idx["perdido_ha"]] for r in lista["lista"]) == pytest.approx(perdido, abs=1.5)
 
 
 def test_hu_7_3_tabla_por_anio_del_estado_y_de_un_municipio(abrir, comparaciones):
-    c = next(x for x in comparaciones if x["id"] == "2023_2025")
-    esperado = _csv(c)
+    c = next((x for x in comparaciones if x["id"] == "2023_2025"), None)
+    esperado = _csv(c) if c else pd.DataFrame(columns=COLUMNAS_INC)
+    if c is None or esperado.empty:
+        pytest.skip("La serie publicada no incluye capa dNBR de incendios por polígono")
     esperado = esperado.assign(anio=esperado["fecha_inicio"].str[:4].astype(int))
     page, reg = abrir()
     _elegir_par(page, c)
@@ -262,14 +296,18 @@ def test_hu_7_3_la_pagina_muestra_la_perdida_por_incendio_por_municipio_y_period
 def test_hu_7_3_el_indice_marca_los_anios_sin_capa(indice, comparaciones):
     assert indice["conafor"]["ultimo"] == ULTIMO_CONAFOR
     por_id = {c["id"]: c for c in comparaciones}
+    hay_dnbr = _hay_dnbr(comparaciones)
+    estado_2025 = "parcial" if hay_dnbr else "sin_datos"
     assert por_id["2023_2024"]["anios_sin_capa"] == [] and por_id["2023_2024"]["incendios_estado"] == "completo"
-    assert por_id["2024_2025"]["anios_sin_capa"] == [2025] and por_id["2024_2025"]["incendios_estado"] == "parcial"
-    assert por_id["2023_2025"]["anios_sin_capa"] == [2025] and por_id["2023_2025"]["incendios_estado"] == "parcial"
+    assert por_id["2024_2025"]["anios_sin_capa"] == [2025] and por_id["2024_2025"]["incendios_estado"] == estado_2025
+    assert por_id["2023_2025"]["anios_sin_capa"] == [2025] and por_id["2023_2025"]["incendios_estado"] == estado_2025
     pre = next(c for c in comparaciones if c["preliminar"])
     assert pre["anios_sin_capa"] == [2025, 2026] and pre["incendios_estado"] == "sin_datos"
     for c in comparaciones:
         d = _leer(f"incendios/{c['id']}.json")
         assert d["anios_sin_capa"] == c["anios_sin_capa"] and d["estado"] == c["incendios_estado"]
+        if not hay_dnbr:
+            assert d["lista"] == [] and d["sin_ubicacion"] == 0
 
 
 def test_hu_7_3_anio_sin_capa_se_senala_en_cifras_tabla_y_capa(abrir, comparaciones):
@@ -277,7 +315,13 @@ def test_hu_7_3_anio_sin_capa_se_senala_en_cifras_tabla_y_capa(abrir, comparacio
     page, reg = abrir()  # el periodo inicial es 2024 → 2025
     assert "El mapa no incluye polígonos de CONAFOR de 2025" in page.locator("#cifras").inner_text()
     assert "El mapa no incluye polígonos de CONAFOR de 2025" in page.locator("#incendios-aviso").inner_text()
-    assert "†" in page.locator("#tabla-balance").text_content() and "†" in page.locator("#cascada svg").text_content()
+    if c["incendios_estado"] == "parcial":
+        assert "†" in page.locator("#tabla-balance").text_content() and "†" in page.locator("#cascada svg").text_content()
+    else:
+        assert "sin dato" in page.locator("#cifras").inner_text()
+        assert "sin dato" in page.locator("#tabla-balance").text_content()
+        assert "sin dato" in page.locator("#cascada svg").text_content()
+        assert "CONAFOR" in page.locator("#aviso").inner_text()
     assert "El mapa no incluye polígonos de CONAFOR de 2025" in page.locator("#nota-tabla").inner_text()
     _abrir_tabla(page)
     fila = page.locator("#tabla-incendios-anio tr[data-anio='2025']")

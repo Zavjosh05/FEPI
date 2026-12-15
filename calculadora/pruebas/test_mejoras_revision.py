@@ -12,7 +12,9 @@ Verifican las mejoras implementadas en `mapa_interactivo.py` y `plantilla_mapa.h
 
 from __future__ import annotations
 
+import csv
 import json
+import re
 
 import pytest
 from playwright.sync_api import expect
@@ -277,6 +279,10 @@ def test_capa_uso_suelo_serie_vii(abrir, indice, servidor):
     assert indice["titulo"] in resumen.locator("h4").inner_text()
     assert resumen.locator(".usv-barras li").count() == len(visibles(usv["totales"][t]))
     texto_estatal = resumen.inner_text()
+    # Una sola referencia estatal: la superficie oficial (límite de INEGI = 22,351.8 km² publicados)
+    assert "Superficie oficial del estado: " + miles(indice["superficie"]["oficial_ha"]) + " ha" in texto_estatal
+    expect(resumen.locator("[data-referencia-inegi] a")).to_have_attribute("href", re.compile(r"inegi\.org\.mx"))
+    expect(page.locator("#aviso")).to_contain_text("fuera de la cobertura arbórea estimada")
     for val in visibles(usv["totales"][t]):
         assert miles(val) + " ha" in texto_estatal, (val, texto_estatal)
 
@@ -290,6 +296,7 @@ def test_capa_uso_suelo_serie_vii(abrir, indice, servidor):
         timeout=20_000,
     )
     texto_muni = resumen.inner_text()
+    assert "Superficie oficial del estado" not in texto_muni
     assert muni in resumen.locator("h4").inner_text()
     for val in visibles(usv["por_mun"][muni][t]):
         assert miles(val) + " ha" in texto_muni, (muni, val, texto_muni)
@@ -300,12 +307,17 @@ def test_capa_uso_suelo_serie_vii(abrir, indice, servidor):
 def test_clic_perdida_incendio_aisla_en_mapa(abrir, indice):
     # Comparación principal de la serie (lapso completo cerrado) con pérdida por incendio > 0
     c = next(
-        x
-        for x in indice["comparaciones"]
-        if not x["preliminar"]
-        and x["incendios_estado"] != "sin_datos"
-        and _leer(f"comparaciones/{x['id']}.json")["tot"]["inc"] > 0
+        (
+            x
+            for x in indice["comparaciones"]
+            if not x["preliminar"]
+            and x["incendios_estado"] != "sin_datos"
+            and _leer(f"comparaciones/{x['id']}.json")["tot"]["inc"] > 0
+        ),
+        None,
     )
+    if c is None:
+        pytest.skip("La serie publicada no tiene pérdida por incendio dNBR para aislar")
 
     page, reg = abrir()
     _elegir_par(page, c)
@@ -385,3 +397,193 @@ def test_movil_nuevas_vistas_sin_desborde(browser, servidor, indice):
         assert reg.errores == [], reg.errores
     finally:
         ctx.close()
+
+
+# ---------------------------------------------------------------- Bloques A, B y C (mejoras de interfaz)
+
+def test_bloque_a_multisensor_divisor_badges_y_aviso_cruce_eras(abrir, indice):
+    anios = indice["anios"]
+    cruza_eras = any(a <= 2016 for a in anios) and any(a >= 2017 for a in anios)
+    page, reg = abrir()
+
+    expect(page.locator("#estado-barra .badge-sensor").first).to_be_visible()
+    if cruza_eras:
+        # Divisor Landsat / Sentinel-2 en la gráfica de evolución y en la de variación anual
+        assert page.locator("#evolucion .serie-graf .era-div").count() == 1
+        assert page.locator("#evolucion-var .era-div").count() == 1
+        etq_eras = " ".join(page.locator("#evolucion .serie-graf .era-etq").all_text_contents())
+        assert "Landsat" in etq_eras and "Sentinel-2" in etq_eras
+
+        # Al elegir «Serie completa» aparecen dos badges de sensor y el aviso de cruce de eras
+        btn_completa = page.locator("#atajos-periodo button", has_text="Serie completa")
+        expect(btn_completa).to_be_visible()
+        btn_completa.click()
+        page.wait_for_function(
+            "([a, b]) => document.getElementById('desde').value === String(a) && document.getElementById('hasta').value === String(b) && document.getElementById('cargando').hidden",
+            arg=[anios[0], anios[-1]],
+            timeout=30_000,
+        )
+        assert page.locator("#estado-barra .badge-sensor").count() == 2
+        assert page.locator("#estado-barra .badge-sensor-landsat").count() == 1
+        assert page.locator("#estado-barra .badge-sensor-sentinel2").count() == 1
+        expect(page.locator("#aviso")).to_contain_text("Cambio de sensor entre eras")
+
+        # En «Un año», 2012 lleva el distintivo de baja calidad (Landsat 7 SLC-off)
+        if 2012 in anios:
+            _ir_a_un_anio(page, indice)
+            page.select_option("#anio", "2012")
+            esperar_lista(page, "bosque_2012.png")
+            expect(page.locator("#estado-barra .badge-sensor-baja")).to_be_visible()
+            expect(page.locator("#aviso")).to_contain_text("Calidad reducida en 2012")
+
+    assert reg.errores == [], reg.errores
+
+
+def test_bloque_b_conmutador_nucleo_forestal(abrir):
+    page, reg = abrir()
+    filtro = page.locator("#filtro-nucleo")
+    expect(filtro).to_be_visible()
+    btn_todos = filtro.get_by_role("radio", name="Todos los tipos", exact=True)
+    btn_nucleo = filtro.get_by_role("radio", name="Núcleo forestal", exact=True)
+    expect(btn_todos).to_have_attribute("aria-checked", "true")
+    expect(btn_nucleo).to_have_attribute("aria-checked", "false")
+
+    cab_todos = page.locator("#evolucion > header p").inner_text()
+    celda_todos = page.locator("#evolucion tbody tr").first.locator("td").nth(1).inner_text()
+
+    btn_nucleo.click()
+    expect(btn_nucleo).to_have_attribute("aria-checked", "true")
+    cab_nucleo = page.locator("#evolucion > header p").inner_text()
+    celda_nucleo = page.locator("#evolucion tbody tr").first.locator("td").nth(1).inner_text()
+    assert "Núcleo forestal: incluye" in cab_nucleo
+    assert cab_nucleo != cab_todos
+    assert int(celda_nucleo.replace(",", "")) < int(celda_todos.replace(",", ""))
+
+    btn_todos.click()
+    expect(btn_todos).to_have_attribute("aria-checked", "true")
+    assert page.locator("#evolucion tbody tr").first.locator("td").nth(1).inner_text() == celda_todos
+    assert reg.errores == [], reg.errores
+
+
+def test_bloque_b_atajos_periodo_y_leyenda_agrupada_perdida(abrir, indice):
+    page, reg = abrir()
+    atajos = page.locator("#atajos-periodo button")
+    assert atajos.count() >= 2
+    segundo_atajo = atajos.nth(1)
+    d_esp = segundo_atajo.get_attribute("data-desde")
+    h_esp = segundo_atajo.get_attribute("data-hasta")
+    segundo_atajo.click()
+    page.wait_for_function(
+        "([d, h]) => document.getElementById('desde').value === d && document.getElementById('hasta').value === h && document.getElementById('cargando').hidden",
+        arg=[d_esp, h_esp],
+        timeout=30_000,
+    )
+    expect(page.locator(f"#atajos-periodo button[data-desde='{d_esp}'][data-hasta='{h_esp}']")).to_have_attribute(
+        "aria-pressed", "true"
+    )
+
+    # Leyenda agrupada de «Año de pérdida» cuando la serie supera 6 transiciones
+    page.get_by_role("radio", name="Año de pérdida", exact=True).click()
+    esperar_lista(page, "anio_perdida.png")
+    if len(indice["anios"]) - 1 > 6:
+        filtros = page.locator("#perd-filtros")
+        expect(filtros).to_be_visible()
+        expect(filtros.locator("button[data-filtro='todos']")).to_be_visible()
+        expect(page.locator("details.perd-anios-ind")).to_be_visible()
+        btn_s2 = filtros.locator("button[data-filtro='sentinel2']")
+        if btn_s2.count() > 0:
+            href_prev = page.locator("image.raster:not(.raster-despues)").get_attribute("href")
+            btn_s2.click()
+            expect(page.locator("#perd-filtros button[data-filtro='sentinel2']")).to_have_attribute(
+                "aria-pressed", "true"
+            )
+            _esperar_cambio_raster(page, href_prev)
+
+    assert reg.errores == [], reg.errores
+
+
+def test_bloque_c_tema_oscuro_csv_y_busqueda_sin_acentos(abrir):
+    page, reg = abrir()
+
+    # Conmutador de tema claro / oscuro con persistencia en localStorage
+    btn_tema = page.locator("#btn-tema")
+    expect(btn_tema).to_be_visible()
+    antes_oscuro = btn_tema.get_attribute("aria-pressed") == "true"
+    btn_tema.click()
+    esperado = "light" if antes_oscuro else "dark"
+    assert page.evaluate("() => document.documentElement.dataset.theme") == esperado
+    assert page.evaluate("() => localStorage.getItem('probosque_calc_tema')") == esperado
+    expect(btn_tema).to_have_attribute("aria-pressed", "false" if antes_oscuro else "true")
+    btn_tema.click()
+    assert page.evaluate("() => document.documentElement.dataset.theme") == ("dark" if antes_oscuro else "light")
+
+    # Descarga CSV de municipios y de evolución
+    with page.expect_download() as desc_mun:
+        page.click("#csv-municipios")
+    with desc_mun.value.path().open(encoding="utf-8-sig", newline="") as f:
+        filas_mun = list(csv.DictReader(f))
+    assert len(filas_mun) > 50 and "Municipio" in filas_mun[0]
+
+    with page.expect_download() as desc_evol:
+        page.click("#csv-evolucion")
+    with desc_evol.value.path().open(encoding="utf-8-sig", newline="") as f:
+        filas_evol = list(csv.DictReader(f))
+    assert len(filas_evol) >= 3 and {"Año", "Sensor", "Bosque (ha)"} <= set(filas_evol[0])
+
+    # Búsqueda tolerante a acentos y botón limpiar (#buscar-limpiar)
+    expect(page.locator("#buscar-limpiar")).to_be_hidden()
+    page.fill("#buscar", "san jose del rincon")
+    page.dispatch_event("#buscar", "change")
+    page.wait_for_function(
+        "() => document.querySelector('#detalle h3')?.textContent === 'San José del Rincón' && document.getElementById('cargando').hidden",
+        timeout=20_000,
+    )
+    expect(page.locator("#buscar")).to_have_value("San José del Rincón")
+    expect(page.locator("#buscar-limpiar")).to_be_visible()
+    page.click("#buscar-limpiar")
+    expect(page.locator("#buscar")).to_have_value("")
+    expect(page.locator("#buscar-limpiar")).to_be_hidden()
+    page.wait_for_function(
+        "() => document.querySelector('#detalle h3')?.textContent === 'Detalle'",
+        timeout=20_000,
+    )
+    assert reg.errores == [], reg.errores
+
+
+def test_bloque_c_graficas_historico_y_matriz_cobertura(abrir):
+    page, reg = abrir()
+
+    # Gráficas del panel histórico (#hist-grafica-anual y #hist-grafica-fuegos con #fuego-rango)
+    page.locator("#historico summary").click()
+    page.select_option("#hist-serie", "anual")
+    page.select_option("#desde", "2017")
+    page.select_option("#hasta", "2024")
+    graf_anual = page.locator("#hist-grafica-anual")
+    expect(graf_anual).to_be_visible()
+    assert graf_anual.locator("path").count() >= 2
+    assert graf_anual.locator("circle").count() >= 10
+
+    page.select_option("#hist-serie", "fuego")
+    expect(page.locator("#hist-grafica-fuegos")).to_be_visible()
+    rango = page.locator("#fuego-rango")
+    expect(rango).to_be_visible()
+    expect(rango.locator("button[data-rango='15']")).to_have_attribute("aria-checked", "true")
+    barras_15 = page.locator("#hist-grafica-fuegos g[data-clave]").count()
+    assert barras_15 <= 15
+
+    rango.locator("button[data-rango='decada']").click()
+    expect(page.locator("#fuego-rango button[data-rango='decada']")).to_have_attribute("aria-checked", "true")
+    barras_dec = page.locator("#hist-grafica-fuegos g[data-clave]").count()
+    assert 3 <= barras_dec <= 10
+
+    page.locator("#fuego-rango button[data-rango='todo']").click()
+    expect(page.locator("#fuego-rango button[data-rango='todo']")).to_have_attribute("aria-checked", "true")
+    assert page.locator("#hist-grafica-fuegos g[data-clave]").count() > barras_15
+
+    # Matriz de cobertura temporal en Alcances
+    matriz = page.locator("#matriz-cobertura")
+    expect(matriz).to_be_visible()
+    expect(matriz).to_contain_text("Cobertura temporal de fuentes")
+    assert matriz.locator(".mc-fila").count() >= 5
+    assert matriz.locator(".mc-barra").count() >= 6
+    assert reg.errores == [], reg.errores

@@ -21,9 +21,9 @@ Leer primero `AGENTS.md` (secciones 1 a 9) y `calculadora/README.md`.
 | 2 | Módulo `fuente_landsat.py` (compuesto nov-dic Landsat 5/7/8, máscara QA_PIXEL, remuestreo a la malla de 10 m) y armonización con Sentinel-2 en el piloto | Hecho (15-dic): `ARMONIZACION` OLI 1.00/0.54, ETM+ 1.04/0.51, TM 1.134/0.468 (umbral Landsat que reproduce la máscara S2 con 0.51; acuerdo 92–96 %, kappa medio 0.59–0.60, ±5 % de ha por año); 11 pruebas (1 con red) | `calculadora/src/fuente_landsat.py`, `calculadora/pruebas/test_fuente_landsat.py`, informe `calculadora/resultados/verificacion/landsat_armonizacion/LEEME.md` (ignorada) |
 | 3 | Verificar en el piloto: con caché vacío, con caché lleno y sin caché deben dar IDÉNTICO (`src/comparar_resultados.py`) | Hecho (15-dic): sin = lleno = vacío IDÉNTICO en las 8 salidas; NDVI bit a bit; dos compuestos generados aparte, iguales bit a bit. 9.8 MB por año (float32, zona de interés); con `compuesto --zona-forestal` 5.2 MB y también IDÉNTICO (umbral 0.50). Tamaños y tiempos del estado en el README («Compuestos anuales guardados») | `calculadora/resultados/verificacion/` |
 | 4 | Conectar Landsat al punto de fuentes por año del motor | Hecho (15-dic): `FuenteLandsat` + `registrar` (2010–2016); NDVI ya en escala S2, el motor usa 0.51 en toda la serie. Piloto: compuesto 2014 por bloques IDÉNTICO a una sola vez; `serie 2014 2017` 16,674 → 16,667 ha | `resultados/verificacion/c23_landsat/`, `c23_serie_2014_2017/` |
-| 5 | Generar los compuestos del estado, un año por corrida, en segundo plano con vigilante | En curso desde el 15-dic (tarde): float32 recortado a la zona forestal (decisión por presupuesto: ~155 MB por año, idéntico). Orden 2024, 2023, 2025, 2022…2017 (Sentinel-2), 2016…2010 (Landsat); 3 intentos por año; se retoma con el mismo comando | `calculadora/datos/compuestos/`; cadena y registros en `calculadora/resultados/verificacion/c23_estado/` (`cadena.sh`, `tiempos.txt`, `compuesto_<año>.log`) |
-| 6 | Correr `serie` 2010–2025 desde los compuestos, regenerar la página y validar contra Hansen y MapBiomas | Pendiente | |
-| 7 | README, CHANGELOG, bitácora (C-23 → Hecho), AVANCE y tablero | Pendiente | |
+| 5 | Generar los compuestos del estado, un año por corrida, en segundo plano con vigilante | Hecho en juego rápido (`datos/compuestos_rapidos/`, 16 años 2010–2025 completos: Landsat 2010–2016 y mosaico Sentinel-2 Q4 2017–2025). En método completo 10 m (`datos/compuestos/`): 2016 terminado; resto pausado | `calculadora/datos/compuestos_rapidos/` |
+| 6 | Correr `serie` 2010–2025 desde los compuestos, regenerar la página y validar | Hecho (15-dic): `MAX_ANIOS = 16` (`uint16`), `--pares clave` (20 comparaciones + preliminar 2025–2026), corrida estatal 2010–2025 en `resultados/edomex_serie_2010_2025_rapida/` con `LEEME.md`, mejoras de interfaz Bloques A, B y C en `plantilla_mapa.html` y sitio publicado en `docs/calculadora/` y `docs/mapa_edomex.html`. Pendiente en iteración siguiente: sumar incendios dNBR 2019–2024 y destino de pérdidas a los años recientes | `calculadora/resultados/edomex_serie_2010_2025_rapida/`, `docs/calculadora/`, `docs/mapa_edomex.html` |
+| 7 | README, CHANGELOG, bitácora (C-23 y C-25 → Hecho), AVANCE y tablero | Hecho (15-dic) | `calculadora/CHANGELOG.md`, `documentacion/5_seguimiento/{BITACORA,AVANCE}.md`, `AGENTS.md` |
 
 ## Cuidados
 
@@ -65,3 +65,22 @@ Leer primero `AGENTS.md` (secciones 1 a 9) y `calculadora/README.md`.
    - C-21 (ahora C-24), C-22 y lo de Angel (`6e9d9e3`) están en la rama `origin/calculadora-interfaz-15-dic`: `1637ed2` y `cfb0de3`, con 103/103 pruebas.
    - Falta llevarla a `mejoras-interfaz-procesos`: solo chocan las últimas filas de `AVANCE.md` y `BITACORA.md`.
    - La copia local conserva la C-21 vieja: renumerarla a C-24 al integrar.
+4. **Juego rápido, punto exacto (15-dic, 15:35):**
+   - En commit `8081811` («C-23 rápida»): `fuente_mosaico.py`, `FuenteLandsatRapida` + `registrar_rapida` en `fuente_landsat.py` y `--fuentes {estandar,rapidas}` en el motor (por defecto no cambia). 8 pruebas en `test_fuente_mosaico.py`; con las de compuestos y Landsat, 25 pasan y 1 se salta.
+   - Armonización medida en todo el estado (`resultados/verificacion/c23_rapida/armonizar.py`, 113 s; muestra de 1 de cada 7 × 7 píxeles, 1,046,137 puntos de la zona forestal, contra `bosque_por_anio.tif`): `ndvi = 0.51 + 1.11 × (ndvi_mosaico − 0.565)`.
+     - Umbral 0.565: kappa 0.829, 0.753 y 0.745 (2023, 2024, 2025; media 0.776); acuerdo 97.5, 96.1 y 95.9 %; hectáreas −0.8, −0.1 y +0.3 %.
+     - Sin armonizar, el mosaico con 0.51 da +1.8 a +3.6 % de ha y kappa 0.69–0.81.
+     - Pendiente RMA: 1.12 en 2024 (r 0.958) y 1.02 en 2023, con un compuesto parcial; se usa la media ponderada, 1.11.
+   - Lectura del mosaico: 9 teselas × 2 bandas a 20 m en 31–41 s por año con 8 hilos. Con `CPL_VSIL_CURL_CACHE_SIZE=0` o HTTP/2, GDAL tarda más de un minuto por banda: no usarlos.
+   - Corre ahora (registros en `resultados/verificacion/c23_rapida/`, tiempos en `tiempos.txt`; compuestos en `datos/compuestos_rapidos/`):
+     - cadena `L 2016 … 2010`: Landsat, el estado entero de una vez por año;
+     - cadenas `M1 2025 2023 2021 2019 2017` y `M2 2024 2022 2020 2018`: el mosaico.
+   - Para retomar desde `calculadora/`: `bash resultados/verificacion/c23_rapida/cadena.sh <NOMBRE> <AÑOS…>`. Un año terminado se salta.
+   - La cadena C del método completo (Landsat 2015…2010) se detuvo para dejarle la red al juego rápido. Está anotado en `c23_estado/tiempos.txt`.
+   - Siguiente paso: `serie --anios 2010 … 2025 --umbral-ndvi 0.51 --bloques --compuestos datos/compuestos_rapidos --fuentes rapidas --no-clasificar-destino` con zona forestal y unidades, en `resultados/edomex_serie_2010_2025_rapida/`, con su `LEEME.md`.
+5. **Cierre del juego rápido 2010–2025 e interfaz (15-dic, 17:10):**
+   - Completados los 16 compuestos rápidos `2010–2025` en `datos/compuestos_rapidos/` (uno por vez en Landsat para evitar el pico de memoria ZSTD al correr dos años en paralelo).
+   - Motor y generador actualizados a 16 años (`MAX_ANIOS = 16`, `uint16`, `--pares clave`, `fuentes_anios`), más sincronización del diff de `calculadora-interfaz-15-dic` (`cfb0de3`: `celdas` en `historico.py`, «Otras coberturas sin árboles», referencia oficial INEGI).
+   - Corrida estatal `2010–2025` completada en 9m49s (84/84 bloques, RAM pico 1.4 GB): zona forestal 512,576 ha; bosque 432,065 ha (2010) → 450,500 ha (2025), tendencia +487.1 ha/año (+0.113 %/año) en total y −55 ha/año en núcleo forestal (Coníferas −111.0 ha/año, Mesófilo −16.6 ha/año, Selva baja +484.0 ha/año).
+   - Publicado en `docs/calculadora/` (430 kB carga inicial, 21 comparaciones) y `docs/mapa_edomex.html` (17.8 MB) con las 8 mejoras de interfaz (Bloques A, B y C).
+   - Pendiente opcional para el siguiente paso: añadir incendios dNBR (2019–2024) y clasificación de destino de pérdidas a los años recientes de la serie 2010–2025, y completar los compuestos a 10 m estándar si se requiere mayor resolución espacial.
