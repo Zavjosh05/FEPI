@@ -1,7 +1,12 @@
 {% extends "dictamen/pdf/_base.html" %}
 {% block cuerpo %}
 <h2>I. Objeto</h2>
-<p>{{ conf.definicion }} {% if exp.es_refrendo %}Al tratarse de un refrendo, las reglas piden un nuevo dictamen jurídico aunque la documentación legal obre en PROBOSQUE (CC 10.1 fr. IV).{% endif %}</p>
+<p>{{ conf.definicion }}</p>
+{% if exp.es_refrendo %}
+  {% if exp.programa.clave == "CC" or exp.programa.clave == "PSA" %}
+  <p>Al tratarse de un refrendo, las reglas piden un nuevo dictamen jurídico aunque la documentación legal obre en PROBOSQUE ({% if exp.programa.clave == "CC" %}CC 10.1 fr. IV{% else %}PSAHEM 10.1 fr. II{% endif %}).</p>
+  {% endif %}
+{% endif %}
 
 <h2>II. Revisión de la documentación legal</h2>
 <table class="tabla">

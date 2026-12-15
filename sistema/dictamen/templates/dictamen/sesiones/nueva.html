@@ -22,7 +22,24 @@
     {% include "recepcion/_campo.html" with campo=form.presupuesto %}
   </div>
   {% endif %}
-  <div class="small text-secondary mb-3">La convocatoria se envía con la anticipación de las reglas del programa (CC 9.4.2: tres días hábiles para ordinarias, 24 horas para extraordinarias).</div>
+  <div class="small text-secondary mb-3" id="aviso-convocatoria" aria-live="polite">Consulte el plazo de convocatoria del programa elegido.</div>
+  {{ avisos_convocatoria|json_script:"plazos-convocatoria" }}
+  <script>
+  (function () {
+    const datos = JSON.parse(document.getElementById("plazos-convocatoria").textContent);
+    const ejercicio = document.getElementById("id_ejercicio");
+    const caracter = document.getElementById("id_caracter");
+    const inmediata = document.getElementById("id_inmediata");
+    const aviso = document.getElementById("aviso-convocatoria");
+    function actualizar() {
+      aviso.textContent = datos[ejercicio.value]?.[caracter.value] || "";
+      aviso.hidden = Boolean(inmediata && inmediata.checked);
+    }
+    [ejercicio, caracter, inmediata].forEach(campo => campo?.addEventListener("change", actualizar));
+    window.addEventListener("pageshow", actualizar);
+    actualizar();
+  })();
+  </script>
   <div class="d-flex justify-content-end gap-2">
     <a class="btn btn-outline-secondary" href="{% url 'dictamen:sesiones' %}">Cancelar</a>
     <button class="btn btn-primary" type="submit">Crear sesión</button>

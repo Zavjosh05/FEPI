@@ -89,7 +89,11 @@ def nueva(request):
             messages.error(request, err)
         if not form.non_field_errors():
             messages.error(request, "Revise los campos marcados.")
-    return render(request, "dictamen/sesiones/nueva.html", {"form": form, "demostracion": demostracion})
+    ejercicios = form.fields["ejercicio"].queryset.prefetch_related("plazos")
+    avisos = {ej.pk: servicio.avisos_convocatoria(ej) for ej in ejercicios}
+    return render(request, "dictamen/sesiones/nueva.html", {
+        "form": form, "demostracion": demostracion, "avisos_convocatoria": avisos,
+    })
 
 
 @login_required

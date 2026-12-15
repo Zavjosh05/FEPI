@@ -520,14 +520,16 @@ En PEG, capture en el registro la clave del núcleo cotejada con el Registro Agr
 Usuario de ejemplo: `comite`. En el menú, **Dictamen y Comité → Sesiones del Comité**.
 
 1. **Nueva sesión de aprobación**: programa y ejercicio, carácter (ordinaria o extraordinaria), fecha y hora, lugar o
-   plataforma digital y orden del día (un punto por renglón). Pulsa **Crear sesión**. Con la demostración activa
+   plataforma digital y orden del día (un punto por renglón). Comprueba el aviso de anticipación al cambiar el ejercicio
+   o el carácter. En PSAHEM consulta el Reglamento Interno del Comité Técnico del FIPASAHEM. Pulsa **Crear sesión**. Con la demostración activa
    aparece la casilla **Sesión inmediata (solo demostración)**: la sesión se celebra en ese momento, el sistema arma los
    listados, genera los documentos y envía la convocatoria, y la sesión y el acta quedan marcadas como **Sesión
    demostrativa** porque no cumplen la anticipación de las reglas (`D-142`). Al marcarla se usa la fecha del momento, y si la
    sesión es de aprobación se activa **Recurso disponible**.
 2. **Agregar documento**: al menos uno. **Generar orden del día y listado propuesto** crea los dos en PDF.
-3. **Enviar convocatoria a los integrantes**: el sistema exige la anticipación de las reglas (en CC, 3 días hábiles
-   antes de la sesión, 24 horas si es extraordinaria; en PEG, 5 días hábiles o 1 día) y genera el acuse con la
+3. **Enviar convocatoria a los integrantes**: el sistema exige la anticipación de las reglas. En CC, MFS, PS y RHF son
+   3 días hábiles o 24 horas si es extraordinaria. En PEG son 5 días hábiles o 1 día para la extraordinaria
+   (el sistema lo cuenta como hábil por supuesto operativo). El acuse incluye la
    fecha, la hora, el orden del día y los integrantes del Comité (en PEG, los del CASPEG).
 4. **Generar propuesta** ordena las solicitudes factibles según el programa. PEG, PSAHEM y MFS ordenan por puntaje descendente. En CC tienen preferencia las reforestaciones y los refrendos. Se asigna el presupuesto de la sesión hasta donde alcanza. Con cero pesos se conserva el límite. Para quitarlo deja el importe en blanco y confirma **Sin tope**.
    El resumen distingue solicitudes y solicitantes del ejercicio de las dictaminadas, factibles y seleccionadas en la sesión. Muestra el monto de la selección y el remanente. Para sustituir un expediente sin exceder el presupuesto, pasa primero el anterior a espera. El sistema vuelve a comprobar el saldo antes de aprobar y lo registra en el acta. En **Candidatos** usa **Factibles por aprobar** para consultar o exportar solo los expedientes con dictámenes favorables pendientes de sesión.
