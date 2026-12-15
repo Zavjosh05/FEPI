@@ -45,12 +45,21 @@
   <div class="fw-semibold mb-1">Comprobante de la cuenta bancaria</div>
   {% for c in comprobantes %}
   <div class="small">Recibido el {{ c.subido_en|date:"d/m/Y H:i" }} h{% if c.descripcion %} · {{ c.descripcion }}{% endif %} · <a href="{% url 'pagos:comprobante' exp.folio c.pk %}" target="_blank">ver</a>{% if forloop.first and comprobantes|length > 1 %} <span class="badge text-bg-success">vigente</span>{% endif %}</div>
+  {% if c.terminacion %}
+  <form data-ver-cuenta data-sin-conservar class="small mb-2" method="post" action="{% url 'pagos:comprobante_numero' exp.folio c.pk %}">
+    {% csrf_token %}Cuenta <span class="dato-mono" aria-live="polite">•••• {{ c.terminacion }}</span>
+    <button type="submit" class="btn btn-link btn-sm">Mostrar número</button>
+  </form>
+  {% endif %}
   {% empty %}<div class="small text-secondary mb-1">Todavía no hay comprobante: lo piden las reglas para la primera ministración.</div>{% endfor %}
   {% if puede_subir_comprobante %}
-  <form method="post" action="{% url 'pagos:comprobante_subir' exp.folio %}" enctype="multipart/form-data" class="row g-2 align-items-end mt-1" id="form-comprobante">{% csrf_token %}
-    <div class="col-12 col-md-6">{{ form_comprobante.archivo }}</div>
-    <div class="col-12 col-md-4">{{ form_comprobante.descripcion }}</div>
+  <form method="post" action="{% url 'pagos:comprobante_subir' exp.folio %}" enctype="multipart/form-data" class="row g-2 align-items-end mt-1" id="form-comprobante"
+        data-sin-conservar data-leer="{% url 'pagos:comprobante_leer' exp.folio %}">{% csrf_token %}
+    <div class="col-12">{{ form_comprobante.archivo }}</div>
+    <div class="col-12 col-md-5">{{ form_comprobante.numero_cuenta.label_tag }} {{ form_comprobante.numero_cuenta }}{{ form_comprobante.revisada }}</div>
+    <div class="col-12 col-md-5">{{ form_comprobante.descripcion.label_tag }} {{ form_comprobante.descripcion }}</div>
     <div class="col-12 col-md-2"><button class="btn btn-sm btn-outline-primary w-100" type="submit">Guardar</button></div>
+    <div class="col-12 form-text" id="estado-cuenta" role="status">Seleccione el comprobante para buscar el número de cuenta. Puede escribirlo o corregirlo antes de guardar. No capture la CLABE.</div>
   </form>{% endif %}
 </div>
 {% endif %}

@@ -872,6 +872,25 @@ los **acuerdos del Comité** que le toca cumplir (HU-2.4).
 
 ### M5 · HU-5.1 Solicitud de pago
 
+#### Número de cuenta del comprobante
+
+En **Expediente → Pagos**, cuando el programa pide el comprobante, la Delegación o la Dirección elige el archivo.
+El sistema busca en el servidor un número de cuenta identificado en los metadatos de PDF, PNG o JPG y en el texto
+de las tres primeras páginas del PDF. La lectura previa no guarda el archivo ni crea un documento en el expediente.
+Permite corregir el número, conservar los ceros iniciales o borrar la sugerencia antes de pulsar **Guardar**.
+Para probarlo se puede usar el [estado de cuenta ficticio de PS](../datos_prueba_programas/PS/complementarios/estado_cuenta_ejemplo.pdf).
+
+La sugerencia acepta de 6 a 17 dígitos como criterio técnico. No deriva la cuenta de la CLABE. Si aparecen varias
+cuentas distintas, el archivo supera 10 MiB, está protegido o solo contiene una imagen sin metadatos útiles, queda
+disponible la captura manual. No se aplica reconocimiento óptico de caracteres. El número es opcional y debe
+cotejarse con el original. Esta lectura no verifica la titularidad ni ordena transferencias.
+
+El número se guarda cifrado en los metadatos de cada versión del comprobante. La pestaña muestra la terminación
+y permite a la Delegación, la Dirección competente y Administración y Finanzas consultar el número del expediente
+al que tienen acceso. El PDF o la imagen original se conserva con sus permisos habituales. La clave de cifrado
+se deriva de la clave de Django y del identificador del documento. Usar un `DJANGO_SECRET_KEY` privado y estable
+en producción. Al rotarlo, conservar la clave anterior en `SECRET_KEY_FALLBACKS` mientras haya comprobantes que la usen.
+
 - **Organización.** `pagos/models/solicitudes.py` (`SolicitudPago`; el oficio de pago de la Delegación y el comprobante de
   cuenta bancaria se almacenan unificados en `nucleo.Documento`, consolidación D-50), servicio `pagos/solicitudes.py`, vistas
   `vistas/solicitudes.py`, formularios `formularios/solicitudes.py`, plantillas `templates/pagos/solicitudes/` y los datos por

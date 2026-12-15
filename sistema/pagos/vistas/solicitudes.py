@@ -3,15 +3,18 @@ soportes y su envío a Administración y Finanzas; lista de solicitudes y contex
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.http import FileResponse, Http404
+from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST
 
+from dictamen.comun import exigir_programa, exigir_unidad
 from nucleo import montos
 from nucleo.models import Documento, TipoDocumento, TipoUnidad
 
-from .. import solicitudes
+from .. import cuentas, solicitudes
 from ..formularios.solicitudes import ComprobanteForm, EnvioForm
 from ..models import EstadoSolicitud
 from .comun import expediente_visible, mensajes_error
@@ -76,20 +79,61 @@ def oficio_pdf(request, folio):
                         as_attachment=request.GET.get("descargar") in ("1", "si", "sí"), content_type="application/pdf")
 
 
+def _expediente_para_cuenta(request, folio):
+    exp = expediente_visible(request, folio)
+    exigir_unidad(request.user, TipoUnidad.DELEGACION, TipoUnidad.DIRECCION)
+    exigir_programa(request.user, exp)
+    if not (getattr(getattr(exp, "contrato", None), "firmado", False)
+            and solicitudes.tiene_ministraciones(exp)
+            and any(s["clave"] == "comprobante_cuenta" for s in solicitudes.soportes_requeridos(exp, 1))):
+        raise PermissionDenied
+    return exp
+
+
 @login_required
 @require_POST
-def comprobante_subir(request, folio):
+@never_cache
+def comprobante_leer(request, folio):
+    """Previsualización sin guardar el documento ni modificar el expediente."""
+    _expediente_para_cuenta(request, folio)
+    form = ComprobanteForm({}, request.FILES)
+    if not form.is_valid():
+        return JsonResponse({"numero": ""}, status=400)
+    return JsonResponse({"numero": cuentas.detectar(form.cleaned_data["archivo"])})
+
+
+@login_required
+@require_POST
+@never_cache
+def comprobante_numero(request, folio, pk):
     exp = expediente_visible(request, folio)
+    exigir_unidad(request.user, TipoUnidad.DELEGACION, TipoUnidad.DIRECCION, TipoUnidad.ADMIN_FINANZAS)
+    exigir_programa(request.user, exp)
+    documento = get_object_or_404(solicitudes.comprobantes_de(exp), pk=pk)
+    return JsonResponse({"numero": cuentas.leer_numero(documento)})
+
+
+@login_required
+@require_POST
+@sensitive_post_parameters("numero_cuenta")
+def comprobante_subir(request, folio):
+    exp = _expediente_para_cuenta(request, folio)
     form = ComprobanteForm(request.POST, request.FILES)
     if form.is_valid():
         try:
-            solicitudes.adjuntar_comprobante(request.user, exp, form.cleaned_data["archivo"], form.cleaned_data["descripcion"])
+            datos = form.cleaned_data
+            numero = datos["numero_cuenta"]
+            if not numero and not datos["revisada"]:
+                numero = cuentas.detectar(datos["archivo"])
+            cuentas.guardar_comprobante(request.user, exp, datos["archivo"], datos["descripcion"], numero)
         except (ValidationError, PermissionDenied) as e:
             _errores(request, e)
         else:
             messages.success(request, "Comprobante de la cuenta bancaria guardado.")
+            if not numero:
+                messages.info(request, "El comprobante se guardó sin número de cuenta.")
     else:
-        messages.error(request, "Revise el archivo del comprobante.")
+        messages.error(request, next(iter(form.errors.get("numero_cuenta", [])), "Revise el archivo del comprobante."))
     return redirect(_destino(folio))
 
 
@@ -147,12 +191,16 @@ def contexto_solicitudes_exp(request, exp):
     pide_oficio = solicitudes.pide_oficio(exp.programa) and not sin_recurso
     pide_comprobante = (any(s["clave"] == "comprobante_cuenta" for s in solicitudes.soportes_requeridos(exp, 1))
                         and not sin_recurso)
+    comprobantes = list(solicitudes.comprobantes_de(exp))
+    if tipo in (TipoUnidad.DELEGACION, TipoUnidad.DIRECCION, TipoUnidad.ADMIN_FINANZAS):
+        for comprobante in comprobantes:
+            comprobante.terminacion = cuentas.leer_numero(comprobante)[-4:]
     return {
         "oficio": oficio, "pide_oficio": pide_oficio, "ministraciones": filas, "firmado": firmado,
         "puede_emitir_oficio": (pide_oficio and tipo == TipoUnidad.DELEGACION and firmado and oficio is None
                                 and exp.estado.clave not in ("sin_firma_en_plazo", "recurso_liberado", "baja")),
         "es_area": tipo == TipoUnidad.DIRECCION, "pide_comprobante": pide_comprobante,
-        "comprobantes": list(solicitudes.comprobantes_de(exp)),
+        "comprobantes": comprobantes,
         "puede_subir_comprobante": pide_comprobante and tipo in (TipoUnidad.DELEGACION, TipoUnidad.DIRECCION) and firmado,
         "form_comprobante": ComprobanteForm(), "form_envio": EnvioForm(),
         "tipo_pago": solicitudes.nombre_tipo_pago(solicitudes.tipo_pago(exp)),

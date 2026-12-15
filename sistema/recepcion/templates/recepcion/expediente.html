@@ -175,4 +175,6 @@
 <script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
 <script src="{% static 'vendor/leaflet-geoman/leaflet-geoman.min.js' %}"></script>
 <script src="{% static 'js/mapa_poligono.js' %}?v=3"></script>
+{% elif pestana == "pagos" %}
+<script src="{% static 'js/cuenta_bancaria.js' %}"></script>
 {% endif %}{% endblock %}
