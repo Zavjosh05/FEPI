@@ -62,6 +62,8 @@ services:
       EFIRMA_PERMITIR_AC_PRUEBA: ${EFIRMA_PERMITIR_AC_PRUEBA:-${CARGAR_DEMO:-1}}
       # C-03 (W-51): modo piloto de PEG, reportes y su evaluación sin esperar las fechas del periodo. En producción, 0.
       PILOTO_SIN_FECHAS: ${PILOTO_SIN_FECHAS:-${CARGAR_DEMO:-1}}
+      # Frente 3B: mantiene vigentes convocatorias, ejercicios y plazos en pruebas/demostración. En producción, 0.
+      VIGENCIA_PRUEBAS: ${VIGENCIA_PRUEBAS:-${CARGAR_DEMO:-1}}
       # Cambio 2 (HU-4.2): rásters locales de la Calculadora forestal en solo lectura (sin duplicar archivos).
       CALCULADORA_RESULTADOS_DIR: ${CALCULADORA_RESULTADOS_DIR:-/srv/calculadora_resultados}
     volumes:
@@ -101,6 +103,8 @@ services:
     init: true           # para que el bucle termine limpio con docker compose down
     environment:
       <<: *entorno
+      PILOTO_SIN_FECHAS: ${PILOTO_SIN_FECHAS:-${CARGAR_DEMO:-1}}
+      VIGENCIA_PRUEBAS: ${VIGENCIA_PRUEBAS:-${CARGAR_DEMO:-1}}
     volumes:
       - archivos:/srv/archivos
     depends_on:

@@ -15,6 +15,7 @@ if [ "${PREPARAR_SITIO:-0}" = "1" ]; then
         else
             python manage.py cargar_demo
         fi
+        python manage.py escenario_prueba plazos || echo "Los plazos de prueba no se actualizaron; el sitio arranca sin cambios."
     fi
 fi
 

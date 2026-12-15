@@ -8,10 +8,14 @@ Reglas (documentadas en el README):
   el vencimiento pasa al siguiente día hábil.
 """
 import calendar
+import json
 import threading
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
+from functools import lru_cache
+from pathlib import Path
 
+from django.conf import settings
 from django.utils import timezone
 
 UNIDADES_CALCULABLES = {"dias_habiles", "dias_naturales", "meses", "anios"}
@@ -28,6 +32,35 @@ def _como_fecha(valor):
 _memoria = threading.local()
 
 
+@lru_cache(maxsize=2)
+def _inhabiles_archivos_por_anio(directorio):
+    """Carga todos los ``dias_inhabiles_*.json`` disponibles en ``directorio``, agrupados por año."""
+    ruta = Path(directorio)
+    if not ruta.exists():
+        return {}
+    por_anio = {}
+    for archivo in sorted(ruta.glob("dias_inhabiles_*.json")):
+        try:
+            with open(archivo, encoding="utf-8") as f:
+                datos = json.load(f)
+        except (OSError, ValueError):
+            continue
+        for item in datos.get("dias", []):
+            texto = item.get("fecha") if isinstance(item, dict) else None
+            if not texto:
+                continue
+            try:
+                fecha = date.fromisoformat(texto)
+            except ValueError:
+                continue
+            por_anio.setdefault(fecha.year, set()).add(fecha)
+    return {anio: frozenset(fechas) for anio, fechas in por_anio.items()}
+
+
+def _inhabiles_de_archivos():
+    return _inhabiles_archivos_por_anio(str(settings.DATOS_DIR))
+
+
 @contextmanager
 def inhabiles_en_memoria():
     """Dentro del bloque, los días inhábiles se leen de la base una sola vez (las listas largas calculan un vencimiento por
@@ -35,7 +68,12 @@ def inhabiles_en_memoria():
     from .models import DiaInhabil
 
     anterior = getattr(_memoria, "fechas", None)
-    _memoria.fechas = set(DiaInhabil.objects.values_list("fecha", flat=True))
+    fechas = set(DiaInhabil.objects.values_list("fecha", flat=True))
+    anios_bd = {f.year for f in fechas}
+    for anio, del_archivo in _inhabiles_de_archivos().items():
+        if anio not in anios_bd:
+            fechas.update(del_archivo)
+    _memoria.fechas = fechas
     try:
         yield
     finally:
@@ -45,6 +83,8 @@ def inhabiles_en_memoria():
 def dias_inhabiles(desde=None, hasta=None):
     from .models import DiaInhabil
 
+    desde = _como_fecha(desde) if desde is not None else None
+    hasta = _como_fecha(hasta) if hasta is not None else None
     memoria = getattr(_memoria, "fechas", None)
     if memoria is not None:
         return {f for f in memoria if (desde is None or f >= desde) and (hasta is None or f <= hasta)}
@@ -53,7 +93,22 @@ def dias_inhabiles(desde=None, hasta=None):
         qs = qs.filter(fecha__gte=desde)
     if hasta:
         qs = qs.filter(fecha__lte=hasta)
-    return set(qs.values_list("fecha", flat=True))
+    fechas = set(qs.values_list("fecha", flat=True))
+    archivos = _inhabiles_de_archivos()
+    if archivos:
+        anios_candidatos = [
+            anio for anio in archivos
+            if (desde is None or anio >= desde.year) and (hasta is None or anio <= hasta.year)
+        ]
+        if anios_candidatos:
+            anios_bd = {d.year for d in DiaInhabil.objects.dates("fecha", "year")}
+            for anio in anios_candidatos:
+                if anio not in anios_bd:
+                    fechas.update(
+                        f for f in archivos[anio]
+                        if (desde is None or f >= desde) and (hasta is None or f <= hasta)
+                    )
+    return fechas
 
 
 def es_habil(fecha, inhabiles=None):

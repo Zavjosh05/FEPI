@@ -13,7 +13,7 @@
       <h1 data-prueba="folio-portal">{{ exp.predio.nombre }} <span class="folio-titulo">{{ exp.folio }}</span></h1>
       {% include "_glosario_tramite.html" %}
       <div class="dato d-flex flex-wrap column-gap-3 row-gap-1">
-        <span>Predio: <strong class="texto-bosque">{{ exp.predio.nombre }}</strong></span>
+        <span>{{ etiqueta_predio|default:"Predio" }}: <strong class="texto-bosque">{{ exp.predio.nombre }}</strong></span>
         <span>{{ exp.predio.municipio.nombre }}</span>
         <span>Persona beneficiaria: <strong class="texto-bosque">{{ exp.beneficiaria.nombre }}</strong></span>
         <span>{{ exp.delegacion.nombre }}</span>
@@ -49,6 +49,7 @@
       <span class="ms-auto d-flex gap-2">
         {% if p.llenar %}<a class="btn btn-primary btn-sm" href="?periodo={{ p.periodo|urlencode }}#form-reporte-periodico" data-prueba="llenar-aqui">Llenar aquí</a>{% endif %}
         {% if p.adjuntar %}<a class="btn btn-outline-primary btn-sm" href="{% if p.formulario == 'reporte' %}?periodo={{ p.periodo|urlencode }}#id_rep_archivo{% else %}?tipo={{ p.tipo|urlencode }}&amp;periodo={{ p.periodo|urlencode }}#form-envio-portal{% endif %}" data-prueba="adjuntar">Adjuntar archivo</a>{% endif %}
+        {% if p.enlace_url %}<a class="btn btn-primary btn-sm" href="{{ p.enlace_url }}" data-prueba="{{ p.enlace_prueba|default:'accion-pendiente' }}">{{ p.enlace_texto }}</a>{% endif %}
       </span>
     </li>{% endfor %}</ul>
   {% else %}
@@ -66,6 +67,12 @@
     {% if monto %}<div class="tarjeta">
       <div class="titulo-seccion">Apoyo aprobado</div>
       <div class="mb-2">{{ monto.texto_calculo }}</div>
+      {% if es_peg and resumen_pagos_peg %}
+      <div class="small border rounded p-2 mb-2 bg-light" data-prueba="resumen-pagos-peg">
+        <div><strong>Avance de pagos:</strong> <span class="dato-mono">{{ resumen_pagos_peg.pagos_enviados }}/{{ resumen_pagos_peg.total_ministraciones }}</span> enviados · <span class="dato-mono">{{ resumen_pagos_peg.recepciones_confirmadas }}/{{ resumen_pagos_peg.total_ministraciones }}</span> recepciones confirmadas{% if resumen_pagos_peg.recepciones_verificadas %} (<span class="dato-mono">{{ resumen_pagos_peg.recepciones_verificadas }}</span> verificadas){% endif %}</div>
+        <div><strong>Monto enviado acumulado:</strong> <span class="dato-mono">{{ resumen_pagos_peg.monto_enviado|moneda }}</span>{% if resumen_pagos_peg.pendientes_confirmar %} · <a href="#peg-tablero-12-meses">Confirmar {{ resumen_pagos_peg.pendientes_confirmar }} pago(s) pendiente(s)</a>{% endif %}</div>
+      </div>
+      {% endif %}
       <ul class="small mb-0">{% for m in monto.ministraciones %}<li>{{ m.numero }}.ª ministración: <span class="dato-mono">{{ m.porcentaje|floatformat:"-2" }} %</span> · <strong class="dato-mono">{{ m.importe|moneda }}</strong>{% if m.supuesto %} (reparto por confirmar){% endif %}</li>{% endfor %}</ul>
     </div>{% endif %}
   </div>

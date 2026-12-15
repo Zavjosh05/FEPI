@@ -59,7 +59,12 @@ def _como_fecha(fecha):
 
 
 def corte_para(hoy):
-    """La fecha de corte que corresponde a ``hoy``: hoy mismo, sin bajar del 19-nov-2026 ni pasar del 31-dic-2026."""
+    """La fecha de corte que corresponde a ``hoy``: hoy mismo, sin bajar del 19-nov-2026 ni pasar del 31-dic-2026
+    (con ``vigencia_pruebas_activa()`` no se congela en el 31-dic-2026 para seguir operando en 2027+)."""
+    from .plazos import vigencia_pruebas_activa
+
+    if vigencia_pruebas_activa():
+        return max(hoy, CORTE_MINIMO)
     return min(max(hoy, CORTE_MINIMO), CORTE_MAXIMO)
 
 
@@ -71,6 +76,13 @@ def fecha_corte():
     valor = os.environ.get("DEMO_FECHA_CORTE", "").strip()
     if valor:
         fecha = date.fromisoformat(valor)
+        from .plazos import vigencia_pruebas_activa
+
+        if vigencia_pruebas_activa():
+            if fecha < CORTE_MINIMO:
+                raise ValueError(f"DEMO_FECHA_CORTE={valor}: la fecha de corte de la demostración no puede ser anterior al "
+                                 f"{CORTE_MINIMO:%d/%m/%Y}.")
+            return fecha
         if not CORTE_MINIMO <= fecha <= CORTE_MAXIMO:
             raise ValueError(f"DEMO_FECHA_CORTE={valor}: la fecha de corte de la demostración va del "
                              f"{CORTE_MINIMO:%d/%m/%Y} al {CORTE_MAXIMO:%d/%m/%Y} (ejercicio 2026).")
@@ -157,16 +169,18 @@ def reciente(fecha):
 
 def meses_terminados(desde):
     """Claves «AAAA-MM» de los meses desde ``desde`` (una clave) hasta el último que terminó antes de la fecha de corte, en
-    orden."""
-    anio, mes = map(int, desde.split("-"))
+    orden, sin salir del ejercicio de ``desde``."""
+    anio_inicio, mes = map(int, desde.split("-"))
+    anio = anio_inicio
     limite = fecha_corte()
     salida = []
-    while True:
+    while anio == anio_inicio:
         fin = dias_habiles.sumar_meses(date(anio, mes, 1), 1) - timedelta(days=1)
         if fin >= limite:
             return salida
         salida.append(f"{anio:04d}-{mes:02d}")
         anio, mes = (anio + 1, 1) if mes == 12 else (anio, mes + 1)
+    return salida
 
 
 def entrega_cheque_por_vencer(dias_para_vencer=2, meses=3):

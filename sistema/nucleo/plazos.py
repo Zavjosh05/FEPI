@@ -27,9 +27,12 @@ Los eventos se leen así: ``recepcion_solicitud`` del expediente; ``aviso_direcc
 (lo registra el módulo que lo produce con ``registrar_hito``) o de una función de
 ``extensiones.EVENTOS_PLAZO``. Si el evento no ha ocurrido, el vencimiento es «sin fecha todavía».
 """
+import os
+import sys
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
+from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.utils import timezone
 
@@ -39,6 +42,39 @@ from .models import Hito
 
 SIN_FECHA = "sin fecha todavía"
 SIN_PLAZO = "sin plazo en las reglas"
+
+
+def _en_pruebas():
+    """Detecta ejecución bajo pytest o configuración explícita de pruebas."""
+    return (
+        bool(getattr(settings, "TESTING", False))
+        or "pytest" in sys.modules
+        or bool(os.environ.get("PYTEST_CURRENT_TEST"))
+    )
+
+
+def vigencia_pruebas_activa():
+    """Modo de vigencia extendida para demostración y pruebas continuas (Frente 3B).
+
+    Prioridad:
+    1. ``settings.VIGENCIA_PRUEBAS`` si se fijó explícitamente en ``True`` o ``False``.
+    2. Variable de entorno ``VIGENCIA_PRUEBAS`` (``1``/``true``/``si`` → ``True``; ``0``/``false``/``no`` → ``False``).
+    3. Por omisión, sigue a ``CARGAR_DEMO`` (``1``/``true``/``si``), excepto bajo ``pytest``/``TESTING``
+       donde permanece desactivado para que las pruebas unitarias validen los bloqueos reales por calendario.
+    """
+    fijo = getattr(settings, "VIGENCIA_PRUEBAS", None)
+    if fijo is not None:
+        return bool(fijo)
+    env = os.environ.get("VIGENCIA_PRUEBAS")
+    if env is not None and env.strip() != "":
+        val = env.strip().lower()
+        if val in ("1", "true", "si", "sí", "yes"):
+            return True
+        if val in ("0", "false", "no"):
+            return False
+    if _en_pruebas():
+        return False
+    return os.environ.get("CARGAR_DEMO", "0").strip().lower() in ("1", "true", "si", "sí", "yes")
 
 NOMBRES_EVENTO = {
     "recepcion_solicitud": "la recepción de la solicitud",
