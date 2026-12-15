@@ -315,3 +315,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-53 | Revisión 10-dic: guía de CC con un solo folio del registro al cierre, tablas por pantalla y recorrido automático que la sigue (`G-15`, `C-03`/`C-04`); siguen PEG, CRUD y PS | Hecho (CC) | `test_guia_cc.py` 1/1, `MODO=validar` 6/6 |
 | MO-54 | Revisión 10-dic: modo piloto sin fechas para los reportes mensuales de PEG (`D-146`) | Hecho | `test_hu_4_3_piloto_sin_fechas.py` + HU-4.1 y HU-4.3: 38/38 |
 | MO-55 | Revisión 10-dic: guía de PEG con un solo folio hasta la ministración 1 en modo piloto (`G-16`); siguen CRUD y PS (`SEGUIMIENTO_GUIAS_C03.md`) | Hecho (hasta M1) | `test_guia_peg.py` + `test_recorrido_hu_4_3.py` 2/2; HU-4.1 y HU-4.3 38/38 |
+| MO-56 | Tabla de documentos que se reciben y se generan por programa (PSAHEM, RHF, PS, MFS y PEG) con su numeral de las ROP ([DOCUMENTOS_POR_PROGRAMA.md](DOCUMENTOS_POR_PROGRAMA.md), `W-53`) | Hecho | este commit |
