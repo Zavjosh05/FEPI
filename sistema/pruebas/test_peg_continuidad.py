@@ -357,3 +357,83 @@ def test_hu_6_1_peg_la_sustitucion_tras_un_pago_alcanza_para_quien_entra(usuario
     _, otra, _, _, _ = _pagada_y_desistida(usuarios, peg, modelo_validado, pdf)
     propuesta = reasignacion.proponer_reasignacion(usuarios["dir_dpf"], peg)
     assert list(propuesta.expedientes.all()) == [otra]
+
+
+def test_hu_6_1_peg_saldo_saliente_calculo_entrante_y_limite_presupuesto_comite(usuarios, peg, modelo_validado, pdf):
+    """C2.4 · Registra saldo del saliente ($19,162.50) y cálculo del entrante ($25,550.00, faltante $6,387.50)
+    evitando comprometer más recurso del disponible, y valida presupuesto de $26,000 con dos solicitudes de $25,550."""
+    titular, otra, _, _, _ = _pagada_y_desistida(usuarios, peg, modelo_validado, pdf)
+    saldo = reasignacion.resumen_saldo_sustitucion(titular)
+    assert saldo["total_aprobado"] == ANUAL
+    assert saldo["ministrado"] == PRIMERA
+    assert saldo["saldo_disponible"] == ANUAL - PRIMERA == Decimal("19162.50")
+    assert saldo["tiene_pago_parcial"] is True
+
+    calc = reasignacion.calcular(peg)
+    assert calc["total"] == Decimal("19162.50") and calc["alcanzadas"] == []
+    assert calc["salientes"][0]["folio"] == titular.folio
+    assert calc["salientes"][0]["saldo_disponible"] == Decimal("19162.50")
+    assert len(calc["renglones"]) == 1
+    entrante = calc["renglones"][0]
+    assert entrante["expediente"] == otra and not entrante["alcanza"]
+    assert entrante["monto"] == ANUAL and entrante["disponible_antes"] == Decimal("19162.50")
+    assert entrante["faltante"] == PRIMERA
+
+    # Ni propuesta de reasignación ni acuerdo directo del Comité pueden comprometer más de $19,162.50.
+    with pytest.raises(ValidationError, match="no alcanza"):
+        reasignacion.proponer_reasignacion(usuarios["dir_dpf"], peg)
+    comite = usuarios["comite"]
+    s_seg = sesiones.crear_sesion(comite, peg, TipoSesion.SEGUIMIENTO, fecha_sesion(7), "Sala", "Quórum\nSeguimiento")
+    sesiones.agregar_documento(comite, s_seg, documento_sesion(), "Casos")
+    sesiones.enviar_convocatoria(comite, s_seg)
+    with pytest.raises(ValidationError, match="no alcanza"):
+        dictamen_seguimiento.registrar_acuerdo(comite, s_seg, "reasignacion", "Intentar exceder saldo", [otra])
+
+
+def test_hu_2_3_peg_presupuesto_26000_rechaza_exceso_y_permite_sustitucion_previa_a_pago(usuarios, peg):
+    """Matriz de aceptación Comité · C2: con $26,000 y dos solicitudes de $25,550 se rechaza el exceso de $25,100,
+    al elegir una sola quedan $450, se verifica selección, acta y CSV, y después se sustituye una."""
+    comite = usuarios["comite"]
+    a = registrar_peg(usuarios, peg)
+    b = registrar_peg(usuarios, peg, nombre="Ejido Santa Isabel", solicitante="Ejido Santa Isabel",
+                      municipio="Tlalmanalco", beneficiaria=TERCERA[0], beneficiaria_curp=TERCERA[1])
+    _dictaminar(usuarios, a, b)
+    fecha = timezone.localtime(timezone.now()) - timedelta(hours=2)
+    sesion = sesiones.crear_sesion(comite, peg, TipoSesion.APROBACION, fecha, "Sala de juntas",
+                                   "Quórum\nAprobación de listados")
+    sesiones.agregar_documento(comite, sesion, documento_sesion("preliminar.pdf"), "Listado preliminar")
+    sesiones.enviar_convocatoria(comite, sesion, momento=fecha - timedelta(days=21))
+    filas = aprobacion.proponer_listados(comite, sesion, Decimal("26000.00"))
+    fila_a, fila_b = filas.get(expediente=a), filas.get(expediente=b)
+    assert {fila_a.resultado, fila_b.resultado} == {ResultadoListado.BENEFICIARIA, ResultadoListado.LISTA_ESPERA}
+    elegida, espera = (fila_a, fila_b) if fila_a.resultado == ResultadoListado.BENEFICIARIA else (fila_b, fila_a)
+
+    # Intentar incluir ambas excede $26,000 por $25,100.
+    with pytest.raises(ValidationError, match="25,100"):
+        aprobacion.ajustar(comite, espera, ResultadoListado.BENEFICIARIA, 2, "Intentar ambas")
+
+    # Selección, remanente de $450, CSV de factibles y acta.
+    c = _portal(comite)
+    vista = c.get(f"/dictamen/sesiones/{sesion.pk}/")
+    assert "$450.00" in vista.content.decode()
+    csv_cand = c.get(f"/dictamen/candidatos/?ejercicio={peg.pk}&situacion=factibles&formato=csv")
+    assert csv_cand.status_code == 200 and a.folio in csv_cand.content.decode() and b.folio in csv_cand.content.decode()
+    _acta(usuarios, sesion)
+    elegida.expediente.refresh_from_db()
+    espera.expediente.refresh_from_db()
+    assert (elegida.expediente.estado.clave, espera.expediente.estado.clave) == ("aprobada", "lista_espera")
+    csv_ben = c.get(f"/dictamen/beneficiarios/?ejercicio={peg.pk}&formato=csv")
+    assert csv_ben.status_code == 200 and elegida.expediente.folio in csv_ben.content.decode("utf-8-sig")
+
+    # Sustitución antes de pago: sale la aprobada ($25,550) y entra la de lista de espera ($25,550).
+    s_seg = sesiones.crear_sesion(comite, peg, TipoSesion.SEGUIMIENTO, fecha_sesion(6), "Sala", "Quórum\nSustitución")
+    sesiones.agregar_documento(comite, s_seg, documento_sesion(), "Sustitución")
+    sesiones.enviar_convocatoria(comite, s_seg)
+    acuerdo = dictamen_seguimiento.registrar_acuerdo(
+        comite, s_seg, "sustitucion", "Sustituir antes de pago", [elegida.expediente, espera.expediente],
+        causa="Desistimiento previo a pago",
+    )
+    elegida.expediente.refresh_from_db()
+    espera.expediente.refresh_from_db()
+    assert (elegida.expediente.estado.clave, espera.expediente.estado.clave) == ("baja", "aprobada")
+    assert acuerdo.monto_liberado == acuerdo.monto_reasignado == ANUAL

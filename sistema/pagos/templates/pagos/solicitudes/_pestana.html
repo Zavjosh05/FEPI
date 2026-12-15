@@ -82,6 +82,18 @@
       </tbody>
     </table>
   </div>
+  {% if grupos_sin_meses_peg %}
+  <div class="alert alert-warning small py-2 mt-2 mb-0" data-prueba="grupos-sin-meses-peg">
+    <strong>Grupos sin meses asignados ({{ grupos_sin_meses_peg|length }})</strong>
+    <ul class="mb-0 mt-1">{% for g in grupos_sin_meses_peg %}<li>{{ g.motivo_detencion }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+  {% if conciliacion_peg and conciliacion_peg.requiere_conciliacion %}
+  <div class="alert alert-warning small py-2 mt-2 mb-0" data-prueba="conciliacion-peg">
+    <strong>Conciliación requerida antes de continuar</strong>: se conservan los depósitos y acuses registrados.
+    <ul class="mb-0 mt-1">{% for e in conciliacion_peg.excepciones %}{% if e.tipo != "grupo_sin_meses" %}<li>{{ e.detalle }}</li>{% endif %}{% endfor %}</ul>
+  </div>
+  {% endif %}
 </section>
 {% endif %}
 

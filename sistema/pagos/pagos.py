@@ -51,9 +51,12 @@ def _fmt(valor):
     return f"{timezone.localtime(valor):%d/%m/%Y %H:%M:%S} h"
 
 
-def _recargar(solicitud):
-    s = SolicitudPago.objects.select_related("expediente__ejercicio__programa", "expediente__estado",
-                                             "expediente__solicitante").get(pk=solicitud.pk)
+def _recargar(solicitud, bloquear=False):
+    qs = SolicitudPago.objects
+    if bloquear:
+        qs = qs.select_for_update(of=("self",))
+    s = qs.select_related("expediente__ejercicio__programa", "expediente__estado",
+                          "expediente__solicitante").get(pk=solicitud.pk)
     s.expediente.refresh_from_db()
     return s
 
@@ -98,7 +101,7 @@ def revisar_solicitud(usuario, solicitud, resultado, observaciones="", momento=N
         raise ValidationError("Indique si la solicitud se acepta o se devuelve.")
     observaciones = (observaciones or "").strip()
     with transaction.atomic():
-        solicitud = _recargar(solicitud)
+        solicitud = _recargar(solicitud, bloquear=True)
         exp = solicitud.expediente
         exigir_acceso(usuario, exp)
         if solicitud.estado != EstadoSolicitud.ENVIADA:
@@ -157,7 +160,7 @@ def registrar_pago(usuario, solicitud, referencia, fecha_pago, importe=None, tip
     exigir_unidad(usuario, TipoUnidad.ADMIN_FINANZAS)
     referencia, motivo_cheque = (referencia or "").strip(), (motivo_cheque or "").strip()
     with transaction.atomic():
-        solicitud = _recargar(solicitud)
+        solicitud = _recargar(solicitud, bloquear=True)
         exp = solicitud.expediente
         exigir_acceso(usuario, exp)
         if es_fiduciaria(exp):
@@ -245,7 +248,7 @@ def remitir_a_fiduciaria(usuario, solicitud, oficio="", observaciones="", moment
     """PSAHEM: la Secretaría Técnica del Comité Técnico solicita el pago a la Fiduciaria (fecha y hora, acuse y plazo)."""
     exigir_unidad(usuario, TipoUnidad.SECRETARIA_COMITE)
     with transaction.atomic():
-        solicitud = _recargar(solicitud)
+        solicitud = _recargar(solicitud, bloquear=True)
         exp = solicitud.expediente
         exigir_acceso(usuario, exp)
         if not es_fiduciaria(exp):
@@ -366,7 +369,7 @@ def confirmar_recepcion_pago(usuario, pago, archivo=None, fecha_recepcion=None, 
     if isinstance(fecha_recepcion, str) and fecha_recepcion:
         fecha_recepcion = date.fromisoformat(fecha_recepcion)
     with transaction.atomic():
-        pago = Pago.objects.select_related(
+        pago = Pago.objects.select_for_update(of=("self",)).select_related(
             "solicitud__expediente__ejercicio__programa", "solicitud__expediente__solicitante",
             "solicitud__expediente__persona_beneficiaria", "solicitud__expediente__delegacion",
             "acuse_recepcion",
@@ -388,6 +391,8 @@ def confirmar_recepcion_pago(usuario, pago, archivo=None, fecha_recepcion=None, 
                                    "Finanzas pueden confirmar la recepción del pago.")
         if pago.recepcion_estado == "verificado":
             raise ValidationError("La recepción de este pago ya fue verificada.")
+        if pago.recepcion_estado == "recibido_por_verificar":
+            raise ValidationError("La recepción de este pago ya se confirmó y está pendiente de verificación.")
         fecha_rec = fecha_recepcion or pago.fecha_pago or hoy
         if fecha_rec > hoy:
             raise ValidationError("La fecha de recepción no puede ser futura.")
@@ -462,7 +467,7 @@ def verificar_recepcion_pago(usuario, pago, resultado="revisado", observaciones=
         raise ValidationError("Indique el motivo al devolver/observar el acuse de recepción.")
     ahora = momento or timezone.now()
     with transaction.atomic():
-        pago = Pago.objects.select_related(
+        pago = Pago.objects.select_for_update(of=("self",)).select_related(
             "solicitud__expediente__delegacion", "solicitud__expediente__persona_beneficiaria",
             "solicitud__expediente__solicitante", "acuse_recepcion",
         ).get(pk=pago.pk)
@@ -571,3 +576,114 @@ def resumen_mensual_peg(expediente, hoy=None):
             "puede_confirmar_recepcion": bool(primera and pago is not None and recepcion_estado in ("enviado", "observado")),
         })
     return filas
+
+
+def conciliar_pagos_peg(expediente):
+    """Conciliación de solo lectura de pagos y grupos de PEG por folio (C2.2).
+    Detecta expedientes con el reparto mensual anterior sin borrar ni alterar depósitos ni acuses reales."""
+    from ejecucion import reportes as mod_reportes
+
+    cero = Decimal("0")
+    monto = montos.monto_si_aprobado(expediente)
+    esperadas = {m.numero: m.importe for m in (monto.ministraciones if monto else [])}
+    total_aprobado = (monto.total if monto and monto.total is not None else cero)
+    sols = list(
+        expediente.solicitudes_pago.select_related(
+            "acuse_envio", "pago", "pago__acuse", "pago__acuse_recepcion", "pago__acuse_recepcion__acuse",
+        ).order_by("ministracion", "pk")
+    )
+    pagos_registrados = []
+    excepciones = []
+    usa_reparto_anterior = False
+    total_pagado = cero
+    for sol in sols:
+        p = getattr(sol, "pago", None)
+        es_pagado = sol.estado == EstadoSolicitud.PAGADA or (p is not None and p.es_pago_directo)
+        importe_pago = p.importe if (p is not None and p.es_pago_directo) else (sol.importe if es_pagado else cero)
+        if es_pagado:
+            total_pagado += importe_pago
+        esperado = esperadas.get(sol.ministracion)
+        if esperado is None:
+            usa_reparto_anterior = True
+            excepciones.append({
+                "tipo": "reparto_anterior",
+                "ministracion": sol.ministracion,
+                "detalle": (
+                    f"La ministración {sol.ministracion} (${sol.importe:,.2f}) proviene de una distribución "
+                    f"anterior (fuera de las {len(esperadas)} ministraciones vigentes). Se conservan el depósito y sus acuses."
+                ),
+            })
+        elif es_pagado and sol.importe != esperado:
+            usa_reparto_anterior = True
+            excepciones.append({
+                "tipo": "reparto_anterior",
+                "ministracion": sol.ministracion,
+                "detalle": (
+                    f"La ministración {sol.ministracion} se pagó por ${sol.importe:,.2f} y el esquema vigente "
+                    f"prevé ${esperado:,.2f}. Se conservan el depósito y sus acuses hasta conciliar."
+                ),
+            })
+        if p is not None and p.es_pago_directo and p.importe != sol.importe:
+            excepciones.append({
+                "tipo": "pago_distinto_solicitud",
+                "ministracion": sol.ministracion,
+                "detalle": f"Ministración {sol.ministracion}: pagado ${p.importe:,.2f} contra solicitado ${sol.importe:,.2f}.",
+            })
+        if p is not None and p.es_pago_directo:
+            pagos_registrados.append({
+                "ministracion": sol.ministracion,
+                "periodo": p.periodo or sol.periodo,
+                "solicitud_folio": sol.folio,
+                "importe": p.importe,
+                "referencia": p.referencia,
+                "fecha_pago": p.fecha_pago,
+                "acuse_pago": p.acuse.folio if p.acuse_id else "",
+                "recepcion_estado": p.recepcion_estado,
+                "acuse_recepcion": (
+                    p.acuse_recepcion.acuse.folio
+                    if p.acuse_recepcion_id and p.acuse_recepcion.acuse_id else ""
+                ),
+            })
+    grupos = mod_reportes.grupos_ministracion(expediente) if getattr(getattr(expediente, "contrato", None), "firmado", False) else []
+    grupos_sin_meses = [g for g in grupos if g["sin_meses"]]
+    for g in grupos_sin_meses:
+        excepciones.append({
+            "tipo": "grupo_sin_meses",
+            "ministracion": g["numero"],
+            "detalle": g["motivo_detencion"],
+        })
+    return {
+        "folio": expediente.folio,
+        "total_aprobado": total_aprobado,
+        "total_pagado": total_pagado,
+        "diferencia": total_aprobado - total_pagado,
+        "pagos": pagos_registrados,
+        "pagos_enviados": len(pagos_registrados),
+        "recepciones_verificadas": sum(1 for x in pagos_registrados if x["recepcion_estado"] == "verificado"),
+        "recepciones_observadas": sum(1 for x in pagos_registrados if x["recepcion_estado"] == "observado"),
+        "recepciones_pendientes": sum(1 for x in pagos_registrados if x["recepcion_estado"] in ("enviado", "recibido_por_verificar")),
+        "grupos_sin_meses": grupos_sin_meses,
+        "usa_reparto_anterior": usa_reparto_anterior,
+        "requiere_conciliacion": usa_reparto_anterior or any(e["tipo"] == "pago_distinto_solicitud" for e in excepciones),
+        "excepciones": excepciones,
+    }
+
+
+def conciliar_ejercicio_peg(ejercicio):
+    """Resumen de conciliación por folio para todos los contratos firmados de un ejercicio PEG."""
+    from nucleo.models import Expediente
+
+    exps = (
+        Expediente.objects.filter(ejercicio=ejercicio, contrato__firmado_en__isnull=False)
+        .select_related("ejercicio__programa", "contrato")
+        .order_by("folio")
+    )
+    folios = [conciliar_pagos_peg(exp) for exp in exps]
+    cero = Decimal("0")
+    return {
+        "ejercicio": ejercicio,
+        "folios": folios,
+        "con_excepciones": [f for f in folios if f["excepciones"]],
+        "total_aprobado": sum((f["total_aprobado"] for f in folios), cero),
+        "total_pagado": sum((f["total_pagado"] for f in folios), cero),
+    }

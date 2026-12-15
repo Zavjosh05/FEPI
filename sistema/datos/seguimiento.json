@@ -135,6 +135,11 @@
         "nombre": "Pago distinto de la solicitud",
         "gravedad": "error",
         "texto": "El importe del pago registrado no coincide con el de su solicitud de pago."
+      },
+      "recepcion_pago_pendiente": {
+        "nombre": "Acuse de recepción de depósito pendiente de verificar",
+        "gravedad": "aviso",
+        "texto": "ROP PEG 10.1 fr. XV: cada depósito debe contar con acuse de recibo verificado. Se mantiene como aviso (sin bloquear el cierre) mientras PROBOSQUE no autorice cambiar el criterio a error."
       }
     },
     "cierre_expediente": {
