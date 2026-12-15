@@ -5,6 +5,10 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404, redirect
 from django.views.decorators.http import require_POST
 
+from django.db.models import Count
+
+from nucleo.models import Expediente
+
 from .. import aprobacion
 from .. import sesiones as servicio_sesiones
 from ..formularios.aprobacion import ActaForm, AjusteForm, PropuestaForm
@@ -17,7 +21,7 @@ def contexto_sesion(request, sesion):
     from .. import documentos as srv_docs
 
     resoluciones = list(sesion.resoluciones.select_related(
-        "expediente__predio", "expediente__solicitante",
+        "expediente__predio", "expediente__solicitante", "expediente__persona_beneficiaria",
         "expediente__dictamen_tecnico", "expediente__dictamen_juridico",
     ))
     for r in resoluciones:
@@ -25,7 +29,12 @@ def contexto_sesion(request, sesion):
         dj = getattr(r.expediente, "dictamen_juridico", None)
         r.fundamentacion_tecnica = srv_docs.fundamentacion_tecnica(dt)["resumen_linea"] if dt else ""
         r.fundamentacion_juridica = srv_docs.fundamentacion_juridica(dj)["resumen_linea"] if dj else ""
+    totales = Expediente.objects.filter(ejercicio=sesion.ejercicio).aggregate(
+        registradas=Count("pk"), solicitantes=Count("solicitante", distinct=True))
     return {
+        **totales,
+        "en_sesion": len(resoluciones),
+        "balance": aprobacion.balance(sesion, resoluciones),
         "plantilla_tipo": "dictamen/aprobacion/_listados.html",
         "listados": [(valor, etiqueta, [x for x in resoluciones if x.resultado == valor])
                      for valor, etiqueta in ResultadoListado.choices],
@@ -63,7 +72,8 @@ def proponer(request, pk):
                     messages.error(request, err)
         return redirect("dictamen:sesion", pk)
     presupuesto = form.cleaned_data.get("presupuesto")
-    _intentar(request, lambda: aprobacion.proponer_listados(request.user, sesion, presupuesto),
+    _intentar(request, lambda: aprobacion.proponer_listados(
+        request.user, sesion, presupuesto, sin_tope=form.cleaned_data["confirmar_sin_presupuesto"]),
               lambda r: f"Propuesta de listados generada ({len(r)} solicitudes dictaminadas).")
     return redirect("dictamen:sesion", pk)
 

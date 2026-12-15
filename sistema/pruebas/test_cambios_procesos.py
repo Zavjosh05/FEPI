@@ -611,6 +611,10 @@ def test_hu_2_3_peg_ordena_por_puntaje_8_1_2_y_acta_registra_quorum(peg, usuario
     aprobacion.proponer_listados(usuarios["comite"], ses, presupuesto=Decimal("26000"))
     assert ses.resoluciones.get(expediente=e_alto).resultado == ResultadoListado.BENEFICIARIA
     assert ses.resoluciones.get(expediente=e_bajo).resultado == ResultadoListado.LISTA_ESPERA
+    espera = ses.resoluciones.get(expediente=e_bajo)
+    with pytest.raises(ValidationError, match=r"excede el presupuesto.*25,100.00"):
+        aprobacion.ajustar(usuarios["comite"], espera, "beneficiaria", 2, "Ampliar la selección")
+    assert aprobacion.balance(ses, ses.resoluciones.all())["saldo"] == Decimal("450.00")
     # M-14: sin quórum se rechaza; con quórum guarda asistentes y votación
     with pytest.raises(ValidationError, match="quórum"):
         aprobacion.registrar_acta(usuarios["comite"], ses, True, momento=ses.fecha_hora + timedelta(hours=1),
