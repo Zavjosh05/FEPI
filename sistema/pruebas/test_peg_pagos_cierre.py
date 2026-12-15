@@ -328,3 +328,23 @@ def test_hu_4_1_peg_la_cuenta_del_portal_se_conserva_despues_de_cada_pago(guarda
         cuenta.refresh_from_db()
         assert cuenta.activada_en == activada and cuenta.codigo_hash == ""
     assert exp.acuses.filter(tipo="alta_portal").count() == 1              # los pagos no emiten otro acceso
+
+
+def test_hu_4_1_peg_calendario_desde_la_firma_y_acuses_por_grupo(guardabosque, usuarios, client):
+    exp = guardabosque
+    contrato = exp.contrato
+    original = contrato.firmado_en
+    for mes, cantidades in [(1, [1, 2, 2, 7]), (6, [1, 2, 2, 2]), (12, [1, 0, 0, 0])]:
+        contrato.firmado_en = _momento(date(2026, mes, 1))
+        grupos = [reportes.periodos_de_ministracion(exp, n) for n in range(1, 5)]
+        assert [len(grupo) for grupo in grupos] == cantidades
+        assert [p["clave"] for grupo in grupos for p in grupo] == [f"2026-{m:02}" for m in range(mes, 13)]
+    contrato.firmado_en = original
+    _ciclo(usuarios, exp, "2026-06", hasta="revisado")
+    acuse = exp.comprobaciones.get(tipo="reporte_mensual", periodo="2026-06").acuse
+    client.post(reverse("portal:entrar"), {"curp": exp.portal["curp"], "contrasena": CONTRASENA_PORTAL})
+    html = client.get(reverse("portal:expediente", args=[exp.folio])).content.decode()
+    tabla = html.split('data-prueba="periodos-peg"')[1].split("</table>")[0]
+    assert reverse("portal:acuse", args=[exp.folio, acuse.folio]) in tabla
+    for numero, meses in MINISTRACIONES.items():
+        assert tabla.count(f'data-ministracion="{numero}"') == len(meses)

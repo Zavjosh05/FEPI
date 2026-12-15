@@ -438,3 +438,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-163 | HU-7.2 · Comparación visual de las series históricas con corte móvil y enlace a la tabla y al CSV (C-20) | Hecho | 9/9 pruebas específicas. Se verificaron también las cuatro capas en el servidor local. |
 | MO-164 | HU-3.2 · Datos de celebración, derechos, obligaciones y firmas por parte en los seis programas y el convenio de PSAHEM (D-163) | Hecho | 34/34 pruebas específicas. Se verificaron siete PDF reales. Los instrumentos enviados conservan su versión. |
 | MO-165 | HU-2.3 · Presupuesto, selección y filtro de factibles (P-185) | Hecho | 28/28 pruebas. Con $26,000 se rechazan dos apoyos de $25,550 y se conserva el remanente de $450. |
+| MO-166 | HU-4.1 · Calendario y acuses de Guardabosques (D-164) | Hecho | 4/4 pruebas dirigidas de periodos, importes, validación previa y cierre. |

@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 from portal import cuentas
 from portal.views import _expediente_permitido
 
-from .. import comprobaciones, obligaciones
+from .. import comprobaciones, obligaciones, reportes
 from ..formularios.comprobaciones import EnvioForm
 from .comun import mensajes_error, responder_archivo
 
@@ -159,6 +159,12 @@ def seccion_portal(request, exp, con_cuenta):
     cfg_obl = obligaciones.config_obligacion(exp)
     todos = list(exp.comprobaciones.select_related("acuse"))
     vigentes = _ultimas_versiones(todos)
+    if cal_obl and reportes.config(exp):
+        acuses = {c.pk: c.acuse for c in vigentes}
+        for fila in cal_obl:
+            fila["ministracion"] = reportes.ministracion_de_periodo(exp, fila["clave"])
+            if fila["envio"]:
+                fila["acuse_reporte"] = acuses.get(fila["envio"].pk)
     pendientes, proximo = _pendientes(exp, cal_obl, cfg_obl, vigentes, tipos, con_cuenta and puede)
     # El portal deja de mostrar el plazo general cuando el calendario lo desglosa o ya quedó cumplido.
     cerrados = set()

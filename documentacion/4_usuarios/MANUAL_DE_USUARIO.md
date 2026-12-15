@@ -768,6 +768,13 @@ superficie; PS, RHF y PSAHEM, 70 y 30 %; PEG, cuatro ministraciones del 25 % (un
 «supuesto» en pantalla). La **segunda ministración** pide además la verificación en campo o la evaluación de
 reportes (sección 7) y solo se solicita cuando la anterior está pagada.
 
+En **Guardabosques**, el calendario del portal muestra el acuse de cada reporte y su ministración prevista.
+Se reporta mensualmente desde la firma hasta diciembre, hasta 12 periodos por ejercicio. El primer mes corresponde
+a la primera ministración, los dos siguientes a la segunda, otros dos a la tercera y el resto a la cuarta.
+Esta distribución es configurable. Cada grupo requiere que el CASPEG valide todos sus reportes antes de solicitar
+el pago. Un mes anterior a la firma queda fuera del calendario. Una ministración sin meses asignados queda pendiente
+de definición por PROBOSQUE.
+
 ![Oficio de la Delegación emitido](../3_sprints/sprint_2/capturas/hu_5_1_02_oficio_de_la_delegacion_emitido_con_su_acuse.png)
 
 ![Solicitud incompleta: no se envía y dice qué falta](../3_sprints/sprint_2/capturas/hu_5_1_05_solicitud_incompleta_no_se_envia_y_dice_que_falta.png)
