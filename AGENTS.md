@@ -269,6 +269,7 @@ su tarea. Si un cambio ajeno rompe tus pruebas, avisa con un mensaje con la prue
 | Agente 4 | PEG y comparación histórica de cobertura e incendios (R-23, C-19) | Rutas liberadas | 2026-12-15 05:38 | Terminado en local, sin subir. PEG `8b687db` y Calculadora `b811085`. Cotejo de la convocatoria y 7/7 pruebas específicas. |
 | Agente 4 | HU-7.2 · Comparador histórico del mapa (C-20, MO-163) | Rutas liberadas | 2026-12-15 06:05 | Terminado en `5d7c8c4`. 9/9 pruebas específicas. Publicación autorizada en `mejoras-interfaz-procesos` junto con R-23 y C-19. |
 | Agente 4 | HU-3.2 · Datos de celebración y anexo por parte (D-163, MO-164) | Rutas liberadas | 2026-12-15 06:30 | Terminado en local, sin subir, `235e29c`. 34/34 pruebas específicas con siete PDF. |
+| Agente 2026-12-15 11:03 | Revisión del 14-dic, presupuesto, listas, periodos PEG y superficies | AGENTS.md, documentacion/5_seguimiento/, documentacion/4_usuarios/MANUAL_DE_USUARIO.md, sistema/{dictamen,ejecucion,portal,pagos,pruebas}/, calculadora/{src,pruebas,README.md}, docs/ | 2026-12-15 11:03 | En curso |
 
 ### Mensajes
 

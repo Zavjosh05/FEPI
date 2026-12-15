@@ -381,3 +381,48 @@ def test_hu_2_3_filtro_acta_pendiente_no_celebra_sesion(client, usuarios, sesion
         assert not client.get("/dictamen/sesiones/", {**filtros, campo: otro}).context["sesiones"]
     s.refresh_from_db()
     assert s.estado == "convocada" and not s.acta_fecha
+
+
+def test_hu_2_3_saldo_ajuste_y_acta_con_tope(sesion, dictaminada, usuarios, client):
+    usuario = usuarios["comite"]
+    a = dictaminada(nombre="Primero", ha=5)
+    b = dictaminada(nombre="Segundo", municipio="Tlalmanalco", ha=5)
+    c = dictaminada(nombre="Tercero", municipio="Ozumba", juridico_resultado="no_procedente")
+    s = sesion()
+    sesiones.enviar_convocatoria(usuario, s)
+    aprobacion.proponer_listados(usuario, s, Decimal("10000"))
+    client.force_login(usuario)
+    url = f"/dictamen/candidatos/?ejercicio={s.ejercicio_id}&situacion=factibles"
+    for consulta in (url, url + "&formato=csv"):
+        texto = client.get(consulta).content.decode()
+        assert a.folio in texto and b.folio in texto and c.folio not in texto
+    from django.urls import reverse
+    vista = client.get(reverse("dictamen:sesion", args=[s.pk]))
+    assert vista.context["registradas"] == 3 and vista.context["balance"]["factibles"] == 2
+    assert "Remanente <strong>$0.00" in vista.content.decode()
+    espera = s.resoluciones.get(expediente=b)
+    with pytest.raises(ValidationError, match="excede el presupuesto"):
+        aprobacion.ajustar(usuario, espera, "beneficiaria", 2, "Intento de exceder el tope")
+    espera.refresh_from_db()
+    assert espera.resultado == "lista_espera" and not espera.motivo_ajuste
+    aprobacion.ajustar(usuario, s.resoluciones.get(expediente=a), "lista_espera", 2, "Cambio justificado")
+    aprobacion.ajustar(usuario, espera, "beneficiaria", 1, "Sustitución con saldo suficiente")
+    # Cambio desde otra pestaña entre la propuesta y el acta.
+    SesionComite.objects.filter(pk=s.pk).update(presupuesto=Decimal("9999.99"))
+    datos = dict(momento=despues_de(s), quorum_verificado=True, asistentes="Presidencia", votacion="Unanimidad")
+    with pytest.raises(ValidationError, match="excede el presupuesto"):
+        aprobacion.registrar_acta(usuario, s, True, **datos)
+    s.refresh_from_db()
+    assert not s.acuse_acta_id and s.estado == "convocada"
+    SesionComite.objects.filter(pk=s.pk).update(presupuesto=Decimal("10000"))
+    acta = aprobacion.registrar_acta(usuario, s, True, **datos)
+    assert dict(acta.contenido["renglones"])["Remanente"] == "$0.00"
+
+
+def test_hu_2_3_tope_cero_y_confirmacion_sin_tope(sesion, dictaminada, usuarios):
+    dictaminada(ha=5)
+    s = sesion()
+    aprobacion.proponer_listados(usuarios["comite"], s, Decimal("0"))
+    assert s.resoluciones.get().resultado == "lista_espera"
+    aprobacion.proponer_listados(usuarios["comite"], s, sin_tope=True)
+    assert s.presupuesto is None and s.resoluciones.get().resultado == "beneficiaria"

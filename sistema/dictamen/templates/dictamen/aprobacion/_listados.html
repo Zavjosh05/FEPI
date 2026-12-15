@@ -5,7 +5,7 @@
   <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-2">
     <div>
       <div class="titulo-seccion mb-1">Listados para aprobación</div>
-      <div class="small text-secondary">Propuesta: factibles en orden de priorización (reforestaciones y refrendos primero; desempate por fecha de registro) hasta donde alcance el recurso{% if monto_ha %} ({{ monto_ha|moneda }} por ha){% endif %}; el resto a la lista de espera. El Comité puede ajustar el orden dejando constancia.</div>
+      <div class="small text-secondary">Se priorizan las solicitudes factibles según las reglas del programa hasta agotar el presupuesto{% if monto_ha %} ({{ monto_ha|moneda }} por ha){% endif %}. Las demás pasan a la lista de espera. El Comité puede ajustar el orden dejando constancia.</div>
     </div>
     {% if es_st and sesion.estado != "celebrada" %}
     <form method="post" action="{% url 'dictamen:sesion_proponer' sesion.pk %}" class="d-flex flex-wrap gap-2 align-items-end">
@@ -20,7 +20,26 @@
     </form>
     {% endif %}
   </div>
-  {% if sesion.presupuesto %}<div class="small mb-2">Recurso disponible: <strong>{{ sesion.presupuesto|moneda }}</strong></div>{% endif %}
+  <div class="small rounded border p-3 mb-2" data-prueba="balance-sesion">
+    <div class="d-flex gap-3 flex-wrap">
+      <strong>Ejercicio {{ sesion.ejercicio.anio }}</strong>
+      <span>Solicitudes registradas <strong>{{ registradas }}</strong></span>
+      <span>{% if sesion.ejercicio.programa.clave == "PEG" %}Núcleos solicitantes{% else %}Solicitantes distintos{% endif %} <strong>{{ solicitantes }}</strong></span>
+    </div>
+    {% if hay_resoluciones %}
+    <div class="d-flex gap-3 flex-wrap mt-2">
+      <strong>Propuesta de esta sesión</strong>
+      <span>Dictaminadas <strong>{{ en_sesion }}</strong></span>
+      <span>Factibles <strong>{{ balance.factibles }}</strong></span>
+      <span>Seleccionadas <strong>{{ balance.seleccionadas }}</strong></span>
+    </div>
+    <div class="d-flex gap-3 flex-wrap border-top mt-2 pt-2">
+      <span>Presupuesto de la sesión <strong>{% if sesion.presupuesto is None %}Sin tope{% else %}{{ sesion.presupuesto|moneda }}{% endif %}</strong></span>
+      <span>Monto de la selección <strong>{{ balance.asignado|moneda }}</strong></span>
+      {% if sesion.presupuesto is not None %}<span {% if balance.saldo < 0 %}class="text-danger"{% endif %}>Remanente <strong>{{ balance.saldo|moneda }}</strong></span>{% endif %}
+    </div>
+    {% endif %}
+  </div>
   {% if sesion.capacidad %}<div class="small mb-2">Capacidad de la sesión: <strong>{{ sesion.capacidad }}</strong> expedientes como máximo.</div>{% endif %}
   {% if es_st and sesion.estado != "celebrada" and hay_resoluciones %}
   <div class="small text-secondary mb-2" data-prueba="ayuda-ajuste"><strong>Ajuste del Comité:</strong> «Listado» pasa el expediente a Beneficiarias (aprobado) o a la lista de espera; «Lugar en el listado» es la posición del expediente en el listado aprobado (1 es el primero); «Motivo del ajuste» explica el cambio y queda como constancia en el acta. Las no factibles no se ajustan.</div>
@@ -29,15 +48,15 @@
   <div class="mt-3 fw-semibold">{{ etiqueta }} <span class="badge text-bg-light border">{{ filas|length }}</span></div>
   <div class="table-responsive">
   <table class="table table-sm small align-middle mb-1" data-listado="{{ valor }}">
-    <thead class="table-light"><tr><th>Lugar</th><th>Folio</th><th>Persona solicitante · predio</th><th>{% if sesion.ejercicio.programa.usa_poligono %}Superficie y monto{% else %}Monto{% endif %}</th><th>Criterios</th>{% if es_st and sesion.estado != "celebrada" %}<th>Ajuste del Comité</th>{% endif %}</tr></thead>
+    <thead class="table-light"><tr><th>Lugar</th><th>Folio</th><th>{% if sesion.ejercicio.programa.clave == "PEG" %}Núcleo agrario · Guardabosque{% else %}Persona solicitante · predio{% endif %}</th><th>{% if sesion.ejercicio.programa.usa_poligono %}Superficie y monto{% else %}Monto{% endif %}</th><th>Criterios</th>{% if es_st and sesion.estado != "celebrada" %}<th>Ajuste del Comité</th>{% endif %}</tr></thead>
     <tbody>
     {% for r in filas %}
     <tr data-folio="{{ r.expediente.folio }}">
       <td class="fw-semibold">{{ r.orden|default:"—" }}{% if r.ajustada %} <span class="badge text-bg-warning">ajustado</span>{% endif %}</td>
       <td class="text-nowrap">{% folio_expediente r.expediente "dictamenes" %}</td>
-      <td>{{ r.expediente.solicitante.nombre }}<div class="text-secondary">{{ r.expediente.predio.nombre }}</div>
+      <td>{{ r.expediente.solicitante.nombre }}<div class="text-secondary">{% if sesion.ejercicio.programa.clave == "PEG" %}{{ r.expediente.persona_beneficiaria.nombre|default:"—" }}{% else %}{{ r.expediente.predio.nombre }}{% endif %}</div>
         {% if r.motivo_ajuste %}<div class="text-warning-emphasis">Constancia: {{ r.motivo_ajuste }} (propuesta: {{ r.get_resultado_propuesto_display }}{% if r.orden_propuesto %}, lugar {{ r.orden_propuesto }}{% endif %})</div>{% endif %}</td>
-      <td>{% if sesion.ejercicio.programa.usa_poligono %}{{ r.expediente.dictamen_tecnico.superficie_factible_ha|default:"—" }} ha{% endif %}{% if r.monto %}<div>{{ r.monto|moneda }}</div>{% endif %}</td>
+      <td>{% if sesion.ejercicio.programa.usa_poligono %}{{ r.expediente.dictamen_tecnico.superficie_factible_ha|default:"—" }} ha{% endif %}{% if r.monto is not None %}<div>{{ r.monto|moneda }}</div>{% endif %}</td>
       <td>{% for c in r.criterios %}<div class="text-secondary">{{ c|truncatechars:50 }}</div>{% empty %}—{% endfor %}
         {% if r.fundamentacion_tecnica %}<div class="text-secondary mt-1" data-prueba="fundamentacion-comite"><strong>Técnico:</strong> {{ r.fundamentacion_tecnica|truncatechars:120 }}</div>{% endif %}
         {% if r.fundamentacion_juridica %}<div class="text-secondary"><strong>Jurídico:</strong> {{ r.fundamentacion_juridica|truncatechars:120 }}</div>{% endif %}</td>

@@ -30,17 +30,20 @@ def _csv(contenido, nombre):
 def candidatos(request):
     ejercicios, ejercicio = _ejercicio(request)
     situacion = request.GET.get("situacion", "")
-    if situacion not in listados.SITUACIONES_CANDIDATO:
+    if situacion != "factibles" and situacion not in listados.SITUACIONES_CANDIDATO:
         situacion = ""
     visibles = expedientes_visibles(request.user)
-    filas = listados.candidatos(ejercicio, visibles, situacion) if ejercicio else []
+    todas = listados.candidatos(ejercicio, visibles) if ejercicio else []
+    factibles = [f for f in todas if f["situacion"] == "por_aprobar" and f["resultado"] == "factible"]
+    filas = factibles if situacion == "factibles" else [f for f in todas if not situacion or f["situacion"] == situacion]
     if request.GET.get("formato") == "csv":
         return _csv(listados.csv_de(filas, listados.COLUMNAS_CANDIDATOS), f"candidatos_{ejercicio}")
-    todas = listados.candidatos(ejercicio, visibles) if ejercicio else []
     conteo = {k: sum(1 for f in todas if f["situacion"] == k) for k in listados.SITUACIONES_CANDIDATO}
     return render(request, "dictamen/listados/candidatos.html", {
         "ejercicios": ejercicios, "ejercicio": ejercicio, "filas": filas, "situacion": situacion,
-        "situaciones": [(k, v[1], conteo[k]) for k, v in listados.SITUACIONES_CANDIDATO.items()], "total": len(todas),
+        "situaciones": [(k, v[1], conteo[k]) for k, v in listados.SITUACIONES_CANDIDATO.items()]
+                       + [("factibles", "Factibles por aprobar", len(factibles))],
+        "total": len(todas),
     })
 
 
