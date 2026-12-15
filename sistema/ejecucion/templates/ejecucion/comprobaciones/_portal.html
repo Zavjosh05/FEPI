@@ -1,4 +1,4 @@
-{% load static %}
+{% load static moneda %}
 <div class="tarjeta mt-3" data-prueba="mis-envios">
   <div class="titulo-seccion">Mis envíos a la Delegación</div>
   {% if comprobaciones %}
@@ -122,5 +122,47 @@
     </div>
   </form>
   {% endif %}
+</div>
+{% endif %}
+
+{% if depositos %}
+<div class="tarjeta mt-3" data-prueba="depositos-portal">
+  <div class="titulo-seccion">Depósitos de su apoyo</div>
+  <div class="small text-secondary mb-2">Cada ministración reúne los reportes de sus meses. Cuando la Delegación registre el
+    depósito, confirme aquí que lo recibió: es su acuse de recibo (ROP PEG 10.1 fr. XV).
+    {% if exp.persona_beneficiaria_id %}<br><span data-prueba="partes-deposito">Guardabosque que recibe el depósito:
+      <strong>{{ exp.beneficiaria.nombre }}</strong> · núcleo agrario que la designó: <strong>{{ exp.solicitante.nombre }}</strong></span>{% endif %}</div>
+  {% for d in depositos %}
+  <div class="border-top py-2" id="deposito-m{{ d.numero }}" data-deposito="{{ d.numero }}" data-estado-deposito="{{ d.estado }}">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <strong>Ministración {{ d.numero }}</strong>
+      <span class="small text-secondary" data-prueba="meses-deposito">{{ d.meses|join:", " }}</span>
+      <span class="dato-mono fw-semibold">{{ d.importe|moneda }}</span>
+      <span class="badge text-bg-{{ d.color }} ms-auto">{{ d.etiqueta }}</span>
+    </div>
+    {% if d.pago %}
+    <div class="small">Depósito del <span class="dato-mono">{{ d.pago.fecha_pago|date:"d/m/Y" }}</span>{% if d.pago.referencia %} · referencia <span class="dato-mono">{{ d.pago.referencia }}</span>{% endif %}
+      {% if d.acuse_recepcion %} · su acuse{% if d.acuse_recepcion.acuse %} <a href="{% url 'portal:acuse' exp.folio d.acuse_recepcion.acuse.folio %}" data-prueba="acuse-deposito">{{ d.acuse_recepcion.acuse.folio }}</a>{% endif %}
+        {% if d.acuse_recepcion.archivo %} · <a href="{% url 'ejecucion_portal:archivo' exp.folio d.acuse_recepcion.pk %}" data-prueba="descargar-acuse-deposito">descargar</a>{% endif %}{% endif %}
+    </div>
+    {% endif %}
+    {% if d.observaciones %}<div class="small text-danger" data-prueba="motivo-observacion">Motivo: {{ d.observaciones }}</div>{% endif %}
+    {% if d.anteriores %}
+    <details class="small" data-prueba="acuses-anteriores"><summary>Acuses anteriores ({{ d.anteriores|length }})</summary>
+      <ul class="mb-0">{% for c in d.anteriores %}<li>{{ c.enviada_en|date:"d/m/Y H:i" }} h{% if c.revision_resultado %} · {{ c.get_resultado_display }}{% endif %}{% if c.revision_observaciones %}: {{ c.revision_observaciones }}{% endif %}{% if c.acuse %} · <a href="{% url 'portal:acuse' exp.folio c.acuse.folio %}">{{ c.acuse.folio }}</a>{% endif %}{% if c.archivo %} · <a href="{% url 'ejecucion_portal:archivo' exp.folio c.pk %}">documento</a>{% endif %}</li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+    {% if d.puede_confirmar %}
+    <form method="post" action="{% url 'ejecucion_portal:confirmar_deposito' exp.folio d.pago.pk %}" enctype="multipart/form-data" class="row g-2 mt-1" data-prueba="form-confirmar-deposito-m{{ d.numero }}">{% csrf_token %}
+      <div class="col-12 col-md-3">{{ d.form.fecha_recepcion.label_tag }}{{ d.form.fecha_recepcion }}</div>
+      <div class="col-12 col-md-4">{{ d.form.archivo.label_tag }}{{ d.form.archivo }}<div class="form-text">{{ d.form.archivo.help_text }}</div></div>
+      <div class="col-12 col-md-3">{{ d.form.observaciones.label_tag }}{{ d.form.observaciones }}</div>
+      <div class="col-12 col-md-2 d-flex align-items-end"><button class="btn btn-primary btn-sm" type="submit">{% if d.estado == "observado" %}Enviar acuse corregido{% else %}Confirmar recepción{% endif %}</button></div>
+    </form>
+    {% elif d.estado in "enviado observado" and not con_cuenta %}
+    <div class="small text-secondary" data-prueba="deposito-sin-cuenta">Para confirmar el depósito entre con su cuenta (CURP y contraseña) o acuda a la Delegación.</div>
+    {% endif %}
+  </div>
+  {% endfor %}
 </div>
 {% endif %}

@@ -779,6 +779,16 @@ En la pestaña **Pagos**, los meses cubiertos por una misma ministración compar
 Los acuses de solicitud y de pago enumeran los periodos cubiertos. Si ya se pagó con un reparto diferente,
 el área responsable debe conciliar los importes antes de continuar.
 
+En el portal, la tarjeta **Depósitos de su apoyo** muestra cada ministración una sola vez, con sus meses, el importe,
+la fecha y la referencia del depósito y el estado de su recepción. Distingue a la persona Guardabosque que recibe el
+depósito del núcleo agrario que la designó. Cuando Administración y Finanzas registra el depósito, «Lo que le toca»
+pide **Confirmar recepción**. La persona indica la fecha en que lo recibió y puede adjuntar el acuse firmado; si no lo
+adjunta, el sistema genera la constancia. El acuse y el documento se descargan desde la misma tarjeta y quedan en su
+expediente digital. Si la Delegación observa el acuse, la tarjeta y «Lo que le toca» muestran el motivo y el botón
+**Enviar acuse corregido**; el acuse anterior se conserva en «Acuses anteriores». Al quedar verificada, la acción
+desaparece. La consulta sin cuenta solo muestra el estado, y una recepción ya confirmada no se puede volver a enviar
+(`D-167`).
+
 ![Oficio de la Delegación emitido](../3_sprints/sprint_2/capturas/hu_5_1_02_oficio_de_la_delegacion_emitido_con_su_acuse.png)
 
 ![Solicitud incompleta: no se envía y dice qué falta](../3_sprints/sprint_2/capturas/hu_5_1_05_solicitud_incompleta_no_se_envia_y_dice_que_falta.png)

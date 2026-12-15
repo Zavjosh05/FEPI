@@ -5,8 +5,10 @@ from datetime import date
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from portal import cuentas
@@ -80,6 +82,126 @@ def enviar(request, folio):
     else:
         messages.error(request, "Revise los datos del envío.")
     return redirect("portal:expediente", folio)
+
+
+# ----------------------------------------------------------------------------- PEG · depósitos (W-71, C1)
+ESTADOS_DEPOSITO = {
+    "pendiente_envio": ("secondary", "Sin depósito todavía"),
+    "enviado": ("warning", "Depósito enviado · confirme que lo recibió"),
+    "recibido_por_verificar": ("info", "Recepción confirmada · la Delegación la verifica"),
+    "verificado": ("success", "Recepción verificada"),
+    "observado": ("danger", "Acuse observado · corríjalo"),
+}
+CONFIRMABLES = ("enviado", "observado")
+
+
+def _prefijo_deposito(pago):
+    return f"dep{pago.pk}"
+
+
+def _depositos(exp, con_cuenta, comprobaciones_exp):
+    """Una fila por ministración de PEG (C1.1): sus meses, el importe, el depósito y el estado de su recepción, con el
+    acuse vigente y las versiones anteriores. Usa ``pagos.resumen_mensual_peg``, el contrato de datos de pagos (C2).
+    Devuelve las filas y los identificadores de los acuses de depósito ya ligados a un pago."""
+    from pagos import pagos as servicio_pagos
+    from pagos.formularios.pagos import ConfirmarRecepcionForm
+
+    filas = servicio_pagos.resumen_mensual_peg(exp)
+    if not filas:
+        return [], set()
+    por_pago = {}
+    for ev in exp.eventos.filter(tipo="recepcion_pago_confirmada").order_by("fecha_hora", "pk"):
+        if ev.datos.get("pago") and ev.datos.get("comprobacion"):
+            por_pago.setdefault(ev.datos["pago"], []).append(ev.datos["comprobacion"])
+    comps = {c.pk: c for c in comprobaciones_exp}
+    ligados, depositos, por_numero = set(), [], {}
+    for f in filas:
+        d = por_numero.get(f["numero"])
+        if d is None:
+            pago, estado = f["pago"], f["recepcion_estado"]
+            vigente = f["acuse_recepcion"]
+            anteriores = [comps[pk] for pk in (por_pago.get(pago.pk, []) if pago else [])
+                          if pk in comps and (vigente is None or pk != vigente.pk)]
+            ligados |= {c.pk for c in anteriores} | ({vigente.pk} if vigente else set())
+            puede = bool(con_cuenta and pago is not None and estado in CONFIRMABLES)
+            color, etiqueta = ESTADOS_DEPOSITO.get(estado, ("secondary", f["recepcion_etiqueta"]))
+            d = por_numero[f["numero"]] = {
+                "numero": f["numero"], "meses": [], "pago": pago, "estado": estado, "color": color,
+                "etiqueta": etiqueta, "importe": pago.importe if pago else f["importe"],
+                "acuse_recepcion": vigente, "anteriores": anteriores,
+                "observaciones": vigente.revision_observaciones if (vigente and estado == "observado") else "",
+                "puede_confirmar": puede,
+                "form": ConfirmarRecepcionForm(prefix=_prefijo_deposito(pago)) if puede else None,
+            }
+            depositos.append(d)
+        d["meses"].append(f["etiqueta"])
+    return depositos, ligados
+
+
+def _pendientes_deposito(depositos, con_cuenta):
+    """«Lo que le toca» (C1.3): confirmar cada depósito enviado y corregir el acuse observado, con su motivo."""
+    pendientes = []
+    for d in depositos:
+        if d["estado"] not in CONFIRMABLES:
+            continue
+        observado = d["estado"] == "observado"
+        pendientes.append({
+            "clave": f"deposito:{d['numero']}", "estado": "devuelto" if observado else "por_entregar",
+            "color": "warning", "fecha_limite": None, "tipo": "acuse_deposito", "periodo": "",
+            "texto": (f"Corregir el acuse del depósito de la ministración {d['numero']}" if observado
+                      else f"Confirmar que recibió el depósito de la ministración {d['numero']}"),
+            "observaciones": d["observaciones"],
+            "siguiente": ("Suba el acuse firmado de nuevo o genere la constancia; el anterior se conserva."
+                          if observado else "Indique la fecha en que lo recibió; puede adjuntar el acuse firmado."),
+            "llenar": False, "adjuntar": False, "formulario": "deposito",
+            "confirmar": con_cuenta, "ancla": f"deposito-m{d['numero']}",
+        })
+    return pendientes
+
+
+@require_POST
+def confirmar_deposito(request, folio, pk):
+    """C1.2: la persona Guardabosque confirma desde su cuenta que recibió el depósito de una ministración (o corrige el
+    acuse observado). Llama a ``pagos.confirmar_recepcion_pago`` (C2): sin archivo, genera la constancia del sistema."""
+    from pagos import pagos as servicio_pagos
+    from pagos.formularios.pagos import ConfirmarRecepcionForm
+    from pagos.models import Pago
+
+    if not cuentas.es_externo(request.user):
+        raise PermissionDenied("Para confirmar el depósito entre con su cuenta del portal (o acúdalo en la Delegación).")
+    exp = cuentas.expedientes_de(request.user).filter(folio=folio).first()
+    if exp is None:
+        raise Http404("No existe el expediente o no es suyo.")
+    pago = Pago.objects.filter(pk=pk, solicitud__expediente=exp).select_related("solicitud").first()
+    if pago is None:
+        raise Http404("No existe el depósito en este expediente.")
+    destino = reverse("portal:expediente", args=[folio]) + f"#deposito-m{pago.ministracion}"
+    form = ConfirmarRecepcionForm(request.POST, request.FILES, prefix=_prefijo_deposito(pago))
+    if not form.is_valid():
+        for campo, errores in form.errors.items():
+            messages.error(request, f"{form.fields[campo].label}: {' '.join(errores)}")
+        return redirect(destino)
+    d = form.cleaned_data
+    try:
+        with transaction.atomic():
+            # Un segundo envío (doble clic u otra pestaña) espera al primero y encuentra la recepción ya confirmada.
+            Pago.objects.select_for_update().filter(pk=pago.pk).first()
+            actual = Pago.objects.select_related("acuse_recepcion").get(pk=pago.pk)
+            if actual.recepcion_estado not in CONFIRMABLES:
+                raise ValidationError(
+                    "La recepción de este depósito ya fue verificada." if actual.recepcion_estado == "verificado"
+                    else "La recepción de este depósito ya está confirmada; la Delegación la está verificando.")
+            actual = servicio_pagos.confirmar_recepcion_pago(
+                request.user, actual, archivo=d.get("archivo"), fecha_recepcion=d.get("fecha_recepcion"),
+                observaciones=d.get("observaciones", ""), medio="portal")
+    except (ValidationError, PermissionDenied) as e:
+        for m in mensajes_error(e):
+            messages.error(request, m)
+    else:
+        acuse = actual.acuse_recepcion.acuse if actual.acuse_recepcion else None
+        messages.success(request, f"Recepción del depósito de la ministración {actual.ministracion} confirmada"
+                                  + (f", con el acuse {acuse.folio}." if acuse else "."))
+    return redirect(destino)
 
 
 def archivo(request, folio, pk):
@@ -158,6 +280,9 @@ def seccion_portal(request, exp, con_cuenta):
     cal_obl = obligaciones.calendario_obligaciones(exp)
     cfg_obl = obligaciones.config_obligacion(exp)
     todos = list(exp.comprobaciones.select_related("acuse"))
+    depositos, ligados = _depositos(exp, con_cuenta, todos)
+    # C1.1: los acuses de depósito ligados a un pago se ven una sola vez, en su ministración, no en «Mis envíos».
+    todos = [c for c in todos if c.pk not in ligados]
     vigentes = _ultimas_versiones(todos)
     if cal_obl and reportes.config(exp):
         acuses = {c.pk: c.acuse for c in vigentes}
@@ -166,6 +291,10 @@ def seccion_portal(request, exp, con_cuenta):
             if fila["envio"]:
                 fila["acuse_reporte"] = acuses.get(fila["envio"].pk)
     pendientes, proximo = _pendientes(exp, cal_obl, cfg_obl, vigentes, tipos, con_cuenta and puede)
+    if depositos:
+        orden = {"devuelto": 0, "vencido": 1, "por_entregar": 2}
+        pendientes = sorted(pendientes + _pendientes_deposito(depositos, con_cuenta),
+                            key=lambda p: (orden.get(p["estado"], 3), p["fecha_limite"] or date.max))
     # El portal deja de mostrar el plazo general cuando el calendario lo desglosa o ya quedó cumplido.
     cerrados = set()
     if cfg_obl and cfg_obl.get("periodicidad") == "mensual":
@@ -196,4 +325,5 @@ def seccion_portal(request, exp, con_cuenta):
         "periodos_capturables": [f for f in cal_obl if f["puede_capturar"]],
         "periodo_elegido": request.GET.get("periodo", ""),
         "actividades_peg": obligaciones.actividades_peg() if (cfg_obl and cfg_obl.get("periodicidad") == "mensual") else [],
+        "depositos": depositos,
     }}
