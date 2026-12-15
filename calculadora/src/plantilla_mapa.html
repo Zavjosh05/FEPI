@@ -890,7 +890,18 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       const sumar = lista => lista.reduce((s,[,r]) => s.map((v,j) => v+r[j]),[0,0,0,0]);
       const lado = Math.round(Math.sqrt(serieHistorica.ha * 10000));
       html += `<p>La serie anual usa una muestra de 10 m en el centro de cada celda de ${lado} m. Se excluyen nubes y celdas sin dato en cualquiera de los dos años. La superficie comparable es de ${numero(sumar(usos)[0])} ha.</p>`;
-      html += balance("Cobertura", [["Árboles en zona forestal",sumar(tipos.slice(1))],["Árboles en todo el territorio",sumar(tipos)]]);
+      const comun = sumar(usos)[0], arboles = sumar(tipos);
+      const celdas = serieHistorica.celdas?.[i];
+      if (celdas != null) {
+        const superficie = celdas * serieHistorica.ha;
+        html += `<p data-superficie-comun>Cuadrícula de ${esc(lugar)} · ${numero(superficie)} ha.
+          Se excluyen ${numero(superficie - comun)} ha por falta de datos comunes. La superficie comparable puede cambiar al elegir otro par de años.</p>`;
+      }
+      // En el conjunto sin árboles solo cuentan las transiciones hacia o desde la clase Árboles.
+      const otras = [comun - arboles[0], comun - arboles[1], arboles[3], arboles[2]];
+      html += balance("Cobertura", [["Árboles en zona forestal",sumar(tipos.slice(1))],
+        ["Árboles en todo el territorio",arboles], ["Otras coberturas sin árboles",otras]]);
+      html += "<p>El arbolado en zona forestal forma parte del total de árboles. Las demás coberturas incluyen vegetación inundada, pastizales y matorrales, cultivos, agua y otras clases. El desglose aparece en Uso y cobertura del suelo.</p>";
       html += `<h3>Arbolado por tipo de bosque</h3>` + balance("Zona INEGI",tipos);
       html += `<h3>Uso y cobertura del suelo</h3><p>Cada fila muestra la superficie que entró en esa clase o salió de ella en todo el territorio.</p>` + balance("Clase",usos);
       html += `<p>Estimaciones a partir de <a href="https://registry.opendata.aws/io-lulc/">Impact Observatory, Microsoft y Esri</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), imágenes Sentinel-2 de la ESA. Las diferencias de clasificación también pueden producir cambios aparentes. Esta serie se consulta por separado del mapa NDVI.</p>`;
@@ -909,6 +920,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
           filaCSV("Destino de otras pérdidas",n,"ha",[null,uso[j+1]]);
           return `<td>${numero(uso[j+1])} ha</td>`;
         }).join("")}</tr>`);
+        if (d.exactitud?.length) html += `<p>Exactitud estimada del destino de otras pérdidas · ${d.exactitud.map(x => x.anio + " · " + numero(x.global * 100) + " %").join(" / ")}. Esta medida solo corresponde al clasificador de destinos.</p>`;
         html += "<p>Solo se clasifica la superficie perdida sin incendio identificado. Para comparar superficies totales por uso, elige «Cobertura anual».</p>";
       } else html += "<p>Sin dato para este periodo.</p>";
     }
@@ -1053,7 +1065,8 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         tile("% de la zona forestal", pctZona(r) == null ? "—" : nf1.format(pctZona(r)) + " %", `con cobertura arbórea en ${a}`),
         bloqueTipos,
       ].join("");
-      notas = [`Cobertura arbórea de ${a} medida con compuestos Sentinel-2 de noviembre-diciembre dentro de la zona forestal de INEGI Serie VII (umbral NDVI ≥ ${nf2.format(S.umbral)}). Para ver pérdidas, ganancias o incendios entre dos años, cambia a «Comparar años».`];
+      notas = [`Dentro de la zona forestal quedan ${nf2.format(r[IS.zona] - totalBosque)} ha fuera de la cobertura arbórea estimada. Para consultar el resto del territorio, abre «Uso de suelo (Serie VII)».`,
+        `Cobertura arbórea de ${a} medida con compuestos Sentinel-2 de noviembre-diciembre dentro de la zona forestal de INEGI Serie VII (umbral NDVI ≥ ${nf2.format(S.umbral)}). Para ver pérdidas, ganancias o incendios entre dos años, cambia a «Comparar años».`];
     } else {
       const p = P(), tt = p.tot, neto = tt.actual - tt.base;
       pintarSelector();
@@ -1736,7 +1749,14 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     const max = Math.max(...vals, 1e-9);
     const clases = USV_RESUMEN.clases || [];
     const colores = USV_RESUMEN.colores || [];
+    const referenciaHa = 22351.8 * 100;  // INEGI, Aspectos geográficos del Estado de México, p. 10.
+    const estatal = !nombre && D.titulo === "Estado de México";
+    const referencia = estatal ? `<p class="usv-fuente" data-referencia-inegi>Superficie estatal de referencia
+      <a href="https://www.inegi.org.mx/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/nueva_estruc/889463914204.pdf#page=10" target="_blank" rel="noopener">INEGI</a> · ${nf2.format(referenciaHa)} ha.
+      Diferencia con la capa · ${nf2.format(Math.abs(referenciaHa - tot))} ha. La diferencia entre fuentes se conserva aparte de las clases de suelo.</p>` : "";
     return `<div class="usv-resumen" id="usv-resumen"><h4>Uso de suelo (Serie VII) · ${esc(nombre || D.titulo)}</h4>
+      <p>Superficie clasificada · <strong>${nf2.format(tot)} ha</strong>. Los porcentajes usan este total.</p>
+      ${referencia}
       <ul class="usv-barras">${clases.map((cl, i) => {
         const v = vals[i] || 0;
         const pctStr = tot > 0 ? nf1.format(v / tot * 100) + " %" : "—";
@@ -1809,7 +1829,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       const a = S.anios[st.t];
       if (st.sel) {
         const s = serieDe(st.sel), r = s && s[st.t];
-        const resumenAnio = r ? `<dl><dt>Bosque ${a}</dt><dd>${ha(r[IS.bosque])}</dd><dt>Zona forestal</dt><dd>${ha(r[IS.zona])}</dd><dt>% de la zona forestal</dt><dd>${pctZona(r) == null ? "—" : nf1.format(pctZona(r)) + " %"}</dd></dl>` : "";
+        const resumenAnio = r ? `<dl><dt>Bosque ${a}</dt><dd>${ha(r[IS.bosque])}</dd><dt>Zona forestal</dt><dd>${ha(r[IS.zona])}</dd><dt>Fuera de la cobertura arbórea estimada en esa zona</dt><dd>${nf2.format(r[IS.zona] - r[IS.bosque])} ha</dd><dt>% de la zona forestal</dt><dd>${pctZona(r) == null ? "—" : nf1.format(pctZona(r)) + " %"}</dd></dl>` : "";
         el.innerHTML = `<h3>${esc(st.sel)}</h3>` + resumenAnio + tiposAnio(st.sel) + seccionUsoSuelo(st.sel);
       } else {
         el.innerHTML = `<h3>Detalle · ${a}</h3><p class="vacio">Toca un municipio en el mapa o en la tabla, o búscalo por nombre, para ver su cobertura y composición por tipo de bosque en ${a}. Abajo, el total estatal.</p>`

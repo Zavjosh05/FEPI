@@ -272,6 +272,8 @@ def test_capa_uso_suelo_serie_vii(abrir, indice, servidor):
     assert indice["titulo"] in resumen.locator("h4").inner_text()
     assert resumen.locator(".usv-barras li").count() == 5
     texto_estatal = resumen.inner_text()
+    assert "2,233,755.50 ha" in texto_estatal and "1,424.50 ha" in texto_estatal
+    expect(page.locator("#aviso")).to_contain_text("fuera de la cobertura arbórea estimada")
     for val in usv["totales"]:
         assert miles(val) + " ha" in texto_estatal, (val, texto_estatal)
 
@@ -285,6 +287,7 @@ def test_capa_uso_suelo_serie_vii(abrir, indice, servidor):
         timeout=20_000,
     )
     texto_muni = resumen.inner_text()
+    assert "Superficie estatal de referencia" not in texto_muni
     assert muni in resumen.locator("h4").inner_text()
     for val in usv["por_mun"][muni]:
         assert miles(val) + " ha" in texto_muni, (muni, val, texto_muni)

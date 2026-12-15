@@ -36,6 +36,8 @@ def test_hu_7_2_historico_cuadra_por_zona_y_por_municipio():
         tipos, usos = np.split(datos, [len(h["tipos"])], axis=1)
         np.testing.assert_array_equal(tipos.sum(axis=1), usos[:, h["usos"].index("Árboles")])
         np.testing.assert_array_equal(usos[:, :, 0].sum(axis=1), usos[:, :, 1].sum(axis=1))
+        assert (usos[:, :, 0].sum(axis=1) <= h["celdas"]).all()
+        assert sum(h["celdas"][1:]) == h["celdas"][0]
     for anio in range(1970, 2026):
         total, *municipales = h["incendios"][str(anio)]
         if anio < 2012:
@@ -51,11 +53,16 @@ def test_hu_7_2_historico_consulta_y_exportacion(abrir, servidor):
     datos = page.locator("#hist-datos")
     expect(datos).to_contain_text("Coníferas")
     expect(datos).to_contain_text("Agrícola")
+    expect(datos).to_contain_text("Exactitud estimada del destino")
     expect(datos).to_contain_text("1,079")
     expect(datos).to_contain_text("796")
     page.select_option("#hasta", "2026")
     expect(page.locator("#hist-fuegos")).to_contain_text("Sin dato")
     page.select_option("#hist-serie", "anual")
+    page.select_option("#hist-desde", "2017")
+    page.select_option("#hist-hasta", "2024")
+    expect(datos.locator("[data-superficie-comun]")).to_contain_text("1,289.52 ha")
+    expect(datos).to_contain_text("1,736,788.23")
     page.select_option("#hist-zona", label="Toluca")
     page.select_option("#hist-desde", "2018")
     page.select_option("#hist-hasta", "2022")
@@ -67,6 +74,8 @@ def test_hu_7_2_historico_consulta_y_exportacion(abrir, servidor):
     with descarga.value.path().open(encoding="utf-8-sig", newline="") as f:
         filas = list(csv.DictReader(f))
     assert {r["Territorio"] for r in filas} == {"Toluca"}
+    arboles, otras = [r for r in filas if r["Indicador"].endswith(("Árboles en todo el territorio", "Otras coberturas sin árboles"))]
+    assert arboles["Ganancia"] == otras["Pérdida"] and arboles["Pérdida"] == otras["Ganancia"]
     assert {r["Unidad"] for r in filas} == {"ha", "eventos"}
     assert all(r["Ganancia"] and r["Pérdida"] for r in filas if r["Unidad"] == "ha")
     page.select_option("#hist-serie", "fuego")
@@ -86,6 +95,7 @@ def test_hu_7_2_celdas_del_mapa_coinciden_con_las_hectareas_publicadas(indice):
             capas[anio] = np.asarray(imagen)
     a, b = capas[2017], capas[2024]
     comunes = (a != 0) & (b != 0) & (a != 10) & (b != 10)
+    assert np.count_nonzero(a) == h["celdas"][0]
     filas = h["pares"]["2017_2024"][0]
     for i in range(len(h["tipos"])):
         x, y = a == 12 + i, b == 12 + i

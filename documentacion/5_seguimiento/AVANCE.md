@@ -439,3 +439,4 @@ tiene el sistema, el fundamento en las ROP, los archivos, las pruebas y cuándo 
 | MO-164 | HU-3.2 · Datos de celebración, derechos, obligaciones y firmas por parte en los seis programas y el convenio de PSAHEM (D-163) | Hecho | 34/34 pruebas específicas. Se verificaron siete PDF reales. Los instrumentos enviados conservan su versión. |
 | MO-165 | HU-2.3 · Presupuesto, selección y filtro de factibles (P-185) | Hecho | 28/28 pruebas. Con $26,000 se rechazan dos apoyos de $25,550 y se conserva el remanente de $450. |
 | MO-166 | HU-4.1 · Calendario y acuses de Guardabosques (D-164) | Hecho | 4/4 pruebas dirigidas de periodos, importes, validación previa y cierre. |
+| MO-168 | HU-7.2 · Balance de áreas sin arbolado y referencia estatal (C-21) | Hecho | 7/7 pruebas de cobertura, mapa, uso de suelo y exportación. |
