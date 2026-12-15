@@ -258,6 +258,7 @@ su tarea. Si un cambio ajeno rompe tus pruebas, avisa con un mensaje con la prue
 | Agente 2026-12-14 17:50 (máquina 2, Omar) | G-30 · Scripts de prueba por etapa con doble clic, adaptables a cambios hechos a mano y en paralelo por programa | Rutas liberadas | 2026-12-14 17:50 | Terminado y subido (G-30, MO-146). `test_nucleo_escenario.py` 11/11 y recorrido de los seis programas en una base aparte. Después de actualizar, `docker compose up --build` para que el sistema use el escenario nuevo |
 | Agente 4 | W-69 · Parte 4. Acuse, primer acceso y continuidad en PS y PEG (P-170, MO-147) | Rutas liberadas | 2026-12-14 18:07 | Publicado hasta `a284c1d` sobre `402dd9b`. 12/12 de aplicación y 2/2 de navegador. [Resultados y pendiente de recuperación](documentacion/5_seguimiento/pruebas_ps_peg/AGENTE_4_PS_PEG.md). |
 | Agente 4 | HU-5.1 · Número de cuenta del comprobante en Pagos (P-171, MO-148) | Rutas liberadas | 2026-12-14 18:35 | Terminado en `cb3dfa7`. 6/6 pruebas focalizadas y 5/5 específicas tras ajustar la detección de cuentas parcialmente ocultas. |
+| Agente 4 | G-31 · Comprobantes de las guías compatibles con P-171 (MO-149) | Rutas liberadas | 2026-12-14 18:49 | Terminado en `a5c79df`. Lectura de 6/6 PDF y prueba en navegador con el archivo de PS, 1/1. |
 
 ### Mensajes
 
