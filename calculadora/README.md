@@ -293,11 +293,20 @@ código y los mismos archivos de datos:
 
 Las dos necesitan internet para cargar D3 y TopoJSON (cdnjs). Tiene dos modos:
 
-- **Comparar años** (Desde → Hasta): 2023 → 2024, 2024 → 2025, 2023 → 2025 y el preliminar
-  2025 → 2026 de septiembre-octubre, marcado así porque es otra temporada. Las comparaciones
-  nov-dic salen de la serie, así que la cifra de cada año es la misma en todas. Las combinaciones
-  sin datos dicen "sin datos"; si eliges una, el otro año se ajusta al más cercano que sí tiene.
-- **Un año** (CF-DEV-10): el bosque de ese año en el mapa (cada celda según qué parte de ella tiene
+- **Comparar años** (Desde → Hasta): es el **único selector de años** de la página; gobierna a la
+  vez las cifras, la tabla de municipios, la tabla «Comparar bosque, uso del suelo e incendios» y
+  el «Antes / después» del mapa. Lista la unión de los años de todas las fuentes (hoy 2012–2026:
+  serie NDVI 2023–2025 y el preliminar 2026, cobertura anual 2017–2024 e incendios por municipio
+  2012–2025) y crece sola al agregar años. Los balances NDVI existen para 2023 → 2024,
+  2024 → 2025, 2023 → 2025 y el preliminar 2025 → 2026 de septiembre-octubre, marcado así porque es
+  otra temporada; las comparaciones nov-dic salen de la serie, así que la cifra de cada año es la
+  misma en todas. Un par sin balance NDVI (p. ej. 2019 → 2024) no se ajusta solo: las cifras y la
+  tabla dicen «Sin datos de bosque NDVI para 2019 → 2024» (nunca cero) y el mapa pasa al «Antes /
+  después» con una capa que tenga esos años; al volver a un par con balance, regresa la vista que
+  había. Si el par queda al revés, el otro extremo se mueve al par con balance más cercano.
+- **Un año** (CF-DEV-10): con la misma lista de años; al entrar toma el año «Hasta» y al volver ese
+  año queda como «Hasta». Un año fuera de la serie NDVI dice «Sin datos de bosque NDVI para 2019».
+  El bosque de ese año en el mapa (cada celda según qué parte de ella tiene
   bosque), sus cifras (bosque, % de la zona forestal, cambio desde el año anterior y sus partes,
   tendencia), la tabla de municipios de ese año y, en el panel, el bosque por tipo con su
   tendencia y el uso al que pasaron las otras pérdidas.
@@ -379,31 +388,38 @@ se aplica solo a las otras pérdidas de la serie local.
 
 #### Comparar bosque, uso del suelo e incendios
 
-En el mapa pulsa **Antes / después** y elige una capa y dos años. Arrastra el círculo de la
-división o usa el deslizador inferior con las flechas del teclado. Las dos mitades conservan
-el mismo acercamiento. Toca un municipio para consultar sus cifras y usa **Tabla y CSV** para
-ver el desglose. También puedes empezar por la tabla y pulsar **Ver en el mapa**.
+En el mapa pulsa **Antes / después** y elige una capa. Los dos años son los del selector
+«Desde → Hasta» de arriba (el panel los repite como texto y **Cambiar años** lleva a ese
+selector); no hay otro selector de años. Cada capa dice en su nombre qué años tiene. Si a la capa
+le falta un año del par, el rótulo de ese lado y el aviso sobre el mapa lo dicen («Sin datos para
+2025 en esta capa (cobertura anual: 2017–2024)») y ese lado queda vacío, nunca en cero. Arrastra
+el círculo de la división o usa el deslizador inferior con las flechas del teclado. Las dos
+mitades conservan el mismo acercamiento. Toca un municipio para consultar sus cifras y usa
+**Tabla y CSV** para ver el desglose. También puedes empezar por la tabla y pulsar **Ver en el mapa**.
 
-| Capa del comparador | Qué muestra |
-| --- | --- |
-| Densidad de bosque · NDVI | Los balances anuales del cálculo local, de 2023 a 2025. La comparación preliminar de 2026 no dispone de dos capas anuales. |
-| Ganancia y pérdida de bosque | En 2017–2024, verde para el bosque presente ambos años, naranja para la pérdida en el lado anterior y azul para la ganancia en el posterior. Se limita a la zona forestal de INEGI. |
-| Arbolado por tipo de bosque | Arbolado de cada año según la zona fija de INEGI Serie VII, incluida una clase fuera de la zona forestal. |
-| Uso y cobertura del suelo | Ocho clases observadas por satélite. Las celdas sin datos comparables quedan en gris en las dos mitades. |
-| Incendios por municipio | Conteos de 2012 a 2025 con la misma escala en ambos años. Los datos anteriores solo permiten consultas estatales. |
+| Capa del comparador | Años | Qué muestra |
+| --- | --- | --- |
+| Densidad de bosque · NDVI | 2023–2025 | El bosque nov-dic de cada año de la serie (`bosque_AAAA.png`), un lado por año. El preliminar 2026 (sep-oct) no tiene capa: su lado dice «sin datos». |
+| Ganancia y pérdida de bosque | 2017–2024 | Verde para el bosque presente ambos años, naranja para la pérdida en el lado anterior y azul para la ganancia en el posterior. Se limita a la zona forestal de INEGI. Necesita los dos años. |
+| Arbolado por tipo de bosque | 2017–2024 | Arbolado de cada año según la zona fija de INEGI Serie VII, incluida una clase fuera de la zona forestal. Con un solo año disponible se pinta ese lado. |
+| Uso y cobertura del suelo | 2017–2024 | Ocho clases observadas por satélite. Las celdas sin datos comparables quedan en gris. Con un solo año disponible se pinta ese lado. |
+| Incendios por municipio | 2012–2025 | Conteos con la misma escala en ambos años. Los datos anteriores solo son estatales (tabla). |
 
 Las ocho cuadrículas anuales se generan con `--historico`. Se guarda una banda por año
 con las clases de cobertura y la zona de los píxeles arbolados. El sitio pide únicamente
 los años elegidos. Los incendios se representan sobre los límites municipales del mapa.
 
 En **Comparar años**, abre **Comparar bosque, uso del suelo e incendios**. Elige un municipio o
-el Estado de México y descarga el CSV con los años, la fuente y las unidades. Hay tres opciones.
+el Estado de México y descarga el CSV con los años, la fuente y las unidades. Los años son los del
+selector «Desde → Hasta» de arriba; la tabla no tiene selector propio. Cambiar los años no le
+quita la serie ni el territorio elegidos; cambiar la capa del comparador o el municipio del mapa
+(o pulsar **Tabla y CSV**) sí la lleva a lo que muestra el mapa. Hay tres opciones.
 
-- **Comparación del mapa** sigue los años de los controles principales. Muestra el balance NDVI,
-  el cambio por tipo de bosque y el destino estimado de las otras pérdidas. Conserva la temporada
-  de cada comparación, incluida la preliminar de septiembre y octubre de 2025 y 2026.
-- **Cobertura anual** ofrece las 28 parejas de años de 2017 a 2024 en tablas independientes
-  del mapa. Utiliza la tesela 14Q del [catálogo público de Impact Observatory, Microsoft y Esri](https://registry.opendata.aws/io-lulc/)
+- **Comparación del mapa**: el balance NDVI, el cambio por tipo de bosque y el destino estimado
+  de las otras pérdidas. Conserva la temporada de cada comparación, incluida la preliminar de
+  septiembre y octubre de 2025 y 2026. Un par sin balance dice «Sin datos de bosque NDVI».
+- **Cobertura anual**: cualquiera de las 28 parejas de años de 2017 a 2024; con un año fuera de
+  ese rango dice «Sin datos para 2025 en esta serie». Utiliza la tesela 14Q del [catálogo público de Impact Observatory, Microsoft y Esri](https://registry.opendata.aws/io-lulc/)
   (Sentinel-2 de la ESA, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
   Se toma el píxel original de 10 m en el centro de cada celda de la malla publicada de 90 m.
   Cada muestra representa 0.81 ha. Se conservan solo celdas clasificadas y sin nubes en ambos
@@ -416,7 +432,9 @@ el Estado de México y descarga el CSV con los años, la fuente y las unidades. 
   El [registro por incendio](https://idefor.cnf.gob.mx/documents/3249/download) permite contar
   por municipio en 2012–2025. Se deduplica por año y clave y se coteja la suma con el total
   estatal. El conteo es de enero a diciembre. Los polígonos de la capa de área quemada del mapa
-  cubren otros periodos. Un año sin recuento se marca «Sin dato».
+  cubren otros periodos. Un año sin recuento se marca «Sin dato». Las barras muestran toda la serie
+  del territorio (desde 1970 para el Estado, desde 2012 por municipio) con los dos años elegidos
+  resaltados.
 
 Las zonas de coníferas, encino y otros tipos son las de INEGI Serie VII. Se estima el cambio
 de superficie arbolada en cada zona fija. El inventario de especies no tiene mediciones anuales.
@@ -462,7 +480,9 @@ python -m http.server 8766 --bind 127.0.0.1 --directory ../docs/calculadora
     │                                celda), tipos, campos, años, comparaciones (metadatos y banderas
     │                                preliminar / fuego_incompleto), umbral, totales del Estado por
     │                                año y tipo (`serie.tot`), evolucion_estatal, tendencia del
-    │                                Estado, validación y la lista de archivos
+    │                                Estado, validación, la lista de archivos y, con `--historico`,
+    │                                `historico_anios` (años de cobertura anual y de incendios por
+    │                                municipio, para el selector de años sin bajar `historico.json`)
     ├── municipios.topojson          125 municipios (`municipios`) y el contorno (`estado`), en
     │                                EPSG:32614, con arcos compartidos y simplificados a 45 m
     ├── anios/AAAA.json              Un año: por municipio y tipo de bosque [zona, bosque, incendio,

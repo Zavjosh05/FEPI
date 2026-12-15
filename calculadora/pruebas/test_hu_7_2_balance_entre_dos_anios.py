@@ -317,3 +317,98 @@ def test_hu_7_2_capturas_claro_oscuro_y_movil(browser, servidor):
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "scroll horizontal en móvil"
         assert reg.errores == [], reg.errores
         ctx.close()
+
+
+# ---------------------------------------------------------------- Un solo selector de años (tarjetas, tablas y comparador)
+
+def _anios_publicados():
+    """La unión de los años de las fuentes de la página: serie y comparaciones NDVI, cobertura anual e
+    incendios por municipio (historico_anios del índice)."""
+    idx = _leer("indice.json")
+    anios = {a for c in idx["comparaciones"] for a in (c["base"], c["actual"])} | set(idx["serie"]["anios"])
+    h = idx.get("historico_anios") or {}
+    return sorted(anios | set(h.get("cobertura", [])) | set(h.get("incendios", [])))
+
+
+def _opciones(page, sel):
+    return page.eval_on_selector_all(f"{sel} option", "os => os.map(o => [o.value, o.textContent])")
+
+
+def test_hu_7_2_un_solo_selector_de_anios_gobierna_cifras_tabla_y_comparador(abrir):
+    from playwright.sync_api import expect
+    page, reg = abrir()
+    # Ya no hay selectores de años en el comparador ni en la tabla histórica
+    for viejo in ("#comp-inicio", "#comp-fin", "#hist-desde", "#hist-hasta"):
+        assert page.locator(viejo).count() == 0, viejo
+    # Los años son la unión de las fuentes (crece sola) y las opciones dicen solo el año
+    anios = _anios_publicados()
+    assert anios == list(range(anios[0], anios[-1] + 1)) and anios[0] <= 2017 and anios[-1] >= 2026
+    desde, hasta = _opciones(page, "#desde"), _opciones(page, "#hasta")
+    assert [int(v) for v, _ in desde] == anios[:-1] and [int(v) for v, _ in hasta] == anios[1:]
+    assert all(t == v for v, t in desde + hasta), "las opciones no llevan «sin datos»"
+    assert "cobertura anual 2017–2024" in page.locator("#pista-fuentes").inner_text()
+
+    # El comparador repite el par de arriba como texto
+    page.get_by_role("radio", name="Antes / después", exact=True).click()
+    primero = page.locator("image.raster:not(.raster-despues)")
+    segundo = page.locator("image.raster-despues")
+    expect(primero).to_have_attribute("data-capa", "bosque_2024.png")
+    expect(page.locator("#comp-periodo")).to_contain_text("2024 → 2025")
+
+    # Un año sin capa NDVI: las cifras, la tabla y el mapa lo dicen; nada en cero
+    page.select_option("#desde", "2019")
+    expect(page.locator("#cifra-sin-datos")).to_contain_text("Sin datos de bosque NDVI para 2019 → 2025")
+    expect(page.locator("#filas")).to_contain_text("Sin datos de bosque NDVI para 2019 → 2025")
+    expect(page.locator("#balance")).to_be_hidden()
+    expect(page.locator("#comp-periodo")).to_contain_text("2019 → 2025")
+    expect(page.locator("#aviso-capa")).to_contain_text("Sin datos para 2019 en esta capa")
+    expect(page.locator("#comp-anios b").first).to_contain_text("2019 · sin datos")
+    expect(segundo).to_have_attribute("data-capa", "bosque_2025.png")
+    assert primero.get_attribute("href") is None
+    expect(page.get_by_role("radio", name="Cambio de cobertura", exact=True)).to_be_disabled()
+    assert " 0 " not in page.locator("#cifras").inner_text()
+
+    # Otra capa del comparador con el mismo par: dice qué año le falta
+    page.select_option("#comp-capa", "cambio")
+    expect(page.locator("#aviso-capa")).to_contain_text("Sin datos para 2025 en esta capa (cobertura anual: 2017–2024)")
+    page.select_option("#hasta", "2024")
+    expect(primero).to_have_attribute("data-capa", "historico_2019.png")
+    expect(segundo).to_have_attribute("data-capa", "historico_2024.png")
+    expect(page.locator("#aviso-capa")).to_be_hidden()
+
+    # De vuelta a un par con balance: tarjetas y tabla vuelven con sus cifras
+    page.select_option("#desde", "2023")
+    expect(page.locator("#balance-titulo")).to_contain_text("2023 → 2024")
+    expect(page.locator("#cifra-sin-datos")).to_have_count(0)
+    assert page.locator("#filas tr").count() > 50
+    assert reg.errores == [], reg.errores
+
+
+def test_hu_7_2_el_anio_unico_usa_la_misma_lista_y_avisa_sin_datos(abrir):
+    from playwright.sync_api import expect
+    page, reg = abrir()
+    # Un par sin balance pasa el mapa al comparador y, al volver a un par con balance, regresa la vista
+    page.select_option("#hasta", "2026")
+    expect(page.get_by_role("radio", name="Antes / después", exact=True)).to_have_attribute("aria-checked", "true")
+    page.select_option("#desde", "2025")
+    expect(page.get_by_role("radio", name="Cambio de cobertura", exact=True)).to_have_attribute("aria-checked", "true")
+    expect(page.locator("#balance-titulo")).to_contain_text("preliminar")
+
+    # «Un año» abre el año «Hasta» con la misma lista de años
+    page.get_by_role("radio", name="Un año", exact=True).click()
+    expect(page.locator("#anio")).to_have_value("2026")
+    assert [int(v) for v, _ in _opciones(page, "#anio")] == _anios_publicados()
+    expect(page.locator("#cifra-sin-datos")).to_contain_text("Sin datos de bosque NDVI para 2026")
+    expect(page.locator("#aviso-capa")).to_contain_text("Sin datos para 2026 en esta capa")
+    expect(page.locator("#filas")).to_contain_text("Sin datos de bosque NDVI para 2026")
+    page.select_option("#anio", "2024")
+    esperar_lista(page, "bosque_2024.png")
+    expect(page.locator("#cifra-sin-datos")).to_have_count(0)
+    expect(page.locator("#aviso-capa")).to_be_hidden()
+
+    # Al volver, ese año queda como «Hasta» y «Desde» pasa a un par con balance
+    page.get_by_role("radio", name="Comparar años", exact=True).click()
+    expect(page.locator("#hasta")).to_have_value("2024")
+    expect(page.locator("#desde")).to_have_value("2023")
+    expect(page.locator("#balance-titulo")).to_contain_text("2023 → 2024")
+    assert reg.errores == [], reg.errores

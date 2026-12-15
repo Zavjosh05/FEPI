@@ -799,8 +799,12 @@ def main():
                            a.incendios, a.infys, a.zona_forestal)
     if a.historico:
         from historico import generar
-        archivos["historico.json"] = generar(archivos)
+        h = archivos["historico.json"] = generar(archivos)
         archivos["indice.json"]["archivos"] = sorted(k for k in archivos if k != "indice.json")
+        # Años del histórico en el índice: la página arma su único selector de años sin bajar historico.json
+        archivos["indice.json"]["historico_anios"] = {
+            "cobertura": sorted(int(a) for a in h["anios"]),
+            "incendios": sorted(int(a) for a, v in h["incendios"].items() if len(v) > 1)}
     idx = archivos["indice.json"]
     plantilla = (Path(__file__).resolve().parent / "plantilla_mapa.html").read_text(encoding="utf-8")
     resumen = (f"{len(idx['comparaciones'])} comparación(es)"
