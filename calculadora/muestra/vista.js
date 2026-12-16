@@ -37,9 +37,9 @@
   rotuloOficial.className = "toggle-texto";
   rotuloOficial.textContent = "Polígono oficial";
   rotuloOficial.before(elToggleAmpliada.querySelector(".toggle-pista").cloneNode());
-  elToggleOficial.title = "Ver la superficie oficial de INEGI y la proporción cubierta en el territorio elegido";
+  elToggleOficial.title = "Usar la serie de cobertura del polígono INEGI y ver la proporción cubierta";
   interruptores.append(elToggleOficial, elToggleAmpliada);
-  elVerPoligonoOficial.addEventListener("change", pintarMuestra);
+
   ver("selector-vista").onchange = e => {
     const opcion = [...ver("vistas").children].find(b => b.dataset.vista === e.target.value);
     if (opcion) opcion.click();
@@ -100,35 +100,87 @@
     selector.value = st.vista;
   }
 
+  function soloCopaINEGI() {
+    return st.verPoligonoOficial && !usaAmpliada();
+  }
+
+  function cuadriculaCambio(par) {
+    const archivo = "cambio_copa_" + par.id + ".png";
+    return soloCopaINEGI() && archivosSet.has("cuadriculas/" + archivo) ? archivo : "cambio_" + par.id + ".png";
+  }
+
+  function superficieCopa(k, nombre) {
+    const m = medicionActual(nombre);
+    if (m.neto == null) return null;
+    if (k === "perdida") return m.perdida;
+    if (k === "ganancia") return m.ganancia;
+    return m.inicio - m.perdida;
+  }
+
+  function claseCopa(nombre) {
+    const m = medicionActual(nombre);
+    return m.neto == null || m.inicio < D.minimo ? "poco" : claseCortes(m.neto / m.inicio * 100, CORTES);
+  }
+
+  function tablaCopaINEGI() {
+    return Object.keys(ZAMUN.municipios).flatMap(nombre => {
+      const {inicio, fin, zona, neto, perdida, ganancia} = medicionActual(nombre);
+      if (fin == null || (!enAnio() && neto == null)) return [];
+      const v = enAnio() ? {bosque:fin,zona,pzona:zona > 0 ? fin/zona*100 : null}
+        : {base:inicio,actual:fin,neto,otras:perdida,gan:ganancia,inc:null,pct:inicio >= D.minimo ? neto / inicio * 100 : null};
+      return [{nombre, v, conBosque:(enAnio() ? fin : inicio) > 0}];
+    });
+  }
+
+  function detalleCopa(nombre) {
+    const {b,a,inicio,fin,neto} = medicionActual(nombre);
+    const fila = (anio, valor) => "<dt>Copa " + anio + "</dt><dd>" + (valor == null ? "Sin dato" : ha(valor)) + "</dd>";
+    return "<dl>" + (enAnio() ? "" : fila(b,inicio)) + fila(a,fin) +
+      (neto == null ? "" : "<dt>Cambio neto</dt><dd>" + signo(neto) + " ha</dd>") + "</dl>";
+  }
+
+  function pintarDetalleCopa(el) {
+    el.innerHTML = "<h3>" + esc(st.sel || D.titulo) + "</h3><p>Copa en el polígono de INEGI</p>" + detalleCopa(st.sel)
+      + (st.sel ? '<button class="comp-volver" type="button">Ver todo el estado</button>' : "")
+      + (S ? graficaSerie(st.sel) : "");
+    if (st.sel) el.querySelector(".comp-volver").onclick = () => ver("buscar-limpiar").click();
+    activarGraficas(el);
+  }
+
   // Las tarjetas y la descarga usan la misma fila del municipio o el total solicitado.
-  function medicionActual() {
+  function medicionActual(nombre = st.sel) {
     const b = st.desde, a = enAnio() ? st.anio : st.hasta;
     const par = enAnio() || faltaNdvi() ? null : P();
     const ampliada = usaAmpliada();
-    const z = zaValores(st.sel, a);
-    const r = {a, b, zona:z?.zona, ampliada, par, z};
+    const copa = soloCopaINEGI();
+    const campo = copa ? "arb" : "bosque";
+    const z = zaValores(nombre, a);
+    const r = {a, b, zona:z?.zona, ampliada, copa, par, z};
     if (enAnio()) {
-      r.fin = ampliada ? z?.bosque : bosquePropio(st.sel,a);
-    } else if (ampliada) {
+      r.fin = ampliada || copa ? z?.[campo] : bosquePropio(nombre,a);
+    } else if (ampliada || copa) {
       const clave = b + "_" + a;
       const balance = ZA.pares[clave];
-      r.inicio = zaValores(st.sel,b)?.bosque;
-      r.fin = z?.bosque;
+      r.inicio = zaValores(nombre,b)?.[campo];
+      r.fin = z?.[campo];
       if (balance?.comparable) {
-        const filaZA = st.sel ? ZAMUN?.pares[clave]?.[st.sel] : [balance.perdida,balance.ganancia,balance.neto];
-        if (filaZA) [r.perdida,r.ganancia,r.neto] = filaZA;
+        const total = copa ? balance.arb : balance;
+        const filaZA = ZAMUN?.pares[clave]?.[nombre];
+        const k = copa ? 3 : 0;
+        if (!nombre && total) [r.perdida,r.ganancia,r.neto] = [total.perdida,total.ganancia,total.neto];
+        else if (filaZA) [r.perdida,r.ganancia,r.neto] = filaZA.slice(k,k+3);
       } else r.distintas = !!balance || noComparable(par);
     } else if (par) {
-      const fila = st.sel ? par.filas[st.sel] : par.tot;
+      const fila = nombre ? par.filas[nombre] : par.tot;
       if (fila) {
-        const valor = k => st.sel ? fila[I[k]] : fila[k];
+        const valor = k => nombre ? fila[I[k]] : fila[k];
         r.inicio = valor("base");
         r.fin = valor("actual");
         if (noComparable(par)) r.distintas = true;
         else {
           r.perdida = valor("otras") + (esSinDatos(par) ? 0 : valor("inc"));
           r.ganancia = valor("gan");
-          r.neto = st.sel ? valor("neto") : r.fin - r.inicio;
+          r.neto = nombre ? valor("neto") : r.fin - r.inicio;
         }
       }
     }
@@ -163,7 +215,7 @@
     actualizarBotonLimpiar();
     const r = medicionActual(), lugar = st.sel || D.titulo;
     const {a,b,ampliada,par,fin,inicio,neto,perdida,ganancia} = r;
-    const cobertura = ampliada ? "Bosque y otra vegetación" : "Bosque con copa";
+    const cobertura = ampliada ? "Bosque y otra vegetación" : r.copa ? "Copa dentro del polígono INEGI" : "Bosque con copa";
     const periodo = enAnio() ? String(a) : b + " – " + a;
     const disponible = Number.isFinite(neto);
     const pct = disponible && inicio > 0 ? pctTxt(neto * 100 / inicio) : "";
@@ -181,6 +233,7 @@
     elToggleOficial.classList.toggle("activa", oficial);
     const ficha = ver("resumen-poligono");
     ficha.hidden = !oficial;
+    if (!oficial) ficha.replaceChildren();
     if (oficial) {
       const proporcion = porcentaje == null ? "Sin dato" : nf1.format(porcentaje) + " %";
       ficha.innerHTML = `<div><span>Superficie oficial · INEGI</span><b>${valor(ref)}</b></div>
@@ -210,7 +263,9 @@
       if (incendio) informe += aviso("Incendios · Datos incompletos. " + incendio + ". No se puede determinar la pérdida total por fuego.");
       if (par?.preliminar) informe += aviso("Medición preliminar de otra temporada. Interpreta el cambio con cautela.");
     } else informe = "<h3>Lectura del año</h3><p>La cobertura indica cuántas hectáreas tenían vegetación detectable en el año seleccionado. El interruptor Polígono oficial permite comparar esta medición con la superficie de referencia de INEGI.</p>";
-    if (ampliada) informe += '<div class="metodo">' + esc("La serie rápida cambia también la medición de copa. " +
+    if (r.copa && fin != null) informe += '<div class="metodo">Se mide la copa de árboles dentro del polígono INEGI con la serie rápida. Activa la otra vegetación para sumar arbustos y pastizales.</div>';
+    if (r.copa && fin == null) informe += aviso("La serie del polígono no cubre el año elegido. El mapa conserva la capa de referencia disponible.");
+    if (ampliada) informe += '<div class="metodo">' + esc("La serie ampliada ya incluye el polígono INEGI. La cobertura suma árboles y otra vegetación. " +
       (r.z?.bosque != null ? ha(r.z.arb) + " de copa y " + ha(r.z.otra) + " de otra vegetación en " + a + "." : "Sin medición ampliada para " + a + ".")) + "</div>";
 
     ver("informe").innerHTML = informe;
@@ -219,15 +274,25 @@
       titulo.textContent = "Capas · " + (ampliada && hayCambioAmp(par) ? "zona ampliada" : "zona arbolada");
       // La leyenda original describe toda la capa estatal, incluso con un municipio seleccionado.
       if (st.sel) titulo.textContent += " · totales estatales";
-      if (incendio) {
+      if (r.copa) {
+        const total = medicionActual(null);
+        const valores = [null, total.inicio - total.perdida, null, total.perdida, total.ganancia];
+        for (const control of ver("leyenda").querySelectorAll("input[data-k]")) {
+          const k = Number(control.dataset.k), etiqueta = control.parentElement;
+          etiqueta.querySelector(".cifra-ha").textContent = Number.isFinite(valores[k]) ? ha(valores[k]) : "sin dato";
+          if (k === 2) etiqueta.closest("li").hidden = true;
+          if (k === 3) etiqueta.querySelector(".muestra").nextSibling.textContent = "Pérdida total";
+        }
+        ver("nota-mapa").textContent = "Copa dentro del polígono INEGI · Serie rápida.";
+      } else if (incendio) {
         const fuego = ver("leyenda").querySelector('[data-k="2"]')?.parentElement.querySelector(".cifra-ha");
         if (fuego) fuego.textContent = esSinDatos(par) ? "sin dato" : "datos parciales";
       }
     }
-    if (st.vista === "bosque" && st.sel) {
+    if (st.vista === "bosque" && (st.sel || r.copa)) {
       ver("nota-mapa").textContent = "Cobertura detectada en " + lugar + " en " + a + " · " + valor(fin);
     }
-    ver("analisis").hidden = !disponible || ampliada;
+    ver("analisis").hidden = !disponible || ampliada || r.copa;
     ver("exportar-consulta").onclick = () => descargarCSV("cobertura-" + a + ".csv",[
       ["Territorio","Cobertura","Año inicial","Año final","Inicio (ha)","Final (ha)","Cambio (ha)","Pérdida (ha)","Ganancia (ha)","Superficie oficial INEGI (ha)","Porcentaje cubierto (%)","Estado","Limitación de incendios"],
       [lugar,cobertura,enAnio() ? "" : b,a,inicio,fin,neto,perdida,ganancia,oficial ? ref : null,oficial && porcentaje != null ? porcentaje.toFixed(1) : null,estado,incendio]

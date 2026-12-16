@@ -20,6 +20,15 @@ def generar(salida):
         if clave not in archivos["indice.json"]["archivos"]:
             archivos["indice.json"]["archivos"].append(clave)
 
+    # La página normal usa la serie de noviembre-diciembre para estos tres pares.
+    for par in archivos["indice.json"]["comparaciones"]:
+        if par["metodo"] == "oficial":
+            archivo = "cambio_copa_" + par["clave"] + ".png"
+            png = AQUI / "copa" / ("cambio_" + par["clave"] + ".png")
+            clave = "cuadriculas/" + archivo
+            archivos[clave] = "data:image/png;base64," + b64encode(png.read_bytes()).decode("ascii")
+            archivos["indice.json"]["archivos"].append(clave)
+
     def insertar(texto, original, nuevo):
         if texto.count(original) != 1:
             raise ValueError(f"Revisar la integración con el mapa publicado en {original!r}")
@@ -40,6 +49,26 @@ def generar(salida):
     final = insertar(final, 'nombre === "incendios" && (document', 'nombre === "uso" && (document')
     final = insertar(final, 'st.pestana !== "incendios"', 'st.pestana !== "uso"')
     final = insertar(final, 'irA("incendios", historico)', 'irA("uso", historico)')
+    # Un único cambio de estado vuelve a dibujar la cobertura y sus consumidores.
+    final = insertar(final, "st.verPoligonoOficial = elVerPoligonoOficial.checked;\n      pintarRaster();",
+                     "actualizar(e => { e.verPoligonoOficial = elVerPoligonoOficial.checked; });")
+    final = insertar(final, "e.sel || e.incluirOtra", "e.sel || e.incluirOtra || e.verPoligonoOficial")
+    final = insertar(final, "const nombre = oficial && archivosSet.has", "const nombre = !soloCopaINEGI() && oficial && archivosSet.has")
+    final = final.replace('`cambio_${p.id}.png`', "cuadriculaCambio(p)")
+    final = insertar(final, '\n      return { clave: `cambio_${P().id}.png`, src: urlCuadricula(`cambio_${P().id}.png`)',
+                     "\n      return { clave: cuadriculaCambio(P()), src: urlCuadricula(cuadriculaCambio(P()))")
+    final = insertar(final, 'let lista, tablaAmp = false;\n    if (enAnio())',
+                     'let lista, tablaAmp = false;\n    if (soloCopaINEGI()) lista = tablaCopaINEGI();\n    else if (enAnio())')
+    final = insertar(final, 'const notaAmp = tablaAmp', 'const notaAmp = soloCopaINEGI() ? "Copa dentro del polígono INEGI. La pérdida es total. Los incendios se consultan aparte." : tablaAmp')
+    final = insertar(final, 'function haCapa(k, nombre) {', 'function haCapa(k, nombre) {\n    if (soloCopaINEGI()) return superficieCopa(k, nombre);')
+    final = insertar(final, 'globo.innerHTML = `<b>${esc(u.nombre)}</b>` + cuerpo;',
+                     'if (soloCopaINEGI() && ["bosque","cobertura","neto"].includes(st.vista)) cuerpo = detalleCopa(u.nombre);\n    globo.innerHTML = `<b>${esc(u.nombre)}</b>` + cuerpo;')
+    final = insertar(final, 'unidades.attr("class", u => "u " + (st.vista === "tendencia"',
+                     'unidades.attr("class", u => "u " + (st.vista === "neto" && soloCopaINEGI() ? claseCopa(u.nombre) : st.vista === "tendencia"')
+    final = insertar(final, 'incTxt(x.v.inc, P())', 'soloCopaINEGI() ? "—" : incTxt(x.v.inc, P())')
+    final = insertar(final, 'sinInc ? "sin dato" : +x.v.inc.toFixed(2)', 'soloCopaINEGI() || sinInc ? "sin dato" : +x.v.inc.toFixed(2)')
+    final = insertar(final, 'const el = document.getElementById("detalle");\n    if (esHistorico())',
+                     'const el = document.getElementById("detalle");\n    if (soloCopaINEGI() && ["cobertura","bosque","neto"].includes(st.vista)) { pintarDetalleCopa(el); return; }\n    if (esHistorico())')
     # En el mismo ámbito del mapa para conservar su estado, las capas y los eventos de selección.
     final = insertar(final, "  leerEstadoURL();", "  leerEstadoURL();\n" + leer("vista.js"))
     final = insertar(final, "    sincronizarHistorico();", "    pintarMuestra();\n    sincronizarHistorico();")
