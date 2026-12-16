@@ -1,0 +1,51 @@
+{
+  "malla": {
+    "crs": "EPSG:32614",
+    "izq": 330090.0,
+    "arriba": 2243380.0,
+    "tam": 90,
+    "alto": 2357,
+    "ancho": 2358
+  },
+  "anios": [
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "superficie_comun_ha": 2233212.93,
+  "estado_ha": 2233755.63,
+  "zona_forestal_ha": 512614.17,
+  "capas": {
+    "formato": "PNG gris de 8 bits en la malla de la página",
+    "valores": {
+      "0": "fuera del estado",
+      "10": "no observado",
+      "1": "Agua",
+      "4": "Vegetación inundada",
+      "5": "Cultivos",
+      "7": "Zona construida",
+      "8": "Suelo desnudo",
+      "9": "Nieve y hielo",
+      "11": "Pastizal y matorral",
+      "2": "Plantación forestal",
+      "12": "Bosque templado",
+      "13": "Bosque tropical seco",
+      "14": "Bosque tropical húmedo",
+      "15": "Manglar",
+      "16": "Bosque sin nivel 2"
+    }
+  }
+}

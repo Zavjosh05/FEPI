@@ -1,4 +1,6 @@
-# Plan del 16-dic · PEG con tres reportes por ministración y datos para todos los casos (W-81)
+# Plan del 16-dic · PEG con tres reportes por ministración y datos para todos los casos (W-82)
+
+> Se trabajó como W-81 y se renumeró a W-82 al integrar: ese número ya lo usaba la integración de la Calculadora de la máquina 3. Los commits conservan su nombre original (`W-81 T1` a `W-81 T6`).
 
 Pedido de Omar (máquina 2), 16-dic: el flujo de PEG ya está bien. Hay que arreglar las pruebas que no lo siguen,
 comprobar que los scripts de prueba (`.bat` y `escenario_prueba`) recorren PEG respetando el flujo, y generar
@@ -167,11 +169,11 @@ Reglas:
 - Batería completa una vez sobre el corte final (`python herramientas/pruebas_afectadas.py --completa`, o el
   `docker compose … run --rm pruebas` de la sección 4 de AGENTS.md). Debe quedar en verde salvo volumen (46/45, ya
   pendiente).
-- Bitácora: cambia P-203 a «Hecho» y agrega los renglones nuevos (siguiente número libre: P-205, G-40, W-81).
+- Bitácora: cambia P-203 a «Hecho» y agrega los renglones nuevos (siguiente número libre: P-205, G-40, W-82).
   Agrega MO-191 en AVANCE y cierra el renglón del tablero.
 - No subir sin que lo pida Joshua.
 
-## 4. Rutas reservadas (tablero, renglón W-81)
+## 4. Rutas reservadas (tablero, renglón W-82)
 
 `sistema/ejecucion/demo.py`, `sistema/pagos/demo.py`, `sistema/nucleo/escenario.py` (solo PEG y `_cierre_variado`),
 `sistema/scripts_prueba/` (solo si hace falta un `.bat` nuevo), las pruebas de la sección 2 (salvo volumen),

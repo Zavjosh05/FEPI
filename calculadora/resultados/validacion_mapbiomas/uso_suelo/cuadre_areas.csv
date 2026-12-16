@@ -1,0 +1,129 @@
+anio,uso,ha_matriz,ha_plataforma,dif_pct
+2010,Bosque,1288764.8,1288763.89,0.0
+2010,Matorral y otra vegetación,2327.77,2327.85,-0.003
+2010,Pastizal,39077.29,39076.96,0.001
+2010,Agrícola,661643.16,661644.42,-0.0
+2010,Urbano e infraestructura,170375.99,170375.82,0.0
+2010,Agua,19789.65,19789.65,-0.0
+2010,"Suelo desnudo, nieve y otros",53202.66,53202.57,0.0
+2010,Sin dato,0.0,0.0,
+2011,Bosque,1275504.83,1275503.67,0.0
+2011,Matorral y otra vegetación,2033.3,2033.38,-0.004
+2011,Pastizal,42515.53,42515.28,0.001
+2011,Agrícola,667880.37,667881.63,-0.0
+2011,Urbano e infraestructura,171174.34,171174.17,0.0
+2011,Agua,19386.13,19386.13,-0.0
+2011,"Suelo desnudo, nieve y otros",56686.82,56686.9,-0.0
+2011,Sin dato,0.0,0.0,
+2012,Bosque,1282308.38,1282307.41,0.0
+2012,Matorral y otra vegetación,2220.29,2220.46,-0.008
+2012,Pastizal,47904.78,47904.7,0.0
+2012,Agrícola,684395.66,684396.48,-0.0
+2012,Urbano e infraestructura,171931.29,171931.12,0.0
+2012,Agua,18462.92,18462.92,0.0
+2012,"Suelo desnudo, nieve y otros",27958.0,27958.09,-0.0
+2012,Sin dato,0.0,0.0,
+2013,Bosque,1284477.53,1284476.56,0.0
+2013,Matorral y otra vegetación,2539.18,2539.35,-0.007
+2013,Pastizal,58935.72,58935.72,0.0
+2013,Agrícola,683821.89,683822.54,-0.0
+2013,Urbano e infraestructura,173043.33,173043.17,0.0
+2013,Agua,18350.68,18350.68,0.0
+2013,"Suelo desnudo, nieve y otros",14012.97,14013.14,-0.001
+2013,Sin dato,0.0,0.0,
+2014,Bosque,1276174.76,1276173.88,0.0
+2014,Matorral y otra vegetación,3001.04,3001.21,-0.006
+2014,Pastizal,68078.41,68078.4,0.0
+2014,Agrícola,682860.17,682860.74,-0.0
+2014,Urbano e infraestructura,174907.07,174906.9,0.0
+2014,Agua,18729.08,18729.08,-0.0
+2014,"Suelo desnudo, nieve y otros",11430.8,11430.96,-0.001
+2014,Sin dato,0.0,0.0,
+2015,Bosque,1274221.11,1274220.33,0.0
+2015,Matorral y otra vegetación,3141.47,3141.64,-0.006
+2015,Pastizal,72613.49,72613.33,0.0
+2015,Agrícola,679454.7,679455.33,-0.0
+2015,Urbano e infraestructura,176244.83,176244.66,0.0
+2015,Agua,19194.99,19194.99,0.0
+2015,"Suelo desnudo, nieve y otros",10310.73,10310.9,-0.002
+2015,Sin dato,0.0,0.0,
+2016,Bosque,1267640.12,1267639.18,0.0
+2016,Matorral y otra vegetación,2984.54,2984.71,-0.006
+2016,Pastizal,74621.57,74621.57,0.0
+2016,Agrícola,676390.34,676390.97,-0.0
+2016,Urbano e infraestructura,184165.14,184164.97,0.0
+2016,Agua,19678.27,19678.27,-0.0
+2016,"Suelo desnudo, nieve y otros",9701.33,9701.51,-0.002
+2016,Sin dato,0.0,0.0,
+2017,Bosque,1252773.47,1252772.52,0.0
+2017,Matorral y otra vegetación,2774.57,2774.74,-0.006
+2017,Pastizal,79685.93,79686.01,-0.0
+2017,Agrícola,682505.61,682506.15,-0.0
+2017,Urbano e infraestructura,187340.42,187340.25,0.0
+2017,Agua,19891.0,19891.0,-0.0
+2017,"Suelo desnudo, nieve y otros",10210.33,10210.49,-0.002
+2017,Sin dato,0.0,0.0,
+2018,Bosque,1250610.08,1250609.11,0.0
+2018,Matorral y otra vegetación,2731.27,2731.45,-0.006
+2018,Pastizal,80023.58,80023.58,-0.0
+2018,Agrícola,681410.21,681411.03,-0.0
+2018,Urbano e infraestructura,189902.07,189901.82,0.0
+2018,Agua,19756.88,19756.88,-0.0
+2018,"Suelo desnudo, nieve y otros",10747.23,10747.31,-0.001
+2018,Sin dato,0.0,0.0,
+2019,Bosque,1248842.66,1248841.69,0.0
+2019,Matorral y otra vegetación,2735.59,2735.76,-0.006
+2019,Pastizal,80621.36,80621.37,-0.0
+2019,Agrícola,679347.56,679348.3,-0.0
+2019,Urbano e infraestructura,194171.4,194171.14,0.0
+2019,Agua,18392.43,18392.43,0.0
+2019,"Suelo desnudo, nieve y otros",11070.31,11070.48,-0.001
+2019,Sin dato,0.0,0.0,
+2020,Bosque,1245614.62,1245613.65,0.0
+2020,Matorral y otra vegetación,2695.8,2695.97,-0.006
+2020,Pastizal,81518.06,81518.06,-0.0
+2020,Agrícola,676541.12,676541.94,-0.0
+2020,Urbano e infraestructura,198429.6,198429.34,0.0
+2020,Agua,16550.44,16550.44,-0.0
+2020,"Suelo desnudo, nieve y otros",13831.69,13831.77,-0.001
+2020,Sin dato,0.0,0.0,
+2021,Bosque,1246213.48,1246212.51,0.0
+2021,Matorral y otra vegetación,2474.2,2474.37,-0.007
+2021,Pastizal,82495.32,82495.4,-0.0
+2021,Agrícola,670334.3,670335.12,-0.0
+2021,Urbano e infraestructura,203194.01,203193.75,0.0
+2021,Agua,15581.32,15581.32,-0.0
+2021,"Suelo desnudo, nieve y otros",14888.69,14888.69,0.0
+2021,Sin dato,0.0,0.0,
+2022,Bosque,1248880.93,1248880.04,0.0
+2022,Matorral y otra vegetación,2707.13,2707.3,-0.006
+2022,Pastizal,81137.85,81137.93,-0.0
+2022,Agrícola,666025.83,666026.65,-0.0
+2022,Urbano e infraestructura,207338.71,207338.46,0.0
+2022,Agua,15000.02,15000.02,0.0
+2022,"Suelo desnudo, nieve y otros",14090.84,14090.76,0.001
+2022,Sin dato,0.0,0.0,
+2023,Bosque,1248749.44,1248748.8,0.0
+2023,Matorral y otra vegetación,2604.1,2604.27,-0.006
+2023,Pastizal,82224.57,82224.49,0.0
+2023,Agrícola,664960.94,664961.77,-0.0
+2023,Urbano e infraestructura,209762.71,209762.46,0.0
+2023,Agua,12895.82,12895.82,-0.0
+2023,"Suelo desnudo, nieve y otros",13983.73,13983.56,0.001
+2023,Sin dato,0.0,0.0,
+2024,Bosque,1258470.97,1258470.09,0.0
+2024,Matorral y otra vegetación,2705.82,2706.0,-0.006
+2024,Pastizal,76500.88,76500.88,0.0
+2024,Agrícola,664399.21,664400.19,-0.0
+2024,Urbano e infraestructura,209824.77,209824.52,0.0
+2024,Agua,12843.49,12843.49,0.0
+2024,"Suelo desnudo, nieve y otros",10436.16,10435.99,0.002
+2024,Sin dato,0.0,0.0,
+2025,Bosque,1281496.16,1281495.09,0.0
+2025,Matorral y otra vegetación,4361.88,4362.04,-0.004
+2025,Pastizal,72005.53,72005.7,-0.0
+2025,Agrícola,639273.43,639274.44,-0.0
+2025,Urbano e infraestructura,211914.16,211913.91,0.0
+2025,Agua,15995.86,15995.86,-0.0
+2025,"Suelo desnudo, nieve y otros",10134.29,10134.12,0.002
+2025,Sin dato,0.0,0.0,

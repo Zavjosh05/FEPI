@@ -83,3 +83,63 @@ Leer primero `AGENTS.md` (secciones 1 a 9) y `calculadora/README.md`.
    - Corrida estatal `2010–2025` completada en 9m49s (84/84 bloques, RAM pico 1.4 GB): zona forestal 512,576 ha; bosque 432,065 ha (2010) → 450,500 ha (2025), tendencia +487.1 ha/año (+0.113 %/año) en total y −55 ha/año en núcleo forestal (Coníferas −111.0 ha/año, Mesófilo −16.6 ha/año, Selva baja +484.0 ha/año).
    - Publicado en `docs/calculadora/` (430 kB carga inicial, 21 comparaciones) y `docs/mapa_edomex.html` (17.8 MB) con las 8 mejoras de interfaz (Bloques A, B y C).
    - Pendiente opcional para el siguiente paso: añadir incendios dNBR (2019–2024) y clasificación de destino de pérdidas a los años recientes de la serie 2010–2025, y completar los compuestos a 10 m estándar si se requiere mayor resolución espacial.
+6. **Correcciones posteriores y trabajo en curso (15-dic, ~20:40).** Si otra persona o herramienta retoma, empezar aquí.
+   - **C-26 HECHO, commit `38a92aa`.**
+     - La serie oficial a 10 m vuelve a 2023–2025: el par oficial gana y ninguna comparación mezcla métodos.
+     - La serie rápida se reinicia en 2013 y en 2017 (`--reiniciar-cadena-en`); los pares que cruzan un reinicio se muestran «Cambio de fuente: no comparable».
+     - Dos cifras de superficie: PROBOSQUE 1,065,367 ha y zona de la calculadora 512,576 ha.
+     - Pruebas: 148 pasan y 2 se omiten.
+     - Por verificar: el salto 2010→2011 (+13,632 ha, mismo sensor Landsat 7).
+   - **C-27 EN CURSO: estimación de pérdida y ganancia por especie.**
+     - Ya hecho, sin commit: los datos en `calculadora/src/especies_infys.py` (`reparto_por_tipo`, `especies_del_tipo`, `tipo_de_genero`, `GENEROS_POR_TIPO`; solo árboles vivos; el 15 % cae en «otro»), con sus pruebas en `calculadora/pruebas/test_hu_7_5_reparto_especies.py`. `especies.json` ya trae la clave `reparto`.
+     - Falta: la tabla plegable «Estimación por especie (reparto del inventario)» bajo «Pérdida y ganancia por tipo de bosque», en `plantilla_mapa.html`.
+       - Pérdida estimada = (incendio + otras del tipo) × proporción; ganancia estimada = ganancia del tipo × proporción.
+       - Marcar «†» cuando se usa la proporción estatal.
+       - Aviso de que es una estimación; descarga CSV.
+       - Pruebas: la suma por tipo cuadra, el respaldo estatal se marca y el aviso aparece.
+       - Regenerar la página con el comando del commit `38a92aa`.
+       - Fila C-27 en BITACORA y CHANGELOG.
+     - Ejemplo de control: Amecameca 2023→2024, coníferas −87 ha, repartidas en *Cupressus lusitanica* 57 % y *Pinus hartwegii* 42 %.
+     - Si no hay commit «C-27», revisar `git diff` de esos archivos antes de seguir.
+   - **C-28 EN CURSO: MapBiomas México, Colección 1, 2010–2025.**
+     - Fase 1, datos (sin tocar la página):
+       - descarga o lectura por ventana del estado, con máximo ~300 MB, en `calculadora/datos/edomex/mapbiomas/` (ignorada por git), con su `LEEME.md`;
+       - licencia y cita;
+       - agrupación de la leyenda en las clases de `historico.py`;
+       - módulo `calculadora/src/fuente_mapbiomas.py` (resumen por municipio en celdas de 90 m con máscara común, transiciones, bosque por año) y `calculadora/pruebas/test_fuente_mapbiomas.py`;
+       - comparación con la serie de la calculadora y el ruido anual contra el 6.2–8.3 % de Impact Observatory, en `calculadora/resultados/validacion_mapbiomas/`.
+     - Fase 2, después de C-27 porque toca los mismos archivos: agregarlo a la vista «Histórico» y a la validación de la página, mostrándolo como fuente aparte (otra definición de bosque, 30 m).
+     - No usar Google Earth Engine ni nada que pida cuenta; si la descarga pide cuenta, la crea Joshua.
+     - Si no hay commit «C-28», buscar su punto exacto en `calculadora/datos/edomex/mapbiomas/LEEME.md`.
+   - **Otros pendientes:**
+     - Integrar o cerrar la rama `origin/calculadora-interfaz-15-dic`: su contenido ya entró a esta rama con `6e0ebf5`.
+     - Incendios dNBR y destino para 2019–2022 en la serie rápida.
+     - Compuestos a 10 m: siguen detenidos y se retoman con `cadena.sh`.
+     - Pedir a PROBOSQUE la capa de su Inventario Forestal y de Suelos estatal 2022, para alinear la zona con su cifra de ~1.07 millones de ha.
+   - **Reglas:**
+     - Commits sin Co-Authored-By y sin mencionar herramientas.
+     - Nunca subir `main` ni force-push.
+     - `git add` solo con rutas propias: otras personas trabajan en el mismo árbol, en `sistema/`, `herramientas/` y `datos_prueba_programas/`.
+     - Batería: `.venv/Scripts/python.exe -m pytest calculadora/pruebas -q -p no:cacheprovider`, desde la raíz.
+7. **16-dic-2026, ~7:30. C-28 a C-31 hechos.** Commits locales, sin subir:
+   - **C-28 MapBiomas** (`db7dea3`, `b4c8617`):
+     - estadísticas oficiales de la API, colección 1.1;
+     - ráster recortado de 40 MB en `datos/edomex/mapbiomas/`, ignorado por git;
+     - ruido anual de 1.2–1.6 % y transiciones.
+   - **C-29 interfaz** (`94d323f`): pestañas, evolución en barras, 50 pares comparables, balance por año y antes y después por capas.
+   - **C-30 MapBiomas en la página** (`6582e91`): superficie forestal de 1,281,495 ha en 2025.
+   - **C-31 INEGI ampliada** (`379aec8`, `e1487b7`, `4046a02`):
+     - zona de 1,073,834 ha: B, S, M, VSA/, VSa/, VSh/, PH, VW, VT, VHH, PI y PC;
+     - compuestos del complemento en `datos/compuestos_rapidos_zona_ampliada/` (785 MB), unidos con `--compuestos-extra`;
+     - serie en `resultados/edomex_serie_2010_2025_zona_ampliada/`.
+   - **Pendientes:**
+     - En la zona ampliada, la «copa» NDVI ≥ 0.51 de oct-dic incluye el 84 % del matorral VSa/ y el 52 % del pastizal inducido, que no son árboles. Hace falta un umbral o una temporada propia para esa zona.
+     - Defecto sin corregir: si `--salida` es la misma carpeta que `--compuestos` y no se usa `--bloques`, el resultado sale en cero sin avisar.
+   - **Batería:** 180 pasan y 2 se omiten.
+8. **16-dic-2026, tarde. C-32 y C-33 hechos.** Commits locales, sin subir:
+   - **C-32 copa separada** (`1a2c002`): en la zona INEGI ampliada, la copa se parte en «bosque con copa» (claves B, S, M, VSA/; igual a la serie de la zona arbolada) y «otra vegetación verde» (matorral y pastizal, no son árboles), tomadas de los `vegetacion_*.csv` sin volver a correr. 2025: 459,947 + 368,991 ha. Atiende el primer pendiente del punto 7 con la opción rápida; el umbral o la temporada propia para matorral y pastizal sigue sin hacerse.
+   - **C-33 uso del suelo con MapBiomas** (`311fc01` datos, `5a3dee8` página):
+     - `calculadora/src/transiciones_mapbiomas.py`: matrices 8×8 de usos agrupados para los 120 pares 2010–2025 a 30 m (área por píxel en el elipsoide; cuadra con la plataforma a < 0.01 %), salidas en `resultados/validacion_mapbiomas/uso_suelo/` (0.9 MB);
+     - página, pestaña «Incendios y uso», plegable «Antes y después del uso del suelo · MapBiomas»: base = uso del año «Desde», deslizador por capas, cursor y clic; reutiliza las capas PNG de C-30 (malla de 90 m: ubica, no cuenta); por municipio solo pares consecutivos y 2010→2025.
+   - **Batería:** 202 pasan y 2 se omiten.
+   - **Pendiente que sigue:** el defecto de `--salida` = `--compuestos` sin `--bloques`.

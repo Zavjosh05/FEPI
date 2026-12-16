@@ -34,7 +34,7 @@ pytestmark = pytest.mark.django_db
 
 
 def _pagos_peg_siguen_el_flujo(clave="PEG"):
-    """W-81 · Ningún depósito de PEG existe sin que el CASPEG haya validado antes los tres meses de su ministración
+    """W-82 · Ningún depósito de PEG existe sin que el CASPEG haya validado antes los tres meses de su ministración
     (D-170): cada periodo con reporte, evaluación enviada y acuerdo de validación registrado antes del pago."""
     pagos_peg = Pago.objects.filter(solicitud__expediente__ejercicio__programa__clave=clave).select_related("solicitud__expediente")
     for pago in pagos_peg:
@@ -245,7 +245,7 @@ def test_cierre_variado_puebla_todos_los_indicadores_y_documentos_en_cierre(sett
     ej = escenario._ejercicio(clave)
     exps = list(ej.expedientes.select_related("estado", "contrato"))
     estados = {e.estado.clave for e in exps}
-    # W-81: varios casos de cada final, según la tabla del escenario.
+    # W-82: varios casos de cada final, según la tabla del escenario.
     cuenta = {k: sum(e.estado.clave == k for e in exps) for k in escenario.CASOS_CIERRE_VARIADO}
     assert all(cuenta[k] >= n for k, n in escenario.CASOS_CIERRE_VARIADO.items()), cuenta
     if clave == "PS":                       # idempotente: una segunda corrida no agrega casos

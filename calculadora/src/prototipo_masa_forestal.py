@@ -88,7 +88,7 @@ import sys
 import time
 import zlib
 from collections import Counter, defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import timedelta
 from pathlib import Path
 
@@ -122,6 +122,16 @@ COLUMNAS_BALANCE = ["bosque_base_ha", "perdida_incendio_ha", "otras_perdidas_ha"
 # Zona forestal: claves de la Serie VII que cuentan (bosques, selva baja caducifolia, matorrales y
 # vegetación secundaria arbórea). Antes del 3-nov-2026 era ^(B|VSA/).
 CLASES_FORESTALES = r"^(B|S|M|VSA/)"
+# Zona «superficie forestal INEGI ampliada» (C-31): toda la vegetación forestal de la Serie VII (bosques,
+# selvas, matorrales, vegetación secundaria arbórea VSA/, arbustiva VSa/ y herbácea VSh/, pastizal halófilo
+# PH, pradera de alta montaña VW, tular VT y vegetación halófila hidrófila VHH) más el pastizal inducido PI
+# y el cultivado PC (hipótesis: PROBOSQUE los cuenta como terreno preferentemente forestal). Las claves
+# distinguen mayúsculas: VSA/ (arbórea) no es VSa/ (arbustiva). Quedan fuera la agricultura (T*, R*, HA),
+# los asentamientos (AH), el agua (H2O), lo desprovisto de vegetación (DV, ADV) y el palmar inducido (VPI).
+CLASES_FORESTALES_AMPLIADA = r"^(B|S|M|VSA/|VSa/|VSh/|(PH|VW|VT|VHH|PI|PC)$)"
+# Lo que la ampliada suma a CLASES_FORESTALES: los compuestos de datos/compuestos_rapidos_zona_ampliada
+# guardan solo estos píxeles y completan a los de datos/compuestos_rapidos (--compuestos-extra).
+CLASES_COMPLEMENTO_AMPLIADA = r"^(VSa/|VSh/|(PH|VW|VT|VHH|PI|PC)$)"
 CAMPO_DESCRIPCION = "DESCRIPCIO"
 
 # Desglose por clave de la Serie VII (CF-DEV-03) y por tipo de bosque (CF-DEV-04)
@@ -181,18 +191,26 @@ def mascaras_con_margen(ndvi_base, ndvi_act, umbral, margen, zona):
     return base, actual
 
 
-def mascaras_serie(ndvis, umbral, margen, zona):
+def mascaras_serie(ndvis, umbral, margen, zona, reinicios=()):
     """Bosque de cada año de una serie, encadenando la regla de mascaras_con_margen (CF-DEV-08).
 
     El primer año: NDVI >= umbral dentro de la zona. Cada año siguiente parte del bosque del año
     anterior (no del umbral de ese año): un píxel solo cambia de clase si cruza el umbral y además
     su NDVI cambió al menos `margen` respecto del año anterior. Así el bosque de un año es el mismo
     en todas las comparaciones. Con dos años da exactamente mascaras_con_margen.
+
+    reinicios: índices t (> 0) donde la cadena vuelve a empezar (C-26): ese año el bosque es solo
+    el umbral, como el primero. Sirve en los años en que cambia el sensor o la fuente, para que el
+    nivel no arrastre lo que la regla del margen retuvo con la fuente anterior.
     """
+    reinicios = set(int(t) for t in reinicios)
     bosques = [mascara_bosque(ndvis[0], umbral) & zona]
     for t in range(1, len(ndvis)):
         previo = bosques[-1]
         candidato = mascara_bosque(ndvis[t], umbral) & zona
+        if t in reinicios:
+            bosques.append(candidato)
+            continue
         with np.errstate(invalid="ignore"):
             delta = ndvis[t] - ndvis[t - 1]
             perdida = previo & ~candidato & (delta <= -margen)
@@ -201,16 +219,45 @@ def mascaras_serie(ndvis, umbral, margen, zona):
     return bosques
 
 
-def tendencia(anios, valores):
+def tendencia(anios, valores, tramos=None):
     """Pendiente por mínimos cuadrados (unidades por año) y R². R² es None con menos de 3 años o
-    si los valores no cambian."""
+    si los valores no cambian.
+
+    tramos: etiqueta de tramo por año (C-26). Con varios tramos se ajusta una sola pendiente con
+    un nivel propio por tramo (cada tramo se centra en su media), así que el salto entre tramos (un
+    cambio de fuente) no cuenta como tendencia. Los tramos de un solo año no aportan. Con un solo
+    tramo (o None) da exactamente la recta de siempre."""
     x, y = np.asarray(anios, dtype=float), np.asarray(valores, dtype=float)
-    xm, ym = x.mean(), y.mean()
-    sxx = ((x - xm) ** 2).sum()
-    pendiente = float(((x - xm) * (y - ym)).sum() / sxx)
-    syy = ((y - ym) ** 2).sum()
-    r2 = None if len(x) < 3 or syy == 0 else float(1 - ((y - (ym + pendiente * (x - xm))) ** 2).sum() / syy)
+    g = np.zeros(len(x), dtype=int) if tramos is None else np.asarray(tramos)
+    xc, yc = x.copy(), y.copy()
+    for k in np.unique(g):
+        m = g == k
+        xc[m] -= x[m].mean()
+        yc[m] -= y[m].mean()
+    sxx = (xc ** 2).sum()
+    pendiente = float((xc * yc).sum() / sxx) if sxx > 0 else 0.0
+    syy = (yc ** 2).sum()
+    r2 = None if len(x) < 3 or syy == 0 else float(1 - ((yc - pendiente * xc) ** 2).sum() / syy)
     return pendiente, r2
+
+
+def tramos_de(anios, reinicios=()):
+    """Tramos de una serie: listas de años consecutivos de la misma cadena. Un tramo empieza en el
+    primer año y en cada año de `reinicios` (C-26)."""
+    anios = [int(a) for a in anios]
+    reinicios = {int(r) for r in reinicios}
+    tramos = []
+    for a in anios:
+        if not tramos or a in reinicios:
+            tramos.append([])
+        tramos[-1].append(a)
+    return tramos
+
+
+def cruza_reinicio(base, actual, reinicios=()):
+    """Años de reinicio entre base (excluido) y actual (incluido): si hay alguno, la comparación
+    junta dos fuentes y no es comparable (C-26)."""
+    return sorted(int(r) for r in reinicios if int(base) < int(r) <= int(actual))
 
 
 def mapa_cambio(base: np.ndarray, actual: np.ndarray, quemado: np.ndarray) -> np.ndarray:
@@ -1239,6 +1286,14 @@ def preparar_compuestos(aoi, gb, anios, a, zona=None, log=print):
                 log(f"  Compuesto {anio} guardado: {comp.datos['escenas']['n']} escenas, clave "
                     f"{comp.datos['clave']}, recorte {comp.recorte['tipo']}")
             dr, dc = desfase(comp.malla, malla_de(gb))
+            for carpeta in getattr(a, "compuestos_extra", None) or ():
+                otro = abrir(carpeta, anio, params)
+                if otro is None:
+                    sys.exit(f"Compuesto {anio}: no está terminado en {carpeta} (--compuestos-extra no se calcula "
+                             "aquí: genéralo con el subcomando compuesto y la zona que falta)")
+                comp.agregar_complemento(otro)
+                log(f"  Compuesto {anio}: se completa con {carpeta} (recorte {otro.recorte['tipo']}, clases "
+                    f"{otro.recorte.get('clases_forestales')!r}, mismas escenas)")
         except ErrorCompuesto as e:
             sys.exit(f"Compuesto {anio}: {e}")
         mismo = comp.recorte.get("aoi_sha1") == h_aoi
@@ -1524,11 +1579,12 @@ class ResultadoSerie:
     zona_ha: float
     progreso: Progreso
     sin_encadenar: pd.DataFrame              # bosque de cada año con solo el umbral (sin encadenar)
+    reinicios: list = field(default_factory=list)  # años en que la cadena vuelve a empezar (C-26)
 
 
 
 MAX_ANIOS = 16  # bosque_por_anio.tif guarda un bit por año (uint8 hasta 8 años, uint16 hasta 16)
-MODOS_PARES = ("todos", "clave")
+MODOS_PARES = ("todos", "clave", "comparables")
 HITOS_SERIE = ((2010, 2016), (2017, 2025), (2020, 2025), (2023, 2025))
 
 
@@ -1542,9 +1598,10 @@ def pares_de(n_anios):
     return [(i, j) for i in range(n_anios) for j in range(i + 1, n_anios)]
 
 
-def pares_clave(anios):
+def pares_clave(anios, reinicios=()):
     """Comparaciones clave de una serie: consecutivos de 1 año, lapso completo e hitos de era
-    presentes en `anios`, sin duplicados y en orden (i, j)."""
+    presentes en `anios`, sin duplicados y en orden (i, j). Con `reinicios` (C-26) agrega el primer
+    y el último año de cada tramo de la misma fuente, que sí son comparables."""
     anios = list(anios)
     n = len(anios)
     if n < 2:
@@ -1555,17 +1612,36 @@ def pares_clave(anios):
     for a0, a1 in HITOS_SERIE:
         if a0 in pos and a1 in pos and pos[a0] < pos[a1]:
             elegidos.add((pos[a0], pos[a1]))
+    if reinicios:
+        for tramo in tramos_de(anios, reinicios):
+            if len(tramo) > 1:
+                elegidos.add((pos[tramo[0]], pos[tramo[-1]]))
     return sorted(elegidos)
 
 
-def _resolver_pares(anios, pares):
+def pares_comparables(anios, reinicios=()):
+    """Todo par (i, j) de años del mismo tramo de fuente (C-29), más los pares clave (que incluyen
+    los que cruzan un reinicio, marcados como no comparables). Sin reinicios equivale a `todos`."""
+    anios = [int(a) for a in anios]
+    pos = {a: i for i, a in enumerate(anios)}
+    elegidos = set(pares_clave(anios, reinicios))
+    for tramo in tramos_de(anios, reinicios):
+        for x in range(len(tramo)):
+            for y in range(x + 1, len(tramo)):
+                elegidos.add((pos[tramo[x]], pos[tramo[y]]))
+    return sorted(elegidos)
+
+
+def _resolver_pares(anios, pares, reinicios=()):
     n = len(anios)
     if pares is None or pares == "todos":
         return pares_de(n)
     if pares == "clave":
-        return pares_clave(anios)
+        return pares_clave(anios, reinicios)
+    if pares == "comparables":
+        return pares_comparables(anios, reinicios)
     if isinstance(pares, str):
-        raise ValueError(f"Modo de pares inválido: {pares!r}. Use 'todos' o 'clave'.")
+        raise ValueError(f"Modo de pares inválido: {pares!r}. Use 'todos', 'clave' o 'comparables'.")
     lista = sorted({(int(i), int(j)) for i, j in pares})
     if not lista:
         raise ValueError("Se necesita al menos un par de años para comparar.")
@@ -1583,7 +1659,8 @@ def calcular_por_bloques(geobox, bloques, capas, leer_ndvi, leer_dnbr, incendios
                          anios, umbral, margen, umbral_dnbr, salida, firma,
                          guardar_indices=False, reiniciar=False, hilos=1, log=print,
                          claves=None, descripciones=None, leer_rasgos=None,
-                         muestreo=Muestreo(), capas_serie=False, pares="todos") -> ResultadoSerie:
+                         muestreo=Muestreo(), capas_serie=False, pares="todos",
+                         reinicios=()) -> ResultadoSerie:
     """Bosque de cada año, balance de cada par de años, incendios y rásters, bloque por bloque.
 
     `correr` es el caso de dos años; `serie`, el de varios (CF-DEV-08). Procesar de una sola vez es
@@ -1614,10 +1691,17 @@ def calcular_por_bloques(geobox, bloques, capas, leer_ndvi, leer_dnbr, incendios
     y de sus puntos de muestreo, y al final se entrena cada clasificador con todas las muestras
     (ordenadas por posición) y se predice. Así da lo mismo por bloques.
     capas_serie: escribir también bosque_por_anio.tif y anio_perdida.tif.
+    reinicios: años (de `anios`, sin el primero) en que la cadena vuelve a empezar (C-26): ese año
+    el bosque es solo el umbral. Las comparaciones que los cruzan juntan dos fuentes; la pérdida
+    de un año de reinicio no va a anio_perdida.tif.
     """
     anios = list(anios)
     if len(anios) < 2 or len(anios) > MAX_ANIOS or anios != sorted(set(anios)):
         raise ValueError(f"Se necesitan de 2 a {MAX_ANIOS} años distintos y en orden: {anios}")
+    reinicios = sorted({int(r) for r in (reinicios or ())})
+    malos = [r for r in reinicios if r not in anios[1:]]
+    if malos:
+        raise ValueError(f"Años de reinicio fuera de la serie (o el primero): {malos}; la serie tiene {anios}")
     salida = Path(salida)
     sufijo = f"{anios[0]}_{anios[-1]}"
     prog = Progreso(salida / f"progreso_{sufijo}", firma, reiniciar, log)
@@ -1664,7 +1748,7 @@ def calcular_por_bloques(geobox, bloques, capas, leer_ndvi, leer_dnbr, incendios
                              anios=anios, umbral=umbral, margen=margen, salida=salida, sufijo=sufijo,
                              log=log, claves=claves, descripciones=descripciones,
                              leer_rasgos=leer_rasgos, muestreo=muestreo, capas_serie=capas_serie,
-                             pares=pares)
+                             pares=pares, reinicios=reinicios)
 
 
 def _procesar_incendio(i, clave, fecha, geom, periodo, res, geobox, umbral_dnbr, indices, prog, quemas, log):
@@ -1721,12 +1805,13 @@ def _quemado_entre(quemados, i, j):
 def _calcular_bloques(geobox, bloques, capas, leer_ndvi, nombres, prog, indices, quemas, *,
                       anios, umbral, margen, salida, sufijo, log, claves=None,
                       descripciones=None, leer_rasgos=None, muestreo=Muestreo(), capas_serie=False,
-                      pares="todos"):
+                      pares="todos", reinicios=()):
     """Pasos 2 a 5 de calcular_por_bloques, con los incendios ya calculados."""
     n = len(nombres)
     N = len(anios)
     nk = len(claves) if claves is not None else 0  # número de claves de la Serie VII
-    pares = _resolver_pares(anios, pares)
+    pares = _resolver_pares(anios, pares, reinicios)
+    t_reinicio = {anios.index(r) for r in reinicios}
     dtype_bits = _dtype_bits(N)
 
     # 2. Bloques que tocan la zona; de los demás solo importa qué unidades tocan
@@ -1785,7 +1870,7 @@ def _calcular_bloques(geobox, bloques, capas, leer_ndvi, nombres, prog, indices,
                     indices.escribir(anio, *b.ventana, nd)
             ndvis.append(nd)
             escenas.append(n_t)
-        bosques = mascaras_serie(ndvis, umbral, margen, zona)
+        bosques = mascaras_serie(ndvis, umbral, margen, zona, t_reinicio)
         # Bosque de cada año con solo el umbral, como lo tomaría una comparación directa que
         # empezara en ese año (sirve para documentar la diferencia con la serie)
         sin_encadenar = np.stack([np.bincount(r_uni[mascara_bosque(nd, umbral) & zona], minlength=n + 1)
@@ -1963,6 +2048,8 @@ def _calcular_bloques(geobox, bloques, capas, leer_ndvi, nombres, prog, indices,
                     dst_bosque.write(bits, 1, window=ventana)
                     perdida_anio = np.zeros(bits.shape, dtype=np.uint8)
                     for t in range(1, N):  # el último año en que el píxel dejó de ser bosque
+                        if t in t_reinicio:  # cambio de fuente: no es una pérdida observada
+                            continue
                         perdida_anio[bos[t - 1] & ~bos[t]] = anios[t] - 2000
                     dst_anio.write(perdida_anio, 1, window=ventana)
     for par, c in cdest.items():
@@ -1974,7 +2061,7 @@ def _calcular_bloques(geobox, bloques, capas, leer_ndvi, nombres, prog, indices,
                    "zona_ha": round(reg["zona_px"] * HA_PIXEL, 2), **dict(zip(cols_esc, reg["escenas"])),
                    "segundos": reg["segundos"], "ram_pico_mb": reg["ram_pico_mb"]}
                   for reg in prog.bloques.values()]).to_csv(salida / f"bloques_{sufijo}.csv", index=False)
-    return ResultadoSerie(anios, resultados, umbral, zona_px * HA_PIXEL, prog, sin_encadenar)
+    return ResultadoSerie(anios, resultados, umbral, zona_px * HA_PIXEL, prog, sin_encadenar, list(reinicios))
 
 
 # ==========================================================================
@@ -2021,12 +2108,14 @@ FLUJOS = ["perdida_incendio_ha", "otras_perdidas_ha", "ganancia_ha", "cambio_net
 def tabla_serie(res: ResultadoSerie) -> pd.DataFrame:
     """Bosque de cada año por unidad y tipo de bosque (CF-DEV-08 y 10), con lo que cambió desde el
     año anterior. tipo_bosque = "Todos" es la unidad completa (sale del balance y lleva además el
-    destino de las otras pérdidas y el bosque sin encadenar). El primer año no tiene cambios."""
+    destino de las otras pérdidas y el bosque sin encadenar). El primer año no tiene cambios, ni
+    los años de reinicio de la cadena (C-26): su cambio junta dos fuentes y no es comparable."""
     filas = []
+    reinicios = set(getattr(res, "reinicios", None) or ())
     for t, anio in enumerate(res.anios):
         par, col = ((0, 1), "bosque_base_ha") if t == 0 else ((t - 1, t), "bosque_actual_ha")
         r = res.pares[par]
-        hay_flujo = t > 0
+        hay_flujo = t > 0 and anio not in reinicios
         dest = r.destino.set_index("unidad") if hay_flujo and r.destino is not None else None
         zona_u = (r.tipos.groupby("unidad")["zona_forestal_ha"].sum().round(2)
                   if r.tipos is not None else pd.Series(dtype=float))
@@ -2055,17 +2144,20 @@ def tabla_serie(res: ResultadoSerie) -> pd.DataFrame:
     return df[cols].reset_index(drop=True)
 
 
-def tabla_tendencia(serie: pd.DataFrame) -> pd.DataFrame:
+def tabla_tendencia(serie: pd.DataFrame, reinicios=()) -> pd.DataFrame:
     """Tendencia del bosque por mínimos cuadrados, por unidad y tipo de bosque, más el total
     ("Total"). tendencia_pct_anio = pendiente / bosque del primer año x 100. Con dos años es el
-    cambio neto; con tres, (último - primero) / 2: solo con más años la recta dice algo más."""
+    cambio neto; con tres, (último - primero) / 2: solo con más años la recta dice algo más.
+    Con `reinicios` (C-26), una sola pendiente con un nivel propio por tramo (ver tendencia)."""
     total = serie.groupby(["anio", "tipo_bosque"], as_index=False, sort=False)["bosque_ha"].sum()
     filas = []
     for (u, tipo), g in pd.concat([serie, total.assign(unidad="Total")]).groupby(
             ["unidad", "tipo_bosque"], sort=False):
         g = g.sort_values("anio")
         y = g["bosque_ha"].to_numpy(dtype=float)
-        pendiente, r2 = tendencia(g["anio"].to_numpy(), y)
+        x = g["anio"].to_numpy()
+        tramo = np.searchsorted(sorted(int(r) for r in reinicios), x, side="right") if reinicios else None
+        pendiente, r2 = tendencia(x, y, tramo)
         filas.append({"unidad": u, "tipo_bosque": tipo, "anio_inicial": int(g["anio"].iloc[0]),
                       "anio_final": int(g["anio"].iloc[-1]), "n_anios": len(g),
                       "bosque_inicial_ha": round(float(y[0]), 2), "bosque_final_ha": round(float(y[-1]), 2),
@@ -2083,7 +2175,21 @@ def _ejecutar(a, anios, serie):
     if len(anios) < 2 or len(anios) > MAX_ANIOS or anios != sorted(set(anios)):
         sys.exit(f"Se necesitan de 2 a {MAX_ANIOS} años distintos y en orden; se pidió {anios}")
     _configurar_lectura()
+    reinicios = sorted({int(r) for r in (getattr(a, "reiniciar_cadena_en", None) or ())})
+    malos = [r for r in reinicios if r not in anios[1:]]
+    if malos:
+        sys.exit(f"--reiniciar-cadena-en: {', '.join(map(str, malos))} no es un año de la serie (sin contar el "
+                 f"primero, {anios[0]}).")
     out = Path(a.salida)
+    # Los índices guardados (--guardar-indices, lo de siempre sin --bloques) se llaman ndvi_<año>.tif, igual
+    # que los compuestos: en la misma carpeta pisarían el compuesto que se está leyendo y la corrida saldría
+    # en ceros sin avisar (además de dañar el compuesto). Se rechaza antes de escribir nada.
+    if (a.guardar_indices if a.guardar_indices is not None else not a.bloques):
+        carpetas = [c for c in [getattr(a, "compuestos", None), *(getattr(a, "compuestos_extra", None) or ())] if c]
+        if any(Path(c).resolve() == out.resolve() for c in carpetas):
+            sys.exit(f"--salida ({out}) es la misma carpeta que los compuestos: los índices guardados "
+                     "(ndvi_<año>.tif) pisarían los compuestos. Usa otra carpeta de --salida, o --bloques "
+                     "sin --guardar-indices (o --no-guardar-indices).")
     out.mkdir(parents=True, exist_ok=True)
     N = len(anios)
 
@@ -2150,6 +2256,8 @@ def _ejecutar(a, anios, serie):
 
     print("Cobertura base y actual" if N == 2 else "Cobertura de cada año")
     comps = None
+    if getattr(a, "compuestos_extra", None) and not a.compuestos:
+        sys.exit("--compuestos-extra completa a los de --compuestos: pasa también --compuestos.")
     if a.compuestos:
         if str(a.umbral_ndvi).lower() == "auto" and a.recorte_compuesto == "zona":
             sys.exit("Con --umbral-ndvi auto el umbral se calcula con toda la zona de interés: usa "
@@ -2225,7 +2333,10 @@ def _ejecutar(a, anios, serie):
     # Lo que no cambia el resultado no entra en la firma (se puede reanudar con otro valor)
     # Los compuestos guardados en float32 dan lo mismo que leer de internet: no entran en la firma
     firma = {k: v for k, v in vars(a).items() if k not in ("cmd", "salida", "reiniciar", "hilos_incendios",
-                                                           "compuestos", "formato_compuesto", "recorte_compuesto")}
+                                                           "compuestos", "formato_compuesto", "recorte_compuesto",
+                                                           "compuestos_extra")}
+    if not reinicios:  # sin reinicios, la firma de siempre (se puede reanudar un avance anterior)
+        firma.pop("reiniciar_cadena_en", None)
     if a.compuestos and a.formato_compuesto != "float32":
         firma["formato_compuesto"] = a.formato_compuesto
     firma["escenas"] = {str(anio): _huella_ids(e.items) for anio, e in escenas.items()}
@@ -2236,7 +2347,10 @@ def _ejecutar(a, anios, serie):
                                firma=firma, guardar_indices=guardar, reiniciar=a.reiniciar,
                                hilos=a.hilos_incendios, claves=claves, descripciones=descripciones,
                                leer_rasgos=leer_rasgos if etq is not None else None, capas_serie=serie,
-                               pares=getattr(a, "pares", "todos"))
+                               pares=getattr(a, "pares", "todos"), reinicios=reinicios)
+    if reinicios:
+        print("Cadena reiniciada (bosque = solo el umbral) en " + ", ".join(map(str, reinicios))
+              + ": las comparaciones que cruzan esos años juntan dos fuentes y no son comparables.")
     if a.zona_forestal:
         print(f"  Zona forestal de referencia: {res.zona_ha:,.0f} ha")
 
@@ -2274,9 +2388,14 @@ def _ejecutar(a, anios, serie):
             "zona_forestal_ha": round(res.zona_ha, 2) if a.zona_forestal else None,
             "destino": r.resumen_destino,
             **({"compuestos": {str(k): {"carpeta": str(a.compuestos), "clave": comps[k][0].datos["clave"],
-                                        "formato": comps[k][0].formato} for k in (anios[i], anios[j])}}
+                                        "formato": comps[k][0].formato,
+                                        **({"complementos": [str(c) for c in a.compuestos_extra]}
+                                           if getattr(a, "compuestos_extra", None) else {})}
+                                for k in (anios[i], anios[j])}}
                if comps else {}),
             **({"serie": f"{anios[0]}_{anios[-1]}", "consecutivos": j == i + 1} if serie else {}),
+            **({"comparable": not cruza_reinicio(anios[i], anios[j], reinicios),
+                "cambio_fuente": cruza_reinicio(anios[i], anios[j], reinicios)} if reinicios else {}),
         }, ensure_ascii=False, indent=1), encoding="utf-8")
     # Incendios de cada periodo, con sus cifras contra el bosque de su periodo
     inc_tablas = [res.pares[(t - 1, t)].incendios.assign(periodo=f"{anios[t - 1]}_{anios[t]}")
@@ -2287,7 +2406,7 @@ def _ejecutar(a, anios, serie):
     if serie:
         juego_fuentes = getattr(a, "fuentes", "estandar")
         tserie = tabla_serie(res)
-        ttend = tabla_tendencia(tserie)
+        ttend = tabla_tendencia(tserie, reinicios)
         tserie.to_csv(out / f"serie_{anios[0]}_{anios[-1]}.csv", index=False)
         ttend.to_csv(out / f"tendencia_{anios[0]}_{anios[-1]}.csv", index=False)
         (out / f"serie_{anios[0]}_{anios[-1]}.json").write_text(json.dumps({
@@ -2296,6 +2415,10 @@ def _ejecutar(a, anios, serie):
             "fuentes": juego_fuentes,
             "fuentes_anios": metadatos_fuentes_anios(anios, juego_fuentes),
             "pares": getattr(a, "pares", "todos"),
+            "reinicios_cadena": reinicios,
+            "tramos": [[t[0], t[-1]] for t in tramos_de(anios, reinicios)],
+            "tendencia": ("una pendiente con un nivel propio por tramo: el salto en un reinicio no cuenta"
+                          if reinicios else "recta de mínimos cuadrados de todos los años"),
             "escenas": {str(k): len(e.items) for k, e in escenas.items()},
             "incendios_por_periodo": {f"{anios[p - 1]}_{anios[p]}": sum(q == p for *_, q in incendios)
                                       for p in range(1, N)},
@@ -2905,7 +3028,13 @@ def main():
                         "que correr")
     s.add_argument("--pares", choices=MODOS_PARES, default="todos",
                    help="qué comparaciones entre pares de años calcular: todos (por defecto, todos los "
-                        "pares i < j) o clave (consecutivos de 1 año, lapso completo e hitos de era)")
+                        "pares i < j) o clave (consecutivos de 1 año, lapso completo, hitos de era y, con "
+                        "--reiniciar-cadena-en, el primer y el último año de cada tramo) o comparables (todo par del mismo "
+                        "tramo de fuente, más los clave; C-29)")
+    s.add_argument("--reiniciar-cadena-en", type=int, nargs="+", default=None, metavar="AÑO",
+                   help="años en que cambia el sensor o la fuente (p. ej. 2013 2017): ahí la cadena vuelve "
+                        "a empezar y el bosque es solo el umbral, para que el nivel no arrastre la fuente "
+                        "anterior. Las comparaciones que los cruzan se marcan como no comparables (C-26)")
     opciones_corrida(s)
 
     k = sp.add_parser("compuesto", help="calcular y guardar el compuesto de NDVI de uno o varios años "
@@ -2993,6 +3122,10 @@ def _opciones_calculo(r):
     r.add_argument("--compuestos", default=None,
                    help="carpeta de compuestos de NDVI guardados (subcomando compuesto): el NDVI de cada "
                         "año se lee de ahí; si falta, se calcula y se guarda. Con otros parámetros, error")
+    r.add_argument("--compuestos-extra", nargs="+", default=None, metavar="CARPETA",
+                   help="carpetas de compuestos que completan a los de --compuestos (mismos parámetros, malla "
+                        "y escenas, otros píxeles; p. ej. solo las claves que suma una zona forestal más "
+                        "grande, C-31). No se calculan aquí: deben estar terminados")
     r.add_argument("--formato-compuesto", choices=["float32", "int16"], default="float32",
                    help="formato de los compuestos que se aceptan o se crean; por defecto float32 (sin pérdida)")
     r.add_argument("--recorte-compuesto", choices=["aoi", "zona"], default="aoi",

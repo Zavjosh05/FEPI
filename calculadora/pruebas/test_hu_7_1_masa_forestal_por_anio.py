@@ -16,7 +16,7 @@ import re
 import pandas as pd
 import pytest
 
-from conftest import captura, ARCHIVO_UNICO, CAPTURAS, DATOS, RAIZ, SERIE, Registro, esperar_lista, miles
+from conftest import bosque_por_anio, captura, ARCHIVO_UNICO, CAPTURAS, DATOS, RAIZ, SERIE, Registro, esperar_lista, miles, pestana, redondeo
 
 N_MUNICIPIOS = 125
 TOL_HA = 1.0  # las cifras van redondeadas a 2 decimales (municipios) o 1 (Estado)
@@ -117,7 +117,11 @@ def test_hu_7_1_indice_trae_la_evolucion_estatal(indice, referencia_estatal, ten
     for e in ev:
         assert e["bosque_ha"] == pytest.approx(referencia_estatal[e["anio"]], abs=TOL_HA)
     assert ev[0]["cambio_neto_ha"] is None
+    reinicios = set(indice["serie"].get("reinicios") or [])
     for antes, despues in zip(ev, ev[1:]):
+        if despues["anio"] in reinicios:  # C-26: cambio de fuente, sin cambio comparable con el año anterior
+            assert despues["cambio_neto_ha"] is None
+            continue
         # El cambio neto de cada año es la diferencia con el anterior (balance encadenado)
         assert despues["cambio_neto_ha"] == pytest.approx(despues["bosque_ha"] - antes["bosque_ha"], abs=TOL_HA)
     fila_tot = tendencia_csv[(tendencia_csv["unidad"] == "Total") & (tendencia_csv["tipo_bosque"] == "Todos")].iloc[0]
@@ -129,9 +133,13 @@ def test_hu_7_1_indice_trae_la_evolucion_estatal(indice, referencia_estatal, ten
 def test_hu_7_1_evolucion_de_cada_municipio_en_los_archivos_de_anio(indice):
     IS = {c: i for i, c in enumerate(indice["serie"]["campos"])}
     anios = [_leer(f"anios/{a}.json") for a in indice["anios"]]
+    reinicios = set(indice["serie"].get("reinicios") or [])
     for u in anios[0]["filas"]:
         b = [d["filas"][u]["Todos"][IS["bosque"]] for d in anios]
         for t in range(1, len(anios)):
+            if indice["anios"][t] in reinicios:  # C-26: sin flujos en el año del cambio de fuente
+                assert anios[t]["filas"][u]["Todos"][IS["neto"]] is None, f"{u} {indice['anios'][t]}"
+                continue
             neto = anios[t]["filas"][u]["Todos"][IS["neto"]]
             assert neto == pytest.approx(b[t] - b[t - 1], abs=0.02), f"{u} {indice['anios'][t]}"
 
@@ -140,9 +148,13 @@ def test_hu_7_1_pagina_carga_sin_errores_y_muestra_la_evolucion(abrir, indice):
     page, reg = abrir()
     assert reg.errores == [], reg.errores
     ev = page.locator("#evolucion")
+    # C-29: la evolución del Estado tiene su pestaña, a un clic y sin elegir municipio
+    assert not ev.is_visible()
+    pestana(page, "evolucion")
     assert ev.is_visible(), "la evolución del Estado debe verse sin abrir ningún detalle"
-    assert ev.locator("circle.punto").count() == len(indice["anios"])
-    assert sorted(int(x) for x in ev.locator("circle.punto").evaluate_all("els => els.map(e => e.dataset.anio)")) == indice["anios"]
+    barras = ev.locator("rect.ev-barra[data-serie='rapida']")
+    assert barras.count() == len(indice["anios"])
+    assert sorted(int(x) for x in barras.evaluate_all("els => els.map(e => e.dataset.anio)")) == indice["anios"]
     # Un rótulo y una fila por año, con sus hectáreas
     filas = ev.locator("tbody tr")
     assert filas.count() == len(indice["anios"])
@@ -150,10 +162,12 @@ def test_hu_7_1_pagina_carga_sin_errores_y_muestra_la_evolucion(abrir, indice):
         texto = filas.nth(i).inner_text()
         assert str(e["anio"]) in texto
         assert miles(e["bosque_ha"]) in texto, texto
-    rotulos = ev.locator("text.rotulo").all_text_contents()
-    assert rotulos == [miles(e["bosque_ha"]) for e in indice["evolucion_estatal"]]
+    # Cada barra lleva sus hectáreas (dato al pasar el cursor y en su descripción accesible)
+    assert [int(x) for x in barras.evaluate_all("els => els.map(e => e.dataset.ha)")] == [redondeo(e["bosque_ha"]) for e in indice["evolucion_estatal"]]
+    etiquetas = ev.locator(".ev-col").evaluate_all("els => els.map(e => e.getAttribute('aria-label'))")
+    assert all(miles(e["bosque_ha"]) in et for e, et in zip(indice["evolucion_estatal"], etiquetas)), etiquetas
     # Sin municipio elegido, el detalle no tiene la gráfica (está en la evolución)
-    assert page.locator("#detalle .serie-graf").count() == 0
+    assert page.locator("#detalle .evo-graf").count() == 0
     captura(page, CAPTURAS / "hu_7_1_vista_inicial.png", full_page=False)
     captura(ev, CAPTURAS / "hu_7_1_evolucion.png")
 
@@ -171,6 +185,7 @@ def test_hu_7_1_carga_diferida(abrir, indice, servidor):
     assert not [r for r in inicial if r.startswith("anios/")], "no debe pedir años al abrir"
     # Al elegir un año (botón «ver» de la evolución) se pide ese año y su cuadrícula, no los demás
     a = indice["anios"][0]
+    pestana(page, "evolucion")
     page.get_by_role("button", name=f"Ver el bosque de {a}").click()
     esperar_lista(page, f"bosque_{a}.png")
     despues = set(reg.datos(servidor)) - set(inicial)
@@ -179,12 +194,14 @@ def test_hu_7_1_carga_diferida(abrir, indice, servidor):
     assert not any(f"anios/{x}.json" in despues for x in otros), despues
     assert not any(r.startswith("cuadriculas/bosque_") and r != f"cuadriculas/bosque_{a}.png" for r in despues)
     assert page.locator("#anio").input_value() == str(a)  # el selector de un año lista años, no posiciones
-    ev = {e["anio"]: e["bosque_ha"] for e in indice["evolucion_estatal"]}
+    ev = bosque_por_anio(indice)
     assert miles(ev[a]) in page.locator("#cifras").inner_text()
-    # Otro año desde el selector
+    # Otro año desde el selector (en los años de la serie oficial, su mapa y su cifra: C-26)
     b = indice["anios"][-1]
+    oficiales = ((indice["serie"].get("oficial") or {}).get("anios")) or []
+    png_b = f"bosque_oficial_{b}.png" if b in oficiales else f"bosque_{b}.png"
     page.select_option("#anio", str(b))
-    esperar_lista(page, f"bosque_{b}.png")
+    esperar_lista(page, png_b)
     assert f"anios/{b}.json" in reg.datos(servidor)
     assert miles(ev[b]) in page.locator("#cifras").inner_text()
     assert reg.errores == [], reg.errores
@@ -197,14 +214,16 @@ def test_hu_7_1_detalle_de_un_municipio_muestra_su_evolucion(abrir, indice):
     page.fill("#buscar", nombre)
     page.dispatch_event("#buscar", "change")
     page.wait_for_function(f"document.querySelector('#detalle h3')?.textContent === {json.dumps(nombre)} "
-                           f"&& document.querySelectorAll('#detalle circle.punto').length > 0", timeout=20_000)
+                           f"&& document.querySelectorAll('#detalle rect.ev-barra').length > 0", timeout=20_000)
+    pestana(page, "mapa")
     det = page.locator("#detalle")
-    assert det.locator("circle.punto").count() == len(indice["anios"])
+    barras = det.locator("rect.ev-barra[data-serie='rapida']")
+    assert barras.count() == len(indice["anios"])
     IS = {c: i for i, c in enumerate(indice["serie"]["campos"])}
-    rotulos = det.locator("text.rotulo").all_text_contents()
-    for a, r in zip(indice["anios"], rotulos):
+    valores = [int(x) for x in barras.evaluate_all("els => els.map(e => e.dataset.ha)")]
+    for a, v in zip(indice["anios"], valores):
         b = _leer(f"anios/{a}.json")["filas"][nombre]["Todos"][IS["bosque"]]
-        assert r == miles(b), (a, r, b)
+        assert v == redondeo(b), (a, v, b)
     assert reg.errores == [], reg.errores
     page.wait_for_timeout(800)  # termina el acercamiento
     captura(page.locator(".principal"), CAPTURAS / "hu_7_1_detalle_municipio.png")
@@ -260,6 +279,7 @@ def test_hu_7_1_alineacion_contra_la_capa_de_municipios(abrir, indice):
     esperado = [(x0 - m["izq"]) / m["tam"], (m["arriba"] - y1) / m["tam"],
                 (x1 - m["izq"]) / m["tam"], (m["arriba"] - y0) / m["tam"]]
     page, _ = abrir()
+    pestana(page, "mapa")  # C-29: el mapa está en su pestaña (oculto no tiene caja)
     bb = page.evaluate("(() => { const b = document.querySelector('path.contorno').getBBox(); "
                        "return [b.x, b.y, b.x + b.width, b.y + b.height]; })()")
     for a, b in zip(bb, esperado):
@@ -273,7 +293,8 @@ def test_hu_7_1_tema_oscuro(browser, servidor, indice):
     page.goto(servidor)
     esperar_lista(page)
     assert page.evaluate("getComputedStyle(document.documentElement).colorScheme").startswith("dark")
-    assert page.locator("#evolucion circle.punto").count() == len(indice["anios"])
+    pestana(page, "evolucion")
+    assert page.locator("#evolucion rect.ev-barra[data-serie='rapida']").count() == len(indice["anios"])
     captura(page, CAPTURAS / "hu_7_1_vista_inicial_oscuro.png", full_page=False)
     captura(page.locator("#evolucion"), CAPTURAS / "hu_7_1_evolucion_oscuro.png")
     assert reg.errores == [], reg.errores
@@ -286,6 +307,7 @@ def test_hu_7_1_archivo_falta_muestra_mensaje(page, servidor):
     reg = Registro(page)
     page.goto(servidor)
     esperar_lista(page)
+    pestana(page, "evolucion")
     page.locator("#evolucion button[data-t]").first.click()
     falla = page.locator("#falla")
     falla.wait_for(state="visible", timeout=10_000)
@@ -306,14 +328,31 @@ def _embebidos():
 
 
 def test_hu_7_1_archivo_unico_trae_los_mismos_datos_que_el_sitio(indice):
+    # C-30: las capas anuales de MapBiomas van solo en el sitio (inflarían el archivo único ~40 %); C-33: también
+    # las matrices de uso del suelo por municipio
+    solo_sitio = lambda r: r.startswith(("mapbiomas/mapbiomas_", "uso_mapbiomas_municipios.json"))
     emb = _embebidos()
-    assert set(emb) == set(indice["archivos"]) | {"indice.json"}
+    assert set(emb) == {r for r in indice["archivos"] if not solo_sitio(r)} | {"indice.json"}
+
+    def sin_capas(idx):
+        idx = {k: x for k, x in idx.items() if k != "generado"}
+        idx["archivos"] = [r for r in idx["archivos"] if not solo_sitio(r)]
+        if idx.get("mapbiomas"):
+            idx["mapbiomas"] = {**idx["mapbiomas"], "capas": {k: x for k, x in idx["mapbiomas"]["capas"].items()
+                                                              if k not in ("anios", "solo_sitio")}}
+        if idx.get("uso_mapbiomas"):
+            idx["uso_mapbiomas"] = {k: x for k, x in idx["uso_mapbiomas"].items() if k not in ("pares_municipio", "solo_sitio")}
+        return idx
     for ruta, v in emb.items():
         disco = DATOS / ruta
         if ruta.endswith(".png"):
             assert v == "data:image/png;base64," + base64.b64encode(disco.read_bytes()).decode("ascii"), ruta
         elif ruta == "indice.json":
-            assert {k: x for k, x in v.items() if k != "generado"} == {k: x for k, x in indice.items() if k != "generado"}
+            assert sin_capas(v) == sin_capas(indice)
+            if indice.get("mapbiomas"):
+                assert v["mapbiomas"]["capas"]["anios"] == [] and v["mapbiomas"]["capas"]["solo_sitio"]
+            if indice.get("uso_mapbiomas"):
+                assert v["uso_mapbiomas"]["pares_municipio"] == [] and v["uso_mapbiomas"]["solo_sitio"]
         else:
             assert v == json.loads(disco.read_text(encoding="utf-8")), ruta
 
@@ -324,4 +363,4 @@ def test_hu_7_1_archivo_unico_funciona_sin_servidor(page, indice):
     esperar_lista(page)
     assert reg.errores == [], reg.errores
     assert not [u for u in reg.peticiones if "/datos/" in u], "el archivo único no debe pedir datos/"
-    assert page.locator("#evolucion circle.punto").count() == len(indice["anios"])
+    assert page.locator("#evolucion rect.ev-barra[data-serie='rapida']").count() == len(indice["anios"])

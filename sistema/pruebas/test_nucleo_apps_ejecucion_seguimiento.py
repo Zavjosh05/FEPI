@@ -81,7 +81,7 @@ def test_nucleo_demo_de_mfs_y_peg_lista_para_comprobar_e_idempotente(catalogos):
 
 
 def test_nucleo_demo_de_peg_carga_en_modo_atemporal_con_tres_reportes_por_ministracion(catalogos, settings):
-    """W-81: en Docker (``CARGAR_DEMO=1``) la demostración corre en modo atemporal y la primera ministración cubre otros
+    """W-82: en Docker (``CARGAR_DEMO=1``) la demostración corre en modo atemporal y la primera ministración cubre otros
     meses del ejercicio; aun así carga y solo paga con los tres meses de la ministración validados por el CASPEG (D-170)."""
     from ejecucion import demo
     from ejecucion import reportes as ejecucion_reportes

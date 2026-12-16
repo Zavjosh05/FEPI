@@ -15,22 +15,24 @@
  "nubes_max": 60,
  "escenas_max": null,
  "bloques": true,
- "fecha": "2026-12-15T16:55:34",
+ "fecha": "2026-12-16T00:30:13",
  "clases_forestales": "^(B|S|M|VSA/)",
  "zona_forestal_ha": 512575.73,
  "destino": null,
  "compuestos": {
   "2022": {
-   "carpeta": "calculadora\\datos\\compuestos_rapidos",
+   "carpeta": "calculadora/datos/compuestos_rapidos",
    "clave": "6ccc74cab142",
    "formato": "float32"
   },
   "2023": {
-   "carpeta": "calculadora\\datos\\compuestos_rapidos",
+   "carpeta": "calculadora/datos/compuestos_rapidos",
    "clave": "7c40bf55de6c",
    "formato": "float32"
   }
  },
  "serie": "2010_2025",
- "consecutivos": true
+ "consecutivos": true,
+ "comparable": true,
+ "cambio_fuente": []
 }

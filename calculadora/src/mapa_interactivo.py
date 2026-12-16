@@ -35,13 +35,16 @@ La página tiene:
 
 Cada carpeta puede traer una comparación (`correr`) o varias (`serie`: una por par de años, más
 serie_*.csv, tendencia_*.csv, bosque_por_anio.tif y anio_perdida.tif). Si dos carpetas traen el mismo
-par de años y la misma temporada, se usa la de la serie. Todas deben ser de la misma zona (mismo
+par de años y la misma temporada, gana el método oficial (Sentinel-2 10 m) sobre la serie rápida y,
+entre iguales, la serie sobre la corrida directa (C-26). Puede haber dos series: la rápida (la más
+larga, principal: evolución, tendencia y año de pérdida) y la oficial, que da las cifras de sus años
+en «Un año»; la evolución no mezcla métodos y muestra los puntos oficiales aparte. Todas deben ser de la misma zona (mismo
 --aoi), para que sus rásters coincidan. Solo las librerías D3 y TopoJSON se cargan de internet
 (cdnjs).
 
 Uso (desde la raíz del repositorio):
-    python src/mapa_interactivo.py resultados/edomex_serie_2023_2025 resultados/edomex_2025_2026_sepoct \
-        --unidades datos/edomex/municipios_edomex.gpkg --campo-unidad NOM_MUN \
+    python src/mapa_interactivo.py resultados/edomex_serie_2010_2025_rapida resultados/edomex_serie_2023_2025 \
+        resultados/edomex_2025_2026_sepoct --unidades datos/edomex/municipios_edomex.gpkg --campo-unidad NOM_MUN \
         --titulo "Estado de México" --validacion resultados/validacion_hansen \
         --salida ../docs/mapa_edomex.html --sitio ../docs/calculadora
 
@@ -157,6 +160,45 @@ RESUMEN_USO = [
     ("sin_vegetacion", "Sin vegetación aparente", 8, "#bcaaa4"),
     ("sin_clave", "Sin clave de la Serie VII", 0, "#d9d9d9"),
 ]
+# Superficie forestal oficial del Estado según PROBOSQUE (fuente secundaria), para explicar por qué
+# no coincide con la zona que mide la calculadora (C-26, pedido de Joshua del 15-dic-2026)
+SUPERFICIE_FORESTAL_PROBOSQUE = {
+    "ha": 1_065_367, "pct_territorio": 47.1, "anio": 2021,
+    "fuente": "PROBOSQUE 2021, citado en la revista Quivera (UAEMex)",
+    "url": "https://quivera.uaemex.mx/article/download/19556/14504/",
+    "tipo": "cifra de PROBOSQUE, fuente secundaria",
+    "veg_secundaria_arbustiva_herbacea_ha": 258_629,
+}
+# Zona «superficie forestal INEGI ampliada» (C-31): serie rápida 2010-2025 con toda la vegetación forestal de la
+# Serie VII más el pastizal inducido y el cultivado. Va aparte: nunca entra en las comparaciones de la página.
+ZONA_AMPLIADA = Path(__file__).resolve().parents[1] / "resultados" / "edomex_serie_2010_2025_zona_ampliada"
+ZONA_AMPLIADA_GRUPOS = [  # (grupo, expresión de sus claves) para explicar qué se suma; la zona es la expresión de la corrida
+    ("Bosques (B*)", r"^B"), ("Selva baja caducifolia (S*)", r"^S"), ("Matorrales (M*)", r"^M"),
+    ("Vegetación secundaria arbórea (VSA/)", r"^VSA/"), ("Vegetación secundaria arbustiva (VSa/)", r"^VSa/"),
+    ("Vegetación secundaria herbácea (VSh/)", r"^VSh/"),
+    ("Pastizal halófilo, pradera de alta montaña, tular y vegetación halófila hidrófila (PH, VW, VT, VHH)",
+     r"^(PH|VW|VT|VHH)$"),
+    ("Pastizal inducido y cultivado (PI, PC; hipótesis)", r"^(PI|PC)$")]
+# MapBiomas México (C-28 y C-30): superficie forestal oficial de la plataforma por año, estado y municipio
+MAPBIOMAS = Path(__file__).resolve().parents[1] / "resultados" / "validacion_mapbiomas"
+MAPBIOMAS_TIPOS = [("templado", "Bosque templado", "bosque_templado_ha"),
+                   ("seco", "Bosque tropical seco", "bosque_tropical_seco_ha"),
+                   ("humedo", "Bosque tropical húmedo", "bosque_tropical_humedo_ha"),
+                   ("manglar", "Manglar", "manglar_ha")]
+# Capa del mapa: valor del PNG (malla.json) -> grupo de la leyenda. El bosque va por tipo; lo demás, agrupado
+MAPBIOMAS_GRUPOS = [  # (clave, nombre, valores del PNG, token de color)
+    ("templado", "Bosque templado", [12], "--mb-templado"),
+    ("seco", "Bosque tropical seco", [13], "--mb-seco"),
+    ("humedo", "Bosque tropical húmedo, manglar y otro bosque", [14, 15, 16], "--mb-humedo"),
+    ("pastizal", "Pastizal y matorral", [11], "--mb-pastizal"),
+    ("cultivos", "Cultivos", [5], "--mb-cultivos"),
+    ("construida", "Zona construida", [7], "--mb-construida"),
+    ("agua", "Agua", [1], "--mb-agua"),
+    ("otra", "Otras (plantación forestal, vegetación inundada, suelo desnudo, nieve)", [2, 4, 8, 9], "--mb-otra"),
+    ("no_observado", "No observado", [10], "--mb-sin"),
+]
+MAPBIOMAS_CITA = ("Proyecto MapBiomas México – Colección 1.1 de la Serie Anual de Mapas de Cobertura y Uso del "
+                  "Suelo de México, consultado el 16-dic-2026 a través del enlace: https://plataforma.mapbiomas.org/")
 TENDENCIA_BASE_MIN_HA = 50  # con menos bosque el primer año, la tendencia no se da en %/año
 COPA_HANSEN_MIN = 30        # % de copa en 2000 para contar bosque en Hansen GFC (referencia en Alcances)
 
@@ -390,6 +432,7 @@ def preparar_periodo(carpeta, clave, ancho_px):
             "fuego_incompleto": any("incendios" in n for n in notas), "tiene_tipos": tipos is not None,
             "tot": tot, "filas": filas, "incendios": inc, "notas": notas, "tipos": tipos,
             "base_ha": tot["base"], "actual_ha": tot["actual"],
+            "comparable": corrida.get("comparable", True), "cambio_fuente": corrida.get("cambio_fuente", []),
             "destino_estado": destino["estado"], "_destino": destino, "_png_destino": png_destino,
             "_png": _png_clases(cambio), "_malla": (cambio.shape, f, limites, crs), "_ventana": ventana, "_inc": i}
 
@@ -397,7 +440,8 @@ def preparar_periodo(carpeta, clave, ancho_px):
 # Campos de una comparación que van en el índice (los demás van en su archivo)
 LIGEROS = ["id", "clave", "base", "actual", "preliminar", "serie", "etiqueta", "meses", "base_txt",
            "actual_txt", "corto", "sufijo", "umbral", "escenas", "fuego_incompleto", "tiene_tipos",
-           "anios_sin_capa", "incendios_estado", "destino_estado", "base_ha", "actual_ha"]
+           "anios_sin_capa", "incendios_estado", "destino_estado", "base_ha", "actual_ha",
+           "metodo", "fuentes", "comparable", "cambio_fuente", "incendios_motivo"]
 PESADOS = ["tot", "filas", "incendios", "notas", "tipos"]
 
 
@@ -424,6 +468,34 @@ def leer_por_celdas(ruta, f, funcion, capas=1):
 
 def _num(v, nd=2):
     return None if v is None or (isinstance(v, float) and math.isnan(v)) else round(float(v), nd)
+
+
+def meta_serie(carpeta):
+    """serie_*.json de una carpeta de serie, o None si la carpeta es de una corrida directa."""
+    rutas = sorted(Path(carpeta).glob("serie_*.json"))
+    return json.loads(rutas[0].read_text(encoding="utf-8")) if rutas else None
+
+
+def es_rapida(meta):
+    """La serie rápida (C-23: Landsat 2010-2016 y mosaico Q4 de Sentinel-2) cede ante la oficial."""
+    return bool(meta) and str(meta.get("fuentes") or "estandar").lower() == "rapidas"
+
+
+def fuentes_de(meta, anios=None):
+    """Sensor, resolución y calidad de cada año de una carpeta: lo guardado en serie_*.json, o lo
+    que corresponde a su juego de fuentes (una corrida directa usa las estándar: Sentinel-2 10 m)."""
+    anios = anios if anios is not None else [int(x) for x in (meta or {}).get("anios", [])]
+    calc = metadatos_fuentes_anios(anios, (meta or {}).get("fuentes"))
+    guardado = (meta or {}).get("fuentes_anios") or {}
+    return {k: {**v, **guardado.get(k, {})} for k, v in calc.items()}
+
+
+def gana(nuevo, previo):
+    """Regla de unión (C-26) para dos comparaciones del mismo par y temporada: gana el método oficial
+    (Sentinel-2 a 10 m, con incendios y destino) sobre la serie rápida; entre dos del mismo método,
+    la serie sobre una corrida directa. Una comparación sale siempre de una sola carpeta."""
+    rango = lambda x: (x["metodo"] != "rapida", bool(x["serie"]))  # noqa: E731
+    return rango(nuevo) > rango(previo)
 
 
 def preparar_serie(carpeta, f):
@@ -500,14 +572,16 @@ def preparar_serie(carpeta, f):
     exactitud = {k: ({"global": v.get("exactitud_global"), "kappa": v.get("kappa"),
                       "prueba": v.get("muestras_prueba")} if v else None)
                  for k, v in (meta.get("destino") or {}).items()}
-    fuentes_anios = meta.get("fuentes_anios") or metadatos_fuentes_anios(anios, meta.get("fuentes"))
+    fuentes_anios = fuentes_de(meta)
     ligero = {"anios": anios, "clave": cola, "umbral": round(float(meta["umbral_ndvi"]), 2),
               "escenas": escenas, "incendios": meta.get("incendios_por_periodo"),
               "zona_ha": meta.get("zona_forestal_ha"), "clases": meta.get("clases_forestales"),
               "campos": list(CAMPOS_SERIE.values()), "tot": tot, "destino_tot": destino_tot,
               "destinos": DESTINOS, "tend_total": tendencias.get(TOTAL, {}), "sin_encadenar": sin_enc,
               "exactitud": exactitud, "paso_perdida": paso_perdida, "fecha": meta.get("fecha"),
-              "fuentes_anios": fuentes_anios}
+              "fuentes_anios": fuentes_anios, "metodo": "rapida" if es_rapida(meta) else "oficial",
+              "reinicios": [int(r) for r in meta.get("reinicios_cadena") or []],
+              "tramos": meta.get("tramos") or [[anios[0], anios[-1]]]}
     return ligero, por_anio, tendencias, pngs
 
 
@@ -739,24 +813,35 @@ def _orden_periodo(x, max_lapso):
 
 
 def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, conafor=None, infys=None,
-                zona_forestal=None, limite=None, hansen=None):
+                zona_forestal=None, limite=None, hansen=None, mapbiomas=None, zona_ampliada=None):
     """Todos los archivos de datos de la página: {ruta relativa a datos/: dict (JSON) o bytes (PNG)}.
     Los dos modos de salida usan exactamente estos archivos."""
-    periodos, carpeta_serie = {}, None
+    periodos, series = {}, []
     for c in carpetas:
         claves = sorted(x.stem.removeprefix("balance_") for x in Path(c).glob("balance_*.csv"))
         if not claves:
             sys.exit(f"No hay balance_*.csv en {c}.")
-        if list(Path(c).glob("serie_*.csv")):
-            if carpeta_serie:
-                sys.exit("Solo puede haber una carpeta de serie.")
-            carpeta_serie = c
+        meta = meta_serie(c) if list(Path(c).glob("serie_*.csv")) else None
+        if meta:
+            series.append((c, meta))
+        rapida = es_rapida(meta)
         for clave in claves:
             pp = preparar_periodo(c, clave, ancho_px)
+            pp["metodo"] = "preliminar" if pp["preliminar"] else "rapida" if rapida else "oficial"
+            fa = fuentes_de(meta, [pp["base"], pp["actual"]])
+            pp["fuentes"] = [fa[str(pp["base"])], fa[str(pp["actual"])]]
             llave = (clave, tuple(pp["_ventana"]))
-            # La comparación de la serie gana sobre una corrida directa del mismo par y temporada
-            if llave not in periodos or (pp["serie"] and not periodos[llave]["serie"]):
+            if llave not in periodos or gana(pp, periodos[llave]):
                 periodos[llave] = pp
+    # La serie principal (evolución, tendencia, año de pérdida y los años sin otra cifra) es la más
+    # larga; otra serie que no sea rápida es la oficial y da las cifras de sus años en «Un año».
+    series.sort(key=lambda cm: -len(cm[1]["anios"]))
+    carpeta_serie = series[0][0] if series else None
+    oficiales = [c for c, m in series[1:] if not es_rapida(m)]
+    if len(series) > 1 and (len(oficiales) != len(series) - 1 or len(oficiales) > 1 or not es_rapida(series[0][1])):
+        sys.exit("Con dos carpetas de serie, la más larga debe ser la rápida (--fuentes rapidas) y la otra la "
+                 "oficial; no se admiten más.")
+    carpeta_oficial = oficiales[0] if oficiales else None
     periodos = list(periodos.values())
     max_lapso = max((x["actual"] - x["base"] for x in periodos if not x["preliminar"]), default=0)
     periodos.sort(key=lambda x: _orden_periodo(x, max_lapso))
@@ -792,8 +877,8 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
     if ruta_usv is not None:
         serie_bits = None
         if carpeta_serie and (Path(carpeta_serie) / "bosque_por_anio.tif").exists():
-            meta_serie = json.loads(next(Path(carpeta_serie).glob("serie_*.json")).read_text(encoding="utf-8"))
-            serie_bits = (Path(carpeta_serie) / "bosque_por_anio.tif", [int(x) for x in meta_serie["anios"]])
+            meta_principal = json.loads(next(Path(carpeta_serie).glob("serie_*.json")).read_text(encoding="utf-8"))
+            serie_bits = (Path(carpeta_serie) / "bosque_por_anio.tif", [int(x) for x in meta_principal["anios"]])
         png_tipo, png_uso, resumen_uso, capas_usv, ref_hansen = preparar_capas_usv(
             ruta_usv, unidades, campo_unidad, nombres, malla, serie=serie_bits, hansen=hansen
         )
@@ -808,6 +893,11 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
         esp = especies_infys.construir(infys, nombres)
         archivos["especies.json"] = esp
         inventario = {k: esp[k] for k in ("fuente", "periodo", "anios_campo", "malla_km", "nota", "licencia", "resumen", "textos_situacion")}
+        # Regla del reparto por especie (C-27): la página la explica sin pedir especies.json
+        inventario["reparto"] = {"generos_por_tipo": especies_infys.GENEROS_POR_TIPO,
+                                 "otro": especies_infys.TIPO_OTRO_REPARTO,
+                                 "pct_otro": esp["reparto"]["cobertura"]["pct_otro"],
+                                 "solo_vivos": esp["reparto"]["solo_vivos"]}
     else:
         print(f"Aviso: no se encontró {infys}; la página no tendrá las especies del inventario.")
     for pp in periodos:
@@ -815,10 +905,16 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
         pp["anios_sin_capa"] = [a for a in range(pp["base"], pp["actual"] + 1) if a > ultimo]
         pp["incendios_estado"] = ("completo" if not pp["anios_sin_capa"]
                                   else "parcial" if pp["incendios"].get("n") else "sin_datos")
+        pp["incendios_motivo"] = ""
+        if pp["metodo"] == "rapida" and pp["_inc"] is None:
+            # La serie rápida no calcula el dNBR de cada incendio: su pérdida por incendio no se conoce
+            pp["incendios_estado"] = "sin_datos"
+            pp["incendios_motivo"] = ("La serie rápida no calcula la pérdida por incendio (no mide el dNBR de "
+                                      "cada polígono de CONAFOR)")
         lista = lista_incendios(pp["_inc"], ubic) if pp["_inc"] is not None else []
         archivos[f"incendios/{pp['id']}.json"] = {
             "id": pp["id"], "clave": pp["clave"], "etiqueta": pp["etiqueta"], "preliminar": pp["preliminar"],
-            "estado": pp["incendios_estado"], "anios_sin_capa": pp["anios_sin_capa"], "ultimo_anio_conafor": ultimo,
+            "estado": pp["incendios_estado"], "motivo": pp["incendios_motivo"], "anios_sin_capa": pp["anios_sin_capa"], "ultimo_anio_conafor": ultimo,
             "campos": CAMPOS_INCENDIO, "lista": lista,
             "sin_ubicacion": (0 if pp["_inc"] is None else int(len(pp["_inc"]) - len(lista)))}
         archivos[f"comparaciones/{pp['id']}.json"] = {
@@ -832,8 +928,32 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
             archivos[f"cuadriculas/destino_{pp['id']}.png"] = pp["_png_destino"]
 
     serie = None
+    evolucion_oficial = None
     if carpeta_serie:
         serie, por_anio, tendencias, pngs = preparar_serie(carpeta_serie, f)
+        if carpeta_oficial:
+            # La serie oficial (Sentinel-2 10 m nov-dic) da las cifras de sus años en «Un año»: van en
+            # el mismo anios/AAAA.json, en "oficial", y su cuadrícula en bosque_oficial_AAAA.png. Las
+            # filas de la serie principal se quedan para la evolución, que no mezcla métodos.
+            of, por_anio_of, tend_of, pngs_of = preparar_serie(carpeta_oficial, f)
+            comunes = [a for a in of["anios"] if a in serie["anios"]]
+            ko = {a: k for k, a in enumerate(of["anios"])}
+            for d in por_anio:
+                if d["anio"] in ko:
+                    o = por_anio_of[ko[d["anio"]]]
+                    d["oficial"] = {k: o[k] for k in ("filas", "destino", "sin_encadenar", "estado",
+                                                       "destino_estado", "sin_encadenar_estado", "escenas")}
+                    pngs[f"bosque_oficial_{d['anio']}.png"] = pngs_of[f"bosque_{d['anio']}.png"]
+            serie["oficial"] = {k: of[k] for k in ("anios", "clave", "umbral", "escenas", "incendios", "zona_ha",
+                                                    "tot", "destino_tot", "tend_total", "sin_encadenar",
+                                                    "exactitud", "fuentes_anios", "tramos")}
+            serie["oficial"]["anios"] = comunes
+            serie["oficial"]["k"] = [ko[a] for a in comunes]
+            serie["oficial"]["tendencias"] = {u: v for u, v in tend_of.items() if u == TOTAL}
+            IO = {c: i for i, c in enumerate(of["campos"])}
+            evolucion_oficial = [{"anio": a, "zona_ha": of["tot"][TODOS][ko[a]][IO["zona"]],
+                                  "bosque_ha": of["tot"][TODOS][ko[a]][IO["bosque"]],
+                                  "cambio_neto_ha": of["tot"][TODOS][ko[a]][IO["neto"]]} for a in comunes]
         for d in por_anio:
             archivos[f"anios/{d['anio']}.json"] = d
         archivos["tendencias.json"] = {"anios": serie["anios"], "tendencias": tendencias}
@@ -853,7 +973,7 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
         "ancho": ancho, "alto": alto, "celda": 10 * f, "malla": georef,
         "minimo": BOSQUE_MINIMO_HA, "campos": list(CAMPOS.values()),
         "campos_tipo": list(CAMPOS_TIPO.values()), "tipos": TIPOS_ORDEN,
-        "anios": anios, "evolucion_estatal": evolucion,
+        "anios": anios, "evolucion_estatal": evolucion, "evolucion_oficial": evolucion_oficial,
         "conafor": {"anios": anios_pub or list(range(2019, ultimo + 1)), "ultimo": ultimo},
         "comparaciones": [{k: pp[k] for k in LIGEROS} for pp in periodos],
         "serie": serie, "validacion": _validacion(validacion), "inventario": inventario,
@@ -880,8 +1000,278 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
         "hansen": ref_hansen,
         "urbano_inegi_ha": resumen_uso["totales"][0][resumen_uso["claves"].index("urbano")] if resumen_uso else None}
     indice["tendencia_base_min_ha"] = TENDENCIA_BASE_MIN_HA
+    # Dos cifras distintas de «superficie forestal»: la de PROBOSQUE y la zona con árboles que mide la página
+    zona_calc = (serie or {}).get("zona_ha") or next((pp["tot"].get("zona") for pp in periodos if pp["tot"].get("zona")), None)
+    indice["superficie_forestal"] = {
+        "probosque": SUPERFICIE_FORESTAL_PROBOSQUE,
+        "calculadora_ha": round(float(zona_calc)) if zona_calc else None,
+        "calculadora_que": "zona arbolada de INEGI Serie VII: bosques, selvas, matorrales y vegetación secundaria arbórea"}
+    # Zona INEGI ampliada (C-31): resumen estatal en el índice; municipios y pares en zona_ampliada.json
+    if zona_ampliada and Path(zona_ampliada).exists():
+        za, za_mun = preparar_zona_ampliada(zona_ampliada, nombres)
+        if za:
+            indice["zona_ampliada"] = za
+            archivos["zona_ampliada.json"] = za_mun
+    # Superficie forestal según MapBiomas (C-30): el resumen estatal va en el índice (la tarjeta del Resumen se
+    # ve al abrir); los municipios y las capas anuales se piden solo al consultarlos
+    mb, mb_mun, mb_capas = preparar_mapbiomas(mapbiomas, nombres) if mapbiomas else (None, None, {})
+    if mb:
+        indice["mapbiomas"] = mb
+        archivos["mapbiomas.json"] = mb_mun
+        archivos.update(mb_capas)
+        # Antes y después del uso del suelo (C-33): matrices de transición a 30 m; las capas son las mismas del C-30
+        uso, uso_est, uso_mun = preparar_uso_mapbiomas(mapbiomas, nombres)
+        if uso:
+            indice["uso_mapbiomas"] = uso
+            archivos["uso_mapbiomas.json"] = uso_est
+            if uso_mun:
+                archivos["uso_mapbiomas_municipios.json"] = uso_mun
+    indice["archivos"] = sorted(k for k in archivos if k != "indice.json")
     archivos["indice.json"] = indice
     return archivos
+
+
+def _clave_nombre(nombre):
+    from unicodedata import normalize
+    return normalize("NFD", str(nombre)).encode("ascii", "ignore").decode().lower().strip()
+
+
+def copa_separada_ampliada(carpeta, anios):
+    """Separa la copa de la zona ampliada en sus dos partes (C-32), con los vegetacion_<b>_<a>.csv ya calculados:
+    «arb» = claves de la zona arbolada (CLASES_FORESTALES) y «otra» = el complemento (matorral secundario,
+    herbácea, pastizal). Regresa (anual, pares): anual[(unidad, parte)] = {anio: copa} y
+    pares[clave][(unidad, parte)] = (base, actual, perdida, ganancia, neto); zonas[(unidad, parte)] = ha.
+    No vuelve a correr nada."""
+    from prototipo_masa_forestal import CLASES_FORESTALES
+    carpeta = Path(carpeta)
+    anual, pares, zonas = {}, {}, {}
+    for ruta in sorted(carpeta.glob("vegetacion_*.csv")):
+        clave = ruta.stem.removeprefix("vegetacion_")
+        b, a = (int(x) for x in clave.split("_"))
+        v = pd.read_csv(ruta)
+        with warnings.catch_warnings():  # pandas avisa que la expresión tiene grupos; no se usan
+            warnings.simplefilter("ignore", UserWarning)
+            es_arb = v["clave"].astype(str).str.contains(CLASES_FORESTALES, regex=True)
+        v["parte"] = es_arb.map({True: "arb", False: "otra"})
+        v["perdida"] = v["perdida_incendio_ha"].fillna(0) + v["otras_perdidas_ha"].fillna(0)
+        cols = ["zona_forestal_ha", "bosque_base_ha", "bosque_actual_ha", "perdida", "ganancia_ha", "cambio_neto_ha"]
+        g = v.groupby(["unidad", "parte"])[cols].sum()
+        for (u, parte), r in g.iterrows():
+            zonas[(u, parte)] = float(r["zona_forestal_ha"])
+            pares.setdefault(clave, {})[(u, parte)] = (
+                float(r["bosque_base_ha"]), float(r["bosque_actual_ha"]), float(r["perdida"]),
+                float(r["ganancia_ha"]), float(r["cambio_neto_ha"]))
+            # el año a sale del par (a-1, a); el primer año, del par que lo tiene de base
+            if b + 1 == a or (b == anios[0] and a == anios[1]):
+                anual.setdefault((u, parte), {})[a] = float(r["bosque_actual_ha"])
+            if b == anios[0] and a == anios[1]:
+                anual.setdefault((u, parte), {})[b] = float(r["bosque_base_ha"])
+    return anual, pares, zonas
+
+
+def preparar_zona_ampliada(carpeta, nombres):
+    """Serie de la zona INEGI ampliada para la página (C-31): (resumen para indice.json, zona_ampliada.json).
+    Solo cifras (sin rásters): la zona y el bosque con copa por año del Estado y de cada municipio, y la
+    pérdida, la ganancia y el neto de cada par que calculó la serie. No entra en las comparaciones."""
+    carpeta = Path(carpeta)
+    meta = meta_serie(carpeta)
+    rutas = sorted(carpeta.glob("serie_*.csv"))
+    if not meta or not rutas:
+        print(f"Aviso: no se encontró la serie de la zona ampliada en {carpeta}; la página no la tendrá.")
+        return None, None
+    s = pd.read_csv(rutas[0])
+    s = s[s["tipo_bosque"] == TODOS]
+    anios = [int(a) for a in meta["anios"]]
+    r2 = lambda v: round(float(v), 2) if pd.notna(v) else None  # noqa: E731
+    tot = s.groupby("anio")[["zona_forestal_ha", "bosque_ha", "bosque_sin_encadenar_ha"]].sum(min_count=1)
+    estado = {"bosque": [r2(tot.loc[a, "bosque_ha"]) for a in anios],
+              "sin_encadenar": [r2(tot.loc[a, "bosque_sin_encadenar_ha"]) for a in anios]}
+    # C-32: la copa separada en bosque con copa (zona arbolada) y otra vegetación verde (el complemento)
+    anual, pares_sep, zonas_sep = copa_separada_ampliada(carpeta, anios)
+    unidades = {u for u, _ in anual}
+    for parte in ("arb", "otra"):
+        estado[parte] = [r2(sum(anual[(u, parte)].get(a, np.nan) for u in unidades if (u, parte) in anual)) for a in anios]
+    zona_mun = s.groupby("unidad")["zona_forestal_ha"].first()
+    municipios = {}
+    for n, g in s.groupby("unidad"):
+        if n not in nombres:
+            continue
+        g = g.set_index("anio")
+        municipios[n] = {"zona": r2(zona_mun[n]), "bosque": [r2(g.loc[a, "bosque_ha"]) if a in g.index else None
+                                                             for a in anios]}
+        for parte in ("arb", "otra"):
+            # un municipio sin filas en los vegetacion_*.csv no tiene esa parte de la zona: 0 ha
+            municipios[n][parte] = [r2(anual.get((n, parte), {}).get(a, 0.0)) for a in anios]
+            municipios[n]["zona_" + parte] = r2(zonas_sep.get((n, parte), 0.0))
+    pares, pares_mun = {}, {}
+    for ruta in sorted(carpeta.glob("balance_*.csv")):
+        clave = ruta.stem.removeprefix("balance_")
+        b = pd.read_csv(ruta)
+        cj = carpeta / f"corrida_{clave}.json"
+        comparable = json.loads(cj.read_text(encoding="utf-8")).get("comparable", True) if cj.exists() else True
+        perd = b["perdida_incendio_ha"].fillna(0) + b["otras_perdidas_ha"].fillna(0)
+        pares[clave] = {"base": r2(b["bosque_base_ha"].sum()), "actual": r2(b["bosque_actual_ha"].sum()),
+                        "perdida": r2(perd.sum()), "ganancia": r2(b["ganancia_ha"].sum()),
+                        "neto": r2(b["cambio_neto_ha"].sum()), "comparable": bool(comparable)}
+        sep = pares_sep.get(clave, {})
+        for parte in ("arb", "otra"):  # C-32: base, actual, pérdida, ganancia y neto de cada parte
+            t = np.array([v for (u, p_), v in sep.items() if p_ == parte]).sum(axis=0) if sep else None
+            pares[clave][parte] = None if t is None else {
+                k: r2(x) for k, x in zip(("base", "actual", "perdida", "ganancia", "neto"), t)}
+        # [pérdida, ganancia, neto] del total y, seguidos, los de la zona arbolada y los de la otra vegetación
+        pares_mun[clave] = {}
+        for n, x, y, z in zip(b["unidad"], perd, b["ganancia_ha"], b["cambio_neto_ha"]):
+            if n not in nombres:
+                continue
+            fila = [r2(x), r2(y), r2(z)]
+            for parte in ("arb", "otra"):
+                t = sep.get((n, parte))
+                fila += [r2(t[2]), r2(t[3]), r2(t[4])] if t else [None, None, None]
+            pares_mun[clave][n] = fila
+    clases = meta.get("clases_forestales") or ""
+    from prototipo_masa_forestal import CLASES_FORESTALES
+    # Zona y copa del último año por grupo de claves: la zona arbolada de siempre y lo que suma cada grupo nuevo
+    desglose = []
+    ruta_v = carpeta / f"vegetacion_{anios[-2]}_{anios[-1]}.csv" if len(anios) > 1 else None
+    if ruta_v is not None and ruta_v.exists():
+        v = pd.read_csv(ruta_v)
+        cl = v["clave"].astype(str)
+        def contiene(e):
+            with warnings.catch_warnings():  # pandas avisa que la expresión tiene grupos; no se usan
+                warnings.simplefilter("ignore", UserWarning)
+                return cl.str.contains(e, regex=True)
+        arbolada = contiene(CLASES_FORESTALES)
+        grupos = [("Zona arbolada (B, S, M, VSA/)", arbolada)] + [
+            (g, ~arbolada & contiene(e)) for g, e in ZONA_AMPLIADA_GRUPOS if (~arbolada & contiene(e)).any()]
+        desglose = [{"grupo": g, "zona": r2(v.loc[m, "zona_forestal_ha"].sum()), "copa": r2(v.loc[m, "bosque_actual_ha"].sum())}
+                    for g, m in grupos]
+    resumen = {
+        "carpeta": carpeta.name, "anios": anios, "zona_ha": r2(meta.get("zona_forestal_ha")),
+        "clases": clases, "clases_arbolada": CLASES_FORESTALES,
+        "zona_arbolada_ha": r2(sum(v for (u, p_), v in zonas_sep.items() if p_ == "arb")),
+        "zona_otra_ha": r2(sum(v for (u, p_), v in zonas_sep.items() if p_ == "otra")),
+        "grupos": [g for g, _ in ZONA_AMPLIADA_GRUPOS],
+        "umbral": meta.get("umbral_ndvi"), "tramos": meta.get("tramos"), "reinicios": meta.get("reinicios_cadena"),
+        "fuentes_anios": fuentes_de(meta, anios), "estado": estado, "pares": pares, "desglose": desglose,
+        "hipotesis": ("PROBOSQUE no publica qué claves suma; contar el pastizal inducido (PI) y el cultivado (PC) como "
+                      "terreno preferentemente forestal es una hipótesis sin confirmar que acerca la zona a su cifra"),
+    }
+    return resumen, {"municipios": municipios, "pares": pares_mun}
+
+
+def preparar_mapbiomas(carpeta, nombres):
+    """Superficie forestal de MapBiomas para la página (C-30), de los CSV versionados de C-28:
+    (resumen para indice.json, mapbiomas.json por municipio, {ruta: PNG} de las capas anuales).
+    Las hectáreas son las oficiales de la plataforma (clases 1 = 88 + 89 + 3 + 5, sin la plantación 9);
+    las transiciones y el ruido salen del ráster en la malla de 90 m de la página."""
+    carpeta = Path(carpeta)
+    if not (carpeta / "bosque_por_anio.csv").exists():
+        print(f"Aviso: no se encontró {carpeta / 'bosque_por_anio.csv'}; la página no tendrá MapBiomas.")
+        return None, None, {}
+    est = pd.read_csv(carpeta / "bosque_por_anio.csv").sort_values("anio")
+    anios = [int(a) for a in est["anio"]]
+    r2 = lambda v: round(float(v), 2) if pd.notna(v) else None
+    estado = {"bosque": [r2(v) for v in est["bosque_ha"]],
+              "tipos": {k: [r2(v) for v in est[c]] for k, _, c in MAPBIOMAS_TIPOS},
+              "superficie_ha": r2(est["superficie_territorio_ha"].iloc[-1]) if "superficie_territorio_ha" in est else None}
+    # Transiciones del bosque (ráster, superficie común) para los pares que calculó C-28
+    transiciones = {}
+    rt = carpeta / "transiciones.csv"
+    if rt.exists():
+        t = pd.read_csv(rt)
+        for par, g in t.groupby("par", sort=False):
+            perd = g[(g.clase_inicio == "Bosque") & (g.clase_fin != "Bosque")]
+            gan = g[(g.clase_fin == "Bosque") & (g.clase_inicio != "Bosque")]
+            transiciones[par] = {
+                "perdida": r2(perd.ha.sum()), "ganancia": r2(gan.ha.sum()),
+                "a": {c: r2(v) for c, v in perd.sort_values("ha", ascending=False)[["clase_fin", "ha"]].values if v >= 0.5},
+                "de": {c: r2(v) for c, v in gan.sort_values("ha", ascending=False)[["clase_inicio", "ha"]].values if v >= 0.5}}
+    ruido = []
+    if (carpeta / "ruido_anual.csv").exists():
+        ruido = [{"par": r.par, "clase_pct": float(r.cambia_clase_pct), "bosque_pct": float(r.cambia_bosque_pct)}
+                 for r in pd.read_csv(carpeta / "ruido_anual.csv").itertuples()]
+    cuadre = None
+    if (carpeta / "cuadre_api.csv").exists():
+        c = pd.read_csv(carpeta / "cuadre_api.csv")
+        ce = c[(c.unidad == "Estado de México") & (c.clase == "Árboles")]
+        cm = c[(c.unidad != "Estado de México") & (c.ha_api > 1000)]
+        cu = c[c.unidad.str.startswith("Cuautitl") & ~c.unidad.str.contains("Izcalli") & (c.clase == "Zona construida")]
+        cuadre = {"estado_nativo_pct": round(float(ce.dif_nativo_pct.mean()), 2),
+                  "estado_malla_pct": round(float(ce.dif_malla90_pct.mean()), 2),
+                  "municipios_mediana_pct": round(float(cm.dif_malla90_pct.abs().median()), 2),
+                  "municipios_p95_pct": round(float(cm.dif_malla90_pct.abs().quantile(0.95)), 2),
+                  "cuautitlan_construida_pct": round(float(cu.dif_malla90_pct.mean()), 1) if len(cu) else None}
+    # Por municipio, con los nombres de la página (la plataforma usa otras mayúsculas y acentos)
+    municipios, sup_mun = {}, {}
+    rm = carpeta / "bosque_por_municipio.csv"
+    if rm.exists():
+        m = pd.read_csv(rm)
+        por_clave = {_clave_nombre(n): n for n in nombres}
+        for u, g in m.groupby("unidad"):
+            n = por_clave.get(_clave_nombre(u))
+            if n is None:
+                continue
+            g = g.set_index("anio").reindex(anios)
+            municipios[n] = [[r2(g.loc[a, "bosque_mapbiomas_ha"]), *[r2(g.loc[a, c]) if c in g else None
+                              for _, _, c in MAPBIOMAS_TIPOS]] for a in anios]
+            if "superficie_territorio_ha" in g:
+                sup_mun[n] = r2(g["superficie_territorio_ha"].dropna().iloc[-1])
+        faltan = [n for n in nombres if n not in municipios]
+        if faltan:
+            print(f"Aviso: MapBiomas sin {len(faltan)} municipio(s): {', '.join(faltan[:5])}")
+    capas = {}
+    for a in anios:
+        png = carpeta / "capas" / f"mapbiomas_{a}.png"
+        if png.exists():
+            capas[f"mapbiomas/mapbiomas_{a}.png"] = png.read_bytes()
+    i24 = f"{anios[-2]}_{anios[-1]}" if len(anios) > 1 else None
+    resumen = {
+        "fuente": "MapBiomas México", "coleccion": "1.1", "sensor": "Landsat 30 m",
+        "licencia": "CC BY 4.0", "url": "https://plataforma.mapbiomas.org/", "cita": MAPBIOMAS_CITA,
+        "clases": "formación boscosa: clases 1 (= 88 templado + 89 tropical seco + 3 tropical húmedo + 5 manglar); "
+                  "sin la plantación forestal (9)",
+        "anios": anios, "estado": estado, "tipos": [[k, n] for k, n, _ in MAPBIOMAS_TIPOS],
+        "transiciones": transiciones, "ruido": ruido, "cuadre": cuadre,
+        "ruido_io_pct": [6.2, 8.3],
+        "salto": {"par": i24, **(transiciones.get(i24) or {})} if i24 else None,
+        "capas": {"anios": [a for a in anios if f"mapbiomas/mapbiomas_{a}.png" in capas],
+                  "archivo": "mapbiomas/mapbiomas_{anio}.png",
+                  "grupos": [{"k": k, "nombre": n, "valores": v, "token": tok} for k, n, v, tok in MAPBIOMAS_GRUPOS]},
+    }
+    detalle = {"anios": anios, "campos": ["bosque", *[k for k, _, _ in MAPBIOMAS_TIPOS]],
+               "municipios": municipios, "superficie_ha": sup_mun}
+    return resumen, detalle, capas
+
+
+def preparar_uso_mapbiomas(carpeta, nombres):
+    """Antes y después del uso del suelo con MapBiomas (C-33), de `uso_suelo/` (src/transiciones_mapbiomas.py):
+    (resumen para indice.json, uso_mapbiomas.json con las 120 matrices del estado, uso_mapbiomas_municipios.json
+    con las de los pares consecutivos y el largo por municipio). Las capas son `mapbiomas/mapbiomas_AAAA.png` (C-30)
+    llevadas a uso con `uso_de_valor`; las hectáreas salen siempre de las matrices a 30 m."""
+    ruta = Path(carpeta) / "uso_suelo" / "transiciones_uso.json"
+    if not ruta.exists():
+        print(f"Aviso: no se encontró {ruta}; la página no tendrá el antes y después del uso del suelo.")
+        return None, None, None
+    t = json.loads(ruta.read_text(encoding="utf-8"))
+    estado = {"usos": [{"id": u["id"], "nombre": u["nombre"], "descripcion": u["descripcion"]} for u in t["usos"]],
+              "anios": t["anios"], "total_ha": t["total_ha"], "area_ha": t["area_ha"], "transiciones": t["transiciones"]}
+    municipios, pares_mun = None, []
+    rm = Path(carpeta) / "uso_suelo" / "transiciones_uso_municipios.json"
+    if rm.exists():
+        m = json.loads(rm.read_text(encoding="utf-8"))
+        por_clave = {_clave_nombre(n): n for n in nombres}
+        municipios = {"pares": m["pares"], "K": m["K"],
+                      "ha": {par: {por_clave.get(_clave_nombre(u), u): v for u, v in fila.items()}
+                             for par, fila in m["ha"].items()}}
+        pares_mun = m["pares"]
+        faltan = [n for n in nombres if n not in municipios["ha"][pares_mun[0]]]
+        if faltan:
+            print(f"Aviso: uso del suelo MapBiomas sin {len(faltan)} municipio(s): {', '.join(faltan[:5])}")
+    resumen = {"anios": t["anios"], "pares_municipio": pares_mun, "total_ha": t["total_ha"],
+               "capas": {"archivo": "mapbiomas/mapbiomas_{anio}.png", "uso_de_valor": t["capas"]["uso_de_valor"],
+                         "exacta": t["capas"]["exacta"]},
+               "generado": t.get("generado")}
+    return resumen, estado, municipios
 
 
 def _json(obj):
@@ -902,7 +1292,21 @@ def _pagina(plantilla, nombre, titulo, datos_embebidos, fragmento):
     return html.replace("<!--FIN_HEAD-->", "")
 
 
+# Las capas anuales de MapBiomas (16 PNG, ~8.8 MB, ~11.7 MB en base64) van solo en el sitio: en el archivo
+# único lo inflarían ~40 %. Ahí quedan la tarjeta, la evolución, el balance y las fuentes (C-30). Tampoco van las
+# matrices de uso del suelo por municipio (C-33, ~0.5 MB): el archivo único da solo la tabla del estado.
+SOLO_SITIO = ("mapbiomas/mapbiomas_", "uso_mapbiomas_municipios.json")
+
+
 def escribir_archivo_unico(archivos, plantilla, salida, fragmento):
+    archivos = {k: v for k, v in archivos.items() if not k.startswith(SOLO_SITIO)}
+    idx = dict(archivos["indice.json"])
+    idx["archivos"] = [k for k in idx["archivos"] if not k.startswith(SOLO_SITIO)]
+    if idx.get("mapbiomas"):
+        idx["mapbiomas"] = {**idx["mapbiomas"], "capas": {**idx["mapbiomas"]["capas"], "anios": [], "solo_sitio": True}}
+    if idx.get("uso_mapbiomas"):  # C-33: sin capas ni municipios; la página muestra la tabla del estado
+        idx["uso_mapbiomas"] = {**idx["uso_mapbiomas"], "pares_municipio": [], "solo_sitio": True}
+    archivos["indice.json"] = idx
     embebidos = {k: ("data:image/png;base64," + base64.b64encode(v).decode("ascii")) if isinstance(v, bytes) else v
                  for k, v in archivos.items()}
     idx = archivos["indice.json"]
@@ -958,12 +1362,19 @@ def main():
                         "junto a --unidades; si no existe, la unión de las unidades)")
     p.add_argument("--hansen", default="datos/edomex/hansen",
                    help="recortes de Hansen GFC de src/validar_hansen.py, para comparar el bosque en Alcances")
+    p.add_argument("--zona-ampliada", default=str(ZONA_AMPLIADA),
+                   help="serie de la zona INEGI ampliada (C-31) para la tarjeta de superficie forestal, su evolución y "
+                        "su balance; va aparte de las comparaciones. Vacío para omitirla")
+    p.add_argument("--mapbiomas", default=str(MAPBIOMAS),
+                   help="carpeta de la validación con MapBiomas (src/fuente_mapbiomas.py), para la superficie forestal "
+                        "oficial de la plataforma, su evolución, su balance y su capa (C-30); vacío para omitirla")
     a = p.parse_args()
     if not a.salida and not a.sitio:
         p.error("falta --salida, --sitio o los dos")
 
     archivos = armar_datos(a.carpetas, a.unidades, a.campo_unidad, a.titulo, a.ancho_px, a.validacion,
-                           a.incendios, a.infys, a.zona_forestal, a.limite_estatal, a.hansen)
+                           a.incendios, a.infys, a.zona_forestal, a.limite_estatal, a.hansen, a.mapbiomas,
+                           a.zona_ampliada)
     if a.historico:
         from historico import generar
         h = archivos["historico.json"] = generar(archivos)

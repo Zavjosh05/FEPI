@@ -54,6 +54,8 @@ calculadora/
 │   ├── mapa_interactivo.py          Arma la página HTML interactiva (con plantilla_mapa.html)
 │   ├── plantilla_mapa.html          Diseño y código de esa página
 │   ├── validar_hansen.py            Compara la pérdida con Hansen GFC v1.13 (CF-DEV-09)
+│   ├── fuente_mapbiomas.py          MapBiomas México: recorte, estadísticas y validación (C-28)
+│   ├── transiciones_mapbiomas.py    Matrices de transición de uso del suelo MapBiomas (C-33)
 │   └── muestra_puntos.py            Puntos estratificados para fotointerpretar
 ├── pruebas/                         Pruebas de la página (pytest + Playwright)
 ├── datos/
@@ -234,6 +236,14 @@ python src/prototipo_masa_forestal.py serie --aoi datos/edomex/estado_mexico.gpk
 - **Clasificador de destino:** uno por año, entrenado con el compuesto de ese año
   (`destino_exactitud_<año anterior>_<año>.csv`).
 - `--umbral-ndvi auto` usa Otsu sobre el primer año. Hasta 8 años (un bit por año).
+- **Reinicio de la cadena (`--reiniciar-cadena-en AÑO...`, C-26):** en los años en que cambia el
+  sensor o la fuente, el bosque es solo el umbral y la cadena vuelve a empezar, para que el nivel no
+  arrastre lo que la regla del 0.10 retuvo con la fuente anterior. Las comparaciones que cruzan un
+  reinicio llevan `"comparable": false` y `"cambio_fuente"` en su `corrida_*.json`; esos años no
+  tienen cambio desde el anterior en `serie_*.csv`; `anio_perdida.tif` no cuenta el cambio de fuente
+  como pérdida, y la tendencia usa una sola pendiente con un nivel propio por tramo. Con
+  `--pares clave` se agregan el primer y el último año de cada tramo. La serie rápida 2010–2025 se
+  reinicia en 2013 (entra Landsat 8) y 2017 (mosaico Q4 de Sentinel-2); ver su `LEEME.md`.
 
 ### Compuestos anuales guardados (C-23)
 
@@ -255,6 +265,12 @@ Se guardan en float32 recortados a la zona forestal: dan los mismos bits que sin
 el presupuesto (~155 MB por año de Sentinel-2 en el estado, ~1.7 GB para 2010–2026; en toda la
 zona de interés serían ~680 MB por año). A cambio, las corridas que los usen necesitan un umbral
 numérico (el estado usa 0.51) y hay que regenerarlos si se amplía la zona forestal.
+
+**Complementos (`--compuestos-extra`, C-31).** Para una zona forestal más grande no hace falta rehacer los
+compuestos: se genera solo lo que falta (`compuesto --clases-forestales` con las claves nuevas, en otra carpeta) y
+la corrida lee los dos, `--compuestos datos/compuestos_rapidos --compuestos-extra
+datos/compuestos_rapidos_zona_ampliada`. Deben tener los mismos parámetros, la misma malla y las mismas escenas, o
+la corrida se detiene; juntos dan los mismos valores que un solo compuesto de toda la zona.
 
 Después, cualquier corrida con los mismos parámetros de lectura usa esa carpeta:
 `serie ... --bloques --compuestos datos/compuestos`. Una corrida sobre una zona menor (un
@@ -380,15 +396,66 @@ La misma página sale de dos formas, con la misma plantilla (`src/plantilla_mapa
 código y los mismos archivos de datos:
 
 - **Archivo único** ([`../docs/mapa_edomex.html`](../docs/mapa_edomex.html), `--salida`): trae todos los
-  datos dentro (~2.6 MB) y se abre directo en el navegador, sin servidor. Con `--fragmento` sale
+  datos dentro (27.8 MB con las 50 comparaciones de C-29 y MapBiomas sin sus capas) y se abre directo en el navegador, sin servidor. Con `--fragmento` sale
   sin `<html>/<head>/<body>`, para publicarla como Artifact.
 - **Sitio estático** ([`../docs/calculadora/`](../docs/calculadora), `--sitio`, desde 0.8.0): la página
   sin datos (`index.html`) y los datos en archivos separados que pide con `fetch` solo cuando se
-  consultan. Al abrirla baja ~0.45 MB (la página, el índice, los municipios, la comparación
-  inicial y su cuadrícula) en vez de 2.6 MB. Necesita servirse por HTTP (GitHub Pages sirve
+  consultan. Al abrirla baja ~0.57 MB (la página, el índice y los municipios) y después solo la
+  comparación elegida y su cuadrícula (~21 kB y ~130–240 kB por par), en vez de 27.7 MB. Necesita servirse por HTTP (GitHub Pages sirve
   `../docs/`); abierta como archivo, avisa que no puede leer `datos/`.
 
-Las dos necesitan internet para cargar D3 y TopoJSON (cdnjs). Tiene dos modos:
+Las dos necesitan internet para cargar D3 y TopoJSON (cdnjs).
+
+**Organización (C-29).** Una barra superior fija lleva el título, el modo (Comparar años / Un año), el
+selector de años y el municipio, y debajo siete pestañas: **Resumen**, **Mapa**, **Evolución**,
+**Municipios**, **Incendios y uso**, **Especies** y **Fuentes y método**. Al abrir solo se ve el Resumen
+(cifras clave, la gráfica del balance del periodo y la tarjeta «Superficie forestal», que hoy da la cifra
+de PROBOSQUE y la zona que mide la calculadora y deja lugar para el contraste con MapBiomas). Lo demás va
+en su pestaña y lo largo en secciones plegables («Cascada del balance, municipios según su cambio y tipos
+de bosque», la tabla histórica, la cobertura temporal de fuentes). La pestaña va en la URL (`?pestana=mapa`)
+y se maneja con el teclado (flechas, Inicio y Fin). Se conservan los CSV, el estado en la URL, el tema
+claro/oscuro, el histórico, las especies, Alcances y «Cómo leer las cifras».
+
+**Superficie forestal según MapBiomas (C-30).** La tarjeta «Superficie forestal» del Resumen da el bosque de
+MapBiomas México (colección 1.1, Landsat 30 m; clases 1 = 88 + 89 + 3 + 5, sin la plantación 9; cifras oficiales
+de la plataforma) del año elegido, del Estado o del municipio, con su desglose por tipo: 1,281,495 ha en 2025, el
+57 % del estado. Siempre va junto a la cifra de PROBOSQUE (1,065,367 ha, 2021) y a la medición propia, «bosque
+con copa (Sentinel-2/Landsat, umbral NDVI)», con una línea de por qué difieren y la cita (CC BY 4.0). La pestaña
+Evolución suma un panel aparte con MapBiomas 2010–2025 (barras apiladas por tipo, un solo eje); el Resumen, un
+bloque «Según MapBiomas» con la pérdida, la ganancia y el neto del par (transiciones del ráster en el Estado y
+en los pares consecutivos y 2010 → 2025; si no, la diferencia de superficie), y el mapa, la capa «MapBiomas:
+cobertura AAAA» con leyenda y clase en el cursor. Los datos salen de `resultados/validacion_mapbiomas/`
+(`--mapbiomas`, ver su `LEEME.md`); las 16 capas van solo en el sitio, no en el archivo único.
+
+**Antes y después del uso del suelo con MapBiomas (C-33).** En «Incendios y uso», un plegable con su propio mapa:
+la base es el uso del suelo de MapBiomas del año «Desde» (8 usos agrupados) y un deslizador agrega por capas las
+celdas que cambiaron de uso hasta el año «Hasta»: bosque → agrícola, → pastizal, → urbano, → otros usos, ganancia
+hacia bosque, otros cambios de uso y sin cambio, cada una con sus hectáreas y su % del uso inicial a la vista. El
+cursor da el uso del punto en los dos años y el clic el total de su capa (estado y municipio). Sirve para los 120
+pares 2010–2025. Las hectáreas salen de las matrices de transición a 30 m de
+`resultados/validacion_mapbiomas/uso_suelo/` (`python src/transiciones_mapbiomas.py`, ~50 s, ver su `LEEME.md`); el
+mapa reutiliza las capas anuales del C-30 llevadas a uso en el navegador. Solo en el sitio; el archivo único da la
+tabla.
+
+**Superficie forestal INEGI ampliada (C-31).** Segunda cifra del orden de la de PROBOSQUE: la zona de toda la
+vegetación forestal de la Serie VII (bosques, selvas, matorrales y vegetación secundaria arbórea `VSA/`, arbustiva
+`VSa/` y herbácea `VSh/`, pastizal halófilo, pradera de alta montaña, tular y vegetación halófila hidrófila) más el
+pastizal inducido y el cultivado: `--clases-forestales '^(B|S|M|VSA/|VSa/|VSh/|(PH|VW|VT|VHH|PI|PC)$)'`
+(`CLASES_FORESTALES_AMPLIADA`), 1,073,834 ha, un 0.8 % más que PROBOSQUE. Que PROBOSQUE cuente el pastizal
+inducido es una hipótesis sin confirmar. Su serie rápida 2010–2025 está en
+`resultados/edomex_serie_2010_2025_zona_ampliada/` (ver su `LEEME.md`); dentro de la zona arbolada da exactamente
+lo mismo que la serie rápida. La tarjeta «Superficie forestal» suma «INEGI ampliada (zona)» con lo que pasa el
+umbral ese año (828,938 ha en 2025) y una línea con las tres cifras (MapBiomas, INEGI ampliada y PROBOSQUE);
+Evolución, un panel con esa serie en barras y la superficie de la zona como referencia; el Resumen, un bloque
+«Zona INEGI ampliada» con la pérdida, la ganancia y el neto del par, y «Fuentes y método», las claves, la
+hipótesis. **Copa separada (C-32):** fuera de la zona arbolada el compuesto de octubre a diciembre también pasa el
+umbral en matorral y pastizal verdes, que no son árboles; por eso la tarjeta, la evolución (barras apiladas) y el
+balance dan por separado el «bosque con copa» (claves `^(B|S|M|VSA/)`, la misma cifra que la zona arbolada) y la «otra
+vegetación verde (matorral secundario y pastizal; no son árboles)», que salen de los `vegetacion_*.csv` ya calculados
+(`copa_separada_ampliada` en `mapa_interactivo.py`, sin volver a correr nada). Solo van sus cifras (`--zona-ampliada`, `zona_ampliada.json` de 270 kB al elegir un
+municipio), sin rásters; las comparaciones, «Un año» y la serie oficial a 10 m siguen en la zona arbolada.
+
+Tiene dos modos:
 
 - **Comparar años** (Desde → Hasta): es el **único selector de años** de la página; gobierna a la
   vez las cifras, la tabla de municipios, la tabla «Comparar bosque, uso del suelo e incendios» y
@@ -410,12 +477,22 @@ Las dos necesitan internet para cargar D3 y TopoJSON (cdnjs). Tiene dos modos:
 
 En los dos:
 
-- **Evolución del bosque** (CF-DEV-01 de las Tablas v12, M7.1): arriba del mapa, siempre a la
-  vista, la gráfica del bosque del Estado de cada año de la serie (un punto y su cifra por año, con
-  la recta de tendencia) y una tabla con el bosque, el % de la zona forestal y el cambio respecto
-  del año anterior. «ver» abre ese año en el modo "Un año". La de cada municipio está en su detalle.
-- **Balance del periodo** (HU-7.2, CF-DEV-02 de las Tablas v12; solo en "Comparar años"): la
-  cascada del balance (pérdida por incendio, otras pérdidas, ganancia y cambio neto, en hectáreas)
+- **Evolución del bosque** (CF-DEV-01 de las Tablas v12, M7.1; pestaña «Evolución»): el bosque del
+  Estado de cada año en **barras desde cero**, una por año y con el color de su fuente (Landsat 7
+  2010–2012, Landsat 8 2013–2016, mosaico Sentinel-2 2017–2025). La serie oficial a 10 m (2023–2025) va
+  en otra barra junto a la de su año, con su color, y no se encadena a la rápida. Una línea punteada
+  con el rótulo «cambio de fuente» separa los tramos. Al pasar el cursor (o con el foco del teclado)
+  cada barra da sus hectáreas. Debajo, la tabla con el bosque, el % de la zona forestal y el cambio
+  respecto del año anterior; «ver» abre ese año en el mapa. La de cada municipio, igual, en su detalle.
+- **Balance del periodo** (HU-7.2, CF-DEV-02 de las Tablas v12; solo en "Comparar años"; en el
+  Resumen): la gráfica **por año** del periodo, con la pérdida hacia abajo y la ganancia hacia arriba
+  de cada año, y al final el grupo «Periodo» con la pérdida, la ganancia y el cambio neto del par, que
+  es el del balance directo (los netos de los años suman lo mismo). En la serie rápida la pérdida son
+  las «otras pérdidas»; en la oficial, el incendio y las otras van apiladas. Un periodo de un año, un
+  par preliminar o uno que cruza un cambio de fuente muestran solo el grupo «Periodo». Se puede
+  elegir todo par de años del mismo tramo de fuente (45 en 2010–2025, más los oficiales); un par
+  entre tramos sin comparación dice «Cambio de fuente: no comparable» y da el bosque de cada año.
+  En el plegable de abajo, la cascada del balance (pérdida por incendio, otras pérdidas, ganancia y cambio neto, en hectáreas)
   del Estado o del municipio elegido, y el histograma de los municipios con 500 ha o más de bosque
   inicial según su cambio neto en % (intervalos de 2 puntos, de −10 a +10, abiertos en los
   extremos), con el municipio elegido resaltado. Cada gráfica trae su tabla equivalente.
@@ -460,17 +537,34 @@ una corrida normal no reescriba las capturas versionadas.
 
 Los colores nuevos (densidad de bosque y año de pérdida) son rampas de un solo tono validadas con
 el validador del skill dataviz (`--ordinal`, contra el fondo sin bosque) en el tema claro y en el
-oscuro. Se adapta al tema y a pantallas de teléfono. Para regenerar las dos (unos 30 s; lee
+oscuro. Se adapta al tema y a pantallas de teléfono. Para regenerar las dos (unos 13 min con las tres carpetas y `--historico`; lee
 `resultados/` y `datos/edomex/municipios_edomex.gpkg`, no descarga nada):
 
 ```bash
-python src/mapa_interactivo.py resultados/edomex_serie_2023_2025 resultados/edomex_2025_2026_sepoct \
+python src/mapa_interactivo.py resultados/edomex_serie_2010_2025_rapida resultados/edomex_serie_2023_2025 \
+  resultados/edomex_2025_2026_sepoct \
   --unidades datos/edomex/municipios_edomex.gpkg --campo-unidad NOM_MUN \
   --titulo "Estado de México" --validacion resultados/validacion_hansen \
   --historico --salida ../docs/mapa_edomex.html --sitio ../docs/calculadora
 ```
 
 Se puede pedir solo una de las dos (`--salida` o `--sitio`).
+
+**Unión de la serie rápida y la oficial (C-26).** Con dos carpetas de serie, la más larga (la rápida,
+`--fuentes rapidas`, 2010–2025) es la principal y la otra (la oficial, Sentinel-2 a 10 m nov-dic,
+2023–2025) gana en lo suyo:
+
+- En un mismo par de años gana la comparación oficial (2023 → 2024, 2024 → 2025 y 2023 → 2025, con
+  incendios y destino); los demás pares salen de la rápida. Una comparación nunca junta las dos.
+- En «Un año», 2023, 2024 y 2025 muestran las cifras, la tabla y el mapa de la oficial (van en
+  `anios/AAAA.json` bajo `oficial` y en `cuadriculas/bosque_oficial_AAAA.png`).
+- La evolución y la tendencia usan la serie rápida en toda la línea y muestran los puntos oficiales
+  aparte (rombos y columna «Oficial»): unir los dos métodos en 2022 → 2023 inventaría un cambio de
+  unas +16,700 ha que es solo de método (456,478 ha de la rápida en 2022 contra 473,148 ha de la oficial en 2023).
+- Las comparaciones de la rápida que cruzan un reinicio de la cadena (`--reiniciar-cadena-en`) dicen
+  «Cambio de fuente: no comparable» y no dan cambio neto; en la evolución esos años dicen «cambio
+  de fuente» y la línea se corta.
+- La pérdida por incendio de la serie rápida es «sin dato» (no calcula el dNBR por incendio).
 
 #### Superficies comparables
 
@@ -497,7 +591,7 @@ mitades conservan el mismo acercamiento. Toca un municipio para consultar sus ci
 
 | Capa del comparador | Años | Qué muestra |
 | --- | --- | --- |
-| Densidad de bosque · NDVI | 2023–2025 | El bosque nov-dic de cada año de la serie (`bosque_AAAA.png`), un lado por año. El preliminar 2026 (sep-oct) no tiene capa: su lado dice «sin datos». |
+| Bosque NDVI y capas de cambio | 2010–2025 | Con un par que tiene balance (C-29): la base es el bosque del año inicial (`bosque_AAAA.png`) en todo el mapa y el deslizador descubre encima, a la derecha, las capas de cambio del par (`cambio_<par>.png`): pérdida (rojo), ganancia (azul) y sin cambio (bosque en los dos años, verde claro). Cada capa tiene su botón con sus hectáreas, siempre a la vista, del Estado o del municipio elegido. Al pasar el cursor se ve la clase del punto, el municipio y el tipo de bosque; un clic en un punto de una capa da el total de esa capa en el Estado y en el municipio del punto (Escape lo cierra). Sin balance del par, un lado por año como antes; el preliminar 2026 (sep-oct) no tiene capa: su lado dice «sin datos». |
 | Ganancia y pérdida de bosque | 2017–2024 | Verde para el bosque presente ambos años, naranja para la pérdida en el lado anterior y azul para la ganancia en el posterior. Se limita a la zona forestal de INEGI. Necesita los dos años. |
 | Arbolado por tipo de bosque | 2017–2024 | Arbolado de cada año según la zona fija de INEGI Serie VII, incluida una clase fuera de la zona forestal. Con un solo año disponible se pinta ese lado. |
 | Uso y cobertura del suelo | 2017–2024 | Ocho clases observadas por satélite. Las celdas sin datos comparables quedan en gris. Con un solo año disponible se pinta ese lado. |

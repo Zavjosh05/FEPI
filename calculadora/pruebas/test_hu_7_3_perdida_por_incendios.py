@@ -16,7 +16,7 @@ import json
 import pandas as pd
 import pytest
 
-from conftest import ARCHIVO_UNICO, CAPTURAS_S2, DATOS, SERIE, Registro, captura, esperar_lista
+from conftest import ARCHIVO_UNICO, CAPTURAS_S2, DATOS, OFICIAL, SERIE, Registro, captura, carpeta_de, esperar_lista, pestana
 
 N_MUNICIPIOS = 125
 ULTIMO_CONAFOR = 2024
@@ -32,8 +32,9 @@ def _leer(ruta):
 
 def _hay_dnbr(comparaciones):
     """Indica si la corrida publicada incluye capa dNBR de incendios por polígono."""
-    if (SERIE / "incendios_dnbr.csv").exists() or list(SERIE.glob("incendios_dnbr_*.csv")):
-        return True
+    for carpeta in (SERIE, OFICIAL):
+        if (carpeta / "incendios_dnbr.csv").exists() or list(carpeta.glob("incendios_dnbr_*.csv")):
+            return True
     return any(
         c["incendios_estado"] != "sin_datos" and bool(_leer(f"incendios/{c['id']}.json")["lista"])
         for c in comparaciones
@@ -44,10 +45,11 @@ def _csv(c):
     """Incendios de la comparación `c` según los CSV de la corrida (vacío si no hay)."""
     if c["preliminar"]:
         return pd.DataFrame(columns=COLUMNAS_INC)
-    largo = SERIE / f"incendios_dnbr_{c['clave']}.csv"
+    carpeta = carpeta_de(c)
+    largo = carpeta / f"incendios_dnbr_{c['clave']}.csv"
     if largo.exists():
         return pd.read_csv(largo)
-    general = SERIE / "incendios_dnbr.csv"
+    general = carpeta / "incendios_dnbr.csv"
     if not general.exists():
         return pd.DataFrame(columns=COLUMNAS_INC)
     i = pd.read_csv(general)
@@ -64,11 +66,13 @@ def _elegir_par(page, c):
 
 
 def _vista_incendios(page):
+    pestana(page, "mapa")  # C-29: las vistas del mapa están en su pestaña
     page.get_by_role("radio", name="Incendios", exact=True).click()
     page.wait_for_function("() => document.getElementById('cargando').hidden && document.querySelector('#vistas [data-vista=incendios]').getAttribute('aria-checked') === 'true'", timeout=30_000)
 
 
 def _abrir_tabla(page):
+    pestana(page, "incendios")  # C-29: la tarjeta está en «Incendios y uso»
     page.locator("#inc-abrir").click()
     page.wait_for_function("() => document.querySelector('#tabla-incendios tbody') !== null && document.getElementById('cargando').hidden", timeout=30_000)
 
@@ -288,7 +292,13 @@ def test_hu_7_3_la_pagina_muestra_la_perdida_por_incendio_por_municipio_y_period
     page.dispatch_event("#buscar", "change")
     page.wait_for_function("n => document.querySelector('#detalle h3')?.textContent === n && document.querySelector('#detalle table')", arg=muni, timeout=20_000)
     renglon = page.locator("#detalle tbody tr", has_text="Pérdida por incendio").first
-    assert len(renglon.locator("td").all_text_contents()) == 1 + len(_leer("indice.json")["comparaciones"])
+    # C-29: el detalle trae las comparaciones de años consecutivos, la activa y la preliminar
+    todas = _leer("indice.json")["comparaciones"]
+    cols = [x for x in todas if x["actual"] == x["base"] + 1 or x["preliminar"] or x["id"] == c["id"]]
+    celdas = renglon.locator("td").all_text_contents()
+    assert len(celdas) == 1 + len(cols)
+    k = [x["id"] for x in cols].index(c["id"])
+    assert celdas[1 + k].replace(",", "") == str(round(d["filas"][muni][ii]))
 
 
 # ------------------------------------------- Criterio 3: años sin capa de CONAFOR

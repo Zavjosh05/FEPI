@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 from playwright.sync_api import expect
 
-from conftest import ARCHIVO_UNICO, DATOS, RAIZ
+from conftest import ARCHIVO_UNICO, DATOS, RAIZ, pestana
 
 
 def test_hu_7_2_historico_excluye_nubes_y_distingue_cambios_con_saldo_cero(monkeypatch):
@@ -49,6 +49,7 @@ def test_hu_7_2_historico_cuadra_por_zona_y_por_municipio():
 def test_hu_7_2_historico_consulta_y_exportacion(abrir, servidor, indice):
     page, registro = abrir()
     assert "historico.json" not in registro.datos(servidor)
+    pestana(page, "incendios")  # C-29: la tabla histórica está en «Incendios y uso»
     page.locator("#historico summary").click()
     datos = page.locator("#hist-datos")
     expect(datos).to_contain_text("Coníferas")
@@ -126,6 +127,7 @@ def test_hu_7_2_celdas_del_mapa_coinciden_con_las_hectareas_publicadas(indice):
 
 def test_hu_7_2_mapa_historico_periodo_municipio_y_corte(abrir, indice):
     page, registro = abrir()
+    pestana(page, "incendios")
     page.locator("#historico summary").click()
     page.select_option("#hist-serie", "anual")
     page.select_option("#hist-zona", label="Toluca")
@@ -167,8 +169,12 @@ def test_hu_7_2_mapa_historico_periodo_municipio_y_corte(abrir, indice):
         expect(page.locator("#aviso-capa")).to_contain_text("Sin datos para 2018 en esta capa")
         expect(page.locator("#comp-anios b").first).to_contain_text("2018 · sin datos")
     else:
+        # C-29: con balance del par, la base es el bosque del año inicial en todo el mapa y encima, del lado
+        # del «después», las capas de cambio del par
         expect(primero).to_have_attribute("data-capa", "bosque_2018.png")
-        expect(segundo).to_have_attribute("data-capa", "bosque_2024.png")
+        expect(segundo).to_have_attribute("data-capa", "cambio_2018_2024.png")
+        assert primero.get_attribute("clip-path") is None
+        expect(page.locator("#capas-comp .capa-btn")).to_have_count(3)
         expect(page.locator("#aviso-capa")).to_be_hidden()
         page.select_option("#hasta", "2026")
         expect(primero).to_have_attribute("data-capa", "bosque_2018.png")
@@ -176,8 +182,10 @@ def test_hu_7_2_mapa_historico_periodo_municipio_y_corte(abrir, indice):
         expect(page.locator("#comp-anios b").last).to_contain_text("2026 · sin datos")
     page.select_option("#desde", "2023")
     page.select_option("#hasta", "2025")
-    expect(primero).to_have_attribute("data-capa", "bosque_2023.png")
-    expect(segundo).to_have_attribute("data-capa", "bosque_2025.png")
+    # Los dos años son de la serie oficial: el comparador usa sus cuadrículas (C-26)
+    oficial = {2023, 2025} <= set((indice["serie"].get("oficial") or {}).get("anios") or [])
+    expect(primero).to_have_attribute("data-capa", "bosque_oficial_2023.png" if oficial else "bosque_2023.png")
+    expect(segundo).to_have_attribute("data-capa", "cambio_2023_2025.png")
     expect(page.locator("#aviso-capa")).to_be_hidden()
     assert not registro.errores
 
@@ -185,6 +193,7 @@ def test_hu_7_2_mapa_historico_periodo_municipio_y_corte(abrir, indice):
 def test_hu_7_3_mapa_incendios_movil_archivo_unico(abrir):
     page, registro = abrir(ARCHIVO_UNICO.as_uri())
     page.set_viewport_size({"width": 375, "height": 812})
+    pestana(page, "incendios")
     page.locator("#historico summary").click()
     page.select_option("#hist-serie", "fuego")
     page.select_option("#desde", "2012")

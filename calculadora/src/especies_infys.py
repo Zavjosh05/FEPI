@@ -136,8 +136,106 @@ def construir(carpeta=CARPETA, nombres_pagina=None):
             "nota": "Muestreo en una malla de 5 km: es la lista de lo registrado, no un inventario completo.",
             "licencia": "La licencia de uso de estos datos está por confirmar.",
             "textos_situacion": TEXTO_SITUACION}
-    return {**meta, "resumen": resumen, "municipios": municipios,
+    return {**meta, "resumen": resumen, "municipios": municipios, "reparto": reparto_por_tipo(carpeta, nombres_pagina),
             "empate": {"exactos": sum(1 for k, v in pares.items() if k == v), "por_variante": {k: v for k, v in pares.items() if k != v}}}
+
+# --------------------------------------------------------------------------
+# Reparto de la pérdida y la ganancia por tipo de bosque entre especies (estimación)
+# --------------------------------------------------------------------------
+# Los CSV del INFyS no traen la vegetación del conglomerado (solo municipio, coordenadas, especie,
+# género, familia y condición), así que el tipo de bosque de cada árbol se asigna por GÉNERO, con los
+# mismos grupos que TIPOS_BOSQUE de prototipo_masa_forestal.py. Mapa por literatura (Rzedowski 2006,
+# Flora Fanerogámica del Valle de México, listados florísticos de INEGI): géneros característicos de
+# cada formación. Lo que no es característico de ninguna (pioneras, riparias, ornamentales,
+# acompañantes del bosque de pino-encino como Arbutus, Garrya o Prunus) va a «Otro». Es una
+# aproximación: un mismo género puede estar en más de un tipo.
+TIPO_OTRO_REPARTO = "Otro"
+GENEROS_POR_TIPO = {
+    "Coníferas": ["Pinus", "Abies", "Cupressus", "Juniperus", "Pseudotsuga", "Taxodium"],
+    "Encino": ["Quercus"],
+    "Mesófilo de montaña": ["Clethra", "Carpinus", "Ostrya", "Styrax", "Ternstroemia", "Cleyera", "Meliosma",
+                            "Nectandra", "Ocotea", "Litsea", "Persea", "Oreopanax", "Cornus", "Staphylea",
+                            "Liquidambar", "Symplocos", "Magnolia", "Zinowiewia"],
+    "Selva baja caducifolia": [
+        "Lysiloma", "Bursera", "Ipomoea", "Guazuma", "Enterolobium", "Jacaratia", "Cochlospermum",
+        "Haematoxylum", "Tabebuia", "Godmania", "Spondias", "Ceiba", "Pseudobombax", "Cyrtocarpa",
+        "Pterocarpus", "Piscidia", "Lonchocarpus", "Plumeria", "Ruprechtia", "Trichilia", "Swietenia",
+        "Crescentia", "Acacia", "Mimosa", "Leucaena", "Diphysa", "Bunchosia", "Byrsonima", "Cordia",
+        "Heliocarpus", "Pithecellobium", "Agonandra", "Randia", "Coccoloba", "Pisonia", "Alvaradoa",
+        "Dalbergia", "Karwinskia", "Pseudosmodingium", "Cascabela", "Genipa", "Inga", "Annona",
+        "Erythrina", "Tabernaemontana", "Brahea", "Urera", "Trichospermum", "Vitex", "Sabal"],
+    "Vegetación de zonas semiáridas": ["Opuntia", "Nolina", "Vauquelinia", "Eysenhardtia", "Schinus"],
+}
+TIPOS_REPARTO = list(GENEROS_POR_TIPO) + [TIPO_OTRO_REPARTO]
+_TIPO_DE_GENERO = {g: t for t, gs in GENEROS_POR_TIPO.items() for g in gs}
+GENERO_DESCONOCIDO = "ZZ Genero Desconocido"
+
+
+def tipo_de_genero(genero: str) -> str:
+    """Tipo de bosque (ver GENEROS_POR_TIPO) de un género; los no listados van a «Otro»."""
+    return _TIPO_DE_GENERO.get(str(genero).strip(), TIPO_OTRO_REPARTO)
+
+
+def _reparto_de(df: pd.DataFrame) -> dict:
+    """{tipo: [[especie, árboles, proporción dentro del tipo], ...]} de un conjunto de árboles."""
+    out = {}
+    for tipo, g in df.groupby("_tipo"):
+        cuenta = g["especie"].value_counts()
+        total = int(cuenta.sum())
+        filas = sorted(((str(e), int(n)) for e, n in cuenta.items()), key=lambda r: (-r[1], r[0]))
+        out[tipo] = [[e, n, round(n / total, 4)] for e, n in filas]
+    return {t: out[t] for t in TIPOS_REPARTO if t in out}
+
+
+def reparto_por_tipo(carpeta=CARPETA, nombres_pagina=None, solo_vivos=True) -> dict:
+    """Especies de cada tipo de bosque, con su proporción, por municipio y para el estado (respaldo).
+
+    Sirve para estimar la pérdida/ganancia de una especie s en el municipio m como
+    pérdida(t(s), m) * proporción(s en t, m); si el municipio no tiene árboles de ese tipo se usa la
+    proporción estatal y se marca como respaldo (ver `especies_del_tipo`).
+
+    Devuelve {"tipos": [...], "regla", "cobertura": {...}, "estado": {tipo: [[especie, n, prop], ...]},
+    "municipios": {municipio: {tipo: [[especie, n, prop], ...]}}}. Solo agregados (nombre, conteo y
+    proporción): sin registros por árbol, coordenadas ni identificadores de conglomerado.
+    `solo_vivos`: cuenta solo «Arbol vivo» (los tocones y los árboles muertos en pie no son bosque en pie).
+    Se omiten los árboles sin género identificado (no se pueden asignar a un tipo); la cobertura los cuenta.
+    """
+    carpeta = Path(carpeta)
+    if not (carpeta / ARBOLADO).exists():
+        sys.exit(f"Falta {carpeta / ARBOLADO}. Ver datos/edomex/infys/LEEME.md.")
+    arb = pd.read_csv(carpeta / ARBOLADO)
+    if nombres_pagina is not None:
+        cob = pd.read_csv(carpeta / COBERTURA)
+        pares = empatar(set(cob["NOM_MUN"]) | set(arb["municipio"]), nombres_pagina)
+    else:
+        pares = {m: m for m in arb["municipio"].unique()}
+    if solo_vivos and "condicion" in arb.columns:
+        arb = arb[arb["condicion"] == "Arbol vivo"]
+    sin_tipo = arb["genero"].isna() | (arb["genero"] == GENERO_DESCONOCIDO) | (arb["nivel"] == "desconocido")
+    ident = arb[~sin_tipo].copy()
+    ident["_tipo"] = ident["genero"].map(tipo_de_genero)
+    ident["_m"] = ident["municipio"].map(pares)
+    por_tipo = ident["_tipo"].value_counts()
+    cobertura = {"arboles": int(len(arb)), "sin_tipo": int(sin_tipo.sum()),
+                 "pct_sin_tipo": round(float(sin_tipo.mean()), 4),
+                 "por_tipo": {t: int(por_tipo.get(t, 0)) for t in TIPOS_REPARTO},
+                 "pct_otro": round(float(por_tipo.get(TIPO_OTRO_REPARTO, 0)) / len(arb), 4)}
+    municipios = {m: _reparto_de(g) for m, g in sorted(ident.groupby("_m"))}
+    return {"tipos": TIPOS_REPARTO,
+            "regla": "Tipo de bosque por género (GENEROS_POR_TIPO); el INFyS no trae la vegetación del conglomerado. "
+                     "Proporción = árboles de la especie / árboles del tipo (árboles vivos). Si el municipio no "
+                     "tiene árboles del tipo se usa el reparto estatal.",
+            "solo_vivos": bool(solo_vivos), "cobertura": cobertura,
+            "estado": _reparto_de(ident), "municipios": municipios}
+
+
+def especies_del_tipo(reparto: dict, municipio: str, tipo: str):
+    """(lista [[especie, n, prop], ...], es_respaldo). Del municipio si tiene árboles de ese tipo; si no,
+    del estado con es_respaldo=True; lista vacía si ni el estado tiene ese tipo."""
+    propio = reparto["municipios"].get(municipio, {}).get(tipo)
+    if propio:
+        return propio, False
+    return reparto["estado"].get(tipo, []), True
 
 
 def main():

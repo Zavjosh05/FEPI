@@ -1,0 +1,917 @@
+par,clase_inicio,clase_fin,ha
+2010_2011,Agua,Agua,18835.74
+2010_2011,Agua,Bosque,128.79
+2010_2011,Agua,Cultivos,467.37
+2010_2011,Agua,Nieve y hielo,3.24
+2010_2011,Agua,Pastizal y matorral,0.81
+2010_2011,Agua,Suelo desnudo,299.7
+2010_2011,Agua,Vegetación inundada,24.3
+2010_2011,Agua,Zona construida,2.43
+2010_2011,Bosque,Agua,163.62
+2010_2011,Bosque,Bosque,1266957.45
+2010_2011,Bosque,Cultivos,12233.43
+2010_2011,Bosque,Nieve y hielo,2.43
+2010_2011,Bosque,Pastizal y matorral,5750.19
+2010_2011,Bosque,Suelo desnudo,2258.28
+2010_2011,Bosque,Vegetación inundada,32.4
+2010_2011,Bosque,Zona construida,223.56
+2010_2011,Cultivos,Agua,345.87
+2010_2011,Cultivos,Bosque,4492.26
+2010_2011,Cultivos,Cultivos,651838.59
+2010_2011,Cultivos,Nieve y hielo,1.62
+2010_2011,Cultivos,Pastizal y matorral,485.19
+2010_2011,Cultivos,Suelo desnudo,2969.46
+2010_2011,Cultivos,Vegetación inundada,149.04
+2010_2011,Cultivos,Zona construida,434.97
+2010_2011,Nieve y hielo,Agua,2.43
+2010_2011,Nieve y hielo,Bosque,234.09
+2010_2011,Nieve y hielo,Cultivos,0.81
+2010_2011,Nieve y hielo,Nieve y hielo,2304.45
+2010_2011,Nieve y hielo,Suelo desnudo,12.96
+2010_2011,Pastizal y matorral,Bosque,1917.27
+2010_2011,Pastizal y matorral,Cultivos,685.26
+2010_2011,Pastizal y matorral,Pastizal y matorral,36239.4
+2010_2011,Pastizal y matorral,Suelo desnudo,386.37
+2010_2011,Pastizal y matorral,Zona construida,30.78
+2010_2011,Plantación forestal,Bosque,3.24
+2010_2011,Plantación forestal,Cultivos,4.86
+2010_2011,Plantación forestal,Plantación forestal,34.83
+2010_2011,Suelo desnudo,Agua,32.4
+2010_2011,Suelo desnudo,Bosque,554.04
+2010_2011,Suelo desnudo,Cultivos,1253.88
+2010_2011,Suelo desnudo,Pastizal y matorral,193.59
+2010_2011,Suelo desnudo,Suelo desnudo,48436.38
+2010_2011,Suelo desnudo,Vegetación inundada,2.43
+2010_2011,Suelo desnudo,Zona construida,257.58
+2010_2011,Vegetación inundada,Agua,25.92
+2010_2011,Vegetación inundada,Bosque,17.01
+2010_2011,Vegetación inundada,Cultivos,369.36
+2010_2011,Vegetación inundada,Suelo desnudo,41.31
+2010_2011,Vegetación inundada,Vegetación inundada,1765.8
+2010_2011,Vegetación inundada,Zona construida,3.24
+2010_2011,Zona construida,Agua,0.81
+2010_2011,Zona construida,Bosque,21.06
+2010_2011,Zona construida,Cultivos,88.29
+2010_2011,Zona construida,Pastizal y matorral,6.48
+2010_2011,Zona construida,Suelo desnudo,48.6
+2010_2011,Zona construida,Vegetación inundada,1.62
+2010_2011,Zona construida,Zona construida,170135.64
+2011_2012,Agua,Agua,17530.83
+2011_2012,Agua,Bosque,549.18
+2011_2012,Agua,Cultivos,1129.95
+2011_2012,Agua,Pastizal y matorral,3.24
+2011_2012,Agua,Suelo desnudo,63.99
+2011_2012,Agua,Vegetación inundada,122.31
+2011_2012,Agua,Zona construida,7.29
+2011_2012,Bosque,Agua,301.32
+2011_2012,Bosque,Bosque,1256769.27
+2011_2012,Bosque,Cultivos,8148.6
+2011_2012,Bosque,Nieve y hielo,5.67
+2011_2012,Bosque,Pastizal y matorral,8607.06
+2011_2012,Bosque,Plantación forestal,0.81
+2011_2012,Bosque,Suelo desnudo,279.45
+2011_2012,Bosque,Vegetación inundada,29.16
+2011_2012,Bosque,Zona construida,183.87
+2011_2012,Cultivos,Agua,314.28
+2011_2012,Cultivos,Bosque,12435.12
+2011_2012,Cultivos,Cultivos,651265.92
+2011_2012,Cultivos,Pastizal y matorral,1532.52
+2011_2012,Cultivos,Plantación forestal,17.01
+2011_2012,Cultivos,Suelo desnudo,364.5
+2011_2012,Cultivos,Vegetación inundada,506.25
+2011_2012,Cultivos,Zona construida,506.25
+2011_2012,Nieve y hielo,Bosque,64.8
+2011_2012,Nieve y hielo,Nieve y hielo,2246.94
+2011_2012,Pastizal y matorral,Agua,0.81
+2011_2012,Pastizal y matorral,Bosque,5271.48
+2011_2012,Pastizal y matorral,Cultivos,480.33
+2011_2012,Pastizal y matorral,Pastizal y matorral,36866.34
+2011_2012,Pastizal y matorral,Suelo desnudo,46.17
+2011_2012,Pastizal y matorral,Zona construida,10.53
+2011_2012,Plantación forestal,Bosque,1.62
+2011_2012,Plantación forestal,Cultivos,1.62
+2011_2012,Plantación forestal,Plantación forestal,31.59
+2011_2012,Suelo desnudo,Agua,52.65
+2011_2012,Suelo desnudo,Bosque,5644.08
+2011_2012,Suelo desnudo,Cultivos,22223.16
+2011_2012,Suelo desnudo,Nieve y hielo,0.81
+2011_2012,Suelo desnudo,Pastizal y matorral,1093.5
+2011_2012,Suelo desnudo,Suelo desnudo,24889.68
+2011_2012,Suelo desnudo,Vegetación inundada,14.58
+2011_2012,Suelo desnudo,Zona construida,534.6
+2011_2012,Vegetación inundada,Agua,240.57
+2011_2012,Vegetación inundada,Bosque,32.4
+2011_2012,Vegetación inundada,Cultivos,204.93
+2011_2012,Vegetación inundada,Suelo desnudo,0.81
+2011_2012,Vegetación inundada,Vegetación inundada,1491.21
+2011_2012,Vegetación inundada,Zona construida,5.67
+2011_2012,Zona construida,Agua,0.81
+2011_2012,Zona construida,Bosque,110.16
+2011_2012,Zona construida,Cultivos,330.48
+2011_2012,Zona construida,Pastizal y matorral,46.17
+2011_2012,Zona construida,Suelo desnudo,11.34
+2011_2012,Zona construida,Vegetación inundada,4.05
+2011_2012,Zona construida,Zona construida,170585.19
+2012_2013,Agua,Agua,17782.74
+2012_2013,Agua,Bosque,302.13
+2012_2013,Agua,Cultivos,279.45
+2012_2013,Agua,Nieve y hielo,2.43
+2012_2013,Agua,Pastizal y matorral,0.81
+2012_2013,Agua,Plantación forestal,2.43
+2012_2013,Agua,Suelo desnudo,16.2
+2012_2013,Agua,Vegetación inundada,46.17
+2012_2013,Agua,Zona construida,8.91
+2012_2013,Bosque,Agua,67.23
+2012_2013,Bosque,Bosque,1267825.77
+2012_2013,Bosque,Cultivos,2981.61
+2012_2013,Bosque,Nieve y hielo,4.86
+2012_2013,Bosque,Pastizal y matorral,9635.76
+2012_2013,Bosque,Plantación forestal,4.05
+2012_2013,Bosque,Suelo desnudo,147.42
+2012_2013,Bosque,Vegetación inundada,22.68
+2012_2013,Bosque,Zona construida,188.73
+2012_2013,Cultivos,Agua,301.32
+2012_2013,Cultivos,Bosque,9877.14
+2012_2013,Cultivos,Cultivos,669865.14
+2012_2013,Cultivos,Pastizal y matorral,2348.19
+2012_2013,Cultivos,Plantación forestal,4.05
+2012_2013,Cultivos,Suelo desnudo,266.49
+2012_2013,Cultivos,Vegetación inundada,454.41
+2012_2013,Cultivos,Zona construida,668.25
+2012_2013,Nieve y hielo,Bosque,279.45
+2012_2013,Nieve y hielo,Cultivos,0.81
+2012_2013,Nieve y hielo,Nieve y hielo,1971.54
+2012_2013,Nieve y hielo,Suelo desnudo,1.62
+2012_2013,Pastizal y matorral,Bosque,2109.24
+2012_2013,Pastizal y matorral,Cultivos,379.08
+2012_2013,Pastizal y matorral,Pastizal y matorral,45652.41
+2012_2013,Pastizal y matorral,Suelo desnudo,1.62
+2012_2013,Pastizal y matorral,Zona construida,6.48
+2012_2013,Plantación forestal,Bosque,1.62
+2012_2013,Plantación forestal,Cultivos,2.43
+2012_2013,Plantación forestal,Plantación forestal,45.36
+2012_2013,Suelo desnudo,Agua,94.77
+2012_2013,Suelo desnudo,Bosque,2663.28
+2012_2013,Suelo desnudo,Cultivos,9364.41
+2012_2013,Suelo desnudo,Nieve y hielo,6.48
+2012_2013,Suelo desnudo,Pastizal y matorral,1497.69
+2012_2013,Suelo desnudo,Suelo desnudo,11521.44
+2012_2013,Suelo desnudo,Vegetación inundada,14.58
+2012_2013,Suelo desnudo,Zona construida,493.29
+2012_2013,Vegetación inundada,Agua,51.84
+2012_2013,Vegetación inundada,Bosque,37.26
+2012_2013,Vegetación inundada,Cultivos,135.27
+2012_2013,Vegetación inundada,Suelo desnudo,0.81
+2012_2013,Vegetación inundada,Vegetación inundada,1941.57
+2012_2013,Vegetación inundada,Zona construida,0.81
+2012_2013,Zona construida,Bosque,66.42
+2012_2013,Zona construida,Cultivos,145.8
+2012_2013,Zona construida,Pastizal y matorral,34.83
+2012_2013,Zona construida,Suelo desnudo,4.05
+2012_2013,Zona construida,Vegetación inundada,0.81
+2012_2013,Zona construida,Zona construida,171581.49
+2013_2014,Agua,Agua,17946.36
+2013_2014,Agua,Bosque,132.03
+2013_2014,Agua,Cultivos,117.45
+2013_2014,Agua,Nieve y hielo,3.24
+2013_2014,Agua,Suelo desnudo,38.88
+2013_2014,Agua,Vegetación inundada,50.22
+2013_2014,Agua,Zona construida,9.72
+2013_2014,Bosque,Agua,148.23
+2013_2014,Bosque,Bosque,1264811.76
+2013_2014,Bosque,Cultivos,7311.87
+2013_2014,Bosque,Nieve y hielo,8.1
+2013_2014,Bosque,Pastizal y matorral,10338.84
+2013_2014,Bosque,Plantación forestal,2.43
+2013_2014,Bosque,Suelo desnudo,190.35
+2013_2014,Bosque,Vegetación inundada,16.2
+2013_2014,Bosque,Zona construida,334.53
+2013_2014,Cultivos,Agua,488.43
+2013_2014,Cultivos,Bosque,6705.18
+2013_2014,Cultivos,Cultivos,672227.1
+2013_2014,Cultivos,Pastizal y matorral,1483.11
+2013_2014,Cultivos,Plantación forestal,4.05
+2013_2014,Cultivos,Suelo desnudo,365.31
+2013_2014,Cultivos,Vegetación inundada,605.88
+2013_2014,Cultivos,Zona construida,1274.94
+2013_2014,Nieve y hielo,Bosque,46.98
+2013_2014,Nieve y hielo,Nieve y hielo,1937.52
+2013_2014,Nieve y hielo,Suelo desnudo,0.81
+2013_2014,Pastizal y matorral,Bosque,2666.52
+2013_2014,Pastizal y matorral,Cultivos,283.5
+2013_2014,Pastizal y matorral,Pastizal y matorral,56192.94
+2013_2014,Pastizal y matorral,Suelo desnudo,4.86
+2013_2014,Pastizal y matorral,Zona construida,21.87
+2013_2014,Plantación forestal,Bosque,4.05
+2013_2014,Plantación forestal,Cultivos,0.81
+2013_2014,Plantación forestal,Plantación forestal,51.03
+2013_2014,Suelo desnudo,Agua,34.02
+2013_2014,Suelo desnudo,Bosque,581.58
+2013_2014,Suelo desnudo,Cultivos,1965.06
+2013_2014,Suelo desnudo,Nieve y hielo,4.05
+2013_2014,Suelo desnudo,Pastizal y matorral,156.33
+2013_2014,Suelo desnudo,Suelo desnudo,8815.23
+2013_2014,Suelo desnudo,Vegetación inundada,18.63
+2013_2014,Suelo desnudo,Zona construida,384.75
+2013_2014,Vegetación inundada,Agua,44.55
+2013_2014,Vegetación inundada,Bosque,40.5
+2013_2014,Vegetación inundada,Cultivos,134.46
+2013_2014,Vegetación inundada,Pastizal y matorral,1.62
+2013_2014,Vegetación inundada,Suelo desnudo,0.81
+2013_2014,Vegetación inundada,Vegetación inundada,2256.66
+2013_2014,Vegetación inundada,Zona construida,1.62
+2013_2014,Zona construida,Bosque,48.6
+2013_2014,Zona construida,Cultivos,67.23
+2013_2014,Zona construida,Pastizal y matorral,48.6
+2013_2014,Zona construida,Suelo desnudo,7.29
+2013_2014,Zona construida,Vegetación inundada,0.81
+2013_2014,Zona construida,Zona construida,172775.43
+2014_2015,Agua,Agua,18034.65
+2014_2015,Agua,Bosque,376.65
+2014_2015,Agua,Cultivos,127.98
+2014_2015,Agua,Nieve y hielo,0.81
+2014_2015,Agua,Pastizal y matorral,2.43
+2014_2015,Agua,Suelo desnudo,92.34
+2014_2015,Agua,Vegetación inundada,25.11
+2014_2015,Agua,Zona construida,1.62
+2014_2015,Bosque,Agua,200.88
+2014_2015,Bosque,Bosque,1261060.65
+2014_2015,Bosque,Cultivos,5757.48
+2014_2015,Bosque,Nieve y hielo,4.05
+2014_2015,Bosque,Pastizal y matorral,7541.91
+2014_2015,Bosque,Plantación forestal,1.62
+2014_2015,Bosque,Suelo desnudo,202.5
+2014_2015,Bosque,Vegetación inundada,29.97
+2014_2015,Bosque,Zona construida,238.14
+2014_2015,Cultivos,Agua,818.91
+2014_2015,Cultivos,Bosque,7754.13
+2014_2015,Cultivos,Cultivos,670830.66
+2014_2015,Cultivos,Pastizal y matorral,959.04
+2014_2015,Cultivos,Plantación forestal,1.62
+2014_2015,Cultivos,Suelo desnudo,443.88
+2014_2015,Cultivos,Vegetación inundada,353.97
+2014_2015,Cultivos,Zona construida,945.27
+2014_2015,Nieve y hielo,Bosque,21.87
+2014_2015,Nieve y hielo,Nieve y hielo,1930.23
+2014_2015,Nieve y hielo,Suelo desnudo,0.81
+2014_2015,Pastizal y matorral,Bosque,3480.57
+2014_2015,Pastizal y matorral,Cultivos,544.32
+2014_2015,Pastizal y matorral,Pastizal y matorral,64160.91
+2014_2015,Pastizal y matorral,Suelo desnudo,8.1
+2014_2015,Pastizal y matorral,Zona construida,27.54
+2014_2015,Plantación forestal,Bosque,8.91
+2014_2015,Plantación forestal,Cultivos,0.81
+2014_2015,Plantación forestal,Plantación forestal,46.98
+2014_2015,Plantación forestal,Vegetación inundada,0.81
+2014_2015,Suelo desnudo,Agua,9.72
+2014_2015,Suelo desnudo,Bosque,369.36
+2014_2015,Suelo desnudo,Cultivos,1157.49
+2014_2015,Suelo desnudo,Pastizal y matorral,59.94
+2014_2015,Suelo desnudo,Suelo desnudo,7570.26
+2014_2015,Suelo desnudo,Vegetación inundada,0.81
+2014_2015,Suelo desnudo,Zona construida,255.96
+2014_2015,Vegetación inundada,Agua,50.22
+2014_2015,Vegetación inundada,Bosque,37.26
+2014_2015,Vegetación inundada,Cultivos,178.2
+2014_2015,Vegetación inundada,Vegetación inundada,2681.91
+2014_2015,Vegetación inundada,Zona construida,0.81
+2014_2015,Zona construida,Bosque,35.64
+2014_2015,Zona construida,Cultivos,59.13
+2014_2015,Zona construida,Pastizal y matorral,34.83
+2014_2015,Zona construida,Suelo desnudo,3.24
+2014_2015,Zona construida,Vegetación inundada,5.67
+2014_2015,Zona construida,Zona construida,174664.35
+2015_2016,Agua,Agua,18623.52
+2015_2016,Agua,Bosque,170.91
+2015_2016,Agua,Cultivos,252.72
+2015_2016,Agua,Pastizal y matorral,1.62
+2015_2016,Agua,Suelo desnudo,40.5
+2015_2016,Agua,Vegetación inundada,19.44
+2015_2016,Agua,Zona construida,5.67
+2015_2016,Bosque,Agua,337.77
+2015_2016,Bosque,Bosque,1259064.0
+2015_2016,Bosque,Cultivos,6668.73
+2015_2016,Bosque,Nieve y hielo,17.82
+2015_2016,Bosque,Pastizal y matorral,5110.29
+2015_2016,Bosque,Plantación forestal,4.86
+2015_2016,Bosque,Suelo desnudo,235.71
+2015_2016,Bosque,Vegetación inundada,28.35
+2015_2016,Bosque,Zona construida,1677.51
+2015_2016,Cultivos,Agua,527.31
+2015_2016,Cultivos,Bosque,4122.09
+2015_2016,Cultivos,Cultivos,667001.79
+2015_2016,Cultivos,Pastizal y matorral,782.46
+2015_2016,Cultivos,Plantación forestal,5.67
+2015_2016,Cultivos,Suelo desnudo,633.42
+2015_2016,Cultivos,Vegetación inundada,253.53
+2015_2016,Cultivos,Zona construida,5329.8
+2015_2016,Nieve y hielo,Agua,7.29
+2015_2016,Nieve y hielo,Bosque,25.92
+2015_2016,Nieve y hielo,Nieve y hielo,1892.97
+2015_2016,Nieve y hielo,Suelo desnudo,8.91
+2015_2016,Pastizal y matorral,Agua,0.81
+2015_2016,Pastizal y matorral,Bosque,2950.83
+2015_2016,Pastizal y matorral,Cultivos,623.7
+2015_2016,Pastizal y matorral,Pastizal y matorral,68922.09
+2015_2016,Pastizal y matorral,Suelo desnudo,32.4
+2015_2016,Pastizal y matorral,Zona construida,229.23
+2015_2016,Plantación forestal,Bosque,0.81
+2015_2016,Plantación forestal,Cultivos,3.24
+2015_2016,Plantación forestal,Pastizal y matorral,0.81
+2015_2016,Plantación forestal,Plantación forestal,45.36
+2015_2016,Suelo desnudo,Agua,9.72
+2015_2016,Suelo desnudo,Bosque,162.81
+2015_2016,Suelo desnudo,Cultivos,541.08
+2015_2016,Suelo desnudo,Nieve y hielo,0.81
+2015_2016,Suelo desnudo,Pastizal y matorral,12.15
+2015_2016,Suelo desnudo,Suelo desnudo,6787.8
+2015_2016,Suelo desnudo,Vegetación inundada,0.81
+2015_2016,Suelo desnudo,Zona construida,805.95
+2015_2016,Vegetación inundada,Agua,58.32
+2015_2016,Vegetación inundada,Bosque,42.12
+2015_2016,Vegetación inundada,Cultivos,341.01
+2015_2016,Vegetación inundada,Suelo desnudo,0.81
+2015_2016,Vegetación inundada,Vegetación inundada,2643.03
+2015_2016,Vegetación inundada,Zona construida,12.96
+2015_2016,Zona construida,Agua,0.81
+2015_2016,Zona construida,Bosque,49.41
+2015_2016,Zona construida,Cultivos,54.27
+2015_2016,Zona construida,Pastizal y matorral,17.82
+2015_2016,Zona construida,Suelo desnudo,3.24
+2015_2016,Zona construida,Vegetación inundada,3.24
+2015_2016,Zona construida,Zona construida,176004.9
+2016_2017,Agua,Agua,19130.58
+2016_2017,Agua,Bosque,178.2
+2016_2017,Agua,Cultivos,208.17
+2016_2017,Agua,Nieve y hielo,0.81
+2016_2017,Agua,Pastizal y matorral,0.81
+2016_2017,Agua,Suelo desnudo,16.2
+2016_2017,Agua,Vegetación inundada,27.54
+2016_2017,Agua,Zona construida,3.24
+2016_2017,Bosque,Agua,381.51
+2016_2017,Bosque,Bosque,1246231.17
+2016_2017,Bosque,Cultivos,10951.2
+2016_2017,Bosque,Nieve y hielo,14.58
+2016_2017,Bosque,Pastizal y matorral,8091.09
+2016_2017,Bosque,Plantación forestal,0.81
+2016_2017,Bosque,Suelo desnudo,311.85
+2016_2017,Bosque,Vegetación inundada,37.26
+2016_2017,Bosque,Zona construida,569.43
+2016_2017,Cultivos,Agua,170.91
+2016_2017,Cultivos,Bosque,2949.21
+2016_2017,Cultivos,Cultivos,668236.23
+2016_2017,Cultivos,Pastizal y matorral,680.4
+2016_2017,Cultivos,Plantación forestal,3.24
+2016_2017,Cultivos,Suelo desnudo,903.15
+2016_2017,Cultivos,Vegetación inundada,232.47
+2016_2017,Cultivos,Zona construida,2310.93
+2016_2017,Nieve y hielo,Bosque,29.97
+2016_2017,Nieve y hielo,Nieve y hielo,1880.82
+2016_2017,Nieve y hielo,Suelo desnudo,0.81
+2016_2017,Pastizal y matorral,Agua,0.81
+2016_2017,Pastizal y matorral,Bosque,2270.43
+2016_2017,Pastizal y matorral,Cultivos,1418.31
+2016_2017,Pastizal y matorral,Pastizal y matorral,71032.14
+2016_2017,Pastizal y matorral,Suelo desnudo,35.64
+2016_2017,Pastizal y matorral,Zona construida,89.91
+2016_2017,Plantación forestal,Agua,0.81
+2016_2017,Plantación forestal,Bosque,1.62
+2016_2017,Plantación forestal,Cultivos,1.62
+2016_2017,Plantación forestal,Pastizal y matorral,1.62
+2016_2017,Plantación forestal,Plantación forestal,50.22
+2016_2017,Suelo desnudo,Agua,27.54
+2016_2017,Suelo desnudo,Bosque,112.59
+2016_2017,Suelo desnudo,Cultivos,274.59
+2016_2017,Suelo desnudo,Pastizal y matorral,13.77
+2016_2017,Suelo desnudo,Suelo desnudo,6970.86
+2016_2017,Suelo desnudo,Vegetación inundada,0.81
+2016_2017,Suelo desnudo,Zona construida,342.63
+2016_2017,Vegetación inundada,Agua,41.31
+2016_2017,Vegetación inundada,Bosque,24.3
+2016_2017,Vegetación inundada,Cultivos,427.68
+2016_2017,Vegetación inundada,Suelo desnudo,4.05
+2016_2017,Vegetación inundada,Vegetación inundada,2441.34
+2016_2017,Vegetación inundada,Zona construida,9.72
+2016_2017,Zona construida,Agua,0.81
+2016_2017,Zona construida,Bosque,27.54
+2016_2017,Zona construida,Cultivos,97.2
+2016_2017,Zona construida,Pastizal y matorral,22.68
+2016_2017,Zona construida,Suelo desnudo,4.05
+2016_2017,Zona construida,Vegetación inundada,0.81
+2016_2017,Zona construida,Zona construida,183912.93
+2017_2018,Agua,Agua,19076.31
+2017_2018,Agua,Bosque,211.41
+2017_2018,Agua,Cultivos,325.62
+2017_2018,Agua,Nieve y hielo,0.81
+2017_2018,Agua,Pastizal y matorral,0.81
+2017_2018,Agua,Suelo desnudo,57.51
+2017_2018,Agua,Vegetación inundada,78.57
+2017_2018,Agua,Zona construida,3.24
+2017_2018,Bosque,Agua,85.05
+2017_2018,Bosque,Bosque,1239355.89
+2017_2018,Bosque,Cultivos,6158.43
+2017_2018,Bosque,Nieve y hielo,15.39
+2017_2018,Bosque,Pastizal y matorral,5188.05
+2017_2018,Bosque,Plantación forestal,2.43
+2017_2018,Bosque,Suelo desnudo,423.63
+2017_2018,Bosque,Vegetación inundada,48.6
+2017_2018,Bosque,Zona construida,547.56
+2017_2018,Cultivos,Agua,424.44
+2017_2018,Cultivos,Bosque,4925.61
+2017_2018,Cultivos,Cultivos,672547.86
+2017_2018,Cultivos,Pastizal y matorral,713.61
+2017_2018,Cultivos,Plantación forestal,2.43
+2017_2018,Cultivos,Suelo desnudo,950.94
+2017_2018,Cultivos,Vegetación inundada,230.85
+2017_2018,Cultivos,Zona construida,1819.26
+2017_2018,Nieve y hielo,Bosque,11.34
+2017_2018,Nieve y hielo,Nieve y hielo,1883.25
+2017_2018,Nieve y hielo,Suelo desnudo,1.62
+2017_2018,Pastizal y matorral,Agua,1.62
+2017_2018,Pastizal y matorral,Bosque,4736.88
+2017_2018,Pastizal y matorral,Cultivos,742.77
+2017_2018,Pastizal y matorral,Pastizal y matorral,74222.73
+2017_2018,Pastizal y matorral,Suelo desnudo,42.12
+2017_2018,Pastizal y matorral,Zona construida,96.39
+2017_2018,Plantación forestal,Bosque,4.86
+2017_2018,Plantación forestal,Cultivos,4.05
+2017_2018,Plantación forestal,Plantación forestal,45.36
+2017_2018,Suelo desnudo,Agua,17.82
+2017_2018,Suelo desnudo,Bosque,194.4
+2017_2018,Suelo desnudo,Cultivos,440.64
+2017_2018,Suelo desnudo,Pastizal y matorral,21.87
+2017_2018,Suelo desnudo,Suelo desnudo,7347.51
+2017_2018,Suelo desnudo,Vegetación inundada,1.62
+2017_2018,Suelo desnudo,Zona construida,222.75
+2017_2018,Vegetación inundada,Agua,40.5
+2017_2018,Vegetación inundada,Bosque,25.92
+2017_2018,Vegetación inundada,Cultivos,362.07
+2017_2018,Vegetación inundada,Suelo desnudo,12.15
+2017_2018,Vegetación inundada,Vegetación inundada,2288.25
+2017_2018,Vegetación inundada,Zona construida,11.34
+2017_2018,Zona construida,Agua,1.62
+2017_2018,Zona construida,Bosque,42.12
+2017_2018,Zona construida,Cultivos,71.28
+2017_2018,Zona construida,Pastizal y matorral,17.82
+2017_2018,Zona construida,Suelo desnudo,6.48
+2017_2018,Zona construida,Vegetación inundada,0.81
+2017_2018,Zona construida,Zona construida,187098.66
+2018_2019,Agua,Agua,18016.83
+2018_2019,Agua,Bosque,303.75
+2018_2019,Agua,Cultivos,1214.19
+2018_2019,Agua,Nieve y hielo,3.24
+2018_2019,Agua,Pastizal y matorral,5.67
+2018_2019,Agua,Suelo desnudo,28.35
+2018_2019,Agua,Vegetación inundada,71.28
+2018_2019,Agua,Zona construida,4.05
+2018_2019,Bosque,Agua,110.16
+2018_2019,Bosque,Bosque,1239752.79
+2018_2019,Bosque,Cultivos,4637.25
+2018_2019,Bosque,Nieve y hielo,25.11
+2018_2019,Bosque,Pastizal y matorral,4058.91
+2018_2019,Bosque,Plantación forestal,4.05
+2018_2019,Bosque,Suelo desnudo,268.11
+2018_2019,Bosque,Vegetación inundada,14.58
+2018_2019,Bosque,Zona construida,637.47
+2018_2019,Cultivos,Agua,120.69
+2018_2019,Cultivos,Bosque,4088.07
+2018_2019,Cultivos,Cultivos,671252.67
+2018_2019,Cultivos,Pastizal y matorral,775.17
+2018_2019,Cultivos,Plantación forestal,4.05
+2018_2019,Cultivos,Suelo desnudo,917.73
+2018_2019,Cultivos,Vegetación inundada,210.6
+2018_2019,Cultivos,Zona construida,3283.74
+2018_2019,Nieve y hielo,Bosque,19.44
+2018_2019,Nieve y hielo,Nieve y hielo,1877.58
+2018_2019,Nieve y hielo,Suelo desnudo,2.43
+2018_2019,Pastizal y matorral,Bosque,3473.28
+2018_2019,Pastizal y matorral,Cultivos,694.17
+2018_2019,Pastizal y matorral,Pastizal y matorral,75836.25
+2018_2019,Pastizal y matorral,Plantación forestal,0.81
+2018_2019,Pastizal y matorral,Suelo desnudo,46.17
+2018_2019,Pastizal y matorral,Vegetación inundada,0.81
+2018_2019,Pastizal y matorral,Zona construida,113.4
+2018_2019,Plantación forestal,Agua,2.43
+2018_2019,Plantación forestal,Bosque,0.81
+2018_2019,Plantación forestal,Cultivos,4.05
+2018_2019,Plantación forestal,Plantación forestal,42.93
+2018_2019,Suelo desnudo,Agua,19.44
+2018_2019,Suelo desnudo,Bosque,175.77
+2018_2019,Suelo desnudo,Cultivos,373.41
+2018_2019,Suelo desnudo,Pastizal y matorral,22.68
+2018_2019,Suelo desnudo,Suelo desnudo,7897.5
+2018_2019,Suelo desnudo,Vegetación inundada,0.81
+2018_2019,Suelo desnudo,Zona construida,352.35
+2018_2019,Vegetación inundada,Agua,12.15
+2018_2019,Vegetación inundada,Bosque,31.59
+2018_2019,Vegetación inundada,Cultivos,248.67
+2018_2019,Vegetación inundada,Plantación forestal,0.81
+2018_2019,Vegetación inundada,Vegetación inundada,2342.52
+2018_2019,Vegetación inundada,Zona construida,12.96
+2018_2019,Zona construida,Agua,0.81
+2018_2019,Zona construida,Bosque,33.21
+2018_2019,Zona construida,Cultivos,49.41
+2018_2019,Zona construida,Pastizal y matorral,11.34
+2018_2019,Zona construida,Suelo desnudo,2.43
+2018_2019,Zona construida,Vegetación inundada,1.62
+2018_2019,Zona construida,Zona construida,189700.38
+2019_2020,Agua,Agua,16140.06
+2019_2020,Agua,Bosque,572.67
+2019_2020,Agua,Cultivos,1445.85
+2019_2020,Agua,Pastizal y matorral,0.81
+2019_2020,Agua,Plantación forestal,0.81
+2019_2020,Agua,Suelo desnudo,19.44
+2019_2020,Agua,Vegetación inundada,98.01
+2019_2020,Agua,Zona construida,4.86
+2019_2020,Bosque,Agua,140.94
+2019_2020,Bosque,Bosque,1235183.58
+2019_2020,Bosque,Cultivos,6674.4
+2019_2020,Bosque,Nieve y hielo,17.01
+2019_2020,Bosque,Pastizal y matorral,4958.82
+2019_2020,Bosque,Plantación forestal,2.43
+2019_2020,Bosque,Suelo desnudo,332.1
+2019_2020,Bosque,Vegetación inundada,17.82
+2019_2020,Bosque,Zona construida,551.61
+2019_2020,Cultivos,Agua,128.79
+2019_2020,Cultivos,Bosque,5100.57
+2019_2020,Cultivos,Cultivos,665773.83
+2019_2020,Cultivos,Pastizal y matorral,662.58
+2019_2020,Cultivos,Plantación forestal,1.62
+2019_2020,Cultivos,Suelo desnudo,3057.75
+2019_2020,Cultivos,Vegetación inundada,213.03
+2019_2020,Cultivos,Zona construida,3535.65
+2019_2020,Nieve y hielo,Agua,0.81
+2019_2020,Nieve y hielo,Bosque,34.02
+2019_2020,Nieve y hielo,Nieve y hielo,1870.29
+2019_2020,Nieve y hielo,Suelo desnudo,0.81
+2019_2020,Pastizal y matorral,Agua,0.81
+2019_2020,Pastizal y matorral,Bosque,3596.4
+2019_2020,Pastizal y matorral,Cultivos,894.24
+2019_2020,Pastizal y matorral,Pastizal y matorral,76043.61
+2019_2020,Pastizal y matorral,Plantación forestal,0.81
+2019_2020,Pastizal y matorral,Suelo desnudo,85.05
+2019_2020,Pastizal y matorral,Zona construida,89.1
+2019_2020,Plantación forestal,Bosque,0.81
+2019_2020,Plantación forestal,Pastizal y matorral,0.81
+2019_2020,Plantación forestal,Plantación forestal,51.03
+2019_2020,Suelo desnudo,Agua,16.2
+2019_2020,Suelo desnudo,Bosque,150.66
+2019_2020,Suelo desnudo,Cultivos,308.61
+2019_2020,Suelo desnudo,Pastizal y matorral,17.82
+2019_2020,Suelo desnudo,Suelo desnudo,8428.86
+2019_2020,Suelo desnudo,Zona construida,240.57
+2019_2020,Vegetación inundada,Agua,8.1
+2019_2020,Vegetación inundada,Bosque,22.68
+2019_2020,Vegetación inundada,Cultivos,328.05
+2019_2020,Vegetación inundada,Suelo desnudo,1.62
+2019_2020,Vegetación inundada,Vegetación inundada,2273.67
+2019_2020,Vegetación inundada,Zona construida,8.1
+2019_2020,Zona construida,Bosque,45.36
+2019_2020,Zona construida,Cultivos,59.94
+2019_2020,Zona construida,Pastizal y matorral,17.01
+2019_2020,Zona construida,Suelo desnudo,5.67
+2019_2020,Zona construida,Vegetación inundada,3.24
+2019_2020,Zona construida,Zona construida,193973.13
+2020_2021,Agua,Agua,15196.41
+2020_2021,Agua,Bosque,643.14
+2020_2021,Agua,Cultivos,497.34
+2020_2021,Agua,Pastizal y matorral,3.24
+2020_2021,Agua,Plantación forestal,0.81
+2020_2021,Agua,Suelo desnudo,24.3
+2020_2021,Agua,Vegetación inundada,65.61
+2020_2021,Agua,Zona construida,4.86
+2020_2021,Bosque,Agua,102.87
+2020_2021,Bosque,Bosque,1232521.11
+2020_2021,Bosque,Cultivos,4557.87
+2020_2021,Bosque,Nieve y hielo,8.91
+2020_2021,Bosque,Pastizal y matorral,6599.88
+2020_2021,Bosque,Plantación forestal,1.62
+2020_2021,Bosque,Suelo desnudo,336.96
+2020_2021,Bosque,Vegetación inundada,28.35
+2020_2021,Bosque,Zona construida,549.18
+2020_2021,Cultivos,Agua,155.52
+2020_2021,Cultivos,Bosque,6658.2
+2020_2021,Cultivos,Cultivos,662555.7
+2020_2021,Cultivos,Pastizal y matorral,610.74
+2020_2021,Cultivos,Plantación forestal,2.43
+2020_2021,Cultivos,Suelo desnudo,1638.63
+2020_2021,Cultivos,Vegetación inundada,153.9
+2020_2021,Cultivos,Zona construida,3709.8
+2020_2021,Nieve y hielo,Agua,1.62
+2020_2021,Nieve y hielo,Bosque,27.54
+2020_2021,Nieve y hielo,Nieve y hielo,1858.14
+2020_2021,Pastizal y matorral,Agua,3.24
+2020_2021,Pastizal y matorral,Bosque,5192.1
+2020_2021,Pastizal y matorral,Cultivos,940.41
+2020_2021,Pastizal y matorral,Pastizal y matorral,75380.22
+2020_2021,Pastizal y matorral,Suelo desnudo,63.18
+2020_2021,Pastizal y matorral,Zona construida,122.31
+2020_2021,Plantación forestal,Bosque,1.62
+2020_2021,Plantación forestal,Cultivos,4.86
+2020_2021,Plantación forestal,Plantación forestal,49.41
+2020_2021,Plantación forestal,Vegetación inundada,0.81
+2020_2021,Suelo desnudo,Agua,14.58
+2020_2021,Suelo desnudo,Bosque,185.49
+2020_2021,Suelo desnudo,Cultivos,341.82
+2020_2021,Suelo desnudo,Nieve y hielo,0.81
+2020_2021,Suelo desnudo,Pastizal y matorral,15.39
+2020_2021,Suelo desnudo,Suelo desnudo,10874.25
+2020_2021,Suelo desnudo,Vegetación inundada,0.81
+2020_2021,Suelo desnudo,Zona construida,498.15
+2020_2021,Vegetación inundada,Agua,12.96
+2020_2021,Vegetación inundada,Bosque,27.54
+2020_2021,Vegetación inundada,Cultivos,352.35
+2020_2021,Vegetación inundada,Suelo desnudo,3.24
+2020_2021,Vegetación inundada,Vegetación inundada,2182.95
+2020_2021,Vegetación inundada,Zona construida,26.73
+2020_2021,Zona construida,Bosque,69.66
+2020_2021,Zona construida,Cultivos,43.74
+2020_2021,Zona construida,Pastizal y matorral,7.29
+2020_2021,Zona construida,Suelo desnudo,11.34
+2020_2021,Zona construida,Vegetación inundada,1.62
+2020_2021,Zona construida,Zona construida,198269.37
+2021_2022,Agua,Agua,14671.53
+2021_2022,Agua,Bosque,200.88
+2021_2022,Agua,Cultivos,509.49
+2021_2022,Agua,Pastizal y matorral,3.24
+2021_2022,Agua,Suelo desnudo,16.2
+2021_2022,Agua,Vegetación inundada,78.57
+2021_2022,Agua,Zona construida,7.29
+2021_2022,Bosque,Agua,62.37
+2021_2022,Bosque,Bosque,1236646.44
+2021_2022,Bosque,Cultivos,4651.02
+2021_2022,Bosque,Nieve y hielo,7.29
+2021_2022,Bosque,Pastizal y matorral,3223.8
+2021_2022,Bosque,Plantación forestal,0.81
+2021_2022,Bosque,Suelo desnudo,174.15
+2021_2022,Bosque,Vegetación inundada,26.73
+2021_2022,Bosque,Zona construida,533.79
+2021_2022,Cultivos,Agua,108.54
+2021_2022,Cultivos,Bosque,6326.1
+2021_2022,Cultivos,Cultivos,658236.78
+2021_2022,Cultivos,Pastizal y matorral,722.52
+2021_2022,Cultivos,Plantación forestal,2.43
+2021_2022,Cultivos,Suelo desnudo,652.86
+2021_2022,Cultivos,Vegetación inundada,382.32
+2021_2022,Cultivos,Zona construida,2862.54
+2021_2022,Nieve y hielo,Agua,0.81
+2021_2022,Nieve y hielo,Bosque,29.16
+2021_2022,Nieve y hielo,Nieve y hielo,1837.08
+2021_2022,Nieve y hielo,Suelo desnudo,0.81
+2021_2022,Pastizal y matorral,Bosque,4501.17
+2021_2022,Pastizal y matorral,Cultivos,729.0
+2021_2022,Pastizal y matorral,Pastizal y matorral,77220.54
+2021_2022,Pastizal y matorral,Suelo desnudo,29.16
+2021_2022,Pastizal y matorral,Zona construida,136.89
+2021_2022,Plantación forestal,Bosque,0.81
+2021_2022,Plantación forestal,Cultivos,4.86
+2021_2022,Plantación forestal,Plantación forestal,48.6
+2021_2022,Suelo desnudo,Agua,24.3
+2021_2022,Suelo desnudo,Bosque,249.48
+2021_2022,Suelo desnudo,Cultivos,670.68
+2021_2022,Suelo desnudo,Nieve y hielo,0.81
+2021_2022,Suelo desnudo,Pastizal y matorral,21.87
+2021_2022,Suelo desnudo,Suelo desnudo,11311.65
+2021_2022,Suelo desnudo,Vegetación inundada,0.81
+2021_2022,Suelo desnudo,Zona construida,672.3
+2021_2022,Vegetación inundada,Agua,17.01
+2021_2022,Vegetación inundada,Bosque,27.54
+2021_2022,Vegetación inundada,Cultivos,183.06
+2021_2022,Vegetación inundada,Suelo desnudo,1.62
+2021_2022,Vegetación inundada,Vegetación inundada,2195.91
+2021_2022,Vegetación inundada,Zona construida,8.91
+2021_2022,Zona construida,Bosque,54.27
+2021_2022,Zona construida,Cultivos,54.27
+2021_2022,Zona construida,Pastizal y matorral,11.34
+2021_2022,Zona construida,Suelo desnudo,4.05
+2021_2022,Zona construida,Vegetación inundada,3.24
+2021_2022,Zona construida,Zona construida,203053.23
+2022_2023,Agua,Agua,12617.37
+2022_2023,Agua,Bosque,434.16
+2022_2023,Agua,Cultivos,1725.3
+2022_2023,Agua,Nieve y hielo,0.81
+2022_2023,Agua,Pastizal y matorral,6.48
+2022_2023,Agua,Suelo desnudo,63.99
+2022_2023,Agua,Vegetación inundada,35.64
+2022_2023,Agua,Zona construida,0.81
+2022_2023,Bosque,Agua,85.86
+2022_2023,Bosque,Bosque,1236277.89
+2022_2023,Bosque,Cultivos,5576.04
+2022_2023,Bosque,Nieve y hielo,21.06
+2022_2023,Bosque,Pastizal y matorral,5341.14
+2022_2023,Bosque,Plantación forestal,1.62
+2022_2023,Bosque,Suelo desnudo,255.96
+2022_2023,Bosque,Vegetación inundada,24.3
+2022_2023,Bosque,Zona construida,451.98
+2022_2023,Cultivos,Agua,90.72
+2022_2023,Cultivos,Bosque,6381.18
+2022_2023,Cultivos,Cultivos,654816.15
+2022_2023,Cultivos,Pastizal y matorral,908.01
+2022_2023,Cultivos,Plantación forestal,0.81
+2022_2023,Cultivos,Suelo desnudo,830.25
+2022_2023,Cultivos,Vegetación inundada,187.92
+2022_2023,Cultivos,Zona construida,1824.12
+2022_2023,Nieve y hielo,Agua,0.81
+2022_2023,Nieve y hielo,Bosque,7.29
+2022_2023,Nieve y hielo,Nieve y hielo,1837.08
+2022_2023,Pastizal y matorral,Bosque,4381.29
+2022_2023,Pastizal y matorral,Cultivos,660.96
+2022_2023,Pastizal y matorral,Pastizal y matorral,76015.26
+2022_2023,Pastizal y matorral,Suelo desnudo,37.26
+2022_2023,Pastizal y matorral,Zona construida,108.54
+2022_2023,Plantación forestal,Bosque,6.48
+2022_2023,Plantación forestal,Cultivos,4.05
+2022_2023,Plantación forestal,Plantación forestal,41.31
+2022_2023,Suelo desnudo,Agua,4.86
+2022_2023,Suelo desnudo,Bosque,231.66
+2022_2023,Suelo desnudo,Cultivos,818.1
+2022_2023,Suelo desnudo,Nieve y hielo,3.24
+2022_2023,Suelo desnudo,Pastizal y matorral,44.55
+2022_2023,Suelo desnudo,Suelo desnudo,10908.27
+2022_2023,Suelo desnudo,Zona construida,179.82
+2022_2023,Vegetación inundada,Agua,17.82
+2022_2023,Vegetación inundada,Bosque,21.87
+2022_2023,Vegetación inundada,Cultivos,316.71
+2022_2023,Vegetación inundada,Suelo desnudo,2.43
+2022_2023,Vegetación inundada,Vegetación inundada,2324.7
+2022_2023,Vegetación inundada,Zona construida,4.05
+2022_2023,Zona construida,Agua,0.81
+2022_2023,Zona construida,Bosque,64.8
+2022_2023,Zona construida,Cultivos,78.57
+2022_2023,Zona construida,Pastizal y matorral,20.25
+2022_2023,Zona construida,Suelo desnudo,6.48
+2022_2023,Zona construida,Vegetación inundada,0.81
+2022_2023,Zona construida,Zona construida,207103.23
+2023_2024,Agua,Agua,12326.58
+2023_2024,Agua,Bosque,365.31
+2023_2024,Agua,Cultivos,88.29
+2023_2024,Agua,Nieve y hielo,1.62
+2023_2024,Agua,Suelo desnudo,8.1
+2023_2024,Agua,Vegetación inundada,28.35
+2023_2024,Bosque,Agua,109.35
+2023_2024,Bosque,Bosque,1239308.1
+2023_2024,Bosque,Cultivos,4928.85
+2023_2024,Bosque,Nieve y hielo,4.05
+2023_2024,Bosque,Pastizal y matorral,3240.81
+2023_2024,Bosque,Plantación forestal,0.81
+2023_2024,Bosque,Suelo desnudo,138.51
+2023_2024,Bosque,Vegetación inundada,22.68
+2023_2024,Bosque,Zona construida,53.46
+2023_2024,Cultivos,Agua,261.63
+2023_2024,Cultivos,Bosque,7942.05
+2023_2024,Cultivos,Cultivos,654037.74
+2023_2024,Cultivos,Pastizal y matorral,792.18
+2023_2024,Cultivos,Plantación forestal,4.86
+2023_2024,Cultivos,Suelo desnudo,507.87
+2023_2024,Cultivos,Vegetación inundada,270.54
+2023_2024,Cultivos,Zona construida,179.01
+2023_2024,Nieve y hielo,Bosque,50.22
+2023_2024,Nieve y hielo,Nieve y hielo,1811.16
+2023_2024,Nieve y hielo,Suelo desnudo,0.81
+2023_2024,Pastizal y matorral,Bosque,9232.38
+2023_2024,Pastizal y matorral,Cultivos,635.85
+2023_2024,Pastizal y matorral,Pastizal y matorral,72427.77
+2023_2024,Pastizal y matorral,Suelo desnudo,14.58
+2023_2024,Pastizal y matorral,Zona construida,25.11
+2023_2024,Plantación forestal,Cultivos,4.05
+2023_2024,Plantación forestal,Plantación forestal,39.69
+2023_2024,Suelo desnudo,Agua,47.79
+2023_2024,Suelo desnudo,Bosque,613.17
+2023_2024,Suelo desnudo,Cultivos,3380.13
+2023_2024,Suelo desnudo,Nieve y hielo,1.62
+2023_2024,Suelo desnudo,Pastizal y matorral,89.1
+2023_2024,Suelo desnudo,Suelo desnudo,7946.91
+2023_2024,Suelo desnudo,Vegetación inundada,3.24
+2023_2024,Suelo desnudo,Zona construida,22.68
+2023_2024,Vegetación inundada,Agua,13.77
+2023_2024,Vegetación inundada,Bosque,29.97
+2023_2024,Vegetación inundada,Cultivos,183.87
+2023_2024,Vegetación inundada,Suelo desnudo,1.62
+2023_2024,Vegetación inundada,Vegetación inundada,2343.33
+2023_2024,Vegetación inundada,Zona construida,0.81
+2023_2024,Zona construida,Bosque,93.96
+2023_2024,Zona construida,Cultivos,101.25
+2023_2024,Zona construida,Pastizal y matorral,17.82
+2023_2024,Zona construida,Suelo desnudo,12.96
+2023_2024,Zona construida,Vegetación inundada,2.43
+2023_2024,Zona construida,Zona construida,209444.13
+2024_2025,Agua,Agua,11849.49
+2024_2025,Agua,Bosque,665.82
+2024_2025,Agua,Cultivos,139.32
+2024_2025,Agua,Nieve y hielo,1.62
+2024_2025,Agua,Suelo desnudo,7.29
+2024_2025,Agua,Vegetación inundada,94.77
+2024_2025,Agua,Zona construida,0.81
+2024_2025,Bosque,Agua,527.31
+2024_2025,Bosque,Bosque,1236438.27
+2024_2025,Bosque,Cultivos,9424.35
+2024_2025,Bosque,Nieve y hielo,62.37
+2024_2025,Bosque,Pastizal y matorral,9938.7
+2024_2025,Bosque,Plantación forestal,5.67
+2024_2025,Bosque,Suelo desnudo,663.39
+2024_2025,Bosque,Vegetación inundada,77.76
+2024_2025,Bosque,Zona construida,497.34
+2024_2025,Cultivos,Agua,3388.23
+2024_2025,Cultivos,Bosque,28043.82
+2024_2025,Cultivos,Cultivos,625175.01
+2024_2025,Cultivos,Pastizal y matorral,1777.95
+2024_2025,Cultivos,Plantación forestal,9.72
+2024_2025,Cultivos,Suelo desnudo,1437.75
+2024_2025,Cultivos,Vegetación inundada,1884.87
+2024_2025,Cultivos,Zona construida,1642.68
+2024_2025,Nieve y hielo,Agua,0.81
+2024_2025,Nieve y hielo,Bosque,74.52
+2024_2025,Nieve y hielo,Cultivos,0.81
+2024_2025,Nieve y hielo,Nieve y hielo,1736.64
+2024_2025,Nieve y hielo,Suelo desnudo,5.67
+2024_2025,Pastizal y matorral,Agua,12.96
+2024_2025,Pastizal y matorral,Bosque,14268.96
+2024_2025,Pastizal y matorral,Cultivos,1624.86
+2024_2025,Pastizal y matorral,Pastizal y matorral,60401.7
+2024_2025,Pastizal y matorral,Suelo desnudo,91.53
+2024_2025,Pastizal y matorral,Zona construida,167.67
+2024_2025,Plantación forestal,Agua,0.81
+2024_2025,Plantación forestal,Bosque,1.62
+2024_2025,Plantación forestal,Cultivos,5.67
+2024_2025,Plantación forestal,Plantación forestal,37.26
+2024_2025,Suelo desnudo,Agua,125.55
+2024_2025,Suelo desnudo,Bosque,574.29
+2024_2025,Suelo desnudo,Cultivos,1524.42
+2024_2025,Suelo desnudo,Nieve y hielo,0.81
+2024_2025,Suelo desnudo,Pastizal y matorral,127.17
+2024_2025,Suelo desnudo,Suelo desnudo,6114.69
+2024_2025,Suelo desnudo,Vegetación inundada,15.39
+2024_2025,Suelo desnudo,Zona construida,149.04
+2024_2025,Vegetación inundada,Agua,74.52
+2024_2025,Vegetación inundada,Bosque,78.57
+2024_2025,Vegetación inundada,Cultivos,269.73
+2024_2025,Vegetación inundada,Vegetación inundada,2238.84
+2024_2025,Vegetación inundada,Zona construida,8.91
+2024_2025,Zona construida,Agua,0.81
+2024_2025,Zona construida,Bosque,184.68
+2024_2025,Zona construida,Cultivos,113.4
+2024_2025,Zona construida,Pastizal y matorral,26.73
+2024_2025,Zona construida,Suelo desnudo,13.77
+2024_2025,Zona construida,Vegetación inundada,12.15
+2024_2025,Zona construida,Zona construida,209373.66
+2010_2025,Agua,Agua,13712.49
+2010_2025,Agua,Bosque,3188.16
+2010_2025,Agua,Cultivos,2272.86
+2010_2025,Agua,Nieve y hielo,4.86
+2010_2025,Agua,Pastizal y matorral,5.67
+2010_2025,Agua,Suelo desnudo,199.26
+2010_2025,Agua,Vegetación inundada,312.66
+2010_2025,Agua,Zona construida,66.42
+2010_2025,Bosque,Agua,224.37
+2010_2025,Bosque,Bosque,1208524.05
+2010_2025,Bosque,Cultivos,28102.95
+2010_2025,Bosque,Nieve y hielo,34.83
+2010_2025,Bosque,Pastizal y matorral,41282.46
+2010_2025,Bosque,Plantación forestal,6.48
+2010_2025,Bosque,Suelo desnudo,1377.0
+2010_2025,Bosque,Vegetación inundada,77.76
+2010_2025,Bosque,Zona construida,7991.46
+2010_2025,Cultivos,Agua,1576.26
+2010_2025,Cultivos,Bosque,45423.99
+2010_2025,Cultivos,Cultivos,575345.43
+2010_2025,Cultivos,Nieve y hielo,0.81
+2010_2025,Cultivos,Pastizal y matorral,3495.15
+2010_2025,Cultivos,Plantación forestal,22.68
+2010_2025,Cultivos,Suelo desnudo,2830.14
+2010_2025,Cultivos,Vegetación inundada,2820.42
+2010_2025,Cultivos,Zona construida,29202.12
+2010_2025,Nieve y hielo,Agua,0.81
+2010_2025,Nieve y hielo,Bosque,767.88
+2010_2025,Nieve y hielo,Nieve y hielo,1760.13
+2010_2025,Nieve y hielo,Suelo desnudo,25.92
+2010_2025,Pastizal y matorral,Agua,1.62
+2010_2025,Pastizal y matorral,Bosque,12599.55
+2010_2025,Pastizal y matorral,Cultivos,950.94
+2010_2025,Pastizal y matorral,Pastizal y matorral,25078.41
+2010_2025,Pastizal y matorral,Suelo desnudo,102.87
+2010_2025,Pastizal y matorral,Zona construida,525.69
+2010_2025,Plantación forestal,Bosque,5.67
+2010_2025,Plantación forestal,Cultivos,13.77
+2010_2025,Plantación forestal,Plantación forestal,23.49
+2010_2025,Suelo desnudo,Agua,324.0
+2010_2025,Suelo desnudo,Bosque,9592.02
+2010_2025,Suelo desnudo,Cultivos,30448.71
+2010_2025,Suelo desnudo,Nieve y hielo,0.81
+2010_2025,Suelo desnudo,Pastizal y matorral,2357.91
+2010_2025,Suelo desnudo,Suelo desnudo,3767.31
+2010_2025,Suelo desnudo,Vegetación inundada,112.59
+2010_2025,Suelo desnudo,Zona construida,4126.95
+2010_2025,Vegetación inundada,Agua,140.13
+2010_2025,Vegetación inundada,Bosque,77.76
+2010_2025,Vegetación inundada,Cultivos,922.59
+2010_2025,Vegetación inundada,Pastizal y matorral,0.81
+2010_2025,Vegetación inundada,Suelo desnudo,21.87
+2010_2025,Vegetación inundada,Vegetación inundada,995.49
+2010_2025,Vegetación inundada,Zona construida,63.99
+2010_2025,Zona construida,Agua,0.81
+2010_2025,Zona construida,Bosque,151.47
+2010_2025,Zona construida,Cultivos,220.32
+2010_2025,Zona construida,Pastizal y matorral,51.84
+2010_2025,Zona construida,Suelo desnudo,9.72
+2010_2025,Zona construida,Vegetación inundada,4.86
+2010_2025,Zona construida,Zona construida,169863.48

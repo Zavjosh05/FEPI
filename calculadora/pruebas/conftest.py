@@ -45,6 +45,28 @@ SERIE = _detectar_serie()
 CAPTURAS = RAIZ / "documentacion" / "3_sprints" / "sprint_1" / "capturas"
 CAPTURAS_S2 = RAIZ / "documentacion" / "3_sprints" / "sprint_2" / "capturas"
 PRELIMINAR = RESULTADOS / "edomex_2025_2026_sepoct"
+# Serie oficial (Sentinel-2 10 m nov-dic, con incendios y destino): gana a la rápida en sus pares y años (C-26)
+OFICIAL = RESULTADOS / "edomex_serie_2023_2025"
+
+
+def carpeta_de(c) -> Path:
+    """Carpeta de resultados de la que salió la comparación `c` del índice (una sola: nunca se mezclan)."""
+    if c.get("preliminar"):
+        return PRELIMINAR
+    return OFICIAL if c.get("metodo") == "oficial" else SERIE
+
+
+def capa_bosque(indice, anio) -> str:
+    """Cuadrícula de bosque que pinta «Un año»: la oficial en sus años (C-26), la de la serie principal en los demás."""
+    oficiales = ((indice.get("serie") or {}).get("oficial") or {}).get("anios") or []
+    return f"bosque_oficial_{anio}.png" if int(anio) in oficiales else f"bosque_{anio}.png"
+
+
+def bosque_por_anio(indice) -> dict:
+    """Bosque de cada año como lo muestra «Un año»: la serie oficial en sus años y la principal en los demás."""
+    ev = {e["anio"]: e["bosque_ha"] for e in indice["evolucion_estatal"]}
+    ev.update({e["anio"]: e["bosque_ha"] for e in indice.get("evolucion_oficial") or []})
+    return ev
 VIEWPORT = {"width": 1366, "height": 900}
 
 
@@ -129,6 +151,20 @@ def esperar_lista(page, capa=None):
                 && (!capa || r.getAttribute("data-capa") === capa);
             return c && c.hidden && document.querySelectorAll("#filas tr").length > 0 && (coropleta || pintada);
         }""", arg=capa, timeout=30_000)
+
+
+def pestana(page, nombre):
+    """Abre una pestaña de la página (C-29: resumen, mapa, evolucion, municipios, incendios, especies, fuentes)."""
+    page.click(f"#tab-{nombre}")
+    page.wait_for_selector(f"#panel-{nombre}:not([hidden])", state="visible")
+
+
+def abrir_plegable(page, selector):
+    """Despliega una sección plegable (<details>) con un clic en su título, si está cerrada."""
+    det = page.locator(selector)
+    if not det.evaluate("d => d.open"):
+        det.locator(":scope > summary").click()
+    page.wait_for_function("s => document.querySelector(s).open", arg=selector)
 
 
 @pytest.fixture

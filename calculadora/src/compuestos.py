@@ -165,7 +165,22 @@ class Compuesto:
         self.formato = datos["parametros"]["formato"]
         self.malla = datos["malla"]
         self.recorte = datos["recorte"]
+        self.complementos = []
         self._items = None
+
+    def agregar_complemento(self, otro):
+        """C-31: otro compuesto del mismo año con los mismos parámetros, malla y escenas que guarda
+        otros píxeles (p. ej. solo las claves que le faltan a este para una zona forestal más grande).
+        `leer` llena con él lo que este no cubre; como el NDVI de cada píxel solo depende de las
+        escenas, los dos juntos dan los mismos valores que un solo compuesto de la zona entera."""
+        for nombre, a, b in (("parámetros", self.datos["parametros"], otro.datos["parametros"]),
+                             ("malla", self.malla, otro.malla),
+                             ("escenas", self.datos["escenas"]["ids"], otro.datos["escenas"]["ids"])):
+            if a != b:
+                raise ErrorCompuesto(f"{otro.ruta_json} no complementa a {self.ruta_json}: tiene otra {nombre}"
+                                     if nombre != "parámetros" else
+                                     f"{otro.ruta_json} no complementa a {self.ruta_json}: tiene otros parámetros")
+        self.complementos.append(otro)
 
     @property
     def items(self):
@@ -187,7 +202,15 @@ class Compuesto:
             with rasterio.open(self.ruta) as src:
                 arr[rr0 - r0:rr1 - r0, cc0 - c0:cc1 - c0] = src.read(
                     1, window=Window(cc0, rr0, cc1 - cc0, rr1 - rr0))
-        return decodificar(arr, self.formato)
+        vals, cubierto = decodificar(arr, self.formato)
+        for otro in self.complementos:
+            if cubierto.all():
+                break
+            v2, c2 = otro.leer(r0, r1, c0, c1)
+            usar = c2 & ~cubierto
+            vals[usar] = v2[usar]
+            cubierto = cubierto | usar
+        return vals, cubierto
 
 
 def leer_json(carpeta, anio):

@@ -872,7 +872,7 @@ def _comite(u, clave, en_espera=True):
     aprobación abierta, por ejemplo una que se empezó en pantalla, la continúa en vez de crear otra; si no hay factibles, el
     acta solo registra las no factibles. La última factible del escenario queda en lista de espera, como cuando el recurso
     no alcanza, salvo que el listado ya traiga ajustes hechos a mano o el ejercicio ya tenga una en espera. Con un número en
-    ``en_espera`` (W-81, ``cierre_variado``) deja en espera las últimas factibles hasta que el ejercicio tenga esas."""
+    ``en_espera`` (W-82, ``cierre_variado``) deja en espera las últimas factibles hasta que el ejercicio tenga esas."""
     from dictamen import aprobacion, sesiones
     from dictamen.models import EstadoSesion, ResultadoListado, SesionComite, TipoSesion
 
@@ -1470,7 +1470,7 @@ def _verificada(u, exp):
     return hechas
 
 
-# W-81 · Cuántos casos debe tener cada final del ejercicio después de ``cierre_variado``. Se agregan solo los que faltan, así
+# W-82 · Cuántos casos debe tener cada final del ejercicio después de ``cierre_variado``. Se agregan solo los que faltan, así
 # que se puede correr varias veces y respeta lo hecho a mano. ``no_factible`` alterna dictamen técnico y jurídico.
 CASOS_CIERRE_VARIADO = {
     "ejercicio_cerrado": 3,     # cumplieron y concluyeron (en PEG, doce reportes y cuatro depósitos verificados)
@@ -1493,7 +1493,7 @@ def _agregar_folios(clave, cuantas, destino):
 
 
 def _cierre_variado(u, clave):
-    """W-79 y W-81 · Puebla el cierre del ejercicio con varios casos de cada final para la demostración ante el cliente,
+    """W-79 y W-82 · Puebla el cierre del ejercicio con varios casos de cada final para la demostración ante el cliente,
     según ``CASOS_CIERRE_VARIADO``: concluidos en ``ejercicio_cerrado`` (en PEG con 12 reportes y 4 depósitos
     verificados), incumplimientos con devolución por cobrar (``en_devolucion``) y ya reintegrados (``reintegrada``, con
     comprobante en la carpeta 08), lista de espera, no factibles (técnico y jurídico) y documentación incompleta. Así todas

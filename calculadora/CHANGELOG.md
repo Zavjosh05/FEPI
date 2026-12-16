@@ -6,8 +6,202 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ## Sin publicar
 
+### Corregido
+
+- **`--salida` en la carpeta de los compuestos daba ceros sin avisar** (C-34): los índices guardados
+  (`ndvi_<año>.tif`, lo de siempre sin `--bloques`) tienen el mismo nombre que el compuesto y lo pisaban mientras
+  se leía. Ahora la corrida se rechaza antes de escribir nada si `--salida` es la carpeta de `--compuestos` o de
+  `--compuestos-extra` y se guardan índices; con `--bloques` sin índices se permite y da idéntico.
+- **Unión de la serie oficial y la rápida, reinicio de la cadena y fuente en el encabezado** (C-26, revisión
+  del 15-dic-2026):
+  - **La página había perdido las cifras oficiales de 2023–2025.** Con la serie rápida en todos los pares,
+    2023 → 2024 daba 450,500 → 450,556 ha, 0 de incendio y destino «sin dato». `mapa_interactivo.py` ahora
+    acepta dos carpetas de serie. En un mismo par gana el método oficial (Sentinel-2 10 m: 473,148 → 467,955 ha,
+    con incendios y destino) y, entre iguales, la serie sobre la corrida directa (`gana`). En «Un año», 2023–2025
+    salen de la oficial (`anios/AAAA.json` → `oficial`, `bosque_oficial_AAAA.png`). Una comparación sale siempre
+    de una sola carpeta. La pérdida por incendio de la rápida es «sin dato», no 0.
+  - **Regla de la evolución:** la serie rápida en toda la línea y los puntos oficiales aparte (rombos y columna
+    «Oficial»). Unir la oficial donde existe inventaría +16,700 ha en 2022 → 2023 que son solo de método.
+  - **Reinicio de la cadena** (`serie --reiniciar-cadena-en 2013 2017`): en esos años el bosque es solo el
+    umbral, porque el encadenado desde Landsat 7 en 2010 dejaba el nivel bajo (2023: 450,500 ha contra
+    469,379 sin encadenar). Las comparaciones que cruzan un reinicio llevan `"comparable": false` y la página
+    dice «Cambio de fuente: no comparable». `anio_perdida.tif` no cuenta el cambio de fuente como pérdida. La
+    tendencia usa una pendiente con un nivel propio por tramo (`tendencia(..., tramos)`): −317.2 ha/año, contra
+    +487.1, que inflaban los saltos de sensor. `--pares clave` suma 2010_2012 y 2013_2016. La serie rápida se
+    rehízo con los compuestos guardados: 2013 pasa de 455,885 a 476,466 ha, 2017 de 446,711 a 457,386 y 2023
+    de 450,500 a 460,171 (tabla en su `LEEME.md`).
+  - **Encabezado:** dice la fuente según los años: Landsat nov-dic (30 m), el mosaico Q4 de Sentinel-2 oct-dic
+    (20 m) o Sentinel-2 nov-dic a 10 m (serie oficial).
+  - **Dos cifras de superficie forestal**, juntas y cada una con su explicación, en «Cómo leer las cifras», en
+    «Dónde» (Alcances) y junto a la superficie oficial del estado en el uso de suelo: la de PROBOSQUE (1,065,367 ha,
+    47.1 % del territorio, 2021; fuente secundaria: revista Quivera, UAEMex) y la zona con cobertura arbórea que mide
+    la calculadora (INEGI Serie VII: bosques, selvas, matorrales y vegetación secundaria arbórea). La de PROBOSQUE
+    incluye la vegetación secundaria arbustiva y herbácea (258,629 ha), pastizales y terrenos perturbados o
+    preferentemente forestales. Índice: `superficie_forestal`.
+  - «Cómo leer las cifras» toma también la exactitud del destino de la serie oficial.
+  - Pruebas: `pruebas/test_reinicio_cadena.py` (sin red) y `test_c26_dos_cifras_de_superficie_forestal`.
+
 ### Agregado
 
+- **Antes y después del uso del suelo con MapBiomas** (C-33, pedido de Joshua el 16-dic-2026), como el del bosque de C-29.
+  - **Datos:** `src/transiciones_mapbiomas.py` lleva la leyenda de la colección 1.1 a 8 usos (bosque; matorral y otra
+    vegetación; pastizal; agrícola; urbano e infraestructura; agua; suelo desnudo, nieve y otros; sin dato; mapeo en su
+    `LEEME.md`) y calcula a resolución nativa, con el área de cada píxel de 30 m en el elipsoide WGS84, la matriz de
+    transición de los 120 pares 2010–2025 del estado y la de cada municipio en los pares consecutivos y 2010 → 2025
+    (`resultados/validacion_mapbiomas/uso_suelo/`, 0.9 MB, ~50 s). Cuadre: áreas por año y uso contra la plataforma, menos
+    de 0.01 % (con la esfera autálica salían +0.30 %); contra `transiciones.csv` de la malla de 90 m, 3.2 % como máximo en
+    las transiciones de más de 2,000 ha. 2024 → 2025: el bosque pierde 21,034 ha (9,865 a pastizal, 9,386 a agrícola) y
+    gana 44,060.
+  - **Página:** en «Incendios y uso», el plegable «Antes y después del uso del suelo · MapBiomas» con su propio mapa: base =
+    uso del año «Desde», deslizador que agrega por capas bosque → agrícola, bosque → pastizal, bosque → urbano, bosque →
+    otros usos, ganancia hacia bosque, otros cambios de uso y sin cambio, con las hectáreas y el % del uso inicial de cada
+    capa siempre a la vista; cursor con el uso del punto en los dos años y el municipio; clic con el total de la capa en el
+    estado y, si hay matriz del par, en el municipio; tabla 8 × 8; fuente (CC BY 4.0) y cautela por el ruido anual
+    (1.2–1.6 %; 2024 → 2025 es un pico). Funciona con los 120 pares; fuera de 2010–2025 (p. ej. el preliminar 2026) lo dice.
+    No hay imágenes nuevas: usa las capas anuales del C-30 (`uso_de_valor`); las hectáreas salen de las matrices. Solo en
+    el sitio: el archivo único da las cantidades y la tabla del estado con un aviso. `uso_mapbiomas.json` (51 kB) y
+    `uso_mapbiomas_municipios.json` (482 kB) se piden al abrir la sección.
+  - Pruebas: `pruebas/test_c33_uso_suelo.py` (agrupación, matrices, cuadre, ráster sintético) y `pruebas/test_c33_pagina.py`.
+
+- **Copa de la zona ampliada separada en dos partes** (C-32, opción rápida decidida por Joshua el 16-dic-2026, sin
+  volver a correr nada). La «copa» de C-31 (828,938 ha en 2025) incluía el 84 % del matorral secundario y el 52 % del
+  pastizal inducido, que no son árboles. Con los `vegetacion_<b>_<a>.csv` ya calculados, la página separa:
+  - **Bosque con copa** = claves de la zona arbolada `^(B|S|M|VSA/)`: 432,065 ha (2010), 457,386 (2017) y 459,947 (2025).
+  - **Otra vegetación verde (matorral secundario y pastizal; no son árboles)** = el complemento: 248,392, 340,013 y
+    368,991 ha. La superficie de la zona (1,073,834 ha: 512,576 arbolada + 561,258 el resto) no cambia.
+  - **Cuadre:** el bosque con copa coincide con la serie de la zona arbolada en cada año y municipio (0.02 ha) y en
+    los 49 pares (base, actual, pérdida, ganancia y neto); las dos partes suman la copa de la zona ampliada.
+  - **Página:** la tarjeta da dos renglones; la evolución, barras apiladas (abajo el bosque con copa con el color del
+    tramo de fuente y arriba, atenuada y con borde punteado, la otra vegetación) con leyenda y tabla de las dos partes;
+    el balance, el bloque de cada parte y el total. `zona_ampliada.json` trae la separación (y `indice.json`, la del Estado).
+  - Pruebas: `pruebas/test_c32_copa_separada.py` (las de C-31 se ajustaron a los dos renglones).
+
+- **Superficie forestal INEGI ampliada** (C-31, pedido de Joshua el 16-dic-2026 como segunda opción tras MapBiomas).
+  El profesor pidió una superficie forestal del orden de la de PROBOSQUE (1,065,367 ha); la zona arbolada de siempre
+  (`^(B|S|M|VSA/)`) mide 512,576 ha.
+  - **Zona:** `CLASES_FORESTALES_AMPLIADA = ^(B|S|M|VSA/|VSa/|VSh/|(PH|VW|VT|VHH|PI|PC)$)`: toda la vegetación forestal
+    de la Serie VII más el pastizal inducido y el cultivado, 1,073,834 ha (+0.8 %). Que PROBOSQUE cuente el pastizal
+    inducido como terreno preferentemente forestal es una hipótesis sin confirmar.
+  - **`--compuestos-extra`** (`serie` y `correr`) y `Compuesto.agregar_complemento`: un compuesto con los mismos
+    parámetros, malla y escenas completa los píxeles que el principal no guarda. Así solo se generó lo que faltaba
+    (`datos/compuestos_rapidos_zona_ampliada/`, 785 MB, ignorada por git) y no se tocaron los 690 MB de siempre.
+  - **Serie** `resultados/edomex_serie_2010_2025_zona_ampliada/` (15 min 35 s, sin red): 680,458 ha en 2010, 797,399 en
+    2017 y 828,938 en 2025. Dentro de la zona arbolada da IDÉNTICO a la serie rápida (0 diferencias en 2,000 filas
+    municipio × año; `bosque_por_anio.tif` igual en los 49.2 millones de píxeles con bosque) y la zona arbolada con el
+    complemento da las 36 comparaciones 2017–2025 IDÉNTICAS. Fuera de ella pasa el umbral el 84 % del matorral
+    secundario y el 52 % del pastizal inducido: el compuesto es de octubre a diciembre, al final de las lluvias.
+  - **Página:** cifra «INEGI ampliada (zona)» en la tarjeta «Superficie forestal» con lo que pasa el umbral del año y la
+    explicación de las tres cifras; panel en Evolución; bloque «Zona INEGI ampliada» del balance del par (los 49 pares,
+    solo cifras); claves, hipótesis y cautela en «Fuentes y método». La medición propia y la serie oficial a 10 m se
+    rotulan «zona arbolada». Las comparaciones no cambian.
+  - Pruebas: `pruebas/test_c31_zona_ampliada.py`.
+
+- **Superficie forestal según MapBiomas en la página** (C-30, aprobado por Joshua el 16-dic-2026). El profesor
+  pidió que la superficie forestal del estado fuera del orden de la de PROBOSQUE (~1 millón de ha); la medición
+  propia (bosque con copa dentro de la zona forestal de INEGI, ~460 mil ha) mide otra cosa. Se toma primero el
+  bosque de MapBiomas (clases 1 = 88 + 89 + 3 + 5, sin la plantación 9) con las cifras oficiales de la API:
+  - **Tarjeta «Superficie forestal» del Resumen** (`#superficie-contraste`): bosque de MapBiomas del año («Un año»
+    o el «Hasta» del par), del Estado o del municipio, con su % y su desglose por tipo (templado, tropical seco,
+    tropical húmedo y manglar): 1,281,495 ha en 2025, el 57 % del estado. Siempre junto a la cifra de PROBOSQUE
+    (1,065,367 ha, 2021) y a la medición propia, rotulada «Bosque con copa (Sentinel-2/Landsat, umbral NDVI)»,
+    con una línea de por qué difieren, la fuente, la colección, la licencia y la cita.
+  - **Evolución:** panel aparte con el bosque de MapBiomas 2010–2025 en barras apiladas por tipo, desde cero y
+    con un solo eje y la referencia de PROBOSQUE; Estado o municipio, con dato al pasar el cursor y tabla.
+  - **Balance «Según MapBiomas»** del par elegido, en un bloque aparte: en el Estado y en los pares de C-28
+    (consecutivos y 2010 → 2025), pérdida y ganancia brutas de las transiciones del ráster y el neto; si no, la
+    diferencia de superficie de la API. También en los pares que cruzan un cambio de fuente propio.
+  - **Capa «MapBiomas: cobertura AAAA»** en el mapa (los dos modos): bosque por tipo y lo demás agrupado
+    (pastizal y matorral, cultivos, zona construida, agua, otras, no observado), leyenda con las ha de cada tipo
+    y la clase del punto en el cursor. Cada año se pide solo al verlo.
+  - **Fuentes y método:** ruido anual (1.2–1.6 % contra 6.2–8.3 % de Impact Observatory), cuadre ráster–API
+    (+0.3 % en el estado; Cuautitlán difiere por límites municipales distintos) y la cautela con 2024 → 2025
+    (gana 43,892 ha de bosque, salto del último año de la colección).
+  - Datos: `mapa_interactivo.py --mapbiomas` (por defecto `resultados/validacion_mapbiomas`) arma
+    `indice.json → mapbiomas` (Estado, transiciones, ruido, cuadre, cita; ~12 kB), `mapbiomas.json` (municipios,
+    ~70 kB, al elegir uno o ver la capa) y `mapbiomas/mapbiomas_AAAA.png`. `fuente_mapbiomas.py estadisticas`
+    agrega a `bosque_por_municipio.csv` el desglose por tipo y la superficie del municipio, y a
+    `bosque_por_anio.csv` la del estado (columnas nuevas al final; las anteriores, IDÉNTICAS).
+  - **Peso:** las 16 capas (8.8 MB, ~11.7 MB en base64) van solo en el sitio; el archivo único las omite y lo
+    dice en «Fuentes y método» (con ellas pasaría de 27.8 a ~39 MB). Archivo único 27.8 MB; sitio 274 archivos, 30.6 MB, y 574 kB al abrir (antes 539: el resumen estatal de MapBiomas en el índice y el código de la página).
+  - Colores de los tres tipos de bosque (`--mb-*`) validados con el validador de paletas, todos los pares, en los
+    dos temas; las demás clases son contexto en tonos apagados con su nombre en la leyenda y el cursor.
+  - Pruebas: `pruebas/test_c30_mapbiomas_pagina.py` (7), la del archivo único sin las capas (`test_hu_7_1`) y la de `bosque_por_municipio.csv` en
+    `test_fuente_mapbiomas.py`. Batería: 175 pasan y 2 se omiten.
+
+- **Página de la Calculadora reorganizada y con gráficas nuevas** (C-29, aprobado por Joshua el 16-dic-2026):
+  - **Pestañas** bajo una barra superior fija (título, modo, selector de años y municipio): Resumen, Mapa,
+    Evolución, Municipios, Incendios y uso, Especies, y Fuentes y método. Al abrir solo se ve el Resumen: cifras
+    clave, la gráfica del balance del periodo y la tarjeta «Superficie forestal» (cifra de PROBOSQUE y zona que mide
+    la calculadora; `#superficie-contraste` queda libre para MapBiomas). La cascada, el histograma y los tipos de
+    bosque van en un plegable. La pestaña va en la URL (`?pestana=`) y se maneja con flechas, Inicio y Fin. La lista
+    de especies y la estimación por especie pasan a su pestaña. Sustituye a la barra fija de saltos de C-25.
+  - **Evolución en barras desde cero**, una por año, con el color de su fuente (Landsat 7, Landsat 8, mosaico
+    Sentinel-2), la serie oficial a 10 m en otra barra junto a la de su año, una línea punteada «cambio de fuente»,
+    leyenda propia y dato de cada barra al pasar el cursor o con el foco. Igual en el detalle de cada municipio. La
+    línea con puntos hacía ver como continua una serie que cambia de fuente; con barras desde cero el nivel no se
+    exagera.
+  - **Todos los pares del mismo tramo de fuente:** `serie --pares comparables` (`pares_comparables()`): 45 pares
+    (3 + 6 + 36) más los clave que cruzan un tramo, 49 en total. La serie rápida se volvió a correr sin red (13 min
+    36 s); las 22 comparaciones anteriores, la serie y los rásters salieron IDÉNTICOS. Un par entre tramos sin
+    comparación (p. ej. 2011 → 2014) dice «Cambio de fuente: no comparable» y da el bosque de cada año. El detalle
+    del municipio muestra solo los pares consecutivos, el activo y el preliminar, para no bajar ~50 archivos.
+  - **Balance del periodo por año:** pérdida hacia abajo y ganancia hacia arriba de cada año del periodo y, al
+    final, el grupo «Periodo» con la pérdida, la ganancia y el cambio neto del par (violeta), que es el del balance
+    directo; los netos de los años suman lo mismo. En la serie rápida la pérdida son las otras pérdidas; en la
+    oficial, el incendio y las otras van apiladas. Tabla equivalente y dato al pasar el cursor.
+  - **Antes y después por capas:** la base es el bosque del año inicial y el deslizador descubre encima las capas de
+    cambio del par (pérdida, ganancia y sin cambio), cada una con su botón y sus hectáreas del Estado o del
+    municipio siempre a la vista. Al pasar el cursor, la clase del punto, el municipio y el tipo de bosque; con un
+    clic, el total de la capa en el Estado y en el municipio del punto. Se lee de la misma cuadrícula de cambio.
+  - Colores nuevos (`--ev-*`, `--bp-*`, `--cap-*`) validados con el validador de paletas en los dos temas.
+  - Página: 50 comparaciones; archivo único 27.7 MB; sitio 257 archivos, 21.6 MB, y 539 kB al abrir (carga
+    perezosa por par: cada comparación pide su JSON y su cuadrícula solo al elegirla).
+  - Pruebas: `pruebas/test_c29_pagina.py` (6, navegador) y `test_pares_comparables_todo_par_del_mismo_tramo`.
+
+- **MapBiomas México como fuente de contraste** (C-28, fase 1 de 2, solo datos): `src/fuente_mapbiomas.py`.
+  - `estadisticas`: baja de la API pública de la plataforma (sin cuenta, `tenantId=mapbiomas`, 3 s entre
+    peticiones) las ha oficiales de la Colección 1.1 por año y clase, 2010–2025, del estado y sus 125 municipios
+    (`datos/edomex/mapbiomas/estadisticas/area_por_municipio.csv`, 0.34 MB, ignorado por git) y escribe
+    `resultados/validacion_mapbiomas/` (bosque por año junto a las dos series de la Calculadora, vegetación
+    natural por clase y en sumas acumuladas, bosque por municipio; 74 KB, con LEEME). Los códigos de nivel 1
+    vienen como suma de sus hijos y no se suman dos veces.
+  - Bosque MapBiomas en el estado: 1,288,764 ha (2010), 1,248,749 (2023), 1,281,495 (2025), el 57 % del estado
+    y casi tres veces la Calculadora (460,171 / 459,947 ha en la serie rápida 2023 / 2025). Toda la vegetación
+    natural suma 1,285,866 ha en 2025 (matorral 0, sabana y pastizal natural 9 ha, inundable 4,307, plantación
+    55): ninguna combinación de clases baja a los ~1.07 millones de ha de PROBOSQUE.
+  - Ráster: exportación de la plataforma autorizada por Joshua (sin cuenta, un solo trabajo 2010–2025, zip de
+    67 MB). `descargar` lo recorta al límite estatal (uint8 DEFLATE, 40 MB los 16 años en
+    `datos/edomex/mapbiomas/`, ignorado por git) y borra los originales. `agrupar` lleva la leyenda a las clases
+    del histórico de Impact Observatory con el bosque natural aparte; `resumen` trabaja en la malla de 90 m de la
+    página con la superficie observada en todos los años y escribe ruido anual, transiciones, ha por municipio,
+    `cuadre_api.csv` y una capa PNG por año para la página (`capas/`, ~0.55 MB cada una).
+  - Cuadre con la API: estado +0.30 % a resolución nativa (fórmula del área del píxel) y −0.09 % de bosque en la
+    malla de 90 m; municipios: mediana 0.23 %, percentil 95 1.4 %; las diferencias mayores son de límites
+    municipales (Cuautitlán, Santo Tomás, Otzoloapan).
+  - Ruido anual: 1.2–1.6 % de las celdas cambian de clase casi todos los años (3.2 % en 2011 → 2012 y 3.6 % en
+    2024 → 2025), contra 6.2–8.3 % de Impact Observatory.
+  - Ocho pruebas sin red en `pruebas/test_fuente_mapbiomas.py`. `resultados/validacion_mapbiomas/` queda
+    habilitada en `.gitignore` (11 MB, de ellos 8.8 MB de capas PNG).
+
+- **Estimación de la pérdida y la ganancia por especie** (C-27, HU-7.5): debajo de «Pérdida y ganancia por
+  tipo de bosque», en el balance del municipio y en el del Estado, una tabla plegable «Estimación por especie
+  (reparto del inventario)». Pérdida estimada = (incendio + otras pérdidas del tipo) × proporción de la especie
+  en el tipo; ganancia estimada = ganancia del tipo × proporción; neto. Ordenada por pérdida, a un decimal, con
+  nombre común y descarga CSV.
+  - La proporción sale de `especies_infys.reparto_por_tipo()` (clave `reparto` de `especies.json`): árboles vivos
+    del INFyS 2015–2020, con el tipo de bosque asignado por género (`GENEROS_POR_TIPO`), porque el INFyS no trae
+    la vegetación del conglomerado. Si el municipio no tiene árboles del tipo se usa la proporción estatal y la
+    fila se marca con «†» y «(estatal)». Los árboles identificados solo a género salen como «solo género».
+    Ejemplo: Amecameca 2023 → 2024, coníferas −279.8 ha → Cupressus lusitanica 57.0 % (−159.5 ha), Pinus
+    hartwegii 41.9 % (−117.1 ha) y Pinus leiophylla 1.2 % (−3.2 ha).
+  - Aviso arriba de la tabla: el satélite no distingue especies; se supone que todas las especies del tipo se
+    pierden y ganan por igual; las de «Otro» (15.2 % de los árboles) no se reparten; es una estimación.
+  - En el Estado, `especies.json` se pide solo al desplegar la tabla. Con un par «no comparable» la tabla explica
+    por qué no se estima; sin desglose por tipo no aparece.
+  - «Cómo leer las cifras» explica la regla de asignación por género. `mapa_interactivo.py` pasa la regla en
+    `indice.json` (`inventario.reparto`).
+  - Pruebas: `pruebas/test_hu_7_5_reparto_especies.py` (reparto sin red, suma por tipo igual a la pérdida del tipo
+    en Amecameca y en el Estado, respaldo estatal, aviso, CSV y par no comparable en Chromium).
 - **Serie rápida estatal de 16 años (2010–2025) y soporte `uint16`** (C-23):
   - `src/prototipo_masa_forestal.py` eleva `MAX_ANIOS = 16`, usa `uint16` en `bosque_por_anio.tif` y
     máscaras de bits cuando la serie supera 8 años (conserva `uint8` hasta 8 años), agrega `--pares clave`
