@@ -196,6 +196,20 @@ def recepcion_informe(request, pk):
     return redirect("seguimiento:cierre_detalle", pk)
 
 
+@login_required
+def finiquito_pdf(request, folio):
+    """D-174 · Constancia de finiquito y cumplimiento del expediente cerrado (se calcula en cada descarga)."""
+    from .. import finiquito
+
+    exp = expediente_visible(request, folio)
+    if not finiquito.disponible(exp):
+        raise Http404("La constancia de finiquito se emite cuando el expediente ya está cerrado.")
+    respuesta = HttpResponse(finiquito.generar_pdf(exp, request.user), content_type="application/pdf")
+    modo = "attachment" if request.GET.get("descargar") else "inline"
+    respuesta["Content-Disposition"] = f'{modo}; filename="{finiquito.nombre_archivo(exp)}"'
+    return respuesta
+
+
 def contexto_cierre_exp(request, exp):
     """Pestaña «Seguimiento» del expediente: sus resultados finales y, para el área responsable, el cierre."""
     if not getattr(getattr(exp, "contrato", None), "firmado", False):

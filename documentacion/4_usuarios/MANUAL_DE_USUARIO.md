@@ -1066,6 +1066,9 @@ gravedad «error» impide el cierre y la pantalla dice cuál.
 **Cerrar el expediente (Dirección).** En la pestaña **Seguimiento** del expediente, **Cerrar el expediente** (desde
 «Actividades concluidas», «Reintegro registrado» o «Apoyo cancelado» sin recurso por devolver); queda «Ejercicio
 cerrado» con su acuse. **Cerrar los N expedientes que ya cuadran** lo hace por ejercicio.
+Con el expediente cerrado aparece **Constancia de finiquito (PDF)**: dice si la persona cumplió o no con el programa, si tiene
+obligaciones pendientes, y lleva lugar, fecha, hora, cláusulas y firmas. También está al final de la carpeta 8 del Expediente
+Digital, en el ZIP y en el portal de la persona beneficiaria.
 
 **Padrón público.** **Publicar el padrón** (área responsable): queda el acuse y desde entonces el padrón **se calcula
 en cada consulta**, así que refleja solo las bajas, cancelaciones, desistimientos, suspensiones y sustituciones. Se

@@ -1,0 +1,125 @@
+{% load moneda firmas_tags %}<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Constancia de finiquito {{ exp.folio }}</title>
+<style>
+  @page { size: letter; margin: 1.8cm 1.9cm; @bottom-center { content: "Constancia de finiquito {{ exp.folio }} · página " counter(page) " de " counter(pages); font-size: 8pt; color: #555; } }
+  body { font-family: "DejaVu Sans", sans-serif; font-size: 9.4pt; color: #1d1d1d; line-height: 1.38; }
+  h1 { font-size: 14pt; margin: 6px 0 2px; text-align: center; } h2 { font-size: 10.5pt; margin: 14px 0 4px; color: #1f5130; }
+  .org { font-size: 9pt; color: #1f5130; font-weight: bold; letter-spacing: .5px; text-align: center; }
+  .sub { text-align: center; font-size: 8.6pt; color: #444; }
+  table.datos { width: 100%; border-collapse: collapse; } table.datos th, table.datos td { text-align: left; vertical-align: top; padding: 3px 5px; border-bottom: 1px solid #ddd; font-size: 8.6pt; }
+  table.datos th { background: #eef3ef; width: 32%; } .n { text-align: right; white-space: nowrap; }
+  .dictamen { margin: 10px 0; padding: 8px 10px; border: 2px solid; font-size: 10pt; text-align: center; font-weight: bold; }
+  .cumple { border-color: #1f5130; color: #1f5130; background: #eef6f0; } .no-cumple { border-color: #8a1c1c; color: #8a1c1c; background: #fbeeee; }
+  .pend { color: #8a1c1c; } .ok { color: #1f5130; }
+  .clausula { margin: 4px 0; text-align: justify; } .clausula b { color: #1f5130; }
+  .nota { background: #f6f6f6; padding: 6px; font-size: 7.8pt; margin-top: 8px; }
+  .firmas { margin-top: 18px; width: 100%; border-collapse: collapse; page-break-inside: avoid; break-inside: avoid; }
+  .firmas td { border: none; text-align: center; vertical-align: bottom; padding: 10px 12px 4px; width: 50%; }
+  .firma-trazo { min-height: 46px; text-align: center; margin-bottom: -4px; }
+  .firma-trazo svg { max-width: 160px; max-height: 48px; vertical-align: bottom; }
+  .firma-linea { border-top: 1px solid #333; width: 78%; margin: 4px auto 3px; }
+  .firma-nombre { font-size: 8.4pt; font-weight: bold; } .firma-cargo { font-size: 7.6pt; color: #555; }
+  .sello-svg { display: inline-block; vertical-align: middle; max-width: 74px; max-height: 74px; margin-left: 6px; }
+</style></head><body>
+<div class="org">GOBIERNO DEL ESTADO DE MÉXICO · PROTECTORA DE BOSQUES DEL ESTADO DE MÉXICO (PROBOSQUE)</div>
+<h1>Constancia de finiquito y cumplimiento</h1>
+<div class="sub">{{ programa.nombre }} · Ejercicio {{ ejercicio.anio }} · Expediente {{ exp.folio }}{% if contrato and contrato.folio %} · Contrato {{ contrato.folio }}{% endif %}</div>
+
+<p class="clausula">En {{ lugar }}, siendo las <b>{{ emitido|date:"H:i" }} horas del día {{ emitido|date:"j \d\e F \d\e Y" }}</b>, se hace constar el finiquito
+del apoyo otorgado dentro del {{ programa.nombre }} del ejercicio {{ ejercicio.anio }}, entre la Protectora de Bosques del Estado de México
+(«PROBOSQUE»), por conducto de {{ delegacion.nombre }}{% if area %} y de {{ area.nombre }} como área responsable del programa{% endif %}, y
+{{ beneficiaria.nombre }} («la persona beneficiaria»), conforme a los antecedentes, resultados y cláusulas siguientes.</p>
+
+<h2>I. Datos de las partes y del apoyo</h2>
+<table class="datos"><tbody>
+<tr><th>Persona beneficiaria</th><td>{{ beneficiaria.nombre }}{% if beneficiaria.representante %} (representada por {{ beneficiaria.representante }}){% endif %}</td></tr>
+{% if beneficiaria.curp %}<tr><th>CURP</th><td>{{ beneficiaria.curp }}</td></tr>{% endif %}
+{% if beneficiaria.rfc %}<tr><th>RFC</th><td>{{ beneficiaria.rfc }}</td></tr>{% endif %}
+{% if beneficiaria.domicilio %}<tr><th>Domicilio</th><td>{{ beneficiaria.domicilio }}</td></tr>{% endif %}
+<tr><th>Predio</th><td>{{ exp.predio }}{% if exp.predio.municipio %}, {{ exp.predio.municipio.nombre }}{% endif %}</td></tr>
+<tr><th>Programa y ejercicio</th><td>{{ programa.nombre }} ({{ programa.clave }}) · {{ ejercicio.anio }}</td></tr>
+<tr><th>Expediente</th><td>{{ exp.folio }}</td></tr>
+<tr><th>Contrato</th><td>{% if contrato and contrato.folio %}{{ contrato.folio }}{% if contrato.firmado_en %}, firmado el {{ contrato.firmado_en|date:"d/m/Y" }} a las {{ contrato.firmado_en|date:"H:i" }} h{% endif %}{% else %}Sin contrato registrado{% endif %}</td></tr>
+<tr><th>Delegación Regional</th><td>{{ delegacion.nombre }}{% if delegacion.domicilio %} · {{ delegacion.domicilio }}{% endif %}</td></tr>
+<tr><th>Cierre del expediente</th><td>{{ tipo_cierre }} el {{ fecha_cierre|date:"d/m/Y" }} a las {{ fecha_cierre|date:"H:i" }} h{% if cierre.acuse %} (acuse {{ cierre.acuse.folio }}){% endif %}</td></tr>
+</tbody></table>
+
+<h2>II. Resultados finales</h2>
+<table class="datos"><tbody>
+<tr><th>Monto aprobado</th><td class="n">{{ fila.aprobado|moneda }}</td></tr>
+{% if fila.ajustado != fila.aprobado %}<tr><th>Aprobado ajustado a lo verificado</th><td class="n">{{ fila.ajustado|moneda }}</td></tr>{% endif %}
+<tr><th>Verificado</th><td class="n">{{ fila.verificado.texto }}</td></tr>
+<tr><th>Pagado (ministraciones)</th><td class="n">{{ fila.pagado|moneda }}</td></tr>
+<tr><th>Reintegrado</th><td class="n">{{ fila.reintegrado|moneda }}</td></tr>
+<tr><th>Recurso liberado</th><td class="n">{{ fila.liberado|moneda }}</td></tr>
+</tbody></table>
+
+<h2>III. Dictamen de cumplimiento</h2>
+{% if cumplio and not pendientes %}
+<div class="dictamen cumple" data-prueba="finiquito-cumplio">LA PERSONA BENEFICIARIA CUMPLIÓ CON LAS OBLIGACIONES DEL PROGRAMA</div>
+{% elif cumplio %}
+<div class="dictamen no-cumple" data-prueba="finiquito-cumplio-con-pendientes">LA PERSONA BENEFICIARIA CUMPLIÓ CON LAS ACTIVIDADES, CON OBLIGACIONES PENDIENTES</div>
+{% else %}
+<div class="dictamen no-cumple" data-prueba="finiquito-no-cumplio">LA PERSONA BENEFICIARIA NO CUMPLIÓ CON LAS OBLIGACIONES DEL PROGRAMA</div>
+{% endif %}
+<p class="clausula">{% if cumplio %}Las actividades comprometidas en el contrato se concluyeron y verificaron, y las ministraciones correspondientes se pagaron
+conforme a los resultados finales.{% else %}El apoyo se canceló o se dio por terminado sin la conclusión de las actividades comprometidas
+({{ tipo_cierre|lower }}).{% endif %}</p>
+
+<h2>IV. Obligaciones pendientes</h2>
+{% if pendientes %}
+<ol class="pend">{% for p in pendientes %}<li>{{ p }}</li>{% endfor %}</ol>
+<p class="clausula">Las obligaciones listadas subsisten y no quedan liberadas por esta constancia hasta que se atiendan ante PROBOSQUE.</p>
+{% else %}
+<p class="ok"><b>No existen obligaciones pendientes</b> a cargo de la persona beneficiaria derivadas de este apoyo.</p>
+{% endif %}
+
+<h2>V. Cláusulas</h2>
+<p class="clausula"><b>PRIMERA. Finiquito.</b> Las partes reconocen los resultados finales del apartado II como el saldo definitivo del apoyo{% if not pendientes %} y
+se otorgan el más amplio finiquito respecto de las obligaciones económicas y de ejecución del contrato{% else %}, salvo las obligaciones pendientes del apartado IV{% endif %}.</p>
+<p class="clausula"><b>SEGUNDA. Conservación.</b> La persona beneficiaria conservará las obras, plantaciones o áreas apoyadas conforme a las Reglas de Operación
+del programa, y PROBOSQUE podrá realizar visitas posteriores de seguimiento.</p>
+<p class="clausula"><b>TERCERA. Revisión posterior.</b> Esta constancia no limita las facultades de revisión de los órganos de control y fiscalización; si se
+detectara una irregularidad, se procederá conforme a las Reglas de Operación y la normativa aplicable.</p>
+<p class="clausula"><b>CUARTA. Datos personales.</b> Los datos personales se tratan conforme a la Ley de Protección de Datos Personales en Posesión de Sujetos
+Obligados del Estado de México y Municipios; el padrón público solo muestra las columnas que las reglas permiten.</p>
+<p class="clausula"><b>QUINTA. Constancia.</b> Leída la presente y enteradas las partes de su contenido y alcance, la firman de conformidad en el lugar,
+fecha y hora indicados, en dos tantos, quedando uno en el expediente {{ exp.folio }}.</p>
+
+<table class="firmas">
+  <tr>
+    <td>
+      <div class="firma-trazo">{% firma_autografa beneficiaria.nombre "La persona beneficiaria" ancho=155 alto=48 %}</div>
+      <div class="firma-linea"></div>
+      <div class="firma-nombre">{{ beneficiaria.nombre }}</div>
+      <div class="firma-cargo">La persona beneficiaria{% if beneficiaria.representante %} · por conducto de {{ beneficiaria.representante }}{% endif %}</div>
+    </td>
+    <td>
+      <div class="firma-trazo">
+        {% if cerrado_por %}{% firma_autografa cerrado_por area.nombre|default:"Área responsable" ancho=150 alto=48 %}{% else %}{% firma_autografa "Área responsable del programa" "PROBOSQUE" ancho=150 alto=48 %}{% endif %}
+        {% sello_probosque area.nombre|default:"PROBOSQUE" emitido "PROBOSQUE · FINIQUITO" "#4a2c5a" 72 %}
+      </div>
+      <div class="firma-linea"></div>
+      <div class="firma-nombre">{{ cerrado_por.get_full_name|default:cerrado_por|default:"Titular del área responsable" }}</div>
+      <div class="firma-cargo">Por PROBOSQUE · {{ area.nombre|default:"Área responsable del programa" }}</div>
+    </td>
+  </tr>
+  <tr>
+    <td>
+      <div class="firma-trazo">{% firma_autografa delegacion.nombre "Delegación Regional" ancho=150 alto=46 %}</div>
+      <div class="firma-linea"></div>
+      <div class="firma-nombre">Titular de {{ delegacion.nombre }}</div>
+      <div class="firma-cargo">Testigo · Delegación Regional Forestal</div>
+    </td>
+    <td>
+      <div class="firma-trazo">{% firma_autografa "Unidad Jurídica PROBOSQUE" "Testigo" ancho=150 alto=46 %}</div>
+      <div class="firma-linea"></div>
+      <div class="firma-nombre">Unidad Jurídica de PROBOSQUE</div>
+      <div class="firma-cargo">Testigo</div>
+    </td>
+  </tr>
+</table>
+
+<div class="nota">Fundamento: {{ fundamento }} Documento generado el {{ emitido|date:"d/m/Y" }} a las {{ emitido|date:"H:i:s" }} h (hora del centro de México)
+con los datos del cierre del expediente {{ exp.folio }}{% if usuario %} por {{ usuario.get_full_name|default:usuario }}{% endif %}.</div>
+</body></html>

@@ -38,4 +38,5 @@ urlpatterns = [
     path("cierre/<int:pk>/informe/archivo/", cierre.informe_archivo, name="informe_archivo"),
     path("cierre/<int:pk>/informe/recepcion/", cierre.recepcion_informe, name="recepcion_informe"),
     path("expediente/<str:folio>/cerrar/", cierre.cerrar_expediente, name="cerrar_expediente"),
+    path("expediente/<str:folio>/finiquito.pdf", cierre.finiquito_pdf, name="finiquito_pdf"),
 ]

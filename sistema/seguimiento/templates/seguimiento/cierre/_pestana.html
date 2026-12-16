@@ -13,6 +13,9 @@
 {% for d in cierre_exp.diferencias %}<div class="alert alert-danger small py-2" data-diferencia="{{ d.clave }}"><strong>{{ d.nombre }}.</strong> {{ d.detalle }}</div>{% endfor %}
 {% if cierre_exp.cierre %}
 <div class="alert alert-dark small py-2" data-prueba="expediente-cerrado">{{ cierre_exp.cierre.motivo }} el {{ cierre_exp.cierre.cerrado_en|date:"d/m/Y" }} a las {{ cierre_exp.cierre.cerrado_en|date:"H:i" }} h (acuse <a href="{% url 'nucleo:acuse' cierre_exp.cierre.acuse.folio %}" target="_blank">{{ cierre_exp.cierre.acuse.folio }}</a>).</div>
+<div class="mb-3" data-prueba="constancia-finiquito"><a class="btn btn-sm btn-outline-primary" href="{% url 'seguimiento:finiquito_pdf' exp.folio %}" target="_blank">Constancia de finiquito (PDF)</a>
+  <a class="btn btn-sm btn-link" href="{% url 'seguimiento:finiquito_pdf' exp.folio %}?descargar=1">Descargar</a>
+  <span class="small text-secondary">Hace constar si la persona cumplió, sus obligaciones pendientes, lugar, fecha, hora y firmas.</span></div>
 {% elif puede_cerrar_exp %}
 <form method="post" action="{% url 'seguimiento:cerrar_expediente' exp.folio %}" class="mb-3">{% csrf_token %}
   <button class="btn btn-sm btn-primary" type="submit" data-prueba="cerrar-expediente">Cerrar el expediente</button>

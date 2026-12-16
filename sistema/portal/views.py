@@ -239,6 +239,20 @@ def vale_carta(request, folio, pk):
 
 
 @xframe_options_sameorigin
+def finiquito_pdf(request, folio):
+    """D-174 · Constancia de finiquito y cumplimiento del expediente propio, cuando ya está cerrado."""
+    from django.http import Http404, HttpResponse
+    from seguimiento import finiquito
+
+    exp = _expediente_permitido(request, folio)
+    if not finiquito.disponible(exp):
+        raise Http404("La constancia de finiquito se emite cuando el expediente ya está cerrado.")
+    disp = "attachment" if request.GET.get("descargar") in ("1", "si", "sí") else "inline"
+    respuesta = HttpResponse(finiquito.generar_pdf(exp), content_type="application/pdf")
+    respuesta["Content-Disposition"] = f'{disp}; filename="{finiquito.nombre_archivo(exp)}"'
+    return respuesta
+
+
 def solicitud_pdf(request, folio):
     """W-79 (4.4) · Solicitud Única o Declaratoria PDF al vuelo para el expediente propio en el portal."""
     from django.http import HttpResponse

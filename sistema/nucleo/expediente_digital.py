@@ -1,5 +1,6 @@
 """Expediente digital organizado por etapas, hojas de identificación, formatos estándar y ZIP (HU-8.8 · W-79)."""
 import io
+from datetime import timedelta
 from pathlib import Path
 import re
 import unicodedata
@@ -947,6 +948,32 @@ def arbol_expediente(expediente, *, para_portal=False):
                 "obj": req,
             })
 
+    # 11) D-174 · Constancia de finiquito y cumplimiento: último documento del expediente, al quedar cerrado.
+    from seguimiento import finiquito
+
+    if finiquito.disponible(expediente):
+        url_fin = (reverse("portal:finiquito_pdf", args=[expediente.folio]) if para_portal
+                   else reverse("seguimiento:finiquito_pdf", args=[expediente.folio]))
+        _grupo("08_Seguimiento_y_Cierre")["elementos"].append({
+            "clase": "finiquito_pdf",
+            "categoria": "Documento generado",
+            "id": expediente.cierre.pk,
+            "folio": "",
+            "titulo": f"Constancia de finiquito y cumplimiento-{expediente.folio}",
+            "tipo_etiqueta": "Constancia de finiquito",
+            # Va al final de la carpeta: después de todo lo demás del cierre.
+            "fecha_local": timezone.localtime(expediente.cierre.cerrado_en) + timedelta(seconds=1),
+            "autor": str(expediente.cierre.cerrado_por) if expediente.cierre.cerrado_por_id else "",
+            "unidad": "",
+            "url_ver": url_fin,
+            "url_descarga": url_fin + "?descargar=1",
+            "nombre_archivo": finiquito.nombre_archivo(expediente),
+            "tipo_visor": "pdf",
+            "casilla": "",
+            "url_identificacion": "",
+            "obj": None,
+        })
+
     salida = []
     for etapa in etapas:
         g = grupos[etapa["clave"]]
@@ -1095,6 +1122,12 @@ def exportar_expediente_zip(expediente, *, para_portal=False):
 
                     if el["obj"] is not None:
                         zf.writestr(f"{carpeta}/{nombre_seguro}", satelital.generar_ficha_satelital_pdf(el["obj"]))
+                    continue
+
+                if clase == "finiquito_pdf":
+                    from seguimiento import finiquito
+
+                    zf.writestr(f"{carpeta}/{nombre_seguro}", finiquito.generar_pdf(expediente))
                     continue
 
                 if clase == "verificacion" and el.get("duplicado_zip"):
