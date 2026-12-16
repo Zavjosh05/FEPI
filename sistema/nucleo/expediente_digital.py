@@ -433,6 +433,32 @@ def arbol_expediente(expediente, *, para_portal=False):
         })
 
     if not para_portal:
+        qs_verif = (expediente.verificaciones.exclude(archivo="")
+                    .select_related("registrada_por", "unidad", "acuse")
+                    .order_by("registrada_en", "id"))
+        for v in qs_verif:
+            url_ver = reverse("ejecucion:verificacion_archivo", args=[v.pk])
+            ext = Path(v.archivo.name).suffix.lower() or ".pdf"
+            nombre_arch = f"{_slug_nombre_doc(v.nombre_documento)}-{expediente.folio}{ext}"
+            _grupo("07_Ejecucion_y_Verificacion")["elementos"].append({
+                "clase": "verificacion",
+                "id": v.pk,
+                "folio": v.acuse.folio if v.acuse_id else "",
+                "titulo": f"{v.nombre_documento}-{expediente.folio}",
+                "tipo_etiqueta": "Documento de verificación",
+                "fecha_local": timezone.localtime(v.registrada_en),
+                "autor": str(v.registrada_por),
+                "unidad": str(v.unidad) if v.unidad_id else "",
+                "url_ver": url_ver,
+                "url_descarga": url_ver + "?descargar=1",
+                "nombre_archivo": nombre_arch,
+                "tipo_visor": "pdf" if ext == ".pdf" else "",
+                "casilla": "",
+                "url_identificacion": "",
+                "obj": v,
+            })
+
+    if not para_portal:
         url_sol = reverse("recepcion:solicitud_generada_pdf", args=[expediente.folio])
         grupos["01_Recepcion"]["elementos"].append({
             "clase": "solicitud_pdf",

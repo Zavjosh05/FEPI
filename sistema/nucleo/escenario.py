@@ -1197,38 +1197,47 @@ SIN_CIERRE = ("ejercicio_cerrado", "baja", "cancelada", "suspendida", "en_devolu
 
 
 def _cerrar_peg(u, exp):
-    """PEG: recorre las ministraciones restantes cuyos periodos estén disponibles (reporte, acuse, revisión, evaluación,
-    validación CASPEG y pago verificado en envío y recepción), registra la evidencia de informe al núcleo agrario y cierra
-    el expediente cuando ``cierre.puede_cerrar`` lo permite. Si faltan periodos por fecha de firma fuera de piloto, deja lo
-    avanzado sin fallar."""
+    """PEG: asegura la primera ministración pagada y verificada, recorre los cuatro grupos con sus reportes, acuses de
+    depósito confirmados y verificados, evidencia de informe al núcleo y conciliación (``pagos.conciliar_pagos_peg``),
+    y cierra el expediente cuando ``cierre.puede_cerrar`` lo permite. Nunca regresa vacío en silencio si el contrato está
+    firmado y el expediente no ha cerrado: si un grupo no tiene meses por la fecha de firma o falta algo para cerrar, lo
+    explica cada vez que se corre."""
     from ejecucion import comprobaciones, reportes
     from nucleo import montos
+    from pagos import pagos as srv_pagos
     from seguimiento import cierre
 
     from .demo import archivo_demo
 
-    if exp.estado.clave in SIN_CIERRE or not exp.solicitudes_pago.filter(ministracion=1, estado="pagada").exists():
+    if exp.estado.clave in SIN_CIERRE or not getattr(getattr(exp, "contrato", None), "firmado", False):
         return []
+    hechas = []
+    if not exp.solicitudes_pago.filter(ministracion=1, estado="pagada").exists():
+        if not reportes.periodos_de_ministracion(exp, 1):
+            grupo = next((g for g in reportes.grupos_ministracion(exp) if g["numero"] == 1), None)
+            motivo = (grupo or {}).get("motivo_detencion") or "la primera ministración no tiene meses"
+            return [f"{exp.folio}: sigue en «{exp.estado}»: {motivo}"]
+        hechas += _pago(u, exp)
+        exp = _recargar(exp)
+        if not exp.solicitudes_pago.filter(ministracion=1, estado="pagada").exists():
+            return [*hechas, f"{exp.folio}: sigue en «{exp.estado}»: la primera ministración no está pagada"]
+    else:
+        hechas += _ministrar(u, exp, 1)
+        exp = _recargar(exp)
     monto = montos.monto_si_aprobado(exp)
     total_min = len(monto.ministraciones) if monto else 0
-    hechas = []
-    faltaron_periodos = False
+    motivo_detencion = ""
     for n in range(2, total_min + 1):
         exp = _recargar(exp)
         if exp.solicitudes_pago.filter(ministracion=n, estado="pagada").exists():
             hechas += _ministrar(u, exp, n)
             continue
         if not reportes.periodos_de_ministracion(exp, n):
-            faltaron_periodos = True
-            if hechas:  # solo cuando esta corrida avanzó algo: repetir el paso no repite el aviso
-                grupo = next((g for g in reportes.grupos_ministracion(exp) if g["numero"] == n), None)
-                motivo = (grupo or {}).get("motivo_detencion") or f"la {CUAL.get(n, f'{n}.ª')} ministración no tiene meses"
-                hechas.append(f"{exp.folio}: sigue en «{exp.estado}»: {motivo}")
+            grupo = next((g for g in reportes.grupos_ministracion(exp) if g["numero"] == n), None)
+            motivo_detencion = (grupo or {}).get("motivo_detencion") or f"la {CUAL.get(n, f'{n}.ª')} ministración no tiene meses"
             break
         _validar_reportes(u, exp, n)
         hechas += _ministrar(u, _recargar(exp), n)
-    if faltaron_periodos:
-        return hechas
     exp = _recargar(exp)
     if not exp.comprobaciones.filter(tipo="evidencia_informe_nucleo").exists():
         comprobaciones.registrar_envio(
@@ -1237,20 +1246,29 @@ def _cerrar_peg(u, exp):
             descripcion="Evidencia de informe anual de actividades al núcleo agrario (escenario de prueba).")
         hechas.append(f"{exp.folio}: evidencia de informe al núcleo agrario registrada")
         exp = _recargar(exp)
+    conciliacion = srv_pagos.conciliar_pagos_peg(exp)
+    if motivo_detencion:
+        hechas.append(f"{exp.folio}: sigue en «{exp.estado}»: {motivo_detencion}")
+        return hechas
+    if conciliacion["requiere_conciliacion"]:
+        detalle = "; ".join(e["detalle"] for e in conciliacion["excepciones"]) or "requiere conciliación de pagos"
+        hechas.append(f"{exp.folio}: sigue en «{exp.estado}»: {detalle}")
+        return hechas
     puede, motivo = cierre.puede_cerrar(exp)
     if puede and exp.estado.clave != "ejercicio_cerrado":
         cierre.cerrar_expediente(_direccion(u, "PEG"), exp)
         hechas.append(f"{exp.folio}: expediente cerrado")
-    elif not puede and exp.estado.clave != "ejercicio_cerrado" and hechas:
+    elif not puede and exp.estado.clave != "ejercicio_cerrado":
         hechas.append(f"{exp.folio}: sigue en «{exp.estado}»: {motivo}")
     return hechas
 
 
 def _cerrar(u, exp):
     """Lo que sigue al primer pago, hasta antes del padrón: entrega de la persona, verificación que cumple, ministraciones
-    restantes si las hay y cierre del expediente. En PEG recorre los reportes mensuales, acuses y pagos verificados
-    disponibles hasta cerrar el ejercicio. Retoma lo que ya se hizo en pantalla. Una verificación con incumplimiento no se
-    cierra sola: la atiende el seguimiento."""
+    restantes si las hay y cierre del expediente. También atiende los casos sin recurso monetario (plantaciones navideñas
+    de PS, con planta ya entregada). En PEG recorre los reportes mensuales, acuses y pagos verificados disponibles hasta
+    cerrar el ejercicio. Retoma lo que ya se hizo en pantalla. Una verificación con incumplimiento no se cierra sola: la
+    atiende el seguimiento."""
     from ejecucion import comprobaciones, verificacion
     from nucleo import montos
     from seguimiento import cierre
@@ -1260,8 +1278,11 @@ def _cerrar(u, exp):
     clave, deleg, hoy = exp.programa.clave, _ventanilla(u, exp), timezone.localdate()
     if clave == "PEG":
         return _cerrar_peg(u, exp)
-    if exp.estado.clave in SIN_CIERRE or \
-            not exp.solicitudes_pago.filter(ministracion=1, estado="pagada").exists():
+    sin_rec = _sin_recurso(exp) and exp.estado.clave in (
+        "planta_entregada", "en_ejecucion", "comprobacion_enviada", "verificada", "concluida",
+    )
+    if exp.estado.clave in SIN_CIERRE or (
+            not sin_rec and not exp.solicitudes_pago.filter(ministracion=1, estado="pagada").exists()):
         return []
     hechas, v = [], verificacion.vigente(exp)
     if v is None:
@@ -1271,14 +1292,14 @@ def _cerrar(u, exp):
             if tipo is None:
                 raise ValidationError("El programa no tiene una entrega con la que se comprueben las actividades.")
             comprobaciones.registrar_envio(
-                deleg, exp, tipo, None if tipo == "aviso_termino" else archivo_demo(f"{tipo}_{exp.folio}.pdf", tipo, exp),
+                deleg, exp, tipo, archivo_demo(f"{tipo}_{exp.folio}.pdf", tipo, exp),
                 descripcion="Entrega del escenario de prueba.", fecha_hecho=hoy if tipo == "aviso_termino" else None)
         cfg, monto = verificacion.config(exp), montos.monto_si_aprobado(exp)
         visita = not verificacion.motivo_sin_visita(exp)
         verificacion.registrar_verificacion(
             deleg if visita else _direccion(u, clave), _recargar(exp), verificacion.documentos(exp)[0][0],
             archivo_demo(f"verificacion_{exp.folio}.pdf", "Verificación", exp), fecha_visita=hoy if visita else None,
-            superficie_verificada=monto.superficie_ha if cfg.get("superficie") else None,
+            superficie_verificada=monto.superficie_ha if (cfg.get("superficie") and monto is not None and monto.por_hectarea) else None,
             sobrevivencia="85" if cfg.get("sobrevivencia") else None, observaciones="Verificación del escenario de prueba.")
         hechas.append(f"{exp.folio}: entrega recibida y verificada")
     elif v.resultado == "incumplimiento" and not (v.datos or {}).get("aprobada_por_comite"):

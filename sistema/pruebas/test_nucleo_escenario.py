@@ -212,7 +212,8 @@ def test_escenario_llega_al_cierre_sin_publicar_el_padron(cargado):
         assert not cierre.padron_publicado(escenario._ejercicio(clave))
         if final == "ejercicio_cerrado":
             assert all(pagado(e) == sum(m.importe for m in montos.monto_si_aprobado(e).ministraciones) for e in finales)
-    assert escenario.avanzar("cerrada")[0] == []
+    repetida = escenario.avanzar("cerrada")[0]
+    assert all("sigue en «" in h and h.startswith("PEG-") for h in repetida), repetida
 
 
 def test_escenario_retoma_lo_hecho_a_mano_y_no_se_detiene_por_un_expediente(cargado, monkeypatch):

@@ -79,7 +79,7 @@ def test_c3_4_seis_programas_de_la_carga_al_cierre_dos_veces(sistema_de_prueba):
         for e in escenario.expedientes(claves):
             if not escenario.es_inicio(e):
                 continue
-            tocado = [h for h in segundo.hechas if h.startswith(e.folio)]
+            tocado = [h for h in segundo.hechas if h.startswith(e.folio) and ": sigue en «" not in h]
             if any(h.startswith(e.folio) for h in primero.hechas):
                 etapas_de.setdefault(e.folio, []).append(etapa)
             if e.estado.clave == estados[e.folio] and not tocado:

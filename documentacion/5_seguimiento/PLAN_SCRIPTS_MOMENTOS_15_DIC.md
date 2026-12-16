@@ -1,4 +1,4 @@
-# Plan del 15-dic · Scripts de prueba que respetan cada momento (W-77)
+# Plan del 15-dic · Scripts de prueba que respetan cada momento (W-78)
 
 Pedido de Omar (máquina 2), 15-dic. Base: `1edce40` en `mejoras-interfaz-procesos`. Dos partes que se pueden trabajar a la
 vez en dos máquinas. Objetivo: que cada `.bat` de `sistema/scripts_prueba/` deje **completo** lo de su etapa y **nada** de
