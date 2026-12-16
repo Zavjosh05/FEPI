@@ -39,6 +39,26 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Agregado
 
+- **MapBiomas México como fuente de contraste** (C-28, fase 1 de 2, solo datos): `src/fuente_mapbiomas.py`.
+  - `estadisticas`: baja de la API pública de la plataforma (sin cuenta, `tenantId=mapbiomas`, 3 s entre
+    peticiones) las ha oficiales de la Colección 1.1 por año y clase, 2010–2025, del estado y sus 125 municipios
+    (`datos/edomex/mapbiomas/estadisticas/area_por_municipio.csv`, 0.34 MB, ignorado por git) y escribe
+    `resultados/validacion_mapbiomas/` (bosque por año junto a las dos series de la Calculadora, vegetación
+    natural por clase y en sumas acumuladas, bosque por municipio; 74 KB, con LEEME). Los códigos de nivel 1
+    vienen como suma de sus hijos y no se suman dos veces.
+  - Bosque MapBiomas en el estado: 1,288,764 ha (2010), 1,248,749 (2023), 1,281,495 (2025), el 57 % del estado
+    y casi tres veces la Calculadora (460,171 / 459,947 ha en la serie rápida 2023 / 2025). Toda la vegetación
+    natural suma 1,285,866 ha en 2025 (matorral 0, sabana y pastizal natural 9 ha, inundable 4,307, plantación
+    55): ninguna combinación de clases baja a los ~1.07 millones de ha de PROBOSQUE.
+  - Para el ráster (mapa, transiciones por píxel y ruido anual): `descargar` recorta cada GeoTIFF anual al estado
+    (ruta, .zip o URL por `/vsicurl/`; uint8 DEFLATE en `datos/edomex/mapbiomas/`), `agrupar` lleva la leyenda a
+    las clases del histórico de Impact Observatory con el bosque natural aparte y `resumen`, `transiciones`,
+    `bosque_por_anio`, `ruido` y `vegetacion_natural` trabajan en la malla de 90 m en UTM 14N con la superficie
+    observada en todos los años. Falta bajar el ráster: no hay COG públicos y la exportación de la plataforma
+    queda pendiente de autorización.
+  - Siete pruebas sin red en `pruebas/test_fuente_mapbiomas.py`. `resultados/validacion_mapbiomas/` queda
+    habilitada en `.gitignore`.
+
 - **Estimación de la pérdida y la ganancia por especie** (C-27, HU-7.5): debajo de «Pérdida y ganancia por
   tipo de bosque», en el balance del municipio y en el del Estado, una tabla plegable «Estimación por especie
   (reparto del inventario)». Pérdida estimada = (incendio + otras pérdidas del tipo) × proporción de la especie

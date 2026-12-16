@@ -20,6 +20,7 @@ calculadora/resultados/*
 calculadora/resultados/edomex_serie_2010_2025_rapida/*.tif
 !calculadora/resultados/edomex_2025_2026_sepoct/
 !calculadora/resultados/validacion_hansen/
+!calculadora/resultados/validacion_mapbiomas/
 !calculadora/resultados/anteriores_0.5/
 calculadora/resultados/**/tiempo.txt
 calculadora/resultados/**/*.log
