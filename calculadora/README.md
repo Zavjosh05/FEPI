@@ -437,6 +437,13 @@ pares 2010–2025. Las hectáreas salen de las matrices de transición a 30 m de
 mapa reutiliza las capas anuales del C-30 llevadas a uso en el navegador. Solo en el sitio; el archivo único da la
 tabla.
 
+**Destino del bosque perdido según MapBiomas (C-35).** En «Incendios y uso», debajo del destino del clasificador
+propio (que solo tienen las comparaciones de la serie oficial), un bloque rotulado como segunda fuente da a qué uso
+pasó el bosque perdido según MapBiomas en el par elegido (agrícola, pastizal, urbano, matorral y otra vegetación, agua,
+suelo desnudo y otros; ha y % del bosque perdido), del estado y, si hay matriz del par, del municipio. Sale de la fila
+«bosque» de las matrices de C-33; es la pérdida de bosque de MapBiomas, no las «otras pérdidas» de la medición propia,
+y no se restan entre sí. Se pide solo con la pestaña abierta.
+
 **Superficie forestal INEGI ampliada (C-31).** Segunda cifra del orden de la de PROBOSQUE: la zona de toda la
 vegetación forestal de la Serie VII (bosques, selvas, matorrales y vegetación secundaria arbórea `VSA/`, arbustiva
 `VSa/` y herbácea `VSh/`, pastizal halófilo, pradera de alta montaña, tular y vegetación halófila hidrófila) más el

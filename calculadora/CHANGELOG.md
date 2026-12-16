@@ -43,6 +43,21 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Agregado
 
+- **Destino del bosque perdido según MapBiomas** (C-35, parte 1 de 2, pedido de Joshua el 16-dic-2026). En «Incendios y
+  uso», la tarjeta «A qué uso pasó el terreno perdido» trae debajo del clasificador propio un bloque rotulado «Segunda
+  fuente, aparte de la medición propia» con la fila «bosque» de la matriz de transición a 30 m de C-33 para el par
+  elegido: bosque → agrícola, → pastizal, → urbano e infraestructura, → matorral y otra vegetación, → agua y → suelo
+  desnudo, nieve y otros (y «sin dato» si lo hubiera), en ha y % del bosque perdido, del estado y, si hay matriz del par
+  (pares consecutivos y 2010 → 2025), del municipio elegido. Aclara que es la pérdida de bosque de MapBiomas (su
+  definición, ~1.28 millones de ha), no las «otras pérdidas» de la medición propia, y que no se restan entre sí; incluye
+  lo quemado. Así los pares de la serie rápida, donde el clasificador propio dice «sin dato», tienen destino; en
+  2023 → 2024, 2023 → 2025 y 2024 → 2025 siguen las cifras del clasificador propio y MapBiomas va debajo. Colores de las
+  capas de C-33 (`--ut-1` a `--ut-4`; matorral, agua y suelo desnudo forman ahí «Bosque → otros usos»). Fuera de
+  2010–2025 (el preliminar 2026) dice «sin dato». Carga perezosa: `uso_mapbiomas.json` (51 kB) se pide al abrir la
+  pestaña y `uso_mapbiomas_municipios.json` solo con un municipio elegido en un par que lo tenga; el archivo único da el
+  estado. Pruebas: `pruebas/test_c35_destino_mapbiomas.py`; ajustada la de carga inicial de `test_c33_pagina.py`. La
+  parte 2 (pérdida por incendio de 2019–2022 con la serie rápida) va aparte.
+
 - **Antes y después del uso del suelo con MapBiomas** (C-33, pedido de Joshua el 16-dic-2026), como el del bosque de C-29.
   - **Datos:** `src/transiciones_mapbiomas.py` lleva la leyenda de la colección 1.1 a 8 usos (bosque; matorral y otra
     vegetación; pastizal; agrícola; urbano e infraestructura; agua; suelo desnudo, nieve y otros; sin dato; mapeo en su

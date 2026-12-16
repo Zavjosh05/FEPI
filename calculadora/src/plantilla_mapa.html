@@ -356,6 +356,15 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
 .destino .tabla-detalle { overflow-x: auto; }
 .destino td.sin-dato { color: var(--aviso-ink); background: var(--aviso-bg); text-align: left; }
 .destino details { font-size: .88rem; }
+/* C-35: destino del bosque perdido según MapBiomas, segunda fuente con los colores de las capas de C-33 */
+.destino-mb { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 10px; }
+.destino-mb h3 { font: 600 1rem var(--f-titulo); margin: 0; }
+.destino-mb h4 { font: 600 .92rem var(--f-titulo); margin: 0 0 6px; }
+.destino-mb .fuente-2 { display: inline-block; margin: 0; font-size: .78rem; font-weight: 600; color: var(--aviso-ink); background: var(--aviso-bg); border-radius: 4px; padding: 1px 6px; width: fit-content; }
+.destino-mb .barras li { grid-template-columns: 12rem minmax(0, 1fr) 11rem; }
+.destino-mb .ambitos { display: grid; gap: 14px; }
+.destino-mb p { margin: 0; color: var(--ink-2); font-size: .9rem; max-width: 100ch; }
+@media (max-width: 520px) { .destino-mb .barras li { grid-template-columns: minmax(0, 1fr) auto; } }
 .destino summary { cursor: pointer; color: var(--accent); width: fit-content; }
 @media (max-width: 520px) { .destino .barras li { grid-template-columns: minmax(0, 1fr) auto; } .destino #tabla-destino-anios { min-width: 480px; } .destino .barras .pista { grid-column: 1 / -1; grid-row: 2; } }
 /* Incendios (HU-7.3): capa de puntos, tabla y avisos de años sin capa de CONAFOR */
@@ -4271,7 +4280,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         <p>INEGI no ha publicado uso del suelo oficial posterior a la Serie VII (${d.serie_inegi}); por eso el destino se estima con imágenes. Un año o periodo sin clasificación dice «sin dato», no cero.${p.preliminar ? ` Preliminar: es otra temporada (${esc(p.meses)}); estas hectáreas no se comparan con las de los balances anuales.` : ""}</p></div>`;
     let cuerpo;
     if (!v) {
-      cuerpo = `<p class="vacio" id="destino-sin-dato"><strong>Sin dato.</strong> ${d.estado !== "completo" ? "Este periodo no tiene clasificación del uso del suelo." : `No hay otras pérdidas clasificadas en ${esc(quien)}.`} No significa que el terreno no haya cambiado de uso.</p>`;
+      cuerpo = `<p class="vacio" id="destino-sin-dato"><strong>Sin dato.</strong> ${d.estado !== "completo" ? "Este periodo no tiene clasificación propia del uso del suelo (solo la tienen las comparaciones de la serie oficial)." : `No hay otras pérdidas clasificadas en ${esc(quien)}.`} No significa que el terreno no haya cambiado de uso.${UM ? " Abajo va el destino del bosque perdido según MapBiomas, otra fuente." : ""}</p>`;
     } else {
       const tot = v[0], max = Math.max(...v.slice(1), 1e-9);
       const parte = x => tot > 0 ? pc(x / tot) : "—";
@@ -4287,8 +4296,10 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     el.innerHTML = `<header><h2 id="destino-titulo">A qué uso pasó el terreno perdido · ${esc(p.etiqueta)}${p.preliminar ? " (preliminar)" : ""}</h2>
         <p id="destino-resumen">${resumen} ${st.sel ? "Quita la selección para ver el Estado." : "Elige un municipio para ver el suyo."}</p></header>
       ${aviso}${cuerpo}${aparte}
+      <div class="destino-mb" id="destino-mb" aria-labelledby="destino-mb-titulo" hidden></div>
       <div class="grafica"><h3>Años y fuente</h3><div class="tabla-detalle"><table id="tabla-destino-anios"><thead><tr><th>Año de las imágenes</th><th>Fuente</th><th>Exactitud global</th></tr></thead><tbody>${anios}</tbody></table></div>
         <p class="pie-graf">También en el mapa: vista «Destino de la pérdida».</p></div>`;
+    pintarDestinoMB();
   }
 
   // ---------- Leyenda ----------
@@ -4648,6 +4659,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       pintarEscala(d3.zoomTransform(svg.node()).k);
       if (enComparador()) actualizarClipComparador();
     }
+    if (nombre === "incendios" && (document.getElementById("destino-mb") || {}).dataset?.estado === "pendiente") pintarDestinoMB();
     if (nombre === "especies" && D.inventario && !ESP) cargarEspecies().then(() => { pintarEspecies(); pintarBalance(); }).catch(() => {});
     if (cambio && url && inicializado) sincronizarURL();
   }
@@ -4946,6 +4958,74 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     if (!USO) USO = await leer("uso_mapbiomas.json");
     if (!USOMUN && UM.pares_municipio && UM.pares_municipio.length && archivosSet.has("uso_mapbiomas_municipios.json"))
       USOMUN = await leer("uso_mapbiomas_municipios.json");
+  }
+  // ---------- Destino del bosque perdido según MapBiomas (C-35) ----------
+  // Segunda fuente del destino para cualquier par 2010–2025: la fila «bosque» de la matriz de transición a 30 m
+  // (C-33), del estado y, si hay matriz del par, del municipio. Es la pérdida de bosque de MapBiomas (su definición
+  // de bosque, ~1.28 millones de ha), no las «otras pérdidas» de la medición propia: no se restan entre sí. Los
+  // colores son los de las capas de C-33 (matorral, agua y suelo desnudo forman ahí «Bosque → otros usos»).
+  const DESTINOS_MB = [
+    { u: 4, k: "agricola", nombre: "Agrícola", token: "--ut-1" },
+    { u: 3, k: "pastizal", nombre: "Pastizal", token: "--ut-2" },
+    { u: 5, k: "urbano", nombre: "Urbano e infraestructura", token: "--ut-3" },
+    { u: 2, k: "matorral", nombre: "Matorral y otra vegetación", token: "--ut-4" },
+    { u: 6, k: "agua", nombre: "Agua", token: "--ut-4" },
+    { u: 7, k: "suelo", nombre: "Suelo desnudo, nieve y otros", token: "--ut-4" },
+    { u: 8, k: "sin_dato", nombre: "Sin dato", token: "--ut-7" },
+  ];
+  let dmbTurno = 0;
+  // Se pide solo con la pestaña «Incendios y uso» a la vista: el estado (51 kB) y, con un municipio elegido y
+  // un par que lo tenga, las matrices municipales (~0.5 MB, solo en el sitio)
+  async function cargarUsoDestino(par, sel) {
+    if (!USO) USO = await leer("uso_mapbiomas.json");
+    if (sel && !USOMUN && (UM.pares_municipio || []).includes(par) && archivosSet.has("uso_mapbiomas_municipios.json"))
+      USOMUN = await leer("uso_mapbiomas_municipios.json");
+  }
+  function destinoMBAmbito(M, ambito, quien, a) {
+    const fb = M[0], bosque = fb.reduce((s, x) => s + x, 0), perd = bosque - fb[0];
+    const cats = DESTINOS_MB.filter(c => c.u !== 8 || fb[7] > 0);
+    const max = Math.max(...cats.map(c => fb[c.u - 1]), 1e-9);
+    const parte = x => perd > 0 ? pc(x / perd) : "—";
+    return `<div class="destino-mb-ambito" data-ambito="${ambito}" data-perdida="${perd.toFixed(2)}" data-bosque="${bosque.toFixed(2)}">
+      <h4>${esc(quien)}: el bosque de MapBiomas pierde ${ha(perd)} (${bosque > 0 ? pc(perd / bosque) : "—"} de su bosque de ${a}, ${ha(bosque)})</h4>
+      <ul class="barras" aria-label="Bosque perdido según MapBiomas en ${esc(quien)} por uso al que pasó">${cats.map(c => `<li data-destino="${c.k}" data-ha="${fb[c.u - 1].toFixed(2)}"><span>${c.nombre}</span>
+        <span class="pista" aria-hidden="true"><span class="relleno" style="width:${(fb[c.u - 1] / max * 100).toFixed(1)}%;background:var(${c.token})"></span></span>
+        <span class="cifra">${ha(fb[c.u - 1])} · ${parte(fb[c.u - 1])}</span></li>`).join("")}</ul></div>`;
+  }
+  function pintarDestinoMB() {
+    const el = document.getElementById("destino-mb");
+    if (!el) return;
+    const yo = ++dmbTurno;
+    if (!UM) { el.hidden = true; return; }
+    el.hidden = false;
+    const [a, b] = [st.desde, st.hasta], par = `${a}_${b}`, a0 = UM.anios[0], a1 = UM.anios[UM.anios.length - 1];
+    el.dataset.par = par;
+    const cab = `<h3 id="destino-mb-titulo">Destino del bosque perdido según MapBiomas · ${a} → ${b}</h3>
+      <p class="fuente-2">Segunda fuente, aparte de la medición propia</p>`;
+    if (!(a >= a0 && b <= a1 && a < b)) {
+      el.dataset.estado = "fuera";
+      el.innerHTML = cab + `<p class="vacio" id="destino-mb-fuera"><strong>Sin dato.</strong> MapBiomas México (colección 1.1) cubre ${a0}–${a1}; el par ${a} → ${b} sale de ese rango.</p>`;
+      return;
+    }
+    if (st.pestana !== "incendios") { el.dataset.estado = "pendiente"; el.innerHTML = cab; return; }
+    el.dataset.estado = "cargando";
+    el.innerHTML = cab + `<p class="vacio">Cargando las transiciones de MapBiomas…</p>`;
+    const sel = st.sel;
+    cargarUsoDestino(par, sel).then(() => {
+      if (yo !== dmbTurno) return;
+      const Me = usoMatriz(par, null);
+      if (!Me) { el.dataset.estado = "fuera"; el.innerHTML = cab + `<p class="vacio" id="destino-mb-fuera"><strong>Sin dato</strong> de MapBiomas para ${a} → ${b}.</p>`; return; }
+      const Mm = sel ? usoMatriz(par, sel) : null;
+      const sinMun = sel && !Mm
+        ? `<p id="destino-mb-sin-municipio">Sin cifra de ${esc(sel)} para ${a} → ${b}: por municipio solo hay pares consecutivos y ${a0} → ${a1}${UM.solo_sitio ? ", en el sitio publicado" : ""}. Aquí va el estado.</p>` : "";
+      el.innerHTML = cab + `<div class="ambitos">${Mm ? destinoMBAmbito(Mm, "municipio", sel, a) : ""}${destinoMBAmbito(Me, "estado", D.titulo, a)}</div>${sinMun}
+        <p id="destino-mb-nota"><strong>No son las «otras pérdidas» de arriba.</strong> Es la pérdida de bosque de MapBiomas, con su propia definición de bosque (formación boscosa natural; unos 1.28 millones de ha en el estado en 2025), no la copa medida con NDVI dentro de la zona forestal de INEGI: las cifras no se restan ni se suman entre sí. Incluye lo quemado (MapBiomas no separa los incendios). Porcentajes del bosque perdido; hectáreas de la matriz de transición a 30 m del «Antes y después del uso del suelo» de abajo, con los mismos colores (matorral, agua y suelo desnudo forman ahí la capa «Bosque → otros usos»). <strong>Cautela:</strong> MapBiomas cambia de clase entre 1.2 y 1.6 % del estado de un año al siguiente (ruido de clasificación). ${MB ? mbCitaHTML() : "Fuente: MapBiomas México, colección 1.1 (Landsat 30 m), licencia CC BY 4.0."}</p>`;
+      el.dataset.estado = "listo";
+    }).catch(e => {
+      if (yo !== dmbTurno) return;
+      el.dataset.estado = "error";
+      el.innerHTML = cab + `<p class="vacio">No se pudieron cargar las transiciones de MapBiomas: ${esc(e && e.message || String(e))}.</p>`;
+    });
   }
   function usoDeAnio(a) {
     if (!usoAnios[a]) {
