@@ -35,13 +35,16 @@ La página tiene:
 
 Cada carpeta puede traer una comparación (`correr`) o varias (`serie`: una por par de años, más
 serie_*.csv, tendencia_*.csv, bosque_por_anio.tif y anio_perdida.tif). Si dos carpetas traen el mismo
-par de años y la misma temporada, se usa la de la serie. Todas deben ser de la misma zona (mismo
+par de años y la misma temporada, gana el método oficial (Sentinel-2 10 m) sobre la serie rápida y,
+entre iguales, la serie sobre la corrida directa (C-26). Puede haber dos series: la rápida (la más
+larga, principal: evolución, tendencia y año de pérdida) y la oficial, que da las cifras de sus años
+en «Un año»; la evolución no mezcla métodos y muestra los puntos oficiales aparte. Todas deben ser de la misma zona (mismo
 --aoi), para que sus rásters coincidan. Solo las librerías D3 y TopoJSON se cargan de internet
 (cdnjs).
 
 Uso (desde la raíz del repositorio):
-    python src/mapa_interactivo.py resultados/edomex_serie_2023_2025 resultados/edomex_2025_2026_sepoct \
-        --unidades datos/edomex/municipios_edomex.gpkg --campo-unidad NOM_MUN \
+    python src/mapa_interactivo.py resultados/edomex_serie_2010_2025_rapida resultados/edomex_serie_2023_2025 \
+        resultados/edomex_2025_2026_sepoct --unidades datos/edomex/municipios_edomex.gpkg --campo-unidad NOM_MUN \
         --titulo "Estado de México" --validacion resultados/validacion_hansen \
         --salida ../docs/mapa_edomex.html --sitio ../docs/calculadora
 
@@ -157,6 +160,15 @@ RESUMEN_USO = [
     ("sin_vegetacion", "Sin vegetación aparente", 8, "#bcaaa4"),
     ("sin_clave", "Sin clave de la Serie VII", 0, "#d9d9d9"),
 ]
+# Superficie forestal oficial del Estado según PROBOSQUE (fuente secundaria), para explicar por qué
+# no coincide con la zona que mide la calculadora (C-26, pedido de Joshua del 15-dic-2026)
+SUPERFICIE_FORESTAL_PROBOSQUE = {
+    "ha": 1_065_367, "pct_territorio": 47.1, "anio": 2021,
+    "fuente": "PROBOSQUE 2021, citado en la revista Quivera (UAEMex)",
+    "url": "https://quivera.uaemex.mx/article/download/19556/14504/",
+    "tipo": "cifra de PROBOSQUE, fuente secundaria",
+    "veg_secundaria_arbustiva_herbacea_ha": 258_629,
+}
 TENDENCIA_BASE_MIN_HA = 50  # con menos bosque el primer año, la tendencia no se da en %/año
 COPA_HANSEN_MIN = 30        # % de copa en 2000 para contar bosque en Hansen GFC (referencia en Alcances)
 
@@ -390,6 +402,7 @@ def preparar_periodo(carpeta, clave, ancho_px):
             "fuego_incompleto": any("incendios" in n for n in notas), "tiene_tipos": tipos is not None,
             "tot": tot, "filas": filas, "incendios": inc, "notas": notas, "tipos": tipos,
             "base_ha": tot["base"], "actual_ha": tot["actual"],
+            "comparable": corrida.get("comparable", True), "cambio_fuente": corrida.get("cambio_fuente", []),
             "destino_estado": destino["estado"], "_destino": destino, "_png_destino": png_destino,
             "_png": _png_clases(cambio), "_malla": (cambio.shape, f, limites, crs), "_ventana": ventana, "_inc": i}
 
@@ -397,7 +410,8 @@ def preparar_periodo(carpeta, clave, ancho_px):
 # Campos de una comparación que van en el índice (los demás van en su archivo)
 LIGEROS = ["id", "clave", "base", "actual", "preliminar", "serie", "etiqueta", "meses", "base_txt",
            "actual_txt", "corto", "sufijo", "umbral", "escenas", "fuego_incompleto", "tiene_tipos",
-           "anios_sin_capa", "incendios_estado", "destino_estado", "base_ha", "actual_ha"]
+           "anios_sin_capa", "incendios_estado", "destino_estado", "base_ha", "actual_ha",
+           "metodo", "fuentes", "comparable", "cambio_fuente", "incendios_motivo"]
 PESADOS = ["tot", "filas", "incendios", "notas", "tipos"]
 
 
@@ -424,6 +438,34 @@ def leer_por_celdas(ruta, f, funcion, capas=1):
 
 def _num(v, nd=2):
     return None if v is None or (isinstance(v, float) and math.isnan(v)) else round(float(v), nd)
+
+
+def meta_serie(carpeta):
+    """serie_*.json de una carpeta de serie, o None si la carpeta es de una corrida directa."""
+    rutas = sorted(Path(carpeta).glob("serie_*.json"))
+    return json.loads(rutas[0].read_text(encoding="utf-8")) if rutas else None
+
+
+def es_rapida(meta):
+    """La serie rápida (C-23: Landsat 2010-2016 y mosaico Q4 de Sentinel-2) cede ante la oficial."""
+    return bool(meta) and str(meta.get("fuentes") or "estandar").lower() == "rapidas"
+
+
+def fuentes_de(meta, anios=None):
+    """Sensor, resolución y calidad de cada año de una carpeta: lo guardado en serie_*.json, o lo
+    que corresponde a su juego de fuentes (una corrida directa usa las estándar: Sentinel-2 10 m)."""
+    anios = anios if anios is not None else [int(x) for x in (meta or {}).get("anios", [])]
+    calc = metadatos_fuentes_anios(anios, (meta or {}).get("fuentes"))
+    guardado = (meta or {}).get("fuentes_anios") or {}
+    return {k: {**v, **guardado.get(k, {})} for k, v in calc.items()}
+
+
+def gana(nuevo, previo):
+    """Regla de unión (C-26) para dos comparaciones del mismo par y temporada: gana el método oficial
+    (Sentinel-2 a 10 m, con incendios y destino) sobre la serie rápida; entre dos del mismo método,
+    la serie sobre una corrida directa. Una comparación sale siempre de una sola carpeta."""
+    rango = lambda x: (x["metodo"] != "rapida", bool(x["serie"]))  # noqa: E731
+    return rango(nuevo) > rango(previo)
 
 
 def preparar_serie(carpeta, f):
@@ -500,14 +542,16 @@ def preparar_serie(carpeta, f):
     exactitud = {k: ({"global": v.get("exactitud_global"), "kappa": v.get("kappa"),
                       "prueba": v.get("muestras_prueba")} if v else None)
                  for k, v in (meta.get("destino") or {}).items()}
-    fuentes_anios = meta.get("fuentes_anios") or metadatos_fuentes_anios(anios, meta.get("fuentes"))
+    fuentes_anios = fuentes_de(meta)
     ligero = {"anios": anios, "clave": cola, "umbral": round(float(meta["umbral_ndvi"]), 2),
               "escenas": escenas, "incendios": meta.get("incendios_por_periodo"),
               "zona_ha": meta.get("zona_forestal_ha"), "clases": meta.get("clases_forestales"),
               "campos": list(CAMPOS_SERIE.values()), "tot": tot, "destino_tot": destino_tot,
               "destinos": DESTINOS, "tend_total": tendencias.get(TOTAL, {}), "sin_encadenar": sin_enc,
               "exactitud": exactitud, "paso_perdida": paso_perdida, "fecha": meta.get("fecha"),
-              "fuentes_anios": fuentes_anios}
+              "fuentes_anios": fuentes_anios, "metodo": "rapida" if es_rapida(meta) else "oficial",
+              "reinicios": [int(r) for r in meta.get("reinicios_cadena") or []],
+              "tramos": meta.get("tramos") or [[anios[0], anios[-1]]]}
     return ligero, por_anio, tendencias, pngs
 
 
@@ -742,21 +786,32 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
                 zona_forestal=None, limite=None, hansen=None):
     """Todos los archivos de datos de la página: {ruta relativa a datos/: dict (JSON) o bytes (PNG)}.
     Los dos modos de salida usan exactamente estos archivos."""
-    periodos, carpeta_serie = {}, None
+    periodos, series = {}, []
     for c in carpetas:
         claves = sorted(x.stem.removeprefix("balance_") for x in Path(c).glob("balance_*.csv"))
         if not claves:
             sys.exit(f"No hay balance_*.csv en {c}.")
-        if list(Path(c).glob("serie_*.csv")):
-            if carpeta_serie:
-                sys.exit("Solo puede haber una carpeta de serie.")
-            carpeta_serie = c
+        meta = meta_serie(c) if list(Path(c).glob("serie_*.csv")) else None
+        if meta:
+            series.append((c, meta))
+        rapida = es_rapida(meta)
         for clave in claves:
             pp = preparar_periodo(c, clave, ancho_px)
+            pp["metodo"] = "preliminar" if pp["preliminar"] else "rapida" if rapida else "oficial"
+            fa = fuentes_de(meta, [pp["base"], pp["actual"]])
+            pp["fuentes"] = [fa[str(pp["base"])], fa[str(pp["actual"])]]
             llave = (clave, tuple(pp["_ventana"]))
-            # La comparación de la serie gana sobre una corrida directa del mismo par y temporada
-            if llave not in periodos or (pp["serie"] and not periodos[llave]["serie"]):
+            if llave not in periodos or gana(pp, periodos[llave]):
                 periodos[llave] = pp
+    # La serie principal (evolución, tendencia, año de pérdida y los años sin otra cifra) es la más
+    # larga; otra serie que no sea rápida es la oficial y da las cifras de sus años en «Un año».
+    series.sort(key=lambda cm: -len(cm[1]["anios"]))
+    carpeta_serie = series[0][0] if series else None
+    oficiales = [c for c, m in series[1:] if not es_rapida(m)]
+    if len(series) > 1 and (len(oficiales) != len(series) - 1 or len(oficiales) > 1 or not es_rapida(series[0][1])):
+        sys.exit("Con dos carpetas de serie, la más larga debe ser la rápida (--fuentes rapidas) y la otra la "
+                 "oficial; no se admiten más.")
+    carpeta_oficial = oficiales[0] if oficiales else None
     periodos = list(periodos.values())
     max_lapso = max((x["actual"] - x["base"] for x in periodos if not x["preliminar"]), default=0)
     periodos.sort(key=lambda x: _orden_periodo(x, max_lapso))
@@ -792,8 +847,8 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
     if ruta_usv is not None:
         serie_bits = None
         if carpeta_serie and (Path(carpeta_serie) / "bosque_por_anio.tif").exists():
-            meta_serie = json.loads(next(Path(carpeta_serie).glob("serie_*.json")).read_text(encoding="utf-8"))
-            serie_bits = (Path(carpeta_serie) / "bosque_por_anio.tif", [int(x) for x in meta_serie["anios"]])
+            meta_principal = json.loads(next(Path(carpeta_serie).glob("serie_*.json")).read_text(encoding="utf-8"))
+            serie_bits = (Path(carpeta_serie) / "bosque_por_anio.tif", [int(x) for x in meta_principal["anios"]])
         png_tipo, png_uso, resumen_uso, capas_usv, ref_hansen = preparar_capas_usv(
             ruta_usv, unidades, campo_unidad, nombres, malla, serie=serie_bits, hansen=hansen
         )
@@ -815,10 +870,16 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
         pp["anios_sin_capa"] = [a for a in range(pp["base"], pp["actual"] + 1) if a > ultimo]
         pp["incendios_estado"] = ("completo" if not pp["anios_sin_capa"]
                                   else "parcial" if pp["incendios"].get("n") else "sin_datos")
+        pp["incendios_motivo"] = ""
+        if pp["metodo"] == "rapida" and pp["_inc"] is None:
+            # La serie rápida no calcula el dNBR de cada incendio: su pérdida por incendio no se conoce
+            pp["incendios_estado"] = "sin_datos"
+            pp["incendios_motivo"] = ("La serie rápida no calcula la pérdida por incendio (no mide el dNBR de "
+                                      "cada polígono de CONAFOR)")
         lista = lista_incendios(pp["_inc"], ubic) if pp["_inc"] is not None else []
         archivos[f"incendios/{pp['id']}.json"] = {
             "id": pp["id"], "clave": pp["clave"], "etiqueta": pp["etiqueta"], "preliminar": pp["preliminar"],
-            "estado": pp["incendios_estado"], "anios_sin_capa": pp["anios_sin_capa"], "ultimo_anio_conafor": ultimo,
+            "estado": pp["incendios_estado"], "motivo": pp["incendios_motivo"], "anios_sin_capa": pp["anios_sin_capa"], "ultimo_anio_conafor": ultimo,
             "campos": CAMPOS_INCENDIO, "lista": lista,
             "sin_ubicacion": (0 if pp["_inc"] is None else int(len(pp["_inc"]) - len(lista)))}
         archivos[f"comparaciones/{pp['id']}.json"] = {
@@ -832,8 +893,32 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
             archivos[f"cuadriculas/destino_{pp['id']}.png"] = pp["_png_destino"]
 
     serie = None
+    evolucion_oficial = None
     if carpeta_serie:
         serie, por_anio, tendencias, pngs = preparar_serie(carpeta_serie, f)
+        if carpeta_oficial:
+            # La serie oficial (Sentinel-2 10 m nov-dic) da las cifras de sus años en «Un año»: van en
+            # el mismo anios/AAAA.json, en "oficial", y su cuadrícula en bosque_oficial_AAAA.png. Las
+            # filas de la serie principal se quedan para la evolución, que no mezcla métodos.
+            of, por_anio_of, tend_of, pngs_of = preparar_serie(carpeta_oficial, f)
+            comunes = [a for a in of["anios"] if a in serie["anios"]]
+            ko = {a: k for k, a in enumerate(of["anios"])}
+            for d in por_anio:
+                if d["anio"] in ko:
+                    o = por_anio_of[ko[d["anio"]]]
+                    d["oficial"] = {k: o[k] for k in ("filas", "destino", "sin_encadenar", "estado",
+                                                       "destino_estado", "sin_encadenar_estado", "escenas")}
+                    pngs[f"bosque_oficial_{d['anio']}.png"] = pngs_of[f"bosque_{d['anio']}.png"]
+            serie["oficial"] = {k: of[k] for k in ("anios", "clave", "umbral", "escenas", "incendios", "zona_ha",
+                                                    "tot", "destino_tot", "tend_total", "sin_encadenar",
+                                                    "exactitud", "fuentes_anios", "tramos")}
+            serie["oficial"]["anios"] = comunes
+            serie["oficial"]["k"] = [ko[a] for a in comunes]
+            serie["oficial"]["tendencias"] = {u: v for u, v in tend_of.items() if u == TOTAL}
+            IO = {c: i for i, c in enumerate(of["campos"])}
+            evolucion_oficial = [{"anio": a, "zona_ha": of["tot"][TODOS][ko[a]][IO["zona"]],
+                                  "bosque_ha": of["tot"][TODOS][ko[a]][IO["bosque"]],
+                                  "cambio_neto_ha": of["tot"][TODOS][ko[a]][IO["neto"]]} for a in comunes]
         for d in por_anio:
             archivos[f"anios/{d['anio']}.json"] = d
         archivos["tendencias.json"] = {"anios": serie["anios"], "tendencias": tendencias}
@@ -853,7 +938,7 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
         "ancho": ancho, "alto": alto, "celda": 10 * f, "malla": georef,
         "minimo": BOSQUE_MINIMO_HA, "campos": list(CAMPOS.values()),
         "campos_tipo": list(CAMPOS_TIPO.values()), "tipos": TIPOS_ORDEN,
-        "anios": anios, "evolucion_estatal": evolucion,
+        "anios": anios, "evolucion_estatal": evolucion, "evolucion_oficial": evolucion_oficial,
         "conafor": {"anios": anios_pub or list(range(2019, ultimo + 1)), "ultimo": ultimo},
         "comparaciones": [{k: pp[k] for k in LIGEROS} for pp in periodos],
         "serie": serie, "validacion": _validacion(validacion), "inventario": inventario,
@@ -880,6 +965,12 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
         "hansen": ref_hansen,
         "urbano_inegi_ha": resumen_uso["totales"][0][resumen_uso["claves"].index("urbano")] if resumen_uso else None}
     indice["tendencia_base_min_ha"] = TENDENCIA_BASE_MIN_HA
+    # Dos cifras distintas de «superficie forestal»: la de PROBOSQUE y la zona con árboles que mide la página
+    zona_calc = (serie or {}).get("zona_ha") or next((pp["tot"].get("zona") for pp in periodos if pp["tot"].get("zona")), None)
+    indice["superficie_forestal"] = {
+        "probosque": SUPERFICIE_FORESTAL_PROBOSQUE,
+        "calculadora_ha": round(float(zona_calc)) if zona_calc else None,
+        "calculadora_que": "INEGI Serie VII: bosques, selvas, matorrales y vegetación secundaria arbórea"}
     archivos["indice.json"] = indice
     return archivos
 

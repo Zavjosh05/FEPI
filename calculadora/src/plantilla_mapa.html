@@ -238,6 +238,9 @@ button:focus-visible, input:focus-visible, tr:focus-visible, .cifra-accion:focus
 .serie-graf .recta { fill: none; stroke: var(--tendencia); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .serie-graf .punto { fill: var(--linea); stroke: var(--surface); stroke-width: 2; }
 .serie-graf .punto.activo { stroke: var(--ink); }
+.serie-graf .punto-oficial { fill: var(--surface); stroke: var(--ink); stroke-width: 1.8; }
+.serie-graf .rotulo-oficial { fill: var(--ink-2); font-size: .68rem; }
+.evolucion-var .var-nc { fill: var(--ink-3); font: 600 .68rem var(--f-titulo); }
 .serie-graf .blanco { fill: transparent; cursor: default; }
 .serie-graf .dato { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; font-size: .82rem; white-space: nowrap; font-variant-numeric: tabular-nums; box-shadow: 0 4px 12px rgba(0, 0, 0, .1); }
 .serie-graf .pie-graf { font-size: .82rem; color: var(--ink-2); margin: 2px 0 0; }
@@ -923,8 +926,23 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     }
     return { sensor: "Sentinel-2", grupo: "sentinel2", resolucion_m: 10, calidad: "alta", nota: "Compuesto Sentinel-2 L2A (10 m)." };
   }
-  function badgeSensorHTML(anio, prefijo = "") {
-    const info = infoFuenteAnio(anio);
+  // Serie oficial (Sentinel-2 10 m nov-dic): da las cifras de sus años en «Un año» (C-26). La línea
+  // de la evolución sigue con la serie principal; los puntos oficiales se muestran aparte.
+  const OF = S && S.oficial && S.oficial.anios && S.oficial.anios.length ? { ...S.oficial, filas: {}, destino: {} } : null;
+  const esAnioOficial = a => !!(OF && OF.anios.includes(Number(a)));
+  const infoAnioVista = a => esAnioOficial(a) && OF.fuentes_anios && OF.fuentes_anios[String(a)] ? { ...OF.fuentes_anios[String(a)], oficial: true } : infoFuenteAnio(a);
+  // Fuente de cada lado de una comparación: la de la carpeta de la que salió
+  const infoPer = (p, a) => p && p.fuentes ? p.fuentes[Number(a) === p.base ? 0 : 1] : infoFuenteAnio(a);
+  // «medida con …»: Landsat nov-dic (2010–2016), mosaico Q4 oct-dic (serie rápida 2017–2025) o Sentinel-2 nov-dic a 10 m
+  function imagenesTxt(info) {
+    if (!info) return "imágenes de satélite";
+    if (info.grupo === "landsat") return `imágenes Landsat de noviembre-diciembre (${info.resolucion_m || 30} m)`;
+    if (/Q4/.test(info.sensor || "")) return `el mosaico trimestral Q4 de Sentinel-2 de octubre-diciembre (${info.resolucion_m || 20} m)`;
+    return `imágenes Sentinel-2 de noviembre-diciembre a ${info.resolucion_m || 10} m`;
+  }
+  const mismoMetodo = (i1, i2) => imagenesTxt(i1) === imagenesTxt(i2);
+  function badgeSensorHTML(anio, prefijo = "", infoDada = null) {
+    const info = infoDada || infoFuenteAnio(anio);
     const res = info.resolucion_m ? ` · ${info.resolucion_m} m` : "";
     const baja = info.calidad === "baja";
     const cls = `badge-sensor badge-sensor-${info.grupo}${baja ? " badge-sensor-baja" : ""}`;
@@ -966,6 +984,12 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   ];
   // Año de pérdida: tono violeta de claro (antiguo) a oscuro (reciente); con pocos años se usan pasos separados
   const N = S ? S.anios.length : 0;
+  // Tramos de la misma fuente (C-26): la cadena se reinicia en cada cambio de fuente
+  const TRAMOS = S ? (S.tramos && S.tramos.length ? S.tramos : [[S.anios[0], S.anios[N - 1]]]) : [];
+  const REINICIOS = S ? (S.reinicios || []) : [];
+  const tramoDe = a => TRAMOS.findIndex(([x, y]) => a >= x && a <= y);
+  const esReinicio = a => REINICIOS.includes(Number(a));
+  const noComparable = p => !!p && p.comparable === false;
   const tokenPerdida = t => `--per-${N <= 2 ? 6 : 1 + Math.round((t - 1) * 5 / (N - 2))}`;
   const archivosSet = new Set(D.archivos || []);
   const CAPAS_USV = D.capas_usv || null;
@@ -1004,18 +1028,35 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
 
   // ---------- Incendios: años sin capa de CONAFOR (no son cero) ----------
   const listaAnios = a => a.length > 1 ? a.slice(0, -1).join(", ") + " y " + a[a.length - 1] : String(a[0]);
-  const sinCapaTxt = p => `El mapa no incluye polígonos de CONAFOR de ${listaAnios(p.anios_sin_capa)}`;
+  const sinCapaTxt = p => p.incendios_motivo ? p.incendios_motivo : `El mapa no incluye polígonos de CONAFOR de ${listaAnios(p.anios_sin_capa)}`;
   const esSinDatos = p => p.incendios_estado === "sin_datos";
   const esParcial = p => p.incendios_estado === "parcial";
   const incTxt = (v, p) => esSinDatos(p) ? "sin dato" : n0(v) + (esParcial(p) ? "†" : "");
   const notaInc = p => esSinDatos(p) ? `${sinCapaTxt(p)}: la pérdida por incendio de este periodo no se conoce y no se muestra como cero.`
     : esParcial(p) ? `† Parcial: ${sinCapaTxt(p)}; lo quemado ese año quedó dentro de “otras pérdidas”.` : "";
 
-  const sinCapaGlobal = () => sinCapaTxt({ anios_sin_capa: [...new Set(D.periodos.flatMap(p => p.anios_sin_capa))].sort() });
+  const sinCapaGlobal = () => sinCapaTxt({ anios_sin_capa: [...new Set(D.periodos.filter(p => !p.incendios_motivo).flatMap(p => p.anios_sin_capa))].sort() });
 
   // ---------- Serie: acceso ----------
   // S.filas[unidad][tipo][t] = [zona, bosque, inc, otras, gan, neto]; S.tend[unidad][tipo] = [ha/año, %/año]
   const serieDe = (nombre, tipo = "Todos") => S && (nombre ? (S.filas[nombre] || {})[tipo] : S.tot[tipo]);
+  // Fila estatal del año t para «Un año»: la de la serie oficial en sus años (C-26)
+  const totAnio = (tipo, t) => {
+    const a = S.anios[t];
+    if (esAnioOficial(a)) return (OF.tot[tipo] || [])[OF.k[OF.anios.indexOf(a)]];
+    return (S.tot[tipo] || [])[t];
+  };
+  // Lo mismo que serieDe, pero con los años oficiales sustituidos: solo para leer un año, nunca para una línea
+  const serieAnio = (nombre, tipo = "Todos") => {
+    const s = serieDe(nombre, tipo);
+    if (!OF) return s;
+    const c = s ? [...s] : new Array(N);
+    OF.anios.forEach(a => {
+      const t = S.anios.indexOf(a);
+      if (t >= 0) c[t] = nombre ? ((OF.filas[nombre] || {})[tipo] || [])[t] : totAnio(tipo, t);
+    });
+    return c;
+  };
   // Sin %/año cuando el primer año tiene menos de D.tendencia_base_min_ha de bosque (p. ej. Acolman,
   // 2.7 ha → +1,244 %/año): el porcentaje sobre una base tan chica no dice nada
   const TEND_MIN = D.tendencia_base_min_ha ?? 50;
@@ -1075,6 +1116,12 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       for (const [tp, r] of Object.entries(porTipo)) (f[tp] || (f[tp] = new Array(N)))[t] = r;
     }
     for (const [u, v] of Object.entries(d.destino)) (S.destino[u] || (S.destino[u] = new Array(N)))[t] = v;
+    if (d.oficial && OF) {
+      for (const [u, porTipo] of Object.entries(d.oficial.filas)) {
+        const f = OF.filas[u] || (OF.filas[u] = {});
+        for (const [tp, r] of Object.entries(porTipo)) (f[tp] || (f[tp] = new Array(N)))[t] = r;
+      }
+    }
     aniosCargados.add(t);
   }
   let tendenciasCargadas = false;
@@ -1564,7 +1611,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   const atajosPeriodo = (() => {
     const lista = [], vistos = new Set();
     const agregar = (etq, b, a) => {
-      if (b == null || a == null || b >= a || !valido(b, a)) return;
+      if (b == null || a == null || b >= a || !valido(b, a) || noComparable(D.periodos[porPar[par(b, a)]])) return;
       const k = par(b, a);
       if (vistos.has(k)) return;
       vistos.add(k);
@@ -1575,6 +1622,12 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     if (ultAnual) agregar(`Último año (${ultAnual.base}–${ultAnual.actual})`, ultAnual.base, ultAnual.actual);
     agregar("2023–2025", 2023, 2025);
     if (S && S.anios.length >= 2) {
+      // Un atajo por tramo de la misma fuente (C-26); sin reinicios, por era de sensor
+      if (REINICIOS.length) {
+        [...TRAMOS].reverse().forEach(([x, y]) => {
+          agregar(`Tramo ${infoFuenteAnio(x).sensor} (${x}–${y})`, x, y);
+        });
+      } else {
       const s2 = S.anios.filter(a => infoFuenteAnio(a).grupo === "sentinel2");
       const ls = S.anios.filter(a => infoFuenteAnio(a).grupo === "landsat");
       if (s2.length >= 2 && hayTransicionSensores(S.anios)) {
@@ -1582,6 +1635,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       }
       if (ls.length >= 2 && hayTransicionSensores(S.anios)) {
         agregar(`Era Landsat (${ls[0]}–${ls[ls.length - 1]})`, ls[0], ls[ls.length - 1]);
+      }
       }
       if (S.anios.length >= 3) {
         agregar(`Serie completa (${S.anios[0]}–${S.anios[S.anios.length - 1]})`, S.anios[0], S.anios[S.anios.length - 1]);
@@ -1611,7 +1665,9 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     pista.classList.toggle("sin-datos", !!falta);
     pista.textContent = falta ? `Sin balance de bosque NDVI para ${st.desde} → ${st.hasta}.${hayCapasAnuales ? " El «Antes / después» del mapa dice qué capas tienen esos años." : ""}`
       : p.preliminar ? `Preliminar: compara las imágenes ${p.meses} de ${p.base} y de ${p.actual}, otra temporada que la de los balances anuales.`
-      : `Compara el bosque ${p.meses} de ${p.base} con el de ${p.actual}${p.serie ? ", de la serie: cada año vale lo mismo en todas las comparaciones" : ""}.`;
+      : noComparable(p) ? `Cambio de fuente: no comparable. ${p.base} y ${p.actual} están en tramos distintos de la serie rápida.`
+      : `Compara el bosque de ${p.base} con el de ${p.actual}, de la ${p.metodo === "oficial" ? "serie oficial (Sentinel-2 a 10 m, noviembre-diciembre)" : p.serie ? "serie rápida" : "corrida directa"}${p.serie ? ": cada año vale lo mismo en todas sus comparaciones" : ""}.`;
+    pista.classList.toggle("sin-datos", !!falta || noComparable(p));
   }
   if (ANIOS.length < 2) document.getElementById("comparar").querySelector(".selector-anios").hidden = true;
   document.getElementById("pista-fuentes").textContent = fuentesTxt;
@@ -1647,6 +1703,18 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     pintarCabecera(); pintarVistas(); pintarCoropletas(); pintarLeyenda(); pintarRaster(); pintarPuntos(); pintarDetalle();
   }
 
+  // Dos cifras de «superficie forestal» (C-26): la de PROBOSQUE (fuente secundaria) y la zona con árboles que mide la página
+  function superficieForestalHTML(id) {
+    const sf = D.superficie_forestal, pb = sf && sf.probosque;
+    if (!pb) return "";
+    return `<span id="${id}"><strong>Dos cifras de superficie forestal.</strong> <span data-sf="probosque">Superficie forestal del Estado según PROBOSQUE: ${ha(pb.ha)} (${nf1.format(pb.pct_territorio)} % del territorio, ${pb.anio})</span>, ${esc(pb.tipo)}: ${esc(pb.fuente)}, <a href="${esc(pb.url)}" target="_blank" rel="noopener">quivera.uaemex.mx</a>. ${sf.calculadora_ha ? `<span data-sf="calculadora">Zona con cobertura arbórea que mide esta calculadora: ${ha(sf.calculadora_ha)} (${esc(sf.calculadora_que)})</span>. ` : ""}No se contradicen: la de PROBOSQUE incluye también la vegetación secundaria arbustiva y herbácea (${ha(pb.veg_secundaria_arbustiva_herbacea_ha)} en la Serie VII), pastizales y terrenos perturbados o preferentemente forestales; la calculadora mide solo la superficie con árboles, por decisión del proyecto.</span>`;
+  }
+  // Comparación que cruza un reinicio de la cadena (C-26): nunca se presenta como cambio del bosque
+  function avisoNoComparable(p) {
+    const ib = infoPer(p, p.base), ia = infoPer(p, p.actual);
+    const tramos = TRAMOS.filter(([x, y]) => y > x).map(([x, y]) => `${x}–${y}`);
+    return `<strong id="aviso-no-comparable">Cambio de fuente: no comparable.</strong> ${p.base} se midió con ${esc(ib.sensor)} (${imagenesTxt(ib)}) y ${p.actual} con ${esc(ia.sensor)} (${imagenesTxt(ia)}); la serie se reinicia en ${listaAnios(p.cambio_fuente || [])}. Las cifras de bosque de cada año valen, pero su diferencia mezcla el cambio del bosque con el del sensor. Compara años del mismo tramo${tramos.length ? ` (${listaAnios(tramos)})` : ""}.`;
+  }
   function pintarCabecera() {
     document.getElementById("comparar").hidden = enAnio();
     document.getElementById("un-anio").hidden = !enAnio();
@@ -1663,14 +1731,14 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         elEstadoBarra.innerHTML = "";
         elEstadoBarra.hidden = true;
       } else if (enAnio()) {
-        elEstadoBarra.innerHTML = badgeSensorHTML(S.anios[st.t], `${S.anios[st.t]}:`);
+        elEstadoBarra.innerHTML = badgeSensorHTML(S.anios[st.t], `${S.anios[st.t]}:`, infoAnioVista(S.anios[st.t]));
         elEstadoBarra.hidden = false;
       } else {
         const p = P();
-        const ib = infoFuenteAnio(p.base), ia = infoFuenteAnio(p.actual);
-        elEstadoBarra.innerHTML = ib.sensor === ia.sensor && ib.calidad === ia.calidad
-          ? badgeSensorHTML(p.actual)
-          : badgeSensorHTML(p.base, `${p.base}:`) + badgeSensorHTML(p.actual, `${p.actual}:`);
+        const ib = infoPer(p, p.base), ia = infoPer(p, p.actual);
+        elEstadoBarra.innerHTML = ib.sensor === ia.sensor && ib.calidad === ia.calidad && ib.resolucion_m === ia.resolucion_m
+          ? badgeSensorHTML(p.actual, "", ia)
+          : badgeSensorHTML(p.base, `${p.base}:`, ib) + badgeSensorHTML(p.actual, `${p.actual}:`, ia);
         elEstadoBarra.hidden = false;
       }
     }
@@ -1683,16 +1751,16 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       elCifras.innerHTML = `<div class="cifra cifra-sin-datos" id="cifra-sin-datos" role="status"><span class="etiqueta">Bosque ${quien}</span><b>Sin datos</b><small>${esc(falta)} Las cifras no se muestran como cero.</small></div>`;
       notas = [];
     } else if (enAnio()) {
-      const t = st.t, a = S.anios[t], r = S.tot.Todos[t];
-      const infoA = infoFuenteAnio(a);
-      const sensorTxt = `${infoA.sensor}${infoA.resolucion_m && infoA.grupo === "landsat" ? ` (${infoA.resolucion_m} m)` : ""}`;
+      const t = st.t, a = S.anios[t], r = totAnio("Todos", t);
+      const infoA = infoAnioVista(a), oficial = esAnioOficial(a);
+      const queSerie = oficial ? "serie oficial" : "serie rápida";
       selAnio.value = String(a);
-      pistaAnio.textContent = `Bosque ${a}: compuesto ${sensorTxt} de noviembre-diciembre de ${a} dentro de la zona forestal de INEGI Serie VII.`;
+      pistaAnio.textContent = `Bosque ${a}: ${queSerie}, con ${imagenesTxt(infoA)}, dentro de la zona forestal de INEGI Serie VII.`;
       document.getElementById("subtitulo").textContent =
-        `Superficie con cobertura arbórea dentro de la zona forestal en ${a}, medida con imágenes ${sensorTxt} de noviembre-diciembre.`;
+        `Superficie con cobertura arbórea dentro de la zona forestal en ${a}, medida con ${imagenesTxt(infoA)}.`;
       const tiposVal = (D.tipos || []).map(tp => {
-        const arr = S.tot[tp];
-        const val = arr && arr[t] ? (arr[t][IS.bosque] || 0) : 0;
+        const fila = totAnio(tp, t);
+        const val = fila ? (fila[IS.bosque] || 0) : 0;
         return { tp, val };
       }).filter(x => x.val > 0);
       const totalBosque = r[IS.bosque] || 0;
@@ -1709,20 +1777,31 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         bloqueTipos,
       ].join("");
       notas = [`Dentro de la zona forestal quedan ${nf2.format(r[IS.zona] - totalBosque)} ha fuera de la cobertura arbórea estimada. Para consultar el resto del territorio, abre «Uso de suelo (Serie VII)».`,
-        `Cobertura arbórea de ${a} medida con compuestos ${sensorTxt} de noviembre-diciembre dentro de la zona forestal de INEGI Serie VII (umbral NDVI ≥ ${nf2.format(S.umbral)}). Para ver pérdidas, ganancias o incendios entre dos años, cambia a «Comparar años».`];
+        `Cobertura arbórea de ${a} medida con ${imagenesTxt(infoA)} dentro de la zona forestal de INEGI Serie VII (umbral NDVI ≥ ${nf2.format(oficial ? OF.umbral : S.umbral)}). Para ver pérdidas, ganancias o incendios entre dos años, cambia a «Comparar años».`];
+      if (oficial) notas.push(`<strong>${a} sale de la serie oficial</strong> (Sentinel-2 a 10 m, noviembre-diciembre, con incendios y destino). La evolución de arriba usa la serie rápida en todos los años, así que su punto de ${a} es otro (${ha(S.tot.Todos[t][IS.bosque])}); el oficial va aparte, como rombo.`);
+      else if (esReinicio(a)) notas.push(`<strong>Cambio de fuente en ${a}:</strong> aquí empieza un tramo nuevo de la serie (${esc(infoA.sensor)}); su bosque es solo el umbral y su cambio desde ${a - 1} no es comparable.`);
       if (infoA.calidad === "baja") notas.push(`Calidad reducida en ${a} (${esc(infoA.sensor)}): ${esc(infoA.nota || "menor cobertura de imagen válida.")}`);
     } else {
       const p = P(), tt = p.tot, neto = tt.actual - tt.base;
-      const sensorPer = sensorResumenPeriodo(p.base, p.actual);
+      const ib = infoPer(p, p.base), ia = infoPer(p, p.actual);
       pintarSelector();
-      document.getElementById("subtitulo").textContent =
-        `Superficie con cobertura arbórea dentro de la zona forestal, medida con imágenes ${sensorPer} ${p.meses} de ${p.base} y de ${p.actual}.`;
+      document.getElementById("subtitulo").textContent = `Superficie con cobertura arbórea dentro de la zona forestal, medida con ` + (p.preliminar
+        ? `imágenes Sentinel-2 ${p.meses} de ${p.base} y de ${p.actual} (preliminar, 10 m).`
+        : mismoMetodo(ib, ia) ? `${imagenesTxt(ia)} de ${p.base} y de ${p.actual}${p.metodo === "oficial" ? " (serie oficial)" : ""}.`
+        : `${imagenesTxt(ib)} en ${p.base} y ${imagenesTxt(ia)} en ${p.actual}.`);
+      const nc = noComparable(p);
       const incInteractivo = !esSinDatos(p) && tt.inc > 0;
       const incNota = esSinDatos(p) ? sinCapaTxt(p) : esParcial(p) ? `ha · parcial: ${sinCapaTxt(p)}` : "ha";
       const tarjetaInc = incInteractivo
         ? `<div class="cifra cifra-accion${st.aislarIncendios ? " activa" : ""}" id="cifra-incendio" role="button" tabindex="0" aria-pressed="${st.aislarIncendios}"><span class="etiqueta"><span class="muestra" style="background:var(--c-incendio)"></span>Pérdida por incendio</span><b>${nf.format(tt.inc)}</b><small>${incNota}</small><small class="accion-pista">${st.aislarIncendios ? "Mostrando solo incendios · clic para ver todo" : "Clic para aislar incendios en el mapa"}</small></div>`
         : tile("Pérdida por incendio", esSinDatos(p) ? "sin dato" : nf.format(tt.inc), incNota, "--c-incendio");
-      elCifras.innerHTML = [
+      const ncTxt = `cambio de fuente en ${listaAnios(p.cambio_fuente || [])}`;
+      elCifras.innerHTML = nc ? [
+        tile(`Bosque ${p.base_txt}`, nf.format(tt.base), `hectáreas · ${esc(ib.sensor)}`),
+        tile(`Bosque ${p.actual_txt}`, nf.format(tt.actual), `hectáreas · ${esc(ia.sensor)}`),
+        `<div class="cifra cifra-sin-datos" id="cifra-no-comparable" role="status"><span class="etiqueta">Cambio neto</span><b>No comparable</b><small>${ncTxt}: la diferencia mezcla el cambio del bosque con el de la fuente.</small></div>`,
+        tile("Pérdidas y ganancia", "no comparable", ncTxt),
+      ].join("") : [
         tile(`Bosque ${p.base_txt}`, nf.format(tt.base), "hectáreas"),
         tile(`Bosque ${p.actual_txt}`, nf.format(tt.actual), "hectáreas"),
         tile("Cambio neto", signo(neto), `ha · ${pctTxt(neto / tt.base * 100)}`),
@@ -1735,14 +1814,15 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         btnInc.addEventListener("click", alternarAislarIncendios);
         btnInc.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); alternarAislarIncendios(); } });
       }
-      notas = [...p.notas];
-      if (comparacionCruzaEras(p.base, p.actual)) {
-        const ib = infoFuenteAnio(p.base), ia = infoFuenteAnio(p.actual);
+      notas = nc ? [avisoNoComparable(p)] : [...p.notas];
+      if (!nc && ib.grupo !== ia.grupo) {
         notas.push(`<strong>Cambio de sensor entre eras:</strong> ${p.base} usa ${esc(ib.sensor)} (${ib.resolucion_m} m) y ${p.actual} usa ${esc(ia.sensor)} (${ia.resolucion_m} m). La diferencia de resolución y calibración puede introducir variaciones aparentes, especialmente en bordes de bosque.`);
       }
-      const bajaAnios = [p.base, p.actual].filter(x => infoFuenteAnio(x).calidad === "baja");
+      if (!nc && p.metodo === "rapida" && OF && [p.base, p.actual].some(esAnioOficial))
+        notas.push(`Esta comparación sale de la serie rápida. Para ${listaAnios(OF.anios)}, la serie oficial (Sentinel-2 a 10 m, con incendios y destino) tiene sus propias comparaciones: ${listaAnios(D.periodos.filter(q => q.metodo === "oficial").map(q => q.etiqueta))}.`);
+      const bajaAnios = [p.base, p.actual].filter(x => infoPer(p, x).calidad === "baja");
       if (bajaAnios.length) {
-        const b0 = infoFuenteAnio(bajaAnios[0]);
+        const b0 = infoPer(p, bajaAnios[0]);
         notas.push(`<strong>Menor calidad en ${listaAnios(bajaAnios)} (${esc(b0.sensor)}):</strong> ${esc(b0.nota || "bandas con huecos de adquisición.")}`);
       }
     }
@@ -2063,8 +2143,9 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   const hex = s => { s = s.trim().replace("#", ""); return [0, 2, 4].map(o => parseInt(s.slice(o, o + 2), 16)); };
   const temaOscuro = () => getComputedStyle(document.documentElement).colorScheme.includes("dark");
   const baseNombre = ruta => ruta.split("/").pop();
-  function capaDensidadAnio(anio) {
-    return { clave: `bosque_${anio}.png`, src: urlCuadricula(`bosque_${anio}.png`), paso: D.pasos.clases,
+  function capaDensidadAnio(anio, oficial = esAnioOficial(anio)) {
+    const nombre = oficial && archivosSet.has(`cuadriculas/bosque_oficial_${anio}.png`) ? `bosque_oficial_${anio}.png` : `bosque_${anio}.png`;
+    return { clave: nombre, src: urlCuadricula(nombre), paso: D.pasos.clases,
       colores: Object.fromEntries(DENSIDAD.map(c => [c.k, c.token])) };
   }
   function capaRaster() {
@@ -2261,7 +2342,9 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     }
     if (enComparador()) {
       // Densidad NDVI: cada lado es el bosque de su año; un año sin cuadrícula deja su lado vacío
-      const capas = periodoComp().map((a, i) => ladoSinDatos(i) ? null : capaDensidadAnio(a));
+      // Los dos lados con el mismo método: la serie oficial solo si los dos años la tienen (C-26)
+      const ambosOf = periodoComp().every(esAnioOficial);
+      const capas = periodoComp().map((a, i) => ladoSinDatos(i) ? null : capaDensidadAnio(a, ambosOf));
       const imagenes = [raster, rasterDespues];
       capas.forEach((c, i) => { if (!c || !clasesCache[c.clave]) imagenes[i].attr("href", null).attr("data-capa", null); });
       if (!capas.some(Boolean)) return;
@@ -2311,9 +2394,9 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       const r = ESP && ESP.municipios[u.nombre];
       cuerpo = r ? `<dl><dt>Inventario ${esc(D.inventario.periodo)}</dt><dd>${TEXTO_SIT[r.situacion]}</dd>${r.situacion === "con_registros" ? `<dt>Árboles registrados</dt><dd>${nf.format(r.arboles)}</dd><dt>Especies</dt><dd>${nf.format(r.especies.length)}</dd>` : ""}</dl>` : "<div>Sin datos</div>";
     } else if (enAnio()) {
-      const s = serieDe(u.nombre), r = s && s[st.t], a = S.anios[st.t];
+      const s = serieAnio(u.nombre), r = s && s[st.t], a = S.anios[st.t];
       const tiposMuni = (D.tipos || []).map(tp => {
-        const ts = serieDe(u.nombre, tp);
+        const ts = serieAnio(u.nombre, tp);
         const val = ts && ts[st.t] ? (ts[st.t][IS.bosque] || 0) : 0;
         return { tp, val };
       }).filter(x => x.val > 0).sort((x, y) => y.val - x.val);
@@ -2362,14 +2445,20 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     const tn = tendOverride !== undefined ? tendOverride : tendDe(nombre);
     if (!s) return "";
     const anios = S.anios, ys = s.map(r => r[IS.bosque]);
-    const multiEra = hayTransicionSensores(anios);
+    // Puntos de la serie oficial, aparte (solo el estado con todos los tipos): no se unen a la línea (C-26)
+    const ofPts = !nombre && !esNucleo && OF ? OF.anios.map(a => ({ a, v: (OF.tot.Todos[OF.k[OF.anios.indexOf(a)]] || [])[IS.bosque] })).filter(o => o.v != null) : [];
+    const multiEra = hayTransicionSensores(anios) || REINICIOS.length > 0;
     const w = ancho, h = multiEra ? alto + 14 : alto, m = { l: 8, r: 8, t: multiEra ? 34 : 22, b: 22 };
     const padX = ptsPad => Math.min(30, Math.max(18, ptsPad));
     const x = d3.scalePoint().domain(anios).range([m.l + padX(w * 0.08), w - m.r - padX(w * 0.08)]);
-    const lo = d3.min(ys), hi = d3.max(ys), pad = Math.max((hi - lo) * 0.35, hi * 0.004, 1);
+    const lo = d3.min([...ys, ...ofPts.map(o => o.v)]), hi = d3.max([...ys, ...ofPts.map(o => o.v)]), pad = Math.max((hi - lo) * 0.35, hi * 0.004, 1);
     const y = d3.scaleLinear().domain([lo - pad, hi + pad]).range([h - m.b, m.t]);
-    const xm = d3.mean(anios), ym = d3.mean(ys);
-    const recta = tn ? anios.map(a => [x(a), y(ym + tn[0] * (a - xm))]) : null;
+    // Una pendiente común con un nivel propio por tramo: la recta se dibuja dentro de cada tramo
+    const segs = TRAMOS.map(([x0, x1]) => anios.map((a, t) => [a, t]).filter(([a]) => a >= x0 && a <= x1)).filter(sg => sg.length);
+    const recta = tn ? segs.filter(sg => sg.length > 1).map(sg => {
+      const xmk = d3.mean(sg, ([a]) => a), ymk = d3.mean(sg, ([, t]) => ys[t]);
+      return sg.map(([a]) => [x(a), y(ymk + tn[0] * (a - xmk))]);
+    }) : null;
     const pts = anios.map((a, t) => ({ a, t, v: ys[t], cx: x(a), cy: y(ys[t]), info: infoFuenteAnio(a) }));
     const activo = enAnio() ? st.t : -1;
 
@@ -2414,7 +2503,17 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     }
 
     let eraSVG = "";
-    if (multiEra) {
+    if (REINICIOS.length) {
+      // Un divisor en cada cambio de fuente y el nombre de la fuente de cada tramo
+      const divs = REINICIOS.filter(r => anios.includes(r) && anios.includes(r - 1)).map(r => (x(r - 1) + x(r)) / 2);
+      const bordes = [m.l, ...divs, w - m.r];
+      eraSVG = `<g class="eras" aria-hidden="true">${divs.map(xd => `<line class="era-div" x1="${xd.toFixed(1)}" x2="${xd.toFixed(1)}" y1="${m.t - 10}" y2="${h - m.b}"></line>`).join("")}
+        ${TRAMOS.map(([x0], k) => {
+          const info = infoFuenteAnio(x0), ancho = bordes[k + 1] - bordes[k];
+          const etq = ancho >= 90 ? `${info.sensor} · ${info.resolucion_m} m` : ancho >= 60 ? info.sensor : info.grupo === "landsat" ? "Landsat" : "S2";
+          return `<text class="era-etq" x="${((bordes[k] + bordes[k + 1]) / 2).toFixed(1)}" y="12" text-anchor="middle">${esc(etq)}</text>`;
+        }).join("")}</g>`;
+    } else if (multiEra) {
       const ultL = [...anios].reverse().find(a => infoFuenteAnio(a).grupo === "landsat");
       const priS = anios.find(a => infoFuenteAnio(a).grupo === "sentinel2");
       if (ultL != null && priS != null) {
@@ -2440,13 +2539,15 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         <g class="eje">${anios.filter(a => ticksVisibles.has(a)).map(a => `<text x="${x(a).toFixed(1)}" y="${h - 4}" text-anchor="middle">${a}</text>`).join("")}
           <line x1="${m.l}" x2="${w - m.r}" y1="${h - m.b}" y2="${h - m.b}"></line></g>
         ${eraSVG}
-        ${recta ? `<path class="recta" d="M${recta.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("L")}"></path>` : ""}
-        <path class="linea" d="M${pts.map(p => `${p.cx.toFixed(1)} ${p.cy.toFixed(1)}`).join("L")}"></path>
+        ${recta ? recta.map(rc => `<path class="recta" d="M${rc.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("L")}"></path>`).join("") : ""}
+        ${segs.map(sg => `<path class="linea" d="M${sg.map(([, t]) => `${pts[t].cx.toFixed(1)} ${pts[t].cy.toFixed(1)}`).join("L")}"></path>`).join("")}
+        ${ofPts.map(o => { const cx = x(o.a), cy = y(o.v); return `<path class="punto-oficial" data-anio="${o.a}" d="M${cx.toFixed(1)} ${(cy - 5.5).toFixed(1)}L${(cx + 5.5).toFixed(1)} ${cy.toFixed(1)}L${cx.toFixed(1)} ${(cy + 5.5).toFixed(1)}L${(cx - 5.5).toFixed(1)} ${cy.toFixed(1)}Z"><title>${o.a} · serie oficial (Sentinel-2 10 m): ${ha(o.v)}</title></path>`; }).join("")}
+        ${ofPts.length ? `<text class="rotulo-oficial" x="${x(ofPts[0].a).toFixed(1)}" y="${(y(d3.max(ofPts, o => o.v)) - 10).toFixed(1)}" text-anchor="middle">◆ oficial ${nf.format(Math.round(ofPts[0].v))}</text>` : ""}
         ${pts.map(p => `<circle class="punto${p.t === activo ? " activo" : ""}${p.info.calidad === "baja" ? " punto-baja" : ""}" data-anio="${p.a}" cx="${p.cx.toFixed(1)}" cy="${p.cy.toFixed(1)}" r="${p.t === activo ? 6 : pts.length > 10 ? 3.8 : 4.5}"></circle>`).join("")}
         ${pts.map(p => rotulo(p)).join("")}
         ${pts.map(p => `<rect class="blanco" data-t="${p.t}" data-anio="${p.a}" tabindex="0" role="button" aria-label="${p.a}: ${ha(p.v)} (${esc(p.info.sensor)})" x="${(p.cx - hitW / 2).toFixed(1)}" y="${m.t - 10}" width="${hitW.toFixed(1)}" height="${h - m.t - m.b + 10}"></rect>`).join("")}
       </svg><div class="dato" hidden></div>
-      <p class="pie-graf">${tn ? `Tendencia ${signo(tn[0])} ha/año (${tendPctTxt(tn)}), línea punteada. ` : ""}El eje no empieza en cero: los cambios son pequeños frente al total.</p></div>`;
+      <p class="pie-graf">${tn ? `Tendencia ${signo(tn[0])} ha/año (${tendPctTxt(tn)}), línea punteada${REINICIOS.length ? ", con un nivel propio en cada tramo de fuente" : ""}. ` : ""}${REINICIOS.length ? `La línea se corta en cada cambio de fuente (${listaAnios(REINICIOS)}). ` : ""}${ofPts.length ? `◆ Serie oficial ${listaAnios(ofPts.map(o => o.a))} (Sentinel-2 a 10 m), aparte: otro método, no se une a la línea. ` : ""}El eje no empieza en cero: los cambios son pequeños frente al total.</p></div>`;
   }
   function activarGraficas(el) {
     el.querySelectorAll(".serie-graf").forEach(gr => {
@@ -2504,7 +2605,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   function tiposAnio(nombre) {
     const t = st.t;
     const filas = (D.tipos || []).map(tp => {
-      const s = serieDe(nombre, tp), r = s && s[t];
+      const s = serieAnio(nombre, tp), r = s && s[t];
       return r && r[IS.bosque] > 0 ? [tp, r] : null;
     }).filter(Boolean);
     if (!filas.length) return `<p class="vacio">Sin bosque en la zona forestal en ${S.anios[t]}.</p>`;
@@ -2524,6 +2625,11 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     const t = R.anios && R.anios.length ? R.anios.indexOf(st.anio) : -1;
     const fila = filas[Math.max(t, 0)];
     const lista = R.clases.map((n, i) => ({ k: R.claves[i], nombre: n, color: R.colores[i], capa: R.capa[i], v: fila[i] || 0 }));
+    // En los años de la serie oficial, la copa es su bosque (está dentro de la zona forestal) (C-26)
+    const tA = S ? S.anios.indexOf(st.anio) : -1;
+    const rOf = tA >= 0 && esAnioOficial(st.anio) ? (nombre ? ((OF.filas[nombre] || {}).Todos || [])[tA] : totAnio("Todos", tA)) : null;
+    const con = lista.find(x => x.k === "zona_con_copa"), sinC = lista.find(x => x.k === "zona_sin_copa");
+    if (rOf && con && sinC) { const zona = con.v + sinC.v; con.v = Math.min(rOf[IS.bosque], zona); sinC.v = zona - con.v; }
     if (t < 0 || !R.copa_por_anio) {
       const zona = lista.filter(x => x.capa === 1);
       lista.splice(lista.indexOf(zona[0]), zona.length,
@@ -2545,6 +2651,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     // Una sola cifra de referencia estatal: la del límite de INEGI medido sobre el elipsoide, que coincide con los
     // 22,351.8 km² que publica INEGI (Aspectos geográficos del Estado de México, p. 10)
     if (!nombre && sup && sup.oficial_ha && sup.malla_ha) notas.push(`<span data-referencia-inegi>Superficie oficial del estado: ${ha(sup.oficial_ha)}, según el ${esc(sup.fuente)}; coincide con los 22,351.8 km² que publica <a href="https://www.inegi.org.mx/contenidos/productos/prod_serv/contenidos/espanol/bvinegi/productos/nueva_estruc/889463914204.pdf#page=10" target="_blank" rel="noopener">INEGI</a>.</span> Las cifras de esta página suman ${ha(sup.malla_ha)}, un ${nf2.format(Math.abs(sup.diferencia_pct))} % menos, porque se miden en la proyección UTM 14N (${esc(sup.crs)}), que reduce un poco las áreas.`);
+    if (!nombre && D.superficie_forestal) notas.push(superficieForestalHTML("usv-superficie-forestal"));
     return `<div class="usv-resumen" id="usv-resumen"><h4>Uso de suelo (Serie VII) · ${esc(nombre || D.titulo)} · ${st.anio}</h4>
       <ul class="usv-barras">${lista.map(x => {
         const pctStr = tot > 0 ? nf1.format(x.v / tot * 100) + " %" : "—";
@@ -2641,7 +2748,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     if (enAnio()) {
       const a = S.anios[st.t];
       if (st.sel) {
-        const s = serieDe(st.sel), r = s && s[st.t];
+        const s = serieAnio(st.sel), r = s && s[st.t];
         const resumenAnio = r ? `<dl><dt>Bosque ${a}</dt><dd>${ha(r[IS.bosque])}</dd><dt>Zona forestal</dt><dd>${ha(r[IS.zona])}</dd><dt>Fuera de la cobertura arbórea estimada en esa zona</dt><dd>${nf2.format(r[IS.zona] - r[IS.bosque])} ha</dd><dt>% de la zona forestal</dt><dd>${pctZona(r) == null ? "—" : nf1.format(pctZona(r)) + " %"}</dd></dl>` : "";
         el.innerHTML = `<h3>${esc(st.sel)}</h3>` + resumenAnio + `<button class="comp-volver" type="button">Ver todo el estado</button>` + tiposAnio(st.sel) + seccionUsoSuelo(st.sel);
       } else {
@@ -2718,7 +2825,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       const row = new Array(S.campos.length).fill(null);
       row[IS.zona] = zona;
       row[IS.bosque] = bosque;
-      if (t > 0) {
+      if (t > 0 && !esReinicio(a)) {
         row[IS.inc] = inc;
         row[IS.otras] = otras;
         row[IS.gan] = gan;
@@ -2727,9 +2834,13 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       return row;
     });
     const ys = serie.map(r => r[IS.bosque]);
-    const xm = d3.mean(S.anios), ym = d3.mean(ys);
-    const den = S.anios.reduce((acc, a) => acc + (a - xm) ** 2, 0);
-    const num = S.anios.reduce((acc, a, t) => acc + (a - xm) * (ys[t] - ym), 0);
+    // Misma regla que la serie: una pendiente con un nivel propio por tramo de fuente
+    let den = 0, num = 0;
+    TRAMOS.forEach(([x0, x1]) => {
+      const ts = S.anios.map((a, t) => t).filter(t => S.anios[t] >= x0 && S.anios[t] <= x1);
+      const xm = d3.mean(ts, t => S.anios[t]), ym = d3.mean(ts, t => ys[t]);
+      ts.forEach(t => { den += (S.anios[t] - xm) ** 2; num += (S.anios[t] - xm) * (ys[t] - ym); });
+    });
     const slope = den > 0 ? num / den : 0;
     const pctAnio = ys[0] > 0 ? slope / ys[0] * 100 : null;
     const notaTipos = `Núcleo forestal: incluye ${tiposNucleoLista.join(", ")} (excluye selva baja y zonas semiáridas).`;
@@ -2749,10 +2860,11 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         etq: `${base}→${a}`,
         corta: `${String(base).slice(2)}→${String(a).slice(2)}`,
         gan, inc, otras, neto,
-        clicable: valido(base, a),
+        nc: esReinicio(a),
+        clicable: valido(base, a) && !esReinicio(a),
       };
-    });
-    const multiEra = hayTransicionSensores(S.anios);
+    }).map(d => d.nc ? { ...d, gan: 0, inc: 0, otras: 0, neto: 0 } : d);
+    const multiEra = hayTransicionSensores(S.anios) || REINICIOS.length > 0;
     const muchos = trans.length > 8;
     const w = angosta ? 340 : 760, h = multiEra ? 205 : 190, m = { l: 10, r: 10, t: multiEra ? 36 : 24, b: 36 };
     const maxPos = Math.max(...trans.map(d => d.gan), 1);
@@ -2785,7 +2897,16 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     }
 
     let eraSVG = "";
-    if (multiEra) {
+    if (REINICIOS.length) {
+      const divs = trans.filter(d => d.nc).map(d => x(d.etq) + x.bandwidth() / 2);
+      const bordes = [m.l, ...divs, w - m.r];
+      eraSVG = `<g class="eras" aria-hidden="true">${divs.map(xd => `<line class="era-div" x1="${xd.toFixed(1)}" x2="${xd.toFixed(1)}" y1="${m.t - 10}" y2="${h - m.b - 14}"></line>`).join("")}
+        ${TRAMOS.map(([x0], k) => {
+          const info = infoFuenteAnio(x0), ancho = bordes[k + 1] - bordes[k];
+          const etq = ancho >= 110 ? `${info.sensor} · ${info.resolucion_m} m` : ancho >= 60 ? info.sensor : info.grupo === "landsat" ? "Landsat" : "S2";
+          return `<text class="era-etq" x="${((bordes[k] + bordes[k + 1]) / 2).toFixed(1)}" y="12" text-anchor="middle">${esc(etq)}</text>`;
+        }).join("")}</g>`;
+    } else if (multiEra) {
       const idxCambio = trans.findIndex(d => infoFuenteAnio(d.actual).grupo === "sentinel2");
       if (idxCambio > 0) {
         const prevX = x(trans[idxCambio - 1].etq) + x.bandwidth();
@@ -2807,10 +2928,14 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       const yOtr = y(-d.inc), hOtr = Math.max(y(-(d.inc + d.otras)) - y(-d.inc), d.otras > 0 ? 1.5 : 0);
       const mostrarEje = !muchos || idx === 0 || idx === trans.length - 1 || idx % pasoEje === 0;
       const etqEje = muchos ? `'${String(d.actual).slice(2)}` : (angosta && trans.length > 4 ? d.corta : d.etq);
-      const etqNeto = (angosta && trans.length > 3) || muchos ? signo(d.neto) : `${signo(d.neto)} ha`;
+      const etqNeto = d.nc ? "n/c" : (angosta && trans.length > 3) || muchos ? signo(d.neto) : `${signo(d.neto)} ha`;
       const activa = !enAnio() && st.desde === d.base && st.hasta === d.actual;
       const clsG = `barra-var${d.clicable ? " clicable" : ""}${activa ? " activa" : ""}`;
-      const clsEtq = `var-etiqueta${etqVisibles.has(idx) ? "" : " var-etiqueta-oculto"}`;
+      const clsEtq = d.nc ? "var-nc" : `var-etiqueta${etqVisibles.has(idx) ? "" : " var-etiqueta-oculto"}`;
+      if (d.nc) return `<g class="barra-var barra-nc" data-trans="${d.etq}" data-base="${d.base}" data-actual="${d.actual}" aria-label="${d.etq}: cambio de fuente, no comparable">
+        <text class="${clsEtq}" x="${cx.toFixed(1)}" y="${(y0 - 6).toFixed(1)}" text-anchor="middle"><title>${d.etq}: cambio de fuente, no comparable</title>n/c</text>
+        ${mostrarEje ? `<text class="var-eje" x="${cx.toFixed(1)}" y="${h - 10}" text-anchor="middle">${etqEje}</text>` : ""}
+      </g>`;
       return `<g class="${clsG}" data-trans="${d.etq}" data-base="${d.base}" data-actual="${d.actual}" role="button" tabindex="0" aria-label="${d.etq}: ganancia ${n0(d.gan)} ha, incendio ${n0(d.inc)} ha, otras pérdidas ${n0(d.otras)} ha, neto ${signo(d.neto)} ha${d.clicable ? ". Clic para comparar este par." : ""}">
         <rect class="var-hit" x="${(x(d.etq) - 2).toFixed(1)}" y="${m.t - 6}" width="${(x.bandwidth() + 4).toFixed(1)}" height="${h - m.t - m.b + 10}" rx="3"></rect>
         ${d.gan > 0 ? `<rect class="var-barra var-gan" x="${bx.toFixed(1)}" y="${(y0 - hGan).toFixed(1)}" width="${bw.toFixed(1)}" height="${hGan.toFixed(1)}" style="fill:var(--var-gan)"><title>${d.etq} · Ganancia: +${n0(d.gan)} ha</title></rect>` : ""}
@@ -2833,7 +2958,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         <li><span class="muestra" style="background:var(--var-gan)"></span>Ganancia (arriba)</li>
         <li><span class="muestra" style="background:var(--var-inc)"></span>Pérdida por incendio (abajo)</li>
         <li><span class="muestra" style="background:var(--var-otras)"></span>Otras pérdidas (abajo)</li>
-        <li>Etiqueta superior: balance neto del periodo · clic en una barra para comparar ese par</li>
+        <li>Etiqueta superior: balance neto del periodo · clic en una barra para comparar ese par${REINICIOS.length ? " · n/c: cambio de fuente, no comparable" : ""}</li>
       </ul>
     </div>`;
   }
@@ -2844,13 +2969,18 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     const ev = serieEvolucionEstado();
     const s = ev.serie, tn = ev.tend, activo = enAnio() ? st.t : -1;
     const angosta = el.clientWidth < 700;  // en teléfono, gráfica más angosta para que el texto no se achique
+    // Serie oficial aparte (C-26): una columna propia, nunca dentro de la línea ni del cambio anual
+    const conOf = !!OF && !ev.esNucleo;
+    const ofBosque = a => { const k = OF.anios.indexOf(a); return k < 0 ? null : (OF.tot.Todos[OF.k[k]] || [])[IS.bosque]; };
+    const cambioTxt = (r, t, a) => !t ? "—" : esReinicio(a) ? `<span class="cambio-fuente" title="La serie se reinicia: el cambio junta dos fuentes">cambio de fuente</span>` : signo(r[IS.neto]);
     const filas = S.anios.map((a, t) => {
       const r = s[t], info = infoFuenteAnio(a);
       const tipAnio = `${info.sensor}${info.resolucion_m ? ` (${info.resolucion_m} m)` : ""}${info.calidad === "baja" ? " · baja calidad" : ""}`;
       return `<tr data-anio="${a}" aria-current="${t === activo}"><td title="${esc(tipAnio)}">${a}<button type="button" data-t="${t}" aria-label="Ver el bosque de ${a}">ver</button></td>
         <td>${n0(r[IS.bosque])}</td><td>${pctZona(r) == null ? "—" : nf1.format(pctZona(r)) + " %"}</td>
-        <td>${t ? signo(r[IS.neto]) : "—"}</td><td>${t ? pctTxt(pctAnt(r)) : "—"}</td></tr>`;
+        <td>${cambioTxt(r, t, a)}</td><td>${t && !esReinicio(a) ? pctTxt(pctAnt(r)) : "—"}</td>${conOf ? `<td class="col-oficial">${ofBosque(a) == null ? "—" : n0(ofBosque(a))}</td>` : ""}</tr>`;
     }).join("");
+    const tramosTxt = TRAMOS.map(([x0, x1]) => `${infoFuenteAnio(x0).sensor} ${x0}–${x1}`);
     const conmutadorNucleo = tiposNucleoLista.length
       ? `<div class="segmentos segmentos-sm" role="radiogroup" aria-label="Tipos de bosque en la evolución" id="filtro-nucleo">
           <button type="button" role="radio" data-nucleo="todos" aria-checked="${st.filtroNucleo !== "nucleo"}">Todos los tipos</button>
@@ -2858,9 +2988,11 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         </div>`
       : "";
     el.innerHTML = `<header><div class="evol-cab-fila"><h2 id="evolucion-titulo">Evolución del bosque · ${esc(D.titulo)}, ${S.anios[0]}–${S.anios[N - 1]}</h2>${conmutadorNucleo}</div>
-        <p>Superficie con bosque de cada año (noviembre-diciembre, serie encadenada) y su cambio respecto del año anterior.${tn ? ` Tendencia: ${signo(tn[0])} ha/año (${pct2Txt(tn[1])}/año).` : ""}${ev.notaTipos ? ` <strong>${esc(ev.notaTipos)}</strong>` : ""}${D.periodos.some(p => p.preliminar) ? " Los preliminares de otra temporada no entran en la serie." : ""}</p></header>
+        <p id="evolucion-regla">${REINICIOS.length || OF
+          ? `Línea: la serie rápida en todos los años (${esc(listaAnios(tramosTxt))}), encadenada dentro de cada tramo y reiniciada en cada cambio de fuente (${listaAnios(REINICIOS)}), donde el cambio anual no es comparable.${conOf ? ` La serie oficial (Sentinel-2 a 10 m, noviembre-diciembre) de ${listaAnios(OF.anios)} va aparte, en rombos y en su columna: es otro método y unirla a la línea inventaría un salto.` : ""}`
+          : "Superficie con bosque de cada año (noviembre-diciembre, serie encadenada) y su cambio respecto del año anterior."}${tn ? ` Tendencia: ${signo(tn[0])} ha/año (${pct2Txt(tn[1])}/año)${REINICIOS.length ? ", una pendiente con un nivel propio por tramo" : ""}.` : ""}${ev.notaTipos ? ` <strong>${esc(ev.notaTipos)}</strong>` : ""}${D.periodos.some(p => p.preliminar) ? " Los preliminares de otra temporada no entran en la serie." : ""}</p></header>
       <div>${graficaSerie(null, { ancho: angosta ? 320 : 520, alto: angosta ? 150 : 160, titulo: false, serieOverride: s, tendOverride: tn, esNucleo: ev.esNucleo })}</div>
-      <div><div class="tabla-detalle${N > 6 ? " tabla-evol-wrap" : ""}" tabindex="0"><table><thead><tr><th>Año</th><th>Bosque (ha)</th><th>De la zona</th><th>Cambio (ha)</th><th>Cambio (%)</th></tr></thead>
+      <div><div class="tabla-detalle${N > 6 ? " tabla-evol-wrap" : ""}" tabindex="0"><table><thead><tr><th>Año</th><th>Bosque (ha)</th><th>De la zona</th><th>Cambio (ha)</th><th>Cambio (%)</th>${conOf ? `<th title="Serie oficial: Sentinel-2 a 10 m, noviembre-diciembre">Oficial (ha)</th>` : ""}</tr></thead>
         <tbody>${filas}</tbody></table></div>
         <div class="evol-acciones"><p class="pie-graf">Cada municipio tiene su serie en su detalle. «ver» abre ese año en el mapa.</p><button type="button" class="btn-csv" id="csv-evolucion">Descargar CSV</button></div></div>
       ${graficaVariacionAnual(angosta, s)}`;
@@ -2878,19 +3010,20 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     }));
     const btnCsvEvol = el.querySelector("#csv-evolucion");
     if (btnCsvEvol) btnCsvEvol.addEventListener("click", () => {
-      const encCsv = ["Año", "Sensor", "Cobertura", "Bosque (ha)", "Zona forestal (ha)", "% zona", "Cambio neto (ha)", "Cambio (%)"];
+      const encCsv = ["Año", "Sensor", "Cobertura", "Bosque (ha)", "Zona forestal (ha)", "% zona", "Cambio neto (ha)", "Cambio (%)", ...(conOf ? ["Bosque serie oficial (ha)"] : [])];
       const cob = ev.esNucleo ? "Núcleo forestal" : "Todos los tipos";
       const rows = [encCsv, ...S.anios.map((a, t) => {
         const r = s[t], pz = pctZona(r), pa = t ? pctAnt(r) : null;
         return [a, infoFuenteAnio(a).sensor, cob, +r[IS.bosque].toFixed(2), +r[IS.zona].toFixed(2),
-          pz == null ? "" : +pz.toFixed(2), t && r[IS.neto] != null ? +r[IS.neto].toFixed(2) : "", pa == null ? "" : +pa.toFixed(2)];
+          pz == null ? "" : +pz.toFixed(2), t && r[IS.neto] != null ? +r[IS.neto].toFixed(2) : (t && esReinicio(a) ? "cambio de fuente" : ""), pa == null || esReinicio(a) ? "" : +pa.toFixed(2),
+          ...(conOf ? [ofBosque(a) == null ? "" : +ofBosque(a).toFixed(2)] : [])];
       })];
       descargarCSV(`evolucion-${ev.esNucleo ? "nucleo-" : ""}${S.anios[0]}-${S.anios[N - 1]}.csv`, rows);
     });
     const varWrap = el.querySelector("#evolucion-var");
     if (varWrap) {
       const datoVar = varWrap.querySelector(".dato");
-      varWrap.querySelectorAll("g.barra-var").forEach(gr => {
+      varWrap.querySelectorAll("g.barra-var:not(.barra-nc)").forEach(gr => {
         const b = Number(gr.dataset.base), a = Number(gr.dataset.actual);
         const t = S.anios.indexOf(a), r = t > 0 ? s[t] : null;
         const mostrarTip = () => {
@@ -3006,6 +3139,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       : "";
     el.innerHTML = `<header><h2 id="balance-titulo">Balance del periodo · ${esc(p.etiqueta)}${p.preliminar ? " (preliminar)" : ""}</h2>
         <p id="balance-resumen">${esc(quien)}: bosque inicial ${ha(v.base)} (${p.base_txt}) → bosque final ${ha(v.actual)} (${p.actual_txt}); cambio neto ${signo(v.neto)} ha${v.base >= D.minimo ? ` (${pctTxt(v.neto / v.base * 100)})` : ""}. ${st.sel ? "Quita la selección para ver el Estado." : "Elige un municipio para ver el suyo."}</p></header>
+      ${noComparable(p) ? `<div class="aviso" id="balance-no-comparable" role="note"><p>${avisoNoComparable(p).replace(' id="aviso-no-comparable"', "")} La cascada y el histograma se muestran solo como referencia de lo que cambió entre fuentes.</p></div>` : ""}
       ${p.preliminar ? `<div class="aviso" id="balance-aviso" role="note"><p>Preliminar: es otra temporada (${esc(p.meses)}) y usa su propio umbral; estas hectáreas no se comparan con las de los balances anuales de noviembre-diciembre.</p></div>` : ""}
       <div class="grafica" id="cascada"><h3>Pérdidas y ganancia en hectáreas</h3>${cascada}
         <p class="pie-graf">Las barras parten de cero, que es el bosque inicial; la última es el cambio neto. ${notaInc(p)}</p>
@@ -3236,7 +3370,8 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       if (esHistorico()) { leyendaHistorica(titulo,ul,nota); return; }
       const [a, b] = periodoComp();
       // Hectáreas de cada lado: las de la serie (valen lo mismo en todas las comparaciones)
-      const haAnio = x => { const t = S ? S.anios.indexOf(x) : -1; return t >= 0 ? ` (${ha(S.tot.Todos[t][IS.bosque])})` : ""; };
+      const ambosOf = [a, b].every(esAnioOficial);
+      const haAnio = x => { const t = S ? S.anios.indexOf(x) : -1; return t >= 0 ? ` (${ha((ambosOf ? totAnio("Todos", t) : S.tot.Todos[t])[IS.bosque])})` : ""; };
       const lado = (x, i) => ladoSinDatos(i) ? `sin datos para ${x} en esta capa` : `cobertura arbórea de ${x}${haAnio(x)}`;
       titulo.textContent = `Antes / después · ${a} → ${b}`;
       ul.innerHTML = DENSIDAD.map(c => `<li><span class="muestra" style="background:var(${c.token})"></span>${c.nombre}</li>`).join("") +
@@ -3246,12 +3381,12 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       titulo.textContent = `Bosque ${S.anios[st.t]}`;
       ul.innerHTML = DENSIDAD.map(c => `<li><span class="muestra" style="background:var(${c.token})"></span>${c.nombre}</li>`).join("") +
         `<li><span class="muestra" style="background:var(--sin-bosque)"></span>Sin bosque o fuera de la zona forestal</li>`;
-      nota.textContent = `${celdas} se pinta según qué parte de ella tenía bosque en ${S.anios[st.t]}. Total: ${ha(S.tot.Todos[st.t][IS.bosque])}.`;
+      nota.textContent = `${celdas} se pinta según qué parte de ella tenía bosque en ${S.anios[st.t]}. Total: ${ha(totAnio("Todos", st.t)[IS.bosque])}${esAnioOficial(S.anios[st.t]) ? " (serie oficial)" : ""}.`;
     } else if (st.vista === "tipo_bosque" && CAPAS_USV && CAPAS_USV.tipo_bosque) {
       const conf = CAPAS_USV.tipo_bosque, a = st.t >= 0 ? S.anios[st.t] : null;
       titulo.textContent = a ? `Tipo de bosque · ${a}` : "Tipo de bosque";
       ul.innerHTML = conf.clases.map(c => {
-        const s = serieDe(st.sel, c.nombre), r = s && s[st.t];
+        const s = serieAnio(st.sel, c.nombre), r = s && s[st.t];
         const vHa = r && r[IS.bosque] != null ? ha(r[IS.bosque]) : "";
         return `<li><label class="${st.usvTipo[c.id] ? "" : "apagada"}">
           <input type="checkbox" data-id="${c.id}" ${st.usvTipo[c.id] ? "checked" : ""}>
@@ -3430,7 +3565,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     if (enAnio()) {
       const t = st.t;
       lista = Object.keys(S.filas).map(nombre => {
-        const s = serieDe(nombre), r = s && s[t];
+        const s = serieAnio(nombre), r = s && s[t];
         if (!r) return null;
         return { nombre, v: { bosque: r[IS.bosque], zona: r[IS.zona], pzona: pctZona(r) }, conBosque: r[IS.bosque] > 0 };
       }).filter(Boolean);
@@ -3638,12 +3773,12 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     const anios = S ? S.anios : [...new Set(anual.flatMap(p => [p.base, p.actual]))].sort();
     const zona = S && S.zona_ha ? ` (${ha(S.zona_ha)})` : "";
     const umbral = S ? S.umbral : (anual[0] || D.periodos[0]).umbral;
-    const exact = S ? Object.entries(S.exactitud).filter(([, v]) => v && v.global != null) : [];
+    const exact = S ? Object.entries({ ...(S.exactitud || {}), ...((OF && OF.exactitud) || {}) }).filter(([, v]) => v && v.global != null) : [];
     const val = D.validacion || [];
     const bloques = [
       ["Qué mide", `<p>La superficie con cobertura arbórea (hectáreas) dentro de la zona forestal: un píxel de 10 m cuenta como bosque si su NDVI es de ${nf2.format(umbral)} o más. De un año a otro separa la pérdida por incendio (dentro de un polígono de CONAFOR con dNBR ≥ 0.27), las otras pérdidas y la ganancia. No mide biomasa, carbono, densidad del arbolado ni especies (la lista de especies registradas viene del inventario de CONAFOR y es aparte).</p>`],
-      ["Dónde", `<p>${esc(D.titulo)}, por municipio, dentro de la zona forestal de INEGI Serie VII${zona}: bosques, selva baja caducifolia, matorrales y vegetación secundaria arbórea${S && S.clases ? ` (claves ${esc(S.clases)})` : ""}. Fuera de esa zona no se cuenta bosque.</p>`],
-      ["Cuándo", `<p>Un compuesto de noviembre-diciembre por año (${anios.join(", ")}): sin lluvias, con las parcelas secas y antes de la temporada de incendios. Los incendios de cada periodo van del 1 de noviembre al 31 de octubre.${pre.length ? ` Además, un preliminar ${pre.map(p => `${p.meses} ${p.base} → ${p.actual}`).join("; ")}, de otra temporada, que no se compara con los anteriores.` : ""}</p>`],
+      ["Dónde", `<p>${esc(D.titulo)}, por municipio, dentro de la zona forestal de INEGI Serie VII${zona}: bosques, selva baja caducifolia, matorrales y vegetación secundaria arbórea${S && S.clases ? ` (claves ${esc(S.clases)})` : ""}. Fuera de esa zona no se cuenta bosque.</p>${D.superficie_forestal ? `<p>${superficieForestalHTML("alcances-superficie-forestal")}</p>` : ""}`],
+      ["Cuándo", `<p>Un compuesto por año (${anios.join(", ")})${OF ? ": Landsat de noviembre-diciembre en 2010–2016, el mosaico Q4 de Sentinel-2 (octubre-diciembre) en 2017–2025 y, aparte, Sentinel-2 de noviembre-diciembre en la serie oficial" : " de noviembre-diciembre"}: sin lluvias, con las parcelas secas y antes de la temporada de incendios. Los incendios de cada periodo van del 1 de noviembre al 31 de octubre.${pre.length ? ` Además, un preliminar ${pre.map(p => `${p.meses} ${p.base} → ${p.actual}`).join("; ")}, de otra temporada, que no se compara con los anteriores.` : ""}</p>`],
       ["Con qué fuentes", `<ul><li>Sentinel-2 L2A (ESA Copernicus), del catálogo libre Earth Search en AWS.</li><li>Polígonos de incendios de CONAFOR (IDEFOR), hasta ${D.conafor.ultimo}.</li>${D.inventario ? `<li>${esc(D.inventario.fuente)}, vía IDEFOR: solo para la lista de especies registradas por municipio (muestreo en una malla de ${D.inventario.malla_km} km; no entra en las cifras del bosque).</li>` : ""}<li>Uso de suelo y vegetación Serie VII de INEGI (2021) y límites municipales (IDEFOR). INEGI no ha publicado uso del suelo oficial posterior; el uso al que pasó el terreno perdido es una estimación con Sentinel-2 entrenada con esa serie.</li>${val.length ? "<li>Hansen Global Forest Change v1.13 (UMD), solo para validar.</li>" : ""}</ul>`],
     ];
     // Cómo leer las cifras frente a otras fuentes (revisión del 14-dic-2026, observaciones 27 a 33)
@@ -3663,15 +3798,18 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     }
     if (ref.io) lectura.push(`<li id="lectura-construido"><strong>La «Zona construida» de Impact Observatory no es la mancha urbana de INEGI.</strong> Incluye asentamientos rurales, caminos y mosaicos de parcelas: ${ha(ref.io.construido_ha)} en ${ref.io.anio}${ref.urbano_inegi_ha ? `, contra ${ha(ref.urbano_inegi_ha)} de asentamientos humanos en la Serie VII` : ""}. ${ref.io.ruido_pct ? ` De un año al siguiente su clasificación cambia de clase entre el ${nf1.format(ref.io.ruido_pct[0])} % y el ${nf1.format(ref.io.ruido_pct[1])} % del territorio, mucho más de lo que cambia en realidad.` : ""}</li>`);
     const dobles = S ? pre.filter(p => S.anios.includes(p.base) && p.base_ha != null) : [];
-    dobles.forEach(p => lectura.push(`<li id="lectura-dos-cifras"><strong>${p.base} tiene dos cifras.</strong> ${ha(S.tot.Todos[S.anios.indexOf(p.base)][IS.bosque])} con las imágenes de noviembre-diciembre (la serie) y ${ha(p.base_ha)} con las ${esc(p.meses)} (el preliminar ${p.base} → ${p.actual}). Son temporadas distintas: no se restan ni se comparan entre sí.</li>`));
+    dobles.forEach(p => lectura.push(`<li id="lectura-dos-cifras"><strong>${p.base} tiene dos cifras.</strong> ${ha(totAnio("Todos", S.anios.indexOf(p.base))[IS.bosque])} con las imágenes de noviembre-diciembre (la serie${esAnioOficial(p.base) ? " oficial" : ""}) y ${ha(p.base_ha)} con las ${esc(p.meses)} (el preliminar ${p.base} → ${p.actual}). Son temporadas distintas: no se restan ni se comparan entre sí.</li>`));
     if (exact.length) lectura.push(`<li id="lectura-destino"><strong>El destino de la pérdida es una estimación.</strong> Exactitud ${exact.map(([k, v]) => `${nf1.format(v.global * 100)} % (kappa ${nf2.format(v.kappa)}) en ${k.slice(-4)}`).join(" y ")} contra muestras reservadas de la Serie VII.</li>`);
     const sup = D.superficie;
+    if (D.superficie_forestal) lectura.push(`<li>${superficieForestalHTML("lectura-superficie-forestal")}</li>`);
     if (sup && sup.oficial_ha && sup.malla_ha) lectura.push(`<li id="lectura-superficie"><strong>Superficie del estado.</strong> La oficial es de ${ha(sup.oficial_ha)}, según el ${esc(sup.fuente)}. Las cifras de la página suman ${ha(sup.malla_ha)}, un ${nf2.format(Math.abs(sup.diferencia_pct))} % menos, porque se miden en la proyección UTM 14N (${esc(sup.crs)}).</li>`);
     if (lectura.length) bloques.push(["Cómo leer las cifras", `<ul>${lectura.join("")}</ul>`, "ancho"]);
     if (S) {
       const sin = S.sin_encadenar;
       const ej = sin && N > 2 ? ` Por ejemplo, ${S.anios[1]} vale ${ha(S.tot.Todos[1][IS.bosque])} en la serie; medido solo con el umbral, como lo tomaría una comparación directa que empezara en ${S.anios[1]}, daría ${ha(sin[1])}.` : "";
-      bloques.push(["Cómo se arma la serie", `<p>El bosque del primer año es el que pasa el umbral. Cada año siguiente parte del anterior: un píxel solo cambia si cruza el umbral y además su NDVI cambió al menos 0.10. Así la cifra de cada año es la misma en todas las comparaciones.${ej} Antes (hasta la versión 0.6.0) cada comparación se corría por separado, así que un mismo año podía valer distinto en dos comparaciones.</p>`, "ancho"]);
+      const reiniciosTxt = REINICIOS.length ? ` La cadena se reinicia en cada cambio de fuente (${listaAnios(REINICIOS)}): ese año el bosque es solo el umbral, para que el nivel no arrastre lo que la regla del 0.10 retuvo con el sensor anterior. Por eso las comparaciones que cruzan un reinicio dicen «cambio de fuente: no comparable», el cambio anual de esos años no se da y la tendencia usa una sola pendiente con un nivel propio por tramo (${esc(listaAnios(TRAMOS.map(([x0, x1]) => `${x0}–${x1}`)))}).` : "";
+      const unionTxt = OF ? ` Fuentes: Landsat de noviembre-diciembre (30 m) en 2010–2016 y el mosaico trimestral Q4 de Sentinel-2 de octubre-diciembre (20 m) en 2017–2025, la «serie rápida». La serie oficial, Sentinel-2 de noviembre-diciembre a 10 m con incendios y destino, cubre ${listaAnios(OF.anios)}: da las cifras de sus comparaciones y de esos años en «Un año»; la evolución y la tendencia usan la serie rápida en toda la línea y muestran los puntos oficiales aparte, porque unir los dos métodos inventaría un cambio en la unión.` : "";
+      bloques.push(["Cómo se arma la serie", `<p>El bosque del primer año es el que pasa el umbral. Cada año siguiente parte del anterior: un píxel solo cambia si cruza el umbral y además su NDVI cambió al menos 0.10. Así la cifra de cada año es la misma en todas las comparaciones.${ej}${reiniciosTxt}${unionTxt} Antes (hasta la versión 0.6.0) cada comparación se corría por separado, así que un mismo año podía valer distinto en dos comparaciones.</p>`, "ancho"]);
     }
     document.getElementById("alcances-rejilla").innerHTML = bloques.map(([t, c, k]) => `<div class="${k || ""}"><h3>${t}</h3>${c}</div>`).join("");
     pintarMatrizCobertura();
@@ -3745,15 +3883,17 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       anios = S ? `${S.anios[0]}–${S.anios[N - 1]}` : `${P().base}–${P().actual}`;
       metodo = `${faltaNdvi()} El bosque se mide con NDVI satelital dentro de la zona forestal de INEGI Serie VII.`;
     } else if (enAnio()) {
-      const a = S.anios[st.t], infoA = infoFuenteAnio(a);
+      const a = S.anios[st.t], infoA = infoAnioVista(a), of = esAnioOficial(a);
+      const esc_n = of ? (OF.escenas || [])[OF.k[OF.anios.indexOf(a)]] : S.escenas && S.escenas[st.t];
       anios = String(a);
-      metodo = `Bosque = NDVI ≥ ${S.umbral.toFixed(2)} (umbral provisional) dentro de la zona forestal de INEGI Serie VII, con el compuesto ${infoA.sensor}${infoA.resolucion_m ? ` (${infoA.resolucion_m} m)` : ""} de noviembre-diciembre de ${a}${S.escenas && S.escenas[st.t] ? ` (${S.escenas[st.t]} escenas)` : ""}. Cada año de la serie parte del bosque del anterior y un píxel cambia de clase solo si su NDVI cambió al menos 0.10.`;
+      metodo = `Bosque = NDVI ≥ ${(of ? OF.umbral : S.umbral).toFixed(2)} (umbral provisional) dentro de la zona forestal de INEGI Serie VII, con ${imagenesTxt(infoA)} de ${a}${esc_n ? ` (${esc_n} ${of ? "escenas" : "escenas o mosaicos"})` : ""}, de la ${of ? "serie oficial" : "serie rápida"}. Cada año de la serie parte del bosque del anterior y un píxel cambia de clase solo si su NDVI cambió al menos 0.10${!of && REINICIOS.length ? `; la cadena se reinicia en cada cambio de fuente (${listaAnios(REINICIOS)})` : ""}.`;
     } else {
-      const p = P(), sensorPer = sensorResumenPeriodo(p.base, p.actual);
+      const p = P(), ibp = infoPer(p, p.base), iap = infoPer(p, p.actual);
+      const sensorPer = p.preliminar ? `imágenes Sentinel-2 ${p.meses}` : mismoMetodo(ibp, iap) ? imagenesTxt(iap) : `${imagenesTxt(ibp)} y ${imagenesTxt(iap)}`;
       anios = `${p.base}–${p.actual}`;
       const escn = p.escenas && p.escenas[0] ? ` (${p.escenas[0]} y ${p.escenas[1]} escenas)` : "";
       const inc = p.incendios && p.incendios.n ? ` Incendios del periodo: ${nf.format(p.incendios.n)}; de ${ha(p.incendios.poligono)} reportadas por CONAFOR, ${ha(p.incendios.quemado)} tienen dNBR ≥ 0.27 y ${ha(p.incendios.perdido)} quedaron sin copa.` : "";
-      metodo = `Bosque = NDVI ≥ ${p.umbral.toFixed(2)} (umbral provisional) dentro de la zona forestal de INEGI Serie VII, con compuestos ${sensorPer} ${p.meses} de cada año${escn}. Un píxel cambia de clase solo si su NDVI cambió al menos 0.10${p.serie ? "; las comparaciones nov-dic salen de la serie encadenada" : ""}. Quemado = dNBR ≥ 0.27 dentro de los polígonos de incendio de CONAFOR.${inc} Las “otras pérdidas” están por verificar: pueden ser tala, plaga, nieve o ruido.`;
+      metodo = `${noComparable(p) ? "Cambio de fuente: no comparable. " : ""}Bosque = NDVI ≥ ${p.umbral.toFixed(2)} (umbral provisional) dentro de la zona forestal de INEGI Serie VII, con ${sensorPer} de cada año${escn}. Un píxel cambia de clase solo si su NDVI cambió al menos 0.10${p.serie ? "; las comparaciones nov-dic salen de la serie encadenada" : ""}. Quemado = dNBR ≥ 0.27 dentro de los polígonos de incendio de CONAFOR.${inc} Las “otras pérdidas” están por verificar: pueden ser tala, plaga, nieve o ruido.`;
     }
     const tieneLandsat = S && hayTransicionSensores(S.anios);
     document.getElementById("pie").innerHTML = `

@@ -19,7 +19,7 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-from conftest import DATOS, Registro, esperar_lista, miles
+from conftest import DATOS, Registro, bosque_por_anio, capa_bosque, esperar_lista, miles
 
 
 def _leer(ruta):
@@ -49,7 +49,7 @@ def _ir_a_un_anio(page, indice):
     btn.click()
     expect(btn).to_be_checked(timeout=30_000)
     anio = indice["anios"][-1]
-    esperar_lista(page, f"bosque_{anio}.png")
+    esperar_lista(page, capa_bosque(indice, anio))
     return anio
 
 
@@ -134,9 +134,17 @@ def test_histograma_variacion_anual(abrir, indice):
     assert grupos.count() == len(anios) - 1
     assert grupos.evaluate_all("gs => gs.map(g => g.dataset.trans)") == transiciones
     assert var.locator("line.var-cero").count() == 1
-    assert var.locator("text.var-etiqueta").count() == len(anios) - 1
+    # C-26: la transición que cruza un cambio de fuente no tiene barra, dice «n/c»
+    reinicios = set(indice["serie"].get("reinicios") or [])
+    nc = [f"{a}→{b}" for a, b in zip(anios, anios[1:]) if b in reinicios]
+    assert var.locator("g.barra-nc").evaluate_all("gs => gs.map(g => g.dataset.trans)") == nc
+    assert var.locator("text.var-etiqueta").count() == len(anios) - 1 - len(nc)
     for i in range(len(transiciones)):
-        assert grupos.nth(i).locator("rect.var-barra").count() >= 1, transiciones[i]
+        if transiciones[i] in nc:
+            assert grupos.nth(i).locator("rect.var-barra").count() == 0, transiciones[i]
+            assert "n/c" in (grupos.nth(i).text_content() or ""), transiciones[i]
+        else:
+            assert grupos.nth(i).locator("rect.var-barra").count() >= 1, transiciones[i]
 
     # No altera los conteos propios de la evolución estatal
     assert page.locator("#evolucion circle.punto").count() == len(anios)
@@ -147,8 +155,10 @@ def test_histograma_variacion_anual(abrir, indice):
 def test_comparador_antes_despues(abrir, indice, servidor):
     page, reg = abrir()
     c0 = _comparacion_inicial(indice)
-    capa_antes = f"bosque_{c0['base']}.png"
-    capa_despues = f"bosque_{c0['actual']}.png"
+    # Los dos años de la oficial usan sus cuadrículas (C-26); nunca se mezcla una oficial con una rápida
+    oficial = c0.get("metodo") == "oficial"
+    capa_antes = f"bosque_{'oficial_' if oficial else ''}{c0['base']}.png"
+    capa_despues = f"bosque_{'oficial_' if oficial else ''}{c0['actual']}.png"
 
     # Carga diferida: todavía no se han pedido los rásters anuales ni se ve el control
     assert f"cuadriculas/{capa_antes}" not in reg.datos(servidor)
@@ -274,6 +284,14 @@ def test_capa_uso_suelo_serie_vii(abrir, indice, servidor):
     # El resumen sigue el año elegido (el último de la serie al entrar a «Un año»)
     t = usv["anios"].index(indice["anios"][-1])
     visibles = lambda fila: [v for v, capa in zip(fila, usv["capa"]) if capa > 0 or v > 0]
+    oficiales = (indice["serie"].get("oficial") or {}).get("anios") or []
+    if indice["anios"][-1] in oficiales:  # C-26: en un año de la serie oficial la copa es su bosque
+        k = usv["claves"]
+        fila = list(usv["totales"][t])
+        zona = fila[k.index("zona_con_copa")] + fila[k.index("zona_sin_copa")]
+        fila[k.index("zona_con_copa")] = min(bosque_por_anio(indice)[indice["anios"][-1]], zona)
+        fila[k.index("zona_sin_copa")] = zona - fila[k.index("zona_con_copa")]
+        usv["totales"][t] = fila
     resumen = page.locator("#usv-resumen")
     expect(resumen).to_be_visible()
     assert indice["titulo"] in resumen.locator("h4").inner_text()
@@ -285,6 +303,9 @@ def test_capa_uso_suelo_serie_vii(abrir, indice, servidor):
     expect(page.locator("#aviso")).to_contain_text("fuera de la cobertura arbórea estimada")
     for val in visibles(usv["totales"][t]):
         assert miles(val) + " ha" in texto_estatal, (val, texto_estatal)
+    # C-26: junto a la superficie oficial, las dos cifras de superficie forestal (PROBOSQUE y la de la calculadora)
+    if indice.get("superficie_forestal"):
+        expect(resumen.locator("#usv-superficie-forestal")).to_contain_text("según PROBOSQUE: 1,065,367 ha")
 
     # Elegir un municipio actualiza #usv-resumen con las cifras municipales
     muni = "Toluca" if "Toluca" in usv["por_mun"] else next(m for m, vs in usv["por_mun"].items() if vs[t][0] > 0)
@@ -297,6 +318,14 @@ def test_capa_uso_suelo_serie_vii(abrir, indice, servidor):
     )
     texto_muni = resumen.inner_text()
     assert "Superficie oficial del estado" not in texto_muni
+    if indice["anios"][-1] in oficiales:  # la copa del municipio es la de la serie oficial (C-26)
+        a = _leer(f"anios/{indice['anios'][-1]}.json")
+        ib = indice["serie"]["campos"].index("bosque")
+        fila = list(usv["por_mun"][muni][t])
+        zona = fila[k.index("zona_con_copa")] + fila[k.index("zona_sin_copa")]
+        fila[k.index("zona_con_copa")] = min(a["oficial"]["filas"][muni]["Todos"][ib], zona)
+        fila[k.index("zona_sin_copa")] = zona - fila[k.index("zona_con_copa")]
+        usv["por_mun"][muni][t] = fila
     assert muni in resumen.locator("h4").inner_text()
     for val in visibles(usv["por_mun"][muni][t]):
         assert miles(val) + " ha" in texto_muni, (muni, val, texto_muni)
@@ -372,7 +401,8 @@ def test_movil_nuevas_vistas_sin_desborde(browser, servidor, indice):
 
         # Modo «Comparar años», vista «Antes / después» (comparador)
         page.get_by_role("radio", name="Antes / después", exact=True).click()
-        _esperar_comparador(page, f"bosque_{c0['base']}.png", f"bosque_{c0['actual']}.png")
+        _esperar_comparador(page, capa_bosque(indice, c0['base']) if c0.get('metodo') == 'oficial' else f"bosque_{c0['base']}.png",
+                            capa_bosque(indice, c0['actual']) if c0.get('metodo') == 'oficial' else f"bosque_{c0['actual']}.png")
         expect(page.locator("#comparador-ctrl")).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), (
             "scroll horizontal en móvil (comparador)"
@@ -408,16 +438,24 @@ def test_bloque_a_multisensor_divisor_badges_y_aviso_cruce_eras(abrir, indice):
 
     expect(page.locator("#estado-barra .badge-sensor").first).to_be_visible()
     if cruza_eras:
-        # Divisor Landsat / Sentinel-2 en la gráfica de evolución y en la de variación anual
-        assert page.locator("#evolucion .serie-graf .era-div").count() == 1
-        assert page.locator("#evolucion-var .era-div").count() == 1
+        # Un divisor por cada cambio de fuente (C-26: reinicios de la cadena) o, sin ellos, Landsat / Sentinel-2
+        reinicios = (indice.get("serie") or {}).get("reinicios") or []
+        divisores = len(reinicios) or 1
+        assert page.locator("#evolucion .serie-graf .era-div").count() == divisores
+        assert page.locator("#evolucion-var .era-div").count() == divisores
         etq_eras = " ".join(page.locator("#evolucion .serie-graf .era-etq").all_text_contents())
         assert "Landsat" in etq_eras and "Sentinel-2" in etq_eras
 
-        # Al elegir «Serie completa» aparecen dos badges de sensor y el aviso de cruce de eras
-        btn_completa = page.locator("#atajos-periodo button", has_text="Serie completa")
-        expect(btn_completa).to_be_visible()
-        btn_completa.click()
+        # La serie completa cruza los cambios de fuente: dos badges y el aviso correspondiente
+        if reinicios:
+            # No hay atajo para una comparación no comparable; se elige con los selectores
+            expect(page.locator("#atajos-periodo button", has_text="Serie completa")).to_have_count(0)
+            page.select_option("#hasta", str(anios[-1]))
+            page.select_option("#desde", str(anios[0]))
+        else:
+            btn_completa = page.locator("#atajos-periodo button", has_text="Serie completa")
+            expect(btn_completa).to_be_visible()
+            btn_completa.click()
         page.wait_for_function(
             "([a, b]) => document.getElementById('desde').value === String(a) && document.getElementById('hasta').value === String(b) && document.getElementById('cargando').hidden",
             arg=[anios[0], anios[-1]],
@@ -426,7 +464,11 @@ def test_bloque_a_multisensor_divisor_badges_y_aviso_cruce_eras(abrir, indice):
         assert page.locator("#estado-barra .badge-sensor").count() == 2
         assert page.locator("#estado-barra .badge-sensor-landsat").count() == 1
         assert page.locator("#estado-barra .badge-sensor-sentinel2").count() == 1
-        expect(page.locator("#aviso")).to_contain_text("Cambio de sensor entre eras")
+        if reinicios:
+            expect(page.locator("#aviso")).to_contain_text("Cambio de fuente: no comparable")
+            expect(page.locator("#cifra-no-comparable")).to_contain_text("No comparable")
+        else:
+            expect(page.locator("#aviso")).to_contain_text("Cambio de sensor entre eras")
 
         # En «Un año», 2012 lleva el distintivo de baja calidad (Landsat 7 SLC-off)
         if 2012 in anios:

@@ -18,7 +18,7 @@ import pandas as pd
 import pytest
 from playwright.sync_api import expect
 
-from conftest import ARCHIVO_UNICO, DATOS, PRELIMINAR, RAIZ, SERIE, Registro, captura, esperar_lista, miles
+from conftest import ARCHIVO_UNICO, DATOS, OFICIAL, PRELIMINAR, RAIZ, SERIE, Registro, captura, carpeta_de, esperar_lista, miles
 
 CAPTURAS_S3 = RAIZ / "documentacion" / "3_sprints" / "sprint_3" / "capturas"
 COLUMNAS = ["otras_perdidas_ha", "agricola_ha", "pecuario_ha", "urbano_ha", "otro_ha", "sin_dato_ha"]
@@ -30,7 +30,7 @@ def _leer(ruta):
 
 
 def _carpeta(c):
-    return PRELIMINAR if c["preliminar"] else SERIE
+    return carpeta_de(c)
 
 
 def _tiene_csv(c):
@@ -140,7 +140,7 @@ def test_hu_7_4_los_destinos_suman_las_otras_perdidas_del_periodo(comparaciones)
 def _esperadas_exactitud():
     """Pares (clave_exactitud, anio) esperados a partir de destino_perdidas_*.csv en SERIE y PRELIMINAR."""
     esperadas = {}
-    for preliminar, carpeta in ((False, SERIE), (True, PRELIMINAR)):
+    for preliminar, carpeta in ((False, SERIE), (False, OFICIAL), (True, PRELIMINAR)):
         if not carpeta.exists():
             continue
         for ruta in sorted(carpeta.glob("destino_perdidas_*.csv")):
@@ -153,7 +153,7 @@ def _esperadas_exactitud():
             ]
             if not pares and (carpeta / f"destino_exactitud_{clave}.csv").exists():
                 pares = [(clave, actual)]
-            esperadas[(preliminar, clave)] = pares
+            esperadas.setdefault((preliminar, clave), {})[carpeta] = pares
     return esperadas
 
 
@@ -167,7 +167,7 @@ def test_hu_7_4_la_exactitud_es_la_de_los_archivos(comparaciones):
         if not _tiene_csv(c):
             assert d["estado"] == "sin_datos" and d["exactitud"] == [], c["id"]
             continue
-        pares = esperadas[(c["preliminar"], c["clave"])]
+        pares = esperadas[(c["preliminar"], c["clave"])][_carpeta(c)]
         assert pares, c["id"]
         assert [x["anio"] for x in d["exactitud"]] == [a for _, a in pares], c["id"]
         for x, (clave, _) in zip(d["exactitud"], pares):

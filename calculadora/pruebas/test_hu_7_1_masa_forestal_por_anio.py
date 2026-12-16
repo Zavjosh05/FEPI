@@ -16,7 +16,7 @@ import re
 import pandas as pd
 import pytest
 
-from conftest import captura, ARCHIVO_UNICO, CAPTURAS, DATOS, RAIZ, SERIE, Registro, esperar_lista, miles
+from conftest import bosque_por_anio, captura, ARCHIVO_UNICO, CAPTURAS, DATOS, RAIZ, SERIE, Registro, esperar_lista, miles
 
 N_MUNICIPIOS = 125
 TOL_HA = 1.0  # las cifras van redondeadas a 2 decimales (municipios) o 1 (Estado)
@@ -117,7 +117,11 @@ def test_hu_7_1_indice_trae_la_evolucion_estatal(indice, referencia_estatal, ten
     for e in ev:
         assert e["bosque_ha"] == pytest.approx(referencia_estatal[e["anio"]], abs=TOL_HA)
     assert ev[0]["cambio_neto_ha"] is None
+    reinicios = set(indice["serie"].get("reinicios") or [])
     for antes, despues in zip(ev, ev[1:]):
+        if despues["anio"] in reinicios:  # C-26: cambio de fuente, sin cambio comparable con el año anterior
+            assert despues["cambio_neto_ha"] is None
+            continue
         # El cambio neto de cada año es la diferencia con el anterior (balance encadenado)
         assert despues["cambio_neto_ha"] == pytest.approx(despues["bosque_ha"] - antes["bosque_ha"], abs=TOL_HA)
     fila_tot = tendencia_csv[(tendencia_csv["unidad"] == "Total") & (tendencia_csv["tipo_bosque"] == "Todos")].iloc[0]
@@ -129,9 +133,13 @@ def test_hu_7_1_indice_trae_la_evolucion_estatal(indice, referencia_estatal, ten
 def test_hu_7_1_evolucion_de_cada_municipio_en_los_archivos_de_anio(indice):
     IS = {c: i for i, c in enumerate(indice["serie"]["campos"])}
     anios = [_leer(f"anios/{a}.json") for a in indice["anios"]]
+    reinicios = set(indice["serie"].get("reinicios") or [])
     for u in anios[0]["filas"]:
         b = [d["filas"][u]["Todos"][IS["bosque"]] for d in anios]
         for t in range(1, len(anios)):
+            if indice["anios"][t] in reinicios:  # C-26: sin flujos en el año del cambio de fuente
+                assert anios[t]["filas"][u]["Todos"][IS["neto"]] is None, f"{u} {indice['anios'][t]}"
+                continue
             neto = anios[t]["filas"][u]["Todos"][IS["neto"]]
             assert neto == pytest.approx(b[t] - b[t - 1], abs=0.02), f"{u} {indice['anios'][t]}"
 
@@ -179,12 +187,14 @@ def test_hu_7_1_carga_diferida(abrir, indice, servidor):
     assert not any(f"anios/{x}.json" in despues for x in otros), despues
     assert not any(r.startswith("cuadriculas/bosque_") and r != f"cuadriculas/bosque_{a}.png" for r in despues)
     assert page.locator("#anio").input_value() == str(a)  # el selector de un año lista años, no posiciones
-    ev = {e["anio"]: e["bosque_ha"] for e in indice["evolucion_estatal"]}
+    ev = bosque_por_anio(indice)
     assert miles(ev[a]) in page.locator("#cifras").inner_text()
-    # Otro año desde el selector
+    # Otro año desde el selector (en los años de la serie oficial, su mapa y su cifra: C-26)
     b = indice["anios"][-1]
+    oficiales = ((indice["serie"].get("oficial") or {}).get("anios")) or []
+    png_b = f"bosque_oficial_{b}.png" if b in oficiales else f"bosque_{b}.png"
     page.select_option("#anio", str(b))
-    esperar_lista(page, f"bosque_{b}.png")
+    esperar_lista(page, png_b)
     assert f"anios/{b}.json" in reg.datos(servidor)
     assert miles(ev[b]) in page.locator("#cifras").inner_text()
     assert reg.errores == [], reg.errores

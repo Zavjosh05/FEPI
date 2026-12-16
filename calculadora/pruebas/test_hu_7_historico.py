@@ -176,8 +176,10 @@ def test_hu_7_2_mapa_historico_periodo_municipio_y_corte(abrir, indice):
         expect(page.locator("#comp-anios b").last).to_contain_text("2026 · sin datos")
     page.select_option("#desde", "2023")
     page.select_option("#hasta", "2025")
-    expect(primero).to_have_attribute("data-capa", "bosque_2023.png")
-    expect(segundo).to_have_attribute("data-capa", "bosque_2025.png")
+    # Los dos años son de la serie oficial: el comparador usa sus cuadrículas (C-26)
+    oficial = {2023, 2025} <= set((indice["serie"].get("oficial") or {}).get("anios") or [])
+    expect(primero).to_have_attribute("data-capa", "bosque_oficial_2023.png" if oficial else "bosque_2023.png")
+    expect(segundo).to_have_attribute("data-capa", "bosque_oficial_2025.png" if oficial else "bosque_2025.png")
     expect(page.locator("#aviso-capa")).to_be_hidden()
     assert not registro.errores
 

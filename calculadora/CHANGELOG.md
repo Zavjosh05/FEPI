@@ -6,6 +6,37 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ## Sin publicar
 
+### Corregido
+
+- **Unión de la serie oficial y la rápida, reinicio de la cadena y fuente en el encabezado** (C-26, revisión
+  del 15-dic-2026):
+  - **La página había perdido las cifras oficiales de 2023–2025.** Con la serie rápida en todos los pares,
+    2023 → 2024 daba 450,500 → 450,556 ha, 0 de incendio y destino «sin dato». `mapa_interactivo.py` ahora
+    acepta dos carpetas de serie. En un mismo par gana el método oficial (Sentinel-2 10 m: 473,148 → 467,955 ha,
+    con incendios y destino) y, entre iguales, la serie sobre la corrida directa (`gana`). En «Un año», 2023–2025
+    salen de la oficial (`anios/AAAA.json` → `oficial`, `bosque_oficial_AAAA.png`). Una comparación sale siempre
+    de una sola carpeta. La pérdida por incendio de la rápida es «sin dato», no 0.
+  - **Regla de la evolución:** la serie rápida en toda la línea y los puntos oficiales aparte (rombos y columna
+    «Oficial»). Unir la oficial donde existe inventaría +16,700 ha en 2022 → 2023 que son solo de método.
+  - **Reinicio de la cadena** (`serie --reiniciar-cadena-en 2013 2017`): en esos años el bosque es solo el
+    umbral, porque el encadenado desde Landsat 7 en 2010 dejaba el nivel bajo (2023: 450,500 ha contra
+    469,379 sin encadenar). Las comparaciones que cruzan un reinicio llevan `"comparable": false` y la página
+    dice «Cambio de fuente: no comparable». `anio_perdida.tif` no cuenta el cambio de fuente como pérdida. La
+    tendencia usa una pendiente con un nivel propio por tramo (`tendencia(..., tramos)`): −317.2 ha/año, contra
+    +487.1, que inflaban los saltos de sensor. `--pares clave` suma 2010_2012 y 2013_2016. La serie rápida se
+    rehízo con los compuestos guardados: 2013 pasa de 455,885 a 476,466 ha, 2017 de 446,711 a 457,386 y 2023
+    de 450,500 a 460,171 (tabla en su `LEEME.md`).
+  - **Encabezado:** dice la fuente según los años: Landsat nov-dic (30 m), el mosaico Q4 de Sentinel-2 oct-dic
+    (20 m) o Sentinel-2 nov-dic a 10 m (serie oficial).
+  - **Dos cifras de superficie forestal**, juntas y cada una con su explicación, en «Cómo leer las cifras», en
+    «Dónde» (Alcances) y junto a la superficie oficial del estado en el uso de suelo: la de PROBOSQUE (1,065,367 ha,
+    47.1 % del territorio, 2021; fuente secundaria: revista Quivera, UAEMex) y la zona con cobertura arbórea que mide
+    la calculadora (INEGI Serie VII: bosques, selvas, matorrales y vegetación secundaria arbórea). La de PROBOSQUE
+    incluye la vegetación secundaria arbustiva y herbácea (258,629 ha), pastizales y terrenos perturbados o
+    preferentemente forestales. Índice: `superficie_forestal`.
+  - «Cómo leer las cifras» toma también la exactitud del destino de la serie oficial.
+  - Pruebas: `pruebas/test_reinicio_cadena.py` (sin red) y `test_c26_dos_cifras_de_superficie_forestal`.
+
 ### Agregado
 
 - **Serie rápida estatal de 16 años (2010–2025) y soporte `uint16`** (C-23):

@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from playwright.sync_api import expect
 
-from conftest import DATOS, RAIZ, SERIE, esperar_lista, miles
+from conftest import DATOS, RAIZ, SERIE, bosque_por_anio, esperar_lista, miles
 
 
 def _leer(ruta):
@@ -142,7 +142,12 @@ def test_hu_7_4_desglose_no_bosque_en_la_pagina_sigue_el_anio(abrir, indice):
     for anio in (indice["anios"][-1], indice["anios"][0]):
         page.select_option("#anio", str(anio))
         expect(resumen.locator("h4")).to_contain_text(str(anio))
-        fila = u["totales"][u["anios"].index(anio)]
+        fila = list(u["totales"][u["anios"].index(anio)])
+        oficiales = (indice["serie"].get("oficial") or {}).get("anios") or []
+        if anio in oficiales:  # C-26: en los años de la serie oficial la copa es su bosque
+            zona = fila[k.index("zona_con_copa")] + fila[k.index("zona_sin_copa")]
+            fila[k.index("zona_con_copa")] = min(bosque_por_anio(indice)[anio], zona)
+            fila[k.index("zona_sin_copa")] = zona - fila[k.index("zona_con_copa")]
         con = resumen.locator("li[data-clase=zona_con_copa]")
         expect(con).to_contain_text(miles(fila[k.index("zona_con_copa")]) + " ha")
         pct = fila[k.index("zona_con_copa")] / sum(fila) * 100
@@ -174,10 +179,28 @@ def test_hu_7_2_alcances_explican_como_leer_las_cifras(abrir, indice):
     pre = [c for c in indice["comparaciones"] if c["preliminar"] and c["base"] in indice["anios"]]
     if pre:
         expect(page.locator("#lectura-dos-cifras")).to_contain_text(miles(pre[0]["base_ha"]) + " ha")
-    exact = (indice.get("serie") or {}).get("exactitud") or {}
+    serie = indice.get("serie") or {}
+    exact = {**(serie.get("exactitud") or {}), **((serie.get("oficial") or {}).get("exactitud") or {})}
     if any(v and v.get("global") is not None for v in exact.values()):
         expect(page.locator("#lectura-destino")).to_contain_text("kappa")
     else:
         expect(page.locator("#lectura-destino")).to_have_count(0)
     expect(lectura).to_contain_text("Superficie del estado")
+    assert not registro.errores
+
+
+def test_c26_dos_cifras_de_superficie_forestal(abrir, indice):
+    """La superficie forestal de PROBOSQUE (1,065,367 ha, fuente secundaria) y la zona con árboles que
+    mide la calculadora se ven juntas, cada una con su explicación, en «Cómo leer las cifras» y en «Dónde»."""
+    page, registro = abrir()
+    sf = indice["superficie_forestal"]
+    assert sf["probosque"]["ha"] == 1_065_367 and sf["calculadora_ha"]
+    for id_ in ("#lectura-superficie-forestal", "#alcances-superficie-forestal"):
+        bloque = page.locator(id_)
+        expect(bloque).to_contain_text("Superficie forestal del Estado según PROBOSQUE: 1,065,367 ha (47.1 % del territorio, 2021)")
+        expect(bloque).to_contain_text("fuente secundaria")
+        expect(bloque).to_contain_text("Quivera")
+        expect(bloque).to_contain_text(f"Zona con cobertura arbórea que mide esta calculadora: {miles(sf['calculadora_ha'])} ha")
+        expect(bloque).to_contain_text("vegetación secundaria arbustiva y herbácea (258,629 ha")
+        expect(bloque.locator("a[href*='quivera.uaemex.mx']")).to_have_count(1)
     assert not registro.errores

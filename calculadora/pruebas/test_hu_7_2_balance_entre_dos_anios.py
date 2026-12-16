@@ -14,7 +14,7 @@ import json
 import pandas as pd
 import pytest
 
-from conftest import captura, ARCHIVO_UNICO, CAPTURAS_S2, DATOS, PRELIMINAR, RAIZ, SERIE, Registro, esperar_lista
+from conftest import captura, ARCHIVO_UNICO, CAPTURAS_S2, DATOS, PRELIMINAR, RAIZ, SERIE, Registro, capa_bosque, carpeta_de, esperar_lista
 
 BORDES = [-10, -8, -6, -4, -2, 0, 2, 4, 6, 8, 10]
 MINIMO = 500
@@ -26,8 +26,7 @@ def _leer(ruta):
 
 
 def _csv(c):
-    carpeta = PRELIMINAR if c["preliminar"] else SERIE
-    return pd.read_csv(carpeta / f"balance_{c['clave']}.csv")
+    return pd.read_csv(carpeta_de(c) / f"balance_{c['clave']}.csv")
 
 
 def _bin(v):
@@ -91,7 +90,7 @@ def test_hu_7_2_balance_del_estado_coincide_con_los_csv(indice, comparaciones, m
     if meta.get("pares") == "clave":
         monkeypatch.syspath_prepend(str(RAIZ / "calculadora" / "src"))
         from prototipo_masa_forestal import pares_clave
-        pares_serie = {(anios[i], anios[j]) for i, j in pares_clave(anios)}
+        pares_serie = {(anios[i], anios[j]) for i, j in pares_clave(anios, indice["serie"].get("reinicios") or ())}
     else:
         pares_serie = {(a, b) for i, a in enumerate(anios) for b in anios[i + 1:]}
     anuales = [c for c in comparaciones if not c["preliminar"]]
@@ -120,8 +119,12 @@ def test_hu_7_2_el_bosque_de_cada_anio_es_el_mismo_en_el_balance_y_en_la_evoluci
             continue                    # otra temporada: sus hectáreas no son las de la serie
         ruta = next(DATOS.glob(f"comparaciones/{c['base']}_{c['actual']}*.json"))
         tot = json.loads(ruta.read_text(encoding="utf-8"))["tot"]
-        assert round(tot["base"]) == round(por_anio[c["base"]]), ruta.name
-        assert round(tot["actual"]) == round(por_anio[c["actual"]]), ruta.name
+        if c.get("metodo") == "oficial":  # C-26: la oficial va aparte, en sus propios puntos de la evolución
+            ref = {e["anio"]: e["bosque_ha"] for e in indice["evolucion_oficial"]}
+        else:
+            ref = por_anio
+        assert round(tot["base"]) == round(ref[c["base"]]), ruta.name
+        assert round(tot["actual"]) == round(ref[c["actual"]]), ruta.name
         revisadas += 1
     assert revisadas >= 3
 
@@ -359,7 +362,7 @@ def test_hu_7_2_un_solo_selector_de_anios_gobierna_cifras_tabla_y_comparador(abr
     page.get_by_role("radio", name="Antes / después", exact=True).click()
     primero = page.locator("image.raster:not(.raster-despues)")
     segundo = page.locator("image.raster-despues")
-    expect(primero).to_have_attribute("data-capa", "bosque_2024.png")
+    expect(primero).to_have_attribute("data-capa", capa_bosque(indice, 2024))  # 2024 → 2025: los dos oficiales (C-26)
     expect(page.locator("#comp-periodo")).to_contain_text("2024 → 2025")
 
     # Un año sin capa NDVI: las cifras, la tabla y el mapa lo dicen; nada en cero
@@ -430,7 +433,7 @@ def test_hu_7_2_el_anio_unico_usa_la_misma_lista_y_avisa_sin_datos(abrir):
     expect(page.locator("#aviso-capa")).to_contain_text("Sin datos para 2026 en esta capa")
     expect(page.locator("#filas")).to_contain_text("Sin datos de bosque NDVI para 2026")
     page.select_option("#anio", "2024")
-    esperar_lista(page, "bosque_2024.png")
+    esperar_lista(page, capa_bosque(_leer("indice.json"), 2024))
     expect(page.locator("#cifra-sin-datos")).to_have_count(0)
     expect(page.locator("#aviso-capa")).to_be_hidden()
 

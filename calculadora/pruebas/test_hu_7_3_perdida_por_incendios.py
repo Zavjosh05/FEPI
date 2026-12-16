@@ -16,7 +16,7 @@ import json
 import pandas as pd
 import pytest
 
-from conftest import ARCHIVO_UNICO, CAPTURAS_S2, DATOS, SERIE, Registro, captura, esperar_lista
+from conftest import ARCHIVO_UNICO, CAPTURAS_S2, DATOS, OFICIAL, SERIE, Registro, captura, carpeta_de, esperar_lista
 
 N_MUNICIPIOS = 125
 ULTIMO_CONAFOR = 2024
@@ -32,8 +32,9 @@ def _leer(ruta):
 
 def _hay_dnbr(comparaciones):
     """Indica si la corrida publicada incluye capa dNBR de incendios por polígono."""
-    if (SERIE / "incendios_dnbr.csv").exists() or list(SERIE.glob("incendios_dnbr_*.csv")):
-        return True
+    for carpeta in (SERIE, OFICIAL):
+        if (carpeta / "incendios_dnbr.csv").exists() or list(carpeta.glob("incendios_dnbr_*.csv")):
+            return True
     return any(
         c["incendios_estado"] != "sin_datos" and bool(_leer(f"incendios/{c['id']}.json")["lista"])
         for c in comparaciones
@@ -44,10 +45,11 @@ def _csv(c):
     """Incendios de la comparación `c` según los CSV de la corrida (vacío si no hay)."""
     if c["preliminar"]:
         return pd.DataFrame(columns=COLUMNAS_INC)
-    largo = SERIE / f"incendios_dnbr_{c['clave']}.csv"
+    carpeta = carpeta_de(c)
+    largo = carpeta / f"incendios_dnbr_{c['clave']}.csv"
     if largo.exists():
         return pd.read_csv(largo)
-    general = SERIE / "incendios_dnbr.csv"
+    general = carpeta / "incendios_dnbr.csv"
     if not general.exists():
         return pd.DataFrame(columns=COLUMNAS_INC)
     i = pd.read_csv(general)

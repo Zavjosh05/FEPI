@@ -234,6 +234,14 @@ python src/prototipo_masa_forestal.py serie --aoi datos/edomex/estado_mexico.gpk
 - **Clasificador de destino:** uno por año, entrenado con el compuesto de ese año
   (`destino_exactitud_<año anterior>_<año>.csv`).
 - `--umbral-ndvi auto` usa Otsu sobre el primer año. Hasta 8 años (un bit por año).
+- **Reinicio de la cadena (`--reiniciar-cadena-en AÑO...`, C-26):** en los años en que cambia el
+  sensor o la fuente, el bosque es solo el umbral y la cadena vuelve a empezar, para que el nivel no
+  arrastre lo que la regla del 0.10 retuvo con la fuente anterior. Las comparaciones que cruzan un
+  reinicio llevan `"comparable": false` y `"cambio_fuente"` en su `corrida_*.json`; esos años no
+  tienen cambio desde el anterior en `serie_*.csv`; `anio_perdida.tif` no cuenta el cambio de fuente
+  como pérdida, y la tendencia usa una sola pendiente con un nivel propio por tramo. Con
+  `--pares clave` se agregan el primer y el último año de cada tramo. La serie rápida 2010–2025 se
+  reinicia en 2013 (entra Landsat 8) y 2017 (mosaico Q4 de Sentinel-2); ver su `LEEME.md`.
 
 ### Compuestos anuales guardados (C-23)
 
@@ -460,17 +468,34 @@ una corrida normal no reescriba las capturas versionadas.
 
 Los colores nuevos (densidad de bosque y año de pérdida) son rampas de un solo tono validadas con
 el validador del skill dataviz (`--ordinal`, contra el fondo sin bosque) en el tema claro y en el
-oscuro. Se adapta al tema y a pantallas de teléfono. Para regenerar las dos (unos 30 s; lee
+oscuro. Se adapta al tema y a pantallas de teléfono. Para regenerar las dos (unos 13 min con las tres carpetas y `--historico`; lee
 `resultados/` y `datos/edomex/municipios_edomex.gpkg`, no descarga nada):
 
 ```bash
-python src/mapa_interactivo.py resultados/edomex_serie_2023_2025 resultados/edomex_2025_2026_sepoct \
+python src/mapa_interactivo.py resultados/edomex_serie_2010_2025_rapida resultados/edomex_serie_2023_2025 \
+  resultados/edomex_2025_2026_sepoct \
   --unidades datos/edomex/municipios_edomex.gpkg --campo-unidad NOM_MUN \
   --titulo "Estado de México" --validacion resultados/validacion_hansen \
   --historico --salida ../docs/mapa_edomex.html --sitio ../docs/calculadora
 ```
 
 Se puede pedir solo una de las dos (`--salida` o `--sitio`).
+
+**Unión de la serie rápida y la oficial (C-26).** Con dos carpetas de serie, la más larga (la rápida,
+`--fuentes rapidas`, 2010–2025) es la principal y la otra (la oficial, Sentinel-2 a 10 m nov-dic,
+2023–2025) gana en lo suyo:
+
+- En un mismo par de años gana la comparación oficial (2023 → 2024, 2024 → 2025 y 2023 → 2025, con
+  incendios y destino); los demás pares salen de la rápida. Una comparación nunca junta las dos.
+- En «Un año», 2023, 2024 y 2025 muestran las cifras, la tabla y el mapa de la oficial (van en
+  `anios/AAAA.json` bajo `oficial` y en `cuadriculas/bosque_oficial_AAAA.png`).
+- La evolución y la tendencia usan la serie rápida en toda la línea y muestran los puntos oficiales
+  aparte (rombos y columna «Oficial»): unir los dos métodos en 2022 → 2023 inventaría un cambio de
+  unas +16,700 ha que es solo de método (456,478 ha de la rápida en 2022 contra 473,148 ha de la oficial en 2023).
+- Las comparaciones de la rápida que cruzan un reinicio de la cadena (`--reiniciar-cadena-en`) dicen
+  «Cambio de fuente: no comparable» y no dan cambio neto; en la evolución esos años dicen «cambio
+  de fuente» y la línea se corta.
+- La pérdida por incendio de la serie rápida es «sin dato» (no calcula el dNBR por incendio).
 
 #### Superficies comparables
 
