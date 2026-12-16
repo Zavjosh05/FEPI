@@ -51,3 +51,5 @@ documentacion/3_sprints/*/video/*.mp4
 # Videos por programa (W-45): igual, el MP4 fuera de git; se versionan su índice y su guion
 documentacion/videos_programas/*/*.mp4
 calculadora/datos/compuestos_rapidos/
+# Complemento de los compuestos rápidos para la zona INEGI ampliada (C-31)
+calculadora/datos/compuestos_rapidos_zona_ampliada/

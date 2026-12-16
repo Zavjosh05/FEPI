@@ -122,6 +122,16 @@ COLUMNAS_BALANCE = ["bosque_base_ha", "perdida_incendio_ha", "otras_perdidas_ha"
 # Zona forestal: claves de la Serie VII que cuentan (bosques, selva baja caducifolia, matorrales y
 # vegetación secundaria arbórea). Antes del 3-nov-2026 era ^(B|VSA/).
 CLASES_FORESTALES = r"^(B|S|M|VSA/)"
+# Zona «superficie forestal INEGI ampliada» (C-31): toda la vegetación forestal de la Serie VII (bosques,
+# selvas, matorrales, vegetación secundaria arbórea VSA/, arbustiva VSa/ y herbácea VSh/, pastizal halófilo
+# PH, pradera de alta montaña VW, tular VT y vegetación halófila hidrófila VHH) más el pastizal inducido PI
+# y el cultivado PC (hipótesis: PROBOSQUE los cuenta como terreno preferentemente forestal). Las claves
+# distinguen mayúsculas: VSA/ (arbórea) no es VSa/ (arbustiva). Quedan fuera la agricultura (T*, R*, HA),
+# los asentamientos (AH), el agua (H2O), lo desprovisto de vegetación (DV, ADV) y el palmar inducido (VPI).
+CLASES_FORESTALES_AMPLIADA = r"^(B|S|M|VSA/|VSa/|VSh/|(PH|VW|VT|VHH|PI|PC)$)"
+# Lo que la ampliada suma a CLASES_FORESTALES: los compuestos de datos/compuestos_rapidos_zona_ampliada
+# guardan solo estos píxeles y completan a los de datos/compuestos_rapidos (--compuestos-extra).
+CLASES_COMPLEMENTO_AMPLIADA = r"^(VSa/|VSh/|(PH|VW|VT|VHH|PI|PC)$)"
 CAMPO_DESCRIPCION = "DESCRIPCIO"
 
 # Desglose por clave de la Serie VII (CF-DEV-03) y por tipo de bosque (CF-DEV-04)
@@ -1276,6 +1286,14 @@ def preparar_compuestos(aoi, gb, anios, a, zona=None, log=print):
                 log(f"  Compuesto {anio} guardado: {comp.datos['escenas']['n']} escenas, clave "
                     f"{comp.datos['clave']}, recorte {comp.recorte['tipo']}")
             dr, dc = desfase(comp.malla, malla_de(gb))
+            for carpeta in getattr(a, "compuestos_extra", None) or ():
+                otro = abrir(carpeta, anio, params)
+                if otro is None:
+                    sys.exit(f"Compuesto {anio}: no está terminado en {carpeta} (--compuestos-extra no se calcula "
+                             "aquí: genéralo con el subcomando compuesto y la zona que falta)")
+                comp.agregar_complemento(otro)
+                log(f"  Compuesto {anio}: se completa con {carpeta} (recorte {otro.recorte['tipo']}, clases "
+                    f"{otro.recorte.get('clases_forestales')!r}, mismas escenas)")
         except ErrorCompuesto as e:
             sys.exit(f"Compuesto {anio}: {e}")
         mismo = comp.recorte.get("aoi_sha1") == h_aoi
@@ -2229,6 +2247,8 @@ def _ejecutar(a, anios, serie):
 
     print("Cobertura base y actual" if N == 2 else "Cobertura de cada año")
     comps = None
+    if getattr(a, "compuestos_extra", None) and not a.compuestos:
+        sys.exit("--compuestos-extra completa a los de --compuestos: pasa también --compuestos.")
     if a.compuestos:
         if str(a.umbral_ndvi).lower() == "auto" and a.recorte_compuesto == "zona":
             sys.exit("Con --umbral-ndvi auto el umbral se calcula con toda la zona de interés: usa "
@@ -2304,7 +2324,8 @@ def _ejecutar(a, anios, serie):
     # Lo que no cambia el resultado no entra en la firma (se puede reanudar con otro valor)
     # Los compuestos guardados en float32 dan lo mismo que leer de internet: no entran en la firma
     firma = {k: v for k, v in vars(a).items() if k not in ("cmd", "salida", "reiniciar", "hilos_incendios",
-                                                           "compuestos", "formato_compuesto", "recorte_compuesto")}
+                                                           "compuestos", "formato_compuesto", "recorte_compuesto",
+                                                           "compuestos_extra")}
     if not reinicios:  # sin reinicios, la firma de siempre (se puede reanudar un avance anterior)
         firma.pop("reiniciar_cadena_en", None)
     if a.compuestos and a.formato_compuesto != "float32":
@@ -2358,7 +2379,10 @@ def _ejecutar(a, anios, serie):
             "zona_forestal_ha": round(res.zona_ha, 2) if a.zona_forestal else None,
             "destino": r.resumen_destino,
             **({"compuestos": {str(k): {"carpeta": str(a.compuestos), "clave": comps[k][0].datos["clave"],
-                                        "formato": comps[k][0].formato} for k in (anios[i], anios[j])}}
+                                        "formato": comps[k][0].formato,
+                                        **({"complementos": [str(c) for c in a.compuestos_extra]}
+                                           if getattr(a, "compuestos_extra", None) else {})}
+                                for k in (anios[i], anios[j])}}
                if comps else {}),
             **({"serie": f"{anios[0]}_{anios[-1]}", "consecutivos": j == i + 1} if serie else {}),
             **({"comparable": not cruza_reinicio(anios[i], anios[j], reinicios),
@@ -3089,6 +3113,10 @@ def _opciones_calculo(r):
     r.add_argument("--compuestos", default=None,
                    help="carpeta de compuestos de NDVI guardados (subcomando compuesto): el NDVI de cada "
                         "año se lee de ahí; si falta, se calcula y se guarda. Con otros parámetros, error")
+    r.add_argument("--compuestos-extra", nargs="+", default=None, metavar="CARPETA",
+                   help="carpetas de compuestos que completan a los de --compuestos (mismos parámetros, malla "
+                        "y escenas, otros píxeles; p. ej. solo las claves que suma una zona forestal más "
+                        "grande, C-31). No se calculan aquí: deben estar terminados")
     r.add_argument("--formato-compuesto", choices=["float32", "int16"], default="float32",
                    help="formato de los compuestos que se aceptan o se crean; por defecto float32 (sin pérdida)")
     r.add_argument("--recorte-compuesto", choices=["aoi", "zona"], default="aoi",
