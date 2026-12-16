@@ -392,7 +392,16 @@ def preparar_periodo(carpeta, clave, ancho_px):
     escenas = corrida.get("escenas")
     escenas = [escenas.get(str(base)), escenas.get(str(actual))] if escenas else \
         [_escenas(carpeta, base), _escenas(carpeta, actual)]
-    cambio, f, limites, crs = leer_cambio_agregado(carpeta / f"cambio_{clave}.tif", ancho_px)
+    png_listo = carpeta / "cuadriculas" / f"cambio_{clave}.png"
+    if not (carpeta / f"cambio_{clave}.tif").exists() and png_listo.exists():
+        # Pares entre fuentes (C-38): la cuadrícula ya viene reducida (misma malla y mismo PNG que la página);
+        # la georreferencia se toma de la serie principal en unir_comparaciones
+        from PIL import Image
+        cambio = np.asarray(Image.open(png_listo)) // PASO_CLASES
+        pares = json.loads((carpeta / "pares.json").read_text(encoding="utf-8")) if (carpeta / "pares.json").exists() else {}
+        f, limites, crs = int(pares.get("factor_cuadricula", 0)) or None, None, None
+    else:
+        cambio, f, limites, crs = leer_cambio_agregado(carpeta / f"cambio_{clave}.tif", ancho_px)
     tot = {CAMPOS[c]: round(float(bal[c].sum()), 2) for c in CAMPOS}
     filas = {str(r["unidad"]): [round(float(r[c]), 2) for c in CAMPOS] for _, r in bal.iterrows()}
 
@@ -435,6 +444,7 @@ def preparar_periodo(carpeta, clave, ancho_px):
             "tot": tot, "filas": filas, "incendios": inc, "notas": notas, "tipos": tipos,
             "base_ha": tot["base"], "actual_ha": tot["actual"],
             "comparable": corrida.get("comparable", True), "cambio_fuente": corrida.get("cambio_fuente", []),
+            "entre_fuentes": bool(corrida.get("entre_fuentes")) or corrida.get("comparable", True) is False,
             "destino_estado": destino["estado"], "_destino": destino, "_png_destino": png_destino,
             "_png": _png_clases(cambio), "_malla": (cambio.shape, f, limites, crs), "_ventana": ventana, "_inc": i}
 
@@ -443,7 +453,7 @@ def preparar_periodo(carpeta, clave, ancho_px):
 LIGEROS = ["id", "clave", "base", "actual", "preliminar", "serie", "etiqueta", "meses", "base_txt",
            "actual_txt", "corto", "sufijo", "umbral", "escenas", "fuego_incompleto", "tiene_tipos",
            "anios_sin_capa", "incendios_estado", "destino_estado", "base_ha", "actual_ha",
-           "metodo", "fuentes", "comparable", "cambio_fuente", "incendios_motivo", "carpeta"]
+           "metodo", "fuentes", "comparable", "cambio_fuente", "entre_fuentes", "incendios_motivo", "carpeta"]
 PESADOS = ["tot", "filas", "incendios", "notas", "tipos"]
 
 
@@ -497,7 +507,8 @@ def gana(nuevo, previo):
     (Sentinel-2 a 10 m, con incendios y destino) sobre la serie rápida; entre dos rápidas, la que midió
     los incendios (C-35: la serie rápida corrida con --incendios); entre iguales, la serie sobre una
     corrida directa. Una comparación sale siempre de una sola carpeta."""
-    rango = lambda x: (x["metodo"] != "rapida",  # noqa: E731
+    rango = lambda x: (not x.get("_solo_llena"),  # noqa: E731  (C-38: los pares entre fuentes solo llenan huecos)
+                       x["metodo"] != "rapida",
                        x["metodo"] == "rapida" and bool(x.get("incendios_medidos")),
                        bool(x["serie"]))
     return rango(nuevo) > rango(previo)
@@ -853,6 +864,11 @@ def unir_comparaciones(carpetas, ancho_px):
     (comparaciones, carpeta de la serie principal, carpeta de la serie oficial); las series rápidas más cortas
     solo aportan sus comparaciones y deben cuadrar con la principal (`cuadre_complementaria`)."""
     periodos, series, por_carpeta = {}, [], {}
+    # Pares entre fuentes de la serie rápida (C-38, pares.json de src/pares_entre_fuentes.py): van al final,
+    # con las fuentes de la serie principal, y solo llenan los pares que ninguna otra carpeta tiene
+    entre = [c for c in carpetas if (Path(c) / "pares.json").exists() and not list(Path(c).glob("serie_*.csv"))]
+    carpetas = [c for c in carpetas if c not in entre] + entre
+    meta_rapida = None
     for c in carpetas:
         claves = sorted(x.stem.removeprefix("balance_") for x in Path(c).glob("balance_*.csv"))
         if not claves:
@@ -860,6 +876,13 @@ def unir_comparaciones(carpetas, ancho_px):
         meta = meta_serie(c) if list(Path(c).glob("serie_*.csv")) else None
         if meta:
             series.append((c, meta))
+            if es_rapida(meta) and (meta_rapida is None or len(meta["anios"]) > len(meta_rapida["anios"])):
+                meta_rapida = meta
+        solo_llena = c in entre
+        if solo_llena:
+            if meta_rapida is None:
+                sys.exit(f"{c} trae pares entre fuentes: hace falta también la carpeta de la serie rápida.")
+            meta = meta_rapida
         rapida = es_rapida(meta)
         # La carpeta midió los incendios (dNBR de los polígonos de CONAFOR) aunque algún par no tenga polígonos
         midio = (Path(c) / "incendios_dnbr.csv").exists() or any(Path(c).glob("incendios_dnbr_*.csv"))
@@ -868,6 +891,10 @@ def unir_comparaciones(carpetas, ancho_px):
             pp["metodo"] = "preliminar" if pp["preliminar"] else "rapida" if rapida else "oficial"
             pp["incendios_medidos"] = midio
             pp["carpeta"] = Path(c).name
+            if solo_llena:
+                pp["_solo_llena"] = True
+                pp["entre_fuentes"] = True
+                pp["comparable"] = False
             if not pp["preliminar"]:
                 por_carpeta.setdefault(c, []).append({k: pp[k] for k in ("clave", "base", "actual", "filas")})
             fa = fuentes_de(meta, [pp["base"], pp["actual"]])
@@ -885,6 +912,19 @@ def unir_comparaciones(carpetas, ancho_px):
         sys.exit("Con varias carpetas de serie, la más larga debe ser la rápida (--fuentes rapidas); puede haber "
                  "una oficial y series rápidas más cortas que solo aportan sus comparaciones (C-35).")
     carpeta_oficial = oficiales[0] if oficiales else None
+    # Pares entre fuentes (C-38): misma malla que la principal (su PNG ya viene reducido) y mismo bosque por año
+    if entre:
+        ref = next((pp for pp in periodos.values() if not pp.get("_solo_llena") and pp["_malla"][2] is not None), None)
+        for pp in periodos.values():
+            if pp.get("_solo_llena"):
+                if ref is None or pp["_malla"][0] != ref["_malla"][0] or pp["_malla"][1] not in (None, ref["_malla"][1]):
+                    sys.exit(f"{pp['carpeta']}/{pp['clave']}: la cuadrícula no tiene la malla de la serie principal.")
+                pp["_malla"] = ref["_malla"]
+        for c in entre:
+            pares = cuadre_complementaria(por_carpeta.get(carpeta_serie, []), por_carpeta.get(c, []), Path(c).name)
+            usados = sum(1 for pp in periodos.values() if pp.get("_solo_llena") and pp["carpeta"] == Path(c).name)
+            print(f"Pares entre fuentes {Path(c).name}: el bosque cuadra con la principal en {len(pares)} par(es); "
+                  f"{usados} llenan pares que nadie más tiene.")
     # Series rápidas complementarias (C-35, p. ej. la corrida con --incendios): solo sus comparaciones, que ganan
     # a las de la principal si midieron los incendios; su bosque debe ser el de la principal
     for c in complementarias:

@@ -445,6 +445,13 @@ solo las que tienen hectáreas en el estado, en orden de hectáreas. Una línea 
 final, pierde, gana y neto) del estado o del municipio. Las pérdidas suman el área inicial de U menos la diagonal de
 la matriz (pruebas: `pruebas/test_c37_uso_a_seguir.py`).
 
+**Pares entre fuentes (C-38).** Con la carpeta `resultados/edomex_serie_2010_2025_rapida_entre_fuentes/` como cuarta
+carpeta, la página tiene los 120 pares de 2010–2025: sus 71 pares (los que cruzan un cambio de fuente) solo llenan los
+que no trae ninguna otra carpeta. En todo par entre fuentes se ven el balance, el mapa y el detalle por municipio con la
+insignia «Fuentes distintas» y el aviso de que parte de la pérdida o ganancia puede ser solo por el cambio de fuente
+(tómese como referencia); la pérdida por incendio y el destino propio quedan «sin dato». Para regenerar, agregar la
+carpeta al final de las de siempre (pruebas: `pruebas/test_c38_entre_fuentes_pagina.py`).
+
 **Encabezado con la superficie forestal (C-36).** El encabezado fijo trae, siempre visibles (compactas en el teléfono), la
 «Superficie forestal» de la zona INEGI Serie VII ampliada (≈ PROBOSQUE en la línea pequeña) y el «Bosque con copa medido» del
 año «Hasta» (o del año de «Un año»), que es la parte arbolada medida con satélite. Con un municipio elegido pasan a ser las

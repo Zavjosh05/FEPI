@@ -99,6 +99,11 @@ h3 { font-size: 1.1rem; }
 .comparar .pista { font-size: .85rem; color: var(--ink-3); margin: 0; max-width: 44ch; }
 .comparar .pista.preliminar { color: var(--aviso-ink); background: var(--aviso-bg); padding: 4px 8px; border-radius: 6px; }
 .aviso p { margin: 0; } .aviso p + p { margin-top: 6px; }
+/* C-38: par entre fuentes distintas (insignia persistente en el balance, el mapa y el detalle) */
+.insignia-fuentes { display: inline-block; font-weight: 700; font-size: .78rem; letter-spacing: .02em; padding: 1px 8px; margin-right: 6px; border-radius: 999px; border: 1.5px solid currentColor; vertical-align: 1px; white-space: nowrap; }
+.cifra-fuentes { grid-column: 1 / -1; color: var(--aviso-ink); background: var(--aviso-bg); }
+.cifra-fuentes small { display: block; margin-top: 4px; font-size: .88rem; }
+.insignia-mapa { position: absolute; left: 12px; bottom: 44px; max-width: min(460px, 70%); background: var(--aviso-bg); color: var(--aviso-ink); border-radius: 8px; padding: 6px 10px; font-size: .84rem; box-shadow: 0 4px 12px rgba(0, 0, 0, .12); z-index: 2; pointer-events: none; }
 .pagina > *, .controles, .comparar, .evolucion > div { min-width: 0; }
 .selector-anios select { max-width: 100%; }
 .detalle .tabla-detalle, .evolucion .tabla-detalle { overflow-x: auto; max-width: 100%; }
@@ -1004,6 +1009,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         </div>
         <div class="escala" id="escala"></div>
         <div class="aviso-capa" id="aviso-capa" role="note" hidden></div>
+        <div class="insignia-mapa" id="mapa-fuentes-distintas" role="note" hidden></div>
         <div class="cargando" id="cargando" role="status" aria-live="polite">Cargando datos…</div>
         <div class="globo" id="globo" hidden></div>
         <div class="capa-clic" id="capa-clic" role="status" aria-live="polite" hidden></div>
@@ -2015,7 +2021,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     pista.classList.toggle("sin-datos", !!falta);
     pista.textContent = falta ? (cruzaTramo(st.desde, st.hasta) ? `Cambio de fuente: no comparable. ${st.desde} y ${st.hasta} están en tramos distintos de la serie rápida.` : `Sin balance de bosque NDVI para ${st.desde} → ${st.hasta}.${hayCapasAnuales ? " El «Antes / después» del mapa dice qué capas tienen esos años." : ""}`)
       : p.preliminar ? `Preliminar: compara las imágenes ${p.meses} de ${p.base} y de ${p.actual}, otra temporada que la de los balances anuales.`
-      : noComparable(p) ? `Cambio de fuente: no comparable. ${p.base} y ${p.actual} están en tramos distintos de la serie rápida.`
+      : noComparable(p) ? `Fuentes distintas: ${textoFuentesDistintas(p)}`
       : `Compara el bosque de ${p.base} con el de ${p.actual}, de la ${p.metodo === "oficial" ? "serie oficial (Sentinel-2 a 10 m, noviembre-diciembre)" : p.serie ? "serie rápida" : "corrida directa"}${p.serie ? ": cada año vale lo mismo en todas sus comparaciones" : ""}.`;
     pista.classList.toggle("sin-datos", !!falta || noComparable(p));
   }
@@ -2382,6 +2388,14 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   }
   function pintarMapbiomas() { pintarCifrasSup(); pintarSuperficie(); pintarEvolucionMB(); pintarBalanceMB(); pintarEvolucionZA(); pintarBalanceZA(); }
   // Comparación que cruza un reinicio de la cadena (C-26): nunca se presenta como cambio del bosque
+  // Par entre fuentes distintas (C-38): se muestran sus cifras, siempre con la insignia y el aviso
+  function textoFuentesDistintas(p) {
+    const ib = infoPer(p, p.base), ia = infoPer(p, p.actual);
+    return `Este par compara años medidos con fuentes distintas (${ib.sensor} y ${ia.sensor}): parte de la pérdida o ganancia puede ser solo por el cambio de fuente; tómalo como referencia.`;
+  }
+  const INSIGNIA_FUENTES = `<span class="insignia-fuentes">Fuentes distintas</span>`;
+  const avisoFuentesHTML = (p, id, extra = "") => `<div class="aviso aviso-fuentes" id="${id}" role="note"><p>${INSIGNIA_FUENTES}${esc(textoFuentesDistintas(p))}${extra}</p></div>`;
+  const SIN_DATO_FUENTES = " La pérdida por incendio y el destino propio quedan «sin dato»: la comparación entre fuentes no los mide.";
   function avisoNoComparable(p) {
     const ib = infoPer(p, p.base), ia = infoPer(p, p.actual);
     const tramos = TRAMOS.filter(([x, y]) => y > x).map(([x, y]) => `${x}–${y}`);
@@ -2399,6 +2413,9 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     const elEstadoBarra = document.getElementById("estado-barra");
     let notas;
     const falta = faltaNdvi();
+    const insMapa = document.getElementById("mapa-fuentes-distintas"), pIns = !enAnio() && !falta ? P() : null;
+    insMapa.hidden = !noComparable(pIns);
+    insMapa.innerHTML = noComparable(pIns) ? `${INSIGNIA_FUENTES}${esc(textoFuentesDistintas(pIns))}` : "";
     const pistaAnio = document.getElementById("pista-anio");
     pistaAnio.classList.toggle("sin-datos", enAnio() && !!falta);
     if (elEstadoBarra) {
@@ -2481,10 +2498,13 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         : tile("Pérdida por incendio", esSinDatos(p) ? "sin dato" : nf.format(tt.inc), incNota, "--c-incendio");
       const ncTxt = `cambio de fuente en ${listaAnios(p.cambio_fuente || [])}`;
       elCifras.innerHTML = nc ? [
+        `<div class="cifra cifra-fuentes" id="cifra-fuentes-distintas" role="note"><span class="etiqueta">${INSIGNIA_FUENTES}${ncTxt}</span><small>${esc(textoFuentesDistintas(p))}</small></div>`,
         tile(`Bosque ${p.base_txt}`, nf.format(tt.base), `hectáreas · ${esc(ib.sensor)}`),
         tile(`Bosque ${p.actual_txt}`, nf.format(tt.actual), `hectáreas · ${esc(ia.sensor)}`),
-        `<div class="cifra cifra-sin-datos" id="cifra-no-comparable" role="status"><span class="etiqueta">Cambio neto</span><b>No comparable</b><small>${ncTxt}: la diferencia mezcla el cambio del bosque con el de la fuente.</small></div>`,
-        tile("Pérdidas y ganancia", "no comparable", ncTxt),
+        tile("Cambio neto", signo(neto), `ha · ${pctTxt(neto / tt.base * 100)} · referencia`),
+        tile("Pérdida por incendio", "sin dato", "no se mide entre fuentes", "--c-incendio"),
+        tile("Otras pérdidas", nf.format(tt.otras), "ha · referencia", "--c-otra"),
+        tile("Ganancia", nf.format(tt.gan), "ha · referencia", "--c-ganancia"),
       ].join("") : [
         tile(`Bosque ${p.base_txt}`, nf.format(tt.base), "hectáreas"),
         tile(`Bosque ${p.actual_txt}`, nf.format(tt.actual), "hectáreas"),
@@ -2498,7 +2518,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         btnInc.addEventListener("click", alternarAislarIncendios);
         btnInc.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); alternarAislarIncendios(); } });
       }
-      notas = nc ? [avisoNoComparable(p)] : [...p.notas];
+      notas = nc ? [`<span id="aviso-fuentes-distintas">${INSIGNIA_FUENTES}${esc(textoFuentesDistintas(p))}</span>${SIN_DATO_FUENTES} La serie se reinicia en ${listaAnios(p.cambio_fuente || [])}.`] : [...p.notas];
       if (!nc && ib.grupo !== ia.grupo) {
         notas.push(`<strong>Cambio de sensor entre eras:</strong> ${p.base} usa ${esc(ib.sensor)} (${ib.resolucion_m} m) y ${p.actual} usa ${esc(ia.sensor)} (${ia.resolucion_m} m). La diferencia de resolución y calibración puede introducir variaciones aparentes, especialmente en bordes de bosque.`);
       }
@@ -3563,7 +3583,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     }
     if (!st.sel) {
       const p = P();
-      el.innerHTML = `<h3>Detalle</h3><p class="vacio">Toca un municipio en el mapa o en la tabla, o búscalo por nombre, para ver sus cifras en cada comparación${S ? ", su serie" : ""}${hayTipos ? " y su desglose por tipo de bosque" : ""}.</p>`
+      el.innerHTML = `<h3>Detalle</h3>${noComparable(p) ? avisoFuentesHTML(p, "detalle-fuentes-distintas") : ""}<p class="vacio">Toca un municipio en el mapa o en la tabla, o búscalo por nombre, para ver sus cifras en cada comparación${S ? ", su serie" : ""}${hayTipos ? " y su desglose por tipo de bosque" : ""}.</p>`
         + seccionTipos(p.tipos && p.tipos.tot, `${D.titulo}, total`);
       activarGraficas(el);
       return;
@@ -3571,6 +3591,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     const filas = [["Bosque inicial", "base"], ["Pérdida por incendio", "inc"], ["Otras pérdidas", "otras"],
                    ["Ganancia", "gan"], ["Bosque final", "actual"], ["Cambio neto", "neto"]];
     const pAct = P();
+    const avisoDet = noComparable(pAct) ? avisoFuentesHTML(pAct, "detalle-fuentes-distintas") : "";
     const cols = indicesDetalle(st.p).map(i => D.periodos[i]).map(p => ({ p, f: p.filas && p.filas[st.sel], act: p === pAct }));
     const fAct = pAct.filas[st.sel];
     const resumenActivo = cols.length > 6 && fAct
@@ -3579,7 +3600,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
           <dt>Cambio neto</dt><dd>${signo(fAct[I.neto])} ha${fAct[I.base] >= D.minimo ? ` (${pctTxt(pct(fAct))})` : ""}</dd>
           <dt>Incendio / otras / ganancia</dt><dd>${incTxt(fAct[I.inc], pAct)} / ${n0(fAct[I.otras])} / ${n0(fAct[I.gan])}</dd></dl></div>`
       : "";
-    el.innerHTML = `<h3>${esc(st.sel)}</h3>` + (S ? graficaSerie(st.sel) : "") + resumenActivo + `
+    el.innerHTML = `<h3>${esc(st.sel)}</h3>` + avisoDet + (S ? graficaSerie(st.sel) : "") + resumenActivo + `
       <h4>Comparaciones de años consecutivos${cols.length < D.periodos.length ? ` (${cols.length} de ${D.periodos.length}; las demás, con el selector «Desde → Hasta»)` : ""}</h4>
       <div class="tabla-detalle" tabindex="0"><table><thead><tr><th>Hectáreas</th>${cols.map(c => `<th class="${c.act ? "col-activa" : ""}" title="${c.p.etiqueta}${c.p.preliminar ? " · preliminar" : ""}">${c.p.corto}</th>`).join("")}</tr></thead>
       <tbody>${filas.map(([etq, campo]) => `<tr><td>${etq}</td>${cols.map(c => `<td class="${c.act ? "col-activa" : ""}">${c.f ? (campo === "neto" ? signo(c.f[I.neto]) : campo === "inc" ? incTxt(c.f[I.inc], c.p) : n0(c.f[I[campo]])) : "—"}</td>`).join("")}</tr>`).join("")}
@@ -4145,7 +4166,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     pintarReparto(p, tiposMapa, sinInc);
     el.innerHTML = `<header><h2 id="balance-titulo">Balance del periodo · ${esc(p.etiqueta)}${p.preliminar ? " (preliminar)" : ""}</h2>
         <p id="balance-resumen">${esc(quien)}: bosque inicial ${ha(v.base)} (${p.base_txt}) → bosque final ${ha(v.actual)} (${p.actual_txt}); cambio neto ${signo(v.neto)} ha${v.base >= D.minimo ? ` (${pctTxt(v.neto / v.base * 100)})` : ""}. ${st.sel ? "Quita la selección para ver el Estado." : "Elige un municipio para ver el suyo."}</p></header>
-      ${noComparable(p) ? `<div class="aviso" id="balance-no-comparable" role="note"><p>${avisoNoComparable(p).replace(' id="aviso-no-comparable"', "")} La cascada y el histograma se muestran solo como referencia de lo que cambió entre fuentes.</p></div>` : ""}
+      ${noComparable(p) ? avisoFuentesHTML(p, "balance-fuentes-distintas", `${SIN_DATO_FUENTES} La cascada y el histograma son solo una referencia de lo que cambió entre las dos fuentes.`) : ""}
       ${p.preliminar ? `<div class="aviso" id="balance-aviso" role="note"><p>Preliminar: es otra temporada (${esc(p.meses)}) y usa su propio umbral; estas hectáreas no se comparan con las de los balances anuales de noviembre-diciembre.</p></div>` : ""}
       ${graficaBalanceAnual(p, v, sinInc, quien, angosta)}
       <details class="balance-mas" id="balance-mas"${balanceMasAbierto ? " open" : ""}><summary>Cascada del balance, municipios según su cambio y tipos de bosque</summary><div class="balance-mas-int">
@@ -4947,7 +4968,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       anios = `${p.base}–${p.actual}`;
       const escn = p.escenas && p.escenas[0] ? ` (${p.escenas[0]} y ${p.escenas[1]} escenas)` : "";
       const inc = p.incendios && p.incendios.n ? ` Incendios del periodo: ${nf.format(p.incendios.n)}; de ${ha(p.incendios.poligono)} reportadas por CONAFOR, ${ha(p.incendios.quemado)} tienen dNBR ≥ 0.27 y ${ha(p.incendios.perdido)} quedaron sin copa.` : "";
-      metodo = `${noComparable(p) ? "Cambio de fuente: no comparable. " : ""}Bosque = NDVI ≥ ${p.umbral.toFixed(2)} (umbral provisional) dentro de la zona forestal de INEGI Serie VII, con ${sensorPer} de cada año${escn}. Un píxel cambia de clase solo si su NDVI cambió al menos 0.10${p.serie ? "; las comparaciones nov-dic salen de la serie encadenada" : ""}. Quemado = dNBR ≥ 0.27 dentro de los polígonos de incendio de CONAFOR.${inc} Las “otras pérdidas” están por verificar: pueden ser tala, plaga, nieve o ruido.`;
+      metodo = `${noComparable(p) ? "Fuentes distintas: tómalo como referencia. " : ""}Bosque = NDVI ≥ ${p.umbral.toFixed(2)} (umbral provisional) dentro de la zona forestal de INEGI Serie VII, con ${sensorPer} de cada año${escn}. Un píxel cambia de clase solo si su NDVI cambió al menos 0.10${p.serie ? "; las comparaciones nov-dic salen de la serie encadenada" : ""}. Quemado = dNBR ≥ 0.27 dentro de los polígonos de incendio de CONAFOR.${inc} Las “otras pérdidas” están por verificar: pueden ser tala, plaga, nieve o ruido.`;
     }
     const tieneLandsat = S && hayTransicionSensores(S.anios);
     document.getElementById("pie").innerHTML = `

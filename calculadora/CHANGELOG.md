@@ -43,6 +43,12 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Agregado
 
+- **Pares entre fuentes en la página** (C-38). `mapa_interactivo.py` acepta la carpeta de `src/pares_entre_fuentes.py`
+  (reconocida por `pares.json`): sus 71 pares solo llenan los que no tiene ninguna otra carpeta, con las fuentes de la
+  serie rápida, su cuadrícula ya reducida y el cuadre del bosque por año contra la serie. La página muestra el balance,
+  el mapa y el detalle de todo par con `comparable: false` con la insignia «Fuentes distintas» y el aviso de que parte
+  de la pérdida o ganancia puede ser solo por el cambio de fuente; incendio y destino propio, «sin dato». Prueba:
+  `pruebas/test_c38_entre_fuentes_pagina.py`.
 - **«Uso a seguir» en el antes y después del uso del suelo** (C-37). Selector en el plegable de MapBiomas: Bosque (por
   omisión, las capas de C-33 sin cambios) o cualquier otro uso U. Con U, una capa por cada uso al que pasó U (pérdidas,
   tonos cálidos, % del área de U en el año inicial), una por cada uso del que llegó (ganancias, tonos fríos, % de lo que

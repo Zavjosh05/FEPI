@@ -96,8 +96,13 @@ def test_hu_7_2_balance_del_estado_coincide_con_los_csv(indice, comparaciones, m
         pares_serie = {(a, b) for i, a in enumerate(anios) for b in anios[i + 1:]}
     anuales = [c for c in comparaciones if not c["preliminar"]]
     preliminares = [c for c in comparaciones if c["preliminar"]]
-    assert {(c["base"], c["actual"]) for c in anuales} == pares_serie
-    assert len(anuales) == len(pares_serie)
+    if any(not c.get("comparable", True) and (c["base"], c["actual"]) not in pares_serie for c in anuales):
+        esperados = {(a, b) for i, a in enumerate(anios) for b in anios[i + 1:]}
+        assert pares_serie <= esperados
+    else:
+        esperados = pares_serie
+    assert {(c["base"], c["actual"]) for c in anuales} == esperados
+    assert len(anuales) == len(esperados)
     if PRELIMINAR.exists() and list(PRELIMINAR.glob("balance_*.csv")):
         assert len(preliminares) >= 1
     assert len(comparaciones) == len(anuales) + len(preliminares) >= 4
