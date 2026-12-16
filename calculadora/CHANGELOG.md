@@ -67,7 +67,9 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
   incendios dice por qué. El índice trae `carpeta` por comparación (las pruebas la usan para leer sus CSV). En la
   página, el balance por año separa el incendio en el grupo «Periodo» de esas comparaciones y las barras de año (de la
   principal) lo dicen «sin dato»; ya no se da por hecho que una comparación rápida no separa el incendio. Pruebas:
-  `pruebas/test_c35_incendios_rapida.py` (carpetas sintéticas, sin red).
+  `pruebas/test_c35_incendios_rapida.py` (carpetas sintéticas, sin red, más verificación en vivo con
+  `resultados/edomex_serie_2017_2023_incendios/`: 4,761 incendios CONAFOR 2017–2023, cuadre exacto de 0.00 ha
+  contra la serie rápida principal, y página regenerada con las cinco carpetas).
 
 - **Destino del bosque perdido según MapBiomas** (C-35, parte 1 de 2, pedido de Joshua el 16-dic-2026). En «Incendios y
   uso», la tarjeta «A qué uso pasó el terreno perdido» trae debajo del clasificador propio un bloque rotulado «Segunda
