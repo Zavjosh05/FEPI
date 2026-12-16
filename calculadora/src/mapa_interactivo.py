@@ -38,7 +38,8 @@ serie_*.csv, tendencia_*.csv, bosque_por_anio.tif y anio_perdida.tif). Si dos ca
 par de años y la misma temporada, gana el método oficial (Sentinel-2 10 m) sobre la serie rápida y,
 entre iguales, la serie sobre la corrida directa (C-26). Puede haber dos series: la rápida (la más
 larga, principal: evolución, tendencia y año de pérdida) y la oficial, que da las cifras de sus años
-en «Un año»; la evolución no mezcla métodos y muestra los puntos oficiales aparte. Todas deben ser de la misma zona (mismo
+en «Un año»; además, series rápidas más cortas que solo aportan sus comparaciones (C-35: la corrida con
+--incendios, que gana a la principal en sus pares y debe tener su mismo bosque, ±0.5 ha por unidad); la evolución no mezcla métodos y muestra los puntos oficiales aparte. Todas deben ser de la misma zona (mismo
 --aoi), para que sus rásters coincidan. Solo las librerías D3 y TopoJSON se cargan de internet
 (cdnjs).
 
@@ -87,6 +88,7 @@ BOSQUE_MINIMO_HA = 500
 CAMPOS = {"bosque_base_ha": "base", "perdida_incendio_ha": "inc", "otras_perdidas_ha": "otras",
           "ganancia_ha": "gan", "bosque_afectado_por_fuego_ha": "afect", "bosque_actual_ha": "actual",
           "cambio_neto_ha": "neto"}
+IC = {v: i for i, v in enumerate(CAMPOS.values())}
 # Desglose por tipo de bosque (tipo_bosque_<base>_<actual>.csv, desde 0.6.0)
 CAMPOS_TIPO = {"bosque_base_ha": "base", "perdida_incendio_ha": "inc", "otras_perdidas_ha": "otras",
                "ganancia_ha": "gan", "bosque_actual_ha": "actual", "cambio_neto_ha": "neto"}
@@ -441,7 +443,7 @@ def preparar_periodo(carpeta, clave, ancho_px):
 LIGEROS = ["id", "clave", "base", "actual", "preliminar", "serie", "etiqueta", "meses", "base_txt",
            "actual_txt", "corto", "sufijo", "umbral", "escenas", "fuego_incompleto", "tiene_tipos",
            "anios_sin_capa", "incendios_estado", "destino_estado", "base_ha", "actual_ha",
-           "metodo", "fuentes", "comparable", "cambio_fuente", "incendios_motivo"]
+           "metodo", "fuentes", "comparable", "cambio_fuente", "incendios_motivo", "carpeta"]
 PESADOS = ["tot", "filas", "incendios", "notas", "tipos"]
 
 
@@ -492,10 +494,44 @@ def fuentes_de(meta, anios=None):
 
 def gana(nuevo, previo):
     """Regla de unión (C-26) para dos comparaciones del mismo par y temporada: gana el método oficial
-    (Sentinel-2 a 10 m, con incendios y destino) sobre la serie rápida; entre dos del mismo método,
-    la serie sobre una corrida directa. Una comparación sale siempre de una sola carpeta."""
-    rango = lambda x: (x["metodo"] != "rapida", bool(x["serie"]))  # noqa: E731
+    (Sentinel-2 a 10 m, con incendios y destino) sobre la serie rápida; entre dos rápidas, la que midió
+    los incendios (C-35: la serie rápida corrida con --incendios); entre iguales, la serie sobre una
+    corrida directa. Una comparación sale siempre de una sola carpeta."""
+    rango = lambda x: (x["metodo"] != "rapida",  # noqa: E731
+                       x["metodo"] == "rapida" and bool(x.get("incendios_medidos")),
+                       bool(x["serie"]))
     return rango(nuevo) > rango(previo)
+
+
+# Cuadre del bosque de una serie rápida complementaria con la principal (C-35), por unidad y en ha
+TOLERANCIA_CUADRE_HA = 0.5
+
+
+def cuadre_complementaria(principal, complementaria, nombre):
+    """Comprueba que una serie rápida complementaria (más corta, p. ej. corrida con --incendios) tenga el
+    mismo bosque que la principal: para cada par suyo, el bosque base y el actual de cada unidad contra el
+    de ese año en la principal (de cualquier par de la principal que lo tenga). `principal` y
+    `complementaria` son listas de comparaciones (preparar_periodo) de la temporada normal. Regresa la
+    lista de pares comprobados; si algo difiere más de TOLERANCIA_CUADRE_HA, termina con un mensaje."""
+    ref = {}
+    for pp in principal:
+        for anio, k in ((pp["base"], "base"), (pp["actual"], "actual")):
+            ref.setdefault(anio, {u: f[IC[k]] for u, f in pp["filas"].items()})
+    comprobados, errores = [], []
+    for pp in complementaria:
+        for anio, k in ((pp["base"], "base"), (pp["actual"], "actual")):
+            if anio not in ref:
+                errores.append(f"{pp['clave']}: la serie principal no tiene el año {anio}")
+                continue
+            for u, f in pp["filas"].items():
+                r = ref[anio].get(u)
+                if r is None or abs(f[IC[k]] - r) > TOLERANCIA_CUADRE_HA:
+                    errores.append(f"{pp['clave']}, {u}, bosque {anio}: {f[IC[k]]} contra {r} de la principal")
+        comprobados.append(pp["clave"])
+    if errores:
+        sys.exit(f"La serie {nombre} no cuadra con la serie rápida principal (tolerancia "
+                 f"{TOLERANCIA_CUADRE_HA} ha por unidad; {len(errores)} diferencia(s)): " + "; ".join(errores[:5]))
+    return comprobados
 
 
 def preparar_serie(carpeta, f):
@@ -812,11 +848,11 @@ def _orden_periodo(x, max_lapso):
     return (grupo, lapso, x["base"], x["actual"], x["id"])
 
 
-def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, conafor=None, infys=None,
-                zona_forestal=None, limite=None, hansen=None, mapbiomas=None, zona_ampliada=None):
-    """Todos los archivos de datos de la página: {ruta relativa a datos/: dict (JSON) o bytes (PNG)}.
-    Los dos modos de salida usan exactamente estos archivos."""
-    periodos, series = {}, []
+def unir_comparaciones(carpetas, ancho_px):
+    """Comparaciones de todas las carpetas, una por par y temporada según `gana` (C-26 y C-35). Regresa
+    (comparaciones, carpeta de la serie principal, carpeta de la serie oficial); las series rápidas más cortas
+    solo aportan sus comparaciones y deben cuadrar con la principal (`cuadre_complementaria`)."""
+    periodos, series, por_carpeta = {}, [], {}
     for c in carpetas:
         claves = sorted(x.stem.removeprefix("balance_") for x in Path(c).glob("balance_*.csv"))
         if not claves:
@@ -825,9 +861,15 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
         if meta:
             series.append((c, meta))
         rapida = es_rapida(meta)
+        # La carpeta midió los incendios (dNBR de los polígonos de CONAFOR) aunque algún par no tenga polígonos
+        midio = (Path(c) / "incendios_dnbr.csv").exists() or any(Path(c).glob("incendios_dnbr_*.csv"))
         for clave in claves:
             pp = preparar_periodo(c, clave, ancho_px)
             pp["metodo"] = "preliminar" if pp["preliminar"] else "rapida" if rapida else "oficial"
+            pp["incendios_medidos"] = midio
+            pp["carpeta"] = Path(c).name
+            if not pp["preliminar"]:
+                por_carpeta.setdefault(c, []).append({k: pp[k] for k in ("clave", "base", "actual", "filas")})
             fa = fuentes_de(meta, [pp["base"], pp["actual"]])
             pp["fuentes"] = [fa[str(pp["base"])], fa[str(pp["actual"])]]
             llave = (clave, tuple(pp["_ventana"]))
@@ -838,11 +880,25 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
     series.sort(key=lambda cm: -len(cm[1]["anios"]))
     carpeta_serie = series[0][0] if series else None
     oficiales = [c for c, m in series[1:] if not es_rapida(m)]
-    if len(series) > 1 and (len(oficiales) != len(series) - 1 or len(oficiales) > 1 or not es_rapida(series[0][1])):
-        sys.exit("Con dos carpetas de serie, la más larga debe ser la rápida (--fuentes rapidas) y la otra la "
-                 "oficial; no se admiten más.")
+    complementarias = [c for c, m in series[1:] if es_rapida(m)]
+    if len(series) > 1 and (len(oficiales) > 1 or not es_rapida(series[0][1])):
+        sys.exit("Con varias carpetas de serie, la más larga debe ser la rápida (--fuentes rapidas); puede haber "
+                 "una oficial y series rápidas más cortas que solo aportan sus comparaciones (C-35).")
     carpeta_oficial = oficiales[0] if oficiales else None
-    periodos = list(periodos.values())
+    # Series rápidas complementarias (C-35, p. ej. la corrida con --incendios): solo sus comparaciones, que ganan
+    # a las de la principal si midieron los incendios; su bosque debe ser el de la principal
+    for c in complementarias:
+        pares = cuadre_complementaria(por_carpeta.get(carpeta_serie, []), por_carpeta.get(c, []), Path(c).name)
+        print(f"Serie complementaria {Path(c).name}: el bosque cuadra con la principal en {len(pares)} par(es) "
+              f"(tolerancia {TOLERANCIA_CUADRE_HA} ha por unidad).")
+    return list(periodos.values()), carpeta_serie, carpeta_oficial
+
+
+def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, conafor=None, infys=None,
+                zona_forestal=None, limite=None, hansen=None, mapbiomas=None, zona_ampliada=None):
+    """Todos los archivos de datos de la página: {ruta relativa a datos/: dict (JSON) o bytes (PNG)}.
+    Los dos modos de salida usan exactamente estos archivos."""
+    periodos, carpeta_serie, carpeta_oficial = unir_comparaciones(carpetas, ancho_px)
     max_lapso = max((x["actual"] - x["base"] for x in periodos if not x["preliminar"]), default=0)
     periodos.sort(key=lambda x: _orden_periodo(x, max_lapso))
     mallas = {(pp["_malla"][0], pp["_malla"][1], tuple(round(v) for v in pp["_malla"][2])) for pp in periodos}
@@ -907,10 +963,13 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
                                   else "parcial" if pp["incendios"].get("n") else "sin_datos")
         pp["incendios_motivo"] = ""
         if pp["metodo"] == "rapida" and pp["_inc"] is None:
-            # La serie rápida no calcula el dNBR de cada incendio: su pérdida por incendio no se conoce
+            # La serie rápida no calcula el dNBR de cada incendio: su pérdida por incendio no se conoce. Si la
+            # carpeta sí los midió (C-35) y el par no tiene polígonos, es que no hay capa de CONAFOR (antes de 2019)
             pp["incendios_estado"] = "sin_datos"
-            pp["incendios_motivo"] = ("La serie rápida no calcula la pérdida por incendio (no mide el dNBR de "
-                                      "cada polígono de CONAFOR)")
+            pp["incendios_motivo"] = (
+                f"No hay polígonos de incendios de CONAFOR para {pp['base']} → {pp['actual']} (la capa de IDEFOR "
+                f"empieza en 2019)" if pp["incendios_medidos"] else
+                "La serie rápida no calcula la pérdida por incendio (no mide el dNBR de cada polígono de CONAFOR)")
         lista = lista_incendios(pp["_inc"], ubic) if pp["_inc"] is not None else []
         archivos[f"incendios/{pp['id']}.json"] = {
             "id": pp["id"], "clave": pp["clave"], "etiqueta": pp["etiqueta"], "preliminar": pp["preliminar"],

@@ -572,6 +572,14 @@ Se puede pedir solo una de las dos (`--salida` o `--sitio`).
   «Cambio de fuente: no comparable» y no dan cambio neto; en la evolución esos años dicen «cambio
   de fuente» y la línea se corta.
 - La pérdida por incendio de la serie rápida es «sin dato» (no calcula el dNBR por incendio).
+- **Serie rápida con incendios (C-35).** Puede ir una tercera carpeta de serie rápida, más corta, corrida con
+  `--incendios` (p. ej. `serie --anios 2017 … 2023 --pares clave --fuentes rapidas --incendios …`): solo aporta sus
+  comparaciones (no la evolución, la tendencia ni «Un año») y, en sus pares, gana a la rápida principal porque midió
+  los incendios; la oficial sigue ganando en los suyos. Antes de armar la página se comprueba que su bosque base y
+  actual de cada par y municipio cuadre con el de ese año en la principal (±0.5 ha); si no, se detiene. Un par suyo sin
+  polígonos de CONAFOR (antes de 2019) dice «sin dato» con ese motivo. En el balance por año, el grupo «Periodo»
+  separa el incendio y las barras de año (de la principal) no. El índice dice de qué carpeta salió cada comparación
+  (`carpeta`).
 
 #### Superficies comparables
 

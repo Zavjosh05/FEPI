@@ -43,6 +43,16 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Agregado
 
+- **Serie rápida con incendios en la página** (C-35, parte 2). `mapa_interactivo.py` acepta, además de la rápida
+  principal y la oficial, series rápidas más cortas que solo aportan sus comparaciones (`unir_comparaciones`). Regla
+  de unión (`gana`): la oficial gana; entre rápidas, la que midió los incendios (`incendios_medidos`); entre iguales, la
+  serie sobre la corrida directa. `cuadre_complementaria` exige que el bosque base y actual de cada par y unidad sea el
+  de ese año en la principal (±0.5 ha) o detiene la página. Un par sin polígonos de CONAFOR en una carpeta que sí midió
+  incendios dice por qué. El índice trae `carpeta` por comparación (las pruebas la usan para leer sus CSV). En la
+  página, el balance por año separa el incendio en el grupo «Periodo» de esas comparaciones y las barras de año (de la
+  principal) lo dicen «sin dato»; ya no se da por hecho que una comparación rápida no separa el incendio. Pruebas:
+  `pruebas/test_c35_incendios_rapida.py` (carpetas sintéticas, sin red).
+
 - **Destino del bosque perdido según MapBiomas** (C-35, parte 1 de 2, pedido de Joshua el 16-dic-2026). En «Incendios y
   uso», la tarjeta «A qué uso pasó el terreno perdido» trae debajo del clasificador propio un bloque rotulado «Segunda
   fuente, aparte de la medición propia» con la fila «bosque» de la matriz de transición a 30 m de C-33 para el par

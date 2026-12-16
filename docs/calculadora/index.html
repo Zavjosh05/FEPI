@@ -2621,7 +2621,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       const v = haCapa(c.k, st.sel);
       return `<button type="button" class="capa-btn" data-capa="${c.k}" aria-pressed="${!!st.capasComp[c.k]}" aria-label="${c.nombre}: ${v == null ? "sin dato" : ha(v)} en ${esc(quien)}. ${st.capasComp[c.k] ? "Visible; clic para ocultar" : "Oculta; clic para mostrar"}">
         <span class="muestra" style="background:var(${c.token})"></span>${c.nombre}<span class="capa-ha" data-ha="${v == null ? "" : Math.round(v)}">${v == null ? "sin dato" : ha(v)}</span></button>`;
-    }).join("") + `<p class="capas-nota">Hectáreas de ${esc(quien)} en ${esc(P().etiqueta)}; elige un municipio para ver las suyas. La pérdida incluye la de incendio${esSinDatos(P()) || P().metodo === "rapida" ? " (esta comparación no la separa)" : ""}.</p>`;
+    }).join("") + `<p class="capas-nota">Hectáreas de ${esc(quien)} en ${esc(P().etiqueta)}; elige un municipio para ver las suyas. La pérdida incluye la de incendio${esSinDatos(P()) ? " (esta comparación no la separa)" : ""}.</p>`;
     el.querySelectorAll(".capa-btn").forEach(b => b.addEventListener("click", () => {
       st.capasComp[b.dataset.capa] = !st.capasComp[b.dataset.capa];
       pintarCapasComp();
@@ -3926,7 +3926,8 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   // Cada año del periodo: la pérdida hacia abajo y la ganancia hacia arriba (cambio del año anterior a ese
   // año). Al final, el grupo «Periodo»: pérdida y ganancia totales del par y su cambio neto, que es el del
   // balance directo. En la serie rápida la pérdida son las «otras pérdidas» (no mide incendios); en la oficial,
-  // el incendio y las otras van apiladas dentro de la pérdida.
+  // el incendio y las otras van apiladas dentro de la pérdida. Una comparación rápida que midió los incendios (C-35)
+  // los separa en el grupo «Periodo»; sus años salen de la serie principal, que no los separa («sin dato»).
   function datosBalanceAnual(p, v, sinInc) {
     const nombre = st.sel, oficial = p.metodo === "oficial";
     const anual = [];
@@ -3940,14 +3941,15 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         }
         if (!r || r[IS.neto] == null) { anual.length = 0; break; }
         const inc = oficial ? (r[IS.inc] || 0) : 0, otras = (r[IS.otras] || 0) + (oficial ? 0 : (r[IS.inc] || 0));
-        anual.push({ g: String(a), etq: `${a - 1}→${a}`, inc, otras, gan: r[IS.gan] || 0, neto: r[IS.neto] });
+        anual.push({ g: String(a), etq: `${a - 1}→${a}`, inc, otras, gan: r[IS.gan] || 0, neto: r[IS.neto], sinInc: !oficial });
       }
     }
-    const per = { g: "periodo", etq: `${p.base}→${p.actual}`, inc: sinInc ? 0 : v.inc, otras: v.otras, gan: v.gan, neto: v.neto, periodo: true };
-    return { anual, per, oficial: oficial || p.preliminar, sinInc };
+    const per = { g: "periodo", etq: `${p.base}→${p.actual}`, inc: sinInc ? 0 : v.inc, otras: v.otras, gan: v.gan, neto: v.neto, periodo: true, sinInc };
+    const rapidaConInc = p.metodo === "rapida" && !sinInc;
+    return { anual, per, oficial: oficial || p.preliminar || rapidaConInc, rapidaConInc, sinInc };
   }
   function graficaBalanceAnual(p, v, sinInc, quien, angosta) {
-    const { anual, per, oficial } = datosBalanceAnual(p, v, sinInc);
+    const { anual, per, oficial, rapidaConInc } = datosBalanceAnual(p, v, sinInc);
     const w = angosta ? 340 : 960, h = angosta ? 256 : 290, m = { l: 48, r: 10, t: 24, b: 42 };
     // El grupo «Periodo» ocupa tres ranuras (pérdida, ganancia, neto); cada año, una
     const ranuras = anual.length + (anual.length ? 1 : 0) + 3;
@@ -3991,13 +3993,13 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     const sep = anual.length ? `<line class="ba-sep" x1="${(x0Per - paso / 2).toFixed(1)}" x2="${(x0Per - paso / 2).toFixed(1)}" y1="${m.t}" y2="${h - m.b + 4}"></line>` : "";
     const leyenda = `<li><span class="muestra" style="background:var(--bp-gan)"></span>Ganancia</li>`
       + (oficial ? `<li><span class="muestra" style="background:var(--bp-inc)"></span>Pérdida por incendio</li><li><span class="muestra" style="background:var(--bp-otras)"></span>Otras pérdidas</li>`
-                 : `<li><span class="muestra" style="background:var(--bp-otras)"></span>Pérdida (otras pérdidas: la serie rápida no mide incendios)</li>`)
+                 : `<li><span class="muestra" style="background:var(--bp-otras)"></span>Pérdida (otras pérdidas: esta comparación no separa el incendio)</li>`)
       + `<li><span class="muestra" style="background:var(--bp-neto)"></span>Cambio neto del periodo</li>`;
     const sumaNeto = anual.reduce((s, d) => s + d.neto, 0);
-    const porAnio = anual.length
+    const porAnio = (rapidaConInc && anual.length ? " En las barras de año la pérdida va toda como «otras pérdidas»: salen de la serie rápida principal, que no separa el incendio; el grupo «Periodo» sí lo separa." : "") + (anual.length
       ? ` Cada barra de año es el cambio del año anterior a ese año. Los netos de los años suman ${signo(sumaNeto)} ha, el mismo cambio neto del periodo; las pérdidas y ganancias de los años pueden sumar más que las del periodo porque un píxel puede perderse un año y recuperarse otro.`
-      : (p.actual - p.base > 1 ? (p.preliminar ? " Es otra temporada: sin desglose por año." : noComparable(p) ? " El par cruza un cambio de fuente: sin desglose por año." : "") : " Periodo de un año: solo el grupo «Periodo».");
-    const filasTabla = [...anual, per].map(d => `<tr data-grupo="${d.g}"><td>${d.periodo ? `Periodo ${d.etq}` : d.etq}</td>${oficial ? `<td>${d.periodo && sinInc ? "sin dato" : signo(-d.inc)}</td>` : ""}<td>${signo(-d.otras)}</td><td>${signo(d.gan)}</td><td><strong>${signo(d.neto)}</strong></td></tr>`).join("");
+      : (p.actual - p.base > 1 ? (p.preliminar ? " Es otra temporada: sin desglose por año." : noComparable(p) ? " El par cruza un cambio de fuente: sin desglose por año." : "") : " Periodo de un año: solo el grupo «Periodo»."));
+    const filasTabla = [...anual, per].map(d => `<tr data-grupo="${d.g}"><td>${d.periodo ? `Periodo ${d.etq}` : d.etq}</td>${oficial ? `<td>${d.sinInc ? "sin dato" : signo(-d.inc)}</td>` : ""}<td>${signo(-d.otras)}</td><td>${signo(d.gan)}</td><td><strong>${signo(d.neto)}</strong></td></tr>`).join("");
     return `<div class="grafica balance-anual" id="balance-anual"><h3>Pérdida y ganancia por año · ${esc(quien)}</h3>
       <div class="evo-graf"><svg viewBox="0 0 ${w} ${h}" role="group" aria-label="Pérdida y ganancia de bosque por año de ${esc(quien)}, ${esc(p.etiqueta)}">
         ${rejilla}<line class="base-y" x1="${m.l}" x2="${w - m.r}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}"></line>
@@ -4017,7 +4019,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         const perd = d.inc + d.otras;
         dato.innerHTML = `<b>${d.periodo ? `Periodo ${d.etq}` : d.etq}</b>`
           + `<div class="fila"><span class="muestra" style="background:var(--bp-gan)"></span>Ganancia: <strong>${signo(d.gan)} ha</strong></div>`
-          + (datos.oficial ? `<div class="fila"><span class="muestra" style="background:var(--bp-inc)"></span>Incendio: <strong>${d.periodo && datos.sinInc ? "sin dato" : signo(-d.inc) + " ha"}</strong></div><div class="fila"><span class="muestra" style="background:var(--bp-otras)"></span>Otras pérdidas: <strong>${signo(-d.otras)} ha</strong></div>`
+          + (datos.oficial ? `<div class="fila"><span class="muestra" style="background:var(--bp-inc)"></span>Incendio: <strong>${d.sinInc ? "sin dato" : signo(-d.inc) + " ha"}</strong></div><div class="fila"><span class="muestra" style="background:var(--bp-otras)"></span>Otras pérdidas: <strong>${signo(-d.otras)} ha</strong></div>`
                            : `<div class="fila"><span class="muestra" style="background:var(--bp-otras)"></span>Pérdida: <strong>${signo(-perd)} ha</strong></div>`)
           + `<div class="fila"><span class="muestra" style="background:var(--bp-neto)"></span>Cambio neto: <strong>${signo(d.neto)} ha</strong></div>`;
         dato.hidden = false;

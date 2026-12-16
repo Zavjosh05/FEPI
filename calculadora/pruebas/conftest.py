@@ -50,7 +50,10 @@ OFICIAL = RESULTADOS / "edomex_serie_2023_2025"
 
 
 def carpeta_de(c) -> Path:
-    """Carpeta de resultados de la que salió la comparación `c` del índice (una sola: nunca se mezclan)."""
+    """Carpeta de resultados de la que salió la comparación `c` del índice (una sola: nunca se mezclan).
+    Desde C-35 el índice la trae (`carpeta`), p. ej. la serie rápida con incendios en sus pares."""
+    if c.get("carpeta") and (RESULTADOS / c["carpeta"]).is_dir():
+        return RESULTADOS / c["carpeta"]
     if c.get("preliminar"):
         return PRELIMINAR
     return OFICIAL if c.get("metodo") == "oficial" else SERIE
