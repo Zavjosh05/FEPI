@@ -328,14 +328,26 @@ def _embebidos():
 
 
 def test_hu_7_1_archivo_unico_trae_los_mismos_datos_que_el_sitio(indice):
+    # C-30: las capas anuales de MapBiomas van solo en el sitio (inflarían el archivo único ~40 %)
+    solo_sitio = lambda r: r.startswith("mapbiomas/mapbiomas_")
     emb = _embebidos()
-    assert set(emb) == set(indice["archivos"]) | {"indice.json"}
+    assert set(emb) == {r for r in indice["archivos"] if not solo_sitio(r)} | {"indice.json"}
+
+    def sin_capas(idx):
+        idx = {k: x for k, x in idx.items() if k != "generado"}
+        idx["archivos"] = [r for r in idx["archivos"] if not solo_sitio(r)]
+        if idx.get("mapbiomas"):
+            idx["mapbiomas"] = {**idx["mapbiomas"], "capas": {k: x for k, x in idx["mapbiomas"]["capas"].items()
+                                                              if k not in ("anios", "solo_sitio")}}
+        return idx
     for ruta, v in emb.items():
         disco = DATOS / ruta
         if ruta.endswith(".png"):
             assert v == "data:image/png;base64," + base64.b64encode(disco.read_bytes()).decode("ascii"), ruta
         elif ruta == "indice.json":
-            assert {k: x for k, x in v.items() if k != "generado"} == {k: x for k, x in indice.items() if k != "generado"}
+            assert sin_capas(v) == sin_capas(indice)
+            if indice.get("mapbiomas"):
+                assert v["mapbiomas"]["capas"]["anios"] == [] and v["mapbiomas"]["capas"]["solo_sitio"]
         else:
             assert v == json.loads(disco.read_text(encoding="utf-8")), ruta
 

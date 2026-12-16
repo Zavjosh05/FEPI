@@ -692,6 +692,45 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   --bp-inc: #b33a3a; --bp-otras: #e86a4a; --bp-gan: #338ced; --bp-neto: #c45bc0;
   --cap-perdida: #eb6263; --cap-ganancia: #338ced; --cap-estable: #3f9a5a;
 }
+/* C-30: superficie forestal de MapBiomas. Los tres tipos de bosque (templado, tropical seco, tropical húmedo y
+   manglar) validados con el validador del skill dataviz en los dos temas con todos los pares (mapa y barras
+   apiladas); las demás clases del mapa son contexto en tonos apagados, con su nombre en la leyenda y el cursor. */
+:root {
+  --mb-templado: #1f7a3a; --mb-seco: #b88a00; --mb-humedo: #1d9bb5;
+  --mb-pastizal: #cfd3b4; --mb-cultivos: #e6d9a8; --mb-construida: #8d8782; --mb-agua: #a6bfd6;
+  --mb-otra: #b8aa98; --mb-sin: #d5d5cf; --mb-ref: #4a4f45;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --mb-templado: #167a3e; --mb-seco: #c69426; --mb-humedo: #3aa0d8;
+    --mb-pastizal: #4a4f3c; --mb-cultivos: #5f5638; --mb-construida: #8a8580; --mb-agua: #36506a;
+    --mb-otra: #5a5046; --mb-sin: #2c2e29; --mb-ref: #c0c4b8;
+  }
+}
+:root[data-theme="dark"] {
+  --mb-templado: #167a3e; --mb-seco: #c69426; --mb-humedo: #3aa0d8;
+  --mb-pastizal: #4a4f3c; --mb-cultivos: #5f5638; --mb-construida: #8a8580; --mb-agua: #36506a;
+  --mb-otra: #5a5046; --mb-sin: #2c2e29; --mb-ref: #c0c4b8;
+}
+.tarjeta-superficie h2 small { font: 400 .95rem var(--f-texto); color: var(--ink-3); }
+.tarjeta-superficie .sf-cifra.sf-principal b { font-size: 2rem; }
+.tarjeta-superficie .sf-cifra { max-width: 34ch; }
+.sf-tipos { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; list-style: none; font-size: .9rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.sf-tipos li { display: inline-flex; align-items: center; gap: 6px; }
+.sf-tipos .muestra, .mb-balance .muestra { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+.sf-tipos b { color: var(--ink); font-weight: 600; }
+.mb-evol { padding: 16px; display: grid; gap: 8px; }
+.mb-evol > header p { margin: 2px 0 0; color: var(--ink-2); font-size: .92rem; max-width: 95ch; }
+.mb-evol .ref-probosque line { stroke: var(--mb-ref); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.mb-evol .ref-probosque text { fill: var(--ink); font: 600 .74rem var(--f-titulo); letter-spacing: .03em; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.mb-evol table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .9rem; width: 100%; }
+.mb-evol th, .mb-evol td { padding: 4px 0 4px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.mb-evol th:first-child, .mb-evol td:first-child { text-align: left; padding-left: 0; }
+.mb-evol details summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.mb-balance { padding: 16px; display: grid; gap: 10px; }
+.mb-balance > header p, .mb-balance > p { margin: 0; color: var(--ink-2); font-size: .92rem; max-width: 95ch; }
+.mb-balance .cifras { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.mb-balance .etiqueta .muestra { margin-right: 6px; vertical-align: -1px; }
 /* Evolución del bosque en barras (una por año, color por fuente; la oficial aparte) */
 .evo-graf { position: relative; display: grid; gap: 6px; min-width: 0; }
 .evo-graf svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -837,6 +876,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     <div class="aviso" id="aviso" role="note" hidden></div>
     <section class="tarjeta evolucion balance" id="balance" aria-labelledby="balance-titulo" hidden></section>
     <section class="tarjeta tarjeta-superficie" id="tarjeta-superficie" aria-labelledby="superficie-titulo"></section>
+    <section class="tarjeta mb-balance" id="balance-mapbiomas" aria-labelledby="balance-mb-titulo" hidden></section>
   </section>
 
   <section class="panel" id="panel-mapa" role="tabpanel" aria-labelledby="tab-mapa" tabindex="0" hidden>
@@ -893,6 +933,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
 
   <section class="panel" id="panel-evolucion" role="tabpanel" aria-labelledby="tab-evolucion" tabindex="0" hidden>
     <section class="tarjeta evolucion" id="evolucion" aria-labelledby="evolucion-titulo" hidden></section>
+    <section class="tarjeta mb-evol" id="evolucion-mapbiomas" aria-labelledby="evolucion-mb-titulo" hidden></section>
   </section>
 
   <section class="panel" id="panel-municipios" role="tabpanel" aria-labelledby="tab-municipios" tabindex="0" hidden>
@@ -1304,6 +1345,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   function necesidades(e) {
     const tareas = [];
     if (D.inventario && (e.sel || e.vista === "inventario")) tareas.push(cargarEspecies());
+    if (MB && (e.sel || e.vista === "mapbiomas")) tareas.push(cargarMapbiomas());
     const todosLosAnios = () => { if (S) { S.anios.forEach((a, t) => tareas.push(cargarAnio(t))); tareas.push(cargarTendencias()); } };
     if (e.modo === "anio") {
       if (e.t >= 0) tareas.push(cargarAnio(e.t));
@@ -1345,7 +1387,8 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     Object.assign(st, nuevo);
     if (!st.aislarIncendios) capasPrevias = null;
     if (soloDetalle) {
-      marcarSeleccion(); pintarDetalle(); pintarBalance(); pintarIncendios(); pintarDestino(); pintarCapasComp(); pintarEvolucion();
+      marcarSeleccion(); pintarDetalle(); pintarBalance(); pintarIncendios(); pintarDestino(); pintarCapasComp(); pintarEvolucion(); pintarMapbiomas();
+      if (st.vista === "mapbiomas") pintarLeyenda();
       if (st.vista === "tipo_bosque" || st.vista === "uso_suelo") pintarLeyenda();
     } else pintarTodo();
     sincronizarHistorico();
@@ -1884,22 +1927,182 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     if (!pb) return "";
     return `<span id="${id}"><strong>Dos cifras de superficie forestal.</strong> <span data-sf="probosque">Superficie forestal del Estado según PROBOSQUE: ${ha(pb.ha)} (${nf1.format(pb.pct_territorio)} % del territorio, ${pb.anio})</span>, ${esc(pb.tipo)}: ${esc(pb.fuente)}, <a href="${esc(pb.url)}" target="_blank" rel="noopener">quivera.uaemex.mx</a>. ${sf.calculadora_ha ? `<span data-sf="calculadora">Zona con cobertura arbórea que mide esta calculadora: ${ha(sf.calculadora_ha)} (${esc(sf.calculadora_que)})</span>. ` : ""}No se contradicen: la de PROBOSQUE incluye también la vegetación secundaria arbustiva y herbácea (${ha(pb.veg_secundaria_arbustiva_herbacea_ha)} en la Serie VII), pastizales y terrenos perturbados o preferentemente forestales; la calculadora mide solo la superficie con árboles, por decisión del proyecto.</span>`;
   }
-  // Tarjeta «Superficie forestal» del Resumen (C-29). Hoy muestra la cifra de PROBOSQUE y la zona que mide la
-  // calculadora; #superficie-contraste queda libre para el contraste con MapBiomas (otra tarea).
+  // ---------- Superficie forestal según MapBiomas (C-30) ----------
+  // Las cifras oficiales de la plataforma (colección 1.1): el Estado viene en el índice y los municipios en
+  // mapbiomas.json, que se pide al elegir uno. Siempre junto a la cifra de PROBOSQUE y a la medición propia.
+  const MB = D.mapbiomas || null;
+  let MBMUN = null;
+  async function cargarMapbiomas() { if (MB && !MBMUN) MBMUN = await leer("mapbiomas.json"); }
+  const MB_TOK = { templado: "--mb-templado", seco: "--mb-seco", humedo: "--mb-humedo", manglar: "--mb-humedo" };
+  const MB_PILA = [["templado", "Bosque templado"], ["seco", "Bosque tropical seco"], ["humedo", "Bosque tropical húmedo y manglar"]];
+  const mbUltimo = () => MB.anios[MB.anios.length - 1];
+  const anioSuperficie = () => enAnio() ? st.anio : st.hasta;
+  const mbAnio = a => Math.min(Math.max(a, MB.anios[0]), mbUltimo());
+  // {bosque, tipos: {templado, seco, humedo, manglar}, sup} del Estado (nombre null) o de un municipio
+  function mbValores(nombre, a) {
+    const k = MB ? MB.anios.indexOf(a) : -1;
+    if (k < 0) return null;
+    if (!nombre) return { bosque: MB.estado.bosque[k], sup: MB.estado.superficie_ha,
+      tipos: Object.fromEntries(MB.tipos.map(([t]) => [t, MB.estado.tipos[t][k]])) };
+    const r = MBMUN && MBMUN.municipios[nombre];
+    if (!r || !r[k]) return null;
+    return { bosque: r[k][0], sup: MBMUN.superficie_ha[nombre], tipos: Object.fromEntries(MB.tipos.map(([t], i) => [t, r[k][i + 1]])) };
+  }
+  const mbPila = v => ({ templado: v.tipos.templado || 0, seco: v.tipos.seco || 0, humedo: (v.tipos.humedo || 0) + (v.tipos.manglar || 0) });
+  // Bosque con copa de la calculadora en el año a (como lo muestra «Un año»; si no, el bosque final del par)
+  function bosquePropio(nombre, a) {
+    const t = S ? S.anios.indexOf(a) : -1;
+    if (t >= 0) {
+      if (!nombre) { const r = totAnio("Todos", t); if (r && r[IS.bosque] != null) return r[IS.bosque]; }
+      else { const s = serieAnio(nombre), r = s && s[t]; if (r && r[IS.bosque] != null) return r[IS.bosque]; }
+    }
+    if (!enAnio() && P() && P().actual === a && P().tot) {
+      if (!nombre) return P().tot.actual;
+      const f = fila(nombre);
+      return f ? f[I.actual] : null;
+    }
+    return null;
+  }
+  const mbCitaHTML = () => `Fuente: ${esc(MB.fuente)}, colección ${esc(MB.coleccion)} (${esc(MB.sensor)}), licencia ${esc(MB.licencia)}. Cita: «${esc(MB.cita)}».`;
+  const MB_POR_QUE = "MapBiomas cuenta como bosque vegetación secundaria que INEGI clasifica como arbustiva, y su bosque tropical seco es cuatro veces la selva baja de INEGI; la calculadora cuenta solo la copa que pasa el umbral NDVI dentro de la zona forestal de INEGI.";
+  // Tarjeta «Superficie forestal» del Resumen: la de MapBiomas (por año, Estado o municipio y por tipo), la de
+  // PROBOSQUE y la medición propia, con una línea de por qué difieren
   function pintarSuperficie() {
     const el = document.getElementById("tarjeta-superficie");
     const sf = D.superficie_forestal, pb = sf && sf.probosque;
-    if (!el || !pb) { if (el) el.hidden = true; return; }
-    if (el.dataset.pintada) return;
-    el.dataset.pintada = "1";
-    el.innerHTML = `<h2 id="superficie-titulo">Superficie forestal</h2>
-      <div class="sf-cifras">
-        <div class="sf-cifra" id="superficie-probosque" data-fuente="probosque"><span class="etiqueta">PROBOSQUE (${pb.anio})</span><b>${ha(pb.ha)}</b><small>${nf1.format(pb.pct_territorio)} % del territorio · ${esc(pb.tipo)}</small></div>
-        ${sf.calculadora_ha ? `<div class="sf-cifra" id="superficie-calculadora" data-fuente="calculadora"><span class="etiqueta">Zona que mide la calculadora</span><b>${ha(sf.calculadora_ha)}</b><small>${esc(sf.calculadora_que)}</small></div>` : ""}
-        <div class="sf-cifra" id="superficie-contraste" data-fuente="contraste" hidden></div>
-      </div>
-      <p>Fuente: ${esc(pb.fuente)}, <a href="${esc(pb.url)}" target="_blank" rel="noopener">quivera.uaemex.mx</a>. La cifra de PROBOSQUE incluye también la vegetación secundaria arbustiva y herbácea (${ha(pb.veg_secundaria_arbustiva_herbacea_ha)} en la Serie VII), pastizales y terrenos perturbados o preferentemente forestales; la calculadora mide solo la superficie con árboles. No se contradicen: miden cosas distintas.</p>`;
+    if (!el || (!pb && !MB)) { if (el) el.hidden = true; return; }
+    el.hidden = false;
+    const quien = st.sel || D.titulo, a = anioSuperficie();
+    const aMb = MB ? mbAnio(a) : null, v = MB ? mbValores(st.sel, aMb) : null;
+    const propio = bosquePropio(st.sel, a);
+    const fueraMb = MB && aMb !== a ? ` (MapBiomas llega a ${aMb})` : "";
+    const cifraMb = !MB ? "" : v
+      ? `<div class="sf-cifra sf-principal" id="superficie-contraste" data-fuente="mapbiomas" data-anio="${aMb}" data-ha="${Math.round(v.bosque)}"><span class="etiqueta">Bosque según MapBiomas · ${aMb}</span><b>${ha(v.bosque)}</b><small>${v.sup ? `${nf1.format(v.bosque / v.sup * 100)} % ${st.sel ? "del municipio" : "del estado"}` : ""} · colección ${esc(MB.coleccion)}, ${esc(MB.sensor)}${fueraMb}</small></div>`
+      : `<div class="sf-cifra sf-principal" id="superficie-contraste" data-fuente="mapbiomas"><span class="etiqueta">Bosque según MapBiomas</span><b>${st.sel && !MBMUN ? "Cargando…" : "Sin dato"}</b><small>${st.sel ? esc(quien) : ""}</small></div>`;
+    const cifraPb = pb ? `<div class="sf-cifra" id="superficie-probosque" data-fuente="probosque"><span class="etiqueta">PROBOSQUE (${pb.anio}${st.sel ? ", todo el estado" : ""})</span><b>${ha(pb.ha)}</b><small>${nf1.format(pb.pct_territorio)} % del territorio · ${esc(pb.tipo)}</small></div>` : "";
+    const cifraPropia = `<div class="sf-cifra" id="superficie-propia" data-fuente="propia"${propio != null ? ` data-ha="${Math.round(propio)}"` : ""}><span class="etiqueta">Bosque con copa (Sentinel-2/Landsat, umbral NDVI) · ${a}</span><b>${propio != null ? ha(propio) : "Sin dato"}</b><small>Medición de esta calculadora, solo dentro de la zona forestal de INEGI Serie VII${sf && sf.calculadora_ha && !st.sel ? ` (${ha(sf.calculadora_ha)})` : ""}</small></div>`;
+    const tipos = v ? MB.tipos.map(([t, nom]) => {
+      const x = v.tipos[t] || 0;
+      return `<li data-tipo="${t}"><span class="muestra" style="background:var(${MB_TOK[t]})"></span>${esc(nom)} <b>${ha(x)}</b>${v.bosque > 0 ? ` (${x > 0 && x / v.bosque < 0.0005 ? "menos de 0.1" : nf1.format(x / v.bosque * 100)} %)` : ""}</li>`;
+    }).join("") : "";
+    el.innerHTML = `<h2 id="superficie-titulo">Superficie forestal <small>· ${esc(quien)} · ${a}</small></h2>
+      <div class="sf-cifras">${cifraMb}${cifraPb}${cifraPropia}</div>
+      ${tipos ? `<ul class="sf-tipos" id="superficie-tipos" aria-label="Bosque de MapBiomas por tipo, ${aMb}">${tipos}</ul>` : ""}
+      ${MB ? `<p id="superficie-por-que"><strong>Por qué difieren:</strong> ${MB_POR_QUE}</p>` : ""}
+      <p class="sf-fuente">${MB ? `MapBiomas: ${esc(MB.clases)}. ${mbCitaHTML()} <a href="${esc(MB.url)}" target="_blank" rel="noopener">plataforma.mapbiomas.org</a>. ` : ""}${pb ? `PROBOSQUE: ${esc(pb.fuente)}, <a href="${esc(pb.url)}" target="_blank" rel="noopener">quivera.uaemex.mx</a>; incluye también vegetación secundaria arbustiva y herbácea (${ha(pb.veg_secundaria_arbustiva_herbacea_ha)} en la Serie VII), pastizales y terrenos preferentemente forestales.` : ""}</p>`;
   }
+  // Evolución de MapBiomas 2010–2025 (pestaña Evolución): barras apiladas por tipo desde cero, un solo eje,
+  // aparte de la evolución propia (1.28 millones de ha aplastarían las barras de ~460 mil)
+  function pintarEvolucionMB() {
+    const el = document.getElementById("evolucion-mapbiomas");
+    if (!el) return;
+    if (!MB) { el.hidden = true; return; }
+    el.hidden = false;
+    const nombre = st.sel, quien = nombre || D.titulo, anios = MB.anios;
+    const vals = anios.map(a => mbValores(nombre, a));
+    if (!vals.some(Boolean)) {
+      el.innerHTML = `<header><h2 id="evolucion-mb-titulo">Superficie forestal según MapBiomas · ${esc(quien)}</h2><p>${nombre && !MBMUN ? "Cargando…" : "Sin dato."}</p></header>`;
+      return;
+    }
+    const angosta = esAngosta(), w = angosta ? 340 : 960, h = angosta ? 210 : 260;
+    const m = { l: 52, r: 8, t: 14, b: 22 };
+    const x = d3.scaleBand().domain(anios).range([m.l, w - m.r]).paddingInner(0.18).paddingOuter(0.08);
+    const ref = !nombre && D.superficie_forestal && D.superficie_forestal.probosque ? D.superficie_forestal.probosque : null;
+    const vmax = Math.max(d3.max(vals, v => v ? v.bosque : 0) || 1, ref ? ref.ha : 0);
+    const y = d3.scaleLinear().domain([0, vmax * 1.06]).nice(4).range([h - m.b, m.t]);
+    const bw = x.bandwidth(), activo = anioSuperficie();
+    const etqX = a => (w < 420) ? `'${String(a).slice(2)}` : String(a);
+    const cols = anios.map((a, t) => {
+      const v = vals[t];
+      if (!v) return "";
+      const p = mbPila(v);
+      let base = 0;
+      const rects = MB_PILA.map(([k]) => {
+        const val = p[k];
+        if (!(val > 0)) return "";
+        const y0 = y(base + val), alto = Math.max(0, y(base) - y(base + val));
+        base += val;
+        return `<rect class="ev-barra" data-tipo="${k}" x="${(x(a) + bw * 0.1).toFixed(1)}" y="${y0.toFixed(1)}" width="${(bw * 0.8).toFixed(1)}" height="${alto.toFixed(1)}" style="fill:var(${MB_TOK[k]})"></rect>`;
+      }).join("");
+      const aria = `${a}: ${ha(v.bosque)}; ${MB_PILA.map(([k, n]) => `${n} ${ha(p[k])}`).join("; ")}`;
+      return `<g class="ev-col${a === activo ? " activo" : ""}" data-anio="${a}" data-ha="${Math.round(v.bosque)}" tabindex="0" role="img" aria-label="${esc(aria)}">
+        <rect class="ev-hit" x="${(x(a) - x.step() * 0.09).toFixed(1)}" y="${m.t}" width="${x.step().toFixed(1)}" height="${(h - m.b - m.t).toFixed(1)}" rx="3"></rect>${rects}
+        <text class="eje-x-t" x="${(x(a) + bw / 2).toFixed(1)}" y="${h - 6}" text-anchor="middle">${t % (anios.length > 12 && w < 700 ? 3 : 1) === 0 || t === anios.length - 1 ? etqX(a) : ""}</text></g>`;
+    }).join("");
+    const ticks = y.ticks(4);
+    const rejilla = `<g class="rejilla-y" aria-hidden="true">${ticks.map(v => `<line x1="${m.l}" x2="${w - m.r}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"></line><text x="${m.l - 6}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${milesTxt(v)}</text>`).join("")}</g>`;
+    const lineaRef = ref ? `<g class="ref-probosque" id="mb-ref-probosque"><line x1="${m.l}" x2="${w - m.r}" y1="${y(ref.ha).toFixed(1)}" y2="${y(ref.ha).toFixed(1)}"></line><text x="${m.l + 6}" y="${(y(ref.ha) - 5).toFixed(1)}" text-anchor="start">PROBOSQUE ${ref.anio}: ${ha(ref.ha)}</text></g>` : "";
+    const primero = vals.find(Boolean), ultimo = vals[vals.length - 1];
+    const cambio = primero && ultimo ? ultimo.bosque - primero.bosque : null;
+    const filas = anios.map((a, t) => {
+      const v = vals[t];
+      if (!v) return "";
+      const p = mbPila(v), d = t && vals[t - 1] ? v.bosque - vals[t - 1].bosque : null;
+      return `<tr data-anio="${a}"><td>${a}</td><td>${n0(v.bosque)}</td><td>${n0(p.templado)}</td><td>${n0(p.seco)}</td><td>${n0(p.humedo)}</td><td>${d == null ? "—" : signo(d)}</td></tr>`;
+    }).join("");
+    el.innerHTML = `<header><h2 id="evolucion-mb-titulo">Superficie forestal según MapBiomas · ${esc(quien)}, ${anios[0]}–${anios[anios.length - 1]}</h2>
+        <p>Otra fuente y otra escala: el bosque de MapBiomas (${esc(MB.sensor)}, colección ${esc(MB.coleccion)}, cifras oficiales de la plataforma) en barras apiladas por tipo, desde cero. No se encadena con la medición propia de arriba.${cambio != null ? ` De ${anios[0]} a ${anios[anios.length - 1]}: ${signo(cambio)} ha.` : ""} ${MB.salto && MB.salto.par ? `El salto de ${MB.salto.par.replace("_", " → ")} cae en el último año de la colección: tómalo con cautela.` : ""}</p></header>
+      <div class="evo-graf" id="mb-barras">
+        <svg viewBox="0 0 ${w} ${h}" role="group" aria-label="Bosque de MapBiomas por año en ${esc(quien)}, barras apiladas por tipo desde cero">
+          ${rejilla}<line class="base-y" x1="${m.l}" x2="${w - m.r}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}"></line>
+          <g class="eje-x">${cols}</g>${lineaRef}
+        </svg><div class="dato-graf" hidden></div>
+        <ul class="leyenda-graf">${MB_PILA.map(([k, n]) => `<li><span class="muestra" style="background:var(${MB_TOK[k]})"></span>${n}</li>`).join("")}${ref ? `<li><span class="muestra-linea" aria-hidden="true"></span>PROBOSQUE ${ref.anio}</li>` : ""}</ul>
+        <p class="pie-graf">Hectáreas. El eje empieza en cero. ${mbCitaHTML()}</p>
+      </div>
+      <details id="mb-tabla"><summary>Tabla por año</summary><div class="tabla-detalle" tabindex="0"><table><thead><tr><th>Año</th><th>Bosque (ha)</th><th>Templado</th><th>Tropical seco</th><th>Húmedo y manglar</th><th>Cambio (ha)</th></tr></thead><tbody>${filas}</tbody></table></div></details>`;
+    const gr = el.querySelector("#mb-barras"), dato = gr.querySelector(".dato-graf");
+    gr.querySelectorAll(".ev-col").forEach(col => {
+      const mostrar = () => {
+        const a = Number(col.dataset.anio), v = mbValores(nombre, a), p = mbPila(v);
+        dato.innerHTML = `<b>${a}</b> · ${ha(v.bosque)}` + MB_PILA.map(([k, n]) => `<div class="fila"><span class="muestra" style="background:var(${MB_TOK[k]})"></span>${n}: <strong>${ha(p[k])}</strong></div>`).join("");
+        dato.hidden = false;
+        const caja = gr.getBoundingClientRect(), bb = col.getBoundingClientRect();
+        dato.style.left = Math.min(Math.max(0, bb.left - caja.left + bb.width / 2 - dato.offsetWidth / 2), Math.max(0, caja.width - dato.offsetWidth)) + "px";
+        dato.style.top = Math.max(0, bb.top - caja.top - dato.offsetHeight + 24) + "px";
+      };
+      const ocultar = () => { dato.hidden = true; };
+      ["pointerenter", "focus", "click"].forEach(ev => col.addEventListener(ev, mostrar));
+      ["pointerleave", "blur"].forEach(ev => col.addEventListener(ev, ocultar));
+    });
+  }
+  // Balance del periodo según MapBiomas (Resumen): bloque aparte, nunca mezclado con la medición propia. En el
+  // Estado y en los pares que calculó C-28 (consecutivos y el primero con el último) da pérdida y ganancia
+  // brutas del ráster; si no, la diferencia de superficie de las cifras oficiales.
+  function pintarBalanceMB() {
+    const el = document.getElementById("balance-mapbiomas");
+    if (!el) return;
+    if (!MB || enAnio()) { el.hidden = true; return; }
+    const b = st.desde, a = st.hasta, quien = st.sel || D.titulo;
+    const v0 = mbValores(st.sel, b), v1 = mbValores(st.sel, a);
+    el.hidden = false;
+    if (!(MB.anios.includes(b) && MB.anios.includes(a))) {
+      el.innerHTML = `<header><h2 id="balance-mb-titulo">Según MapBiomas · ${b} → ${a}</h2></header><p>MapBiomas cubre ${MB.anios[0]}–${mbUltimo()}: sin cifras para este par.</p>`;
+      return;
+    }
+    if (!v0 || !v1) {
+      el.innerHTML = `<header><h2 id="balance-mb-titulo">Según MapBiomas · ${b} → ${a} · ${esc(quien)}</h2></header><p>${st.sel && !MBMUN ? "Cargando…" : "Sin dato."}</p>`;
+      return;
+    }
+    const tr = !st.sel ? (MB.transiciones || {})[`${b}_${a}`] : null;
+    const dif = v1.bosque - v0.bosque;
+    const top = o => Object.entries(o || {}).slice(0, 3).map(([c, x]) => `${esc(c.toLowerCase())} (${ha(x)})`).join(", ");
+    const tiles = tr ? [
+      tile("Pérdida de bosque", "−" + nf.format(Math.round(tr.perdida)), `ha · sobre todo a ${top(tr.a)}`, "--bp-otras"),
+      tile("Ganancia de bosque", "+" + nf.format(Math.round(tr.ganancia)), `ha · sobre todo desde ${top(tr.de)}`, "--bp-gan"),
+      tile("Cambio neto", signo(tr.ganancia - tr.perdida), `ha (ráster de 90 m); cifras oficiales: ${signo(dif)} ha`, "--bp-neto"),
+    ] : [
+      tile(`Bosque ${b}`, nf.format(Math.round(v0.bosque)), "ha"),
+      tile(`Bosque ${a}`, nf.format(Math.round(v1.bosque)), "ha"),
+      tile("Cambio neto", signo(dif), "ha (diferencia de superficie)", "--bp-neto"),
+    ];
+    const salto = MB.salto && MB.salto.par === `${b}_${a}` || (a === mbUltimo() && b < a);
+    el.innerHTML = `<header><h2 id="balance-mb-titulo">Según MapBiomas · ${b} → ${a} · ${esc(quien)}</h2>
+        <p id="balance-mb-resumen">Bosque de MapBiomas ${b}: ${ha(v0.bosque)} → ${a}: ${ha(v1.bosque)} (cifras oficiales de la plataforma). Es otra fuente y otro método: no se suma ni se resta con el balance de la medición propia.</p></header>
+      <section class="cifras" id="balance-mb-cifras" data-modo="${tr ? "transiciones" : "diferencia"}" data-neto="${Math.round(tr ? tr.ganancia - tr.perdida : dif)}">${tiles.join("")}</section>
+      <p class="pie-graf">${tr ? `Pérdida y ganancia brutas: transiciones de la clase bosque entre los dos mapas, en la malla de 90 m de la página y la superficie observada los ${MB.anios.length} años.` : `Pérdida y ganancia brutas: solo ${st.sel ? "para todo el estado, " : ""}en años consecutivos y en ${MB.anios[0]} → ${mbUltimo()}; aquí, la diferencia de superficie.`}${salto ? ` <strong>Cautela:</strong> ${MB.salto.par.replace("_", " → ")} gana ${ha(MB.salto.ganancia)} de bosque en el estado, un salto del último año de la colección.` : ""}</p>`;
+  }
+  function pintarMapbiomas() { pintarSuperficie(); pintarEvolucionMB(); pintarBalanceMB(); }
   // Comparación que cruza un reinicio de la cadena (C-26): nunca se presenta como cambio del bosque
   function avisoNoComparable(p) {
     const ib = infoPer(p, p.base), ia = infoPer(p, p.actual);
@@ -1911,7 +2114,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     document.getElementById("un-anio").hidden = !enAnio();
     document.getElementById("comparar-contexto").hidden = enAnio();
     document.getElementById("anio-contexto").hidden = !enAnio();
-    pintarSuperficie();
+    pintarMapbiomas();
     btnModos.forEach(b => b.setAttribute("aria-checked", String(b.dataset.modo === st.modo)));
     const aviso = document.getElementById("aviso");
     const elCifras = document.getElementById("cifras");
@@ -2338,12 +2541,35 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   });
 
   // Vistas del mapa según el modo
+  // Capa «MapBiomas: cobertura AAAA» (C-30): un PNG gris por año en la malla de la página, pedido solo al verlo.
+  // El bosque va por tipo y las demás clases agrupadas; el año es el de «Un año» o el «Hasta» del par.
+  const hayCapaMB = () => !!(MB && MB.capas && MB.capas.anios && MB.capas.anios.length);
+  const anioCapaMB = () => { const a = anioSuperficie(), xs = MB.capas.anios; return xs.includes(a) ? a : xs.reduce((m, x) => Math.abs(x - a) < Math.abs(m - a) ? x : m, xs[0]); };
+  const grupoMB = v => MB.capas.grupos.find(gp => gp.valores.includes(v)) || null;
+  function globoMB(e, nombre) {
+    const a = anioCapaMB(), cls = clasesListas[`mapbiomas_${a}.png`];
+    const [mx, my] = d3.pointer(e, g.node());
+    const j = mx >= 0 && my >= 0 && mx < W && my < H ? Math.floor(my) * W + Math.floor(mx) : -1;
+    const gp = cls && j >= 0 ? grupoMB(cls[j]) : null;
+    const v = mbValores(nombre, mbAnio(a));
+    return `<dl class="globo-mb" data-clase="${gp ? gp.k : "ninguna"}">
+      <dt>MapBiomas ${a}</dt><dd>${gp ? `<span class="muestra-inline" style="background:var(${gp.token})"></span>${esc(gp.nombre)}` : cls ? "Fuera del estado" : "Cargando la capa…"}</dd>
+      ${v ? `<dt>Bosque del municipio</dt><dd>${ha(v.bosque)}${v.sup ? ` (${nf1.format(v.bosque / v.sup * 100)} %)` : ""}</dd>` : ""}</dl>`;
+  }
+  function leyendaMB(titulo, ul, nota) {
+    const a = anioCapaMB(), v = mbValores(st.sel, mbAnio(a));
+    const haTipo = { templado: v && v.tipos.templado, seco: v && v.tipos.seco, humedo: v && ((v.tipos.humedo || 0) + (v.tipos.manglar || 0)) };
+    titulo.textContent = `MapBiomas: cobertura ${a}`;
+    ul.innerHTML = MB.capas.grupos.map(gp => `<li data-grupo="${gp.k}"><span class="muestra" style="background:var(${gp.token})"></span>${esc(gp.nombre)}${haTipo[gp.k] != null ? `<span class="cifra-ha">${ha(haTipo[gp.k])}</span>` : ""}</li>`).join("");
+    nota.innerHTML = `${esc(MB.fuente)}, colección ${esc(MB.coleccion)} (${esc(MB.sensor)}), en la malla de ${nf.format(D.celda)} m de la página (la clase del píxel de 30 m más cercano al centro de cada celda). Hectáreas de bosque: cifras oficiales de la plataforma${st.sel ? ` para ${esc(st.sel)}` : " para el estado"}. Licencia ${esc(MB.licencia)}.${a !== anioSuperficie() ? ` MapBiomas llega a ${a}.` : ""}`;
+  }
   function vistasDe(modo, p = P()) {
     if (modo === "anio") {
       const vs = [["bosque", "Bosque"]];
       if (CAPAS_USV && CAPAS_USV.tipo_bosque) vs.push(["tipo_bosque", "Tipo de bosque"]);
       if (CAPAS_USV && CAPAS_USV.uso_suelo) vs.push(["uso_suelo", "Uso de suelo (Serie VII)"]);
       if (D.inventario) vs.push(["inventario", "Inventario forestal"]);
+      if (hayCapaMB()) vs.push(["mapbiomas", "MapBiomas"]);
       return vs;
     }
     const vs = [["cobertura", "Cambio de cobertura"]];
@@ -2351,6 +2577,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     vs.push(["neto", "Cambio neto por municipio"], ["incendios", "Incendios"], ["destino", "Destino de la pérdida"]);
     if (S) vs.push(["perdida", "Año de pérdida"], ["tendencia", "Tendencia por municipio"]);
     if (D.inventario) vs.push(["inventario", "Inventario forestal"]);
+    if (hayCapaMB()) vs.push(["mapbiomas", "MapBiomas"]);
     return vs;
   }
   const coropleta = () => st.vista === "neto" || st.vista === "tendencia" || st.vista === "inventario";
@@ -2471,6 +2698,11 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         colores: hay ? Object.fromEntries(DESTINOS.map((d, i) => [i + 1, d.token])) : { 1: null, 2: null, 3: null, 4: null } };
     }
     if (st.vista === "bosque") return capaDensidadAnio(S.anios[st.t]);
+    if (st.vista === "mapbiomas" && hayCapaMB()) {
+      const a = anioCapaMB(), nombre = `mapbiomas_${a}.png`;
+      return { clave: nombre, src: urlArchivo(`mapbiomas/${nombre}`), paso: 1,
+        colores: Object.fromEntries(MB.capas.grupos.flatMap(gp => gp.valores.map(v => [v, gp.token]))) };
+    }
     if (st.vista === "perdida") return { clave: "anio_perdida.png", src: urlCuadricula("anio_perdida.png"), paso: S.paso_perdida,
       colores: Object.fromEntries(S.anios.slice(1).map((a, i) => [i + 1, st.perd[i + 1] ? tokenPerdida(i + 1) : null])) };
     if (st.vista === "tipo_bosque" && CAPAS_USV && CAPAS_USV.tipo_bosque) {
@@ -2715,7 +2947,9 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   const globo = document.getElementById("globo"), lienzo = document.getElementById("lienzo");
   function mostrarGlobo(e, u) {
     let cuerpo;
-    if (enCapasComp()) {
+    if (st.vista === "mapbiomas" && hayCapaMB()) {
+      cuerpo = globoMB(e, u.nombre);
+    } else if (enCapasComp()) {
       cuerpo = globoCapas(e, u.nombre);
     } else if (esHistorico()) {
       cuerpo = cifrasComp(u.nombre,false);
@@ -3852,6 +4086,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       nota.textContent = textoAvisoCapa();
       return;
     }
+    if (st.vista === "mapbiomas" && hayCapaMB()) { leyendaMB(titulo, ul, nota); return; }
     if (st.vista === "cobertura") {
       const p = P(), t = p.tot;
       titulo.textContent = "Capas";
@@ -4297,7 +4532,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       ["Qué mide", `<p>La superficie con cobertura arbórea (hectáreas) dentro de la zona forestal: un píxel de 10 m cuenta como bosque si su NDVI es de ${nf2.format(umbral)} o más. De un año a otro separa la pérdida por incendio (dentro de un polígono de CONAFOR con dNBR ≥ 0.27), las otras pérdidas y la ganancia. No mide biomasa, carbono, densidad del arbolado ni especies (la lista de especies registradas viene del inventario de CONAFOR y es aparte).</p>`],
       ["Dónde", `<p>${esc(D.titulo)}, por municipio, dentro de la zona forestal de INEGI Serie VII${zona}: bosques, selva baja caducifolia, matorrales y vegetación secundaria arbórea${S && S.clases ? ` (claves ${esc(S.clases)})` : ""}. Fuera de esa zona no se cuenta bosque.</p>${D.superficie_forestal ? `<p>${superficieForestalHTML("alcances-superficie-forestal")}</p>` : ""}`],
       ["Cuándo", `<p>Un compuesto por año (${anios.join(", ")})${OF ? ": Landsat de noviembre-diciembre en 2010–2016, el mosaico Q4 de Sentinel-2 (octubre-diciembre) en 2017–2025 y, aparte, Sentinel-2 de noviembre-diciembre en la serie oficial" : " de noviembre-diciembre"}: sin lluvias, con las parcelas secas y antes de la temporada de incendios. Los incendios de cada periodo van del 1 de noviembre al 31 de octubre.${pre.length ? ` Además, un preliminar ${pre.map(p => `${p.meses} ${p.base} → ${p.actual}`).join("; ")}, de otra temporada, que no se compara con los anteriores.` : ""}</p>`],
-      ["Con qué fuentes", `<ul><li>Sentinel-2 L2A (ESA Copernicus), del catálogo libre Earth Search en AWS.</li><li>Polígonos de incendios de CONAFOR (IDEFOR), hasta ${D.conafor.ultimo}.</li>${D.inventario ? `<li>${esc(D.inventario.fuente)}, vía IDEFOR: solo para la lista de especies registradas por municipio (muestreo en una malla de ${D.inventario.malla_km} km; no entra en las cifras del bosque).</li>` : ""}<li>Uso de suelo y vegetación Serie VII de INEGI (2021) y límites municipales (IDEFOR). INEGI no ha publicado uso del suelo oficial posterior; el uso al que pasó el terreno perdido es una estimación con Sentinel-2 entrenada con esa serie.</li>${val.length ? "<li>Hansen Global Forest Change v1.13 (UMD), solo para validar.</li>" : ""}</ul>`],
+      ["Con qué fuentes", `<ul><li>Sentinel-2 L2A (ESA Copernicus), del catálogo libre Earth Search en AWS.</li><li>Polígonos de incendios de CONAFOR (IDEFOR), hasta ${D.conafor.ultimo}.</li>${D.inventario ? `<li>${esc(D.inventario.fuente)}, vía IDEFOR: solo para la lista de especies registradas por municipio (muestreo en una malla de ${D.inventario.malla_km} km; no entra en las cifras del bosque).</li>` : ""}<li>Uso de suelo y vegetación Serie VII de INEGI (2021) y límites municipales (IDEFOR). INEGI no ha publicado uso del suelo oficial posterior; el uso al que pasó el terreno perdido es una estimación con Sentinel-2 entrenada con esa serie.</li>${val.length ? "<li>Hansen Global Forest Change v1.13 (UMD), solo para validar.</li>" : ""}${MB ? `<li>${esc(MB.fuente)}, colección ${esc(MB.coleccion)} (${esc(MB.licencia)}): la superficie forestal de la tarjeta del Resumen, su evolución, su balance y su capa, siempre aparte de la medición propia.</li>` : ""}</ul>`],
     ];
     // Cómo leer las cifras frente a otras fuentes (revisión del 14-dic-2026, observaciones 27 a 33)
     const lectura = [];
@@ -4324,6 +4559,19 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     }
     const sup = D.superficie;
     if (D.superficie_forestal) lectura.push(`<li>${superficieForestalHTML("lectura-superficie-forestal")}</li>`);
+    if (MB) {
+      const ru = (MB.ruido || []).map(r => r.clase_pct).sort((x, y) => x - y), cu = MB.cuadre || {};
+      // «Casi todos los años»: a medio punto de la mediana; picos, más del doble de la mediana
+      const med = ru.length ? ru[Math.floor(ru.length / 2)] : 0, cerca = ru.filter(x => Math.abs(x - med) <= 0.5);
+      const tipico = cerca.length ? [cerca[0], cerca[cerca.length - 1]] : [ru[0], ru[ru.length - 1]];
+      const picos = (MB.ruido || []).filter(r => r.clase_pct > 2 * med).map(r => `${r.par.replace("_", " → ")} (${nf1.format(r.clase_pct)} %)`);
+      const io = MB.ruido_io_pct;
+      lectura.push(`<li id="lectura-mapbiomas"><strong>MapBiomas: la superficie forestal de la tarjeta del Resumen.</strong> ${esc(MB.fuente)}, colección ${esc(MB.coleccion)} (${esc(MB.sensor)}, ${MB.anios[0]}–${MB.anios[MB.anios.length - 1]}): ${esc(MB.clases)}. ${MB_POR_QUE} `
+        + (ru.length ? `<span id="mb-ruido">Ruido anual: ${nf1.format(tipico[0])}–${nf1.format(tipico[1])} % de las celdas cambia de clase de un año al siguiente${io ? `, contra ${nf1.format(io[0])}–${nf1.format(io[1])} % de Impact Observatory` : ""}${picos.length ? `; picos en ${listaAnios(picos)}` : ""}: MapBiomas aplica filtros temporales y es mucho más estable.</span> ` : "")
+        + (cu.estado_nativo_pct != null ? `<span id="mb-cuadre">Cuadre del ráster con la API: ${pctTxt(cu.estado_nativo_pct)} en el estado a resolución nativa (${pctTxt(cu.estado_malla_pct)} en la malla de 90 m de la página); en los municipios, mediana ${nf2.format(cu.municipios_mediana_pct)} % y percentil 95 ${nf1.format(cu.municipios_p95_pct)} %. Cuautitlán difiere${cu.cuautitlan_construida_pct != null ? ` (${pctTxt(cu.cuautitlan_construida_pct)} en zona construida)` : ""} porque MapBiomas usa otros límites municipales.</span> ` : "")
+        + (MB.salto && MB.salto.ganancia ? `<span id="mb-salto"><strong>Cautela con ${MB.salto.par.replace("_", " → ")}:</strong> el bosque gana ${ha(MB.salto.ganancia)} (pierde ${ha(MB.salto.perdida)}), un salto del último año de la colección, donde el filtro temporal tiene menos años de apoyo.</span> ` : "")
+        + `${mbCitaHTML()}${MB.capas && MB.capas.solo_sitio ? " Las capas anuales del mapa van solo en el sitio publicado, no en este archivo único." : ""}</li>`);
+    }
     if (sup && sup.oficial_ha && sup.malla_ha) lectura.push(`<li id="lectura-superficie"><strong>Superficie del estado.</strong> La oficial es de ${ha(sup.oficial_ha)}, según el ${esc(sup.fuente)}. Las cifras de la página suman ${ha(sup.malla_ha)}, un ${nf2.format(Math.abs(sup.diferencia_pct))} % menos, porque se miden en la proyección UTM 14N (${esc(sup.crs)}).</li>`);
     if (lectura.length) bloques.push(["Cómo leer las cifras", `<ul>${lectura.join("")}</ul>`, "ancho"]);
     if (S) {

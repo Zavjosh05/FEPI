@@ -212,7 +212,9 @@ def test_mapbiomas_estadisticas_de_la_plataforma_sin_doble_conteo(fm, tmp_path):
     assert float(fila["calculadora_rapida_ha"]) == 12.5
     with open(tmp_path / "salida" / "bosque_por_municipio.csv", encoding="utf-8") as f:
         assert next(csv.DictReader(f)) == {"unidad": "Acolman", "anio": "2016", "bosque_mapbiomas_ha": "910.0",
-                                           "calculadora_rapida_ha": "12.5"}
+                                           "calculadora_rapida_ha": "12.5", "bosque_templado_ha": "600.0",
+                                           "bosque_tropical_seco_ha": "300.0", "bosque_tropical_humedo_ha": "10.0",
+                                           "manglar_ha": "0.0", "superficie_territorio_ha": "1.0"}
 
 
 def test_mapbiomas_capa_de_la_pagina_y_area_del_pixel(fm):

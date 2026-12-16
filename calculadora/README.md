@@ -388,11 +388,11 @@ La misma página sale de dos formas, con la misma plantilla (`src/plantilla_mapa
 código y los mismos archivos de datos:
 
 - **Archivo único** ([`../docs/mapa_edomex.html`](../docs/mapa_edomex.html), `--salida`): trae todos los
-  datos dentro (27.7 MB con las 50 comparaciones de C-29) y se abre directo en el navegador, sin servidor. Con `--fragmento` sale
+  datos dentro (27.8 MB con las 50 comparaciones de C-29 y MapBiomas sin sus capas) y se abre directo en el navegador, sin servidor. Con `--fragmento` sale
   sin `<html>/<head>/<body>`, para publicarla como Artifact.
 - **Sitio estático** ([`../docs/calculadora/`](../docs/calculadora), `--sitio`, desde 0.8.0): la página
   sin datos (`index.html`) y los datos en archivos separados que pide con `fetch` solo cuando se
-  consultan. Al abrirla baja ~0.54 MB (la página, el índice y los municipios) y después solo la
+  consultan. Al abrirla baja ~0.57 MB (la página, el índice y los municipios) y después solo la
   comparación elegida y su cuadrícula (~21 kB y ~130–240 kB por par), en vez de 27.7 MB. Necesita servirse por HTTP (GitHub Pages sirve
   `../docs/`); abierta como archivo, avisa que no puede leer `datos/`.
 
@@ -407,6 +407,17 @@ en su pestaña y lo largo en secciones plegables («Cascada del balance, municip
 de bosque», la tabla histórica, la cobertura temporal de fuentes). La pestaña va en la URL (`?pestana=mapa`)
 y se maneja con el teclado (flechas, Inicio y Fin). Se conservan los CSV, el estado en la URL, el tema
 claro/oscuro, el histórico, las especies, Alcances y «Cómo leer las cifras».
+
+**Superficie forestal según MapBiomas (C-30).** La tarjeta «Superficie forestal» del Resumen da el bosque de
+MapBiomas México (colección 1.1, Landsat 30 m; clases 1 = 88 + 89 + 3 + 5, sin la plantación 9; cifras oficiales
+de la plataforma) del año elegido, del Estado o del municipio, con su desglose por tipo: 1,281,495 ha en 2025, el
+57 % del estado. Siempre va junto a la cifra de PROBOSQUE (1,065,367 ha, 2021) y a la medición propia, «bosque
+con copa (Sentinel-2/Landsat, umbral NDVI)», con una línea de por qué difieren y la cita (CC BY 4.0). La pestaña
+Evolución suma un panel aparte con MapBiomas 2010–2025 (barras apiladas por tipo, un solo eje); el Resumen, un
+bloque «Según MapBiomas» con la pérdida, la ganancia y el neto del par (transiciones del ráster en el Estado y
+en los pares consecutivos y 2010 → 2025; si no, la diferencia de superficie), y el mapa, la capa «MapBiomas:
+cobertura AAAA» con leyenda y clase en el cursor. Los datos salen de `resultados/validacion_mapbiomas/`
+(`--mapbiomas`, ver su `LEEME.md`); las 16 capas van solo en el sitio, no en el archivo único.
 
 Tiene dos modos:
 

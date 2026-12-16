@@ -20,7 +20,10 @@ regeneran sin red con `python src/fuente_mapbiomas.py estadisticas --solo-compar
   «Vegetación herbácea y arbustiva» (10, nivel 1) es la suma de matorral, sabana y pastizal natural e inundable,
   por eso `bosque_matorral_herbacea_ha` repite `bosque_matorral_ha`. El pastizal cultivado e inducido (15) va
   con el agropecuario y no se suma.
-- `bosque_por_municipio.csv`: bosque de MapBiomas por municipio y año junto a la Calculadora.
+- `bosque_por_municipio.csv`: bosque de MapBiomas por municipio y año junto a la Calculadora y, desde C-30, su
+  desglose por tipo y la superficie del municipio según la plataforma (`bosque_por_anio.csv` trae la del estado).
+  La página de la Calculadora toma de aquí la tarjeta «Superficie forestal», la evolución, el balance «Según
+  MapBiomas» y la capa del mapa (`mapa_interactivo.py --mapbiomas`).
 
 Del ráster (`python src/fuente_mapbiomas.py resumen`), en la malla de 90 m de la página (UTM 14N, izq 330090,
 arriba 2243380, 2357 × 2358; el píxel de 30 m más cercano al centro de cada celda, sin mezclar clases) y con la

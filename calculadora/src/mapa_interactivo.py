@@ -169,6 +169,26 @@ SUPERFICIE_FORESTAL_PROBOSQUE = {
     "tipo": "cifra de PROBOSQUE, fuente secundaria",
     "veg_secundaria_arbustiva_herbacea_ha": 258_629,
 }
+# MapBiomas México (C-28 y C-30): superficie forestal oficial de la plataforma por año, estado y municipio
+MAPBIOMAS = Path(__file__).resolve().parents[1] / "resultados" / "validacion_mapbiomas"
+MAPBIOMAS_TIPOS = [("templado", "Bosque templado", "bosque_templado_ha"),
+                   ("seco", "Bosque tropical seco", "bosque_tropical_seco_ha"),
+                   ("humedo", "Bosque tropical húmedo", "bosque_tropical_humedo_ha"),
+                   ("manglar", "Manglar", "manglar_ha")]
+# Capa del mapa: valor del PNG (malla.json) -> grupo de la leyenda. El bosque va por tipo; lo demás, agrupado
+MAPBIOMAS_GRUPOS = [  # (clave, nombre, valores del PNG, token de color)
+    ("templado", "Bosque templado", [12], "--mb-templado"),
+    ("seco", "Bosque tropical seco", [13], "--mb-seco"),
+    ("humedo", "Bosque tropical húmedo, manglar y otro bosque", [14, 15, 16], "--mb-humedo"),
+    ("pastizal", "Pastizal y matorral", [11], "--mb-pastizal"),
+    ("cultivos", "Cultivos", [5], "--mb-cultivos"),
+    ("construida", "Zona construida", [7], "--mb-construida"),
+    ("agua", "Agua", [1], "--mb-agua"),
+    ("otra", "Otras (plantación forestal, vegetación inundada, suelo desnudo, nieve)", [2, 4, 8, 9], "--mb-otra"),
+    ("no_observado", "No observado", [10], "--mb-sin"),
+]
+MAPBIOMAS_CITA = ("Proyecto MapBiomas México – Colección 1.1 de la Serie Anual de Mapas de Cobertura y Uso del "
+                  "Suelo de México, consultado el 16-dic-2026 a través del enlace: https://plataforma.mapbiomas.org/")
 TENDENCIA_BASE_MIN_HA = 50  # con menos bosque el primer año, la tendencia no se da en %/año
 COPA_HANSEN_MIN = 30        # % de copa en 2000 para contar bosque en Hansen GFC (referencia en Alcances)
 
@@ -783,7 +803,7 @@ def _orden_periodo(x, max_lapso):
 
 
 def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, conafor=None, infys=None,
-                zona_forestal=None, limite=None, hansen=None):
+                zona_forestal=None, limite=None, hansen=None, mapbiomas=None):
     """Todos los archivos de datos de la página: {ruta relativa a datos/: dict (JSON) o bytes (PNG)}.
     Los dos modos de salida usan exactamente estos archivos."""
     periodos, series = {}, []
@@ -976,8 +996,105 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
         "probosque": SUPERFICIE_FORESTAL_PROBOSQUE,
         "calculadora_ha": round(float(zona_calc)) if zona_calc else None,
         "calculadora_que": "INEGI Serie VII: bosques, selvas, matorrales y vegetación secundaria arbórea"}
+    # Superficie forestal según MapBiomas (C-30): el resumen estatal va en el índice (la tarjeta del Resumen se
+    # ve al abrir); los municipios y las capas anuales se piden solo al consultarlos
+    mb, mb_mun, mb_capas = preparar_mapbiomas(mapbiomas, nombres) if mapbiomas else (None, None, {})
+    if mb:
+        indice["mapbiomas"] = mb
+        archivos["mapbiomas.json"] = mb_mun
+        archivos.update(mb_capas)
+        indice["archivos"] = sorted(k for k in archivos if k != "indice.json")
     archivos["indice.json"] = indice
     return archivos
+
+
+def _clave_nombre(nombre):
+    from unicodedata import normalize
+    return normalize("NFD", str(nombre)).encode("ascii", "ignore").decode().lower().strip()
+
+
+def preparar_mapbiomas(carpeta, nombres):
+    """Superficie forestal de MapBiomas para la página (C-30), de los CSV versionados de C-28:
+    (resumen para indice.json, mapbiomas.json por municipio, {ruta: PNG} de las capas anuales).
+    Las hectáreas son las oficiales de la plataforma (clases 1 = 88 + 89 + 3 + 5, sin la plantación 9);
+    las transiciones y el ruido salen del ráster en la malla de 90 m de la página."""
+    carpeta = Path(carpeta)
+    if not (carpeta / "bosque_por_anio.csv").exists():
+        print(f"Aviso: no se encontró {carpeta / 'bosque_por_anio.csv'}; la página no tendrá MapBiomas.")
+        return None, None, {}
+    est = pd.read_csv(carpeta / "bosque_por_anio.csv").sort_values("anio")
+    anios = [int(a) for a in est["anio"]]
+    r2 = lambda v: round(float(v), 2) if pd.notna(v) else None
+    estado = {"bosque": [r2(v) for v in est["bosque_ha"]],
+              "tipos": {k: [r2(v) for v in est[c]] for k, _, c in MAPBIOMAS_TIPOS},
+              "superficie_ha": r2(est["superficie_territorio_ha"].iloc[-1]) if "superficie_territorio_ha" in est else None}
+    # Transiciones del bosque (ráster, superficie común) para los pares que calculó C-28
+    transiciones = {}
+    rt = carpeta / "transiciones.csv"
+    if rt.exists():
+        t = pd.read_csv(rt)
+        for par, g in t.groupby("par", sort=False):
+            perd = g[(g.clase_inicio == "Bosque") & (g.clase_fin != "Bosque")]
+            gan = g[(g.clase_fin == "Bosque") & (g.clase_inicio != "Bosque")]
+            transiciones[par] = {
+                "perdida": r2(perd.ha.sum()), "ganancia": r2(gan.ha.sum()),
+                "a": {c: r2(v) for c, v in perd.sort_values("ha", ascending=False)[["clase_fin", "ha"]].values if v >= 0.5},
+                "de": {c: r2(v) for c, v in gan.sort_values("ha", ascending=False)[["clase_inicio", "ha"]].values if v >= 0.5}}
+    ruido = []
+    if (carpeta / "ruido_anual.csv").exists():
+        ruido = [{"par": r.par, "clase_pct": float(r.cambia_clase_pct), "bosque_pct": float(r.cambia_bosque_pct)}
+                 for r in pd.read_csv(carpeta / "ruido_anual.csv").itertuples()]
+    cuadre = None
+    if (carpeta / "cuadre_api.csv").exists():
+        c = pd.read_csv(carpeta / "cuadre_api.csv")
+        ce = c[(c.unidad == "Estado de México") & (c.clase == "Árboles")]
+        cm = c[(c.unidad != "Estado de México") & (c.ha_api > 1000)]
+        cu = c[c.unidad.str.startswith("Cuautitl") & ~c.unidad.str.contains("Izcalli") & (c.clase == "Zona construida")]
+        cuadre = {"estado_nativo_pct": round(float(ce.dif_nativo_pct.mean()), 2),
+                  "estado_malla_pct": round(float(ce.dif_malla90_pct.mean()), 2),
+                  "municipios_mediana_pct": round(float(cm.dif_malla90_pct.abs().median()), 2),
+                  "municipios_p95_pct": round(float(cm.dif_malla90_pct.abs().quantile(0.95)), 2),
+                  "cuautitlan_construida_pct": round(float(cu.dif_malla90_pct.mean()), 1) if len(cu) else None}
+    # Por municipio, con los nombres de la página (la plataforma usa otras mayúsculas y acentos)
+    municipios, sup_mun = {}, {}
+    rm = carpeta / "bosque_por_municipio.csv"
+    if rm.exists():
+        m = pd.read_csv(rm)
+        por_clave = {_clave_nombre(n): n for n in nombres}
+        for u, g in m.groupby("unidad"):
+            n = por_clave.get(_clave_nombre(u))
+            if n is None:
+                continue
+            g = g.set_index("anio").reindex(anios)
+            municipios[n] = [[r2(g.loc[a, "bosque_mapbiomas_ha"]), *[r2(g.loc[a, c]) if c in g else None
+                              for _, _, c in MAPBIOMAS_TIPOS]] for a in anios]
+            if "superficie_territorio_ha" in g:
+                sup_mun[n] = r2(g["superficie_territorio_ha"].dropna().iloc[-1])
+        faltan = [n for n in nombres if n not in municipios]
+        if faltan:
+            print(f"Aviso: MapBiomas sin {len(faltan)} municipio(s): {', '.join(faltan[:5])}")
+    capas = {}
+    for a in anios:
+        png = carpeta / "capas" / f"mapbiomas_{a}.png"
+        if png.exists():
+            capas[f"mapbiomas/mapbiomas_{a}.png"] = png.read_bytes()
+    i24 = f"{anios[-2]}_{anios[-1]}" if len(anios) > 1 else None
+    resumen = {
+        "fuente": "MapBiomas México", "coleccion": "1.1", "sensor": "Landsat 30 m",
+        "licencia": "CC BY 4.0", "url": "https://plataforma.mapbiomas.org/", "cita": MAPBIOMAS_CITA,
+        "clases": "formación boscosa: clases 1 (= 88 templado + 89 tropical seco + 3 tropical húmedo + 5 manglar); "
+                  "sin la plantación forestal (9)",
+        "anios": anios, "estado": estado, "tipos": [[k, n] for k, n, _ in MAPBIOMAS_TIPOS],
+        "transiciones": transiciones, "ruido": ruido, "cuadre": cuadre,
+        "ruido_io_pct": [6.2, 8.3],
+        "salto": {"par": i24, **(transiciones.get(i24) or {})} if i24 else None,
+        "capas": {"anios": [a for a in anios if f"mapbiomas/mapbiomas_{a}.png" in capas],
+                  "archivo": "mapbiomas/mapbiomas_{anio}.png",
+                  "grupos": [{"k": k, "nombre": n, "valores": v, "token": tok} for k, n, v, tok in MAPBIOMAS_GRUPOS]},
+    }
+    detalle = {"anios": anios, "campos": ["bosque", *[k for k, _, _ in MAPBIOMAS_TIPOS]],
+               "municipios": municipios, "superficie_ha": sup_mun}
+    return resumen, detalle, capas
 
 
 def _json(obj):
@@ -998,7 +1115,18 @@ def _pagina(plantilla, nombre, titulo, datos_embebidos, fragmento):
     return html.replace("<!--FIN_HEAD-->", "")
 
 
+# Las capas anuales de MapBiomas (16 PNG, ~8.8 MB, ~11.7 MB en base64) van solo en el sitio: en el archivo
+# único lo inflarían ~40 %. Ahí quedan la tarjeta, la evolución, el balance y las fuentes (C-30).
+SOLO_SITIO = ("mapbiomas/mapbiomas_",)
+
+
 def escribir_archivo_unico(archivos, plantilla, salida, fragmento):
+    archivos = {k: v for k, v in archivos.items() if not k.startswith(SOLO_SITIO)}
+    idx = dict(archivos["indice.json"])
+    idx["archivos"] = [k for k in idx["archivos"] if not k.startswith(SOLO_SITIO)]
+    if idx.get("mapbiomas"):
+        idx["mapbiomas"] = {**idx["mapbiomas"], "capas": {**idx["mapbiomas"]["capas"], "anios": [], "solo_sitio": True}}
+    archivos["indice.json"] = idx
     embebidos = {k: ("data:image/png;base64," + base64.b64encode(v).decode("ascii")) if isinstance(v, bytes) else v
                  for k, v in archivos.items()}
     idx = archivos["indice.json"]
@@ -1054,12 +1182,15 @@ def main():
                         "junto a --unidades; si no existe, la unión de las unidades)")
     p.add_argument("--hansen", default="datos/edomex/hansen",
                    help="recortes de Hansen GFC de src/validar_hansen.py, para comparar el bosque en Alcances")
+    p.add_argument("--mapbiomas", default=str(MAPBIOMAS),
+                   help="carpeta de la validación con MapBiomas (src/fuente_mapbiomas.py), para la superficie forestal "
+                        "oficial de la plataforma, su evolución, su balance y su capa (C-30); vacío para omitirla")
     a = p.parse_args()
     if not a.salida and not a.sitio:
         p.error("falta --salida, --sitio o los dos")
 
     archivos = armar_datos(a.carpetas, a.unidades, a.campo_unidad, a.titulo, a.ancho_px, a.validacion,
-                           a.incendios, a.infys, a.zona_forestal, a.limite_estatal, a.hansen)
+                           a.incendios, a.infys, a.zona_forestal, a.limite_estatal, a.hansen, a.mapbiomas)
     if a.historico:
         from historico import generar
         h = archivos["historico.json"] = generar(archivos)

@@ -551,6 +551,10 @@ def comparar_estadisticas(salida=RAIZ / "resultados" / "validacion_mapbiomas",
     salida = Path(salida)
     salida.mkdir(parents=True, exist_ok=True)
     ha = leer_estadisticas(ruta)
+    # superficie del territorio según la plataforma (para el % del estado o del municipio en la página)
+    with open(ruta, encoding="utf-8") as f:
+        sup = {(r["unidad"], int(r["anio"])): round(float(r["superficie_territorio_ha"]), 2)
+               for r in csv.DictReader(f) if r.get("superficie_territorio_ha")}
     series = series or {}
     calc = {n: serie_calculadora(r) for n, r in series.items()}
     anios = sorted(a for u, a in ha if u == "Estado de México")
@@ -560,11 +564,11 @@ def comparar_estadisticas(salida=RAIZ / "resultados" / "validacion_mapbiomas",
         filas.append([a, *[round(v.get(c, 0.0), 2) for c in (88, 89, 3, 5)],
                       vegetacion_desde_estadisticas(v)["bosque"],
                       round(v.get(1, 0.0) + v.get(9, 0.0), 2),
-                      *[c.get(a, "") for c in calc.values()]])
+                      *[c.get(a, "") for c in calc.values()], sup.get(("Estado de México", a), "")])
     _escribir(salida / "bosque_por_anio.csv",
               ["anio", "bosque_templado_ha", "bosque_tropical_seco_ha", "bosque_tropical_humedo_ha",
                "manglar_ha", "bosque_ha", "arboles_con_plantacion_ha",
-               *[f"calculadora_{n}_ha" for n in calc]], filas)
+               *[f"calculadora_{n}_ha" for n in calc], "superficie_territorio_ha"], filas)
     veg = {a: vegetacion_desde_estadisticas(ha[("Estado de México", a)]) for a in anios}
     claves = list(veg[anios[0]])
     _escribir(salida / "vegetacion_natural_por_anio.csv", ["anio", *[f"{k}_ha" for k in claves]],
@@ -578,9 +582,13 @@ def comparar_estadisticas(salida=RAIZ / "resultados" / "validacion_mapbiomas",
         if u == "Estado de México":
             continue
         filas.append([u, a, vegetacion_desde_estadisticas(v)["bosque"],
-                      *[m.get((_clave(u), a), "") for m in municipal.values()]])
+                      *[m.get((_clave(u), a), "") for m in municipal.values()],
+                      *[round(v.get(c, 0.0), 2) for c in (88, 89, 3, 5)], sup.get((u, a), "")])
+    # Desglose por tipo y superficie del municipio al final (C-30: la página los muestra por municipio)
     _escribir(salida / "bosque_por_municipio.csv",
-              ["unidad", "anio", "bosque_mapbiomas_ha", *[f"calculadora_{n}_ha" for n in municipal]], filas)
+              ["unidad", "anio", "bosque_mapbiomas_ha", *[f"calculadora_{n}_ha" for n in municipal],
+               "bosque_templado_ha", "bosque_tropical_seco_ha", "bosque_tropical_humedo_ha", "manglar_ha",
+               "superficie_territorio_ha"], filas)
     return salida
 
 

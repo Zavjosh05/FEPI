@@ -39,6 +39,38 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Agregado
 
+- **Superficie forestal según MapBiomas en la página** (C-30, aprobado por Joshua el 16-dic-2026). El profesor
+  pidió que la superficie forestal del estado fuera del orden de la de PROBOSQUE (~1 millón de ha); la medición
+  propia (bosque con copa dentro de la zona forestal de INEGI, ~460 mil ha) mide otra cosa. Se toma primero el
+  bosque de MapBiomas (clases 1 = 88 + 89 + 3 + 5, sin la plantación 9) con las cifras oficiales de la API:
+  - **Tarjeta «Superficie forestal» del Resumen** (`#superficie-contraste`): bosque de MapBiomas del año («Un año»
+    o el «Hasta» del par), del Estado o del municipio, con su % y su desglose por tipo (templado, tropical seco,
+    tropical húmedo y manglar): 1,281,495 ha en 2025, el 57 % del estado. Siempre junto a la cifra de PROBOSQUE
+    (1,065,367 ha, 2021) y a la medición propia, rotulada «Bosque con copa (Sentinel-2/Landsat, umbral NDVI)»,
+    con una línea de por qué difieren, la fuente, la colección, la licencia y la cita.
+  - **Evolución:** panel aparte con el bosque de MapBiomas 2010–2025 en barras apiladas por tipo, desde cero y
+    con un solo eje y la referencia de PROBOSQUE; Estado o municipio, con dato al pasar el cursor y tabla.
+  - **Balance «Según MapBiomas»** del par elegido, en un bloque aparte: en el Estado y en los pares de C-28
+    (consecutivos y 2010 → 2025), pérdida y ganancia brutas de las transiciones del ráster y el neto; si no, la
+    diferencia de superficie de la API. También en los pares que cruzan un cambio de fuente propio.
+  - **Capa «MapBiomas: cobertura AAAA»** en el mapa (los dos modos): bosque por tipo y lo demás agrupado
+    (pastizal y matorral, cultivos, zona construida, agua, otras, no observado), leyenda con las ha de cada tipo
+    y la clase del punto en el cursor. Cada año se pide solo al verlo.
+  - **Fuentes y método:** ruido anual (1.2–1.6 % contra 6.2–8.3 % de Impact Observatory), cuadre ráster–API
+    (+0.3 % en el estado; Cuautitlán difiere por límites municipales distintos) y la cautela con 2024 → 2025
+    (gana 43,892 ha de bosque, salto del último año de la colección).
+  - Datos: `mapa_interactivo.py --mapbiomas` (por defecto `resultados/validacion_mapbiomas`) arma
+    `indice.json → mapbiomas` (Estado, transiciones, ruido, cuadre, cita; ~12 kB), `mapbiomas.json` (municipios,
+    ~70 kB, al elegir uno o ver la capa) y `mapbiomas/mapbiomas_AAAA.png`. `fuente_mapbiomas.py estadisticas`
+    agrega a `bosque_por_municipio.csv` el desglose por tipo y la superficie del municipio, y a
+    `bosque_por_anio.csv` la del estado (columnas nuevas al final; las anteriores, IDÉNTICAS).
+  - **Peso:** las 16 capas (8.8 MB, ~11.7 MB en base64) van solo en el sitio; el archivo único las omite y lo
+    dice en «Fuentes y método» (con ellas pasaría de 27.8 a ~39 MB). Archivo único 27.8 MB; sitio 274 archivos, 30.6 MB, y 574 kB al abrir (antes 539: el resumen estatal de MapBiomas en el índice y el código de la página).
+  - Colores de los tres tipos de bosque (`--mb-*`) validados con el validador de paletas, todos los pares, en los
+    dos temas; las demás clases son contexto en tonos apagados con su nombre en la leyenda y el cursor.
+  - Pruebas: `pruebas/test_c30_mapbiomas_pagina.py` (7), la del archivo único sin las capas (`test_hu_7_1`) y la de `bosque_por_municipio.csv` en
+    `test_fuente_mapbiomas.py`. Batería: 175 pasan y 2 se omiten.
+
 - **Página de la Calculadora reorganizada y con gráficas nuevas** (C-29, aprobado por Joshua el 16-dic-2026):
   - **Pestañas** bajo una barra superior fija (título, modo, selector de años y municipio): Resumen, Mapa,
     Evolución, Municipios, Incendios y uso, Especies, y Fuentes y método. Al abrir solo se ve el Resumen: cifras
