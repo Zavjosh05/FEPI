@@ -1,4 +1,4 @@
-{% load moneda firmas_tags %}<!doctype html>
+{% load moneda firmas_tags apoyo_tags %}<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><title>Constancia de finiquito {{ exp.folio }}</title>
 <style>
   @page { size: letter; margin: 1.8cm 1.9cm; @bottom-center { content: "Constancia de finiquito {{ exp.folio }} · página " counter(page) " de " counter(pages); font-size: 8pt; color: #555; } }
@@ -40,6 +40,7 @@ del apoyo otorgado dentro del {{ programa.nombre }} del ejercicio {{ ejercicio.a
 {% if beneficiaria.domicilio %}<tr><th>Domicilio</th><td>{{ beneficiaria.domicilio }}</td></tr>{% endif %}
 <tr><th>Predio</th><td>{{ exp.predio }}{% if exp.predio.municipio %}, {{ exp.predio.municipio.nombre }}{% endif %}</td></tr>
 <tr><th>Programa y ejercicio</th><td>{{ programa.nombre }} ({{ programa.clave }}) · {{ ejercicio.anio }}</td></tr>
+{% with ta=exp|tipo_apoyo %}{% if ta %}<tr><th>Tipo de apoyo</th><td data-prueba="tipo-apoyo">{{ ta }}</td></tr>{% endif %}{% endwith %}
 <tr><th>Expediente</th><td>{{ exp.folio }}</td></tr>
 <tr><th>Contrato</th><td>{% if contrato and contrato.folio %}{{ contrato.folio }}{% if contrato.firmado_en %}, firmado el {{ contrato.firmado_en|date:"d/m/Y" }} a las {{ contrato.firmado_en|date:"H:i" }} h{% endif %}{% else %}Sin contrato registrado{% endif %}</td></tr>
 <tr><th>Delegación Regional</th><td>{{ delegacion.nombre }}{% if delegacion.domicilio %} · {{ delegacion.domicilio }}{% endif %}</td></tr>

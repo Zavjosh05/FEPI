@@ -1,4 +1,4 @@
-{% load firmas_tags %}<!doctype html>
+{% load firmas_tags apoyo_tags %}<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -42,6 +42,7 @@
   <table class="datos">
     <tr><th>Solicitud</th><td>{{ expediente.folio }} · {{ expediente.ejercicio.programa.nombre }} {{ expediente.ejercicio.anio }}</td></tr>
     <tr><th>Persona beneficiaria</th><td>{{ expediente.solicitante.nombre }}</td></tr>
+    {% with ta=expediente|tipo_apoyo %}{% if ta %}<tr><th>Tipo de apoyo</th><td data-prueba="tipo-apoyo">{{ ta }}</td></tr>{% endif %}{% endwith %}
     <tr><th>Predio</th><td>{{ expediente.predio.nombre }}, {{ expediente.predio.municipio.nombre }}</td></tr>
     <tr><th>Contrato firmado</th><td>{{ firma.contrato.folio }} · firmado el {{ firma.firmado_en|date:"d/m/Y H:i" }} h</td></tr>
     {% if monto %}<tr><th>Monto aprobado</th><td>{{ monto.texto_calculo }}</td></tr>{% endif %}

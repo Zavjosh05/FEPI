@@ -1,4 +1,4 @@
-{% load firmas_tags %}<!doctype html>
+{% load firmas_tags apoyo_tags %}<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -64,6 +64,7 @@
     <tr><th>Predio</th><td>{{ expediente.predio.nombre }}, {{ expediente.predio.municipio.nombre }}</td></tr>
     <tr><th>Delegación</th><td>{{ expediente.delegacion.nombre }}</td></tr>
     <tr><th>Modalidad</th><td>{{ datos.modalidad }}</td></tr>
+    {% with ta=expediente|tipo_apoyo %}{% if ta %}<tr><th>Tipo de apoyo</th><td data-prueba="tipo-apoyo">{{ ta }}</td></tr>{% endif %}{% endwith %}
     {% if datos.superficie_texto %}<tr><th>Superficie aprobada</th><td>{{ datos.superficie_ha }} ha</td></tr>{% endif %}
     <tr><th>Monto total del apoyo</th><td>{{ datos.monto_total }} ({{ datos.base_del_monto }}){% if regimen %} · régimen {{ regimen }}{% endif %}</td></tr>
     <tr><th>Plazo de firma</th><td>{{ datos.plazo_firma }}</td></tr>

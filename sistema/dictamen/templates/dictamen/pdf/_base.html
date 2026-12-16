@@ -1,4 +1,4 @@
-{% load firmas_tags %}<!doctype html>
+{% load firmas_tags apoyo_tags %}<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -51,6 +51,7 @@
   </div>
   <table class="datos">
     <tr><th>Programa y ejercicio</th><td>{{ exp.ejercicio.programa.nombre }} {{ exp.ejercicio.anio }}{% if exp.modalidad %} · {{ exp.modalidad.nombre }}{% endif %}</td></tr>
+    {% with ta=exp|tipo_apoyo %}{% if ta %}<tr><th>Tipo de apoyo</th><td data-prueba="tipo-apoyo">{{ ta }}</td></tr>{% endif %}{% endwith %}
     <tr><th>Folio de la solicitud</th><td>{{ exp.folio }}{% if exp.es_refrendo %} (refrendo){% endif %}</td></tr>
     <tr><th>Persona solicitante</th><td>{{ exp.solicitante.nombre }} · {{ exp.tipo_persona.nombre }}{% if exp.solicitante.curp %} · CURP {{ exp.solicitante.curp }}{% endif %}</td></tr>
     <tr><th>Predio</th><td>{{ exp.predio.nombre }}{% if exp.predio.localidad %}, {{ exp.predio.localidad }}{% endif %}, {{ exp.predio.municipio.nombre }}</td></tr>

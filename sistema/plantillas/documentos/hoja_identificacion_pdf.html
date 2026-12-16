@@ -1,8 +1,9 @@
-{% extends "documentos/_base_pdf.html" %}
+{% extends "documentos/_base_pdf.html" %}{% load apoyo_tags %}
 {% block cuerpo %}
 <table>
   <tr><th>Folio de solicitud</th><td>{{ exp.folio }}</td></tr>
   <tr><th>Programa y ejercicio</th><td>{{ exp.ejercicio.programa.nombre }} {{ exp.ejercicio.anio }}</td></tr>
+  {% with ta=exp|tipo_apoyo %}{% if ta %}<tr><th>Tipo de apoyo</th><td data-prueba="tipo-apoyo">{{ ta }}</td></tr>{% endif %}{% endwith %}
   <tr><th>Predio y municipio</th><td>{{ exp.predio.nombre }}, {{ exp.predio.municipio.nombre }}</td></tr>
   <tr><th>Persona solicitante</th><td>{{ exp.solicitante.nombre }}</td></tr>
   <tr><th>Nombre del documento</th><td>{{ doc.nombre }}</td></tr>

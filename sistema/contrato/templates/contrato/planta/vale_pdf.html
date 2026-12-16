@@ -1,4 +1,4 @@
-{% load firmas_tags %}<!doctype html>
+{% load firmas_tags apoyo_tags %}<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -37,6 +37,7 @@
   <table class="datos">
     <tr><th>Solicitud</th><td>{{ exp.folio }} · {{ exp.ejercicio.programa.nombre }} {{ exp.ejercicio.anio }}</td></tr>
     <tr><th>Persona beneficiaria</th><td>{{ exp.solicitante.nombre }}</td></tr>
+    {% with ta=exp|tipo_apoyo %}{% if ta %}<tr><th>Tipo de apoyo</th><td data-prueba="tipo-apoyo">{{ ta }}</td></tr>{% endif %}{% endwith %}
     <tr><th>Predio</th><td>{{ exp.predio.nombre }}, {{ exp.predio.municipio.nombre }}</td></tr>
     <tr><th>Vivero que entrega</th><td>{{ vale.vivero.nombre }}</td></tr>
     <tr><th>Entrega el vale</th><td>{{ exp.delegacion.nombre }}</td></tr>

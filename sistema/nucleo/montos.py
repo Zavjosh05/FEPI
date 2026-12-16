@@ -264,3 +264,17 @@ def monto_por_hectarea_referencia(ejercicio):
         if m.monto is not None and _por_hectarea(m):
             return m.monto
     return None
+
+
+PLANTA_Y_DINERO = "Planta y apoyo económico"
+PLANTA_Y_ASESORIA = "Planta y asesoría técnica (sin recurso económico)"
+
+
+def tipo_apoyo(expediente):
+    """Tipo de apoyo de Plantaciones Sustentables para sus documentos (ROP PS 7.2 y su cuadro): los conceptos con monto
+    (I plantación y II mantenimiento) dan planta y apoyo económico; el que no lo trae (III plantaciones navideñas) da planta
+    y asesoría técnica. Cadena vacía en los demás programas o sin modalidad."""
+    if expediente is None or expediente.programa.clave != "PS" or not expediente.modalidad_id:
+        return ""
+    concepto = concepto_de_monto(expediente, reglas.condiciones(expediente))
+    return PLANTA_Y_DINERO if concepto is not None and concepto.monto is not None else PLANTA_Y_ASESORIA
