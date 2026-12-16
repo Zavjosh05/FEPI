@@ -1003,6 +1003,7 @@ def contexto_expediente(request, exp):
                                                                "observaciones_requisitos__respuesta__resuelta_por")),
         "aviso": servicios.aviso_vigente(exp) if exp.estado.clave == "faltantes" else None,
         "correo_para_avisar": correo.correo_de(exp) if correo.hay_servidor() else "",
+        "medios_notificacion": MedioNotificacion.choices,
         "limite_recepcion": servicios.plazo_recepcion(exp),
         "vigencia_refrendo": servicios.vigencia_refrendo(exp) if exp.es_refrendo else None,
         "eventos": exp.eventos.select_related("usuario", "unidad", "acuse", "estado_origen", "estado_destino")
@@ -1416,6 +1417,17 @@ def resolver_antecedente(request, folio):
     return redirect("recepcion:validar", folio)
 
 
+def _fecha_hora_notificacion(texto):
+    """Fecha y hora capturadas en la pantalla («AAAA-MM-DDTHH:MM», hora del centro de México); obligatorias (W-77)."""
+    from django.utils import timezone
+    from django.utils.dateparse import parse_datetime
+
+    valor = parse_datetime((texto or "").strip())
+    if valor is None:
+        raise ValidationError("Escriba la fecha y la hora en que se notificó a la persona solicitante.")
+    return timezone.make_aware(valor) if timezone.is_naive(valor) else valor
+
+
 @login_required
 @require_POST
 def notificar(request, folio):
@@ -1424,12 +1436,22 @@ def notificar(request, folio):
     try:
         if aviso is None:
             raise ValidationError("No hay aviso de faltantes por notificar.")
-        medio = MedioNotificacion.CORREO if request.POST.get("medio") == MedioNotificacion.CORREO else MedioNotificacion.PERSONAL
-        acuse = servicios.registrar_notificacion(request.user, aviso, medio=medio, enviar_correo=True)
+        medio = request.POST.get("medio") or ""
+        manda_correo = request.POST.get("enviar") == "correo" or (
+            medio == MedioNotificacion.CORREO and not (request.POST.get("fecha_hora") or "").strip())
+        if manda_correo:
+            medio = MedioNotificacion.CORREO
+        fecha_hora = None
+        if not manda_correo:    # W-77: lo que se registra a mano lleva su fecha y hora; el correo lleva la de su envío
+            fecha_hora = _fecha_hora_notificacion(request.POST.get("fecha_hora"))
+        acuse = servicios.registrar_notificacion(request.user, aviso, medio=medio, fecha_hora=fecha_hora,
+                                                 enviar_correo=manda_correo)
     except (ValidationError, PermissionDenied) as e:
         for m in _mensajes_error(e):
             messages.error(request, m)
     else:
-        enviado = f"Correo enviado a {dict(acuse.contenido['renglones'])['Correo electrónico']}. " if medio == "correo" else ""
-        messages.success(request, f"{enviado}Notificación registrada el {servicios.fmt_fecha_hora(acuse.fecha_hora)}. Acuse {acuse.folio}.")
+        aviso.notificacion.refresh_from_db()
+        enviado = f"Correo enviado a {dict(acuse.contenido['renglones'])['Correo electrónico']}. " if manda_correo else ""
+        messages.success(request, f"{enviado}Notificación registrada el "
+                                  f"{servicios.fmt_fecha_hora(aviso.notificacion.notificada_en)}. Acuse {acuse.folio}.")
     return redirect(reverse("recepcion:expediente", args=[folio]) + "?pestana=validacion")

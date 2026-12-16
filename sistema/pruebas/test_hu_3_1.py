@@ -263,7 +263,13 @@ def test_hu_3_1_pantalla_de_publicacion_publica_y_avisa_en_la_bandeja_de_la_dele
     bandeja_n = client.get("/contrato/notificaciones/").content.decode()
     assert exps[0].folio in bandeja_n and "Cita a firma del contrato" in bandeja_n
     n = exps[0].notificaciones.get(tipo="resultados")
-    r = client.post(f"/contrato/notificaciones/{n.pk}/entregar/", {f"n{n.pk}-medio": "personal", f"n{n.pk}-fecha_hora": "",
+    sin_fecha = client.post(f"/contrato/notificaciones/{n.pk}/entregar/", {
+        f"n{n.pk}-medio": "personal", f"n{n.pk}-fecha_hora": "", f"n{n.pk}-observaciones": "En ventanilla"}, follow=True)
+    assert "Escriba la fecha y la hora en que se notificó" in sin_fecha.content.decode()      # W-77: sin fecha no se registra
+    n.refresh_from_db()
+    assert not n.notificada_en
+    cuando = timezone.localtime().strftime("%Y-%m-%dT%H:%M:%S.%f")
+    r = client.post(f"/contrato/notificaciones/{n.pk}/entregar/", {f"n{n.pk}-medio": "personal", f"n{n.pk}-fecha_hora": cuando,
                                                                     f"n{n.pk}-observaciones": "En ventanilla"}, follow=True)
     assert "Notificación registrada" in r.content.decode()
     n.refresh_from_db()

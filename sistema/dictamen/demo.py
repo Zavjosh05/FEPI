@@ -109,10 +109,26 @@ def propiedad_en_regla(expediente, **cambios):
     return datos
 
 
-def verificacion_revisada(expediente, respuesta="si"):
-    """Lista de verificación de demostración con todos los criterios revisados (como la deja la pantalla)."""
-    return {i["clave"]: {"respuesta": respuesta} for i in tecnico.lista_verificacion(expediente.ejercicio, expediente.modalidad)
-            if not i.get("informativo")}
+def verificacion_revisada(expediente, respuesta="si", priorizacion=False):
+    """Lista de verificación de demostración con todos los criterios revisados (como la deja la pantalla).
+
+    Con ``priorizacion`` (W-77, lo usan los scripts de prueba) también responde los criterios de priorización que la
+    pantalla deja capturar (puntaje o preferencia) y que el sistema no resuelve solo: en PEG, según lo que marcó la
+    solicitud (8.1.2); en los demás, «Cumple», con lo que el puntaje del orden del Comité queda calculado."""
+    revisada = {i["clave"]: {"respuesta": respuesta}
+                for i in tecnico.lista_verificacion(expediente.ejercicio, expediente.modalidad) if not i.get("informativo")}
+    if not priorizacion:
+        return revisada
+    de_la_solicitud = {}
+    if expediente.programa.clave == "PEG":
+        puntaje = tecnico.calcular_puntaje(expediente, []) or {}
+        de_la_solicitud = {f"priorizacion-{n}": "si" if d["cumple"] else "no"
+                           for n, d in enumerate(puntaje.get("detalle", []), 1)}
+    for i in tecnico.lista_verificacion(expediente.ejercicio, expediente.modalidad, expediente=expediente):
+        if not i["clave"].startswith("priorizacion-") or i.get("auto_resuelto") or i.get("clasificacion") == "informativo":
+            continue
+        revisada[i["clave"]] = {"respuesta": de_la_solicitud.get(i["clave"], "si")}
+    return revisada
 
 
 def _existe(ejercicio, nombre):

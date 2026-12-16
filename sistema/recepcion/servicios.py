@@ -1168,6 +1168,10 @@ def problemas_para_enviar(expediente, *, ignorar_acuse_recepcion=False):
             and (obs := r.observacion_por_resolver) is not None and getattr(obs, "respuesta", None) is None]
         if sin_respuesta:
             problemas.append("Observaciones de la Dirección sin documento nuevo ni aclaración: " + ", ".join(sin_respuesta))
+        aviso = aviso_vigente(expediente)
+        if aviso is not None and aviso.notificacion_id and not aviso.notificado_en:   # W-77: el plazo corre desde ahí
+            problemas.append("Falta registrar la notificación del aviso de faltantes a la persona solicitante (fecha, "
+                             "hora y medio) antes de reenviar el expediente.")
     if (not ignorar_acuse_recepcion and not problemas
             and expediente.acuses.filter(tipo="aviso_faltantes_ventanilla").exists()):
         limite, _ = _limite_faltantes_ventanilla(expediente)

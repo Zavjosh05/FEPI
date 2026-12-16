@@ -20,6 +20,7 @@ def devuelto(nueva_solicitud, usuarios):
     plano = exp.revisiones.get(requisito__clave="CC-REQ-13")
     servicios.validar_expediente(usuarios["dir_drff"], exp, [plano.pk], observaciones_requisitos={plano.pk: OBS})
     exp.refresh_from_db()
+    servicios.registrar_notificacion(usuarios["del_amecameca"], servicios.aviso_vigente(exp))   # W-77: antes de reenviar
     plano.refresh_from_db()
     return exp, plano, plano.documento
 
@@ -94,6 +95,7 @@ def test_hu_1_4_una_aclaracion_rechazada_abre_otra_observacion(devuelto, usuario
     exp.refresh_from_db()
     plano.refresh_from_db()
     assert plano.observacion_por_resolver.observacion == "La página 2 tampoco se lee."
+    servicios.registrar_notificacion(u, servicios.aviso_vigente(exp))
     servicios.revisar_requisito(u, plano, EstadoRevision.ENTREGADO, archivo=pdf("plano_final.pdf"))
     assert RespuestaObservacion.objects.count() == 2
     servicios.enviar_a_direccion(u, exp)

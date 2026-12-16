@@ -122,8 +122,9 @@ def registrar_notificacion(usuario, notificacion, medio=MedioNotificacion.PERSON
     cuando = fecha_hora or ahora
     if cuando > ahora:
         raise ValidationError("La fecha de la notificación no puede ser futura.")
-    if cuando < notificacion.enviada_en:
+    if cuando < notificacion.enviada_en.replace(microsecond=0):
         raise ValidationError("La notificación no puede ser anterior a su envío a la Delegación.")
+    cuando = max(cuando, notificacion.enviada_en)   # W-77: la pantalla captura al segundo; el mismo segundo del envío vale
     manda = enviar_correo and medio == MedioNotificacion.CORREO and fecha_hora is None
     del_aviso = renglones = list(renglones)
     with transaction.atomic():

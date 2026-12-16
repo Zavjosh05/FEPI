@@ -419,11 +419,13 @@ Delegación:
 **Responder a una observación.** Cambiar el estado a «Entregado» o volver a adjuntar la misma copia no la resuelve. Si el documento está incompleto, ilegible o vencido, adjunta el corregido. Si ya es correcto, escribe una **aclaración** que diga en qué página y párrafo está lo que se pide. Al validar de nuevo, la Dirección ve primero lo devuelto, con el documento anterior y tu respuesta. Para aceptar una aclaración escribe por qué; si no la acepta, marca **Faltante** y su nueva observación.
 
 1. En la pestaña **Validación** aparece el aviso con cada faltante, su observación y la fecha límite (la observación
-   también aparece en el requisito, en la pestaña **Requisitos**). Cuando lo entregues, pulsa **Registrar notificación
-   a la persona solicitante**: queda la fecha y la hora con su acuse. Si la solicitud tiene correo, también puedes
-   pulsar **Enviar el aviso por correo**: el sistema lo manda con el PDF y registra la notificación.
+   también aparece en el requisito, en la pestaña **Requisitos**). Cuando lo entregues, escribe la **Fecha y hora de la
+   notificación** (la pantalla propone la hora actual: corrígela si notificaste antes) y el **Medio**, y pulsa
+   **Registrar notificación a la persona solicitante**: queda con su acuse. Sin fecha y hora no se registra. Si la
+   solicitud tiene correo, también puedes pulsar **Enviar el aviso por correo**: el sistema lo manda con el PDF y
+   registra la notificación con la hora del envío.
 2. Cuando la persona entregue lo faltante, márcalo como entregado en **Requisitos** y pulsa **Reenviar a la
-   Dirección con los faltantes**.
+   Dirección con los faltantes**. El reenvío no se permite mientras el aviso no tenga su notificación registrada.
 
 Si vence la fecha límite sin respuesta, la Dirección puede tener la solicitud por desechada. El sistema también
 **señala** los faltantes vencidos en «Incumplimientos y reintegros» (sección 8.2), sin ejecutar nada solo.
@@ -624,7 +626,8 @@ publicar. Abre la sesión, indica **Dónde se publica** y pulsa **Publicar los l
 
 **Notificar a la persona (Delegación).** Usuario de ejemplo: `del_amecameca`. En **Publicación y contrato →
 Notificaciones** están los avisos **Por entregar**, **Entregadas** o **Todas**. Cuando entregues el aviso a la
-persona, pulsa **Registrar notificación**: indica el **Medio** y la **Fecha y hora de la notificación**. Queda el
+persona, pulsa **Registrar notificación**: indica el **Medio** y la **Fecha y hora de la notificación** (la pantalla
+propone la hora actual; sin fecha y hora no se registra, salvo que el sistema envíe el aviso por correo). Queda el
 acuse, el expediente pasa a «Persona beneficiaria notificada» y desde esa fecha corren los plazos de firma. En PS la
 pantalla muestra también el plazo de la cita a firma.
 

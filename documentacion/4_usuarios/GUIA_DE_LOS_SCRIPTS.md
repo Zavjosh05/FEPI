@@ -23,7 +23,7 @@ Con el sistema levantado (`docker compose up --build`), cada etapa tiene su `.ba
 | `01_cargar.bat` | **Cinco casos por programa desde el registro** («Solicitud recibida», con acuse): otras personas, núcleos agrarios, Delegaciones y opciones marcadas o sin marcar. Disponibles para los seis programas |
 | `02_visita.bat` | Visita de campo: técnico asignado, polígono levantado y constancia (PEG no lleva visita) |
 | `03_validacion.bat` | Envío a la Dirección y validación; un caso de cada programa recibe el aviso de faltantes y su notificación |
-| `04_dictamen.bat` | Dictamen técnico y jurídico; el caso con faltante entrega otra copia, se valida y alcanza a los demás |
+| `04_dictamen.bat` | Dictamen técnico y jurídico, con todos los criterios respondidos (también los de priorización, de los que sale el puntaje del Comité); el caso con faltante entrega otra copia, se valida y alcanza a los demás, aunque no se haya corrido antes `03_validacion.bat` |
 | `05_comite.bat` … `12_cierre.bat` | Comité, publicar, notificar, contrato, firma, vale de planta, primer pago y cierre según el programa. En PEG sigue los pasos de la sección 3.6 |
 | `13_agregar.bat` | Más solicitudes cuando se quiera, también después del Comité: entran a la siguiente sesión. Pregunta cuántas y hasta dónde llegan (factible, no factible técnica o jurídica, validada o con faltantes) |
 | `01b_cargar_dictaminadas.bat` | El escenario de siempre: una solicitud por perfil ya dictaminada (o rechazada, validada, con faltantes o desechada) más 2 adicionales factibles por programa. Puede convivir con los cinco casos |

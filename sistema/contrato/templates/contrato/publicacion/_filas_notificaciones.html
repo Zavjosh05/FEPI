@@ -36,4 +36,16 @@
   </tbody>
 </table>
 </div>
+<script>
+/* W-77: la fecha viene con la hora actual para confirmarla o corregirla. Con «Correo electrónico» se vacía: el sistema
+   envía el aviso y registra la hora del envío (si se escribe, se registra un correo que ya se envió). */
+document.querySelectorAll('form[action*="/notificaciones/"] select[name$="-medio"]').forEach(function (medio) {
+  var fecha = medio.form.querySelector('input[name$="-fecha_hora"]');
+  if (!fecha) { return; }
+  var inicial = fecha.value;
+  medio.addEventListener('change', function () {
+    if (medio.value === 'correo') { fecha.value = ''; } else if (!fecha.value) { fecha.value = inicial; }
+  });
+});
+</script>
 {% else %}<div class="small text-secondary">No hay notificaciones en esta vista.</div>{% endif %}

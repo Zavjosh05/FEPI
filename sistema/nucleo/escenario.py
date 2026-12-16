@@ -534,7 +534,7 @@ def _cargar_una(u, ejercicio, s, i, n):
         no = s.destino == TECNICO_NO
         tecnico.dictaminar(direccion, exp, "no_factible" if no else "factible",
                            s.motivo if no else "Cumple los criterios técnicos de elegibilidad de las reglas.",
-                           verificacion_revisada(exp))
+                           verificacion_revisada(exp, priorizacion=True))
     exp.refresh_from_db()
     with _paso(habil("2026-04-20", i), 12):
         no = s.destino == JURIDICO_NO
@@ -828,7 +828,7 @@ def _dictaminar(u, exp):
         no = s.destino == TECNICO_NO
         tecnico.dictaminar(direccion, exp, "no_factible" if no else "factible",
                            s.motivo if no else "Cumple los criterios técnicos de elegibilidad de las reglas.",
-                           verificacion_revisada(exp))
+                           verificacion_revisada(exp, priorizacion=True))
         exp = _recargar(exp)
         if no:
             return [f"{exp.folio}: dictamen técnico no factible"]
@@ -1356,6 +1356,13 @@ def avanzar(hasta, programas=None):
                 r = _intentar(problemas, f"{exp.folio} ({etapa})", PASOS[etapa], u, _recargar(exp))
                 if r is None:
                     fallidos.add(exp.pk)
+                elif etapa == "validada" and hasta != "validada" and _recargar(exp).estado.clave == "faltantes":
+                    # W-77: si se pide una etapa posterior de un jalón, el caso con faltante entrega su otra copia y se
+                    # valida en la misma corrida, para llegar con los demás (antes se quedaba sin dictámenes).
+                    hechas += r
+                    r = _intentar(problemas, f"{exp.folio} ({etapa})", PASOS[etapa], u, _recargar(exp))
+                    if r is None:
+                        fallidos.add(exp.pk)
                 hechas += r or []
     tarde = ETAPAS.index(hasta) > ETAPAS.index("dictaminada")
     return Avance(hechas, [r for e, r in zip(expedientes(elegidos), resumen(elegidos))

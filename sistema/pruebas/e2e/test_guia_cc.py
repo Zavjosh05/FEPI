@@ -81,6 +81,13 @@ def test_hu_1_2_guia_cc_del_faltante_al_cierre_con_devolucion_y_acta_movil(trami
         page.click("button:has-text('Emitir aviso de faltantes')")
     t.etiqueta_estado("faltantes")
 
+    # La Delegación notifica el aviso a la persona antes de reenviar (W-77); la fecha viene propuesta.
+    t.abrir(t.deleg, "validacion")
+    aviso = page.locator("[data-prueba=form-notificar-aviso]")
+    expect(aviso.locator("[name=fecha_hora]")).not_to_have_value("")
+    with page.expect_navigation():
+        aviso.get_by_role("button", name="Registrar notificación a la persona solicitante").click()
+
     # La misma copia no resuelve la observación; una nueva sí, y la devuelta se conserva.
     revision = exp.revisiones.get(requisito__clave=PLANO)
     devuelto = revision.documento

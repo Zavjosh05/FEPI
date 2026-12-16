@@ -80,7 +80,8 @@ def test_hu_3_1_si_el_correo_no_sale_el_aviso_sigue_por_notificar(
     assert aviso.notificada_en is None and aviso.medio == "" and not mailoutbox
     aviso.expediente.refresh_from_db()
     assert aviso.expediente.estado.clave == "publicada"
-    _entregar(client, usuarios, aviso, **{f"n{aviso.pk}-medio": "telefono"})   # otro medio sigue disponible
+    _entregar(client, usuarios, aviso, **{f"n{aviso.pk}-medio": "telefono",  # otro medio sigue disponible, con su fecha (W-77)
+                                          f"n{aviso.pk}-fecha_hora": timezone.localtime().strftime("%Y-%m-%dT%H:%M:%S.%f")})
     aviso.refresh_from_db()
     assert aviso.medio == "telefono" and "correo_enviado" not in aviso.datos
 

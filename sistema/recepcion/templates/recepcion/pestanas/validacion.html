@@ -12,9 +12,21 @@
       {% endif %}
     </div>
     {% if es_delegacion and not aviso.notificado_en %}
-    <form method="post" action="{% url 'recepcion:notificar' exp.folio %}" class="d-flex flex-column align-items-end gap-2">{% csrf_token %}
+    <form method="post" action="{% url 'recepcion:notificar' exp.folio %}" class="d-flex flex-column align-items-end gap-2" data-prueba="form-notificar-aviso">{% csrf_token %}
+      <div class="d-flex flex-wrap gap-2 align-items-end">
+        <div>
+          <label class="form-label small mb-0" for="notif-fecha-hora">Fecha y hora de la notificación</label>
+          <input class="form-control form-control-sm" type="datetime-local" step="1" id="notif-fecha-hora" name="fecha_hora" value="{% now 'Y-m-d\TH:i:s' %}" required>
+        </div>
+        <div>
+          <label class="form-label small mb-0" for="notif-medio">Medio</label>
+          <select class="form-select form-select-sm" id="notif-medio" name="medio">
+            {% for valor, texto in medios_notificacion %}<option value="{{ valor }}"{% if valor == "personal" %} selected{% endif %}>{{ texto }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
       <button class="btn btn-primary" type="submit">Registrar notificación a la persona solicitante</button>
-      {% if correo_para_avisar %}<button class="btn btn-outline-primary btn-sm" type="submit" name="medio" value="correo" data-prueba="notificar-por-correo">Enviar el aviso por correo a {{ correo_para_avisar }}</button>{% endif %}
+      {% if correo_para_avisar %}<button class="btn btn-outline-primary btn-sm" type="submit" name="enviar" value="correo" formnovalidate data-prueba="notificar-por-correo">Enviar el aviso por correo a {{ correo_para_avisar }} (se registra con la hora del envío)</button>{% endif %}
     </form>
     {% endif %}
   </div>
