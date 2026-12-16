@@ -39,6 +39,36 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Agregado
 
+- **Página de la Calculadora reorganizada y con gráficas nuevas** (C-29, aprobado por Joshua el 16-dic-2026):
+  - **Pestañas** bajo una barra superior fija (título, modo, selector de años y municipio): Resumen, Mapa,
+    Evolución, Municipios, Incendios y uso, Especies, y Fuentes y método. Al abrir solo se ve el Resumen: cifras
+    clave, la gráfica del balance del periodo y la tarjeta «Superficie forestal» (cifra de PROBOSQUE y zona que mide
+    la calculadora; `#superficie-contraste` queda libre para MapBiomas). La cascada, el histograma y los tipos de
+    bosque van en un plegable. La pestaña va en la URL (`?pestana=`) y se maneja con flechas, Inicio y Fin. La lista
+    de especies y la estimación por especie pasan a su pestaña. Sustituye a la barra fija de saltos de C-25.
+  - **Evolución en barras desde cero**, una por año, con el color de su fuente (Landsat 7, Landsat 8, mosaico
+    Sentinel-2), la serie oficial a 10 m en otra barra junto a la de su año, una línea punteada «cambio de fuente»,
+    leyenda propia y dato de cada barra al pasar el cursor o con el foco. Igual en el detalle de cada municipio. La
+    línea con puntos hacía ver como continua una serie que cambia de fuente; con barras desde cero el nivel no se
+    exagera.
+  - **Todos los pares del mismo tramo de fuente:** `serie --pares comparables` (`pares_comparables()`): 45 pares
+    (3 + 6 + 36) más los clave que cruzan un tramo, 49 en total. La serie rápida se volvió a correr sin red (13 min
+    36 s); las 22 comparaciones anteriores, la serie y los rásters salieron IDÉNTICOS. Un par entre tramos sin
+    comparación (p. ej. 2011 → 2014) dice «Cambio de fuente: no comparable» y da el bosque de cada año. El detalle
+    del municipio muestra solo los pares consecutivos, el activo y el preliminar, para no bajar ~50 archivos.
+  - **Balance del periodo por año:** pérdida hacia abajo y ganancia hacia arriba de cada año del periodo y, al
+    final, el grupo «Periodo» con la pérdida, la ganancia y el cambio neto del par (violeta), que es el del balance
+    directo; los netos de los años suman lo mismo. En la serie rápida la pérdida son las otras pérdidas; en la
+    oficial, el incendio y las otras van apiladas. Tabla equivalente y dato al pasar el cursor.
+  - **Antes y después por capas:** la base es el bosque del año inicial y el deslizador descubre encima las capas de
+    cambio del par (pérdida, ganancia y sin cambio), cada una con su botón y sus hectáreas del Estado o del
+    municipio siempre a la vista. Al pasar el cursor, la clase del punto, el municipio y el tipo de bosque; con un
+    clic, el total de la capa en el Estado y en el municipio del punto. Se lee de la misma cuadrícula de cambio.
+  - Colores nuevos (`--ev-*`, `--bp-*`, `--cap-*`) validados con el validador de paletas en los dos temas.
+  - Página: 50 comparaciones; archivo único 27.7 MB; sitio 257 archivos, 21.6 MB, y 539 kB al abrir (carga
+    perezosa por par: cada comparación pide su JSON y su cuadrícula solo al elegirla).
+  - Pruebas: `pruebas/test_c29_pagina.py` (6, navegador) y `test_pares_comparables_todo_par_del_mismo_tramo`.
+
 - **MapBiomas México como fuente de contraste** (C-28, fase 1 de 2, solo datos): `src/fuente_mapbiomas.py`.
   - `estadisticas`: baja de la API pública de la plataforma (sin cuenta, `tenantId=mapbiomas`, 3 s entre
     peticiones) las ha oficiales de la Colección 1.1 por año y clase, 2010–2025, del estado y sus 125 municipios

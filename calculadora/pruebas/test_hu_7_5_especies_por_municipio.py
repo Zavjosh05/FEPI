@@ -16,7 +16,7 @@ import os
 import pandas as pd
 import pytest
 
-from conftest import ARCHIVO_UNICO, DATOS, RAIZ, Registro, captura, esperar_lista
+from conftest import ARCHIVO_UNICO, DATOS, RAIZ, Registro, captura, esperar_lista, pestana
 
 CAPTURAS_S3 = RAIZ / "documentacion" / "3_sprints" / "sprint_3" / "capturas"
 INFYS = RAIZ / "calculadora" / "datos" / "edomex" / "infys"
@@ -57,6 +57,7 @@ def _elegir(page, muni):
 
 
 def _vista_inventario(page):
+    pestana(page, "mapa")  # C-29: las vistas del mapa están en su pestaña
     page.get_by_role("radio", name="Inventario forestal", exact=True).click()
     page.wait_for_function("document.getElementById('mapa').classList.contains('vista-coropleta') && document.querySelectorAll('#mapa .u.i-con').length > 0",
                            timeout=20_000)
@@ -299,10 +300,11 @@ def test_hu_7_5_capturas(browser, servidor):
         esperar_lista(page)
         _elegir(page, MUNI_CON)
         page.wait_for_timeout(300)
-        captura(page.locator("#detalle"), CAPTURAS_S3 / f"hu_7_5_detalle_con_registros{sufijo}.png")
+        pestana(page, "especies")  # C-29: la lista del inventario tiene su pestaña
+        captura(page.locator("#especies-contenedor"), CAPTURAS_S3 / f"hu_7_5_detalle_con_registros{sufijo}.png")
         _elegir(page, MUNI_SIN_CGL)
         page.wait_for_timeout(300)
-        captura(page.locator("#detalle"), CAPTURAS_S3 / f"hu_7_5_detalle_sin_registros{sufijo}.png")
+        captura(page.locator("#especies-contenedor"), CAPTURAS_S3 / f"hu_7_5_detalle_sin_registros{sufijo}.png")
         _vista_inventario(page)
         page.wait_for_timeout(500)
         captura(page.locator(".principal"), CAPTURAS_S3 / f"hu_7_5_vista_cobertura{sufijo}.png")

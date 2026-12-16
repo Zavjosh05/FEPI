@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from playwright.sync_api import expect
 
-from conftest import DATOS, RAIZ, SERIE, bosque_por_anio, esperar_lista, miles
+from conftest import DATOS, RAIZ, SERIE, bosque_por_anio, esperar_lista, miles, pestana
 
 
 def _leer(ruta):
@@ -115,6 +115,7 @@ def test_hu_7_2_panel_historico_resume_desde_los_datos_y_marca_ruido(abrir, indi
     rango = f"{ha_['cobertura'][0]}–{ha_['cobertura'][-1]}"
     expect(page.locator("#historico-resumen")).to_have_text(
         f"Mapa actual · Cobertura {rango} · Incendios desde {min(ha_['incendios_estatal'])} · Descargar CSV")
+    pestana(page, "incendios")  # C-29: la tabla histórica está en «Incendios y uso»
     page.locator("#historico summary").click()
     page.select_option("#hist-serie", "anual")
     expect(page.locator("#hist-serie option[value=anual]")).to_have_text(f"Cobertura anual · {rango}")
@@ -136,6 +137,7 @@ def test_hu_7_4_desglose_no_bosque_en_la_pagina_sigue_el_anio(abrir, indice):
     k = u["claves"]
     page, registro = abrir()
     page.get_by_role("radio", name="Un año", exact=True).click()
+    pestana(page, "mapa")
     page.get_by_role("radio", name="Uso de suelo (Serie VII)", exact=True).click()
     esperar_lista(page, "uso_suelo_serie_vii.png")
     resumen = page.locator("#usv-resumen")

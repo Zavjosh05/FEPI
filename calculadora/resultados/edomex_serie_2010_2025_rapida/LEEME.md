@@ -3,12 +3,15 @@
 Corrida estatal de 16 años (`2010` a `2025`). La primera versión se generó el 15 de diciembre de 2026
 (C-23). Esta carpeta guarda la corrida del mismo día con la cadena **reiniciada en cada cambio de
 fuente** (C-26), hecha con los compuestos guardados, sin leer nada de internet (15 min; la primera tardó
-447 s con la máquina libre). Comando, desde la raíz del repositorio:
+447 s con la máquina libre). El 16 de diciembre de 2026 (C-29) se volvió a correr igual, pero con todos los
+pares comparables (`--pares comparables`, 49 comparaciones): 13 min 36 s y 1.5 GB de RAM pico. Las 22
+comparaciones que ya estaban, la serie, la tendencia y los rásters salieron IDÉNTICOS
+(`src/comparar_resultados.py` contra la carpeta anterior). Comando, desde la raíz del repositorio:
 
 ```bash
 python calculadora/src/prototipo_masa_forestal.py serie \
   --anios 2010 2011 2012 2013 2014 2015 2016 2017 2018 2019 2020 2021 2022 2023 2024 2025 \
-  --pares clave --reiniciar-cadena-en 2013 2017 \
+  --pares comparables --reiniciar-cadena-en 2013 2017 \
   --aoi calculadora/datos/edomex/estado_mexico.gpkg \
   --umbral-ndvi 0.51 \
   --zona-forestal calculadora/datos/edomex/usv_serie7_edomex.gpkg \
@@ -22,7 +25,7 @@ python calculadora/src/prototipo_masa_forestal.py serie \
 
 - **2010–2016 (Landsat Collection 2 L2, 30 m remuestreado a 10 m):** mediana nov–dic armonizada a la escala NDVI de Sentinel-2 (`ETM+: 1.040 / 0.510`, `OLI: 1.000 / 0.540`, `TM: 1.134 / 0.468`). De 2010 a 2012 las escenas son de Landsat 7 ETM+ con *SLC-off* (en 2010, 16 de 17; la otra es de Landsat 5). Los metadatos marcan solo 2012 como de menor calidad. Desde 2013 se suman las escenas de Landsat 8 OLI: 15 de 31 en 2013 y 16 de 32 en 2016.
 - **2017–2025 (Sentinel-2 Q4, 20 m → 10 m):** mosaico trimestral Q4 sin nubes de Copernicus, de octubre a diciembre, armonizado (`ndvi = 0.51 + 1.11 * (ndvi_mosaico - 0.565)`).
-- **Pares calculados (`--pares clave`, 22 comparaciones):** los 15 pares consecutivos de 1 año, el lapso completo (`2010_2025`), los hitos de era (`2010_2016`, `2017_2025`, `2020_2025`, `2023_2025`) y el primer y el último año de cada tramo (`2010_2012`, `2013_2016`; `2017_2025` ya estaba).
+- **Pares calculados (`--pares comparables`, 49 comparaciones, C-29):** todo par de años del mismo tramo de fuente (2010–2012: 3; 2013–2016: 6; 2017–2025: 36; 45 en total), más los pares clave que cruzan un cambio de fuente (`2012_2013`, `2016_2017`, `2010_2016`, `2010_2025`), que van marcados como no comparables. Los demás pares entre tramos (por ejemplo 2011 → 2014) no se calculan: la página los rotula «Cambio de fuente: no comparable». Con `--pares todos` serían 120 comparaciones y ~310 MB de rásters, casi todas sin sentido. Hasta el 15 de diciembre la carpeta tenía solo los 22 pares de `--pares clave`.
 - **Alcance:** esta corrida no clasifica el destino de las pérdidas ni calcula el dNBR de los incendios (`--no-clasificar-destino`, sin `--incendios`). La página dice «sin dato», no cero, en esas cifras. Para 2023–2025, la serie oficial a 10 m de `calculadora/resultados/edomex_serie_2023_2025/` trae incendios y destino. En la página gana en sus pares y años (C-26).
 
 ## Reinicio de la cadena (C-26)

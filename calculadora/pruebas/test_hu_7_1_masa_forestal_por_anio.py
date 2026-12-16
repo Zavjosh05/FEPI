@@ -16,7 +16,7 @@ import re
 import pandas as pd
 import pytest
 
-from conftest import bosque_por_anio, captura, ARCHIVO_UNICO, CAPTURAS, DATOS, RAIZ, SERIE, Registro, esperar_lista, miles
+from conftest import bosque_por_anio, captura, ARCHIVO_UNICO, CAPTURAS, DATOS, RAIZ, SERIE, Registro, esperar_lista, miles, pestana, redondeo
 
 N_MUNICIPIOS = 125
 TOL_HA = 1.0  # las cifras van redondeadas a 2 decimales (municipios) o 1 (Estado)
@@ -148,9 +148,13 @@ def test_hu_7_1_pagina_carga_sin_errores_y_muestra_la_evolucion(abrir, indice):
     page, reg = abrir()
     assert reg.errores == [], reg.errores
     ev = page.locator("#evolucion")
+    # C-29: la evolución del Estado tiene su pestaña, a un clic y sin elegir municipio
+    assert not ev.is_visible()
+    pestana(page, "evolucion")
     assert ev.is_visible(), "la evolución del Estado debe verse sin abrir ningún detalle"
-    assert ev.locator("circle.punto").count() == len(indice["anios"])
-    assert sorted(int(x) for x in ev.locator("circle.punto").evaluate_all("els => els.map(e => e.dataset.anio)")) == indice["anios"]
+    barras = ev.locator("rect.ev-barra[data-serie='rapida']")
+    assert barras.count() == len(indice["anios"])
+    assert sorted(int(x) for x in barras.evaluate_all("els => els.map(e => e.dataset.anio)")) == indice["anios"]
     # Un rótulo y una fila por año, con sus hectáreas
     filas = ev.locator("tbody tr")
     assert filas.count() == len(indice["anios"])
@@ -158,10 +162,12 @@ def test_hu_7_1_pagina_carga_sin_errores_y_muestra_la_evolucion(abrir, indice):
         texto = filas.nth(i).inner_text()
         assert str(e["anio"]) in texto
         assert miles(e["bosque_ha"]) in texto, texto
-    rotulos = ev.locator("text.rotulo").all_text_contents()
-    assert rotulos == [miles(e["bosque_ha"]) for e in indice["evolucion_estatal"]]
+    # Cada barra lleva sus hectáreas (dato al pasar el cursor y en su descripción accesible)
+    assert [int(x) for x in barras.evaluate_all("els => els.map(e => e.dataset.ha)")] == [redondeo(e["bosque_ha"]) for e in indice["evolucion_estatal"]]
+    etiquetas = ev.locator(".ev-col").evaluate_all("els => els.map(e => e.getAttribute('aria-label'))")
+    assert all(miles(e["bosque_ha"]) in et for e, et in zip(indice["evolucion_estatal"], etiquetas)), etiquetas
     # Sin municipio elegido, el detalle no tiene la gráfica (está en la evolución)
-    assert page.locator("#detalle .serie-graf").count() == 0
+    assert page.locator("#detalle .evo-graf").count() == 0
     captura(page, CAPTURAS / "hu_7_1_vista_inicial.png", full_page=False)
     captura(ev, CAPTURAS / "hu_7_1_evolucion.png")
 
@@ -179,6 +185,7 @@ def test_hu_7_1_carga_diferida(abrir, indice, servidor):
     assert not [r for r in inicial if r.startswith("anios/")], "no debe pedir años al abrir"
     # Al elegir un año (botón «ver» de la evolución) se pide ese año y su cuadrícula, no los demás
     a = indice["anios"][0]
+    pestana(page, "evolucion")
     page.get_by_role("button", name=f"Ver el bosque de {a}").click()
     esperar_lista(page, f"bosque_{a}.png")
     despues = set(reg.datos(servidor)) - set(inicial)
@@ -207,14 +214,16 @@ def test_hu_7_1_detalle_de_un_municipio_muestra_su_evolucion(abrir, indice):
     page.fill("#buscar", nombre)
     page.dispatch_event("#buscar", "change")
     page.wait_for_function(f"document.querySelector('#detalle h3')?.textContent === {json.dumps(nombre)} "
-                           f"&& document.querySelectorAll('#detalle circle.punto').length > 0", timeout=20_000)
+                           f"&& document.querySelectorAll('#detalle rect.ev-barra').length > 0", timeout=20_000)
+    pestana(page, "mapa")
     det = page.locator("#detalle")
-    assert det.locator("circle.punto").count() == len(indice["anios"])
+    barras = det.locator("rect.ev-barra[data-serie='rapida']")
+    assert barras.count() == len(indice["anios"])
     IS = {c: i for i, c in enumerate(indice["serie"]["campos"])}
-    rotulos = det.locator("text.rotulo").all_text_contents()
-    for a, r in zip(indice["anios"], rotulos):
+    valores = [int(x) for x in barras.evaluate_all("els => els.map(e => e.dataset.ha)")]
+    for a, v in zip(indice["anios"], valores):
         b = _leer(f"anios/{a}.json")["filas"][nombre]["Todos"][IS["bosque"]]
-        assert r == miles(b), (a, r, b)
+        assert v == redondeo(b), (a, v, b)
     assert reg.errores == [], reg.errores
     page.wait_for_timeout(800)  # termina el acercamiento
     captura(page.locator(".principal"), CAPTURAS / "hu_7_1_detalle_municipio.png")
@@ -270,6 +279,7 @@ def test_hu_7_1_alineacion_contra_la_capa_de_municipios(abrir, indice):
     esperado = [(x0 - m["izq"]) / m["tam"], (m["arriba"] - y1) / m["tam"],
                 (x1 - m["izq"]) / m["tam"], (m["arriba"] - y0) / m["tam"]]
     page, _ = abrir()
+    pestana(page, "mapa")  # C-29: el mapa está en su pestaña (oculto no tiene caja)
     bb = page.evaluate("(() => { const b = document.querySelector('path.contorno').getBBox(); "
                        "return [b.x, b.y, b.x + b.width, b.y + b.height]; })()")
     for a, b in zip(bb, esperado):
@@ -283,7 +293,8 @@ def test_hu_7_1_tema_oscuro(browser, servidor, indice):
     page.goto(servidor)
     esperar_lista(page)
     assert page.evaluate("getComputedStyle(document.documentElement).colorScheme").startswith("dark")
-    assert page.locator("#evolucion circle.punto").count() == len(indice["anios"])
+    pestana(page, "evolucion")
+    assert page.locator("#evolucion rect.ev-barra[data-serie='rapida']").count() == len(indice["anios"])
     captura(page, CAPTURAS / "hu_7_1_vista_inicial_oscuro.png", full_page=False)
     captura(page.locator("#evolucion"), CAPTURAS / "hu_7_1_evolucion_oscuro.png")
     assert reg.errores == [], reg.errores
@@ -296,6 +307,7 @@ def test_hu_7_1_archivo_falta_muestra_mensaje(page, servidor):
     reg = Registro(page)
     page.goto(servidor)
     esperar_lista(page)
+    pestana(page, "evolucion")
     page.locator("#evolucion button[data-t]").first.click()
     falla = page.locator("#falla")
     falla.wait_for(state="visible", timeout=10_000)
@@ -334,4 +346,4 @@ def test_hu_7_1_archivo_unico_funciona_sin_servidor(page, indice):
     esperar_lista(page)
     assert reg.errores == [], reg.errores
     assert not [u for u in reg.peticiones if "/datos/" in u], "el archivo único no debe pedir datos/"
-    assert page.locator("#evolucion circle.punto").count() == len(indice["anios"])
+    assert page.locator("#evolucion rect.ev-barra[data-serie='rapida']").count() == len(indice["anios"])

@@ -153,6 +153,20 @@ def esperar_lista(page, capa=None):
         }""", arg=capa, timeout=30_000)
 
 
+def pestana(page, nombre):
+    """Abre una pestaña de la página (C-29: resumen, mapa, evolucion, municipios, incendios, especies, fuentes)."""
+    page.click(f"#tab-{nombre}")
+    page.wait_for_selector(f"#panel-{nombre}:not([hidden])", state="visible")
+
+
+def abrir_plegable(page, selector):
+    """Despliega una sección plegable (<details>) con un clic en su título, si está cerrada."""
+    det = page.locator(selector)
+    if not det.evaluate("d => d.open"):
+        det.locator(":scope > summary").click()
+    page.wait_for_function("s => document.querySelector(s).open", arg=selector)
+
+
 @pytest.fixture
 def abrir(page, servidor):
     """Abre la página y regresa (page, registro)."""

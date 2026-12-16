@@ -78,6 +78,24 @@ def test_tramos_cruces_y_pares_clave():
     assert pm.pares_clave(anios) == pm.pares_clave(anios, ())
 
 
+def test_pares_comparables_todo_par_del_mismo_tramo():
+    """C-29: con `--pares comparables` se calcula todo par de años del mismo tramo de fuente (45 en 2010-2025),
+    más los pares clave que cruzan un reinicio (no comparables). Sin reinicios, equivale a `todos`."""
+    anios = list(range(2010, 2026))
+    pares = {(anios[i], anios[j]) for i, j in pm.pares_comparables(anios, [2013, 2017])}
+    mismos = {(a, b) for a, b in pares if not pm.cruza_reinicio(a, b, [2013, 2017])}
+    assert len(mismos) == 3 + 6 + 36 == 45
+    assert {(2011, 2012), (2014, 2016), (2018, 2023), (2019, 2025)} <= mismos
+    cruzan = pares - mismos
+    assert cruzan == {(2012, 2013), (2016, 2017), (2010, 2016), (2010, 2025)}
+    assert set(pm.pares_clave(anios, [2013, 2017])) <= set(pm.pares_comparables(anios, [2013, 2017]))
+    assert len(pares) == 49
+    assert (2011, 2014) not in pares          # cruza un tramo y no es clave: no se calcula
+    assert sorted(pm.pares_comparables(anios)) == sorted(pm._resolver_pares(anios, "todos"))   # sin reinicios
+    assert pm._resolver_pares(anios, "comparables", [2013, 2017]) == pm.pares_comparables(anios, [2013, 2017])
+    assert pm.pares_comparables([2023, 2024, 2025]) == [(0, 1), (0, 2), (1, 2)]
+
+
 def test_tendencia_por_tramos_no_cuenta_el_salto():
     anios = [2010, 2011, 2012, 2013, 2014, 2015]
     valores = [100.0, 101.0, 102.0, 200.0, 201.0, 202.0]

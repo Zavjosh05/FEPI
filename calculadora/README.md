@@ -388,15 +388,27 @@ La misma página sale de dos formas, con la misma plantilla (`src/plantilla_mapa
 código y los mismos archivos de datos:
 
 - **Archivo único** ([`../docs/mapa_edomex.html`](../docs/mapa_edomex.html), `--salida`): trae todos los
-  datos dentro (~2.6 MB) y se abre directo en el navegador, sin servidor. Con `--fragmento` sale
+  datos dentro (27.7 MB con las 50 comparaciones de C-29) y se abre directo en el navegador, sin servidor. Con `--fragmento` sale
   sin `<html>/<head>/<body>`, para publicarla como Artifact.
 - **Sitio estático** ([`../docs/calculadora/`](../docs/calculadora), `--sitio`, desde 0.8.0): la página
   sin datos (`index.html`) y los datos en archivos separados que pide con `fetch` solo cuando se
-  consultan. Al abrirla baja ~0.45 MB (la página, el índice, los municipios, la comparación
-  inicial y su cuadrícula) en vez de 2.6 MB. Necesita servirse por HTTP (GitHub Pages sirve
+  consultan. Al abrirla baja ~0.54 MB (la página, el índice y los municipios) y después solo la
+  comparación elegida y su cuadrícula (~21 kB y ~130–240 kB por par), en vez de 27.7 MB. Necesita servirse por HTTP (GitHub Pages sirve
   `../docs/`); abierta como archivo, avisa que no puede leer `datos/`.
 
-Las dos necesitan internet para cargar D3 y TopoJSON (cdnjs). Tiene dos modos:
+Las dos necesitan internet para cargar D3 y TopoJSON (cdnjs).
+
+**Organización (C-29).** Una barra superior fija lleva el título, el modo (Comparar años / Un año), el
+selector de años y el municipio, y debajo siete pestañas: **Resumen**, **Mapa**, **Evolución**,
+**Municipios**, **Incendios y uso**, **Especies** y **Fuentes y método**. Al abrir solo se ve el Resumen
+(cifras clave, la gráfica del balance del periodo y la tarjeta «Superficie forestal», que hoy da la cifra
+de PROBOSQUE y la zona que mide la calculadora y deja lugar para el contraste con MapBiomas). Lo demás va
+en su pestaña y lo largo en secciones plegables («Cascada del balance, municipios según su cambio y tipos
+de bosque», la tabla histórica, la cobertura temporal de fuentes). La pestaña va en la URL (`?pestana=mapa`)
+y se maneja con el teclado (flechas, Inicio y Fin). Se conservan los CSV, el estado en la URL, el tema
+claro/oscuro, el histórico, las especies, Alcances y «Cómo leer las cifras».
+
+Tiene dos modos:
 
 - **Comparar años** (Desde → Hasta): es el **único selector de años** de la página; gobierna a la
   vez las cifras, la tabla de municipios, la tabla «Comparar bosque, uso del suelo e incendios» y
@@ -418,12 +430,22 @@ Las dos necesitan internet para cargar D3 y TopoJSON (cdnjs). Tiene dos modos:
 
 En los dos:
 
-- **Evolución del bosque** (CF-DEV-01 de las Tablas v12, M7.1): arriba del mapa, siempre a la
-  vista, la gráfica del bosque del Estado de cada año de la serie (un punto y su cifra por año, con
-  la recta de tendencia) y una tabla con el bosque, el % de la zona forestal y el cambio respecto
-  del año anterior. «ver» abre ese año en el modo "Un año". La de cada municipio está en su detalle.
-- **Balance del periodo** (HU-7.2, CF-DEV-02 de las Tablas v12; solo en "Comparar años"): la
-  cascada del balance (pérdida por incendio, otras pérdidas, ganancia y cambio neto, en hectáreas)
+- **Evolución del bosque** (CF-DEV-01 de las Tablas v12, M7.1; pestaña «Evolución»): el bosque del
+  Estado de cada año en **barras desde cero**, una por año y con el color de su fuente (Landsat 7
+  2010–2012, Landsat 8 2013–2016, mosaico Sentinel-2 2017–2025). La serie oficial a 10 m (2023–2025) va
+  en otra barra junto a la de su año, con su color, y no se encadena a la rápida. Una línea punteada
+  con el rótulo «cambio de fuente» separa los tramos. Al pasar el cursor (o con el foco del teclado)
+  cada barra da sus hectáreas. Debajo, la tabla con el bosque, el % de la zona forestal y el cambio
+  respecto del año anterior; «ver» abre ese año en el mapa. La de cada municipio, igual, en su detalle.
+- **Balance del periodo** (HU-7.2, CF-DEV-02 de las Tablas v12; solo en "Comparar años"; en el
+  Resumen): la gráfica **por año** del periodo, con la pérdida hacia abajo y la ganancia hacia arriba
+  de cada año, y al final el grupo «Periodo» con la pérdida, la ganancia y el cambio neto del par, que
+  es el del balance directo (los netos de los años suman lo mismo). En la serie rápida la pérdida son
+  las «otras pérdidas»; en la oficial, el incendio y las otras van apiladas. Un periodo de un año, un
+  par preliminar o uno que cruza un cambio de fuente muestran solo el grupo «Periodo». Se puede
+  elegir todo par de años del mismo tramo de fuente (45 en 2010–2025, más los oficiales); un par
+  entre tramos sin comparación dice «Cambio de fuente: no comparable» y da el bosque de cada año.
+  En el plegable de abajo, la cascada del balance (pérdida por incendio, otras pérdidas, ganancia y cambio neto, en hectáreas)
   del Estado o del municipio elegido, y el histograma de los municipios con 500 ha o más de bosque
   inicial según su cambio neto en % (intervalos de 2 puntos, de −10 a +10, abiertos en los
   extremos), con el municipio elegido resaltado. Cada gráfica trae su tabla equivalente.
@@ -522,7 +544,7 @@ mitades conservan el mismo acercamiento. Toca un municipio para consultar sus ci
 
 | Capa del comparador | Años | Qué muestra |
 | --- | --- | --- |
-| Densidad de bosque · NDVI | 2023–2025 | El bosque nov-dic de cada año de la serie (`bosque_AAAA.png`), un lado por año. El preliminar 2026 (sep-oct) no tiene capa: su lado dice «sin datos». |
+| Bosque NDVI y capas de cambio | 2010–2025 | Con un par que tiene balance (C-29): la base es el bosque del año inicial (`bosque_AAAA.png`) en todo el mapa y el deslizador descubre encima, a la derecha, las capas de cambio del par (`cambio_<par>.png`): pérdida (rojo), ganancia (azul) y sin cambio (bosque en los dos años, verde claro). Cada capa tiene su botón con sus hectáreas, siempre a la vista, del Estado o del municipio elegido. Al pasar el cursor se ve la clase del punto, el municipio y el tipo de bosque; un clic en un punto de una capa da el total de esa capa en el Estado y en el municipio del punto (Escape lo cierra). Sin balance del par, un lado por año como antes; el preliminar 2026 (sep-oct) no tiene capa: su lado dice «sin datos». |
 | Ganancia y pérdida de bosque | 2017–2024 | Verde para el bosque presente ambos años, naranja para la pérdida en el lado anterior y azul para la ganancia en el posterior. Se limita a la zona forestal de INEGI. Necesita los dos años. |
 | Arbolado por tipo de bosque | 2017–2024 | Arbolado de cada año según la zona fija de INEGI Serie VII, incluida una clase fuera de la zona forestal. Con un solo año disponible se pinta ese lado. |
 | Uso y cobertura del suelo | 2017–2024 | Ocho clases observadas por satélite. Las celdas sin datos comparables quedan en gris. Con un solo año disponible se pinta ese lado. |

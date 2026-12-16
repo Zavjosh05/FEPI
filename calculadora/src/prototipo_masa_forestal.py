@@ -1566,7 +1566,7 @@ class ResultadoSerie:
 
 
 MAX_ANIOS = 16  # bosque_por_anio.tif guarda un bit por año (uint8 hasta 8 años, uint16 hasta 16)
-MODOS_PARES = ("todos", "clave")
+MODOS_PARES = ("todos", "clave", "comparables")
 HITOS_SERIE = ((2010, 2016), (2017, 2025), (2020, 2025), (2023, 2025))
 
 
@@ -1601,14 +1601,29 @@ def pares_clave(anios, reinicios=()):
     return sorted(elegidos)
 
 
+def pares_comparables(anios, reinicios=()):
+    """Todo par (i, j) de años del mismo tramo de fuente (C-29), más los pares clave (que incluyen
+    los que cruzan un reinicio, marcados como no comparables). Sin reinicios equivale a `todos`."""
+    anios = [int(a) for a in anios]
+    pos = {a: i for i, a in enumerate(anios)}
+    elegidos = set(pares_clave(anios, reinicios))
+    for tramo in tramos_de(anios, reinicios):
+        for x in range(len(tramo)):
+            for y in range(x + 1, len(tramo)):
+                elegidos.add((pos[tramo[x]], pos[tramo[y]]))
+    return sorted(elegidos)
+
+
 def _resolver_pares(anios, pares, reinicios=()):
     n = len(anios)
     if pares is None or pares == "todos":
         return pares_de(n)
     if pares == "clave":
         return pares_clave(anios, reinicios)
+    if pares == "comparables":
+        return pares_comparables(anios, reinicios)
     if isinstance(pares, str):
-        raise ValueError(f"Modo de pares inválido: {pares!r}. Use 'todos' o 'clave'.")
+        raise ValueError(f"Modo de pares inválido: {pares!r}. Use 'todos', 'clave' o 'comparables'.")
     lista = sorted({(int(i), int(j)) for i, j in pares})
     if not lista:
         raise ValueError("Se necesita al menos un par de años para comparar.")
@@ -2981,7 +2996,8 @@ def main():
     s.add_argument("--pares", choices=MODOS_PARES, default="todos",
                    help="qué comparaciones entre pares de años calcular: todos (por defecto, todos los "
                         "pares i < j) o clave (consecutivos de 1 año, lapso completo, hitos de era y, con "
-                        "--reiniciar-cadena-en, el primer y el último año de cada tramo)")
+                        "--reiniciar-cadena-en, el primer y el último año de cada tramo) o comparables (todo par del mismo "
+                        "tramo de fuente, más los clave; C-29)")
     s.add_argument("--reiniciar-cadena-en", type=int, nargs="+", default=None, metavar="AÑO",
                    help="años en que cambia el sensor o la fuente (p. ej. 2013 2017): ahí la cadena vuelve "
                         "a empezar y el bosque es solo el umbral, para que el nivel no arrastre la fuente "

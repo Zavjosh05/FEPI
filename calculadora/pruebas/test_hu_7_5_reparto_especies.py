@@ -107,10 +107,11 @@ def sitio():
             "reparto": _datos("especies.json")["reparto"]}
 
 
-def _abrir_reparto(page, servidor, desde=2023, hasta=2024, mun=None):
+def _abrir_reparto(page, servidor, desde=2023, hasta=2024, mun=None, en_especies=True):
     """Abre el par (y el municipio), despliega la estimación por especie y regresa el registro."""
     reg = Registro(page)
-    url = f"{servidor}?modo=comparar&desde={desde}&hasta={hasta}" + (f"&mun={mun}" if mun else "")
+    # C-29: la estimación por especie está en la pestaña «Especies»
+    url = f"{servidor}?modo=comparar&desde={desde}&hasta={hasta}" + ("&pestana=especies" if en_especies else "") + (f"&mun={mun}" if mun else "")
     page.goto(url)
     esperar_lista(page)
     page.wait_for_selector("#reparto-especies", state="attached", timeout=20_000)
@@ -180,8 +181,9 @@ def test_c27_marca_el_respaldo_estatal(page, servidor, sitio):
 
 
 def test_c27_aviso_de_estimacion_y_carga_al_abrir(page, servidor, sitio):
-    reg = _abrir_reparto(page, servidor)
-    assert "especies.json" not in reg.datos(page.url)  # el Estado no pide el inventario hasta desplegar
+    reg = _abrir_reparto(page, servidor, en_especies=False)
+    assert "especies.json" not in reg.datos(page.url)  # el Estado no pide el inventario hasta abrir «Especies»
+    page.click("#tab-especies")
     _desplegar(page)
     assert "especies.json" in reg.datos(page.url)
     aviso = page.locator("#reparto-aviso").inner_text()

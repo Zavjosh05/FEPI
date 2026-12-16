@@ -18,7 +18,7 @@ import pandas as pd
 import pytest
 from playwright.sync_api import expect
 
-from conftest import ARCHIVO_UNICO, DATOS, OFICIAL, PRELIMINAR, RAIZ, SERIE, Registro, captura, carpeta_de, esperar_lista, miles
+from conftest import ARCHIVO_UNICO, DATOS, OFICIAL, PRELIMINAR, RAIZ, SERIE, Registro, captura, carpeta_de, esperar_lista, miles, pestana
 
 CAPTURAS_S3 = RAIZ / "documentacion" / "3_sprints" / "sprint_3" / "capturas"
 COLUMNAS = ["otras_perdidas_ha", "agricola_ha", "pecuario_ha", "urbano_ha", "otro_ha", "sin_dato_ha"]
@@ -78,6 +78,7 @@ def _elegir_municipio(page, muni):
 
 
 def _vista_destino(page, capa):
+    pestana(page, "mapa")  # C-29: las vistas del mapa están en su pestaña
     page.get_by_role("radio", name="Destino de la pérdida", exact=True).click()
     esperar_lista(page, capa)
 
@@ -183,6 +184,7 @@ def test_hu_7_4_la_tarjeta_muestra_las_cifras_del_estado(abrir, comparaciones):
     t = _csv(c)
     page, reg = abrir()
     _elegir_par(page, c)
+    pestana(page, "incendios")  # C-29: «Incendios y uso»
     assert page.locator("#destino").is_visible()
     barras = _barras(page)
     assert list(barras) == ["agricola", "pecuario", "urbano", "otro", "sin_dato"]
@@ -281,6 +283,7 @@ def test_hu_7_4_un_periodo_sin_clasificacion_dice_sin_dato_y_no_cero(abrir, comp
     assert page.locator("#destino-resumen").inner_text().startswith("Estado de México: sin dato")
     assert page.locator("#tabla-destino-anios tbody tr[data-estado=sin_dato]").count() == 2
     assert "sin medir" in page.locator("#destino-estimacion").inner_text()
+    pestana(page, "mapa")
     page.get_by_role("radio", name="Destino de la pérdida", exact=True).click()
     page.wait_for_function("() => document.getElementById('cargando').hidden")
     assert "Sin dato" in page.locator("#nota-mapa").inner_text()
@@ -301,6 +304,7 @@ def test_hu_7_4_el_preliminar_lleva_su_aviso_de_otra_temporada(abrir, comparacio
 def test_hu_7_4_el_modo_un_anio_no_muestra_la_tarjeta(abrir, comparaciones):
     page, reg = abrir()
     _elegir_par(page, _c(comparaciones, "2023_2024"))
+    pestana(page, "incendios")
     tarjeta = page.locator("#destino")
     expect(tarjeta).to_be_visible()
 
@@ -378,6 +382,7 @@ def test_hu_7_4_capturas(browser, servidor, comparaciones):
         page.goto(servidor)
         esperar_lista(page)
         _elegir_par(page, c)
+        pestana(page, "incendios")
         page.wait_for_timeout(300)
         captura(page.locator("#destino"), CAPTURAS_S3 / f"hu_7_4_tarjeta_destino{sufijo}.png")
         _vista_destino(page, f"destino_{c['id']}.png")
@@ -386,6 +391,7 @@ def test_hu_7_4_capturas(browser, servidor, comparaciones):
         page.select_option("#desde", "2023")
         page.select_option("#hasta", "2025")
         page.wait_for_function("() => document.getElementById('destino-titulo')?.textContent.includes('2023 → 2025')")
+        pestana(page, "incendios")
         captura(page.locator("#destino"), CAPTURAS_S3 / f"hu_7_4_periodo_largo{sufijo}.png")
         if ancho < 500:
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "scroll horizontal en móvil"

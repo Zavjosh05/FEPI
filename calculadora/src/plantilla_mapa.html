@@ -55,7 +55,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-html { scroll-padding-top: 68px; }
+html { scroll-padding-top: var(--alto-barra, 150px); }
 [hidden] { display: none !important; }
 body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--f-texto); }
 .pagina {
@@ -162,7 +162,6 @@ button:focus-visible, input:focus-visible, tr:focus-visible, .cifra-accion:focus
 #comp-panel #comp-tabla { margin-left: 0; }
 .comp-anios b.sin-datos { background: var(--aviso-bg); color: var(--aviso-ink); border-color: transparent; }
 .lienzo .comp-anios:not([hidden]) ~ .aviso-capa { top: 48px; }
-.controles .pista-fuentes { font-size: .8rem; color: var(--ink-3); margin: 0; max-width: 52ch; }
 .comparar .pista.sin-datos, .cifra-sin-datos { color: var(--aviso-ink); background: var(--aviso-bg); }
 .comparar .pista.sin-datos { padding: 4px 8px; border-radius: 6px; }
 .cifra-sin-datos { grid-column: 1 / -1; }
@@ -215,20 +214,20 @@ button:focus-visible, input:focus-visible, tr:focus-visible, .cifra-accion:focus
 .detalle .tipos td + td, .detalle .tipos th + th { padding-left: 10px; white-space: nowrap; }
 .detalle .tipos tfoot td { font-weight: 600; border-bottom: 0; }
 .detalle .tipos tfoot td:first-child { color: var(--ink); }
-.detalle .especies, .lado .detalle section.especies { display: grid; gap: 8px; margin-top: 10px; border-top: 1px solid var(--line); padding: 10px 0 0; }
-.detalle .especies h4, .detalle .especies p { margin: 0; }
-.detalle .especies .aviso { font-size: .86rem; padding: 8px 10px; }
-.detalle .especies .aviso p + p { margin-top: 4px; }
-.detalle .especies .sin-registros { background: var(--aviso-bg); color: var(--aviso-ink); border-radius: 8px; padding: 8px 10px; font-size: .92rem; }
-.detalle .especies .sin-registros p + p { margin-top: 4px; }
-.detalle .especies .desplazable { max-height: 20rem; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 0 8px; }
-.detalle .especies .desplazable:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.detalle .especies table { font-size: .86rem; }
-.detalle .especies thead th { position: sticky; top: 0; background: var(--surface); }
-.detalle .especies th, .detalle .especies td { text-align: left; padding: 4px 6px 4px 0; vertical-align: top; }
-.detalle .especies th:last-child, .detalle .especies td:last-child { text-align: right; white-space: nowrap; }
-.detalle .especies td:first-child { color: var(--ink); } .detalle .especies td:nth-child(2), .detalle .especies td:nth-child(3) { color: var(--ink-2); }
-.detalle .especies .atribucion { color: var(--ink-3); font-size: .82rem; }
+.especies { display: grid; gap: 8px; margin-top: 10px; border-top: 1px solid var(--line); padding: 10px 0 0; }
+.especies h4, .especies p { margin: 0; }
+.especies .aviso { font-size: .86rem; padding: 8px 10px; }
+.especies .aviso p + p { margin-top: 4px; }
+.especies .sin-registros { background: var(--aviso-bg); color: var(--aviso-ink); border-radius: 8px; padding: 8px 10px; font-size: .92rem; }
+.especies .sin-registros p + p { margin-top: 4px; }
+.especies .desplazable { max-height: 20rem; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 0 8px; }
+.especies .desplazable:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.especies table { font-size: .86rem; }
+.especies thead th { position: sticky; top: 0; background: var(--surface); }
+.especies th, .especies td { text-align: left; padding: 4px 6px 4px 0; vertical-align: top; }
+.especies th:last-child, .especies td:last-child { text-align: right; white-space: nowrap; }
+.especies td:first-child { color: var(--ink); } .especies td:nth-child(2), .especies td:nth-child(3) { color: var(--ink-2); }
+.especies .atribucion { color: var(--ink-3); font-size: .82rem; }
 .serie-graf { position: relative; }
 .serie-graf svg { display: block; width: 100%; height: 150px; overflow: visible; }
 .serie-graf .eje text { fill: var(--ink-3); font: .75rem var(--f-texto); font-variant-numeric: tabular-nums; }
@@ -282,6 +281,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
 /* Evolución del bosque año con año (Estado), siempre a la vista */
 .evolucion { padding: 16px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 1fr); gap: 8px 32px; align-items: start; }
 .evolucion > header { grid-column: 1 / -1; display: grid; gap: 2px; }
+.evolucion > .evo-ancho { grid-column: 1 / -1; }
 .evolucion > header p { margin: 0; color: var(--ink-2); font-size: .92rem; max-width: 90ch; }
 @media (max-width: 760px) { .evolucion { grid-template-columns: minmax(0, 1fr); } }
 .serie-graf.ancha svg { height: auto; max-height: 180px; }
@@ -329,9 +329,9 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
 .balance details table { margin-top: 6px; }
 @media (max-width: 760px) { .balance { grid-template-columns: minmax(0, 1fr); } }
 /* Estimación por especie (C-27): plegable debajo del balance por tipo de bosque */
-.balance #reparto-especies { display: grid; gap: 8px; font-size: .9rem; }
-.balance #reparto-especies > summary { font-weight: 650; font-size: 1rem; }
-.balance #reparto-especies .aviso { font-size: .86rem; padding: 8px 12px; }
+#reparto-especies { display: grid; gap: 8px; font-size: .9rem; }
+#reparto-especies > summary { font-weight: 650; font-size: 1rem; }
+#reparto-especies .aviso { font-size: .86rem; padding: 8px 12px; }
 .reparto-tabla { overflow-x: auto; max-height: 24rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; }
 .reparto-tabla table { width: 100%; border-collapse: collapse; font-size: .86rem; }
 .reparto-tabla thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
@@ -450,39 +450,71 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
 }
 .atajos-periodo button:hover { background: var(--hover); color: var(--ink); border-color: var(--ink-3); }
 .atajos-periodo button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-/* Barra superior fija al desplazarse */
-.barra-fija {
-  position: fixed; top: 0; left: 0; right: 0; z-index: 30;
-  background: color-mix(in srgb, var(--surface) 94%, transparent);
+/* C-29: barra superior fija (título, modo, años y municipio), pestañas y paneles */
+.barra-sup {
+  position: sticky; top: 0; z-index: 30;
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--line); box-shadow: 0 2px 12px rgba(0, 0, 0, .08);
-  padding: 8px max(16px, env(safe-area-inset-left, 0px));
-  opacity: 0; transform: translateY(-8px); transition: opacity .18s ease, transform .18s ease;
+  border-bottom: 1px solid var(--line); box-shadow: 0 2px 12px rgba(0, 0, 0, .06);
 }
-.barra-fija.visible { opacity: 1; transform: translateY(0); }
-.barra-fija-int {
-  max-width: 1320px; margin: 0 auto; display: flex; flex-wrap: wrap;
-  align-items: center; justify-content: space-between; gap: 8px 14px; min-width: 0;
+.barra-sup-int {
+  max-width: 1320px; margin: 0 auto; display: grid; gap: 4px; min-width: 0;
+  padding: 8px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
 }
-.bf-info { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; font-size: .88rem; }
-.bf-estado { font-family: var(--f-titulo); font-weight: 600; font-size: 1rem; color: var(--ink); font-variant-numeric: tabular-nums; }
-.bf-mun {
-  display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 10px;
-  border-radius: 999px; background: var(--hover); border: 1px solid var(--accent);
-  color: var(--ink); font-size: .84rem; font-weight: 600; max-width: 240px;
+.bs-fila { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 6px 18px; min-width: 0; }
+.bs-titulo { min-width: 0; }
+.bs-titulo h1 { font-size: clamp(1.3rem, 2.4vw, 1.85rem); }
+.bs-titulo .cabecera-sup { margin-bottom: 0; }
+.barra-sup .controles { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 14px; justify-items: start; min-width: 0; }
+.barra-sup .selector-anios select { padding: 5px 30px 5px 10px; min-width: 6.2rem; font-size: 1rem; }
+.barra-sup .selector-anios .flecha { padding-bottom: 4px; }
+.barra-sup .buscar { display: grid; gap: 3px; align-items: start; }
+.barra-sup .buscar input { width: min(220px, 60vw); padding: 5px 30px 5px 10px; }
+.pestanas { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: thin; min-width: 0; }
+.pestanas button {
+  font: 600 .92rem var(--f-texto); color: var(--ink-2); background: none; border: 0;
+  border-bottom: 3px solid transparent; padding: 7px 12px 6px; cursor: pointer; white-space: nowrap; border-radius: 6px 6px 0 0;
 }
-.bf-mun span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bf-mun button {
-  background: none; border: 0; color: var(--accent); cursor: pointer;
-  font: 700 1rem/1 var(--f-texto); padding: 0 2px; border-radius: 4px;
+.pestanas button:hover { color: var(--ink); background: var(--hover); }
+.pestanas button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.pestanas button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.panel { display: grid; gap: 20px; min-width: 0; }
+.panel:focus { outline: none; }
+.panel:focus-visible { outline: 2px dashed var(--accent); outline-offset: 4px; }
+.contexto { display: grid; gap: 4px; min-width: 0; }
+.contexto > p, .contexto .pista { margin: 0; color: var(--ink-2); font-size: .9rem; max-width: 100ch; }
+.contexto .pista-fuentes { font-size: .8rem; color: var(--ink-3); }
+.contexto .pista.preliminar { color: var(--aviso-ink); background: var(--aviso-bg); padding: 4px 8px; border-radius: 6px; width: fit-content; }
+.contexto .pista.sin-datos { color: var(--aviso-ink); background: var(--aviso-bg); padding: 4px 8px; border-radius: 6px; width: fit-content; }
+.panel-vacio { color: var(--ink-2); margin: 0; }
+.plegable > summary { cursor: pointer; color: var(--accent); font-weight: 650; width: fit-content; }
+.plegable[open] > summary { margin-bottom: 8px; }
+/* Tarjeta «Superficie forestal» del Resumen (la llenará después el contraste con MapBiomas) */
+.tarjeta-superficie { padding: 16px; display: grid; gap: 8px; }
+.tarjeta-superficie .sf-cifras { display: flex; flex-wrap: wrap; gap: 10px 32px; }
+.tarjeta-superficie .sf-cifra { display: grid; gap: 1px; }
+.tarjeta-superficie .sf-cifra b { font: 600 1.6rem var(--f-titulo); font-variant-numeric: tabular-nums; }
+.tarjeta-superficie .sf-cifra small, .tarjeta-superficie p { color: var(--ink-2); font-size: .88rem; margin: 0; max-width: 95ch; }
+.tarjeta-superficie a { color: var(--accent); }
+@media (max-width: 640px) {
+  /* En el teléfono la barra ocupa lo mínimo: el título y el tema en una línea, los rótulos de los
+     selectores solo para lectores de pantalla y las pestañas deslizables */
+  .barra-sup-int { padding-top: 6px; gap: 2px; }
+  .bs-titulo .etiqueta { display: none; }
+  .bs-titulo { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+  .bs-titulo h1 { font-size: 1.15rem; order: 1; }
+  .bs-titulo .cabecera-sup { order: 2; }
+  .barra-sup .selector-anios .etiqueta, .barra-sup .buscar > .etiqueta {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .barra-sup .segmentos button { padding: 5px 10px; font-size: .88rem; }
+  .barra-sup .selector-anios select { padding: 4px 26px 4px 8px; }
+  .barra-sup .controles { gap: 6px 10px; }
+  .barra-sup .selector-anios select { min-width: 5.4rem; }
+  .barra-sup .buscar { width: 100%; }
+  .barra-sup .buscar input { width: 100%; }
+  .pestanas button { padding: 6px 9px; font-size: .86rem; }
 }
-.bf-mun button:hover { background: var(--surface); }
-.bf-enlaces { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-.bf-enlaces a {
-  font: 600 .84rem var(--f-texto); color: var(--ink-2); text-decoration: none;
-  padding: 3px 7px; border-radius: 6px;
-}
-.bf-enlaces a:hover, .bf-enlaces a:focus-visible { background: var(--hover); color: var(--accent); }
 /* Gráficas multi-sensor, ticks adaptativos y barras clicables */
 .serie-graf .era-div, .evolucion-var .era-div { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 3; opacity: .75; }
 .serie-graf .era-etq, .evolucion-var .era-etq { fill: var(--ink-3); font: 600 .7rem var(--f-titulo); letter-spacing: .06em; text-transform: uppercase; }
@@ -614,9 +646,6 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   .buscar { width: 100%; }
   .buscar-campo { flex: 1 1 auto; min-width: 0; }
   .buscar input { width: 100%; min-width: 0; }
-  .barra-fija { padding: 6px 12px; }
-  .bf-enlaces { gap: 2px 6px; }
-  .bf-enlaces a { font-size: .8rem; padding: 2px 5px; }
   .tabla-barra { padding: 12px; }
 }
 /* Hoja de impresión / PDF */
@@ -629,114 +658,196 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { font-size: 11pt; background: #fff; color: #111; }
   .pagina { max-width: none; padding: 0; gap: 14px; }
-  #barra-fija, .controles, #btn-tema, .barra, #comp-panel, .comparador-ctrl,
+  .barra-sup .controles, .pestanas, #btn-tema, .barra, #comp-panel, .comparador-ctrl,
   .zoom-botones, #comp-drag, #cargando, #falla, .acciones, #filtro-nucleo,
   #fuego-rango, .btn-csv, #atajos-periodo, .perd-filtros, #hist-controles,
   .evolucion td button, .comp-volver, .buscar-limpiar { display: none !important; }
+  .barra-sup { position: static; box-shadow: none; }
+  .panel[hidden] { display: grid !important; }
   .tarjeta { border: 1px solid #ccc; box-shadow: none; break-inside: avoid; }
   .principal { grid-template-columns: 1fr; }
-  .desliza, .tabla-evol-wrap, .detalle .tabla-detalle, .detalle .especies .desplazable {
+  .desliza, .tabla-evol-wrap, .detalle .tabla-detalle, .especies .desplazable {
     max-height: none !important; overflow: visible !important;
   }
   table.municipios, .incendios table.lista, .incendios .por-anio { min-width: 0; font-size: 9pt; }
   .cifra, .grafica, .matriz-cobertura { break-inside: avoid; }
 }
+/* C-29: colores de las gráficas nuevas y de las capas del antes y después, validados con el
+   validador del skill dataviz en los dos temas (evolución y balance: pares adyacentes; capas del
+   mapa: todos los pares, contra el fondo sin bosque) */
+:root {
+  --ev-l7: #6a4ce2; --ev-l8: #00b894; --ev-s2: #257de0; --ev-of: #f47230;
+  --bp-inc: #a8201a; --bp-otras: #ec4647; --bp-gan: #257de0; --bp-neto: #b03fa0;
+  --cap-perdida: #ec4647; --cap-ganancia: #257de0; --cap-estable: #5fc46a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ev-l7: #9887ef; --ev-l8: #00a888; --ev-s2: #338ced; --ev-of: #e76624;
+    --bp-inc: #b33a3a; --bp-otras: #e86a4a; --bp-gan: #338ced; --bp-neto: #c45bc0;
+    --cap-perdida: #eb6263; --cap-ganancia: #338ced; --cap-estable: #3f9a5a;
+  }
+}
+:root[data-theme="dark"] {
+  --ev-l7: #9887ef; --ev-l8: #00a888; --ev-s2: #338ced; --ev-of: #e76624;
+  --bp-inc: #b33a3a; --bp-otras: #e86a4a; --bp-gan: #338ced; --bp-neto: #c45bc0;
+  --cap-perdida: #eb6263; --cap-ganancia: #338ced; --cap-estable: #3f9a5a;
+}
+/* Evolución del bosque en barras (una por año, color por fuente; la oficial aparte) */
+.evo-graf { position: relative; display: grid; gap: 6px; min-width: 0; }
+.evo-graf svg { display: block; width: 100%; height: auto; overflow: visible; }
+.evo-graf .rejilla-y line { stroke: var(--line); }
+.evo-graf .rejilla-y text, .evo-graf .eje-x text { fill: var(--ink-3); font: .74rem var(--f-texto); font-variant-numeric: tabular-nums; }
+.evo-graf .base-y { stroke: var(--ink-3); stroke-width: 1; }
+.evo-graf .cambio-fuente line { stroke: var(--ink-2); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.evo-graf .cambio-fuente text { fill: var(--ink-2); font: 600 .68rem var(--f-titulo); letter-spacing: .04em; text-transform: uppercase; }
+.evo-graf .ev-col { cursor: default; }
+.evo-graf .ev-col .ev-hit { fill: transparent; }
+.evo-graf .ev-col:hover .ev-hit, .evo-graf .ev-col:focus-visible .ev-hit { fill: var(--hover); }
+.evo-graf .ev-col.activo .ev-hit { fill: color-mix(in srgb, var(--accent) 12%, transparent); }
+.evo-graf .ev-col:focus-visible { outline: none; }
+.evo-graf .ev-barra { stroke: var(--surface); stroke-width: 1; }
+.evo-graf .ev-barra.baja { fill-opacity: .7; }
+.leyenda-graf { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .82rem; color: var(--ink-2); margin: 0; padding: 0; list-style: none; }
+.leyenda-graf li { display: inline-flex; align-items: center; gap: 6px; }
+.leyenda-graf .muestra { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+.leyenda-graf .muestra-linea { width: 16px; height: 0; border-top: 2px dashed var(--ink-2); display: inline-block; }
+.dato-graf {
+  position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 6px; padding: 5px 9px; font-size: .82rem; z-index: 4; font-variant-numeric: tabular-nums;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .12); max-width: min(360px, 92vw);
+}
+.dato-graf b { font-family: var(--f-titulo); }
+.dato-graf .fila { display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+.dato-graf .muestra { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; }
+/* Balance del periodo por año: pérdida abajo, ganancia arriba y el grupo «Periodo» con el neto */
+.balance .balance-anual { grid-column: 1 / -1; }
+.balance .balance-anual svg { max-height: none; }
+.balance details.balance-mas { font-size: 1rem; }
+.balance details.balance-mas > summary { font-size: .95rem; }
+.balance-anual .ba-col { cursor: default; }
+.balance-anual .ba-col .ba-hit { fill: transparent; }
+.balance-anual .ba-col:hover .ba-hit, .balance-anual .ba-col:focus-visible .ba-hit { fill: var(--hover); }
+.balance-anual .ba-col:focus-visible { outline: none; }
+.balance-anual .ba-sep { stroke: var(--line); stroke-dasharray: 3 3; }
+.balance-anual .ba-rotulo { fill: var(--ink); font: 600 .76rem var(--f-texto); font-variant-numeric: tabular-nums; }
+.balance-anual .ba-grupo { fill: var(--ink-2); font: 600 .78rem var(--f-titulo); letter-spacing: .05em; text-transform: uppercase; }
+.balance-anual rect.ba-barra { stroke: var(--surface); stroke-width: 1; }
+.balance .balance-mas { grid-column: 1 / -1; }
+.balance .balance-mas > summary { cursor: pointer; color: var(--accent); font-weight: 650; width: fit-content; }
+.balance .balance-mas-int { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 32px; margin-top: 12px; }
+@media (max-width: 760px) { .balance .balance-mas-int { grid-template-columns: minmax(0, 1fr); } }
+/* Antes y después por capas: botones de capa con sus hectáreas siempre a la vista */
+.capas-comp { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.capas-comp .capas-quien { font-size: .86rem; color: var(--ink-2); margin-right: 4px; }
+.capas-comp .capas-quien b { color: var(--ink); }
+.capa-btn {
+  display: inline-flex; align-items: center; gap: 7px; font: 600 .88rem var(--f-texto); color: var(--ink);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.capa-btn .muestra { width: 14px; height: 14px; border-radius: 3px; display: inline-block; flex: none; }
+.capa-btn .capa-ha { color: var(--ink-2); font-weight: 600; }
+.capa-btn[aria-pressed="true"] { border-color: var(--ink-3); box-shadow: inset 0 0 0 1px var(--ink-3); }
+.capa-btn[aria-pressed="false"] { opacity: .55; }
+.capa-btn[aria-pressed="false"] .muestra { background: transparent !important; border: 2px solid var(--ink-3); }
+.capa-btn:hover { background: var(--hover); }
+.capas-comp .capas-nota { flex-basis: 100%; margin: 0; font-size: .8rem; color: var(--ink-3); }
+.capa-clic {
+  position: absolute; z-index: 12; background: var(--surface); color: var(--ink); border: 1px solid var(--ink-3);
+  border-radius: 8px; padding: 8px 30px 8px 10px; font-size: .88rem; box-shadow: 0 6px 20px rgba(0, 0, 0, .16); min-width: 200px; max-width: min(320px, 80vw);
+}
+.capa-clic b { font-family: var(--f-titulo); font-size: 1rem; display: block; }
+.capa-clic dl { display: grid; grid-template-columns: 1fr auto; gap: 1px 12px; margin: 4px 0 0; }
+.capa-clic dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.capa-clic dt { color: var(--ink-2); }
+.capa-clic .cerrar { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); cursor: pointer; font: 700 1rem/1 var(--f-texto); }
+.capa-clic .cerrar:hover { background: var(--hover); }
+/* Especies (pestaña propia): la lista del inventario y la estimación por especie */
+.especies-tarjeta { padding: 16px; display: grid; gap: 10px; min-width: 0; }
+.especies-tarjeta > .especies { margin-top: 0; border-top: 0; padding-top: 0; }
+.especies-tarjeta table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.especies-tarjeta td, .especies-tarjeta th { border-bottom: 1px solid var(--line); }
+.especies-tarjeta .vacio { color: var(--ink-2); margin: 0; }
+.especies-tarjeta h3 { margin: 0; }
 </style>
 <!--FIN_HEAD-->
-<nav class="barra-fija" id="barra-fija" aria-label="Navegación rápida" hidden>
-  <div class="barra-fija-int">
-    <div class="bf-info">
-      <span class="bf-estado" id="bf-estado"></span>
-      <span class="bf-mun" id="bf-mun" hidden><span></span><button type="button" id="bf-mun-quitar" aria-label="Ver todo el estado" title="Ver todo el estado">×</button></span>
-    </div>
-    <div class="bf-enlaces">
-      <a href="#lienzo">Mapa</a>
-      <a href="#evolucion">Evolución</a>
-      <a href="#tabla-titulo">Tabla</a>
-      <a href="#historico" id="bf-link-historico">Histórico</a>
-      <a href="#alcances">Alcances</a>
-    </div>
-  </div>
-</nav>
-<div class="pagina">
-  <header class="cabecera">
-    <div>
-      <div class="cabecera-sup">
-        <div class="etiqueta">Calculadora forestal · PROBOSQUE · prototipo</div>
-        <button type="button" class="btn-tema" id="btn-tema" aria-label="Cambiar tema de color"></button>
-      </div>
-      <h1 id="titulo">Masa forestal</h1>
-      <p id="subtitulo"></p>
-    </div>
-    <div class="controles">
-      <div class="segmentos" role="radiogroup" aria-label="Qué consultar" id="modos" hidden>
-        <button type="button" role="radio" data-modo="comparar" aria-checked="true">Comparar años</button>
-        <button type="button" role="radio" data-modo="anio" aria-checked="false">Un año</button>
-      </div>
-      <div class="comparar" id="comparar">
-        <div class="selector-anios">
-          <label><span class="etiqueta">Desde</span><select id="desde" aria-describedby="pista pista-fuentes"></select></label>
-          <span class="flecha" aria-hidden="true">→</span>
-          <label><span class="etiqueta">Hasta</span><select id="hasta" aria-describedby="pista pista-fuentes"></select></label>
+<header class="barra-sup" id="barra-sup">
+  <div class="barra-sup-int">
+    <div class="bs-fila">
+      <div class="bs-titulo">
+        <div class="cabecera-sup">
+          <div class="etiqueta">Calculadora forestal · PROBOSQUE · prototipo</div>
+          <button type="button" class="btn-tema" id="btn-tema" aria-label="Cambiar tema de color"></button>
         </div>
-        <div class="atajos-periodo" id="atajos-periodo" role="group" aria-label="Atajos de periodo" hidden></div>
-        <p class="pista" id="pista" aria-live="polite"></p>
+        <h1 id="titulo">Masa forestal</h1>
       </div>
-      <div class="comparar" id="un-anio" hidden>
-        <div class="selector-anios">
-          <label><span class="etiqueta">Año</span><select id="anio" aria-describedby="pista-anio pista-fuentes"></select></label>
+      <div class="controles" id="controles">
+        <div class="segmentos" role="radiogroup" aria-label="Qué consultar" id="modos" hidden>
+          <button type="button" role="radio" data-modo="comparar" aria-checked="true">Comparar años</button>
+          <button type="button" role="radio" data-modo="anio" aria-checked="false">Un año</button>
         </div>
-        <p class="pista" id="pista-anio" aria-live="polite"></p>
-      </div>
-      <div class="estado-barra" id="estado-barra" aria-live="polite"></div>
-      <p class="pista pista-fuentes" id="pista-fuentes"></p>
-    </div>
-  </header>
-
-  <div class="falla" id="falla" role="alert" hidden></div>
-  <section class="cifras" id="cifras" aria-label="Resumen"></section>
-  <div class="aviso" id="aviso" role="note" hidden></div>
-
-  <details class="tarjeta" id="historico" hidden>
-    <summary>Comparar bosque, uso del suelo e incendios <span id="historico-resumen">Mapa actual · Descargar CSV</span></summary>
-    <div class="selector-anios" id="hist-controles" hidden>
-      <label><span class="etiqueta">Serie</span><select id="hist-serie">
-        <option value="mapa">Comparación del mapa</option>
-        <option value="anual">Cobertura anual</option>
-        <option value="fuego">Incendios · CONAFOR</option>
-      </select></label>
-      <label><span class="etiqueta">Territorio</span><select id="hist-zona"></select></label>
-      <button type="button" id="hist-mapa">Ver en el mapa</button>
-      <button type="button" id="hist-csv">Descargar CSV</button>
-      <p id="hist-periodo" class="periodo-comun"></p>
-    </div>
-    <div id="hist-datos" aria-live="polite"></div>
-  </details>
-
-  <section class="tarjeta evolucion" id="evolucion" aria-labelledby="evolucion-titulo" hidden></section>
-
-  <section class="tarjeta evolucion balance" id="balance" aria-labelledby="balance-titulo" hidden></section>
-
-  <section class="tarjeta evolucion incendios" id="incendios" aria-labelledby="incendios-titulo" hidden></section>
-
-  <section class="tarjeta evolucion destino" id="destino" aria-labelledby="destino-titulo" hidden></section>
-
-  <div class="principal">
-    <div class="tarjeta mapa-tarjeta">
-      <div class="barra">
-        <div class="segmentos" role="radiogroup" aria-label="Qué mostrar en el mapa" id="vistas"></div>
+        <div class="comparar" id="comparar">
+          <div class="selector-anios">
+            <label><span class="etiqueta">Desde</span><select id="desde" aria-describedby="pista pista-fuentes"></select></label>
+            <span class="flecha" aria-hidden="true">→</span>
+            <label><span class="etiqueta">Hasta</span><select id="hasta" aria-describedby="pista pista-fuentes"></select></label>
+          </div>
+        </div>
+        <div class="comparar" id="un-anio" hidden>
+          <div class="selector-anios">
+            <label><span class="etiqueta">Año</span><select id="anio" aria-describedby="pista-anio pista-fuentes"></select></label>
+          </div>
+        </div>
         <div class="buscar">
-          <label for="buscar" class="etiqueta">Buscar</label>
+          <label for="buscar" class="etiqueta">Municipio</label>
           <span class="buscar-campo">
-            <input id="buscar" list="lista-unidades" placeholder="Municipio" autocomplete="off">
-            <button type="button" id="buscar-limpiar" class="buscar-limpiar" aria-label="Limpiar búsqueda" title="Limpiar búsqueda" hidden>×</button>
+            <input id="buscar" list="lista-unidades" placeholder="Todo el estado" autocomplete="off">
+            <button type="button" id="buscar-limpiar" class="buscar-limpiar" aria-label="Limpiar búsqueda y ver todo el estado" title="Ver todo el estado" hidden>×</button>
           </span>
           <datalist id="lista-unidades"></datalist>
         </div>
       </div>
+    </div>
+    <div class="pestanas" role="tablist" aria-label="Secciones de la página" id="pestanas">
+      <button type="button" role="tab" id="tab-resumen" data-pestana="resumen" aria-controls="panel-resumen" aria-selected="true">Resumen</button>
+      <button type="button" role="tab" id="tab-mapa" data-pestana="mapa" aria-controls="panel-mapa" aria-selected="false" tabindex="-1">Mapa</button>
+      <button type="button" role="tab" id="tab-evolucion" data-pestana="evolucion" aria-controls="panel-evolucion" aria-selected="false" tabindex="-1">Evolución</button>
+      <button type="button" role="tab" id="tab-municipios" data-pestana="municipios" aria-controls="panel-municipios" aria-selected="false" tabindex="-1">Municipios</button>
+      <button type="button" role="tab" id="tab-incendios" data-pestana="incendios" aria-controls="panel-incendios" aria-selected="false" tabindex="-1">Incendios y uso</button>
+      <button type="button" role="tab" id="tab-especies" data-pestana="especies" aria-controls="panel-especies" aria-selected="false" tabindex="-1">Especies</button>
+      <button type="button" role="tab" id="tab-fuentes" data-pestana="fuentes" aria-controls="panel-fuentes" aria-selected="false" tabindex="-1">Fuentes y método</button>
+    </div>
+  </div>
+</header>
+<div class="pagina">
+  <div class="contexto" id="contexto">
+    <p id="subtitulo"></p>
+    <div id="comparar-contexto">
+      <div class="atajos-periodo" id="atajos-periodo" role="group" aria-label="Atajos de periodo" hidden></div>
+      <p class="pista" id="pista" aria-live="polite"></p>
+    </div>
+    <div id="anio-contexto" hidden><p class="pista" id="pista-anio" aria-live="polite"></p></div>
+    <div class="estado-barra" id="estado-barra" aria-live="polite"></div>
+    <p class="pista pista-fuentes" id="pista-fuentes"></p>
+  </div>
+  <div class="falla" id="falla" role="alert" hidden></div>
+
+  <section class="panel" id="panel-resumen" role="tabpanel" aria-labelledby="tab-resumen" tabindex="0">
+    <section class="cifras" id="cifras" aria-label="Cifras clave"></section>
+    <div class="aviso" id="aviso" role="note" hidden></div>
+    <section class="tarjeta evolucion balance" id="balance" aria-labelledby="balance-titulo" hidden></section>
+    <section class="tarjeta tarjeta-superficie" id="tarjeta-superficie" aria-labelledby="superficie-titulo"></section>
+  </section>
+
+  <section class="panel" id="panel-mapa" role="tabpanel" aria-labelledby="tab-mapa" tabindex="0" hidden>
+  <div class="principal">
+    <div class="tarjeta mapa-tarjeta">
+      <div class="barra">
+        <div class="segmentos" role="radiogroup" aria-label="Qué mostrar en el mapa" id="vistas"></div>
+      </div>
       <div id="comp-panel" class="selector-anios" hidden>
         <label><span class="etiqueta">Comparar en el mapa</span><select id="comp-capa">
-          <option value="ndvi">Densidad de bosque · NDVI</option>
+          <option value="ndvi">Bosque NDVI y capas de cambio</option>
           <option value="cambio">Ganancia y pérdida de bosque</option>
           <option value="tipo">Arbolado por tipo de bosque</option>
           <option value="uso">Uso y cobertura del suelo</option>
@@ -759,11 +870,13 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         <div class="aviso-capa" id="aviso-capa" role="note" hidden></div>
         <div class="cargando" id="cargando" role="status" aria-live="polite">Cargando datos…</div>
         <div class="globo" id="globo" hidden></div>
+        <div class="capa-clic" id="capa-clic" role="status" aria-live="polite" hidden></div>
       </div>
       <div class="comparador-ctrl" id="comparador-ctrl" hidden>
         <span class="comp-etq" id="comp-etq-antes">Antes</span>
         <input type="range" id="deslizador-comp" min="0" max="100" value="50" aria-label="Posición del comparador antes y después">
         <span class="comp-etq" id="comp-etq-despues">Después</span>
+        <div class="capas-comp" id="capas-comp" role="group" aria-label="Capas de cambio del par" hidden></div>
       </div>
     </div>
 
@@ -776,7 +889,13 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       </section>
     </aside>
   </div>
+  </section>
 
+  <section class="panel" id="panel-evolucion" role="tabpanel" aria-labelledby="tab-evolucion" tabindex="0" hidden>
+    <section class="tarjeta evolucion" id="evolucion" aria-labelledby="evolucion-titulo" hidden></section>
+  </section>
+
+  <section class="panel" id="panel-municipios" role="tabpanel" aria-labelledby="tab-municipios" tabindex="0" hidden>
   <section class="tarjeta tabla-tarjeta" aria-labelledby="tabla-titulo">
     <div class="tabla-barra">
       <h2 id="tabla-titulo">Municipios</h2>
@@ -793,18 +912,48 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     </div>
     <p class="pie-graf" id="nota-tabla" style="margin:0;padding:8px 16px" hidden></p>
   </section>
+  </section>
 
+  <section class="panel" id="panel-incendios" role="tabpanel" aria-labelledby="tab-incendios" tabindex="0" hidden>
+    <section class="tarjeta evolucion incendios" id="incendios" aria-labelledby="incendios-titulo" hidden></section>
+    <section class="tarjeta evolucion destino" id="destino" aria-labelledby="destino-titulo" hidden></section>
+    <details class="tarjeta" id="historico" hidden>
+      <summary>Comparar bosque, uso del suelo e incendios <span id="historico-resumen">Mapa actual · Descargar CSV</span></summary>
+      <div class="selector-anios" id="hist-controles" hidden>
+        <label><span class="etiqueta">Serie</span><select id="hist-serie">
+          <option value="mapa">Comparación del mapa</option>
+          <option value="anual">Cobertura anual</option>
+          <option value="fuego">Incendios · CONAFOR</option>
+        </select></label>
+        <label><span class="etiqueta">Territorio</span><select id="hist-zona"></select></label>
+        <button type="button" id="hist-mapa">Ver en el mapa</button>
+        <button type="button" id="hist-csv">Descargar CSV</button>
+        <p id="hist-periodo" class="periodo-comun"></p>
+      </div>
+      <div id="hist-datos" aria-live="polite"></div>
+    </details>
+    <p class="vacio panel-vacio" id="incendios-vacio" hidden>En «Un año» no hay incendios ni uso del terreno perdido: son cambios entre dos años. Cambia a «Comparar años».</p>
+  </section>
+
+  <section class="panel" id="panel-especies" role="tabpanel" aria-labelledby="tab-especies" tabindex="0" hidden>
+    <section class="tarjeta especies-tarjeta" id="especies-contenedor" aria-live="polite"></section>
+    <section class="tarjeta especies-tarjeta" id="reparto-contenedor"></section>
+  </section>
+
+  <section class="panel" id="panel-fuentes" role="tabpanel" aria-labelledby="tab-fuentes" tabindex="0" hidden>
   <section class="tarjeta alcances" id="alcances" aria-labelledby="alcances-titulo">
     <h2 id="alcances-titulo">Alcances</h2>
     <div class="rejilla" id="alcances-rejilla"></div>
-    <div class="matriz-cobertura" id="matriz-cobertura"></div>
+    <details class="plegable" id="matriz-plegable"><summary>Cobertura temporal de fuentes</summary>
+      <div class="matriz-cobertura" id="matriz-cobertura"></div>
+    </details>
     <div class="no-afirma">
       <h3>Qué no puede afirmar todavía</h3>
       <ul id="no-afirma"></ul>
     </div>
   </section>
-
   <footer class="pie" id="pie"></footer>
+  </section>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
@@ -1029,7 +1178,8 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
                usvTipo: CAPAS_USV && CAPAS_USV.tipo_bosque ? Object.fromEntries(CAPAS_USV.tipo_bosque.clases.map(c => [c.id, true])) : {},
                usvUso: CAPAS_USV && CAPAS_USV.uso_suelo ? Object.fromEntries(CAPAS_USV.uso_suelo.clases.map(c => [c.id, true])) : {},
                aislarIncendios: false, compPos: 50, compCapa: "ndvi", previo: null, filtroNucleo: "todos",
-               orden: { col: "neto", asc: true }, soloBosque: true, incendios: false, ordenInc: { col: "en_bosque", asc: false } };
+               orden: { col: "neto", asc: true }, soloBosque: true, incendios: false, ordenInc: { col: "en_bosque", asc: false },
+               pestana: "resumen", capasComp: { perdida: true, ganancia: true, estable: true } };
   let capasPrevias = null;
   const P = () => D.periodos[st.p];
   const enAnio = () => st.modo === "anio";
@@ -1163,9 +1313,14 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       if (e.vista === "comparador" && hayCapasAnuales) tareas.push(cargarHistorico());
       if (e.vista === "incendios" || e.incendios) tareas.push(cargarIncendios(e.p));
       if (e.vista === "tendencia" && S) { tareas.push(cargarAnio(0), cargarTendencias()); }
-      if (e.sel) { D.periodos.forEach((p, i) => tareas.push(cargarComparacion(i))); todosLosAnios(); }
+      if (e.sel) { indicesDetalle(e.p).forEach(i => tareas.push(cargarComparacion(i))); todosLosAnios(); }
     }
     return tareas;
+  }
+  // Comparaciones que muestra el detalle de un municipio (C-29): las de años consecutivos, la activa y la
+  // preliminar. Las demás siguen a un clic en el selector; así un municipio no baja ~50 archivos.
+  function indicesDetalle(pAct) {
+    return D.periodos.map((p, i) => (i === pAct || p.preliminar || p.actual === p.base + 1) ? i : -1).filter(i => i >= 0);
   }
   // Aplica un cambio de estado solo cuando ya llegó lo que necesita, así la página nunca muestra
   // un estado a medias. Si algo falla, se queda como estaba y ofrece reintentar.
@@ -1190,9 +1345,8 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     Object.assign(st, nuevo);
     if (!st.aislarIncendios) capasPrevias = null;
     if (soloDetalle) {
-      marcarSeleccion(); pintarDetalle(); pintarBalance(); pintarIncendios(); pintarDestino();
+      marcarSeleccion(); pintarDetalle(); pintarBalance(); pintarIncendios(); pintarDestino(); pintarCapasComp(); pintarEvolucion();
       if (st.vista === "tipo_bosque" || st.vista === "uso_suelo") pintarLeyenda();
-      pintarBarraFija();
     } else pintarTodo();
     sincronizarHistorico();
     if (inicializado) sincronizarURL();
@@ -1562,7 +1716,16 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   // "" si las tarjetas y la tabla de municipios tienen datos del par (o del año) elegido; si no, el aviso
   function faltaNdvi(e = st) {
     if (e.modo === "anio") return e.t >= 0 ? "" : `Sin datos de bosque NDVI para ${e.anio}: la serie de noviembre-diciembre tiene ${listaAnios(S.anios)}.`;
-    return valido(e.desde, e.hasta) ? "" : `Sin datos de bosque NDVI para ${e.desde} → ${e.hasta}: los balances existen para ${paresNdvi()}.`;
+    if (valido(e.desde, e.hasta)) return "";
+    if (cruzaTramo(e.desde, e.hasta)) return `Cambio de fuente: no comparable. ${e.desde} y ${e.hasta} están en tramos distintos de la serie (${listaAnios(TRAMOS.map(([x, y]) => `${x}–${y}`))}); el bosque de cada año vale, pero su diferencia mezcla el cambio del bosque con el de la fuente. Compara años del mismo tramo.`;
+    return `Sin datos de bosque NDVI para ${e.desde} → ${e.hasta}: los balances existen para ${paresNdvi()}.`;
+  }
+  // Un par de años de la serie que cruza un cambio de fuente y no tiene comparación calculada (C-29: solo se
+  // calculan los pares del mismo tramo): se dice «no comparable», no «sin datos»
+  function cruzaTramo(b, a) {
+    if (!S || !REINICIOS.length) return false;
+    const tb = tramoDe(b), ta = tramoDe(a);
+    return S.anios.includes(b) && S.anios.includes(a) && tb >= 0 && ta >= 0 && tb !== ta;
   }
   // Vistas del mapa que salen de la comparación NDVI elegida
   const VISTAS_PERIODO = ["cobertura", "neto", "incendios", "destino", "perdida"];
@@ -1675,7 +1838,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     const pista = document.getElementById("pista");
     pista.classList.toggle("preliminar", !falta && p.preliminar);
     pista.classList.toggle("sin-datos", !!falta);
-    pista.textContent = falta ? `Sin balance de bosque NDVI para ${st.desde} → ${st.hasta}.${hayCapasAnuales ? " El «Antes / después» del mapa dice qué capas tienen esos años." : ""}`
+    pista.textContent = falta ? (cruzaTramo(st.desde, st.hasta) ? `Cambio de fuente: no comparable. ${st.desde} y ${st.hasta} están en tramos distintos de la serie rápida.` : `Sin balance de bosque NDVI para ${st.desde} → ${st.hasta}.${hayCapasAnuales ? " El «Antes / después» del mapa dice qué capas tienen esos años." : ""}`)
       : p.preliminar ? `Preliminar: compara las imágenes ${p.meses} de ${p.base} y de ${p.actual}, otra temporada que la de los balances anuales.`
       : noComparable(p) ? `Cambio de fuente: no comparable. ${p.base} y ${p.actual} están en tramos distintos de la serie rápida.`
       : `Compara el bosque de ${p.base} con el de ${p.actual}, de la ${p.metodo === "oficial" ? "serie oficial (Sentinel-2 a 10 m, noviembre-diciembre)" : p.serie ? "serie rápida" : "corrida directa"}${p.serie ? ": cada año vale lo mismo en todas sus comparaciones" : ""}.`;
@@ -1721,6 +1884,22 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     if (!pb) return "";
     return `<span id="${id}"><strong>Dos cifras de superficie forestal.</strong> <span data-sf="probosque">Superficie forestal del Estado según PROBOSQUE: ${ha(pb.ha)} (${nf1.format(pb.pct_territorio)} % del territorio, ${pb.anio})</span>, ${esc(pb.tipo)}: ${esc(pb.fuente)}, <a href="${esc(pb.url)}" target="_blank" rel="noopener">quivera.uaemex.mx</a>. ${sf.calculadora_ha ? `<span data-sf="calculadora">Zona con cobertura arbórea que mide esta calculadora: ${ha(sf.calculadora_ha)} (${esc(sf.calculadora_que)})</span>. ` : ""}No se contradicen: la de PROBOSQUE incluye también la vegetación secundaria arbustiva y herbácea (${ha(pb.veg_secundaria_arbustiva_herbacea_ha)} en la Serie VII), pastizales y terrenos perturbados o preferentemente forestales; la calculadora mide solo la superficie con árboles, por decisión del proyecto.</span>`;
   }
+  // Tarjeta «Superficie forestal» del Resumen (C-29). Hoy muestra la cifra de PROBOSQUE y la zona que mide la
+  // calculadora; #superficie-contraste queda libre para el contraste con MapBiomas (otra tarea).
+  function pintarSuperficie() {
+    const el = document.getElementById("tarjeta-superficie");
+    const sf = D.superficie_forestal, pb = sf && sf.probosque;
+    if (!el || !pb) { if (el) el.hidden = true; return; }
+    if (el.dataset.pintada) return;
+    el.dataset.pintada = "1";
+    el.innerHTML = `<h2 id="superficie-titulo">Superficie forestal</h2>
+      <div class="sf-cifras">
+        <div class="sf-cifra" id="superficie-probosque" data-fuente="probosque"><span class="etiqueta">PROBOSQUE (${pb.anio})</span><b>${ha(pb.ha)}</b><small>${nf1.format(pb.pct_territorio)} % del territorio · ${esc(pb.tipo)}</small></div>
+        ${sf.calculadora_ha ? `<div class="sf-cifra" id="superficie-calculadora" data-fuente="calculadora"><span class="etiqueta">Zona que mide la calculadora</span><b>${ha(sf.calculadora_ha)}</b><small>${esc(sf.calculadora_que)}</small></div>` : ""}
+        <div class="sf-cifra" id="superficie-contraste" data-fuente="contraste" hidden></div>
+      </div>
+      <p>Fuente: ${esc(pb.fuente)}, <a href="${esc(pb.url)}" target="_blank" rel="noopener">quivera.uaemex.mx</a>. La cifra de PROBOSQUE incluye también la vegetación secundaria arbustiva y herbácea (${ha(pb.veg_secundaria_arbustiva_herbacea_ha)} en la Serie VII), pastizales y terrenos perturbados o preferentemente forestales; la calculadora mide solo la superficie con árboles. No se contradicen: miden cosas distintas.</p>`;
+  }
   // Comparación que cruza un reinicio de la cadena (C-26): nunca se presenta como cambio del bosque
   function avisoNoComparable(p) {
     const ib = infoPer(p, p.base), ia = infoPer(p, p.actual);
@@ -1730,6 +1909,9 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   function pintarCabecera() {
     document.getElementById("comparar").hidden = enAnio();
     document.getElementById("un-anio").hidden = !enAnio();
+    document.getElementById("comparar-contexto").hidden = enAnio();
+    document.getElementById("anio-contexto").hidden = !enAnio();
+    pintarSuperficie();
     btnModos.forEach(b => b.setAttribute("aria-checked", String(b.dataset.modo === st.modo)));
     const aviso = document.getElementById("aviso");
     const elCifras = document.getElementById("cifras");
@@ -1760,7 +1942,16 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       if (enAnio()) { selAnio.value = String(st.anio); pistaAnio.textContent = falta; } else pintarSelector();
       document.getElementById("subtitulo").textContent = `Sin cifras de bosque NDVI para ${quien}.` +
         (!enAnio() && hayCapasAnuales ? " El mapa compara ese periodo con la cobertura anual o los incendios por municipio, si los hay." : "");
-      elCifras.innerHTML = `<div class="cifra cifra-sin-datos" id="cifra-sin-datos" role="status"><span class="etiqueta">Bosque ${quien}</span><b>Sin datos</b><small>${esc(falta)} Las cifras no se muestran como cero.</small></div>`;
+      if (!enAnio() && cruzaTramo(st.desde, st.hasta)) {
+        const bos = a => totAnio("Todos", S.anios.indexOf(a))[IS.bosque];
+        const sen = a => esc(infoFuenteAnio(a).sensor);
+        document.getElementById("subtitulo").textContent = `${st.desde} y ${st.hasta} se midieron con fuentes distintas: cambio de fuente, no comparable.`;
+        elCifras.innerHTML = [
+          tile(`Bosque ${st.desde}`, nf.format(bos(st.desde)), `hectáreas · ${sen(st.desde)}`),
+          tile(`Bosque ${st.hasta}`, nf.format(bos(st.hasta)), `hectáreas · ${sen(st.hasta)}`),
+          `<div class="cifra cifra-sin-datos" id="cifra-no-comparable" role="status"><span class="etiqueta">Cambio neto</span><b>No comparable</b><small>${esc(falta)}</small></div>`,
+        ].join("");
+      } else elCifras.innerHTML = `<div class="cifra cifra-sin-datos" id="cifra-sin-datos" role="status"><span class="etiqueta">Bosque ${quien}</span><b>Sin datos</b><small>${esc(falta)} Las cifras no se muestran como cero.</small></div>`;
       notas = [];
     } else if (enAnio()) {
       const t = st.t, a = S.anios[t], r = totAnio("Todos", t);
@@ -1840,7 +2031,6 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     }
     aviso.hidden = !notas.length;
     aviso.innerHTML = notas.map(n => `<p>${n}</p>`).join("");
-    pintarBarraFija();
   }
 
   // ---------- Mapa ----------
@@ -1867,7 +2057,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     .on("pointerenter", (e, u) => { d3.select(e.currentTarget).classed("encima", true).raise(); mostrarGlobo(e, u); })
     .on("pointermove", (e, u) => mostrarGlobo(e, u))
     .on("pointerleave", e => { d3.select(e.currentTarget).classed("encima", false); ocultarGlobo(); })
-    .on("click", (e, u) => seleccionar(u.nombre, false));
+    .on("click", (e, u) => { if (enCapasComp() && clicCapa(e, u.nombre)) return; seleccionar(u.nombre, false); });
   g.append("path").attr("class", "contorno").attr("d", D.contorno);
   const selPath = g.append("path").attr("class", "seleccion");
   const capaPuntos = g.append("g").attr("class", "puntos-inc");
@@ -1919,12 +2109,12 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     if (!enComparador()) return;
     if (nombre) zoomA(porNombre[nombre].bbox);
     else svg.call(zoom.transform,d3.zoomIdentity);
-    comp("panel").scrollIntoView({block:"start"});
+    irA("mapa", comp("panel"));
   };
   comp("tabla").onclick = () => {
     sincronizarHistorico(true);
     historico.open = true;
-    historico.scrollIntoView({block:"start"});
+    irA("incendios", historico);
   };
 
   // El tirador opera en el mismo sistema de coordenadas que el SVG, incluso con márgenes.
@@ -1957,11 +2147,107 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     const rect = svg.node().getBoundingClientRect();
     tirador.style.left = Math.max(19,Math.min(rect.width-19,punto.x-rect.left)) + "px";
   }
+  // ---------- Antes y después por capas (C-29) ----------
+  // Base: el bosque del año inicial. Encima, del lado del «después», las capas de cambio del par, leídas de la
+  // misma cuadrícula de clases que la vista de cambio (1 estable, 2 incendio, 3 otra pérdida, 4 ganancia).
+  const CAPAS_CAMBIO = [
+    { k: "perdida", nombre: "Pérdida", token: "--cap-perdida", clases: [2, 3], que: "bosque en el año inicial y no en el final" },
+    { k: "ganancia", nombre: "Ganancia", token: "--cap-ganancia", clases: [4], que: "bosque en el año final y no en el inicial" },
+    { k: "estable", nombre: "Sin cambio", token: "--cap-estable", clases: [1], que: "bosque en los dos años" },
+  ];
+  const enCapasComp = () => enComparador() && st.compCapa === "ndvi" && !faltaNdvi();
+  const clasesListas = {};  // cuadrículas ya leídas, para consultar un punto sin esperar
+  function capaCambioComp() {
+    const id = P().id, colores = { 1: null, 2: null, 3: null, 4: null };
+    CAPAS_CAMBIO.forEach(c => { if (st.capasComp[c.k]) c.clases.forEach(k => { colores[k] = c.token; }); });
+    return { clave: `cambio_${id}.png`, src: urlCuadricula(`cambio_${id}.png`), paso: D.pasos.clases, colores };
+  }
+  // Hectáreas de una capa en el Estado (nombre = null) o en un municipio, del balance del par
+  function haCapa(k, nombre) {
+    const p = P(), f = nombre ? p.filas && p.filas[nombre] : null;
+    if (nombre && !f) return null;
+    const v = f ? { base: f[I.base], inc: f[I.inc], otras: f[I.otras], gan: f[I.gan] } : p.tot;
+    const inc = esSinDatos(p) ? 0 : (v.inc || 0);
+    if (k === "perdida") return inc + (v.otras || 0);
+    if (k === "ganancia") return v.gan || 0;
+    return v.base - inc - (v.otras || 0);
+  }
+  function pintarCapasComp() {
+    const el = document.getElementById("capas-comp");
+    const on = enCapasComp();
+    el.hidden = !on;
+    if (!on) { el.innerHTML = ""; ocultarCapaClic(); return; }
+    const quien = st.sel || D.titulo;
+    el.innerHTML = `<span class="capas-quien" id="capas-quien">${esc(P().etiqueta)} · <b>${esc(quien)}</b></span>` + CAPAS_CAMBIO.map(c => {
+      const v = haCapa(c.k, st.sel);
+      return `<button type="button" class="capa-btn" data-capa="${c.k}" aria-pressed="${!!st.capasComp[c.k]}" aria-label="${c.nombre}: ${v == null ? "sin dato" : ha(v)} en ${esc(quien)}. ${st.capasComp[c.k] ? "Visible; clic para ocultar" : "Oculta; clic para mostrar"}">
+        <span class="muestra" style="background:var(${c.token})"></span>${c.nombre}<span class="capa-ha" data-ha="${v == null ? "" : Math.round(v)}">${v == null ? "sin dato" : ha(v)}</span></button>`;
+    }).join("") + `<p class="capas-nota">Hectáreas de ${esc(quien)} en ${esc(P().etiqueta)}; elige un municipio para ver las suyas. La pérdida incluye la de incendio${esSinDatos(P()) || P().metodo === "rapida" ? " (esta comparación no la separa)" : ""}.</p>`;
+    el.querySelectorAll(".capa-btn").forEach(b => b.addEventListener("click", () => {
+      st.capasComp[b.dataset.capa] = !st.capasComp[b.dataset.capa];
+      pintarCapasComp();
+      pintarLeyenda();
+      pintarRaster();
+      if (inicializado) sincronizarURL();
+      const nb = document.querySelector(`#capas-comp .capa-btn[data-capa="${b.dataset.capa}"]`);
+      if (nb) nb.focus();
+    }));
+  }
+  // Clase del punto bajo el cursor en la cuadrícula de cambio (y su tipo de bosque, si ya se leyó)
+  function puntoCapas(e) {
+    const [mx, my] = d3.pointer(e, g.node());
+    if (!(mx >= 0 && my >= 0 && mx < W && my < H)) return null;
+    const j = Math.floor(my) * W + Math.floor(mx);
+    const cls = clasesListas[`cambio_${P().id}.png`];
+    const k = cls ? cls[j] : null;
+    const capa = CAPAS_CAMBIO.find(c => c.clases.includes(k)) || null;
+    let tipo = null;
+    const conf = CAPAS_USV && CAPAS_USV.tipo_bosque, tc = conf && clasesListas[baseNombre(conf.archivo)];
+    if (tc && tc[j]) { const cl = conf.clases.find(c => c.id === tc[j]); tipo = cl ? cl.nombre : null; }
+    return { k, capa, tipo, x: mx };
+  }
+  function globoCapas(e, nombre) {
+    const pt = puntoCapas(e);
+    if (!pt || pt.k == null) return `<div>Cargando la cuadrícula…</div>`;
+    const { capa, tipo } = pt;
+    const clase = pt.k === 2 ? "Pérdida por incendio" : pt.k === 3 ? "Pérdida (otras pérdidas)" : capa ? capa.nombre : `Sin bosque en ${st.desde} ni en ${st.hasta}`;
+    const visible = capa && st.capasComp[capa.k];
+    const vMun = capa ? haCapa(capa.k, nombre) : null;
+    return `<dl class="globo-capas" data-clase="${capa ? capa.k : "ninguna"}">
+      <dt>Clase del punto</dt><dd>${capa ? `<span class="muestra-inline" style="background:var(${capa.token})"></span>` : ""}${esc(clase)}${capa && !visible ? " (capa apagada)" : ""}</dd>
+      ${tipo && capa ? `<dt>Tipo de bosque</dt><dd><span class="muestra-inline" style="background:${colorTipoBosque(tipo)}"></span>${esc(tipo)}</dd>` : ""}
+      ${capa && vMun != null ? `<dt>${capa.nombre} en el municipio</dt><dd>${ha(vMun)}</dd>` : ""}
+      </dl>${visible ? `<small>Clic para ver el total de la capa.</small>` : ""}`;
+  }
+  const elCapaClic = document.getElementById("capa-clic");
+  function ocultarCapaClic() { elCapaClic.hidden = true; }
+  // Clic en un punto de una capa visible: total de esa capa en el Estado y en el municipio del punto
+  function clicCapa(e, nombre) {
+    const pt = puntoCapas(e);
+    if (!pt || !pt.capa || !st.capasComp[pt.capa.k]) return false;
+    const c = pt.capa, vEst = haCapa(c.k, null), vMun = haCapa(c.k, nombre);
+    elCapaClic.dataset.capa = c.k;
+    elCapaClic.dataset.municipio = nombre;
+    elCapaClic.innerHTML = `<button type="button" class="cerrar" aria-label="Cerrar">×</button>
+      <b><span class="muestra-inline" style="background:var(${c.token})"></span>${c.nombre} · ${esc(P().etiqueta)}</b>
+      <dl><dt>${esc(D.titulo)}</dt><dd data-ambito="estado" data-ha="${Math.round(vEst)}">${ha(vEst)}</dd>
+      <dt>${esc(nombre)}</dt><dd data-ambito="municipio" data-ha="${vMun == null ? "" : Math.round(vMun)}">${vMun == null ? "sin dato" : ha(vMun)}</dd></dl>`;
+    elCapaClic.hidden = false;
+    elCapaClic.querySelector(".cerrar").onclick = ocultarCapaClic;
+    const r = lienzo.getBoundingClientRect(), gw = elCapaClic.offsetWidth, gh = elCapaClic.offsetHeight;
+    let x = e.clientX - r.left + 12, y = e.clientY - r.top + 12;
+    if (x + gw > r.width - 8) x = e.clientX - r.left - gw - 12;
+    if (y + gh > r.height - 8) y = e.clientY - r.top - gh - 12;
+    elCapaClic.style.left = Math.max(8, x) + "px"; elCapaClic.style.top = Math.max(8, y) + "px";
+    ocultarGlobo();
+    return true;
+  }
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !elCapaClic.hidden) ocultarCapaClic(); });
   function actualizarComparadorUI() {
     const activo = enComparador(), fuego = activo && st.compCapa === "fuego";
     comp("panel").hidden = !activo || !hayCapasAnuales;
     tirador.hidden = comp("anios").hidden = !activo;
-    raster.attr("clip-path",activo ? "url(#clip-antes)" : null).style("display",fuego ? "none" : null);
+    raster.attr("clip-path",activo && !enCapasComp() ? "url(#clip-antes)" : null).style("display",fuego ? "none" : null);
     incendiosComp.forEach(c => c.style("display",fuego ? null : "none"));
     elCompCtrl.hidden = !activo;
     rasterDespues.style("display", activo && !fuego ? null : "none");
@@ -1970,6 +2256,14 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       const [a,b] = periodoComp();
       opcionesComp();
       // Cada lado dice su año; si la capa no lo tiene, lo dice en el mismo rótulo
+      if (enCapasComp()) {
+        // Izquierda: el bosque del año inicial; derecha: las capas de cambio del par encima de él
+        elCompAntes.innerHTML = `Bosque · ${a} ${badgeSensorHTML(a)}`;
+        elCompDespues.innerHTML = `Capas de cambio · ${a} → ${b}`;
+        const [b0, b1] = comp("anios").children;
+        b0.textContent = `Bosque ${a}`; b1.textContent = `Cambios ${a} → ${b}`;
+        [b0, b1].forEach(x => x.classList.remove("sin-datos"));
+      } else {
       [[elCompAntes,"Antes",a,0],[elCompDespues,"Después",b,1]].forEach(([el,etq,anio,i]) => {
         const sin = ladoSinDatos(i);
         const badge = !sin && st.compCapa === "ndvi" ? " " + badgeSensorHTML(anio) : "";
@@ -1980,9 +2274,11 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         el.textContent = `${periodoComp()[i]}${sin ? " · sin datos en esta capa" : ""}`;
         el.classList.toggle("sin-datos", sin);
       });
+      }
       elDeslizadorComp.value = String(st.compPos);
       actualizarClipComparador();
     }
+    pintarCapasComp();
     pintarAvisoCapa();
   }
   // Aviso sobre el mapa: años sin datos en la capa elegida o incendios sin polígonos publicados
@@ -2036,7 +2332,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   let anchoEvolucion = null;
   window.addEventListener("resize", () => {
     pintarEscala(d3.zoomTransform(svg.node()).k);
-    const angosta = document.getElementById("evolucion").clientWidth < 700;
+    const angosta = esAngosta();
     if (pintado && angosta !== anchoEvolucion) { pintarEvolucion(); pintarBalance(); }
     anchoEvolucion = angosta;
   });
@@ -2102,6 +2398,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         ctx.drawImage(img, 0, 0);
         const px = ctx.getImageData(0, 0, W, H).data, out = new Uint8Array(W * H);
         for (let j = 0; j < out.length; j++) out[j] = Math.round(px[j * 4] / paso);
+        clasesListas[clave] = out;
         res(out);
       };
       img.onerror = () => { delete clasesCache[clave]; rej(new Error(`no se pudo leer la cuadrícula ${EMB ? clave : src}`)); };
@@ -2145,6 +2442,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
             if (px[o + 3] >= 128 && px[o] > 0) out[j] = Math.round(px[o] / p);
           }
         }
+        clasesListas[clave] = out;
         res(out);
       };
       img.onerror = () => { delete clasesCache[clave]; rej(new Error(`no se pudo leer la cuadrícula ${EMB ? clave : src}`)); };
@@ -2352,6 +2650,25 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       } finally { carga(-1); }
       return;
     }
+    if (enCapasComp()) {
+      ocultarCapaClic();
+      const base = capaDensidadAnio(st.desde, periodoComp().every(esAnioOficial)), cambio = capaCambioComp();
+      if (!clasesCache[base.clave]) raster.attr("href", null).attr("data-capa", null);
+      if (!clasesCache[cambio.clave]) rasterDespues.attr("href", null).attr("data-capa", null);
+      // El tipo de bosque del punto (para el cursor) se lee aparte, sin hacer esperar al mapa
+      const conf = CAPAS_USV && CAPAS_USV.tipo_bosque;
+      if (conf) leerClasesUsv(baseNombre(conf.archivo), urlArchivo(conf.archivo), conf.clases, conf.paso).catch(() => {});
+      carga(+1);
+      try {
+        const [u1, u2] = await Promise.all([renderizarGris(base), renderizarGris(cambio)]);
+        if (yo !== pintando) return;
+        raster.attr("href", u1).attr("data-capa", base.clave);
+        rasterDespues.attr("href", u2).attr("data-capa", cambio.clave).attr("data-capas", CAPAS_CAMBIO.filter(c => st.capasComp[c.k]).map(c => c.k).join(" "));
+      } catch (e) {
+        if (yo === pintando) { raster.attr("href", null); rasterDespues.attr("href", null); mostrarFalla(e, () => { ocultarFalla(); pintarRaster(); }); }
+      } finally { carga(-1); }
+      return;
+    }
     if (enComparador()) {
       // Densidad NDVI: cada lado es el bosque de su año; un año sin cuadrícula deja su lado vacío
       // Los dos lados con el mismo método: la serie oficial solo si los dos años la tienen (C-26)
@@ -2398,7 +2715,9 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   const globo = document.getElementById("globo"), lienzo = document.getElementById("lienzo");
   function mostrarGlobo(e, u) {
     let cuerpo;
-    if (esHistorico()) {
+    if (enCapasComp()) {
+      cuerpo = globoCapas(e, u.nombre);
+    } else if (esHistorico()) {
       cuerpo = cifrasComp(u.nombre,false);
     } else if (st.vista !== "inventario" && faltaNdvi()) {
       cuerpo = `<div>${enAnio() ? `Sin datos de bosque NDVI para ${st.anio}` : `Sin balance NDVI para ${st.desde} → ${st.hasta}`}</div>`;
@@ -2449,146 +2768,101 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     unidades.classed("encima",false);
   });
 
-  // ---------- Serie: gráfica pequeña (una línea, sin leyenda: el título la nombra) ----------
-  // Con pocos años se rotulan todos los puntos; con muchos se muestran hitos sin traslape
-  // y los demás aparecen al pasar o enfocar (todos los <text class="rotulo"> permanecen en el DOM).
-  function graficaSerie(nombre, { ancho = 300, alto = 150, titulo = true, serieOverride = null, tendOverride = undefined, esNucleo = false } = {}) {
+  // ---------- Evolución del bosque en barras (C-29) ----------
+  // Una barra por año, con el eje desde cero y coloreada por la fuente de su tramo (Landsat 7, Landsat 8,
+  // mosaico Sentinel-2). La serie oficial a 10 m va en otra barra junto a la de su año, nunca encadenada a la
+  // rápida. Una línea punteada marca cada cambio de fuente. Sirve igual para el Estado y para un municipio.
+  function nombreTramo(x0, x1) {
+    const sens = S.anios.filter(a => a >= x0 && a <= x1).map(a => infoFuenteAnio(a).sensor || "");
+    if (sens.length && sens.every(s => /Landsat (5\/)?7/.test(s))) return "Landsat 7";
+    if (sens.some(s => /Landsat 8/.test(s))) return "Landsat 8";
+    if (sens.some(s => /Q4/.test(s))) return "Mosaico Sentinel-2";
+    return sens[0] || "Serie";
+  }
+  const TOKENS_TRAMO = { "Landsat 7": "--ev-l7", "Landsat 8": "--ev-l8", "Mosaico Sentinel-2": "--ev-s2" };
+  const INFO_TRAMOS = S ? TRAMOS.map(([x0, x1], k) => {
+    const nombre = nombreTramo(x0, x1);
+    return { x0, x1, nombre, token: TOKENS_TRAMO[nombre] || ["--ev-l7", "--ev-l8", "--ev-s2"][k % 3] };
+  }) : [];
+  const infoTramoDe = a => INFO_TRAMOS.find(tr => a >= tr.x0 && a <= tr.x1) || INFO_TRAMOS[0];
+  // Bosque de la serie oficial de un año (Estado o municipio), o null
+  function bosqueOficial(nombre, a) {
+    if (!OF || !OF.anios.includes(a)) return null;
+    const r = nombre ? ((OF.filas[nombre] || {}).Todos || [])[S.anios.indexOf(a)] : (OF.tot.Todos || [])[OF.k[OF.anios.indexOf(a)]];
+    return r && r[IS.bosque] != null ? r[IS.bosque] : null;
+  }
+  const milesTxt = v => v >= 1000 ? `${nf.format(v / 1000)} mil` : nf.format(v);
+  function graficaSerie(nombre, { ancho = 320, alto = 170, titulo = true, serieOverride = null, tendOverride = undefined, esNucleo = false } = {}) {
     const s = serieOverride || serieDe(nombre);
     const tn = tendOverride !== undefined ? tendOverride : tendDe(nombre);
     if (!s) return "";
-    const anios = S.anios, ys = s.map(r => r[IS.bosque]);
-    // Puntos de la serie oficial, aparte (solo el estado con todos los tipos): no se unen a la línea (C-26)
-    const ofPts = !nombre && !esNucleo && OF ? OF.anios.map(a => ({ a, v: (OF.tot.Todos[OF.k[OF.anios.indexOf(a)]] || [])[IS.bosque] })).filter(o => o.v != null) : [];
-    const multiEra = hayTransicionSensores(anios) || REINICIOS.length > 0;
-    const w = ancho, h = multiEra ? alto + 14 : alto, m = { l: 8, r: 8, t: multiEra ? 34 : 22, b: 22 };
-    const padX = ptsPad => Math.min(30, Math.max(18, ptsPad));
-    const x = d3.scalePoint().domain(anios).range([m.l + padX(w * 0.08), w - m.r - padX(w * 0.08)]);
-    const lo = d3.min([...ys, ...ofPts.map(o => o.v)]), hi = d3.max([...ys, ...ofPts.map(o => o.v)]), pad = Math.max((hi - lo) * 0.35, hi * 0.004, 1);
-    const y = d3.scaleLinear().domain([lo - pad, hi + pad]).range([h - m.b, m.t]);
-    // Una pendiente común con un nivel propio por tramo: la recta se dibuja dentro de cada tramo
-    const segs = TRAMOS.map(([x0, x1]) => anios.map((a, t) => [a, t]).filter(([a]) => a >= x0 && a <= x1)).filter(sg => sg.length);
-    const recta = tn ? segs.filter(sg => sg.length > 1).map(sg => {
-      const xmk = d3.mean(sg, ([a]) => a), ymk = d3.mean(sg, ([, t]) => ys[t]);
-      return sg.map(([a]) => [x(a), y(ymk + tn[0] * (a - xmk))]);
-    }) : null;
-    const pts = anios.map((a, t) => ({ a, t, v: ys[t], cx: x(a), cy: y(ys[t]), info: infoFuenteAnio(a) }));
+    const anios = S.anios, lugar = nombre || D.titulo;
+    const ofs = esNucleo ? anios.map(() => null) : anios.map(a => bosqueOficial(nombre, a));
+    const hayOf = ofs.some(v => v != null);
+    const w = ancho, h = alto, m = { l: 44, r: 8, t: REINICIOS.length ? 26 : 12, b: 22 };
+    const x = d3.scaleBand().domain(anios).range([m.l, w - m.r]).paddingInner(0.18).paddingOuter(0.08);
+    const vmax = d3.max([...s.map(r => r ? r[IS.bosque] : 0), ...ofs.map(v => v || 0)]) || 1;
+    const y = d3.scaleLinear().domain([0, vmax * 1.06]).nice(4).range([h - m.b, m.t]);
+    const bw = x.bandwidth();
     const activo = enAnio() ? st.t : -1;
-
-    // Selección de rótulos visibles sin traslape cuando hay > 8 años
-    const visibles = new Set();
-    if (pts.length <= 8) {
-      pts.forEach(p => visibles.add(p.t));
-    } else {
-      const idxMin = ys.indexOf(lo), idxMax = ys.indexOf(hi);
-      const candidatos = [0, pts.length - 1, activo, idxMin, idxMax].filter(t => t >= 0 && t < pts.length);
-      const ocupados = [];
-      for (const t of candidatos) {
-        if (visibles.has(t)) continue;
-        const cx = pts[t].cx;
-        if (ocupados.every(ox => Math.abs(ox - cx) >= 44)) {
-          visibles.add(t);
-          ocupados.push(cx);
-        }
-      }
-    }
-
-    // Ticks adaptativos en eje X cuando hay > 8 años
-    const ticksVisibles = new Set();
-    if (anios.length <= 8) {
-      anios.forEach(a => ticksVisibles.add(a));
-    } else {
-      const paso = anios.length > 12 ? (w < 400 ? 4 : 2) : 2;
-      ticksVisibles.add(anios[0]);
-      ticksVisibles.add(anios[anios.length - 1]);
-      for (let i = paso; i < anios.length - 1; i += paso) {
-        if (Math.abs(x(anios[i]) - x(anios[anios.length - 1])) >= 28 && Math.abs(x(anios[i]) - x(anios[0])) >= 28) {
-          ticksVisibles.add(anios[i]);
-        }
-      }
-      if (multiEra && anios.includes(2017)) {
-        const cx17 = x(2017);
-        for (const t of [...ticksVisibles]) {
-          if (t !== anios[0] && t !== anios[anios.length - 1] && Math.abs(x(t) - cx17) < 26) ticksVisibles.delete(t);
-        }
-        ticksVisibles.add(2017);
-      }
-    }
-
-    let eraSVG = "";
-    if (REINICIOS.length) {
-      // Un divisor en cada cambio de fuente y el nombre de la fuente de cada tramo
-      const divs = REINICIOS.filter(r => anios.includes(r) && anios.includes(r - 1)).map(r => (x(r - 1) + x(r)) / 2);
-      const bordes = [m.l, ...divs, w - m.r];
-      eraSVG = `<g class="eras" aria-hidden="true">${divs.map(xd => `<line class="era-div" x1="${xd.toFixed(1)}" x2="${xd.toFixed(1)}" y1="${m.t - 10}" y2="${h - m.b}"></line>`).join("")}
-        ${TRAMOS.map(([x0], k) => {
-          const info = infoFuenteAnio(x0), ancho = bordes[k + 1] - bordes[k];
-          const etq = ancho >= 90 ? `${info.sensor} · ${info.resolucion_m} m` : ancho >= 60 ? info.sensor : info.grupo === "landsat" ? "Landsat" : "S2";
-          return `<text class="era-etq" x="${((bordes[k] + bordes[k + 1]) / 2).toFixed(1)}" y="12" text-anchor="middle">${esc(etq)}</text>`;
-        }).join("")}</g>`;
-    } else if (multiEra) {
-      const ultL = [...anios].reverse().find(a => infoFuenteAnio(a).grupo === "landsat");
-      const priS = anios.find(a => infoFuenteAnio(a).grupo === "sentinel2");
-      if (ultL != null && priS != null) {
-        const xDiv = (x(ultL) + x(priS)) / 2;
-        const xL = (x(anios[0]) + xDiv) / 2, xS = (xDiv + x(anios[anios.length - 1])) / 2;
-        eraSVG = `<g class="eras" aria-hidden="true">
-          <line class="era-div" x1="${xDiv.toFixed(1)}" x2="${xDiv.toFixed(1)}" y1="${m.t - 10}" y2="${h - m.b}"></line>
-          <text class="era-etq" x="${xL.toFixed(1)}" y="12" text-anchor="middle">Landsat · 30 m</text>
-          <text class="era-etq" x="${xS.toFixed(1)}" y="12" text-anchor="middle">Sentinel-2</text>
-        </g>`;
-      }
-    }
-
-    const pasoPt = pts.length > 1 ? Math.abs(pts[1].cx - pts[0].cx) : 48;
-    const hitW = Math.max(14, Math.min(48, pasoPt));
-    const rotulo = p => {
-      const ancla = p.t === 0 && pts.length > 8 ? "start" : p.t === pts.length - 1 && pts.length > 8 ? "end" : "middle";
-      const cls = `rotulo${visibles.has(p.t) ? "" : " rotulo-oculto"}`;
-      return `<text class="${cls}" data-anio="${p.a}" x="${p.cx.toFixed(1)}" y="${(p.cy - 10).toFixed(1)}" text-anchor="${ancla}">${nf.format(Math.round(p.v))}</text>`;
-    };
-    return `${titulo ? `<h4>Bosque por año · ${esc(nombre || D.titulo)}</h4>` : ""}<div class="serie-graf${ancho > 300 ? " ancha" : ""}" data-nombre="${esc(nombre || "")}" data-nucleo="${esNucleo ? "1" : "0"}">
-      <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Bosque por año de ${esc(nombre || D.titulo)}: ${pts.map(p => `${p.a}, ${nf.format(Math.round(p.v))} hectáreas`).join("; ")}">
-        <g class="eje">${anios.filter(a => ticksVisibles.has(a)).map(a => `<text x="${x(a).toFixed(1)}" y="${h - 4}" text-anchor="middle">${a}</text>`).join("")}
-          <line x1="${m.l}" x2="${w - m.r}" y1="${h - m.b}" y2="${h - m.b}"></line></g>
-        ${eraSVG}
-        ${recta ? recta.map(rc => `<path class="recta" d="M${rc.map(p => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("L")}"></path>`).join("") : ""}
-        ${segs.map(sg => `<path class="linea" d="M${sg.map(([, t]) => `${pts[t].cx.toFixed(1)} ${pts[t].cy.toFixed(1)}`).join("L")}"></path>`).join("")}
-        ${ofPts.map(o => { const cx = x(o.a), cy = y(o.v); return `<path class="punto-oficial" data-anio="${o.a}" d="M${cx.toFixed(1)} ${(cy - 5.5).toFixed(1)}L${(cx + 5.5).toFixed(1)} ${cy.toFixed(1)}L${cx.toFixed(1)} ${(cy + 5.5).toFixed(1)}L${(cx - 5.5).toFixed(1)} ${cy.toFixed(1)}Z"><title>${o.a} · serie oficial (Sentinel-2 10 m): ${ha(o.v)}</title></path>`; }).join("")}
-        ${ofPts.length ? `<text class="rotulo-oficial" x="${x(ofPts[0].a).toFixed(1)}" y="${(y(d3.max(ofPts, o => o.v)) - 10).toFixed(1)}" text-anchor="middle">◆ oficial ${nf.format(Math.round(ofPts[0].v))}</text>` : ""}
-        ${pts.map(p => `<circle class="punto${p.t === activo ? " activo" : ""}${p.info.calidad === "baja" ? " punto-baja" : ""}" data-anio="${p.a}" cx="${p.cx.toFixed(1)}" cy="${p.cy.toFixed(1)}" r="${p.t === activo ? 6 : pts.length > 10 ? 3.8 : 4.5}"></circle>`).join("")}
-        ${pts.map(p => rotulo(p)).join("")}
-        ${pts.map(p => `<rect class="blanco" data-t="${p.t}" data-anio="${p.a}" tabindex="0" role="button" aria-label="${p.a}: ${ha(p.v)} (${esc(p.info.sensor)})" x="${(p.cx - hitW / 2).toFixed(1)}" y="${m.t - 10}" width="${hitW.toFixed(1)}" height="${h - m.t - m.b + 10}"></rect>`).join("")}
-      </svg><div class="dato" hidden></div>
-      <p class="pie-graf">${tn ? `Tendencia ${signo(tn[0])} ha/año (${tendPctTxt(tn)}), línea punteada${REINICIOS.length ? ", con un nivel propio en cada tramo de fuente" : ""}. ` : ""}${REINICIOS.length ? `La línea se corta en cada cambio de fuente (${listaAnios(REINICIOS)}). ` : ""}${ofPts.length ? `◆ Serie oficial ${listaAnios(ofPts.map(o => o.a))} (Sentinel-2 a 10 m), aparte: otro método, no se une a la línea. ` : ""}El eje no empieza en cero: los cambios son pequeños frente al total.</p></div>`;
+    // Ticks del eje x: todos con pocos años; con muchos, uno sí y uno no (más el primero y el último)
+    const pasoX = anios.length > 12 ? (w < 420 ? 3 : 2) : 1;
+    const marcaX = (a, t) => t === 0 || t === anios.length - 1 || t % pasoX === 0 || esReinicio(a);
+    const etqX = a => (w < 420 && anios.length > 8) ? `'${String(a).slice(2)}` : String(a);
+    const barras = anios.map((a, t) => {
+      const r = s[t], v = r ? r[IS.bosque] : null, of = ofs[t], tr = infoTramoDe(a), info = infoFuenteAnio(a);
+      const x0 = x(a);
+      const anchoB = of != null ? (bw - 2) / 2 : Math.min(bw, Math.max(bw * 0.8, 4));
+      const xr = of != null ? x0 : x0 + (bw - anchoB) / 2;
+      const barra = (xx, val, tok, serie, extra = "") => val == null ? "" : `<rect class="ev-barra${extra}" data-anio="${a}" data-serie="${serie}" data-ha="${Math.round(val)}" data-tramo="${esc(serie === "oficial" ? "oficial" : tr.nombre)}" x="${xx.toFixed(1)}" y="${y(val).toFixed(1)}" width="${anchoB.toFixed(1)}" height="${Math.max(0, y(0) - y(val)).toFixed(1)}" rx="2" style="fill:var(${tok})"></rect>`;
+      const aria = `${a}: ${v == null ? "sin dato" : ha(v)} (${tr.nombre}${info.calidad === "baja" ? ", baja calidad" : ""})${of != null ? `; serie oficial ${ha(of)}` : ""}`;
+      return `<g class="ev-col${t === activo ? " activo" : ""}" data-t="${t}" data-anio="${a}" tabindex="0" role="img" aria-label="${esc(aria)}">
+        <rect class="ev-hit" x="${(x0 - x.step() * 0.09).toFixed(1)}" y="${m.t}" width="${x.step().toFixed(1)}" height="${(h - m.b - m.t).toFixed(1)}" rx="3"></rect>
+        ${barra(xr, v, tr.token, "rapida", info.calidad === "baja" ? " baja" : "")}${barra(x0 + anchoB + 2, of, "--ev-of", "oficial")}
+        ${marcaX(a, t) ? `<text class="eje-x-t" x="${(x0 + bw / 2).toFixed(1)}" y="${h - 6}" text-anchor="middle">${etqX(a)}</text>` : ""}</g>`;
+    }).join("");
+    const ticks = y.ticks(4);
+    const rejilla = `<g class="rejilla-y" aria-hidden="true">${ticks.map(v => `<line x1="${m.l}" x2="${w - m.r}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"></line><text x="${m.l - 6}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${milesTxt(v)}</text>`).join("")}</g>`;
+    // Una línea punteada en cada cambio de fuente, con su rótulo
+    const cambios = REINICIOS.filter(r => anios.includes(r) && anios.includes(r - 1)).map(r => {
+      const xd = (x(r - 1) + bw + x(r)) / 2;
+      return `<g class="cambio-fuente" data-anio="${r}"><line x1="${xd.toFixed(1)}" x2="${xd.toFixed(1)}" y1="${m.t - 12}" y2="${h - m.b}"></line>${w >= 500 ? `<text x="${xd.toFixed(1)}" y="${m.t - 16}" text-anchor="middle">cambio de fuente</text>` : `<title>Cambio de fuente</title>`}</g>`;
+    }).join("");
+    const leyenda = INFO_TRAMOS.map(tr => `<li data-tramo="${esc(tr.nombre)}"><span class="muestra" style="background:var(${tr.token})"></span>${esc(tr.nombre)} (${tr.x0}–${tr.x1})</li>`).join("")
+      + (hayOf ? `<li data-tramo="oficial"><span class="muestra" style="background:var(--ev-of)"></span>Serie oficial, Sentinel-2 a 10 m (${listaAnios(OF.anios)})</li>` : "")
+      + (cambios ? `<li><span class="muestra-linea" aria-hidden="true"></span>Cambio de fuente</li>` : "");
+    const resumenAria = anios.map((a, t) => `${a}, ${s[t] ? nf.format(Math.round(s[t][IS.bosque])) : "sin dato"} hectáreas${ofs[t] != null ? ` (oficial ${nf.format(Math.round(ofs[t]))})` : ""}`).join("; ");
+    return `${titulo ? `<h4>Bosque por año · ${esc(lugar)}</h4>` : ""}<div class="evo-graf" data-nombre="${esc(nombre || "")}" data-nucleo="${esNucleo ? "1" : "0"}">
+      <svg viewBox="0 0 ${w} ${h}" role="group" aria-label="Bosque por año de ${esc(lugar)}, en barras desde cero: ${esc(resumenAria)}">
+        ${rejilla}<line class="base-y" x1="${m.l}" x2="${w - m.r}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}"></line>
+        <g class="eje-x">${barras}</g>${cambios}
+      </svg><div class="dato-graf" hidden></div>
+      <ul class="leyenda-graf">${leyenda}</ul>
+      <p class="pie-graf">${tn ? `Tendencia ${signo(tn[0])} ha/año (${tendPctTxt(tn)})${REINICIOS.length ? ", con un nivel propio en cada tramo de fuente" : ""}. ` : ""}${cambios ? "Los niveles de tramos distintos no se comparan: la diferencia es de método, no de bosque. " : ""}${hayOf ? "La serie oficial es otro método: va aparte y no se encadena a la rápida. " : ""}El eje empieza en cero.</p></div>`;
   }
   function activarGraficas(el) {
-    el.querySelectorAll(".serie-graf").forEach(gr => {
-      const dato = gr.querySelector(".dato"), nombre = gr.dataset.nombre || null;
+    el.querySelectorAll(".evo-graf").forEach(gr => {
+      const dato = gr.querySelector(".dato-graf"), nombre = gr.dataset.nombre || null;
       const s = !nombre && gr.dataset.nucleo === "1" ? serieEvolucionEstado().serie : serieDe(nombre);
       if (!s) return;
-      const mostrar = b => {
-        const t = Number(b.dataset.t), r = s[t], a = S.anios[t], info = infoFuenteAnio(a);
-        gr.querySelectorAll(".resaltado").forEach(n => n.classList.remove("resaltado"));
-        gr.querySelector(`circle.punto[data-anio="${a}"]`)?.classList.add("resaltado");
-        gr.querySelector(`text.rotulo[data-anio="${a}"]`)?.classList.add("resaltado");
-        const deltaTxt = t && r[IS.neto] != null ? ` · ${signo(r[IS.neto])} ha desde ${S.anios[t - 1]}` : "";
-        const senTxt = hayTransicionSensores(S.anios) ? ` · ${esc(info.sensor)}${info.calidad === "baja" ? " (baja calidad)" : ""}` : "";
-        dato.innerHTML = `<b>${a}</b> · ${ha(r[IS.bosque])}${deltaTxt}${senTxt}`;
+      const mostrar = col => {
+        const t = Number(col.dataset.t), a = S.anios[t], r = s[t], tr = infoTramoDe(a), info = infoFuenteAnio(a);
+        const of = gr.dataset.nucleo === "1" ? null : bosqueOficial(nombre, a);
+        const delta = t && !esReinicio(a) && r && r[IS.neto] != null ? ` · ${signo(r[IS.neto])} ha desde ${S.anios[t - 1]}` : (t && esReinicio(a) ? " · cambio de fuente" : "");
+        dato.innerHTML = `<b>${a}</b>${delta}<div class="fila"><span class="muestra" style="background:var(${tr.token})"></span>${esc(tr.nombre)} (${esc(info.sensor)}${info.calidad === "baja" ? ", baja calidad" : ""}): <strong>${r ? ha(r[IS.bosque]) : "sin dato"}</strong></div>`
+          + (of != null ? `<div class="fila"><span class="muestra" style="background:var(--ev-of)"></span>Serie oficial (Sentinel-2 10 m): <strong>${ha(of)}</strong></div>` : "");
         dato.hidden = false;
-        const caja = gr.getBoundingClientRect(), bb = b.getBoundingClientRect();
+        const caja = gr.getBoundingClientRect(), bb = col.getBoundingClientRect();
         dato.style.left = Math.min(Math.max(0, bb.left - caja.left + bb.width / 2 - dato.offsetWidth / 2), Math.max(0, caja.width - dato.offsetWidth)) + "px";
-        dato.style.top = "-6px";
+        dato.style.top = Math.max(0, bb.top - caja.top - dato.offsetHeight + 24) + "px";
       };
-      const ocultar = () => {
-        dato.hidden = true;
-        gr.querySelectorAll(".resaltado").forEach(n => n.classList.remove("resaltado"));
-      };
-      gr.querySelectorAll(".blanco").forEach(b => {
-        b.addEventListener("pointerenter", () => mostrar(b));
-        b.addEventListener("focus", () => mostrar(b));
-        b.addEventListener("click", () => mostrar(b));
-        b.addEventListener("pointerleave", ocultar);
-        b.addEventListener("blur", ocultar);
+      const ocultar = () => { dato.hidden = true; };
+      gr.querySelectorAll(".ev-col").forEach(col => {
+        col.addEventListener("pointerenter", () => mostrar(col));
+        col.addEventListener("focus", () => mostrar(col));
+        col.addEventListener("click", () => mostrar(col));
+        col.addEventListener("pointerleave", ocultar);
+        col.addEventListener("blur", ocultar);
       });
     });
   }
@@ -2737,7 +3011,20 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       el.innerHTML = `<h3>${esc(st.sel || D.titulo)} · ${quien}</h3><p class="vacio" id="detalle-sin-datos">${esc(falta)} No se muestra como cero.</p>` +
         (enAnio() ? seccionUsoSuelo(st.sel) : "");
     } else pintarDetalleBase(el);
-    el.insertAdjacentHTML("beforeend", seccionEspecies(st.sel));
+    pintarEspecies();
+    const volver = el.querySelector(".comp-volver");
+    if (volver) volver.onclick = () => {
+      seleccionar(null, false);
+      const inpBuscar = document.getElementById("buscar");
+      if (inpBuscar) { inpBuscar.value = ""; actualizarBotonLimpiar(); }
+      svg.transition().duration(dur).call(zoom.transform, d3.zoomIdentity);
+    };
+  }
+  // Pestaña «Especies» (C-29): la lista del inventario del Estado o del municipio elegido
+  function pintarEspecies() {
+    const el = document.getElementById("especies-contenedor");
+    if (!el) return;
+    el.innerHTML = D.inventario ? seccionEspecies(st.sel) : `<p class="vacio">Esta página no trae datos del inventario forestal.</p>`;
     const btnCsvEsp = el.querySelector("#csv-especies");
     if (btnCsvEsp && st.sel && ESP && ESP.municipios[st.sel]) {
       btnCsvEsp.addEventListener("click", () => {
@@ -2748,13 +3035,6 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         descargarCSV(`especies-infys-${st.sel}.csv`, filas);
       });
     }
-    const volver = el.querySelector(".comp-volver");
-    if (volver) volver.onclick = () => {
-      seleccionar(null, false);
-      const inpBuscar = document.getElementById("buscar");
-      if (inpBuscar) { inpBuscar.value = ""; actualizarBotonLimpiar(); }
-      svg.transition().duration(dur).call(zoom.transform, d3.zoomIdentity);
-    };
   }
   function pintarDetalleBase(el) {
     if (enAnio()) {
@@ -2779,16 +3059,16 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     const filas = [["Bosque inicial", "base"], ["Pérdida por incendio", "inc"], ["Otras pérdidas", "otras"],
                    ["Ganancia", "gan"], ["Bosque final", "actual"], ["Cambio neto", "neto"]];
     const pAct = P();
-    const cols = D.periodos.map(p => ({ p, f: p.filas[st.sel], act: p === pAct }));
+    const cols = indicesDetalle(st.p).map(i => D.periodos[i]).map(p => ({ p, f: p.filas && p.filas[st.sel], act: p === pAct }));
     const fAct = pAct.filas[st.sel];
-    const resumenActivo = D.periodos.length > 6 && fAct
+    const resumenActivo = cols.length > 6 && fAct
       ? `<div class="detalle-activo-resumen"><span class="etiqueta">Periodo activo · ${esc(pAct.etiqueta)}${pAct.preliminar ? " (preliminar)" : ""}</span><dl>
           <dt>Bosque inicial → final</dt><dd>${n0(fAct[I.base])} → ${n0(fAct[I.actual])} ha</dd>
           <dt>Cambio neto</dt><dd>${signo(fAct[I.neto])} ha${fAct[I.base] >= D.minimo ? ` (${pctTxt(pct(fAct))})` : ""}</dd>
           <dt>Incendio / otras / ganancia</dt><dd>${incTxt(fAct[I.inc], pAct)} / ${n0(fAct[I.otras])} / ${n0(fAct[I.gan])}</dd></dl></div>`
       : "";
     el.innerHTML = `<h3>${esc(st.sel)}</h3>` + (S ? graficaSerie(st.sel) : "") + resumenActivo + `
-      <h4>Comparaciones${D.periodos.length > 6 ? ` (${D.periodos.length} periodos)` : ""}</h4>
+      <h4>Comparaciones de años consecutivos${cols.length < D.periodos.length ? ` (${cols.length} de ${D.periodos.length}; las demás, con el selector «Desde → Hasta»)` : ""}</h4>
       <div class="tabla-detalle" tabindex="0"><table><thead><tr><th>Hectáreas</th>${cols.map(c => `<th class="${c.act ? "col-activa" : ""}" title="${c.p.etiqueta}${c.p.preliminar ? " · preliminar" : ""}">${c.p.corto}</th>`).join("")}</tr></thead>
       <tbody>${filas.map(([etq, campo]) => `<tr><td>${etq}</td>${cols.map(c => `<td class="${c.act ? "col-activa" : ""}">${c.f ? (campo === "neto" ? signo(c.f[I.neto]) : campo === "inc" ? incTxt(c.f[I.inc], c.p) : n0(c.f[I[campo]])) : "—"}</td>`).join("")}</tr>`).join("")}
       <tr><td>Cambio neto (%)</td>${cols.map(c => `<td class="${c.act ? "col-activa" : ""}">${c.f && c.f[I.base] >= D.minimo ? pctTxt(pct(c.f)) : "—"}</td>`).join("")}</tr></tbody></table></div>
@@ -2799,7 +3079,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       ${seccionTipos(P().tipos && P().tipos.filas[st.sel], st.sel)}`;
     activarGraficas(el);
     const colAct = el.querySelector(".tabla-detalle th.col-activa");
-    if (colAct && D.periodos.length > 6) {
+    if (colAct && cols.length > 6) {
       const wrap = colAct.closest(".tabla-detalle");
       if (wrap) wrap.scrollLeft = Math.max(0, colAct.offsetLeft - wrap.clientWidth / 2);
     }
@@ -2980,7 +3260,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     el.hidden = false;
     const ev = serieEvolucionEstado();
     const s = ev.serie, tn = ev.tend, activo = enAnio() ? st.t : -1;
-    const angosta = el.clientWidth < 700;  // en teléfono, gráfica más angosta para que el texto no se achique
+    const angosta = esAngosta();  // en teléfono, gráfica más angosta para que el texto no se achique
     // Serie oficial aparte (C-26): una columna propia, nunca dentro de la línea ni del cambio anual
     const conOf = !!OF && !ev.esNucleo;
     const ofBosque = a => { const k = OF.anios.indexOf(a); return k < 0 ? null : (OF.tot.Todos[OF.k[k]] || [])[IS.bosque]; };
@@ -3001,9 +3281,9 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       : "";
     el.innerHTML = `<header><div class="evol-cab-fila"><h2 id="evolucion-titulo">Evolución del bosque · ${esc(D.titulo)}, ${S.anios[0]}–${S.anios[N - 1]}</h2>${conmutadorNucleo}</div>
         <p id="evolucion-regla">${REINICIOS.length || OF
-          ? `Línea: la serie rápida en todos los años (${esc(listaAnios(tramosTxt))}), encadenada dentro de cada tramo y reiniciada en cada cambio de fuente (${listaAnios(REINICIOS)}), donde el cambio anual no es comparable.${conOf ? ` La serie oficial (Sentinel-2 a 10 m, noviembre-diciembre) de ${listaAnios(OF.anios)} va aparte, en rombos y en su columna: es otro método y unirla a la línea inventaría un salto.` : ""}`
+          ? `Barras: la serie rápida en todos los años, una por año y con el color de su fuente (${esc(listaAnios(tramosTxt))}), encadenada dentro de cada tramo y reiniciada en cada cambio de fuente (${listaAnios(REINICIOS)}), donde el cambio anual no es comparable.${conOf ? ` La serie oficial (Sentinel-2 a 10 m, noviembre-diciembre) de ${listaAnios(OF.anios)} va aparte, en barras naranjas junto a la de su año y en su columna: es otro método y encadenarla a la rápida inventaría un salto.` : ""}`
           : "Superficie con bosque de cada año (noviembre-diciembre, serie encadenada) y su cambio respecto del año anterior."}${tn ? ` Tendencia: ${signo(tn[0])} ha/año (${pct2Txt(tn[1])}/año)${REINICIOS.length ? ", una pendiente con un nivel propio por tramo" : ""}.` : ""}${ev.notaTipos ? ` <strong>${esc(ev.notaTipos)}</strong>` : ""}${D.periodos.some(p => p.preliminar) ? " Los preliminares de otra temporada no entran en la serie." : ""}</p></header>
-      <div>${graficaSerie(null, { ancho: angosta ? 320 : 520, alto: angosta ? 150 : 160, titulo: false, serieOverride: s, tendOverride: tn, esNucleo: ev.esNucleo })}</div>
+      <div class="evo-ancho" id="evolucion-barras">${graficaSerie(null, { ancho: angosta ? 340 : 960, alto: angosta ? 210 : 260, titulo: false, serieOverride: s, tendOverride: tn, esNucleo: ev.esNucleo })}</div>
       <div><div class="tabla-detalle${N > 6 ? " tabla-evol-wrap" : ""}" tabindex="0"><table><thead><tr><th>Año</th><th>Bosque (ha)</th><th>De la zona</th><th>Cambio (ha)</th><th>Cambio (%)</th>${conOf ? `<th title="Serie oficial: Sentinel-2 a 10 m, noviembre-diciembre">Oficial (ha)</th>` : ""}</tr></thead>
         <tbody>${filas}</tbody></table></div>
         <div class="evol-acciones"><p class="pie-graf">Cada municipio tiene su serie en su detalle. «ver» abre ese año en el mapa.</p><button type="button" class="btn-csv" id="csv-evolucion">Descargar CSV</button></div></div>
@@ -3012,7 +3292,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     activarGraficas(el);
     el.querySelectorAll("button[data-t]").forEach(b => b.addEventListener("click", () => {
       const t = Number(b.dataset.t);
-      actualizar(e => { if (e.modo !== "anio") cambiarModo(e, "anio"); e.anio = S.anios[t]; });
+      actualizar(e => { if (e.modo !== "anio") cambiarModo(e, "anio"); e.anio = S.anios[t]; }).then(() => mostrarPestana("mapa"));
     }));
     el.querySelectorAll("#filtro-nucleo button").forEach(b => b.addEventListener("click", () => {
       if (st.filtroNucleo === b.dataset.nucleo) return;
@@ -3170,15 +3450,125 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       descargarCSV(r.nombre, filas);
     });
   }
+  // Ancho de la página (no de la tarjeta, que puede estar en una pestaña oculta y medir cero)
+  const esAngosta = () => document.querySelector(".pagina").clientWidth < 700;
+  // ---------- Balance del periodo por año (C-29) ----------
+  // Cada año del periodo: la pérdida hacia abajo y la ganancia hacia arriba (cambio del año anterior a ese
+  // año). Al final, el grupo «Periodo»: pérdida y ganancia totales del par y su cambio neto, que es el del
+  // balance directo. En la serie rápida la pérdida son las «otras pérdidas» (no mide incendios); en la oficial,
+  // el incendio y las otras van apiladas dentro de la pérdida.
+  function datosBalanceAnual(p, v, sinInc) {
+    const nombre = st.sel, oficial = p.metodo === "oficial";
+    const anual = [];
+    if (S && !p.preliminar && !noComparable(p) && p.actual - p.base > 1) {
+      for (let a = p.base + 1; a <= p.actual; a++) {
+        const t = S.anios.indexOf(a);
+        let r = null;
+        if (t >= 0 && !esReinicio(a)) {
+          if (oficial) r = OF && OF.anios.includes(a) ? (nombre ? ((OF.filas[nombre] || {}).Todos || [])[t] : (OF.tot.Todos || [])[OF.k[OF.anios.indexOf(a)]]) : null;
+          else r = nombre ? (serieDe(nombre) || [])[t] : S.tot.Todos[t];
+        }
+        if (!r || r[IS.neto] == null) { anual.length = 0; break; }
+        const inc = oficial ? (r[IS.inc] || 0) : 0, otras = (r[IS.otras] || 0) + (oficial ? 0 : (r[IS.inc] || 0));
+        anual.push({ g: String(a), etq: `${a - 1}→${a}`, inc, otras, gan: r[IS.gan] || 0, neto: r[IS.neto] });
+      }
+    }
+    const per = { g: "periodo", etq: `${p.base}→${p.actual}`, inc: sinInc ? 0 : v.inc, otras: v.otras, gan: v.gan, neto: v.neto, periodo: true };
+    return { anual, per, oficial: oficial || p.preliminar, sinInc };
+  }
+  function graficaBalanceAnual(p, v, sinInc, quien, angosta) {
+    const { anual, per, oficial } = datosBalanceAnual(p, v, sinInc);
+    const w = angosta ? 340 : 960, h = angosta ? 256 : 290, m = { l: 48, r: 10, t: 24, b: 42 };
+    // El grupo «Periodo» ocupa tres ranuras (pérdida, ganancia, neto); cada año, una
+    const ranuras = anual.length + (anual.length ? 1 : 0) + 3;
+    const paso = (w - m.l - m.r) / Math.max(ranuras, 4), bw = Math.min(paso * 0.62, 56);
+    const xAnio = k => m.l + paso * k + (paso - bw) / 2;
+    const x0Per = m.l + paso * (anual.length + (anual.length ? 1 : 0));
+    const cotas = [0, ...anual.flatMap(d => [-(d.inc + d.otras), d.gan]), -(per.inc + per.otras), per.gan, per.neto];
+    const lo = Math.min(...cotas), hi = Math.max(...cotas), pad = Math.max((hi - lo) * 0.12, 1);
+    const y = d3.scaleLinear().domain([lo - pad, hi + pad]).nice(5).range([h - m.b, m.t]);
+    const alto = (a, b) => Math.max(Math.abs(y(a) - y(b)), 1);
+    const rect = (x, a, b, tok, serie, g, val, ancho = bw) => `<rect class="ba-barra" data-serie="${serie}" data-grupo="${g}" data-ha="${Math.round(val)}" x="${x.toFixed(1)}" y="${Math.min(y(a), y(b)).toFixed(1)}" width="${ancho.toFixed(1)}" height="${alto(a, b).toFixed(1)}" rx="2" style="fill:var(${tok})"></rect>`;
+    // Una columna por año: ganancia arriba de cero y pérdida abajo (incendio pegado al cero y otras debajo)
+    const colAnio = (d, k) => {
+      const x = xAnio(k), perd = d.inc + d.otras;
+      const aria = `${d.etq}: pérdida ${n0(perd)} ha${oficial && d.inc ? ` (incendio ${n0(d.inc)}, otras ${n0(d.otras)})` : ""}, ganancia ${n0(d.gan)} ha, cambio neto ${signo(d.neto)} ha`;
+      return `<g class="ba-col" data-grupo="${d.g}" data-k="${k}" tabindex="0" role="img" aria-label="${esc(aria)}">
+        <rect class="ba-hit" x="${(m.l + paso * k).toFixed(1)}" y="${m.t}" width="${paso.toFixed(1)}" height="${h - m.t - m.b}" rx="3"></rect>
+        ${d.gan > 0 ? rect(x, 0, d.gan, "--bp-gan", "ganancia", d.g, d.gan) : ""}
+        ${oficial && d.inc > 0 ? rect(x, 0, -d.inc, "--bp-inc", "incendio", d.g, d.inc) : ""}
+        ${d.otras > 0 ? rect(x, -d.inc * (oficial ? 1 : 0), -(d.otras + (oficial ? d.inc : 0)), "--bp-otras", oficial ? "otras" : "perdida", d.g, d.otras) : ""}
+        <text class="eje-x-t" x="${(x + bw / 2).toFixed(1)}" y="${h - m.b + 14}" text-anchor="middle">${angosta && anual.length > 4 ? `'${String(d.g).slice(2)}` : d.g}</text></g>`;
+    };
+    // Grupo «Periodo»: tres barras con su cifra
+    const sub = Math.min(paso * 0.86, 90), xs = [0, 1, 2].map(i => x0Per + paso * i + (paso - sub) / 2);
+    const perd = per.inc + per.otras;
+    const rot = (x, val, arriba) => `<text class="ba-rotulo" x="${(x + sub / 2).toFixed(1)}" y="${(arriba ? y(Math.max(val, 0)) - 5 : y(Math.min(val, 0)) + 13).toFixed(1)}" text-anchor="middle">${signo(val)}</text>`;
+    const ariaPer = `Periodo ${per.etq}: pérdida ${n0(perd)} ha${oficial && !sinInc ? ` (incendio ${n0(per.inc)}, otras ${n0(per.otras)})` : ""}, ganancia ${n0(per.gan)} ha, cambio neto ${signo(per.neto)} ha`;
+    const grupoPer = `<g class="ba-col ba-periodo" data-grupo="periodo" tabindex="0" role="img" aria-label="${esc(ariaPer)}">
+      <rect class="ba-hit" x="${x0Per.toFixed(1)}" y="${m.t}" width="${(paso * 3).toFixed(1)}" height="${h - m.t - m.b}" rx="3"></rect>
+      ${oficial && per.inc > 0 ? rect(xs[0], 0, -per.inc, "--bp-inc", "incendio", "periodo", per.inc, sub) : ""}
+      ${per.otras > 0 ? rect(xs[0], oficial ? -per.inc : 0, -(per.otras + (oficial ? per.inc : 0)), "--bp-otras", oficial ? "otras" : "perdida", "periodo", per.otras, sub) : ""}
+      ${rot(xs[0], -perd, false)}
+      ${per.gan > 0 ? rect(xs[1], 0, per.gan, "--bp-gan", "ganancia", "periodo", per.gan, sub) : ""}${rot(xs[1], per.gan, true)}
+      ${rect(xs[2], 0, per.neto, "--bp-neto", "neto", "periodo", per.neto, sub)}${rot(xs[2], per.neto, per.neto >= 0)}
+      <text class="eje-x-t" x="${(xs[0] + sub / 2).toFixed(1)}" y="${h - m.b + 14}" text-anchor="middle">Pérdida</text>
+      <text class="eje-x-t" x="${(xs[1] + sub / 2).toFixed(1)}" y="${h - m.b + 14}" text-anchor="middle">Ganancia</text>
+      <text class="eje-x-t" x="${(xs[2] + sub / 2).toFixed(1)}" y="${h - m.b + 14}" text-anchor="middle">Neto</text>
+      <text class="ba-grupo" x="${(x0Per + paso * 1.5).toFixed(1)}" y="${h - 4}" text-anchor="middle">Periodo ${p.base}–${p.actual}</text></g>`;
+    const ticks = y.ticks(5);
+    const rejilla = `<g class="rejilla-y" aria-hidden="true">${ticks.map(vv => `<line x1="${m.l}" x2="${w - m.r}" y1="${y(vv).toFixed(1)}" y2="${y(vv).toFixed(1)}"></line><text x="${m.l - 6}" y="${(y(vv) + 4).toFixed(1)}" text-anchor="end">${vv > 0 ? "+" : ""}${milesTxt(Math.abs(vv)) === "0" ? "0" : (vv < 0 ? "−" : "") + milesTxt(Math.abs(vv))}</text>`).join("")}</g>`;
+    const sep = anual.length ? `<line class="ba-sep" x1="${(x0Per - paso / 2).toFixed(1)}" x2="${(x0Per - paso / 2).toFixed(1)}" y1="${m.t}" y2="${h - m.b + 4}"></line>` : "";
+    const leyenda = `<li><span class="muestra" style="background:var(--bp-gan)"></span>Ganancia</li>`
+      + (oficial ? `<li><span class="muestra" style="background:var(--bp-inc)"></span>Pérdida por incendio</li><li><span class="muestra" style="background:var(--bp-otras)"></span>Otras pérdidas</li>`
+                 : `<li><span class="muestra" style="background:var(--bp-otras)"></span>Pérdida (otras pérdidas: la serie rápida no mide incendios)</li>`)
+      + `<li><span class="muestra" style="background:var(--bp-neto)"></span>Cambio neto del periodo</li>`;
+    const sumaNeto = anual.reduce((s, d) => s + d.neto, 0);
+    const porAnio = anual.length
+      ? ` Cada barra de año es el cambio del año anterior a ese año. Los netos de los años suman ${signo(sumaNeto)} ha, el mismo cambio neto del periodo; las pérdidas y ganancias de los años pueden sumar más que las del periodo porque un píxel puede perderse un año y recuperarse otro.`
+      : (p.actual - p.base > 1 ? (p.preliminar ? " Es otra temporada: sin desglose por año." : noComparable(p) ? " El par cruza un cambio de fuente: sin desglose por año." : "") : " Periodo de un año: solo el grupo «Periodo».");
+    const filasTabla = [...anual, per].map(d => `<tr data-grupo="${d.g}"><td>${d.periodo ? `Periodo ${d.etq}` : d.etq}</td>${oficial ? `<td>${d.periodo && sinInc ? "sin dato" : signo(-d.inc)}</td>` : ""}<td>${signo(-d.otras)}</td><td>${signo(d.gan)}</td><td><strong>${signo(d.neto)}</strong></td></tr>`).join("");
+    return `<div class="grafica balance-anual" id="balance-anual"><h3>Pérdida y ganancia por año · ${esc(quien)}</h3>
+      <div class="evo-graf"><svg viewBox="0 0 ${w} ${h}" role="group" aria-label="Pérdida y ganancia de bosque por año de ${esc(quien)}, ${esc(p.etiqueta)}">
+        ${rejilla}<line class="base-y" x1="${m.l}" x2="${w - m.r}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}"></line>
+        <g class="eje-x">${anual.map(colAnio).join("")}${grupoPer}</g>${sep}</svg><div class="dato-graf" hidden></div></div>
+      <ul class="leyenda-graf">${leyenda}</ul>
+      <p class="pie-graf" id="balance-anual-nota">Hectáreas. Hacia arriba, ganancia; hacia abajo, pérdida.${porAnio}</p>
+      <details><summary>Ver como tabla</summary><table id="tabla-balance-anual"><thead><tr><th>Año</th>${oficial ? "<th>Incendio (ha)</th><th>Otras pérdidas (ha)</th>" : "<th>Pérdida (ha)</th>"}<th>Ganancia (ha)</th><th>Cambio neto (ha)</th></tr></thead><tbody>${filasTabla}</tbody></table></details></div>`;
+  }
+  function activarBalanceAnual(el, datos) {
+    const gr = el.querySelector("#balance-anual .evo-graf");
+    if (!gr) return;
+    const dato = gr.querySelector(".dato-graf");
+    const porG = Object.fromEntries([...datos.anual, datos.per].map(d => [d.g, d]));
+    gr.querySelectorAll(".ba-col").forEach(col => {
+      const d = porG[col.dataset.grupo];
+      const mostrar = () => {
+        const perd = d.inc + d.otras;
+        dato.innerHTML = `<b>${d.periodo ? `Periodo ${d.etq}` : d.etq}</b>`
+          + `<div class="fila"><span class="muestra" style="background:var(--bp-gan)"></span>Ganancia: <strong>${signo(d.gan)} ha</strong></div>`
+          + (datos.oficial ? `<div class="fila"><span class="muestra" style="background:var(--bp-inc)"></span>Incendio: <strong>${d.periodo && datos.sinInc ? "sin dato" : signo(-d.inc) + " ha"}</strong></div><div class="fila"><span class="muestra" style="background:var(--bp-otras)"></span>Otras pérdidas: <strong>${signo(-d.otras)} ha</strong></div>`
+                           : `<div class="fila"><span class="muestra" style="background:var(--bp-otras)"></span>Pérdida: <strong>${signo(-perd)} ha</strong></div>`)
+          + `<div class="fila"><span class="muestra" style="background:var(--bp-neto)"></span>Cambio neto: <strong>${signo(d.neto)} ha</strong></div>`;
+        dato.hidden = false;
+        const caja = gr.getBoundingClientRect(), bb = col.getBoundingClientRect();
+        dato.style.left = Math.min(Math.max(0, bb.left - caja.left + bb.width / 2 - dato.offsetWidth / 2), Math.max(0, caja.width - dato.offsetWidth)) + "px";
+        dato.style.top = "4px";
+      };
+      const ocultar = () => { dato.hidden = true; };
+      col.addEventListener("pointerenter", mostrar); col.addEventListener("focus", mostrar); col.addEventListener("click", mostrar);
+      col.addEventListener("pointerleave", ocultar); col.addEventListener("blur", ocultar);
+    });
+  }
   function pintarBalance() {
     const el = document.getElementById("balance");
-    if (enAnio() || faltaNdvi()) { el.hidden = true; return; }  // sin par NDVI, el aviso va en las cifras
+    if (enAnio() || faltaNdvi()) { el.hidden = true; pintarReparto(null); return; }  // sin par NDVI, el aviso va en las cifras
     el.hidden = false;
     const p = P(), f = st.sel ? p.filas[st.sel] : null;
     const quien = st.sel || D.titulo;
     const v = f ? { base: f[I.base], inc: f[I.inc], otras: f[I.otras], gan: f[I.gan], actual: f[I.actual], neto: f[I.neto] }
                 : { base: p.tot.base, inc: p.tot.inc, otras: p.tot.otras, gan: p.tot.gan, actual: p.tot.actual, neto: p.tot.actual - p.tot.base };
-    const angosta = el.clientWidth < 700, w = angosta ? 340 : 400, h = 210;
+    const angosta = esAngosta(), w = angosta ? 340 : 400, h = 210;
     // --- cascada ---
     const sinInc = esSinDatos(p), valInc = sinInc ? 0 : v.inc;
     const b1 = -valInc, b2 = b1 - v.otras, b3 = b2 + v.gan;
@@ -3236,13 +3626,15 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       ? `<div class="grafica" id="balance-tipos" style="grid-column:1/-1"><h3>Pérdida y ganancia por tipo de bosque · ${esc(quien)}</h3>
           <div class="tabla-detalle"><table id="tabla-balance-tipos"><thead><tr><th>Tipo de bosque</th><th>Inicial (ha)</th><th>Incendio (ha)</th><th>Otras pérdidas (ha)</th><th>Ganancia (ha)</th><th>Final (ha)</th><th>Cambio neto (ha)</th></tr></thead>
           <tbody>${filasTipos}</tbody></table></div>
-          <p class="pie-graf">Sentinel-2 mide pérdida y ganancia por tipo de bosque (INEGI Serie VII). Las especies registradas por municipio (pino, oyamel, encino, etc.) vienen del muestreo único del INFyS 2015–2020 y se consultan al seleccionar un municipio o en la vista «Inventario forestal».</p></div>`
-        + bloqueReparto(p, tiposMapa, sinInc)
+          <p class="pie-graf">El satélite mide pérdida y ganancia por tipo de bosque (INEGI Serie VII). Las especies registradas por municipio (pino, oyamel, encino, etc.) vienen del muestreo único del INFyS 2015–2020 y se consultan al seleccionar un municipio o en la vista «Inventario forestal».</p></div>`
       : "";
+    pintarReparto(p, tiposMapa, sinInc);
     el.innerHTML = `<header><h2 id="balance-titulo">Balance del periodo · ${esc(p.etiqueta)}${p.preliminar ? " (preliminar)" : ""}</h2>
         <p id="balance-resumen">${esc(quien)}: bosque inicial ${ha(v.base)} (${p.base_txt}) → bosque final ${ha(v.actual)} (${p.actual_txt}); cambio neto ${signo(v.neto)} ha${v.base >= D.minimo ? ` (${pctTxt(v.neto / v.base * 100)})` : ""}. ${st.sel ? "Quita la selección para ver el Estado." : "Elige un municipio para ver el suyo."}</p></header>
       ${noComparable(p) ? `<div class="aviso" id="balance-no-comparable" role="note"><p>${avisoNoComparable(p).replace(' id="aviso-no-comparable"', "")} La cascada y el histograma se muestran solo como referencia de lo que cambió entre fuentes.</p></div>` : ""}
       ${p.preliminar ? `<div class="aviso" id="balance-aviso" role="note"><p>Preliminar: es otra temporada (${esc(p.meses)}) y usa su propio umbral; estas hectáreas no se comparan con las de los balances anuales de noviembre-diciembre.</p></div>` : ""}
+      ${graficaBalanceAnual(p, v, sinInc, quien, angosta)}
+      <details class="balance-mas" id="balance-mas"${balanceMasAbierto ? " open" : ""}><summary>Cascada del balance, municipios según su cambio y tipos de bosque</summary><div class="balance-mas-int">
       <div class="grafica" id="cascada"><h3>Pérdidas y ganancia en hectáreas</h3>${cascada}
         <p class="pie-graf">Las barras parten de cero, que es el bosque inicial; la última es el cambio neto. ${notaInc(p)}</p>
         <details><summary>Ver como tabla</summary><table id="tabla-balance"><thead><tr><th>Concepto</th><th>Hectáreas</th></tr></thead><tbody>
@@ -3252,8 +3644,21 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       <div class="grafica" id="histograma"><h3>Municipios según su cambio neto</h3>${hist}
         <p class="pie-graf" id="hist-resumen">${pierden} pierden bosque y ${ganan} ganan, de ${hs.total} municipios con ${nf.format(D.minimo)} ha o más de bosque inicial${hs.sin ? `; los otros ${hs.sin} no entran porque tienen menos` : ""}.${infoSel}</p>
         <details><summary>Ver como tabla</summary><table id="tabla-histograma"><thead><tr><th>Cambio neto</th><th>Municipios</th></tr></thead><tbody>${hs.cuentas.map((c, k) => `<tr><td>${etqBin(k)}</td><td>${c}</td></tr>`).join("")}</tbody></table></details></div>
-      ${bloqueTipos}`;
-    activarReparto(el);
+      ${bloqueTipos}</div></details>`;
+    activarBalanceAnual(el, datosBalanceAnual(p, v, sinInc));
+    const mas = el.querySelector("#balance-mas");
+    if (mas) mas.addEventListener("toggle", () => { balanceMasAbierto = mas.open; });
+  }
+  let balanceMasAbierto = false;
+  // Estimación por especie (reparto del inventario, C-27): en la pestaña «Especies» desde C-29
+  function pintarReparto(p, tiposMapa, sinInc) {
+    const rc = document.getElementById("reparto-contenedor");
+    if (!rc) return;
+    const html = p && tiposMapa ? bloqueReparto(p, tiposMapa, sinInc) : "";
+    rc.innerHTML = html ? `<h3>Pérdida y ganancia por especie · ${esc(st.sel || D.titulo)} · ${esc(p.etiqueta)}</h3>${html}`
+      : (REP ? `<p class="vacio" id="reparto-vacio">La estimación por especie reparte la pérdida y la ganancia de una comparación: elige «Comparar años» con un par que tenga desglose por tipo de bosque.</p>` : "");
+    rc.hidden = !rc.innerHTML;
+    activarReparto(rc);
   }
 
   // ---------- Incendios (HU-7.3 / CF-DEV-03): capa de puntos, tarjeta con tabla ----------
@@ -3472,6 +3877,14 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     } else if (st.vista === "comparador") {
       if (esHistorico()) { leyendaHistorica(titulo,ul,nota); return; }
       const [a, b] = periodoComp();
+      if (enCapasComp()) {
+        titulo.textContent = `Antes y después por capas · ${a} → ${b}`;
+        ul.innerHTML = CAPAS_CAMBIO.map(c => `<li data-capa="${c.k}"><span class="muestra" style="background:var(${c.token})"></span>${c.nombre}: ${c.que}${st.capasComp[c.k] ? "" : " (apagada)"}</li>`).join("")
+          + `<li class="sep-leyenda">Debajo, el bosque de ${a}:</li>` + DENSIDAD.map(c => `<li><span class="muestra" style="background:var(${c.token})"></span>${c.nombre}</li>`).join("")
+          + `<li><span class="muestra" style="background:var(--sin-bosque)"></span>Sin bosque o fuera de la zona forestal</li>`;
+        nota.textContent = `La base es el bosque de ${a}. El deslizador descubre encima, a la derecha, las capas de cambio de ${a} a ${b}; cada una se prende y se apaga con su botón, que dice sus hectáreas. Al pasar el cursor se ve la clase del punto; con un clic, el total de esa capa.`;
+        return;
+      }
       // Hectáreas de cada lado: las de la serie (valen lo mismo en todas las comparaciones)
       const ambosOf = [a, b].every(esAnioOficial);
       const haAnio = x => { const t = S ? S.anios.indexOf(x) : -1; return t >= 0 ? ` (${ha((ambosOf ? totAnio("Todos", t) : S.tot.Todos[t])[IS.bosque])})` : ""; };
@@ -3751,54 +4164,50 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     const u = porNombre[st.sel];
     selPath.attr("d", u ? u.d : null);
     document.querySelectorAll("#filas tr").forEach(tr => tr.setAttribute("aria-selected", String(tr.dataset.n === st.sel)));
-    pintarBarraFija();
   }
 
-  // ---------- Barra superior fija ----------
-  const elBarraFija = document.getElementById("barra-fija");
-  const elBfEstado = document.getElementById("bf-estado");
-  const elBfMun = document.getElementById("bf-mun");
-  const elBfQuitar = document.getElementById("bf-mun-quitar");
-  const elBfHist = document.getElementById("bf-link-historico");
-  function pintarBarraFija() {
-    if (!elBarraFija || !elBfEstado) return;
-    elBfEstado.textContent = enAnio() ? `Un año · ${st.anio}` : `Comparar años · ${st.desde} → ${st.hasta}`;
-    if (elBfMun) {
-      elBfMun.hidden = !st.sel;
-      if (st.sel) elBfMun.querySelector("span").textContent = st.sel;
-    }
-    if (elBfHist) elBfHist.hidden = enAnio() || !IDX.archivos.includes("historico.json");
+  // ---------- Pestañas (C-29): Resumen, Mapa, Evolución, Municipios, Incendios y uso, Especies y Fuentes ----------
+  // Una pestaña abierta a la vez; las flechas, Inicio y Fin mueven el foco entre pestañas (patrón ARIA de tabs).
+  const PESTANAS = ["resumen", "mapa", "evolucion", "municipios", "incendios", "especies", "fuentes"];
+  const botonesPestana = [...document.querySelectorAll("#pestanas [role=tab]")];
+  const elBarraSup = document.getElementById("barra-sup");
+  function ajustarAltoBarra() {
+    if (elBarraSup) document.documentElement.style.setProperty("--alto-barra", (elBarraSup.offsetHeight + 8) + "px");
   }
-  if (elBfQuitar) {
-    elBfQuitar.addEventListener("click", () => {
-      elBuscar.value = "";
-      actualizarBotonLimpiar();
-      seleccionar(null, false);
-      svg.transition().duration(dur).call(zoom.transform, d3.zoomIdentity);
+  new ResizeObserver(ajustarAltoBarra).observe(elBarraSup);
+  function mostrarPestana(nombre, { foco = false, url = true } = {}) {
+    if (!PESTANAS.includes(nombre)) nombre = "resumen";
+    const cambio = st.pestana !== nombre;
+    st.pestana = nombre;
+    botonesPestana.forEach(b => {
+      const on = b.dataset.pestana === nombre;
+      b.setAttribute("aria-selected", String(on));
+      b.tabIndex = on ? 0 : -1;
+      if (on && foco) b.focus();
     });
-  }
-  if (elBarraFija) {
-    elBarraFija.querySelectorAll(".bf-enlaces a").forEach(a => a.addEventListener("click", e => {
-      const id = a.getAttribute("href").slice(1), dest = document.getElementById(id);
-      if (!dest) return;
-      e.preventDefault();
-      if (id === "historico") historico.open = true;
-      dest.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
-    }));
-    const elControles = document.querySelector(".controles");
-    if (elControles && "IntersectionObserver" in window) {
-      new IntersectionObserver(entries => {
-        const ent = entries[0];
-        const mostrar = !ent.isIntersecting && ent.boundingClientRect.top < 0;
-        if (mostrar) {
-          elBarraFija.hidden = false;
-          requestAnimationFrame(() => elBarraFija.classList.add("visible"));
-        } else {
-          elBarraFija.classList.remove("visible");
-          elBarraFija.hidden = true;
-        }
-      }, { threshold: 0 }).observe(elControles);
+    PESTANAS.forEach(n => { document.getElementById("panel-" + n).hidden = n !== nombre; });
+    if (nombre === "mapa") {
+      // El mapa se midió oculto: escala y corte del comparador con su tamaño real
+      pintarEscala(d3.zoomTransform(svg.node()).k);
+      if (enComparador()) actualizarClipComparador();
     }
+    if (nombre === "especies" && D.inventario && !ESP) cargarEspecies().then(() => { pintarEspecies(); pintarBalance(); }).catch(() => {});
+    if (cambio && url && inicializado) sincronizarURL();
+  }
+  botonesPestana.forEach((b, i) => {
+    b.addEventListener("click", () => mostrarPestana(b.dataset.pestana));
+    b.addEventListener("keydown", e => {
+      const k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: botonesPestana.length - 1 }[e.key];
+      if (k == null) return;
+      e.preventDefault();
+      const j = (k + botonesPestana.length) % botonesPestana.length;
+      mostrarPestana(botonesPestana[j].dataset.pestana, { foco: true });
+    });
+  });
+  // Lleva a un elemento de otra pestaña: primero la abre
+  function irA(pestana, el, bloque = "start") {
+    mostrarPestana(pestana);
+    if (el) el.scrollIntoView({ block: bloque, behavior: reduceMotion ? "auto" : "smooth" });
   }
 
   // ---------- Estado en URL (solo al interactuar el usuario; restaura si viene al abrir) ----------
@@ -3812,6 +4221,9 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       qs.set("vista", st.vista);
       if (st.sel) qs.set("mun", st.sel);
       if (st.filtroNucleo === "nucleo") qs.set("nucleo", "nucleo");
+      if (st.pestana && st.pestana !== "resumen") qs.set("pestana", st.pestana);
+      const apagadas = Object.keys(st.capasComp).filter(k => !st.capasComp[k]);
+      if (apagadas.length) qs.set("sin_capas", apagadas.join(","));
       const nueva = `${location.pathname}?${qs.toString()}${location.hash}`;
       history.replaceState(null, "", nueva);
     } catch {}
@@ -3832,6 +4244,9 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         elBuscar.value = mun;
         actualizarBotonLimpiar();
       }
+      (qs.get("sin_capas") || "").split(",").filter(k => k in st.capasComp).forEach(k => { st.capasComp[k] = false; });
+      const pes = qs.get("pestana");
+      if (PESTANAS.includes(pes)) st.pestana = pes;
       const nuc = qs.get("nucleo");
       if (nuc === "nucleo" && tiposNucleoLista.length) st.filtroNucleo = "nucleo";
       derivar(st);
@@ -4018,6 +4433,8 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   pintarAlcances();
   pintarEscala(1);
   await actualizar();
+  mostrarPestana(st.pestana, { url: false });
+  ajustarAltoBarra();
   inicializado = true;
 })();
 </script>
