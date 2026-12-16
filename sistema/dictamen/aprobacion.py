@@ -279,8 +279,10 @@ def registrar_acta(usuario, sesion, autoriza_publicacion, observaciones="", mome
     elif not (votacion or "").strip():
         raise ValidationError("Registre el sentido de la votación del Comité (ROP 9.4).")
     aprobado = not (isinstance(votacion, dict) and votacion["sentido"] == "no_aprobado")
+    from nucleo.plazos import modo_atemporal_activo
+
     ahora = momento or timezone.now()
-    if ahora < sesion.fecha_hora and not sesion.demostrativa:
+    if ahora < sesion.fecha_hora and not sesion.demostrativa and not modo_atemporal_activo():
         raise ValidationError(f"El acta no se registra antes de la sesión: está convocada para el "
                               f"{timezone.localtime(sesion.fecha_hora):%d/%m/%Y a las %H:%M} h.")
     resoluciones = list(sesion.resoluciones.select_related("expediente__predio", "expediente__solicitante"))

@@ -1,4 +1,4 @@
-"""Expediente digital organizado por etapas, hojas de identificación, formatos estándar y ZIP (HU-8.8 · Paso 21)."""
+"""Expediente digital organizado por etapas, hojas de identificación, formatos estándar y ZIP (HU-8.8 · W-79)."""
 import io
 from pathlib import Path
 import re
@@ -66,6 +66,14 @@ ETIQUETAS_TIPO_DOCUMENTO = {
     TipoDocumento.CONSTANCIA_CONCLUSION: "Constancia de conclusión",
 }
 
+MESES_ES = {
+    "01": "Enero", "02": "Febrero", "03": "Marzo", "04": "Abril",
+    "05": "Mayo", "06": "Junio", "07": "Julio", "08": "Agosto",
+    "09": "Septiembre", "10": "Octubre", "11": "Noviembre", "12": "Diciembre",
+}
+
+PROGRAMAS_CON_DECLARATORIA = {"CC", "PS", "RHF", "PEG"}
+
 
 def etiqueta_requisito(clave_programa, requisito):
     """Nombre explícito y corto de un requisito (p. ej. «INE», «Terreno», «CURP»)."""
@@ -96,10 +104,23 @@ def etiqueta_documento(doc):
             return "Dictamen jurídico"
         return "Dictamen"
     if doc.tipo == TipoDocumento.FORMALIZACION:
-        nom = (doc.nombre or "").lower()
-        if "contrato" in nom:
-            return "Contrato firmado"
-        return "Formalización"
+        # W-79 (4.2 bug 1): nunca etiquetar un Documento(FORMALIZACION) como «Contrato firmado»
+        # (ese rótulo es exclusivo de Contrato.archivo_firmado).
+        datos_doc = getattr(doc, "datos", None) or {}
+        clave = (
+            getattr(doc, "clave", "")
+            or datos_doc.get("clave", "")
+            or datos_doc.get("elemento", "")
+            or ""
+        ).lower()
+        nom = (getattr(doc, "nombre", "") or "").lower()
+        if clave == "contrato_servicios" or "servicios" in nom or "pstf" in nom or "contrato" in nom:
+            return "Contrato de servicios técnicos (PSTF)"
+        if clave == "carta_compromiso" or "carta" in nom:
+            return "Carta compromiso (PSTF)"
+        if clave == "credencial" or "credencial" in nom:
+            return "Credencial de Guardabosque"
+        return "Documento de formalización"
     if doc.tipo in ETIQUETAS_TIPO_DOCUMENTO:
         return ETIQUETAS_TIPO_DOCUMENTO[doc.tipo]
     return doc.get_tipo_display()
@@ -128,6 +149,7 @@ def nombre_archivo_documento(doc):
     base = f"{etiqueta}-{folio}" if folio else etiqueta
     return f"{base}{ext}"
 
+
 ETAPAS_EXPEDIENTE = [
     ("01_Recepcion", "1. Recepción y solicitud"),
     ("02_Visita_tecnica", "2. Visita técnica y polígono"),
@@ -155,12 +177,7 @@ def _entrega_planta(expediente):
 
 
 def etapas_para_programa(expediente):
-    """Carpetas del expediente que corresponden a su programa, numeradas en orden.
-
-    Cada renglón es ``{"clave", "carpeta", "nombre"}``: ``clave`` es la etapa fija (``ETAPAS_EXPEDIENTE``) con la que
-    se clasifica cada archivo; ``carpeta`` y ``nombre`` son los que se muestran y los del ZIP. PEG no tiene visita
-    técnica ni polígono; «y Vale de Planta» solo va en los programas que entregan planta con Vale (PS y RHF salvo la
-    Modalidad uno de Restauración Forestal Integral)."""
+    """Carpetas del expediente que corresponden a su programa, numeradas en orden."""
     programa = expediente.programa
     renglones = []
     for clave, nombre in ETAPAS_EXPEDIENTE:
@@ -178,11 +195,11 @@ def etapas_para_programa(expediente):
         renglones.append({"clave": clave, "carpeta": f"{numero:02d}_{sufijo}", "nombre": f"{numero}. {texto}"})
     return renglones
 
+
 FORMATOS_ESTANDAR = {
     "minuta": {
         "titulo": "Minuta de reunión o visita técnica",
         "clave_formato": "MINUTA-PB",
-        # PEG no tiene visita técnica al predio (no usa polígono).
         "programas": ["CC", "MFS", "PS", "RHF", "PSA"],
         "version_sistema": True,
         "secciones": [
@@ -194,7 +211,6 @@ FORMATOS_ESTANDAR = {
     "reporte": {
         "titulo": "Reporte periódico de actividades",
         "clave_formato": "REPORTE-PB",
-        # Solo el Guardabosque entrega reportes mensuales (ROP PEG 8.1.7 l).
         "programas": ["PEG"],
         "version_sistema": True,
         "secciones": [
@@ -216,7 +232,6 @@ FORMATOS_ESTANDAR = {
     "FO-PB-509-A": {
         "titulo": "Informe Final de Actividades",
         "clave_formato": "FO-PB-509-A",
-        # Informe final: CC 7.2 y PSAHEM 8.1.7 fr. XVII (tipos_envio «informe_final» de datos/ejecucion.json).
         "programas": ["CC", "PSA"],
         "version_sistema": True,
         "secciones": [
@@ -268,8 +283,32 @@ def casilla_de_requisito(clave_programa, clave_requisito):
     return nombre_fmt, ""
 
 
-def _etapa_de_acuse(acuse):
-    t = (acuse.tipo or "").lower()
+def _etapa_de_acuse(acuse, *, tipo_comprobacion=None):
+    """Clasifica un Acuse en su etapa correspondiente (W-79 · bugs 2 a 6 corregidos)."""
+    t = (acuse.tipo or "").strip().lower()
+    # Reglas específicas primero para evitar colisiones con palabras genéricas
+    if t == "alta_portal":
+        return "05_Formalizacion_y_Contrato"
+    if t == "remision_fiduciaria":
+        return "06_Pagos_y_Planta"
+    if t == "notificacion_pago":
+        return "06_Pagos_y_Planta"
+    if t in ("notificacion_omision", "notificacion_devolucion"):
+        return "08_Seguimiento_y_Cierre"
+    if t in ("acta_verificacion", "verificacion_por_aclarar"):
+        return "07_Ejecucion_y_Verificacion"
+    if t == "comprobacion":
+        tipo_c = tipo_comprobacion
+        if tipo_c is None and getattr(acuse, "pk", None):
+            from ejecucion.models import Comprobacion
+
+            tipo_c = Comprobacion.objects.filter(acuse_id=acuse.pk).values_list("tipo", flat=True).first()
+        if tipo_c == "acuse_deposito":
+            return "06_Pagos_y_Planta"
+        if tipo_c == "caso_fortuito":
+            return "08_Seguimiento_y_Cierre"
+        return "07_Ejecucion_y_Verificacion"
+
     if any(k in t for k in ("recepcion", "faltantes_ventanilla")):
         return "01_Recepcion"
     if any(k in t for k in ("visita", "poligono")):
@@ -314,8 +353,7 @@ def _etapa_de_documento(doc):
 
 
 def _etapa_de_comprobacion(comprobacion):
-    """Carpeta de un envío de M4: el acuse de recibo del depósito va con los pagos; el aviso de caso fortuito, con las
-    incidencias; reportes, informes, avisos de término, bitácoras y solicitudes de auditoría, con la ejecución."""
+    """Carpeta de un envío de M4: acuse de depósito en pagos; caso fortuito en seguimiento; resto en ejecución."""
     if comprobacion.tipo == "acuse_deposito":
         return "06_Pagos_y_Planta"
     if comprobacion.tipo == "caso_fortuito":
@@ -323,31 +361,63 @@ def _etapa_de_comprobacion(comprobacion):
     return "07_Ejecucion_y_Verificacion"
 
 
+def _titulo_comprobacion(comprobacion):
+    """Etiqueta inequívoca del archivo entregado (distinta de su acuse)."""
+    periodo = (comprobacion.periodo or "").strip()
+    if comprobacion.tipo == "reporte_mensual" and periodo:
+        mes_txt = ""
+        m = re.match(r"^(\d{4})-(\d{2})$", periodo)
+        if m and m.group(2) in MESES_ES:
+            mes_txt = f" ({MESES_ES[m.group(2)]})"
+        return f"Reporte mensual · {periodo}{mes_txt}"
+    if periodo:
+        return f"{comprobacion.nombre} · {periodo}"
+    return comprobacion.nombre
+
+
 def _nombre_archivo_comprobacion(comprobacion):
     ext = Path(comprobacion.archivo.name).suffix.lower() or ".pdf"
     partes = [_slug_nombre_doc(comprobacion.nombre)]
     if comprobacion.periodo:
-        partes.append(comprobacion.periodo)
+        partes.append(comprobacion.periodo.strip())
     partes.append(comprobacion.expediente.folio)
     return "-".join(partes) + ext
 
 
+def _tipo_visor_ext(ext: str) -> str:
+    e = (ext or "").lower()
+    if e == ".pdf":
+        return "pdf"
+    if e in (".jpg", ".jpeg", ".png", ".gif", ".webp"):
+        return "imagen"
+    return ""
+
+
 def arbol_expediente(expediente, *, para_portal=False):
-    """Construye el árbol por etapas de los acuses, documentos y envíos (M4) del expediente, solo con las carpetas
-    que corresponden a su programa (``etapas_para_programa``)."""
+    """Construye el árbol por etapas de todos los acuses y documentos sustantivos del expediente (W-79 Sección 4)."""
     etapas = etapas_para_programa(expediente)
-    grupos = {e["clave"]: {"carpeta": e["carpeta"], "nombre": e["nombre"], "elementos": []} for e in etapas}
+    grupos = {e["clave"]: {"clave": e["clave"], "carpeta": e["carpeta"], "nombre": e["nombre"], "elementos": []} for e in etapas}
     cl_prog = expediente.programa.clave
 
     def _grupo(clave):
-        # Una etapa que el programa no tiene (p. ej., la visita técnica en PEG) no pierde lo que llegue a ella.
         return grupos.get(clave) or grupos["01_Recepcion"]
 
+    # Precargar mapa acuse_id -> comprobacion.tipo para clasificar Acuse(tipo='comprobacion') sin N+1
+    comp_por_acuse = dict(
+        expediente.comprobaciones.exclude(acuse_id__isnull=True).values_list("acuse_id", "tipo")
+    )
+
+    # 1) Acuses del expediente
     qs_acuses = expediente.acuses.select_related("emitido_por", "unidad").order_by("fecha_hora", "id")
     if para_portal:
         qs_acuses = qs_acuses.exclude(tipo="alta_portal")
+    acuse_folios_vistos = set()
+    huellas_acta_verif = set()
     for a in qs_acuses:
-        etapa = _etapa_de_acuse(a)
+        acuse_folios_vistos.add(a.folio)
+        if (a.tipo or "").lower() == "acta_verificacion" and getattr(a, "huella", ""):
+            huellas_acta_verif.add(a.huella)
+        etapa = _etapa_de_acuse(a, tipo_comprobacion=comp_por_acuse.get(a.pk))
         url_ver = (
             reverse("portal:acuse", args=[expediente.folio, a.folio])
             if para_portal
@@ -355,6 +425,7 @@ def arbol_expediente(expediente, *, para_portal=False):
         )
         _grupo(etapa)["elementos"].append({
             "clase": "acuse",
+            "categoria": "Acuse",
             "id": a.pk,
             "folio": a.folio,
             "titulo": f"{a.folio} · {a.titulo}",
@@ -371,8 +442,14 @@ def arbol_expediente(expediente, *, para_portal=False):
             "obj": a,
         })
 
-    qs_docs = expediente.documentos.select_related("registrado_por", "unidad", "requisito", "expediente__ejercicio__programa").order_by("fecha_entrega", "id")
+    # 2) Documentos (requisitos, dictámenes, formalización, oficios, etc.)
+    qs_docs = expediente.documentos.select_related(
+        "registrado_por", "unidad", "requisito", "expediente__ejercicio__programa"
+    ).order_by("fecha_entrega", "id")
+    tiene_doc_poligono = False
     for d in qs_docs:
+        if d.tipo == TipoDocumento.POLIGONO:
+            tiene_doc_poligono = True
         etapa = _etapa_de_documento(d)
         casilla = ""
         if d.requisito_id:
@@ -387,8 +464,10 @@ def arbol_expediente(expediente, *, para_portal=False):
             if para_portal
             else reverse("nucleo:documento_identificacion", args=[expediente.folio, d.pk])
         )
+        ext = Path(d.archivo.name).suffix.lower() if d.archivo and d.archivo.name else ".pdf"
         _grupo(etapa)["elementos"].append({
             "clase": "documento",
+            "categoria": "Documento",
             "id": d.pk,
             "folio": "",
             "titulo": nombre_explicito_documento(d),
@@ -399,84 +478,474 @@ def arbol_expediente(expediente, *, para_portal=False):
             "url_ver": url_ver,
             "url_descarga": url_ver + "?descargar=1",
             "nombre_archivo": nombre_archivo_documento(d),
-            "tipo_visor": "",
+            "tipo_visor": _tipo_visor_ext(ext),
             "casilla": casilla,
             "url_identificacion": url_id,
             "obj": d,
         })
 
-    qs_comp = (expediente.comprobaciones.exclude(archivo="").select_related("enviada_por", "revision_unidad")
-               .order_by("enviada_en", "id"))
+    # 3) Etapa 01 · Solicitud Única PDF, FO-PB-502 y Declaratoria al vuelo (interna y portal)
+    url_sol = (
+        reverse("portal:solicitud_pdf", args=[expediente.folio])
+        if para_portal
+        else reverse("recepcion:solicitud_generada_pdf", args=[expediente.folio])
+    )
+    grupos["01_Recepcion"]["elementos"].append({
+        "clase": "solicitud_pdf",
+        "categoria": "Documento",
+        "id": f"sol-{expediente.pk}",
+        "folio": expediente.folio,
+        "titulo": f"Solicitud {cl_prog}-{expediente.folio}",
+        "tipo_etiqueta": "Documento de solicitud (PDF)",
+        "fecha_local": timezone.localtime(expediente.fecha_recepcion),
+        "autor": str(expediente.registrado_por),
+        "unidad": str(expediente.delegacion) if expediente.delegacion_id else "",
+        "url_ver": url_sol,
+        "url_descarga": url_sol + "?descargar=1",
+        "nombre_archivo": f"Solicitud_{cl_prog}-{expediente.folio}.pdf",
+        "tipo_visor": "pdf",
+        "casilla": "",
+        "url_identificacion": "",
+        "obj": None,
+    })
+
+    if cl_prog != "PEG":
+        url_502 = (
+            reverse("portal:fo_pb_502_pdf", args=[expediente.folio])
+            if para_portal
+            else reverse("recepcion:fo_pb_502_pdf", args=[expediente.folio])
+        )
+        grupos["01_Recepcion"]["elementos"].append({
+            "clase": "fo_pb_502_pdf",
+            "categoria": "Documento",
+            "id": f"f502-{expediente.pk}",
+            "folio": expediente.folio,
+            "titulo": f"FO-PB-502 · Registro de información-{expediente.folio}",
+            "tipo_etiqueta": "Formato FO-PB-502 (PDF)",
+            "fecha_local": timezone.localtime(expediente.fecha_recepcion),
+            "autor": str(expediente.registrado_por),
+            "unidad": str(expediente.delegacion) if expediente.delegacion_id else "",
+            "url_ver": url_502,
+            "url_descarga": url_502 + "?descargar=1",
+            "nombre_archivo": f"FO-PB-502-{expediente.folio}.pdf",
+            "tipo_visor": "pdf",
+            "casilla": "",
+            "url_identificacion": "",
+            "obj": None,
+        })
+
+    if cl_prog in PROGRAMAS_CON_DECLARATORIA:
+        url_decl_base = url_sol
+        grupos["01_Recepcion"]["elementos"].append({
+            "clase": "declaratoria_pdf",
+            "categoria": "Documento",
+            "id": f"decl-{expediente.pk}",
+            "folio": expediente.folio,
+            "titulo": f"Declaratoria bajo protesta-{expediente.folio}",
+            "tipo_etiqueta": "Declaratoria bajo protesta (PDF)",
+            "fecha_local": timezone.localtime(expediente.fecha_recepcion),
+            "autor": str(expediente.registrado_por),
+            "unidad": str(expediente.delegacion) if expediente.delegacion_id else "",
+            "url_ver": url_decl_base + "?solo_declaratoria=1",
+            "url_descarga": url_decl_base + "?solo_declaratoria=1&descargar=1",
+            "nombre_archivo": f"Declaratoria-{expediente.folio}.pdf",
+            "tipo_visor": "pdf",
+            "casilla": "",
+            "url_identificacion": "",
+            "obj": None,
+        })
+
+    # 4) Etapa 02 · VisitaCampo.minuta y Poligono.archivo (solo interna, omitido en PEG)
+    if not para_portal and expediente.programa.usa_poligono:
+        for v in expediente.visitas_campo.exclude(minuta="").select_related("registrada_por").order_by("registrada_en", "id"):
+            ext = Path(v.minuta.name).suffix.lower() or ".pdf"
+            url_min = reverse("recepcion:minuta_visita", args=[expediente.folio, v.pk])
+            fecha_v = v.registrada_en or expediente.fecha_recepcion
+            _grupo("02_Visita_tecnica")["elementos"].append({
+                "clase": "minuta_visita",
+                "categoria": "Documento",
+                "id": v.pk,
+                "folio": "",
+                "titulo": f"Minuta de visita técnica-{expediente.folio}",
+                "tipo_etiqueta": "Minuta de visita de campo",
+                "fecha_local": timezone.localtime(fecha_v),
+                "autor": str(v.registrada_por) if v.registrada_por_id else "",
+                "unidad": str(expediente.delegacion) if expediente.delegacion_id else "",
+                "url_ver": url_min,
+                "url_descarga": url_min + "?descargar=1",
+                "nombre_archivo": f"Minuta_visita_tecnica-{expediente.folio}{ext}",
+                "tipo_visor": _tipo_visor_ext(ext),
+                "casilla": "",
+                "url_identificacion": "",
+                "obj": v,
+            })
+
+        if not tiene_doc_poligono:
+            for p in expediente.poligonos.exclude(archivo="").select_related("registrado_por").order_by("registrado_en", "id"):
+                ext = Path(p.archivo.name).suffix.lower() or ".geojson"
+                url_pol = reverse("recepcion:archivo_poligono", args=[expediente.folio, p.pk])
+                _grupo("02_Visita_tecnica")["elementos"].append({
+                    "clase": "poligono_archivo",
+                    "categoria": "Documento",
+                    "id": p.pk,
+                    "folio": "",
+                    "titulo": f"Polígono del predio ({p.superficie_ha} ha)-{expediente.folio}",
+                    "tipo_etiqueta": "Archivo de polígono",
+                    "fecha_local": timezone.localtime(p.registrado_en),
+                    "autor": str(p.registrado_por),
+                    "unidad": str(expediente.delegacion) if expediente.delegacion_id else "",
+                    "url_ver": url_pol,
+                    "url_descarga": url_pol + "?descargar=1",
+                    "nombre_archivo": f"Poligono-{expediente.folio}{ext}",
+                    "tipo_visor": _tipo_visor_ext(ext),
+                    "casilla": "",
+                    "url_identificacion": "",
+                    "obj": p,
+                })
+
+    # 5) Etapa 04 · Acuse(acta_comite) de la sesión que resolvió el expediente (solo interna)
+    if not para_portal:
+        for res in expediente.resoluciones_comite.select_related("sesion__acuse_acta__emitido_por", "sesion__acuse_acta__unidad"):
+            acta = getattr(res.sesion, "acuse_acta", None)
+            if acta is None or acta.folio in acuse_folios_vistos:
+                continue
+            acuse_folios_vistos.add(acta.folio)
+            url_acta = reverse("nucleo:acuse", args=[acta.folio])
+            _grupo("04_Dictamen_y_Comite")["elementos"].append({
+                "clase": "acta_comite",
+                "categoria": "Acuse",
+                "id": acta.pk,
+                "folio": acta.folio,
+                "titulo": f"{acta.folio} · {acta.titulo}",
+                "tipo_etiqueta": "Acta de sesión del Comité (Acuse PDF)",
+                "fecha_local": timezone.localtime(acta.fecha_hora),
+                "autor": str(acta.emitido_por),
+                "unidad": str(acta.unidad) if acta.unidad_id else "",
+                "url_ver": url_acta,
+                "url_descarga": url_acta + "?descargar=1",
+                "nombre_archivo": f"Acta_comite-{acta.folio}-{expediente.folio}.pdf",
+                "tipo_visor": "pdf",
+                "casilla": "",
+                "url_identificacion": "",
+                "obj": acta,
+            })
+
+    # 6) Etapa 05 · Contrato elaborado (interna), Contrato firmado (interna + portal) y Adendums (interna + portal)
+    contrato = getattr(expediente, "contrato", None)
+    if contrato is not None:
+        etiqueta_inst = "Convenio" if contrato.tipo == "convenio_concertacion" else "Contrato"
+        if not para_portal and contrato.archivo:
+            url_cto = reverse("contrato:contrato_pdf", args=[expediente.folio])
+            _grupo("05_Formalizacion_y_Contrato")["elementos"].append({
+                "clase": "contrato",
+                "categoria": "Documento",
+                "id": contrato.pk,
+                "folio": contrato.folio or "",
+                "titulo": f"{etiqueta_inst} elaborado · {contrato.folio}-{expediente.folio}",
+                "tipo_etiqueta": f"{etiqueta_inst} elaborado (PDF)",
+                "fecha_local": timezone.localtime(contrato.elaborado_en or expediente.fecha_recepcion),
+                "autor": str(contrato.elaborado_por) if contrato.elaborado_por_id else "",
+                "unidad": "",
+                "url_ver": url_cto,
+                "url_descarga": url_cto + "?descargar=1",
+                "nombre_archivo": f"{etiqueta_inst}_elaborado-{expediente.folio}.pdf",
+                "tipo_visor": "pdf",
+                "casilla": "",
+                "url_identificacion": "",
+                "obj": contrato,
+            })
+        if contrato.archivo_firmado:
+            ext_f = Path(contrato.archivo_firmado.name).suffix.lower() or ".pdf"
+            url_firm = (
+                reverse("portal:contrato_firmado", args=[expediente.folio])
+                if para_portal
+                else reverse("contrato:firma_archivo", args=[expediente.folio, "contrato"])
+            )
+            _grupo("05_Formalizacion_y_Contrato")["elementos"].append({
+                "clase": "contrato_firmado",
+                "categoria": "Documento",
+                "id": contrato.pk,
+                "folio": contrato.folio or "",
+                "titulo": f"{etiqueta_inst} firmado · {contrato.folio}-{expediente.folio}",
+                "tipo_etiqueta": f"{etiqueta_inst} firmado",
+                "fecha_local": timezone.localtime(contrato.firmado_en or contrato.elaborado_en or expediente.fecha_recepcion),
+                "autor": contrato.firmante_nombre or str(contrato.firma_registrada_por or ""),
+                "unidad": str(expediente.delegacion) if expediente.delegacion_id else "",
+                "url_ver": url_firm,
+                "url_descarga": url_firm + "?descargar=1",
+                "nombre_archivo": f"{etiqueta_inst}_firmado-{expediente.folio}{ext_f}",
+                "tipo_visor": _tipo_visor_ext(ext_f),
+                "casilla": "",
+                "url_identificacion": "",
+                "obj": contrato,
+            })
+        for ad in contrato.adendums.exclude(archivo="").select_related("creado_por").order_by("creado_en", "id"):
+            ext_a = Path(ad.archivo.name).suffix.lower() or ".pdf"
+            url_ad = (
+                reverse("portal:adendum_archivo", args=[expediente.folio, ad.pk])
+                if para_portal
+                else reverse("seguimiento:archivo_adendum", args=[ad.pk])
+            )
+            _grupo("05_Formalizacion_y_Contrato")["elementos"].append({
+                "clase": "adendum",
+                "categoria": "Documento",
+                "id": ad.pk,
+                "folio": "",
+                "titulo": f"Adendum de ampliación-{expediente.folio}",
+                "tipo_etiqueta": "Adendum al contrato",
+                "fecha_local": timezone.localtime(ad.creado_en),
+                "autor": str(ad.creado_por),
+                "unidad": "",
+                "url_ver": url_ad,
+                "url_descarga": url_ad + "?descargar=1",
+                "nombre_archivo": f"Adendum-{ad.pk}-{expediente.folio}{ext_a}",
+                "tipo_visor": _tipo_visor_ext(ext_a),
+                "casilla": "",
+                "url_identificacion": "",
+                "obj": ad,
+            })
+
+    # 7) Etapa 06 · ValePlanta.archivo y carta_compromiso (interna + portal)
+    for vale in expediente.vales.select_related("entregado_por", "vivero").order_by("entregado_en", "id"):
+        if vale.archivo:
+            url_v = (
+                reverse("portal:vale_pdf", args=[expediente.folio, vale.pk])
+                if para_portal
+                else reverse("contrato:vale_pdf", args=[vale.folio])
+            )
+            _grupo("06_Pagos_y_Planta")["elementos"].append({
+                "clase": "vale",
+                "categoria": "Documento",
+                "id": vale.pk,
+                "folio": vale.folio,
+                "titulo": f"Vale de salida de planta · {vale.folio}-{expediente.folio}",
+                "tipo_etiqueta": "Vale de Planta (PDF)",
+                "fecha_local": timezone.localtime(vale.entregado_en),
+                "autor": str(vale.entregado_por),
+                "unidad": str(expediente.delegacion) if expediente.delegacion_id else "",
+                "url_ver": url_v,
+                "url_descarga": url_v + "?descargar=1",
+                "nombre_archivo": f"Vale_planta-{vale.folio}-{expediente.folio}.pdf",
+                "tipo_visor": "pdf",
+                "casilla": "",
+                "url_identificacion": "",
+                "obj": vale,
+            })
+        if vale.carta_compromiso:
+            ext_c = Path(vale.carta_compromiso.name).suffix.lower() or ".pdf"
+            url_cc = (
+                reverse("portal:vale_carta", args=[expediente.folio, vale.pk])
+                if para_portal
+                else reverse("contrato:vale_carta", args=[vale.folio])
+            )
+            _grupo("06_Pagos_y_Planta")["elementos"].append({
+                "clase": "carta_compromiso",
+                "categoria": "Documento",
+                "id": vale.pk,
+                "folio": vale.folio,
+                "titulo": f"Carta compromiso de vale anticipado · {vale.folio}-{expediente.folio}",
+                "tipo_etiqueta": "Carta compromiso (vale anticipado)",
+                "fecha_local": timezone.localtime(vale.entregado_en),
+                "autor": str(vale.entregado_por),
+                "unidad": str(expediente.delegacion) if expediente.delegacion_id else "",
+                "url_ver": url_cc,
+                "url_descarga": url_cc + "?descargar=1",
+                "nombre_archivo": f"Carta_compromiso_vale-{vale.folio}-{expediente.folio}{ext_c}",
+                "tipo_visor": _tipo_visor_ext(ext_c),
+                "casilla": "",
+                "url_identificacion": "",
+                "obj": vale,
+            })
+
+    # 8) Etapa 07 · Comprobaciones (reportes mensuales PEG, informes finales, bitácoras, avisos, acuses de depósito)
+    qs_comp = (
+        expediente.comprobaciones.exclude(archivo="")
+        .select_related("enviada_por", "revision_unidad", "acuse")
+        .order_by("enviada_en", "id")
+    )
     for c in qs_comp:
         url_ver = (
             reverse("ejecucion_portal:archivo", args=[expediente.folio, c.pk])
             if para_portal
             else reverse("ejecucion:archivo", args=[c.pk])
         )
-        titulo = c.nombre + (f" · {c.periodo}" if c.periodo else "")
+        ext = Path(c.archivo.name).suffix.lower() or ".pdf"
         _grupo(_etapa_de_comprobacion(c))["elementos"].append({
             "clase": "comprobacion",
+            "categoria": "Documento",
             "id": c.pk,
             "folio": c.acuse.folio if c.acuse_id else "",
-            "titulo": titulo,
-            "tipo_etiqueta": "Envío de la persona beneficiaria",
+            "titulo": _titulo_comprobacion(c),
+            "tipo_etiqueta": "Documento entregado (ejecución)",
             "fecha_local": timezone.localtime(c.enviada_en),
             "autor": str(c.enviada_por) if c.enviada_por_id else (c.persona_entrega or ""),
             "unidad": "",
             "url_ver": url_ver,
             "url_descarga": url_ver + "?descargar=1",
             "nombre_archivo": _nombre_archivo_comprobacion(c),
-            "tipo_visor": "",
+            "tipo_visor": _tipo_visor_ext(ext),
             "casilla": "",
             "url_identificacion": "",
             "obj": c,
         })
 
-    if not para_portal:
-        qs_verif = (expediente.verificaciones.exclude(archivo="")
-                    .select_related("registrada_por", "unidad", "acuse")
-                    .order_by("registrada_en", "id"))
-        for v in qs_verif:
-            url_ver = reverse("ejecucion:verificacion_archivo", args=[v.pk])
-            ext = Path(v.archivo.name).suffix.lower() or ".pdf"
-            nombre_arch = f"{_slug_nombre_doc(v.nombre_documento)}-{expediente.folio}{ext}"
-            _grupo("07_Ejecucion_y_Verificacion")["elementos"].append({
-                "clase": "verificacion",
-                "id": v.pk,
-                "folio": v.acuse.folio if v.acuse_id else "",
-                "titulo": f"{v.nombre_documento}-{expediente.folio}",
-                "tipo_etiqueta": "Documento de verificación",
-                "fecha_local": timezone.localtime(v.registrada_en),
-                "autor": str(v.registrada_por),
-                "unidad": str(v.unidad) if v.unidad_id else "",
-                "url_ver": url_ver,
-                "url_descarga": url_ver + "?descargar=1",
-                "nombre_archivo": nombre_arch,
-                "tipo_visor": "pdf" if ext == ".pdf" else "",
-                "casilla": "",
-                "url_identificacion": "",
-                "obj": v,
-            })
-
-    if not para_portal:
-        url_sol = reverse("recepcion:solicitud_generada_pdf", args=[expediente.folio])
-        grupos["01_Recepcion"]["elementos"].append({
-            "clase": "solicitud_pdf",
-            "id": f"sol-{expediente.pk}",
-            "folio": expediente.folio,
-            "titulo": f"Solicitud {cl_prog}-{expediente.folio}",
-            "tipo_etiqueta": "Documento de solicitud (PDF)",
-            "fecha_local": timezone.localtime(expediente.fecha_recepcion),
-            "autor": str(expediente.registrado_por),
-            "unidad": str(expediente.delegacion) if expediente.delegacion_id else "",
-            "url_ver": url_sol,
-            "url_descarga": url_sol + "?descargar=1",
-            "nombre_archivo": f"Solicitud_{cl_prog}-{expediente.folio}.pdf",
-            "tipo_visor": "pdf",
+    # 9) Etapa 07 · Verificaciones (interna y portal) + Incidencias (solo interna) + Revisión satelital (solo interna)
+    qs_verif = (
+        expediente.verificaciones.exclude(archivo="")
+        .select_related("registrada_por", "unidad", "acuse")
+        .order_by("registrada_en", "id")
+    )
+    for v in qs_verif:
+        url_ver = (
+            reverse("portal:verificacion_archivo", args=[expediente.folio, v.pk])
+            if para_portal
+            else reverse("ejecucion:verificacion_archivo", args=[v.pk])
+        )
+        ext = Path(v.archivo.name).suffix.lower() or ".pdf"
+        nombre_arch = f"{_slug_nombre_doc(v.nombre_documento)}-{expediente.folio}{ext}"
+        duplicado_en_acuse = bool(v.huella and v.huella in huellas_acta_verif)
+        _grupo("07_Ejecucion_y_Verificacion")["elementos"].append({
+            "clase": "verificacion",
+            "categoria": "Documento",
+            "id": v.pk,
+            "folio": v.acuse.folio if v.acuse_id else "",
+            "titulo": f"{v.nombre_documento}-{expediente.folio}",
+            "tipo_etiqueta": "Documento de verificación",
+            "fecha_local": timezone.localtime(v.registrada_en),
+            "autor": str(v.registrada_por),
+            "unidad": str(v.unidad) if v.unidad_id else "",
+            "url_ver": url_ver,
+            "url_descarga": url_ver + "?descargar=1",
+            "nombre_archivo": nombre_arch,
+            "tipo_visor": _tipo_visor_ext(ext),
             "casilla": "",
             "url_identificacion": "",
-            "obj": None,
+            "duplicado_zip": duplicado_en_acuse,
+            "obj": v,
         })
+
+        if not para_portal:
+            for inc in v.incidencias.exclude(archivo="").order_by("registrada_en", "id"):
+                ext_i = Path(inc.archivo.name).suffix.lower() or ".pdf"
+                url_inc = reverse("ejecucion:incidencia_archivo", args=[inc.pk])
+                _grupo("07_Ejecucion_y_Verificacion")["elementos"].append({
+                    "clase": "incidencia",
+                    "categoria": "Documento",
+                    "id": inc.pk,
+                    "folio": "",
+                    "titulo": f"Incidencia de verificación ({inc.tipo})-{expediente.folio}",
+                    "tipo_etiqueta": "Documento de incidencia",
+                    "fecha_local": timezone.localtime(inc.registrada_en),
+                    "autor": str(v.registrada_por),
+                    "unidad": str(v.unidad) if v.unidad_id else "",
+                    "url_ver": url_inc,
+                    "url_descarga": url_inc + "?descargar=1",
+                    "nombre_archivo": f"Incidencia_{_slug_nombre_doc(inc.tipo)}-{expediente.folio}{ext_i}",
+                    "tipo_visor": _tipo_visor_ext(ext_i),
+                    "casilla": "",
+                    "url_identificacion": "",
+                    "obj": inc,
+                })
+
+    if not para_portal:
+        rev_sat = (
+            expediente.revisiones_satelitales.select_related("registrada_por")
+            .order_by("-registrada_en", "-pk")
+            .first()
+        )
+        if rev_sat is not None:
+            url_sat = reverse("nucleo:revision_satelital_pdf", args=[expediente.folio])
+            _grupo("07_Ejecucion_y_Verificacion")["elementos"].append({
+                "clase": "satelital_pdf",
+                "categoria": "Documento",
+                "id": f"sat-{rev_sat.pk}",
+                "folio": "",
+                "titulo": f"Ficha de revisión satelital ({rev_sat.get_resultado_display()})-{expediente.folio}",
+                "tipo_etiqueta": "Ficha de revisión satelital (PDF)",
+                "fecha_local": timezone.localtime(rev_sat.registrada_en),
+                "autor": str(rev_sat.registrada_por),
+                "unidad": str(expediente.delegacion) if expediente.delegacion_id else "",
+                "url_ver": url_sat,
+                "url_descarga": url_sat + "?descargar=1",
+                "nombre_archivo": f"Revision_satelital-{expediente.folio}.pdf",
+                "tipo_visor": "pdf",
+                "casilla": "",
+                "url_identificacion": "",
+                "obj": rev_sat,
+            })
+
+    # 10) Etapa 08 · SolicitudPersona (interna + portal), Prorroga (solo interna) y Requerimiento.deposito_archivo (solo interna)
+    for sol in expediente.solicitudes_seguimiento.exclude(archivo="").select_related("presentada_por").order_by("presentada_en", "id"):
+        ext_s = Path(sol.archivo.name).suffix.lower() or ".pdf"
+        url_sp = (
+            reverse("portal:solicitud_persona_archivo", args=[expediente.folio, sol.pk])
+            if para_portal
+            else reverse("seguimiento:archivo_solicitud", args=[sol.pk])
+        )
+        _grupo("08_Seguimiento_y_Cierre")["elementos"].append({
+            "clase": "solicitud_persona",
+            "categoria": "Documento",
+            "id": sol.pk,
+            "folio": "",
+            "titulo": f"{sol.nombre}-{expediente.folio}",
+            "tipo_etiqueta": "Solicitud de seguimiento",
+            "fecha_local": timezone.localtime(sol.presentada_en),
+            "autor": sol.persona_presenta or str(sol.presentada_por),
+            "unidad": "",
+            "url_ver": url_sp,
+            "url_descarga": url_sp + "?descargar=1",
+            "nombre_archivo": f"{_slug_nombre_doc(sol.nombre)}-{expediente.folio}{ext_s}",
+            "tipo_visor": _tipo_visor_ext(ext_s),
+            "casilla": "",
+            "url_identificacion": "",
+            "obj": sol,
+        })
+
+    if not para_portal:
+        for pr in expediente.prorrogas.exclude(archivo="").select_related("solicitada_por").order_by("solicitada_en", "id"):
+            ext_p = Path(pr.archivo.name).suffix.lower() or ".pdf"
+            url_pr = reverse("seguimiento:archivo_prorroga", args=[pr.pk])
+            _grupo("08_Seguimiento_y_Cierre")["elementos"].append({
+                "clase": "prorroga",
+                "categoria": "Documento",
+                "id": pr.pk,
+                "folio": "",
+                "titulo": f"Solicitud de prórroga-{expediente.folio}",
+                "tipo_etiqueta": "Prórroga",
+                "fecha_local": timezone.localtime(pr.solicitada_en),
+                "autor": str(pr.solicitada_por),
+                "unidad": "",
+                "url_ver": url_pr,
+                "url_descarga": url_pr + "?descargar=1",
+                "nombre_archivo": f"Prorroga-{pr.pk}-{expediente.folio}{ext_p}",
+                "tipo_visor": _tipo_visor_ext(ext_p),
+                "casilla": "",
+                "url_identificacion": "",
+                "obj": pr,
+            })
+
+        for req in expediente.requerimientos.exclude(deposito_archivo="").select_related("emitido_por").order_by("emitido_en", "id"):
+            ext_r = Path(req.deposito_archivo.name).suffix.lower() or ".pdf"
+            url_dep = reverse("seguimiento:archivo_deposito", args=[req.pk])
+            fecha_r = req.emitido_en or expediente.fecha_recepcion
+            _grupo("08_Seguimiento_y_Cierre")["elementos"].append({
+                "clase": "deposito_reintegro",
+                "categoria": "Documento",
+                "id": req.pk,
+                "folio": "",
+                "titulo": f"Comprobante de reintegro-{expediente.folio}",
+                "tipo_etiqueta": "Comprobante de depósito de reintegro",
+                "fecha_local": timezone.localtime(fecha_r),
+                "autor": str(req.emitido_por) if req.emitido_por_id else "",
+                "unidad": "",
+                "url_ver": url_dep,
+                "url_descarga": url_dep + "?descargar=1",
+                "nombre_archivo": f"Comprobante_reintegro-{req.pk}-{expediente.folio}{ext_r}",
+                "tipo_visor": _tipo_visor_ext(ext_r),
+                "casilla": "",
+                "url_identificacion": "",
+                "obj": req,
+            })
 
     salida = []
     for etapa in etapas:
@@ -553,11 +1022,27 @@ def render_formato_estandar_html(expediente, clave_formato, usuario=None, *, dat
         "nota": extras.get("nota") or (
             "Formato estándar emitido por el sistema (versión del sistema) mientras PROBOSQUE publica la versión oficial."
         ),
+        "firmado": False,
     })
 
 
 def generar_formato_estandar_pdf(expediente, clave_formato, usuario=None, *, datos=None):
     return _pdf(render_formato_estandar_html(expediente, clave_formato, usuario=usuario, datos=datos))
+
+
+def _campo_archivo_de(clase, obj):
+    """Devuelve el FieldFile correspondiente a la clase de elemento del árbol."""
+    if obj is None:
+        return None
+    if clase == "contrato_firmado":
+        return getattr(obj, "archivo_firmado", None)
+    if clase == "carta_compromiso":
+        return getattr(obj, "carta_compromiso", None)
+    if clase == "minuta_visita":
+        return getattr(obj, "minuta", None)
+    if clase == "deposito_reintegro":
+        return getattr(obj, "deposito_archivo", None)
+    return getattr(obj, "archivo", None)
 
 
 def exportar_expediente_zip(expediente, *, para_portal=False):
@@ -571,27 +1056,62 @@ def exportar_expediente_zip(expediente, *, para_portal=False):
         for etapa in arbol:
             carpeta = etapa["carpeta"]
             for idx, el in enumerate(etapa["elementos"], start=1):
-                if el["clase"] == "solicitud_pdf":
+                clase = el["clase"]
+                nombre_seguro = f"{idx:02d}_{el['nombre_archivo'].replace('/', '_')}"
+
+                if clase == "solicitud_pdf":
                     from recepcion.solicitud_pdf import contexto_solicitud_pdf
 
                     html_sol = render_to_string(
                         "recepcion/pdf/solicitud_generada.html",
                         contexto_solicitud_pdf(expediente),
                     )
-                    zf.writestr(f"{carpeta}/{idx:02d}_{el['nombre_archivo']}", _pdf(html_sol))
+                    zf.writestr(f"{carpeta}/{nombre_seguro}", _pdf(html_sol))
                     continue
+
+                if clase == "declaratoria_pdf":
+                    from recepcion.solicitud_pdf import contexto_solicitud_pdf
+
+                    html_decl = render_to_string(
+                        "recepcion/pdf/solicitud_generada.html",
+                        contexto_solicitud_pdf(expediente, solo_declaratoria=True),
+                    )
+                    zf.writestr(f"{carpeta}/{nombre_seguro}", _pdf(html_decl))
+                    continue
+
+                if clase == "fo_pb_502_pdf":
+                    f502 = (expediente.datos_solicitud or {}).get("fo_pb_502") or {}
+                    html_502 = render_to_string("recepcion/pdf/fo_pb_502.html", {
+                        "exp": expediente,
+                        "f502": f502,
+                        "numero_interior": (f502.get("dom_num_int") or "").strip() or "S/N",
+                        "fecha_local": timezone.localtime(expediente.fecha_recepcion),
+                    })
+                    zf.writestr(f"{carpeta}/{nombre_seguro}", _pdf(html_502))
+                    continue
+
+                if clase == "satelital_pdf":
+                    from ejecucion import satelital
+
+                    if el["obj"] is not None:
+                        zf.writestr(f"{carpeta}/{nombre_seguro}", satelital.generar_ficha_satelital_pdf(el["obj"]))
+                    continue
+
+                if clase == "verificacion" and el.get("duplicado_zip"):
+                    continue
+
                 obj = el["obj"]
-                if not obj or not obj.archivo:
+                campo_archivo = _campo_archivo_de(clase, obj)
+                if not campo_archivo:
                     continue
                 try:
-                    obj.archivo.open("rb")
-                    contenido = obj.archivo.read()
-                    obj.archivo.close()
+                    campo_archivo.open("rb")
+                    contenido = campo_archivo.read()
+                    campo_archivo.close()
                 except Exception:
                     continue
-                nombre_seguro = f"{idx:02d}_{el['nombre_archivo'].replace('/', '_')}"
                 zf.writestr(f"{carpeta}/{nombre_seguro}", contenido)
-                if el["clase"] == "documento":
+                if clase == "documento":
                     hoja_pdf = generar_hoja_identificacion_pdf(obj)
                     zf.writestr(f"{carpeta}/{idx:02d}_HOJA_IDENTIFICACION_{obj.pk}.pdf", hoja_pdf)
     return buf.getvalue()

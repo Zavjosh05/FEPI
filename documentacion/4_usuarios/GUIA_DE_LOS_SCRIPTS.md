@@ -394,3 +394,40 @@ La Delegación del folio se reconoce por sus letras: `AME` es `del_amecameca`, `
 | Error que dice el programa y la etapa | Nada de ese programa se guardó. Copia el mensaje completo y compártelo |
 
 Más detalle de la instalación en la [Guía de inicio](GUIA_DE_INICIO.md).
+
+
+---
+
+## 4. Scripts específicos por programa y modo atemporal (W-79)
+
+En `sistema/scripts_prueba/` existen **6 subcarpetas listas para doble clic sin pedir clave de programa** (`PEG/`, `PS/`, `RHF/`, `PSA/`, `CC/` y `MFS/`), además de los `.bat` generales de la raíz (que se conservan para retrocompatibilidad).
+
+En demostración (`CARGAR_DEMO=1`, `VIGENCIA_PRUEBAS=1` o `PILOTO_SIN_FECHAS=1`), el **modo atemporal** (`modo_atemporal_activo()`) permite recorrer los seis programas en cualquier fecha sin mover el reloj del servidor:
+- **PEG** expone los 12 meses del ejercicio en **4 bloques de 3 reportes por ministración** (`D-170`, configurable en `sistema/datos/ejecucion.json`) y no marca `No entregó` automático por fecha pasada.
+- **Comité**, **Convocatorias**, **Vales de Planta**, **Cheques PSAHEM** y **faltantes de ventanilla** no bloquean el flujo feliz por caducidad de calendario en demo (en producción `CARGAR_DEMO=0` las reglas oficiales siguen intactas).
+- En **PS**, el escenario dictaminado (`cargar --programa PS`) incluye un caso de `mantenimiento_navidenas` (Concepto III sin recurso monetario).
+
+### Carpetas de doble clic por programa
+
+| Carpeta | Scripts principales (en orden) | Paradas útiles para demostrar con el cliente |
+| --- | --- | --- |
+| `scripts_prueba/PEG/` | `01_cargar.bat` … `08_firma_y_credencial.bat`, `09_m1_tres_reportes_listos.bat`, `10a_m1_pagar_para_portal.bat`, `10b_m1_acuse_verificado.bat`, `11_m2_reportes_y_pago.bat`, `12_m3_reportes_y_pago.bat`, `13_m4_reportes_y_pago.bat`, `14_informe_nucleo_y_cierre.bat` | `09` deja los **3 reportes de M1** validados por CASPEG para pagar M1 a mano; `10a` paga M1 dejando el acuse pendiente en el portal del Guardabosque. |
+| `scripts_prueba/PS/` | `01_cargar.bat` … `09_firma.bat`, `10a_vale_emitido.bat`, `10b_planta_surtida.bat`, `11_pago_m1.bat`, `12_aviso_y_verificacion.bat`, `13_pago_m2_y_cierre.bat` | `10a` emite el Vale de Planta sin surtir (listo para vivero); `12` llega hasta verificación antes de M2 y cierre. |
+| `scripts_prueba/RHF/` | `01_cargar.bat` … `09_firma.bat`, `10a_vale_emitido.bat`, `10b_planta_surtida.bat`, `11_pago_m1.bat`, `12_aviso_y_verificacion.bat`, `13_pago_m2_y_cierre.bat` | Igual que PS (omite Vale de Planta en Modalidad 1). |
+| `scripts_prueba/PSA/` | `01_cargar.bat` … `09_firma.bat`, `10a_m1_remitida_fiduciaria.bat`, `10b_m1_cheque_entregado.bat`, `11_informe_y_verificacion.bat`, `12_m2_cheque_y_cierre.bat` | `10a` deja M1 en `remitida_fiduciaria` para que `fiduciaria` emita y envíe el cheque en pantalla. |
+| `scripts_prueba/CC/` | `01_cargar.bat` … `09_firma.bat`, `10_pago_m1.bat`, `11_aviso_informe_y_verificacion.bat`, `12_pago_m2_y_cierre.bat` | `11` carga aviso de término + Informe final `FO-PB-509-A` y registra la verificación en campo. |
+| `scripts_prueba/MFS/` | `01_cargar.bat` … `09_firma_y_pstf.bat`, `10_pago_m1.bat`, `11_entregable_y_revision.bat`, `12_pago_m2_y_cierre.bat` | `11` carga bitácora ETF o solicitud de auditoría FSC y completa la revisión documental. |
+
+### Ejemplos de hitos granulares desde PowerShell
+
+```powershell
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta m1_reportes --programa PEG
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta m1_pagada_sin_acuse --programa PEG
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta vale_emitido --programa PS
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta m1_remitida --programa PSA
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta comprobacion --programa CC
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta verificada --programa MFS
+wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta cierre_variado --programa PEG
+```
+
+Para poblar **Resultados finales y Análisis del ejercicio** con todos los casos posibles (expedientes cerrados con 12 reportes en PEG, adeudo pendiente en `en_devolucion`, incumplimiento con reintegro comprobado en `reintegrada`, `lista_espera`, `no_factible`, padrón publicado e informe anual enviado), ejecuta `14_cierre_con_todos_los_casos.bat` (o el script equivalente dentro de cada carpeta de programa).

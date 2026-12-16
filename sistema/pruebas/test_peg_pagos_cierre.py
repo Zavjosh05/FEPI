@@ -44,9 +44,14 @@ from .fixtures_m4 import CONTRASENA_PORTAL, _codigos
 from .fixtures_m5 import *  # noqa: F401,F403
 
 pytestmark = pytest.mark.django_db
-FIRMA = "2026-06-16 10:00"       # firma del Contrato de Adhesión: el primer mes que se reporta es junio
-# Ministración → periodos que cubre (supuesto R-18 de datos/ejecucion.json: 1 mes, 2, 2 y el resto desde la firma)
-MINISTRACIONES = {1: ["2026-06"], 2: ["2026-07", "2026-08"], 3: ["2026-09", "2026-10"], 4: ["2026-11", "2026-12"]}
+FIRMA = "2026-01-16 10:00"       # firma del Contrato de Adhesión en enero para cubrir los 12 meses del ejercicio (4×3)
+# Ministración → periodos que cubre (supuesto R-18 / D-170 de datos/ejecucion.json: 3 meses por ministración)
+MINISTRACIONES = {
+    1: ["2026-01", "2026-02", "2026-03"],
+    2: ["2026-04", "2026-05", "2026-06"],
+    3: ["2026-07", "2026-08", "2026-09"],
+    4: ["2026-10", "2026-11", "2026-12"],
+}
 
 
 @pytest.fixture
@@ -54,7 +59,7 @@ def guardabosque(contratadas, usuarios, pdf, settings, request, peg):
     """Guardabosque con el contrato firmado el 16-jun, el comprobante de su cuenta y su cuenta del portal activa."""
     settings.PILOTO_SIN_FECHAS = False
     firma = getattr(request, "param", FIRMA)
-    if firma != FIRMA:
+    if date.fromisoformat(firma[:10]) < date(2026, 3, 1):
         # Ejercicio sintético anual. La convocatoria real de 2026 se abre en marzo.
         from convocatorias.models import Convocatoria
         peg.fecha_inicio = date(2026, 1, 1)
@@ -169,62 +174,65 @@ def test_hu_5_1_peg_la_ministracion_se_bloquea_con_un_periodo_pendiente_y_se_env
     client.force_login(dpf)
     url = reverse("pagos:solicitud_enviar", args=[exp.folio, 1])
 
-    # Junio entregado y revisado por la Delegación, sin evaluar: la pantalla no ofrece el envío y el servicio lo impide.
-    _ciclo(usuarios, exp, "2026-06", hasta="revisado")
-    with reloj.en("2026-07-06 10:00"):
+    # Enero y febrero validados; marzo entregado y revisado por la Delegación, sin evaluar: bloquea M1.
+    _ciclo(usuarios, exp, "2026-01")
+    _ciclo(usuarios, exp, "2026-02")
+    _ciclo(usuarios, exp, "2026-03", hasta="revisado")
+    with reloj.en("2026-04-06 10:00"):
         ev = _evaluacion(exp, 1)
-        assert not ev["cumple"] and "Junio 2026: falta la evaluación" in ev["detalle"]
+        assert not ev["cumple"] and "Marzo 2026: falta la evaluación" in ev["detalle"]
         assert "Dirección de Protección Forestal y el CASPEG" in ev["responsable"]
         r = client.get(reverse("recepcion:expediente", args=[exp.folio]) + "?pestana=pagos")
         assert 'data-prueba="pendientes-m1"' in r.content.decode() and 'data-prueba="form-envio-m1"' not in r.content.decode()
         r = client.post(url, {"observaciones": ""})
         assert "No se puede enviar la solicitud: falta Evaluación de los reportes" in _mensajes(r)
-        assert "Junio 2026" in _mensajes(r)
+        assert "Marzo 2026" in _mensajes(r)
     exp.refresh_from_db()
     assert exp.estado.clave == "contratada" and not exp.solicitudes_pago.filter(estado=EstadoSolicitud.ENVIADA).exists()
     assert not exp.acuses.filter(tipo="solicitud_pago").exists()
 
     # Evaluada y enviada al CASPEG, sin su acuerdo: sigue bloqueada y dice que falta la validación.
-    dia1 = _despues_del_plazo(exp, "2026-06")
+    dia1 = _despues_del_plazo(exp, "2026-03")
     with reloj.en(_momento(dia1)):
-        reportes.evaluar_periodo(dpf, exp, "2026-06", "cumple")
-        reportes.enviar_evaluacion(dpf, exp.ejercicio, "2026-06", expedientes=[exp])
+        reportes.evaluar_periodo(dpf, exp, "2026-03", "cumple")
+        reportes.enviar_evaluacion(dpf, exp.ejercicio, "2026-03", expedientes=[exp])
         with pytest.raises(ValidationError, match="falta su validación con un acuerdo de seguimiento"):
             solicitudes.enviar_solicitud(dpf, exp, 1)
 
     # El CASPEG valida: se repite el envío y pasa, con el importe de la regla.
     with reloj.en(_momento(dia1, 12)):
-        _validar(usuarios, exp, "2026-06")
+        _validar(usuarios, exp, "2026-03")
         r = client.post(url, {"observaciones": ""})
         assert "enviada a Administración y Finanzas" in _mensajes(r)
     sol = exp.solicitudes_pago.get(ministracion=1)
-    assert sol.periodo == "2026-06"
+    assert not sol.periodo
     assert sol.estado == EstadoSolicitud.ENVIADA and sol.importe == Decimal("6387.50") and sol.envios == 1
     exp.refresh_from_db()
     assert exp.estado.clave == "ministracion_solicitada"
 
-    # La ministración 2 no se solicita antes de pagar la 1, aunque julio y agosto ya estuvieran validados.
+    # La ministración 2 no se solicita antes de pagar la 1.
     assert solicitudes.puede_solicitar(exp, 2) == (False, "Primero debe pagarse la ministración 1.")
     with reloj.en(_momento(dia1, 13)):
         pagos.revisar_solicitud(usuarios["finanzas"], sol, "aceptada")
         pagos.registrar_pago(usuarios["finanzas"], sol, "DEP-PEG-0001", dia1)
 
-    # Ministración 2: julio validado y agosto solo enviado al CASPEG. El mensaje nombra agosto, no julio.
-    _ciclo(usuarios, exp, "2026-07")
-    _ciclo(usuarios, exp, "2026-08", hasta="enviado")
-    dia = _despues_del_plazo(exp, "2026-08")
+    # Ministración 2: abril y mayo validados y junio solo enviado al CASPEG. El mensaje nombra junio, no abril/mayo.
+    _ciclo(usuarios, exp, "2026-04")
+    _ciclo(usuarios, exp, "2026-05")
+    _ciclo(usuarios, exp, "2026-06", hasta="enviado")
+    dia = _despues_del_plazo(exp, "2026-06")
     with reloj.en(_momento(dia, 11)):
         ev = _evaluacion(exp, 2)
-        assert not ev["cumple"] and "Agosto 2026" in ev["detalle"] and "Julio 2026" not in ev["detalle"]
+        assert not ev["cumple"] and "Junio 2026" in ev["detalle"] and "Abril 2026" not in ev["detalle"]
         r = client.post(reverse("pagos:solicitud_enviar", args=[exp.folio, 2]), {})
-        assert "Agosto 2026" in _mensajes(r) and "falta su validación" in _mensajes(r)
+        assert "Junio 2026" in _mensajes(r) and "falta su validación" in _mensajes(r)
     assert not exp.solicitudes_pago.filter(ministracion=2, estado=EstadoSolicitud.ENVIADA).exists()
     with reloj.en(_momento(dia, 12)):
-        _validar(usuarios, exp, "2026-08")
+        _validar(usuarios, exp, "2026-06")
     sol2 = _pagar(usuarios, exp, 2, dia + timedelta(days=1))
     assert not sol2.periodo
-    assert "2026-07, 2026-08" in str(sol2.acuse_envio.contenido)
-    assert "2026-07, 2026-08" in str(sol2.pago.acuse.contenido)
+    assert "2026-04, 2026-05, 2026-06" in str(sol2.acuse_envio.contenido)
+    assert "2026-04, 2026-05, 2026-06" in str(sol2.pago.acuse.contenido)
     assert (sol2.ministracion, sol2.importe) == (2, Decimal("6387.50"))
     assert exp.solicitudes_pago.get(ministracion=2).estado == EstadoSolicitud.PAGADA
 
@@ -233,8 +241,9 @@ def test_hu_5_1_peg_la_solicitud_lleva_los_tres_soportes_de_las_reglas(guardabos
     """Contrato, comprobante de la cuenta y evaluación validada (datos/pagos.json, ROP PEG 7.2.1 y 10.1 fr. XII y XIII);
     sin oficio de la Delegación. Administración y Finanzas los vuelve a comprobar al aceptar."""
     exp = guardabosque
-    _ciclo(usuarios, exp, "2026-06")
-    dia = _despues_del_plazo(exp, "2026-06") + timedelta(days=1)
+    for clave in MINISTRACIONES[1]:
+        _ciclo(usuarios, exp, clave)
+    dia = _despues_del_plazo(exp, MINISTRACIONES[1][-1]) + timedelta(days=1)
     with reloj.en(_momento(dia)):
         sol = solicitudes.enviar_solicitud(usuarios["dir_dpf"], exp, 1)
         assert [s["clave"] for s in sol.soportes] == ["contrato_firmado", "comprobante_cuenta", "evaluacion_reportes"]
@@ -244,8 +253,9 @@ def test_hu_5_1_peg_la_solicitud_lleva_los_tres_soportes_de_las_reglas(guardabos
 
 def test_hu_5_1_peg_solo_la_direccion_de_proteccion_forestal_envia_la_solicitud(guardabosque, usuarios, client):
     exp = guardabosque
-    _ciclo(usuarios, exp, "2026-06")
-    dia = _despues_del_plazo(exp, "2026-06") + timedelta(days=1)
+    for clave in MINISTRACIONES[1]:
+        _ciclo(usuarios, exp, clave)
+    dia = _despues_del_plazo(exp, MINISTRACIONES[1][-1]) + timedelta(days=1)
     url = reverse("pagos:solicitud_enviar", args=[exp.folio, 1])
     with reloj.en(_momento(dia)):
         for quien in (delegado_de(usuarios, exp).username, "finanzas", "dir_drff", "comite"):
@@ -276,8 +286,7 @@ def test_hu_6_3_peg_el_cierre_concilia_las_cuatro_ministraciones_con_los_periodo
     usuario_portal = exp.accesos_portal.get().cuenta.usuario
     cerrar = reverse("seguimiento:cerrar_expediente", args=[exp.folio])
 
-    grupos = {1: ["2026-01"], 2: ["2026-02", "2026-03"], 3: ["2026-04", "2026-05"],
-              4: [f"2026-{m:02}" for m in range(6, 13)]}
+    grupos = MINISTRACIONES
     for n, periodos in grupos.items():
         for clave in periodos:
             _ciclo(usuarios, exp, clave)
@@ -431,7 +440,7 @@ def test_hu_4_1_peg_calendario_desde_la_firma_y_acuses_por_grupo(guardabosque, u
     exp = guardabosque
     contrato = exp.contrato
     original = contrato.firmado_en
-    for mes, cantidades in [(1, [1, 2, 2, 7]), (6, [1, 2, 2, 2]), (12, [1, 0, 0, 0])]:
+    for mes, cantidades in [(1, [3, 3, 3, 3]), (6, [3, 3, 1, 0]), (12, [1, 0, 0, 0])]:
         contrato.firmado_en = _momento(date(2026, mes, 1))
         grupos = [reportes.periodos_de_ministracion(exp, n) for n in range(1, 5)]
         assert [len(grupo) for grupo in grupos] == cantidades
@@ -452,34 +461,35 @@ def test_hu_4_3_peg_firma_junio_devolucion_y_soporte_pendiente(contratadas, usua
     """C2.1 · Firma en junio (7 periodos): devolver un reporte, corregirlo y dejar otro pendiente en M2."""
     settings.PILOTO_SIN_FECHAS = False
     dpf = usuarios["dir_dpf"]
-    with reloj.en(FIRMA):
+    with reloj.en("2026-06-16 10:00"):
         _, (exp_jun,) = contratadas("PEG")
         deleg_jun = delegado_de(usuarios, exp_jun)
         solicitudes.adjuntar_comprobante(deleg_jun, exp_jun, pdf("cuenta_jun.pdf"))
     assert len(reportes.periodos(exp_jun)) == 7
-    assert [g["sin_meses"] for g in reportes.grupos_ministracion(exp_jun)] == [False, False, False, False]
-    _ciclo(usuarios, exp_jun, "2026-06")
-    _pagar(usuarios, exp_jun, 1, _despues_del_plazo(exp_jun, "2026-06") + timedelta(days=1))
+    assert [g["sin_meses"] for g in reportes.grupos_ministracion(exp_jun)] == [False, False, False, True]
+    for clave in ("2026-06", "2026-07", "2026-08"):
+        _ciclo(usuarios, exp_jun, clave)
+    _pagar(usuarios, exp_jun, 1, _despues_del_plazo(exp_jun, "2026-08") + timedelta(days=1))
 
-    # Julio devuelto para corregir -> se corrige y valida; agosto queda pendiente -> M2 espera todos sus soportes.
-    with reloj.en(_momento(date(2026, 8, 1))):
+    # Septiembre devuelto para corregir -> se corrige y valida; octubre/noviembre pendientes -> M2 espera todos sus soportes.
+    with reloj.en(_momento(date(2026, 10, 1))):
         rep_mal = comprobaciones.registrar_envio(
-            deleg_jun, exp_jun, "reporte_mensual", archivo=pdf("jul_incompleto.pdf"), periodo="2026-07"
+            deleg_jun, exp_jun, "reporte_mensual", archivo=pdf("sep_incompleto.pdf"), periodo="2026-09"
         )
         reportes.revisar(deleg_jun, rep_mal, "devuelto", "Falta bitácora de recorridos.")
         cumple, detalle, *_ = reportes.fuente_evaluacion(exp_jun, 2)
-        assert not cumple and "Julio 2026" in detalle and "devuelto" in detalle.lower()
+        assert not cumple and "Septiembre 2026" in detalle and "devuelto" in detalle.lower()
         rep_ok = comprobaciones.registrar_envio(
-            deleg_jun, exp_jun, "reporte_mensual", archivo=pdf("jul_corregido.pdf"), periodo="2026-07"
+            deleg_jun, exp_jun, "reporte_mensual", archivo=pdf("sep_corregido.pdf"), periodo="2026-09"
         )
         reportes.revisar(deleg_jun, rep_ok, "revisado")
-    dia_jul = _despues_del_plazo(exp_jun, "2026-07")
-    with reloj.en(_momento(dia_jul)):
-        reportes.evaluar_periodo(dpf, exp_jun, "2026-07", "cumple")
-        reportes.enviar_evaluacion(dpf, exp_jun.ejercicio, "2026-07", expedientes=[exp_jun])
-        _validar(usuarios, exp_jun, "2026-07")
+    dia_sep = _despues_del_plazo(exp_jun, "2026-09")
+    with reloj.en(_momento(dia_sep)):
+        reportes.evaluar_periodo(dpf, exp_jun, "2026-09", "cumple")
+        reportes.enviar_evaluacion(dpf, exp_jun.ejercicio, "2026-09", expedientes=[exp_jun])
+        _validar(usuarios, exp_jun, "2026-09")
         cumple, detalle, *_ = reportes.fuente_evaluacion(exp_jun, 2)
-        assert not cumple and "Agosto 2026" in detalle and "Julio 2026" not in detalle
+        assert not cumple and "Octubre 2026" in detalle and "Septiembre 2026" not in detalle
 
 
 def test_hu_4_3_peg_firma_diciembre_muestra_grupos_sin_meses_y_detiene_el_pago(
@@ -512,8 +522,9 @@ def test_hu_5_2_peg_conciliacion_reparto_anterior_e_idempotencia_confirmacion(gu
     deleg = delegado_de(usuarios, exp)
     usuario_portal = exp.accesos_portal.get().cuenta.usuario
 
-    _ciclo(usuarios, exp, "2026-06")
-    dia = _despues_del_plazo(exp, "2026-06") + timedelta(days=1)
+    for clave in MINISTRACIONES[1]:
+        _ciclo(usuarios, exp, clave)
+    dia = _despues_del_plazo(exp, MINISTRACIONES[1][-1]) + timedelta(days=1)
     sol = _pagar(usuarios, exp, 1, dia)
     pago = sol.pago
 

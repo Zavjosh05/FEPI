@@ -28,10 +28,20 @@
   .detalle th, .detalle td { font-size: 8.5pt; }
   .detalle thead th { background: #eef3ef; font-weight: bold; width: auto; }
   .nota { margin-top: 14px; font-size: 9pt; background: #f6f6f6; padding: 8px; border-left: 3px solid #1f5130; }
-  .firmas { margin-top: 42px; width: 100%; page-break-inside: avoid; }
-  .firmas td { border: none; width: 50%; text-align: center; padding-top: 34px; }
-  .firmas span { border-top: 1px solid #333; display: inline-block; width: 80%; padding-top: 3px; font-size: 8.5pt; }
-  .sello { margin-top: 14px; padding: 8px; border: 1px solid #bfd4c5; background: #f5faf6; font-size: 7.5pt; word-break: break-all; page-break-inside: avoid; }
+  .firmas { margin-top: 28px; width: 100%; page-break-inside: avoid; break-inside: avoid; }
+  .firmas td { border: none; width: 50%; text-align: center; vertical-align: bottom; padding: 8px 10px 4px 10px; }
+  .firmas span { border-top: 1px solid #333; display: inline-block; width: 84%; padding-top: 3px; font-size: 8.5pt; }
+  .firma-bloque { text-align: center; page-break-inside: avoid; break-inside: avoid; padding: 6px 8px; }
+  .firma-trazo { min-height: 46px; display: block; text-align: center; margin-bottom: -6px; }
+  .firma-trazo svg { max-width: 170px; max-height: 52px; vertical-align: bottom; }
+  .firma-linea { border-top: 1px solid #333; width: 88%; margin: 4px auto 3px auto; }
+  .firma-nombre { font-size: 8.5pt; font-weight: bold; color: #1d1d1d; line-height: 1.25; }
+  .firma-cargo { font-size: 7.8pt; color: #444; line-height: 1.25; }
+  .firma-unidad { font-size: 7.2pt; color: #666; line-height: 1.2; margin-top: 1px; }
+  .sello-svg { display: inline-block; vertical-align: middle; max-width: 86px; max-height: 86px; }
+  .firma-con-sello { text-align: center; }
+  .firma-con-sello .sello-svg { margin-left: 6px; }
+  .sello { margin-top: 14px; padding: 8px; border: 1px solid #bfd4c5; background: #f5faf6; font-size: 7.5pt; word-break: break-all; page-break-inside: avoid; break-inside: avoid; }
   .sello strong { color: #1f5130; }
   .huella { margin-top: 14px; font-size: 7pt; color: #777; }
   h2 { font-size: 11pt; color: #1f5130; margin: 14px 0 4px 0; border-bottom: 1px solid #d7e2da; padding-bottom: 2px; }

@@ -1,4 +1,5 @@
 {% extends "documentos/_base_pdf.html" %}
+{% load firmas_tags %}
 {% block titulo_html %}{{ acuse.folio }}{% endblock %}
 {% block bloque_folio %}
 Folio del acuse<strong>{{ acuse.folio }}</strong>
@@ -50,9 +51,43 @@ Folio del acuse<strong>{{ acuse.folio }}</strong>
     {% endif %}
   </div>
   {% endif %}
+  {% if firmas_acuse %}
+  <table class="firmas">
+    <tr>
+    {% for f in firmas_acuse %}
+      <td class="firma-bloque" style="width:{% if firmas_acuse|length == 1 %}100%{% elif firmas_acuse|length == 2 %}50%{% else %}33%{% endif %}">
+        <div class="firma-con-sello">
+          <span class="firma-trazo" style="border:none;width:auto;display:inline-block">{{ f.firma_svg }}</span>
+          {% if f.sello_svg %}{{ f.sello_svg }}{% endif %}
+        </div>
+        <div class="firma-linea"></div>
+        <div class="firma-nombre">{{ f.nombre }}</div>
+        {% if f.cargo %}<div class="firma-cargo">{{ f.cargo }}</div>{% endif %}
+        {% if f.unidad %}<div class="firma-unidad">{{ f.unidad }}</div>{% endif %}
+      </td>
+      {% if forloop.counter|divisibleby:3 and not forloop.last %}</tr><tr>{% endif %}
+    {% endfor %}
+    </tr>
+  </table>
+  {% else %}
   <table class="firmas"><tr>
-    <td><span>Nombre y firma de quien entrega o recibe</span></td>
-    <td><span>Nombre y firma del personal de PROBOSQUE</span></td>
+    <td class="firma-bloque">
+      <div class="firma-trazo">{% if expediente %}{% firma_autografa expediente.solicitante.nombre "Persona solicitante" %}{% elif acuse.destinatario %}{% firma_autografa acuse.destinatario "Destinatario" %}{% endif %}</div>
+      <div class="firma-linea"></div>
+      <div class="firma-nombre">{% if expediente %}{{ expediente.solicitante.nombre }}{% else %}{{ acuse.destinatario|default:"Persona interesada" }}{% endif %}</div>
+      <div class="firma-cargo">Quien entrega o recibe</div>
+    </td>
+    <td class="firma-bloque">
+      <div class="firma-con-sello">
+        <span class="firma-trazo" style="border:none;width:auto;display:inline-block">{% firma_autografa acuse.emitido_por "Personal de PROBOSQUE" %}</span>
+        {% sello_probosque unidad_emisora fecha_local %}
+      </div>
+      <div class="firma-linea"></div>
+      <div class="firma-nombre">{{ acuse.emitido_por }}</div>
+      <div class="firma-cargo">Personal emisor de PROBOSQUE</div>
+      {% if unidad_emisora %}<div class="firma-unidad">{{ unidad_emisora }}</div>{% endif %}
+    </td>
   </tr></table>
+  {% endif %}
 {% endblock %}
 {% block pie_documento %}Documento generado por el Sistema de programas de PROBOSQUE (prototipo). El folio {{ acuse.folio }} y la fecha y hora quedan registrados en la bitácora del expediente.{% endblock %}

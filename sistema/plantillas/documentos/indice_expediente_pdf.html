@@ -11,17 +11,18 @@
 {% for etapa in arbol %}
 <h2>{{ etapa.carpeta }} · {{ etapa.nombre }} ({{ etapa.elementos|length }})</h2>
 <table class="detalle">
-  <thead><tr><th>Tipo</th><th>Título / Archivo</th><th>Fecha y hora</th><th>Emitió / Subió</th></tr></thead>
+  <thead><tr><th>Categoría</th><th>Tipo</th><th>Título / Archivo</th><th>Fecha y hora</th><th>Emitió / Subió</th></tr></thead>
   <tbody>
   {% for el in etapa.elementos %}
   <tr>
+    <td><strong>{{ el.categoria|default:"Documento" }}</strong></td>
     <td>{{ el.tipo_etiqueta }}</td>
     <td>{{ el.titulo }}{% if el.casilla %} <em>(Casilla {{ el.casilla }})</em>{% endif %}</td>
     <td>{{ el.fecha_local|date:"d/m/Y H:i" }}</td>
     <td>{{ el.autor }}</td>
   </tr>
   {% empty %}
-  <tr><td colspan="4">Sin documentos en esta etapa.</td></tr>
+  <tr><td colspan="5">Sin documentos en esta etapa.</td></tr>
   {% endfor %}
   </tbody>
 </table>

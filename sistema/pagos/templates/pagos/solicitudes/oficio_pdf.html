@@ -1,4 +1,4 @@
-<!doctype html>
+{% load firmas_tags %}<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -18,9 +18,14 @@
   th, td { text-align: left; vertical-align: top; padding: 3px 6px; border-bottom: 1px solid #ddd; font-size: 9pt; }
   th { background: #eef3ef; }
   .datos th { width: 32%; background: none; font-weight: normal; color: #444; }
-  .firmas { margin-top: 56px; width: 100%; page-break-inside: avoid; }
-  .firmas td { border: none; width: 50%; text-align: center; padding-top: 34px; }
-  .firmas span { border-top: 1px solid #333; display: inline-block; width: 82%; padding-top: 3px; font-size: 8.5pt; }
+  .firmas { margin-top: 28px; width: 100%; page-break-inside: avoid; break-inside: avoid; }
+  .firmas td { border: none; width: 50%; text-align: center; vertical-align: bottom; padding: 8px 10px 4px 10px; }
+  .firma-trazo { min-height: 46px; text-align: center; margin-bottom: -4px; }
+  .firma-trazo svg { max-width: 155px; max-height: 48px; vertical-align: bottom; }
+  .firma-linea { border-top: 1px solid #333; width: 84%; margin: 4px auto 3px auto; }
+  .firma-nombre { font-size: 8.5pt; font-weight: bold; color: #1d1d1d; }
+  .firma-cargo { font-size: 7.8pt; color: #444; }
+  .sello-svg { display: inline-block; vertical-align: middle; max-width: 76px; max-height: 76px; margin-left: 4px; }
   .pie { margin-top: 16px; font-size: 7.5pt; color: #666; }
 </style>
 </head>
@@ -49,8 +54,23 @@
   </table>
   {% endif %}
   <table class="firmas"><tr>
-    <td><span>{{ delegacion.nombre }}</span></td>
-    <td><span>Recibe: {{ direccion.nombre|default:"área responsable del programa" }}</span></td>
+    <td>
+      <div class="firma-trazo">
+        {% if emisor %}{% firma_autografa emisor delegacion.nombre ancho=150 alto=48 %}{% else %}{% firma_autografa delegacion.nombre "Titular de Delegación" ancho=150 alto=48 %}{% endif %}
+        {% sello_probosque delegacion.nombre fecha "PROBOSQUE · OFICIO" "#4a2c5a" 76 %}
+      </div>
+      <div class="firma-linea"></div>
+      <div class="firma-nombre">{% if emisor %}{{ emisor.get_full_name|default:emisor }}{% else %}Titular de {{ delegacion.nombre }}{% endif %}</div>
+      <div class="firma-cargo">Emite · {{ delegacion.nombre }}</div>
+    </td>
+    <td>
+      <div class="firma-trazo">
+        {% firma_autografa direccion.nombre|default:"Área responsable del programa" "Recepción" ancho=155 alto=48 %}
+      </div>
+      <div class="firma-linea"></div>
+      <div class="firma-nombre">{{ direccion.nombre|default:"Área responsable del programa" }}</div>
+      <div class="firma-cargo">Recibe · Área responsable</div>
+    </td>
   </tr></table>
   <div class="pie">Documento generado por el Sistema de programas de PROBOSQUE. Plantilla propia en borrador: se sustituirá por el formato oficial cuando el cliente lo entregue.</div>
 </body>

@@ -76,6 +76,16 @@ def vigencia_pruebas_activa():
         return False
     return os.environ.get("CARGAR_DEMO", "0").strip().lower() in ("1", "true", "si", "sí", "yes")
 
+
+def modo_atemporal_activo():
+    """Modo atemporal para demostración y pruebas continuas (W-79, D-171).
+
+    Sigue a ``vigencia_pruebas_activa()`` (encendido por omisión en Docker con ``CARGAR_DEMO=1``, apagado en
+    producción ``CARGAR_DEMO=0`` y en pruebas de calendario oficial salvo que la prueba active ``VIGENCIA_PRUEBAS``).
+    """
+    return bool(vigencia_pruebas_activa())
+
+
 NOMBRES_EVENTO = {
     "recepcion_solicitud": "la recepción de la solicitud",
     "aprobacion_comite": "la aprobación del Comité",

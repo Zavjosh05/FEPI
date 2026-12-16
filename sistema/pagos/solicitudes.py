@@ -356,7 +356,7 @@ def emitir_oficio(usuario, expediente, momento=None):
         direccion = _unidad(TipoUnidad.DIRECCION, expediente.programa)
         html = render_to_string("pagos/solicitudes/oficio_pdf.html", {
             "folio": folio, "fecha": timezone.localtime(ahora), "expediente": expediente, "firma": firma,
-            "monto": monto, "direccion": direccion, "delegacion": usuario.unidad,
+            "monto": monto, "direccion": direccion, "delegacion": usuario.unidad, "emisor": usuario,
             "tipo_pago": nombre_tipo_pago(tipo_pago(expediente))})
         pdf = _pdf(html)
         oficio = Documento(

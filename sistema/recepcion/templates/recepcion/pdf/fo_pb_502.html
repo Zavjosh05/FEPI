@@ -1,4 +1,4 @@
-<!doctype html>
+{% load firmas_tags %}<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -12,6 +12,14 @@
   table { width: 100%; border-collapse: collapse; margin-top: 8px; }
   th, td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #ddd; }
   th { width: 32%; color: #444; font-weight: normal; }
+  .firmas { margin-top: 28px; width: 100%; border-collapse: collapse; break-inside: avoid; page-break-inside: avoid; }
+  .firmas td { border: none; width: 50%; text-align: center; vertical-align: bottom; padding: 8px 10px 4px 10px; }
+  .firma-trazo { min-height: 46px; text-align: center; margin-bottom: -4px; }
+  .firma-trazo svg { max-width: 160px; max-height: 50px; vertical-align: bottom; }
+  .firma-linea { border-top: 1px solid #333; width: 86%; margin: 4px auto 3px auto; }
+  .firma-nombre { font-size: 8.5pt; font-weight: bold; color: #1d1d1d; }
+  .firma-cargo { font-size: 7.8pt; color: #555; }
+  .sello-svg { display: inline-block; vertical-align: middle; max-width: 78px; max-height: 78px; margin-left: 4px; }
 </style>
 </head>
 <body>
@@ -32,6 +40,25 @@
     <tr><th>Localidad y municipio</th><td>{{ f502.dom_localidad|default:exp.predio.localidad|default:"S/N" }}, {{ f502.dom_municipio|default:exp.predio.municipio.nombre }}</td></tr>
     <tr><th>Entidad y código postal</th><td>{{ f502.dom_entidad|default:"Estado de México" }} · C.P. {{ f502.dom_cp|default:"S/N" }}</td></tr>
     <tr><th>Teléfono y correo</th><td>{{ f502.telefono_celular|default:exp.solicitante.telefono|default:"S/N" }} · {{ f502.correo|default:exp.solicitante.correo|default:"S/N" }}</td></tr>
+  </table>
+  <table class="firmas">
+    <tr>
+      <td>
+        <div class="firma-trazo">{% firma_autografa exp.solicitante.nombre "Persona solicitante o representante" ancho=160 alto=48 %}</div>
+        <div class="firma-linea"></div>
+        <div class="firma-nombre">{{ exp.solicitante.nombre }}</div>
+        <div class="firma-cargo">Persona solicitante o representante legal</div>
+      </td>
+      <td>
+        <div class="firma-trazo">
+          {% if exp.registrado_por %}{% firma_autografa exp.registrado_por "Personal de Delegación" ancho=150 alto=48 %}{% else %}{% firma_autografa "Personal receptor de Delegación" exp.delegacion.nombre ancho=150 alto=48 %}{% endif %}
+          {% sello_probosque exp.delegacion.nombre fecha_local "RECIBIDO · PROBOSQUE" "#4a2c5a" 76 %}
+        </div>
+        <div class="firma-linea"></div>
+        <div class="firma-nombre">{% if exp.registrado_por %}{{ exp.registrado_por }}{% else %}Personal receptor de Delegación{% endif %}</div>
+        <div class="firma-cargo">Personal que recibió · {{ exp.delegacion.nombre }}</div>
+      </td>
+    </tr>
   </table>
 </body>
 </html>

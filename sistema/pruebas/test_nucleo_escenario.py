@@ -304,16 +304,13 @@ def test_c3_2_peg_recorre_los_cuatro_grupos_y_cierra_solo_si_la_conciliacion_lo_
     firmadas = [e for e in escenario.expedientes("PEG") if e.estado.clave == "contratada"]
     assert firmadas
     with reloj.en("2026-12-28 10:00", tic=2):
-        # Diciembre se reporta hasta el 8-ene-2027: antes, la cuarta ministración no se puede validar y lo dice.
-        avance = escenario.avanzar("cerrada", ["PEG"])
-        assert avance.problemas and all("Diciembre 2026 todavía no termina" in p for p in avance.problemas)
-    with reloj.en("2027-01-12 10:00", tic=2):                       # cambio de año con la vigencia de pruebas
+        # W-79 (D-170/D-171): en modo atemporal (VIGENCIA_PRUEBAS=True), PEG cierra los 12 meses (3/3/3/3) sin esperar 2027.
         avance = escenario.avanzar("cerrada", ["PEG"])
         assert avance.problemas == [], avance.problemas
         for exp in firmadas:
             exp = escenario._recargar(exp)
             grupos = [reportes.periodos_de_ministracion(exp, n) for n in range(1, 5)]
-            assert [len(g) for g in grupos] == [1, 2, 2, 2]
+            assert [len(g) for g in grupos] == [3, 3, 3, 3]
             for p in (p for g in grupos for p in g):
                 s = reportes.situacion(exp, p)
                 assert s["reporte"] is not None and s["validacion"] is not None, (exp.folio, p["clave"], s["etiqueta"])

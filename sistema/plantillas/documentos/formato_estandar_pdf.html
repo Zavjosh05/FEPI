@@ -1,4 +1,5 @@
 {% extends "documentos/_base_pdf.html" %}
+{% load firmas_tags %}
 {% block cuerpo %}
 <table>
   <tr><th>Programa y ejercicio</th><td>{{ exp.ejercicio.programa.nombre }} {{ exp.ejercicio.anio }}</td></tr>
@@ -23,8 +24,48 @@
 {% endif %}
 {% endfor %}
 {% if nota %}<div class="nota">{{ nota }}</div>{% endif %}
+{% if firmado %}
+  {% if firmas_formato %}
+  <table class="firmas">
+    <tr>
+    {% for f in firmas_formato %}
+      <td class="firma-bloque" style="width:{% if firmas_formato|length == 1 %}100%{% elif firmas_formato|length == 2 %}50%{% else %}33%{% endif %}">
+        <div class="firma-con-sello">
+          <span class="firma-trazo" style="border:none;width:auto;display:inline-block">{{ f.firma_svg }}</span>
+          {% if f.sello_svg %}{{ f.sello_svg }}{% endif %}
+        </div>
+        <div class="firma-linea"></div>
+        <div class="firma-nombre">{{ f.nombre }}</div>
+        {% if f.cargo %}<div class="firma-cargo">{{ f.cargo }}</div>{% endif %}
+        {% if f.unidad %}<div class="firma-unidad">{{ f.unidad }}</div>{% endif %}
+      </td>
+      {% if forloop.counter|divisibleby:3 and not forloop.last %}</tr><tr>{% endif %}
+    {% endfor %}
+    </tr>
+  </table>
+  {% else %}
+  <table class="firmas"><tr>
+    <td class="firma-bloque">
+      <div class="firma-trazo">{% firma_autografa firmante_beneficiaria|default:exp.solicitante.nombre "Persona beneficiaria" ancho=160 alto=48 %}</div>
+      <div class="firma-linea"></div>
+      <div class="firma-nombre">{{ firmante_beneficiaria|default:exp.solicitante.nombre }}</div>
+      <div class="firma-cargo">Persona beneficiaria / solicitante</div>
+    </td>
+    <td class="firma-bloque">
+      <div class="firma-con-sello">
+        <span class="firma-trazo" style="border:none;width:auto;display:inline-block">{% firma_autografa firmante_probosque|default:exp.delegacion.nombre "Personal de PROBOSQUE" ancho=150 alto=48 %}</span>
+        {% sello_probosque unidad_emisora|default:exp.delegacion.nombre fecha_local "PROBOSQUE" "#4a2c5a" 74 %}
+      </div>
+      <div class="firma-linea"></div>
+      <div class="firma-nombre">{{ firmante_probosque|default:exp.delegacion.nombre }}</div>
+      <div class="firma-cargo">Personal responsable de PROBOSQUE</div>
+    </td>
+  </tr></table>
+  {% endif %}
+{% else %}
 <table class="firmas"><tr>
   <td><span>Nombre y firma de la persona beneficiaria / asistente</span></td>
   <td><span>Nombre y firma del personal responsable de PROBOSQUE</span></td>
 </tr></table>
+{% endif %}
 {% endblock %}

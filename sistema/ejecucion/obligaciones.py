@@ -157,15 +157,56 @@ def _generar_pdf_reporte_estandar(expediente, periodo_nombre, actividades_nombre
         ("Resumen de actividades", resumen),
         ("Capturado por", f"{usuario.get_full_name() or usuario.username} ({timezone.localtime(ahora):%d/%m/%Y %H:%M} h)"),
     ]
+    from nucleo import firmas_graficas
+
+    fecha_local = timezone.localtime(ahora)
+    titulo_doc = f"Reporte de actividades — {periodo_nombre}"
+    folio_doc = f"REP-{expediente.folio}-{periodo_nombre.replace(' ', '_')[:20]}"
+    beneficiaria_nombre = expediente.beneficiaria.nombre
+    firmas_formato = [
+        firmas_graficas.bloque_firma(
+            beneficiaria_nombre,
+            "Persona Guardabosque" if expediente.programa.clave == "PEG" else "Persona beneficiaria",
+            firmado=True,
+            fecha=fecha_local,
+        )
+    ]
+    if expediente.programa.clave == "PEG":
+        com_nombre = (expediente.solicitante.representante or expediente.solicitante.nombre).strip()
+        firmas_formato.append(
+            firmas_graficas.bloque_firma(
+                com_nombre,
+                "Visto bueno · Comisariado del núcleo agrario",
+                unidad=expediente.solicitante.nombre,
+                firmado=True,
+                fecha=fecha_local,
+            )
+        )
+    firmas_formato.append(
+        firmas_graficas.bloque_firma(
+            expediente.delegacion.nombre,
+            "Recepción · Delegación Regional",
+            unidad=expediente.delegacion.nombre,
+            firmado=True,
+            fecha=fecha_local,
+            con_sello=True,
+        )
+    )
     html = render_to_string("documentos/formato_estandar_pdf.html", {
         "exp": expediente,
-        "titulo": f"Reporte de actividades — {periodo_nombre}",
-        "folio": f"REP-{expediente.folio}-{periodo_nombre.replace(' ', '_')[:20]}",
-        "fecha_local": timezone.localtime(ahora),
+        "titulo_doc": titulo_doc,
+        "folio_solicitud": expediente.folio,
+        "folio_documento": folio_doc,
+        "unidad_emisora": expediente.delegacion.nombre,
+        "fecha_local": fecha_local,
         "renglones": renglones,
         "secciones": [],
         "nota": "Formato estándar del sistema PROBOSQUE generado desde el portal de personas beneficiarias (versión del sistema).",
         "leyenda_version_sistema": "Versión del sistema (formato estándar PROBOSQUE)",
+        "clave_formato": "REP-MENSUAL-ESTANDAR",
+        "version_sistema": True,
+        "firmado": True,
+        "firmas_formato": firmas_formato,
     })
     return acuses._pdf(html)
 

@@ -29,7 +29,7 @@ from nucleo.models import Consecutivo, Evento, TipoUnidad, expedientes_visibles
 from nucleo.templatetags.moneda import formato_moneda
 
 from .clausulas import celebracion, partes_del_instrumento, texto_anexo
-from .models import Contrato, EstadoContrato, EstadoVersion, ModeloContrato, TipoModelo, VersionModelo
+from .models import Contrato, EstadoContrato, EstadoVersion, ModeloContrato, TipoFirma, TipoModelo, VersionModelo
 from nucleo.trazabilidad import registra_usuario
 
 CAMPOS = {
@@ -298,6 +298,147 @@ def datos_del_contrato(expediente, folio, ahora):
     }
 
 
+
+def _comisariado_firmantes(expediente):
+    """Integrantes del Comisariado (Presidencia, Secretaría, Tesorería) para el bloque de firmas del contrato."""
+    datos_sol = expediente.datos_solicitud or {}
+    com = datos_sol.get("comisariado") or {}
+    rep = (expediente.solicitante.representante or "").strip()
+    cargos = (
+        ("presidente", "Presidencia del Comisariado"),
+        ("secretario", "Secretaría del Comisariado"),
+        ("tesorero", "Tesorería del Comisariado"),
+    )
+    filas = []
+    for clave, etiqueta in cargos:
+        partes = [
+            (com.get(f"{clave}_nombre") or "").strip(),
+            (com.get(f"{clave}_primer_apellido") or "").strip(),
+            (com.get(f"{clave}_segundo_apellido") or "").strip(),
+        ]
+        nombre = " ".join(p for p in partes if p)
+        if not nombre and clave == "presidente" and rep:
+            nombre = rep
+        filas.append({"clave": clave, "cargo": etiqueta, "nombre": nombre or etiqueta})
+    return filas
+
+
+def _contexto_contrato_pdf(
+    expediente,
+    *,
+    folio,
+    version,
+    tipo,
+    datos,
+    partes,
+    cuerpo,
+    ahora,
+    firmado=False,
+    fecha_firma=None,
+    firmantes=None,
+    efirma_bloque=None,
+    probosque_firmante=None,
+):
+    es_peg = expediente.programa.clave == "PEG"
+    tipo_persona_clave = getattr(getattr(expediente, "tipo_persona", None), "clave", "") or ""
+    es_nucleo_agrario = tipo_persona_clave == "nucleo_agrario" or bool((expediente.datos_solicitud or {}).get("comisariado"))
+    firmantes_dict = firmantes if isinstance(firmantes, dict) else {}
+    probosque_nombre = (
+        firmantes_dict.get("probosque")
+        or (str(probosque_firmante).strip() if probosque_firmante else "")
+        or f"Titular de {expediente.delegacion.nombre}"
+    )
+    beneficiaria_nombre = (
+        firmantes_dict.get("beneficiaria")
+        or datos.get("persona")
+        or expediente.solicitante.nombre
+    )
+    conafor_nombre = firmantes_dict.get("conafor") or "Representación Estatal de la CONAFOR"
+    comisariado = firmantes_dict.get("comisariado") or _comisariado_firmantes(expediente)
+    momento_firma = timezone.localtime(fecha_firma or ahora)
+    return {
+        "parrafos": [p.strip() for p in cuerpo.split("\n\n") if p.strip()],
+        "folio": folio,
+        "partes": partes,
+        "convenio": tipo == TipoModelo.CONVENIO_CONCERTACION,
+        "es_peg": es_peg,
+        "es_nucleo_agrario": es_nucleo_agrario,
+        "expediente": expediente,
+        "version": version,
+        "tipo": TipoModelo(tipo).label,
+        "datos": datos,
+        "validada_en": timezone.localtime(version.revisada_en) if version.revisada_en else timezone.localtime(ahora),
+        "fecha": timezone.localtime(ahora),
+        "fecha_firma": momento_firma,
+        "firmado": bool(firmado),
+        "probosque_firmante": probosque_nombre,
+        "firmante_beneficiaria": beneficiaria_nombre,
+        "conafor_firmante": conafor_nombre,
+        "comisariado_firmantes": comisariado,
+        "efirma_bloque": efirma_bloque,
+        "ministraciones": datos.get("_detalle") or [],
+        "regimen": datos.get("_regimen") or "",
+        "condicion_comun": datos.get("_condicion_comun") or "",
+        "reparto_provisional": bool(datos.get("_supuesto")),
+    }
+
+
+def generar_contrato_firmado_pdf(contrato, *, firmantes=None, fecha_firma=None, efirma_bloque=None):
+    """W-79 (A2.6 · Contrato A2->A1) · Genera el PDF oficial del contrato firmado con firmas autógrafas SVG.
+
+    Incluye las firmas de todas las partes (PROBOSQUE + sello, beneficiaria/Guardabosque, Comisariado en 3 columnas
+    con sello del núcleo agrario cuando aplica, y CONAFOR en convenios) y el cuadro e.firma X.509 si aplica.
+    Devuelve un ``ContentFile`` listo para guardar en ``Contrato.archivo_firmado``.
+    """
+    expediente = contrato.expediente
+    version = contrato.version_modelo
+    ahora_elab = contrato.elaborado_en or timezone.now()
+    datos = datos_del_contrato(expediente, contrato.folio, ahora_elab)
+    # Conservar texto/lugar/fecha de celebración guardados al elaborar el contrato
+    guardados = contrato.datos or {}
+    for clave in ("celebracion", "lugar_celebracion", "fecha_celebracion", "hora_celebracion"):
+        if guardados.get(clave):
+            datos[clave] = guardados[clave]
+    if not datos.get("celebracion"):
+        datos.update(celebracion(contrato.tipo, None, ahora_elab))
+    partes = partes_del_instrumento(expediente.ejercicio, contrato.tipo)
+    cuerpo = llenar(version.texto, datos)
+    momento_firma = fecha_firma or contrato.firmado_en or timezone.now()
+    if efirma_bloque is None and getattr(contrato, "firma_tipo", None) == TipoFirma.ELECTRONICA and contrato.firma_sello:
+        efirma_bloque = {
+            "firmante_nombre": contrato.firmante_nombre or datos.get("persona", ""),
+            "firmante_rfc_curp": "",
+            "certificado_serie": contrato.firma_certificado_serie or "",
+            "certificado_emisor": "",
+            "cadena_original": contrato.firma_cadena_original or "",
+            "sello_digital": contrato.firma_sello or "",
+        }
+    probosque_quien = getattr(contrato, "firma_registrada_por", None) or getattr(contrato, "elaborado_por", None)
+    firmantes_ctx = dict(firmantes) if isinstance(firmantes, dict) else {}
+    if not firmantes_ctx.get("beneficiaria") and getattr(contrato, "firmante_nombre", ""):
+        firmantes_ctx["beneficiaria"] = contrato.firmante_nombre
+    html = render_to_string(
+        "contrato/contratos/contrato_pdf.html",
+        _contexto_contrato_pdf(
+            expediente,
+            folio=contrato.folio,
+            version=version,
+            tipo=contrato.tipo,
+            datos=datos,
+            partes=partes,
+            cuerpo=cuerpo,
+            ahora=ahora_elab,
+            firmado=True,
+            fecha_firma=momento_firma,
+            firmantes=firmantes_ctx,
+            efirma_bloque=efirma_bloque,
+            probosque_firmante=probosque_quien,
+        ),
+    )
+    pdf = _pdf(html)
+    return ContentFile(pdf, name=f"{contrato.folio}_firmado.pdf")
+
+
 @registra_usuario
 def elaborar_contrato(usuario, expediente, modelo, momento=None, *, lugar_celebracion=None, fecha_hora_celebracion=None):
     """Elabora (o rehace, si aún no se envía) el contrato del expediente sobre un modelo validado."""
@@ -334,15 +475,21 @@ def elaborar_contrato(usuario, expediente, modelo, momento=None, *, lugar_celebr
         partes = partes_del_instrumento(expediente.ejercicio, tipo)
         cuerpo = llenar(version.texto, datos)
         texto = "\n\n".join((datos["celebracion"], cuerpo, texto_anexo(partes)))
-        html = render_to_string("contrato/contratos/contrato_pdf.html", {
-            "parrafos": [p.strip() for p in cuerpo.split("\n\n") if p.strip()], "folio": folio,
-            "partes": partes, "convenio": tipo == TipoModelo.CONVENIO_CONCERTACION,
-            "es_peg": expediente.programa.clave == "PEG",
-            "expediente": expediente, "version": version, "tipo": TipoModelo(tipo).label, "datos": datos,
-            "validada_en": timezone.localtime(version.revisada_en), "fecha": timezone.localtime(ahora),
-            "ministraciones": datos["_detalle"], "regimen": datos["_regimen"],
-            "condicion_comun": datos["_condicion_comun"], "reparto_provisional": datos["_supuesto"],
-        })
+        html = render_to_string(
+            "contrato/contratos/contrato_pdf.html",
+            _contexto_contrato_pdf(
+                expediente,
+                folio=folio,
+                version=version,
+                tipo=tipo,
+                datos=datos,
+                partes=partes,
+                cuerpo=cuerpo,
+                ahora=ahora,
+                firmado=False,
+                probosque_firmante=usuario,
+            ),
+        )
         pdf = _pdf(html)
         datos_json = {k: v for k, v in datos.items() if not k.startswith("_")}
         if existente:

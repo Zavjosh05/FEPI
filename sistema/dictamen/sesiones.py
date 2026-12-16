@@ -164,7 +164,9 @@ def crear_sesion(usuario, ejercicio, tipo, fecha_hora, lugar, orden_del_dia, car
                  presupuesto=None, capacidad=None, inmediata=False):
     exigir_unidad(usuario, TipoUnidad.SECRETARIA_COMITE)
     if inmediata:
-        if not demostracion_activa():
+        from nucleo.plazos import modo_atemporal_activo
+
+        if not demostracion_activa() and not modo_atemporal_activo():
             raise ValidationError("La sesión inmediata solo existe en la demostración.")
         fecha_hora = timezone.now()  # se celebra en este momento
     if not orden_del_dia.strip():
@@ -260,8 +262,10 @@ def enviar_convocatoria(usuario, sesion, momento=None):
     if not sesion.documentos.exists():
         raise ValidationError("Adjunte los documentos de la sesión antes de convocar.")
     ahora = momento or timezone.now()
+    from nucleo.plazos import modo_atemporal_activo
+
     texto, limite = anticipacion_requerida(sesion)
-    if limite is not None and ahora > limite and not sesion.demostrativa:
+    if limite is not None and ahora > limite and not sesion.demostrativa and not modo_atemporal_activo():
         raise ValidationError(f"La convocatoria debe enviarse con {texto}: a más tardar el "
                               f"{timezone.localtime(limite):%d/%m/%Y}. Cambie la fecha de la sesión o convoque a una extraordinaria.")
     integrantes = sesion.integrantes or {}

@@ -1,4 +1,4 @@
-{% load moneda %}<!doctype html>
+{% load moneda firmas_tags %}<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><title>Informe anual {{ ejercicio.programa.clave }} {{ ejercicio.anio }}</title>
 <style>
   @page { size: letter landscape; margin: 1.6cm; @bottom-center { content: "Informe anual {{ ejercicio.programa.clave }} {{ ejercicio.anio }} · página " counter(page) " de " counter(pages); font-size: 8pt; color: #555; } }
@@ -8,6 +8,14 @@
   table { width: 100%; border-collapse: collapse; } th, td { text-align: left; vertical-align: top; padding: 3px 5px; border-bottom: 1px solid #ddd; font-size: 8pt; }
   th { background: #eef3ef; } .n { text-align: right; white-space: nowrap; } .dif { color: #8a1c1c; }
   .nota { background: #f6f6f6; padding: 6px; font-size: 8.5pt; margin-top: 6px; }
+  .firmas { margin-top: 22px; width: 100%; border-collapse: collapse; page-break-inside: avoid; break-inside: avoid; }
+  .firmas td { border: none; text-align: center; vertical-align: bottom; padding: 8px 14px 4px 14px; }
+  .firma-trazo { min-height: 46px; text-align: center; margin-bottom: -4px; }
+  .firma-trazo svg { max-width: 165px; max-height: 48px; vertical-align: bottom; }
+  .firma-linea { border-top: 1px solid #333; width: 42%; margin: 4px auto 3px auto; }
+  .firma-nombre { font-size: 8.5pt; font-weight: bold; color: #1d1d1d; }
+  .firma-cargo { font-size: 7.8pt; color: #555; }
+  .sello-svg { display: inline-block; vertical-align: middle; max-width: 78px; max-height: 78px; margin-left: 6px; }
 </style></head><body>
 <div class="org">PROTECTORA DE BOSQUES DEL ESTADO DE MÉXICO · PROBOSQUE</div>
 <h1>Informe anual de la ejecución del programa · {{ ejercicio.programa.nombre }} {{ ejercicio.anio }}</h1>
@@ -29,4 +37,17 @@
 <table><thead><tr><th>Expediente</th><th>Persona</th><th>Municipio</th><th class="n">Aprobado</th><th>Verificado</th><th class="n">Pagado</th><th class="n">Reintegrado</th><th class="n">Liberado</th><th>Situación</th></tr></thead><tbody>
 {% for f in filas %}<tr><td>{{ f.folio }}</td><td>{{ f.persona }}</td><td>{{ f.municipio }}</td><td class="n">{{ f.aprobado|moneda }}</td><td>{{ f.verificado.texto }}</td><td class="n">{{ f.pagado|moneda }}</td><td class="n">{{ f.reintegrado|moneda }}</td><td class="n">{{ f.liberado|moneda }}</td><td>{{ f.estado.nombre }}{% if f.cierre %} · {{ f.cierre.motivo }}{% endif %}</td></tr>{% endfor %}
 </tbody></table>
+<table class="firmas">
+  <tr>
+    <td>
+      <div class="firma-trazo">
+        {% firma_autografa usuario usuario.unidad.nombre ancho=160 alto=48 %}
+        {% sello_probosque usuario.unidad.nombre fecha "PROBOSQUE · INFORME" "#4a2c5a" 76 %}
+      </div>
+      <div class="firma-linea"></div>
+      <div class="firma-nombre">{{ usuario.get_full_name|default:usuario }}</div>
+      <div class="firma-cargo">Titular / Instancia Ejecutora · {{ usuario.unidad.nombre }}</div>
+    </td>
+  </tr>
+</table>
 </body></html>

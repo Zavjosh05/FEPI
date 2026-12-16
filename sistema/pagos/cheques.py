@@ -229,7 +229,9 @@ def registrar_cobro(usuario, cheque, fecha_cobro=None):
             raise ValidationError("La fecha del cobro no puede ser futura.")
         if fecha_cobro < timezone.localtime(cheque.entregado_en).date():
             raise ValidationError("El cobro no puede ser anterior a la entrega del cheque.")
-        if cheque.vence_cobro and fecha_cobro > cheque.vence_cobro:
+        from nucleo.plazos import modo_atemporal_activo
+
+        if cheque.vence_cobro and fecha_cobro > cheque.vence_cobro and not modo_atemporal_activo():
             raise ValidationError(f"El cheque venció el {cheque.vence_cobro:%d/%m/%Y} (3 meses desde la entrega): ya no se "
                                   "cobra; solo se reexpide con causa plenamente justificada (ROP PSAHEM 8.1.7 fr. XVI).")
         cheque.cobrado_en, cheque.cobro_registrado_por = fecha_cobro, usuario

@@ -1115,8 +1115,10 @@ def revisar_requisito(usuario, revision, estado, archivo=None, en_archivo_probos
         aviso = exp.acuses.select_for_update().filter(tipo="aviso_faltantes_ventanilla").first()
         if (aviso and not exp.acuses.filter(tipo="recepcion").exists()
                 and not problemas_para_enviar(exp, ignorar_acuse_recepcion=True)):
+            from nucleo.plazos import modo_atemporal_activo
+
             limite, _ = _limite_faltantes_ventanilla(exp)
-            if limite is None or timezone.localdate() <= limite:
+            if limite is None or timezone.localdate() <= limite or modo_atemporal_activo():
                 acuse_rec = _emitir_acuse_recepcion(exp, usuario, con_detalle=True, por_complemento=True)
                 Evento.registrar(
                     exp, usuario, "acuse_recepcion",
@@ -1174,14 +1176,17 @@ def problemas_para_enviar(expediente, *, ignorar_acuse_recepcion=False):
                              "hora y medio) antes de reenviar el expediente.")
     if (not ignorar_acuse_recepcion and not problemas
             and expediente.acuses.filter(tipo="aviso_faltantes_ventanilla").exists()):
+        from nucleo.plazos import modo_atemporal_activo
+
+        atemporal = modo_atemporal_activo()
         limite, _ = _limite_faltantes_ventanilla(expediente)
         acuses = expediente.acuses.filter(tipo="recepcion")
-        if limite:
+        if limite and not atemporal:
             acuses = acuses.filter(fecha_hora__date__lte=limite)
         if not acuses.exists():
             problemas.append(
                 "El plazo para completar los documentos venció sin un acuse de recepción válido."
-                if limite and timezone.localdate() > limite else
+                if limite and not atemporal and timezone.localdate() > limite else
                 "Falta emitir el acuse de recepción tras completar la documentación de ventanilla."
             )
     # Paso 17: cuando exigir_visita_verificada == "antes_de_enviar", el programa con polígono requiere

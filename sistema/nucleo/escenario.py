@@ -46,6 +46,23 @@ CLAVES_PLAZO_EJERCICIO = (
 PROGRAMAS = ("CC", "MFS", "PS", "RHF", "PSA", "PEG")
 ETAPAS_INICIALES = ("visita", "validada", "dictaminada")
 ETAPAS = (*ETAPAS_INICIALES, "comite", "publicada", "notificada", "contrato", "firmada", "planta", "pagada", "cerrada")
+HITOS_GRANULARES = (
+    "vale_emitido",
+    "m1_reportes",
+    "m1_pagada_sin_acuse",
+    "m1_remitida",
+    "m2_reportes",
+    "m2_pagada",
+    "m3_reportes",
+    "m3_pagada",
+    "m4_reportes",
+    "m4_pagada",
+    "comprobacion",
+    "verificada",
+    "cierre_ejercicio",
+    "cierre_variado",
+)
+ETAPAS_ACEPTADAS = (*ETAPAS, *HITOS_GRANULARES)
 
 # Destinos de una solicitud al cargar el escenario.
 FACTIBLE, TECNICO_NO, JURIDICO_NO = "factible", "tecnico_no", "juridico_no"
@@ -939,7 +956,7 @@ def _contrato(u, exp):
 
 
 def _firma(u, exp):
-    from contrato import firma
+    from contrato import contratos, firma
 
     from .demo import archivo_demo
 
@@ -948,32 +965,48 @@ def _firma(u, exp):
     rfn = firma.rfn_de_solicitud(exp) or "RFN-DEMO"
     elementos = {e["clave"]: {"archivo": archivo_demo(f"{e['clave']}.pdf", e.get("nombre") or e["clave"], exp),
                               "dato": rfn if e.get("dato") else ""} for e in firma.formalizacion_propia(exp)["elementos"]}
+    generar_firmado = getattr(contratos, "generar_contrato_firmado_pdf", None)
+    contrato = getattr(exp, "contrato", None)
+    if callable(generar_firmado) and contrato is not None:
+        archivo_firmado = generar_firmado(contrato)
+    else:
+        archivo_firmado = archivo_demo(f"contrato_firmado_{exp.folio}.pdf", exp=exp)
     firma.registrar_firma(
         _ventanilla(u, exp), exp, None, "persona", exp.solicitante.nombre,
-        archivo_demo(f"contrato_firmado_{exp.folio}.pdf", exp=exp), [p["clave"] for p in firma.puntos_de_verificacion(exp)],
+        archivo_firmado, [p["clave"] for p in firma.puntos_de_verificacion(exp)],
         elementos, "Firmó en la Delegación (escenario de prueba).")
     return [f"{exp.folio}: contrato firmado"]
 
 
-def _planta(u, exp):
-    """Vale de Planta y su salida del vivero. Si el vale ya se entregó en pantalla, solo registra lo que falta surtir."""
+def _vale_emitido(u, exp):
+    """Emite el Vale de Planta sin surtirlo todavía (PS y RHF donde aplica), listo para probar el vivero en pantalla."""
     from contrato import planta
     from contrato.models import Especie
 
     if not planta.aplica(exp)[0] or exp.estado.clave not in ("contratada", "vale_entregado"):
         return []
+    if any(v.vigente() or v.surtido for v in exp.vales.all()):
+        return []
+    situacion = planta.situacion_para_emitir(exp)
+    if not situacion["puede"]:
+        raise ValidationError(situacion["motivo"])
+    vivero = Unidad.objects.filter(tipo=TipoUnidad.VIVERO, usuarios__isnull=False).first()
+    total = planta.propuesta(exp)["total"] or 900
+    vale = planta.emitir_vale(_ventanilla(u, exp), exp, vivero, [(Especie.objects.get(nombre="Pino patula"), total)])
+    return [f"{exp.folio}: Vale de Planta {vale.folio} entregado"]
+
+
+def _planta(u, exp):
+    """Vale de Planta y su salida del vivero. Si el vale ya se entregó en pantalla, solo registra lo que falta surtir."""
+    from contrato import planta
+
+    if not planta.aplica(exp)[0] or exp.estado.clave not in ("contratada", "vale_entregado"):
+        return []
+    hechas = _vale_emitido(u, exp)
+    exp = _recargar(exp)
     vale = next((v for v in exp.vales.order_by("-id") if v.vigente()), None)
-    hechas = []
     if vale is None:
-        if any(v.surtido for v in exp.vales.all()):
-            return []
-        situacion = planta.situacion_para_emitir(exp)
-        if not situacion["puede"]:
-            raise ValidationError(situacion["motivo"])
-        vivero = Unidad.objects.filter(tipo=TipoUnidad.VIVERO, usuarios__isnull=False).first()
-        total = planta.propuesta(exp)["total"] or 900
-        vale = planta.emitir_vale(_ventanilla(u, exp), exp, vivero, [(Especie.objects.get(nombre="Pino patula"), total)])
-        hechas.append(f"{exp.folio}: Vale de Planta {vale.folio} entregado")
+        return hechas
     del_vivero = Usuario.objects.filter(unidad=vale.vivero, is_active=True).order_by("id").first() or u["vivero"]
     surtidas = 0
     for r in vale.renglones.select_related("especie"):
@@ -1030,13 +1063,10 @@ def _validar_reportes(u, exp, n=1):
 
 
 def _vencido_sin_reporte(s):
-    """El mes venció sin reporte ni evaluación guardada y se está en la demostración (piloto o vigencia de pruebas)."""
-    from ejecucion import reportes
+    """El mes venció sin reporte ni evaluación guardada fuera del modo atemporal (respaldo de pruebas históricas)."""
+    from .plazos import modo_atemporal_activo
 
-    from .plazos import vigencia_pruebas_activa
-
-    return (s["reporte"] is None and s["evaluacion"] is None and s["automatico"]
-            and (reportes.piloto_sin_fechas() or vigencia_pruebas_activa()))
+    return (not modo_atemporal_activo() and s["reporte"] is None and s["evaluacion"] is None and s["automatico"])
 
 
 def _sesion_de_seguimiento(u, ejercicio, punto):
@@ -1263,19 +1293,309 @@ def _cerrar_peg(u, exp):
     return hechas
 
 
+def _peg_reportes_ministracion(u, exp, n):
+    """PEG: valida ante CASPEG los reportes de la ministración ``n`` (y asegura el comprobante de cuenta en M1) sin pagar todavía."""
+    from ejecucion import reportes
+    from pagos import solicitudes
+
+    from .demo import archivo_demo
+
+    if exp.programa.clave != "PEG" or exp.estado.clave in SIN_CIERRE:
+        return []
+    if not getattr(getattr(exp, "contrato", None), "firmado", False):
+        return []
+    cubiertos = reportes.periodos_de_ministracion(exp, n)
+    if not cubiertos:
+        grupo = next((g for g in reportes.grupos_ministracion(exp) if g["numero"] == n), None)
+        motivo = (grupo or {}).get("motivo_detencion") or f"la ministración {n} no tiene periodos asignados"
+        return [f"{exp.folio}: {motivo}"]
+    ya_validados = all(reportes.situacion(exp, p)["validacion"] is not None for p in cubiertos)
+    _validar_reportes(u, exp, n)
+    if n == 1:
+        faltan_cta = any(
+            solicitudes.fuente_de(s["clave"]) == "comprobante_cuenta"
+            for s in solicitudes.faltantes(solicitudes.soportes(_recargar(exp), 1))
+        )
+        if faltan_cta:
+            solicitudes.adjuntar_comprobante(
+                _ventanilla(u, exp), _recargar(exp),
+                archivo_demo(f"cuenta_{exp.folio}.pdf", "Estado de cuenta", exp),
+                "Estado de cuenta bancario (escenario de prueba)",
+            )
+    if ya_validados:
+        return []
+    return [f"{exp.folio}: {len(cubiertos)} reportes de la {CUAL.get(n, f'{n}.ª')} ministración validados por CASPEG"]
+
+
+def _peg_pagada_sin_acuse(u, exp):
+    """PEG: paga la 1.ª ministración dejando el acuse de depósito pendiente de confirmar en el portal."""
+    from pagos import pagos, solicitudes
+    from pagos.models import EstadoSolicitud as E
+
+    if exp.programa.clave != "PEG" or exp.estado.clave in SIN_CIERRE:
+        return []
+    if not getattr(getattr(exp, "contrato", None), "firmado", False):
+        return []
+    sol = exp.solicitudes_pago.filter(ministracion=1).first()
+    if sol is not None and sol.estado == E.PAGADA:
+        return []
+    hechas = []
+    if sol is None or sol.estado in (E.BORRADOR, E.DEVUELTA):
+        hechas += _completar_soportes(u, exp, 1)
+        sol = solicitudes.enviar_solicitud(_direccion(u, "PEG"), _recargar(exp), 1, "Solicitud del escenario de prueba.")
+    sol.refresh_from_db()
+    if sol.estado == E.ENVIADA:
+        pagos.revisar_solicitud(u["finanzas"], sol, "aceptada", "Soportes completos.")
+        sol.refresh_from_db()
+    if sol.estado == E.ACEPTADA:
+        pagos.registrar_pago(u["finanzas"], sol, f"DEP-{sol.pk:06d}", timezone.localdate())
+        return [*hechas, f"{exp.folio}: primera ministración pagada (acuse pendiente en el portal)"]
+    return hechas
+
+
+def _peg_ministrar_n(u, exp, n):
+    """PEG: paga la ministración ``n`` con confirmación y verificación del acuse de depósito."""
+    if exp.programa.clave != "PEG" or exp.estado.clave in SIN_CIERRE:
+        return []
+    if not getattr(getattr(exp, "contrato", None), "firmado", False):
+        return []
+    return _ministrar(u, exp, n)
+
+
+def _psa_m1_remitida(u, exp):
+    """PSAHEM: lleva la 1.ª ministración hasta ``remitida_fiduciaria`` sin emitir cheque todavía."""
+    from pagos import pagos, solicitudes
+    from pagos.models import EstadoSolicitud as E
+
+    if exp.programa.clave != "PSA" or exp.estado.clave in SIN_CIERRE:
+        return []
+    if not getattr(getattr(exp, "contrato", None), "firmado", False):
+        return []
+    sol = exp.solicitudes_pago.filter(ministracion=1).first()
+    if sol is not None and sol.estado in (E.REMITIDA, E.PAGADA):
+        return []
+    hechas = []
+    if sol is None or sol.estado in (E.BORRADOR, E.DEVUELTA):
+        hechas += _completar_soportes(u, exp, 1)
+        sol = solicitudes.enviar_solicitud(_direccion(u, "PSA"), _recargar(exp), 1, "Solicitud del escenario de prueba.")
+    sol.refresh_from_db()
+    if sol.estado == E.ENVIADA:
+        pagos.revisar_solicitud(u["finanzas"], sol, "aceptada", "Soportes completos.")
+        sol.refresh_from_db()
+    if sol.estado == E.ACEPTADA:
+        pagos.remitir_a_fiduciaria(u["comite"], sol, f"ST-FIPASAHEM/{sol.pk:03d}/{ANIO}", "Con la instrucción del Comité.")
+        return [*hechas, f"{exp.folio}: primera ministración remitida a la Fiduciaria (lista para emitir cheque)"]
+    return hechas
+
+
+def _comprobacion(u, exp):
+    """Registra únicamente el entregable final del programa (en CC: aviso de término e informe final FO-PB-509-A) sin
+    verificar ni cerrar todavía."""
+    from ejecucion import comprobaciones
+
+    from .demo import archivo_demo
+
+    clave, deleg, hoy = exp.programa.clave, _ventanilla(u, exp), timezone.localdate()
+    if exp.estado.clave in SIN_CIERRE or not getattr(getattr(exp, "contrato", None), "firmado", False):
+        return []
+    if clave == "PEG":
+        if exp.comprobaciones.filter(tipo="evidencia_informe_nucleo").exists():
+            return []
+        comprobaciones.registrar_envio(
+            deleg, exp, "evidencia_informe_nucleo",
+            archivo=archivo_demo(f"evidencia_informe_nucleo_{exp.folio}.pdf", "Evidencia de informe al núcleo", exp),
+            descripcion="Evidencia de informe anual de actividades al núcleo agrario (escenario de prueba).")
+        return [f"{exp.folio}: evidencia de informe al núcleo agrario registrada"]
+    sin_rec = _sin_recurso(exp) and exp.estado.clave in (
+        "planta_entregada", "en_ejecucion", "comprobacion_enviada", "verificada", "concluida",
+    )
+    if not sin_rec and not exp.solicitudes_pago.filter(ministracion=1, estado="pagada").exists():
+        return []
+    tipos_disponibles = [t["clave"] for t in comprobaciones.tipos_de_envio(exp)]
+    hechas = []
+    if clave == "CC":
+        objetivos = [t for t in ("aviso_termino", "informe_final") if t in tipos_disponibles]
+        for tipo in objetivos:
+            if not exp.comprobaciones.filter(tipo=tipo).exists():
+                etiqueta = "Informe final FO-PB-509-A" if tipo == "informe_final" else "Aviso de término"
+                comprobaciones.registrar_envio(
+                    deleg, _recargar(exp), tipo, archivo_demo(f"{tipo}_{exp.folio}.pdf", etiqueta, exp),
+                    descripcion=f"{etiqueta} del escenario de prueba.",
+                    fecha_hecho=hoy if tipo == "aviso_termino" else None)
+                hechas.append(f"{exp.folio}: {etiqueta.lower()} registrado")
+        return hechas
+    if exp.comprobaciones.filter(tipo__in=ENTREGAS).exists():
+        return []
+    tipo = next((t for t in ENTREGAS if t in tipos_disponibles), None)
+    if tipo is None:
+        raise ValidationError("El programa no tiene una entrega con la que se comprueben las actividades.")
+    comprobaciones.registrar_envio(
+        deleg, exp, tipo, archivo_demo(f"{tipo}_{exp.folio}.pdf", tipo, exp),
+        descripcion="Entrega del escenario de prueba.", fecha_hecho=hoy if tipo == "aviso_termino" else None)
+    return [f"{exp.folio}: entrega «{tipo}» registrada"]
+
+
+def _verificada(u, exp):
+    """Completa la verificación en campo (o revisión documental en MFS) sin pagar M2 ni cerrar."""
+    from ejecucion import verificacion
+    from nucleo import montos
+
+    from .demo import archivo_demo
+
+    clave, deleg, hoy = exp.programa.clave, _ventanilla(u, exp), timezone.localdate()
+    if clave == "PEG" or exp.estado.clave in SIN_CIERRE:
+        return []
+    sin_rec = _sin_recurso(exp) and exp.estado.clave in (
+        "planta_entregada", "en_ejecucion", "comprobacion_enviada", "verificada", "concluida",
+    )
+    if not sin_rec and not exp.solicitudes_pago.filter(ministracion=1, estado="pagada").exists():
+        return []
+    v = verificacion.vigente(exp)
+    if v is not None:
+        if v.resultado == "incumplimiento" and not (v.datos or {}).get("aprobada_por_comite"):
+            raise ValidationError("La verificación registró un incumplimiento: lo atiende el seguimiento de incumplimientos.")
+        return []
+    hechas = _comprobacion(u, exp)
+    exp = _recargar(exp)
+    cfg, monto = verificacion.config(exp), montos.monto_si_aprobado(exp)
+    visita = not verificacion.motivo_sin_visita(exp)
+    verificacion.registrar_verificacion(
+        deleg if visita else _direccion(u, clave), exp, verificacion.documentos(exp)[0][0],
+        archivo_demo(f"verificacion_{exp.folio}.pdf", "Verificación", exp), fecha_visita=hoy if visita else None,
+        superficie_verificada=monto.superficie_ha if (cfg.get("superficie") and monto is not None and monto.por_hectarea) else None,
+        sobrevivencia="85" if cfg.get("sobrevivencia") else None, observaciones="Verificación del escenario de prueba.")
+    hechas.append(f"{exp.folio}: verificación registrada")
+    return hechas
+
+
+def _cierre_variado(u, clave):
+    """W-79 · Puebla el cierre del ejercicio con todos los tipos de casos para demostración ante el cliente:
+    - los casos concluidos normalmente en ``ejercicio_cerrado`` (en PEG con 12 reportes y 4 depósitos verificados),
+    - 1 caso en ``en_devolucion`` (incumplimiento con requerimiento emitido y saldo exigible > 0),
+    - 1 caso en ``reintegrada`` (incumplimiento con reintegro depositado y comprobante PDF en carpeta 08),
+    - 1 caso en ``lista_espera`` y 1 caso ``no_factible`` para que todas las cifras de Análisis del ejercicio
+      (aprobados, espera, incumplimientos, deudoras, saldo exigible, reintegrado, liberado y tasas) tengan datos reales.
+    Es idempotente: si ya existe un caso en cada situación, no crea duplicados.
+    """
+    from dictamen import seguimiento as dictamen_seguimiento
+    from seguimiento import incumplimientos, reasignacion
+    from seguimiento.models import CuentaReintegro
+
+    from .demo import archivo_demo
+
+    ej = _ejercicio(clave)
+    direccion = _direccion(u, clave)
+    hechas = []
+
+    falta_dev = not Expediente.objects.filter(ejercicio=ej, estado__clave="en_devolucion").exists()
+    falta_reint = not Expediente.objects.filter(ejercicio=ej, estado__clave="reintegrada").exists()
+    falta_espera = not Expediente.objects.filter(ejercicio=ej, estado__clave="lista_espera").exists()
+    falta_rech = not Expediente.objects.filter(ejercicio=ej, estado__clave="no_factible").exists()
+
+    cuantos_factibles = int(falta_dev) + int(falta_reint) + int(falta_espera)
+    folios_factibles = []
+    if cuantos_factibles:
+        agregados, _ = agregar(clave, cuantas=cuantos_factibles, destino=FACTIBLE)
+        folios_factibles = [str(item).split(" · ", 1)[0].strip() for item in agregados]
+    if falta_rech:
+        agregar(clave, cuantas=1, destino=TECNICO_NO)
+
+    if cuantos_factibles or falta_rech:
+        hechas += _comite(u, clave, en_espera=falta_espera)
+        hechas += _publicar(u, clave)
+
+    if not CuentaReintegro.objects.filter(programa=ej.programa, vigente=True).exists():
+        incumplimientos.registrar_cuenta(
+            u["finanzas"], ej.programa, "Protectora de Bosques del Estado de México (PROBOSQUE)",
+            "Banco del Estado de México", f"CLABE-REINT-{clave}-202600001", f"REINT-{clave}-2026",
+            "Cuenta bancaria para reintegros (escenario de demostración).",
+        )
+
+    def _procesar_incumplimiento(exp, *, comprobar_reintegro=False):
+        for paso_fn in (_notificar, _contrato, _firma, _planta, _pago):
+            paso_fn(u, _recargar(exp))
+        exp = _recargar(exp)
+        disponibles = dict(reasignacion.tipos_propuesta(exp))
+        tipo_prop = next(
+            (t for t in ("cancelacion", "baja_reportes", "baja_cheque", "desistimiento") if t in disponibles),
+            None,
+        )
+        if tipo_prop is None:
+            return
+        prop = reasignacion.proponer(
+            direccion, exp, tipo_prop,
+            "Incumplimiento de obligaciones comprometidas (escenario de demostración para cierre).",
+        )
+        sesion = _sesion_de_seguimiento(u, exp.ejercicio, f"Cancelación por incumplimiento · {exp.folio}")
+        acuerdo = reasignacion.llevar_a_sesion(u["comite"], prop, sesion, True)
+        quien = next(usr for usr in u.values() if usr.unidad_id == acuerdo.unidad_responsable_id)
+        dictamen_seguimiento.cumplir(quien, acuerdo, "Acuerdo ejecutado en escenario de cierre.")
+        exp = _recargar(exp)
+        req = exp.requerimientos.order_by("-id").first()
+        if req is None:
+            return
+        if incumplimientos.planta_aplica(exp):
+            incumplimientos.emitir_requerimiento(
+                u["juridica"], req, plantas=200, precio_planta="6.50",
+                fuente_precio="Listado de precios de planta de demostración 2026",
+            )
+        else:
+            incumplimientos.emitir_requerimiento(u["juridica"], req)
+        req.refresh_from_db()
+        if comprobar_reintegro:
+            incumplimientos.comprobar_deposito(
+                u["finanzas"], req, timezone.localdate(), req.monto_total,
+                f"REINT-{exp.folio}",
+                archivo_demo(f"reintegro_{exp.folio}.pdf", "Comprobante de depósito de reintegro", exp),
+            )
+            hechas.append(f"{exp.folio}: incumplimiento con reintegro comprobado (${req.monto_total:,.2f})")
+        else:
+            hechas.append(f"{exp.folio}: requerimiento de devolución emitido (${req.monto_total:,.2f} por cobrar)")
+
+    aprobados_nuevos = list(
+        Expediente.objects.filter(folio__in=folios_factibles, estado__clave="publicada").order_by("id")
+    )
+    if falta_dev and aprobados_nuevos:
+        _procesar_incumplimiento(aprobados_nuevos.pop(0), comprobar_reintegro=False)
+    if falta_reint and aprobados_nuevos:
+        _procesar_incumplimiento(aprobados_nuevos.pop(0), comprobar_reintegro=True)
+
+    hechas += _cierre_ejercicio(u, clave)
+    return hechas
+
+
+def _cierre_ejercicio(u, clave):
+    """Publica el padrón del ejercicio y envía el informe anual al Comité si aún no se han emitido."""
+    from seguimiento import cierre
+
+    ejercicio = _ejercicio(clave)
+    direccion = _direccion(u, clave)
+    hechas = []
+    if hasattr(cierre, "publicar_padron"):
+        try:
+            padron = cierre.publicar_padron(direccion, ejercicio)
+            hechas.append(f"{clave}: padrón de beneficiarios publicado ({getattr(padron, 'folio', 'listo')})")
+        except ValidationError:
+            pass
+    if hasattr(cierre, "enviar_informe"):
+        try:
+            inf = cierre.enviar_informe(direccion, ejercicio)
+            hechas.append(f"{clave}: informe anual de ejecución enviado al Comité ({getattr(inf, 'folio', 'listo')})")
+        except ValidationError:
+            pass
+    return hechas
+
+
 def _cerrar(u, exp):
     """Lo que sigue al primer pago, hasta antes del padrón: entrega de la persona, verificación que cumple, ministraciones
     restantes si las hay y cierre del expediente. También atiende los casos sin recurso monetario (plantaciones navideñas
     de PS, con planta ya entregada). En PEG recorre los reportes mensuales, acuses y pagos verificados disponibles hasta
     cerrar el ejercicio. Retoma lo que ya se hizo en pantalla. Una verificación con incumplimiento no se cierra sola: la
     atiende el seguimiento."""
-    from ejecucion import comprobaciones, verificacion
-    from nucleo import montos
+    from ejecucion import verificacion
     from seguimiento import cierre
 
-    from .demo import archivo_demo
-
-    clave, deleg, hoy = exp.programa.clave, _ventanilla(u, exp), timezone.localdate()
+    clave = exp.programa.clave
     if clave == "PEG":
         return _cerrar_peg(u, exp)
     sin_rec = _sin_recurso(exp) and exp.estado.clave in (
@@ -1284,26 +1604,7 @@ def _cerrar(u, exp):
     if exp.estado.clave in SIN_CIERRE or (
             not sin_rec and not exp.solicitudes_pago.filter(ministracion=1, estado="pagada").exists()):
         return []
-    hechas, v = [], verificacion.vigente(exp)
-    if v is None:
-        if not exp.comprobaciones.filter(tipo__in=ENTREGAS).exists():
-            tipos = [t["clave"] for t in comprobaciones.tipos_de_envio(exp)]
-            tipo = next((t for t in ENTREGAS if t in tipos), None)
-            if tipo is None:
-                raise ValidationError("El programa no tiene una entrega con la que se comprueben las actividades.")
-            comprobaciones.registrar_envio(
-                deleg, exp, tipo, archivo_demo(f"{tipo}_{exp.folio}.pdf", tipo, exp),
-                descripcion="Entrega del escenario de prueba.", fecha_hecho=hoy if tipo == "aviso_termino" else None)
-        cfg, monto = verificacion.config(exp), montos.monto_si_aprobado(exp)
-        visita = not verificacion.motivo_sin_visita(exp)
-        verificacion.registrar_verificacion(
-            deleg if visita else _direccion(u, clave), _recargar(exp), verificacion.documentos(exp)[0][0],
-            archivo_demo(f"verificacion_{exp.folio}.pdf", "Verificación", exp), fecha_visita=hoy if visita else None,
-            superficie_verificada=monto.superficie_ha if (cfg.get("superficie") and monto is not None and monto.por_hectarea) else None,
-            sobrevivencia="85" if cfg.get("sobrevivencia") else None, observaciones="Verificación del escenario de prueba.")
-        hechas.append(f"{exp.folio}: entrega recibida y verificada")
-    elif v.resultado == "incumplimiento" and not (v.datos or {}).get("aprobada_por_comite"):
-        raise ValidationError("La verificación registró un incumplimiento: lo atiende el seguimiento de incumplimientos.")
+    hechas = _verificada(u, exp)
     for n in verificacion.ministraciones_pendientes(_recargar(exp)):
         hechas += _ministrar(u, _recargar(exp), n)
     exp = _recargar(exp)
@@ -1313,8 +1614,47 @@ def _cerrar(u, exp):
     return hechas
 
 
-PASOS = {"visita": _visita, "validada": _validar, "dictaminada": _dictaminar, "notificada": _notificar, "contrato": _contrato, "firmada": _firma, "planta": _planta, "pagada": _pago,
-         "cerrada": _cerrar}
+PASOS = {
+    "visita": _visita,
+    "validada": _validar,
+    "dictaminada": _dictaminar,
+    "notificada": _notificar,
+    "contrato": _contrato,
+    "firmada": _firma,
+    "vale_emitido": _vale_emitido,
+    "planta": _planta,
+    "m1_reportes": lambda u, exp: _peg_reportes_ministracion(u, exp, 1),
+    "m1_pagada_sin_acuse": _peg_pagada_sin_acuse,
+    "m1_remitida": _psa_m1_remitida,
+    "pagada": _pago,
+    "m2_reportes": lambda u, exp: _peg_reportes_ministracion(u, exp, 2),
+    "m2_pagada": lambda u, exp: _peg_ministrar_n(u, exp, 2),
+    "m3_reportes": lambda u, exp: _peg_reportes_ministracion(u, exp, 3),
+    "m3_pagada": lambda u, exp: _peg_ministrar_n(u, exp, 3),
+    "m4_reportes": lambda u, exp: _peg_reportes_ministracion(u, exp, 4),
+    "m4_pagada": lambda u, exp: _peg_ministrar_n(u, exp, 4),
+    "comprobacion": _comprobacion,
+    "verificada": _verificada,
+    "cerrada": _cerrar,
+}
+
+_BASE_FIRMADA = ("visita", "validada", "dictaminada", "comite", "publicada", "notificada", "contrato", "firmada")
+RUTAS_GRANULARES = {
+    "vale_emitido": (*_BASE_FIRMADA, "vale_emitido"),
+    "m1_reportes": (*_BASE_FIRMADA, "m1_reportes"),
+    "m1_pagada_sin_acuse": (*_BASE_FIRMADA, "m1_reportes", "m1_pagada_sin_acuse"),
+    "m1_remitida": (*_BASE_FIRMADA, "m1_remitida"),
+    "m2_reportes": (*_BASE_FIRMADA, "planta", "pagada", "m2_reportes"),
+    "m2_pagada": (*_BASE_FIRMADA, "planta", "pagada", "m2_reportes", "m2_pagada"),
+    "m3_reportes": (*_BASE_FIRMADA, "planta", "pagada", "m2_reportes", "m2_pagada", "m3_reportes"),
+    "m3_pagada": (*_BASE_FIRMADA, "planta", "pagada", "m2_reportes", "m2_pagada", "m3_reportes", "m3_pagada"),
+    "m4_reportes": (*_BASE_FIRMADA, "planta", "pagada", "m2_reportes", "m2_pagada", "m3_reportes", "m3_pagada", "m4_reportes"),
+    "m4_pagada": (*_BASE_FIRMADA, "planta", "pagada", "m2_reportes", "m2_pagada", "m3_reportes", "m3_pagada", "m4_reportes", "m4_pagada"),
+    "comprobacion": (*_BASE_FIRMADA, "planta", "pagada", "comprobacion"),
+    "verificada": (*_BASE_FIRMADA, "planta", "pagada", "comprobacion", "verificada"),
+    "cierre_ejercicio": (*ETAPAS, "cierre_ejercicio"),
+    "cierre_variado": (*ETAPAS, "cierre_variado"),
+}
 DETENIDOS = ("no_factible", "desechada", "lista_espera", "faltantes", "validada", "enviada_direccion", "recibida", "baja",
              "cancelada", "suspendida", "sin_firma_en_plazo")
 
@@ -1349,8 +1689,8 @@ def avanzar(hasta, programas=None):
     los demás pasos solo mueven las del escenario. Cada paso mira el estado actual del expediente: si algo se hizo en
     pantalla (una firma, un oficio, un rechazo, una baja) lo respeta y sigue desde ahí. Si un expediente no puede avanzar,
     se anota el motivo y los demás siguen. Se puede repetir: lo que ya se hizo se omite."""
-    if hasta not in ETAPAS:
-        raise ValidationError(f"Etapa no reconocida: {hasta}. Son {', '.join(ETAPAS)}.")
+    if hasta not in ETAPAS_ACEPTADAS:
+        raise ValidationError(f"Etapa no reconocida: {hasta}. Son {', '.join(ETAPAS_ACEPTADAS)}.")
     if not cargado():
         raise ValidationError("Primero cargue el escenario (escenario_prueba cargar --programa CLAVE).")
     if programas is None:
@@ -1363,13 +1703,19 @@ def avanzar(hasta, programas=None):
                 f"Primero cargue el escenario de {', '.join(faltan)} "
                 f"(escenario_prueba cargar --programa {faltan[0]})."
             )
+    secuencia = RUTAS_GRANULARES[hasta] if hasta in RUTAS_GRANULARES else ETAPAS[:ETAPAS.index(hasta) + 1]
     u, hechas, problemas = _usuarios(), [], []
     for clave in elegidos:
         fallidos = set()
-        for etapa in ETAPAS[:ETAPAS.index(hasta) + 1]:
-            if etapa in ("comite", "publicada"):
-                hechas += _intentar(problemas, f"{clave}, {etapa}", _comite if etapa == "comite" else _publicar,
-                                    u, clave) or []
+        for etapa in secuencia:
+            if etapa in ("comite", "publicada", "cierre_ejercicio", "cierre_variado"):
+                fn = {
+                    "comite": _comite,
+                    "publicada": _publicar,
+                    "cierre_ejercicio": _cierre_ejercicio,
+                    "cierre_variado": _cierre_variado,
+                }[etapa]
+                hechas += _intentar(problemas, f"{clave}, {etapa}", fn, u, clave) or []
                 continue
             for exp in expedientes(clave):
                 if exp.pk in fallidos:
@@ -1385,10 +1731,11 @@ def avanzar(hasta, programas=None):
                     if r is None:
                         fallidos.add(exp.pk)
                 hechas += r or []
-    tarde = ETAPAS.index(hasta) > ETAPAS.index("dictaminada")
+    tarde = hasta in RUTAS_GRANULARES or ETAPAS.index(hasta) > ETAPAS.index("dictaminada")
     return Avance(hechas, [r for e, r in zip(expedientes(elegidos), resumen(elegidos))
                            if (tarde or not es_inicio(e)) and (e.estado.clave in DETENIDOS or (
-                               hasta in ("pagada", "cerrada") and e.estado.clave == "planta_entregada" and _sin_recurso(e)))],
+                               hasta in ("pagada", "cerrada", "comprobacion", "verificada", "cierre_ejercicio", "cierre_variado")
+                               and e.estado.clave == "planta_entregada" and _sin_recurso(e)))],
                   problemas)
 
 

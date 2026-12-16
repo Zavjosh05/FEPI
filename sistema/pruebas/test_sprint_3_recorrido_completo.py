@@ -219,7 +219,7 @@ def test_sprint_3_recorrido_completo_de_la_solicitud_al_padron(programa, contrat
 
 
 def test_sprint_3_recorrido_completo_peg_reportes_evaluacion_caspeg_y_cuatro_ministraciones(contratadas, cuenta_portal, usuarios,
-                                                                                            pdf, client):
+                                                                                            pdf, client, monkeypatch):
     """Guardabosques: el Guardabosque firma el 16-jun (cuenta del portal al firmar) y reporta cada mes, por el portal o en la
     Delegación; la Delegación revisa, la Dirección de Protección Forestal evalúa cada periodo y lo envía al CASPEG, que lo valida, y
     con cada evaluación validada se paga la ministración que cubre (1: junio; 2: julio y agosto; 3: septiembre y octubre; 4:
@@ -228,6 +228,7 @@ def test_sprint_3_recorrido_completo_peg_reportes_evaluacion_caspeg_y_cuatro_min
     u = usuarios
     with reloj.en("2026-06-16 10:00"):
         _, (exp,) = contratadas("PEG", cuantas=1)
+        monkeypatch.setitem(reportes.config(exp), "meses_por_ministracion", {"1": 1, "2": 2, "3": 2, "4": None})
         guardabosque = cuenta_portal(exp)
     deleg, dpf, finanzas = delegado_de(u, exp), u["dir_dpf"], u["finanzas"]
     assert exp.estado.clave == "contratada" and exp.beneficiaria.nombre != exp.solicitante.nombre

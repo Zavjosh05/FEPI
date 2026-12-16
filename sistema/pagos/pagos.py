@@ -340,15 +340,43 @@ def _generar_pdf_acuse_recepcion(pago, usuario, fecha_rec, observaciones, ahora)
     ]
     if observaciones:
         renglones.append(("Observaciones", observaciones))
+    from nucleo import firmas_graficas
+
+    fecha_local = timezone.localtime(ahora)
+    titulo_doc = f"Acuse de recibo del depósito · Ministración {pago.ministracion}"
+    folio_doc = f"REC-{exp.folio}-M{pago.ministracion}"
+    beneficiaria_nombre = exp.beneficiaria.nombre
+    firmas_formato = [
+        firmas_graficas.bloque_firma(
+            beneficiaria_nombre,
+            "Persona Guardabosque" if exp.programa.clave == "PEG" else "Persona beneficiaria",
+            firmado=True,
+            fecha=fecha_local,
+        ),
+        firmas_graficas.bloque_firma(
+            exp.delegacion.nombre,
+            "Recepción · PROBOSQUE",
+            unidad=exp.delegacion.nombre,
+            firmado=True,
+            fecha=fecha_local,
+            con_sello=True,
+        ),
+    ]
     html = render_to_string("documentos/formato_estandar_pdf.html", {
         "exp": exp,
-        "titulo": f"Acuse de recibo del depósito · Ministración {pago.ministracion}",
-        "folio": f"REC-{exp.folio}-M{pago.ministracion}",
-        "fecha_local": timezone.localtime(ahora),
+        "titulo_doc": titulo_doc,
+        "folio_solicitud": exp.folio,
+        "folio_documento": folio_doc,
+        "unidad_emisora": exp.delegacion.nombre,
+        "fecha_local": fecha_local,
         "renglones": renglones,
         "secciones": [],
         "nota": "Constancia de recepción del depósito registrada en el sistema (ROP PEG 10.1 fr. XV).",
         "leyenda_version_sistema": "Versión del sistema (constancia de recepción del depósito)",
+        "clave_formato": "ACUSE-DEPOSITO-ESTANDAR",
+        "version_sistema": True,
+        "firmado": True,
+        "firmas_formato": firmas_formato,
     })
     pdf_bytes = _pdf(html)
     return ContentFile(pdf_bytes, name=f"acuse_deposito_{pago.periodo or f'm{pago.ministracion}'}.pdf")

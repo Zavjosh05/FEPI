@@ -15,7 +15,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("accion", choices=["preparar", "cargar", "agregar", "avanzar", "estado", "plazos", "programas"])
-        parser.add_argument("--hasta", choices=escenario.ETAPAS, help="Etapa a la que se avanza.")
+        parser.add_argument("--hasta", choices=escenario.ETAPAS_ACEPTADAS, help="Etapa o hito granular al que se avanza.")
         parser.add_argument("--programa", nargs="+", type=str.upper, choices=escenario.PROGRAMAS, default=None,
                             help="Programas sobre los que actúa (p. ej. --programa CC).")
         parser.add_argument("--inicio", action="store_true",
@@ -68,7 +68,7 @@ class Command(BaseCommand):
                 return
             if accion == "avanzar":
                 if not hasta:
-                    raise CommandError("Indique la etapa: --hasta " + "|".join(escenario.ETAPAS))
+                    raise CommandError("Indique la etapa: --hasta " + "|".join(escenario.ETAPAS_ACEPTADAS))
                 hechas, detenidas, problemas = escenario.avanzar(hasta, programa)
                 for texto in hechas or ["Nada por avanzar: las solicitudes ya están en esa etapa."]:
                     self.stdout.write(f"  {texto}")

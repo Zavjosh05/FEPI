@@ -1,4 +1,4 @@
-<!doctype html>
+{% load firmas_tags %}<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -12,6 +12,14 @@
   table { width: 100%; border-collapse: collapse; margin-top: 10px; }
   th, td { font-size: 8.6pt; text-align: left; padding: 3px 5px; border: 1px solid #d3d9d4; }
   th { background: #eef3ef; }
+  .firmas { margin-top: 30px; width: 100%; border-collapse: collapse; break-inside: avoid; page-break-inside: avoid; }
+  .firmas td { border: none; text-align: center; vertical-align: bottom; padding: 8px 12px 4px 12px; }
+  .firma-trazo { min-height: 46px; text-align: center; margin-bottom: -4px; }
+  .firma-trazo svg { max-width: 165px; max-height: 50px; vertical-align: bottom; }
+  .firma-linea { border-top: 1px solid #333; width: 52%; margin: 4px auto 3px auto; }
+  .firma-nombre { font-size: 8.6pt; font-weight: bold; color: #1d1d1d; }
+  .firma-cargo { font-size: 7.8pt; color: #555; }
+  .sello-svg { display: inline-block; vertical-align: middle; max-width: 78px; max-height: 78px; margin-left: 6px; }
 </style>
 </head>
 <body>
@@ -28,5 +36,18 @@
   <tbody>{% for f in filas %}<tr><td>{{ f.orden }}</td><td>{{ f.folio }}</td><td>{{ f.persona }}</td><td>{{ f.predio }}</td><td>{{ f.listado }}</td></tr>{% empty %}<tr><td colspan="5">Sin solicitudes dictaminadas.</td></tr>{% endfor %}</tbody>
 </table>
 {% endif %}
+<table class="firmas">
+  <tr>
+    <td>
+      <div class="firma-trazo">
+        {% if sesion.creada_por %}{% firma_autografa sesion.creada_por "Secretaría Técnica del Comité" ancho=160 alto=48 %}{% else %}{% firma_autografa "Secretaría Técnica del Comité" "Comité de Dictaminación" ancho=160 alto=48 %}{% endif %}
+        {% sello_probosque "Comité de Dictaminación" sesion.fecha_hora "PROBOSQUE · COMITÉ" "#4a2c5a" 76 %}
+      </div>
+      <div class="firma-linea"></div>
+      <div class="firma-nombre">{% if sesion.creada_por %}{{ sesion.creada_por.get_full_name|default:sesion.creada_por }}{% else %}Secretaría Técnica del Comité{% endif %}</div>
+      <div class="firma-cargo">Secretaría Técnica · {{ sesion.integrantes.nombre|default:"Comité de Dictaminación" }}</div>
+    </td>
+  </tr>
+</table>
 </body>
 </html>

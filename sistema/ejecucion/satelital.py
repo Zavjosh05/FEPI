@@ -393,3 +393,56 @@ def confirmar_con_verificacion(verificacion_obj):
     ultima._change_reason = "Confirmación con verificación en campo"
     ultima.save(update_fields=["verificacion", "confirmacion", "nota_confirmacion"])
     return ultima
+
+
+def _cifras_para_ficha(cifras):
+    """Convierte el JSON ``cifras`` de ``RevisionSatelital`` en renglones legibles para la ficha PDF."""
+    if not isinstance(cifras, dict) or not cifras:
+        return []
+    filas = []
+    etiquetas = {
+        "cobertura_2023_ha": "Cobertura arbórea 2023 (ha)",
+        "cobertura_2024_ha": "Cobertura arbórea 2024 (ha)",
+        "cobertura_2025_ha": "Cobertura arbórea 2025 (ha)",
+        "estable_ha": "Superficie estable (ha)",
+        "perdida_incendio_ha": "Pérdida por incendio (ha)",
+        "otra_perdida_ha": "Otra pérdida de cobertura (ha)",
+        "ganancia_ha": "Ganancia de cobertura (ha)",
+        "ultimo_anio_perdida": "Último año de pérdida detectado",
+        "pixeles_evaluados": "Píxeles evaluados (10 m)",
+    }
+    for k, v in cifras.items():
+        if v is None or v == "":
+            continue
+        if isinstance(v, dict):
+            resumen = ", ".join(f"{sk}: {sv}" for sk, sv in v.items() if sv not in (None, ""))
+            if resumen:
+                filas.append((etiquetas.get(k, k.replace("_", " ").capitalize()), resumen))
+        else:
+            filas.append((etiquetas.get(k, k.replace("_", " ").capitalize()), str(v)))
+    return filas
+
+
+def render_ficha_satelital_html(revision):
+    """W-79 (4.4) · Renderiza el HTML de la ficha PDF de una ``RevisionSatelital``."""
+    from django.template.loader import render_to_string
+
+    exp = revision.expediente
+    return render_to_string("documentos/revision_satelital_pdf.html", {
+        "exp": exp,
+        "revision": revision,
+        "cifras_filas": _cifras_para_ficha(revision.cifras),
+        "fecha_revision_local": timezone.localtime(revision.registrada_en),
+        "titulo_doc": "Ficha de Revisión Satelital Preliminar",
+        "folio_solicitud": exp.folio,
+        "unidad_emisora": exp.delegacion.nombre if exp.delegacion_id else "PROBOSQUE",
+        "fecha_local": timezone.localtime(timezone.now()),
+        "pie_pagina": f"Revisión satelital · {exp.folio}",
+    })
+
+
+def generar_ficha_satelital_pdf(revision):
+    """W-79 (4.4) · Genera el PDF al vuelo de la ficha de revisión satelital."""
+    from nucleo.acuses import _pdf
+
+    return _pdf(render_ficha_satelital_html(revision))
