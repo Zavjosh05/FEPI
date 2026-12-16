@@ -22,6 +22,24 @@ regeneran sin red con `python src/fuente_mapbiomas.py estadisticas --solo-compar
   con el agropecuario y no se suma.
 - `bosque_por_municipio.csv`: bosque de MapBiomas por municipio y año junto a la Calculadora.
 
+Del ráster (`python src/fuente_mapbiomas.py resumen`), en la malla de 90 m de la página (UTM 14N, izq 330090,
+arriba 2243380, 2357 × 2358; el píxel de 30 m más cercano al centro de cada celda, sin mezclar clases) y con la
+superficie común: celdas observadas en los 16 años (2,233,213 ha de 2,233,756):
+
+- `ruido_anual.csv`: % de celdas que cambian de clase agrupada (y de bosque / no bosque) de un año al siguiente.
+- `transiciones.csv`: ha de clase a clase para cada par consecutivo y para 2010 → 2025; «Bosque» es el natural
+  y la plantación va aparte.
+- `resumen_municipios.csv`: ha por municipio, año y clase (clases del histórico, «Bosque» y tipos de bosque).
+- `bosque_por_anio_malla90.csv` y `vegetacion_natural_malla90.csv`: lo mismo que las tablas de la API, pero desde
+  el ráster; `bosque_zona_forestal_ha` es el bosque MapBiomas dentro de la zona forestal INEGI de la Calculadora.
+- `cuadre_api.csv`: ha por municipio, año y clase de la API contra el ráster a resolución nativa (área de cada
+  píxel en grados) y en la malla de 90 m.
+- `capas/mapbiomas_AAAA.png`: una capa por año para la página. PNG gris de 8 bits en la malla de la página,
+  ~0.55 MB por año (8.8 MB los 16). Valores (`malla.json`): 0 fuera del estado, 10 no observado, 1 agua,
+  2 plantación forestal, 4 vegetación inundada, 5 cultivos, 7 zona construida, 8 suelo desnudo, 9 nieve y
+  hielo, 11 pastizal y matorral, 12 bosque templado, 13 bosque tropical seco, 14 bosque tropical húmedo,
+  15 manglar, 16 bosque sin nivel 2.
+
 ## Lectura (16-dic-2026)
 
 | Año | MapBiomas bosque | Templado | Tropical seco | Calculadora rápida | Calculadora oficial |
@@ -44,4 +62,16 @@ regeneran sin red con `python src/fuente_mapbiomas.py estadisticas --solo-compar
 - La referencia de otro proyecto del equipo (subtema `coverage_lclu`, probablemente la Colección 1.0) daba
   1,273,108 ha en 2016 y 1,283,430 en 2025, con templado 653,627 y tropical seco 625,517. La 1.1 da totales
   parecidos (1,267,639 y 1,281,495) pero reparte distinto templado y tropical seco.
-- Ruido anual y transiciones por píxel: pendientes del ráster (ver el LEEME de los datos).
+- **Cuadre con la API.** Estado: el ráster nativo da +0.30 % en todas las clases (diferencia sistemática en la
+  fórmula del área del píxel: aquí esfera autálica) y la malla de 90 m −0.09 % en bosque (muestreo de 1 de cada
+  9 píxeles). Municipios con más de 1,000 ha de la clase: mediana 0.23 % y percentil 95 1.4 % en la malla de
+  90 m; en bosque, 98 % de los casos bajo 2 %. Las diferencias grandes vienen de límites municipales distintos
+  (MapBiomas usa los suyos; aquí `municipios_edomex.gpkg`): Cuautitlán −21 % en zona construida, Santo Tomás
+  −3.2 % y Otzoloapan −2.6 % en bosque, y se ven igual a resolución nativa.
+- **Ruido anual** (cambio de clase agrupada en la superficie común): 1.2–1.6 % casi todos los años, contra 6.2–
+  8.3 % de Impact Observatory; picos en 2011 → 2012 (3.2 %, Landsat 7 con bandeo) y 2024 → 2025 (3.6 %, último
+  año). Cambio de bosque / no bosque: 0.8–1.3 % (2.9 % en 2024 → 2025). MapBiomas aplica filtros temporales,
+  por eso es mucho más estable.
+- **Transiciones del bosque:** cada año pierde 8,500–21,000 ha y gana 5,600–24,000 ha, sobre todo hacia y desde
+  cultivos y pastizal; 2010 → 2025 pierde 79,097 y gana 71,806 (neto −7,291), con pastizal y matorral como
+  principal destino (41,282 ha). En 2024 → 2025 gana 43,892 ha: el salto del último año.

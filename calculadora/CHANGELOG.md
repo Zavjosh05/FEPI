@@ -50,14 +50,19 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
     y casi tres veces la Calculadora (460,171 / 459,947 ha en la serie rápida 2023 / 2025). Toda la vegetación
     natural suma 1,285,866 ha en 2025 (matorral 0, sabana y pastizal natural 9 ha, inundable 4,307, plantación
     55): ninguna combinación de clases baja a los ~1.07 millones de ha de PROBOSQUE.
-  - Para el ráster (mapa, transiciones por píxel y ruido anual): `descargar` recorta cada GeoTIFF anual al estado
-    (ruta, .zip o URL por `/vsicurl/`; uint8 DEFLATE en `datos/edomex/mapbiomas/`), `agrupar` lleva la leyenda a
-    las clases del histórico de Impact Observatory con el bosque natural aparte y `resumen`, `transiciones`,
-    `bosque_por_anio`, `ruido` y `vegetacion_natural` trabajan en la malla de 90 m en UTM 14N con la superficie
-    observada en todos los años. Falta bajar el ráster: no hay COG públicos y la exportación de la plataforma
-    queda pendiente de autorización.
-  - Siete pruebas sin red en `pruebas/test_fuente_mapbiomas.py`. `resultados/validacion_mapbiomas/` queda
-    habilitada en `.gitignore`.
+  - Ráster: exportación de la plataforma autorizada por Joshua (sin cuenta, un solo trabajo 2010–2025, zip de
+    67 MB). `descargar` lo recorta al límite estatal (uint8 DEFLATE, 40 MB los 16 años en
+    `datos/edomex/mapbiomas/`, ignorado por git) y borra los originales. `agrupar` lleva la leyenda a las clases
+    del histórico de Impact Observatory con el bosque natural aparte; `resumen` trabaja en la malla de 90 m de la
+    página con la superficie observada en todos los años y escribe ruido anual, transiciones, ha por municipio,
+    `cuadre_api.csv` y una capa PNG por año para la página (`capas/`, ~0.55 MB cada una).
+  - Cuadre con la API: estado +0.30 % a resolución nativa (fórmula del área del píxel) y −0.09 % de bosque en la
+    malla de 90 m; municipios: mediana 0.23 %, percentil 95 1.4 %; las diferencias mayores son de límites
+    municipales (Cuautitlán, Santo Tomás, Otzoloapan).
+  - Ruido anual: 1.2–1.6 % de las celdas cambian de clase casi todos los años (3.2 % en 2011 → 2012 y 3.6 % en
+    2024 → 2025), contra 6.2–8.3 % de Impact Observatory.
+  - Ocho pruebas sin red en `pruebas/test_fuente_mapbiomas.py`. `resultados/validacion_mapbiomas/` queda
+    habilitada en `.gitignore` (11 MB, de ellos 8.8 MB de capas PNG).
 
 - **Estimación de la pérdida y la ganancia por especie** (C-27, HU-7.5): debajo de «Pérdida y ganancia por
   tipo de bosque», en el balance del municipio y en el del Estado, una tabla plegable «Estimación por especie

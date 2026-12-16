@@ -241,10 +241,11 @@ def vegetacion_desde_estadisticas(ha):
 # ---------------------------------------------------------------- malla de 90 m
 
 def malla(limite=LIMITE, tam=TAM):
-    """Malla de `tam` m en UTM 14N alineada a múltiplos de `tam` que cubre el estado."""
+    """Malla de `tam` m en UTM 14N que cubre el estado, con la esquina alineada a 10 m: es la misma
+    malla de la página (`docs/calculadora/datos/indice.json`: izq 330090, arriba 2243380, 2357 × 2358)."""
     import geopandas as gpd
     x0, y0, x1, y1 = gpd.read_file(limite).to_crs(CRS).total_bounds
-    izq, arriba = np.floor(x0 / tam) * tam, np.ceil(y1 / tam) * tam
+    izq, arriba = np.floor(x0 / 10) * 10, np.ceil(y1 / 10) * 10
     ancho, alto = int(np.ceil((x1 - izq) / tam)), int(np.ceil((arriba - y0) / tam))
     return {"crs": CRS, "izq": float(izq), "arriba": float(arriba), "tam": tam,
             "alto": alto, "ancho": ancho}
@@ -446,8 +447,89 @@ def generar(carpeta=CARPETA, salida=RAIZ / "resultados" / "validacion_mapbiomas"
             round(float(np.count_nonzero(comun)) * TAM * TAM / 10000, 2),
             "estado_ha": round(float(np.count_nonzero(municipio > 0)) * TAM * TAM / 10000, 2),
             "zona_forestal_ha": round(float(np.count_nonzero(zona)) * TAM * TAM / 10000, 2)}
+    capas = salida / "capas"
+    capas.mkdir(exist_ok=True)
+    for a in anios:
+        (capas / f"mapbiomas_{a}.png").write_bytes(capa_pagina(mapas[a], municipio > 0))
+    meta["capas"] = {"formato": "PNG gris de 8 bits en la malla de la página", "valores": VALORES_CAPA}
+    if Path(ESTADISTICAS / "area_por_municipio.csv").exists():
+        filas = cuadre_api(carpeta, mapas, municipio, nombres, anios)
+        _escribir(salida / "cuadre_api.csv", ["unidad", "anio", "clase", "ha_api", "ha_nativo",
+                                              "ha_malla90", "dif_nativo_pct", "dif_malla90_pct"], filas)
     (salida / "malla.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     return meta
+
+
+# Valores de la capa de la página: clases del histórico, con el bosque natural por tipo aparte
+VALORES_CAPA = {0: "fuera del estado", 10: "no observado", **{k: v for k, v in CLASES.items() if k != 2},
+                2: "Plantación forestal", 12: "Bosque templado", 13: "Bosque tropical seco",
+                14: "Bosque tropical húmedo", 15: "Manglar", 16: "Bosque sin nivel 2"}
+
+
+def capa_pagina(codigos, dentro):
+    """PNG de una banda (uint8) en la malla de 90 m con los valores de `VALORES_CAPA`."""
+    from io import BytesIO
+    from PIL import Image
+    v = agrupar(codigos)
+    v = np.where(observado(codigos), v, 10).astype(np.uint8)
+    for valor, codigo in ((12, 88), (13, 89), (14, 3), (15, 5), (16, 1)):
+        v[codigos == codigo] = valor
+    v[~dentro] = 0
+    salida = BytesIO()
+    Image.fromarray(v).save(salida, format="PNG", optimize=True)
+    return salida.getvalue()
+
+
+def _area_pixel_4326(transform, alto):
+    """ha de cada fila de píxeles de una malla en grados (esfera autálica de WGS84)."""
+    r = 6371007.2
+    lat = transform.f + transform.e * np.arange(alto + 1)
+    fajas = np.abs(np.sin(np.radians(lat[:-1])) - np.sin(np.radians(lat[1:])))
+    return r * r * np.radians(abs(transform.a)) * fajas / 10000
+
+
+def cuadre_api(carpeta, mapas, municipio, nombres, anios):
+    """Compara las ha por municipio y clase del ráster con las de la API: a resolución nativa (área
+    de cada píxel en grados) y en la malla de 90 m (una muestra de cada 9 píxeles)."""
+    import geopandas as gpd
+    api = leer_estadisticas()
+    clases = {**{CLASES[k]: [c for c in v if c not in NIVEL_1] for k, v in GRUPOS.items()},
+              "Bosque": [c for c in BOSQUE if c not in NIVEL_1]}
+    ha90 = TAM * TAM / 10000
+    n = len(nombres)
+    filas = []
+    for anio in anios:
+        with rasterio.open(Path(carpeta) / f"mapbiomas_{anio}.tif") as src:
+            if anio == anios[0]:
+                gdf = gpd.read_file(MUNICIPIOS).to_crs(src.crs)
+                mun_nat = rasterize(((g, i + 1) for i, g in enumerate(gdf.geometry)),
+                                    out_shape=src.shape, transform=src.transform, dtype="uint16")
+                area = np.broadcast_to(_area_pixel_4326(src.transform, src.height)[:, None], src.shape)
+            nativo = src.read(1)
+        for clase, codigos in clases.items():
+            sel = np.isin(nativo, codigos)
+            nat = np.bincount(mun_nat[sel], weights=area[sel], minlength=n + 1)
+            sel90 = np.isin(mapas[anio], codigos)
+            m90 = np.bincount(municipio[sel90], minlength=n + 1) * ha90
+            nat[0], m90[0] = nat[1:].sum(), m90[1:].sum()
+            for i in range(n + 1):
+                unidad = "Estado de México" if i == 0 else nombres[i - 1]
+                ref = api.get((unidad, anio)) or api.get((_buscar(api, unidad), anio))
+                if ref is None:
+                    continue
+                h = sum(ref.get(c, 0.0) for c in codigos)
+                filas.append([unidad, anio, clase, round(h, 2), round(nat[i], 2), round(m90[i], 2),
+                              round(100 * (nat[i] - h) / h, 3) if h else "",
+                              round(100 * (m90[i] - h) / h, 3) if h else ""])
+    return filas
+
+
+def _buscar(api, unidad):
+    """Nombre de la API para un municipio del gpkg (mayúsculas y acentos distintos)."""
+    clave = _clave(unidad)
+    if not hasattr(_buscar, "indice"):
+        _buscar.indice = {_clave(u): u for u, _ in api}
+    return _buscar.indice.get(clave)
 
 
 def serie_calculadora_municipal(ruta):

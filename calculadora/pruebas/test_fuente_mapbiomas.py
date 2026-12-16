@@ -213,3 +213,16 @@ def test_mapbiomas_estadisticas_de_la_plataforma_sin_doble_conteo(fm, tmp_path):
     with open(tmp_path / "salida" / "bosque_por_municipio.csv", encoding="utf-8") as f:
         assert next(csv.DictReader(f)) == {"unidad": "Acolman", "anio": "2016", "bosque_mapbiomas_ha": "910.0",
                                            "calculadora_rapida_ha": "12.5"}
+
+
+def test_mapbiomas_capa_de_la_pagina_y_area_del_pixel(fm):
+    from io import BytesIO
+    from PIL import Image
+    codigos = np.array([[88, 89, 3, 5], [9, 27, 19, 66]], dtype=np.uint8)
+    dentro = np.array([[True, True, True, True], [True, True, True, False]])
+    capa = np.array(Image.open(BytesIO(fm.capa_pagina(codigos, dentro))))
+    assert capa.tolist() == [[12, 13, 14, 15], [2, 10, 5, 0]]
+    assert set(np.unique(capa)) <= set(fm.VALORES_CAPA)
+    # un píxel de 1″ × 1″ cerca del ecuador mide ~0.0955 ha
+    t = from_origin(-99.0, 1 / 3600, 1 / 3600, 1 / 3600)
+    assert fm._area_pixel_4326(t, 1)[0] == pytest.approx(0.0955, rel=2e-3)
