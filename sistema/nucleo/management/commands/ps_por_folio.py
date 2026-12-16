@@ -9,12 +9,13 @@ class Command(BaseCommand):
     help = (
         "Script específico de PS para mover un solo folio por sus etapas (visita, vale y planta, primera ministración, "
         "aviso de término, verificación, segunda ministración y cierre) sin tocar los demás expedientes. Acciones: "
-        "«listar», «estado --folio FOLIO» y «mover --folio FOLIO --hasta ETAPA»."
+        "«listar», «estado --folio FOLIO» y «mover --folio FOLIO --hasta ETAPA». --folio acepta varios folios o «todos»."
     )
 
     def add_arguments(self, parser):
         parser.add_argument("accion", choices=["listar", "estado", "mover"])
-        parser.add_argument("--folio", default=None, help="Folio del expediente de PS.")
+        parser.add_argument("--folio", nargs="+", default=None,
+                            help="Uno o varios folios de PS, o «todos» (todos los de PS del ejercicio).")
         parser.add_argument("--hasta", choices=srv.DESTINOS, default=None, help="Etapa a la que se lleva el folio.")
 
     def handle(self, *args, accion, folio, hasta, **opciones):
@@ -22,12 +23,19 @@ class Command(BaseCommand):
             if accion == "listar":
                 self._imprimir_lista(srv.listar_ps())
                 return
+            folios = srv.folios_de(folio)
             if accion == "estado":
-                self._imprimir_resultado(srv.estado_registro(folio), mostrar_pasos=False)
+                for i, f in enumerate(folios):
+                    if i:
+                        self.stdout.write("")
+                    self._imprimir_resultado(srv.estado_registro(f), mostrar_pasos=False)
                 return
             if not hasta:
                 raise CommandError(f"Indica --hasta: {', '.join(srv.DESTINOS)}.")
-            self._imprimir_resultado(srv.mover_registro(folio, hasta), mostrar_pasos=True)
+            if len(folios) == 1:
+                self._imprimir_resultado(srv.mover_registro(folios[0], hasta), mostrar_pasos=True)
+                return
+            self._imprimir_grupo(srv.mover_grupo(folios, hasta), hasta)
         except ValidationError as e:
             raise CommandError("; ".join(e.messages)) from e
 
@@ -63,3 +71,22 @@ class Command(BaseCommand):
         self.stdout.write(f"Aviso:        {r['aviso']}")
         self.stdout.write(f"Verificación: {r['verificacion']}")
         self.stdout.write("Expediente digital: " + reverse("nucleo:expediente_digital", args=[exp.folio]))
+
+    def _imprimir_grupo(self, resultados, hasta):
+        movidos = sum(1 for _, res, _ in resultados if res is not None)
+        self.stdout.write(self.style.SUCCESS(
+            f"=== {movidos} de {len(resultados)} folio(s) de PS hacia «{srv.DESCRIPCION[hasta]}» ==="))
+        for folio, res, motivo in resultados:
+            self.stdout.write("")
+            if res is None:
+                self.stdout.write(self.style.WARNING(f"{folio}: no avanzó. {motivo}"))
+                continue
+            r = res.resumen
+            pagadas = ",".join(str(m["numero"]) for m in r["ministraciones"] if m["pagada"]) or "ninguna"
+            self.stdout.write(f"{folio} · {r['estado']} · vale: {r['vale']} · pagos: [{pagadas}]")
+            for linea in res.pasos or ["  Sin cambios: ya había alcanzado esa etapa."]:
+                self.stdout.write(f"  {linea}")
+        if movidos < len(resultados):
+            self.stdout.write("")
+            self.stdout.write(self.style.WARNING(
+                f"{len(resultados) - movidos} folio(s) no avanzaron; el motivo de cada uno está arriba."))

@@ -181,6 +181,11 @@ Desde WSL, dentro de `sistema/`, puedes dejar el tercer depósito pendiente de c
 `bash scripts_prueba/peg_ministraciones.sh 3 FOLIO enviado`. Sustituye `FOLIO` por el de tu caso.
 Para consultar usa `bash scripts_prueba/peg_ministraciones.sh estado FOLIO`.
 
+También puedes mover un grupo: escribe varios folios separados con espacio, o `todos` para todos los de PEG
+2026, por ejemplo `bash scripts_prueba/peg_ministraciones.sh 2 FOLIO1 FOLIO2 reportes` o
+`bash scripts_prueba/peg_ministraciones.sh cierre todos`. Cada folio avanza por su cuenta: si uno no puede, el
+script dice por qué y sigue con los demás. Los folios que no escribes no cambian.
+
 ## Avanzar un folio de Plantaciones Sustentables en la demostración
 
 Abre [PS/por_folio.bat](scripts_prueba/PS/por_folio.bat) con la demostración en marcha. Muestra los folios de PS
@@ -206,6 +211,11 @@ cierre llega directo desde la planta.
 
 Desde WSL, dentro de `sistema/`, puedes dejar un vale listo para el vivero con
 `bash scripts_prueba/ps_por_folio.sh vale FOLIO` y consultar con `bash scripts_prueba/ps_por_folio.sh estado FOLIO`.
+
+También puedes mover un grupo a la misma etapa: escribe varios folios separados con espacio, o `todos` para todos
+los de PS 2026, por ejemplo `bash scripts_prueba/ps_por_folio.sh planta FOLIO1 FOLIO2` o
+`bash scripts_prueba/ps_por_folio.sh m1 todos`. Cada folio avanza por su cuenta: si uno no puede (lista de espera,
+no factible o esperando al Comité), el script dice por qué y sigue con los demás. Los folios que no escribes no cambian.
 
 ## Usuarios de demostración
 

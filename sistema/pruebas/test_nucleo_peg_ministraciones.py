@@ -224,3 +224,28 @@ def test_hu_5_2_rechaza_folio_ajeno_o_vacio(catalogos):
         srv.mover_registro(folio_cc, "1")
     with pytest.raises(ValidationError, match="Indica el folio"):
         srv.mover_registro(" ", "1")
+
+
+def test_hu_5_2_peg_mueve_un_grupo_de_folios_y_deja_fuera_a_los_demas(catalogos):
+    """Varios folios de PEG van al mismo destino uno por uno; los que no se nombran no cambian."""
+    with reloj.en("2026-12-15 10:00", tic=2):
+        escenario.cargar_inicio(["PEG"])
+        assert escenario.avanzar("firmada", ["PEG"]).problemas == []
+        f1, f2, f3, *_ = escenario.expedientes("PEG").order_by("id").values_list("folio", flat=True)
+
+        resultados = srv.mover_grupo([f1, f2], "1", "reportes")
+        assert [f for f, _, _ in resultados] == [f1, f2]
+        for f in (f1, f2):
+            exp = srv.resolver_expediente(f)
+            assert exp.comprobaciones.filter(tipo="reporte_mensual").count() == 3
+            assert not exp.solicitudes_pago.exists()
+        assert not srv.resolver_expediente(f3).comprobaciones.exists()
+
+        out = StringIO()
+        call_command("peg_ministraciones", "mover", "--hasta", "1", "--modo", "solicitud", "--folio", f1, f2, stdout=out)
+        assert "=== 2 de 2 folio(s) de PEG hacia la ministración 1 (solicitud) ===" in out.getvalue()
+        assert all(srv.resolver_expediente(f).solicitudes_pago.get(ministracion=1).estado == "aceptada" for f in (f1, f2))
+        assert not srv.resolver_expediente(f3).solicitudes_pago.exists()
+
+        resultados = srv.mover_grupo(["todos"], "1", "reportes")
+        assert len(resultados) == 5 and all(res is not None for _, res, _ in resultados)

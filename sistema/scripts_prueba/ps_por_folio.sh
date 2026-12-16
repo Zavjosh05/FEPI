@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# Avance de un único folio de PS en la demostración. Los avances de todos los casos siguen en PS/.
+# Avance de PS por folio en la demostración: uno, varios o todos los folios a la misma etapa.
 #   bash scripts_prueba/ps_por_folio.sh listar
 #   bash scripts_prueba/ps_por_folio.sh estado PS-2026-AME-0001
 #   bash scripts_prueba/ps_por_folio.sh vale PS-2026-AME-0001
+#   bash scripts_prueba/ps_por_folio.sh planta PS-2026-AME-0001 PS-2026-VAL-0003
+#   bash scripts_prueba/ps_por_folio.sh m1 todos
 set -eu
 cd "$(dirname "$0")/.."
 ETAPAS="visita validada dictaminada notificada contrato firmada vale planta m1 aviso verificada m2 cierre"
 uso() {
-    echo "Uso: $0 listar | estado FOLIO | ETAPA FOLIO" >&2
+    echo "Uso: $0 listar | estado FOLIO... | ETAPA FOLIO... (o «todos» en lugar de los folios)" >&2
     echo "Etapas: $ETAPAS" >&2
     exit 2
 }
@@ -19,11 +21,13 @@ ps_folio() {
     docker compose exec -T web python manage.py ps_por_folio "$@"
 }
 accion=${1:-listar}
-folio=${2:-}
+[[ $# -gt 0 ]] && shift
+folios=("$@")
 if [[ $accion == interactivo ]]; then
     ps_folio listar
-    read -r -p "Folio de PS (obligatorio): " folio
-    [[ -n $folio ]] || uso
+    read -r -p "Folios de PS (uno o varios separados con espacio, o «todos»): " entrada
+    read -r -a folios <<<"$entrada"
+    [[ ${#folios[@]} -gt 0 ]] || uso
     echo "Etapas (cada una hace también las anteriores que falten):"
     echo "  visita      visita de campo y polígono"
     echo "  validada    expediente validado por la Dirección"
@@ -42,7 +46,7 @@ if [[ $accion == interactivo ]]; then
     echo "  estado      solo ver cómo va"
     read -r -p "Etapa: " accion
     if [[ $accion != estado ]]; then
-        read -r -p "¿Avanzar $folio hasta $accion? [s/N] " confirmar
+        read -r -p "¿Avanzar ${folios[*]} hasta $accion? [s/N] " confirmar
         [[ $confirmar == [sS] ]] || exit 0
     fi
 fi
@@ -51,7 +55,7 @@ case " listar estado $ETAPAS " in
     *) uso ;;
 esac
 case "$accion" in
-    listar) [[ $# -le 1 ]] || uso; ps_folio listar ;;
-    estado) [[ -n $folio ]] || uso; ps_folio estado --folio "$folio" ;;
-    *) [[ -n $folio ]] || uso; ps_folio mover --hasta "$accion" --folio "$folio" ;;
+    listar) [[ ${#folios[@]} -eq 0 ]] || uso; ps_folio listar ;;
+    estado) [[ ${#folios[@]} -gt 0 ]] || uso; ps_folio estado --folio "${folios[@]}" ;;
+    *) [[ ${#folios[@]} -gt 0 ]] || uso; ps_folio mover --hasta "$accion" --folio "${folios[@]}" ;;
 esac

@@ -430,8 +430,12 @@ En demostración (`CARGAR_DEMO=1`, `VIGENCIA_PRUEBAS=1` o `PILOTO_SIN_FECHAS=1`)
 ```powershell
 .\scripts_prueba\PS\por_folio.bat listar
 .\scripts_prueba\PS\por_folio.bat vale PS-2026-AME-0001
+.\scripts_prueba\PS\por_folio.bat planta PS-2026-AME-0001 PS-2026-VAL-0003
+.\scripts_prueba\PS\por_folio.bat m1 todos
 .\scripts_prueba\PS\por_folio.bat estado PS-2026-AME-0001
 ```
+
+Se puede mover **un folio, un grupo** (varios folios separados con espacio) **o todos** (`todos`) a la misma etapa. Cada folio avanza por su cuenta: si uno no puede, el script dice por qué y sigue con los demás, y los folios que no escribes no cambian. `PEG/por_folio.bat` acepta lo mismo, con el punto de parada al final: `.\scripts_prueba\PEG\por_folio.bat 2 PEG-2026-AME-0001 PEG-2026-TOL-0002 reportes`.
 
 Etapas: `visita`, `validada`, `dictaminada`, `notificada`, `contrato`, `firmada`, `vale` (vale sin surtir), `planta` (vale surtido), `m1` (primera ministración), `aviso` (aviso de término), `verificada`, `m2` (ministraciones restantes sin cerrar) y `cierre`. El Comité y la publicación son de todo el listado: si el folio espera alguno de los dos, el script lo dice y hay que correr `PS/05_comite.bat` o `PS/06_publicar.bat`. Detalle en el `README.md` del sistema.
 

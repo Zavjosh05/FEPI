@@ -18,6 +18,9 @@ propias de PS quedan separadas para revisarlas en pantalla:
 
 Usa únicamente los pasos de ``nucleo.escenario`` (que a su vez usan los servicios del sistema), respeta lo que ya se hizo
 en pantalla y se puede repetir: lo que ya está hecho se omite.
+
+``mover_grupo`` lleva varios folios (o ``todos`` los de PS del ejercicio) a la misma etapa, uno por uno y cada uno en su
+propia transacción: si uno no puede avanzar, se anota el motivo y los demás siguen.
 """
 import os
 from dataclasses import dataclass
@@ -206,3 +209,33 @@ def mover_registro(folio, hasta):
             pasos.append(f"{exp.folio}: se detiene en «{exp.estado.nombre}».")
             break
     return ResultadoMovimiento(exp, pasos, resumen(exp))
+
+
+TODOS = "todos"
+
+
+def folios_de(seleccion):
+    """Folios a mover: los indicados (sin repetir, en el orden dado) o, con «todos», los de PS del ejercicio por registro."""
+    elegidos = []
+    for parte in seleccion or []:
+        for f in str(parte).replace(",", " ").split():
+            if f.lower() == TODOS:
+                return list(expedientes_ps().values_list("folio", flat=True))
+            if f.upper() not in (e.upper() for e in elegidos):
+                elegidos.append(f)
+    if not elegidos:
+        raise ValidationError("Indica uno o varios folios de PS, o «todos». Usa «listar» para consultar los disponibles.")
+    return elegidos
+
+
+def mover_grupo(seleccion, hasta):
+    """Lleva varios folios a ``hasta``. Devuelve ``[(folio, ResultadoMovimiento | None, motivo)]``, uno por folio."""
+    if os.environ.get("CARGAR_DEMO") != "1" or not plazos.modo_atemporal_activo():
+        raise ValidationError("El avance por folio requiere la demostración y la vigencia de pruebas activas.")
+    salida = []
+    for folio in folios_de(seleccion):
+        try:
+            salida.append((folio, mover_registro(folio, hasta), ""))
+        except ValidationError as e:
+            salida.append((folio, None, "; ".join(e.messages)))
+    return salida

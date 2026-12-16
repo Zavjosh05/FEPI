@@ -11,12 +11,13 @@ class Command(BaseCommand):
         "Script específico de PEG para mover un solo registro entre sus cuatro ministraciones (1, 2, 3, 4) y el cierre "
         "del ejercicio, mostrando el llenado de los 12 reportes mensuales, acuses y pagos. Acciones: "
         "«listar», «estado --folio FOLIO» y «mover --hasta 1|2|3|4|cierre --folio FOLIO "
-        "[--modo verificado|enviado|solicitud|reportes]»."
+        "[--modo verificado|enviado|solicitud|reportes]». --folio acepta varios folios o «todos»."
     )
 
     def add_arguments(self, parser):
         parser.add_argument("accion", choices=["listar", "estado", "mover"])
-        parser.add_argument("--folio", default=None, help="Folio del expediente de PEG.")
+        parser.add_argument("--folio", nargs="+", default=None,
+                            help="Uno o varios folios de PEG, o «todos» (todos los de PEG del ejercicio).")
         parser.add_argument("--hasta", choices=srv.DESTINOS, default=None,
                             help="Ministración destino (1, 2, 3, 4) o «cierre».")
         parser.add_argument("--modo", choices=srv.MODOS, default="verificado",
@@ -27,18 +28,20 @@ class Command(BaseCommand):
             if accion == "listar":
                 self._imprimir_lista(srv.listar_peg())
                 return
+            folios = srv.folios_de(folio)
             if accion == "estado":
-                res = srv.estado_registro(folio=folio)
-                self._imprimir_resultado(res, mostrar_pasos=False)
+                for i, f in enumerate(folios):
+                    if i:
+                        self.stdout.write("")
+                    self._imprimir_resultado(srv.estado_registro(folio=f), mostrar_pasos=False)
                 return
             if not hasta:
                 raise CommandError("Indica --hasta 1, 2, 3, 4 o cierre.")
-            res = srv.mover_registro(
-                folio=folio,
-                hasta=hasta,
-                modo=modo,
-            )
-            self._imprimir_resultado(res, mostrar_pasos=True)
+            if len(folios) == 1:
+                res = srv.mover_registro(folio=folios[0], hasta=hasta, modo=modo)
+                self._imprimir_resultado(res, mostrar_pasos=True)
+                return
+            self._imprimir_grupo(srv.mover_grupo(folios, hasta, modo), hasta, modo)
         except ValidationError as e:
             raise CommandError("; ".join(e.messages)) from e
 
@@ -107,3 +110,23 @@ class Command(BaseCommand):
             self.stdout.write(
                 f"M{f['numero']:<3} {f['etiqueta']:<16} {rep_txt:<30} {ev_txt:<20} {pago_txt:<22} {rec_txt:<22} {imp_txt:>10}"
             )
+
+    def _imprimir_grupo(self, resultados, hasta, modo):
+        movidos = sum(1 for _, res, _ in resultados if res is not None)
+        destino = "el cierre" if hasta == "cierre" else f"la ministración {hasta} ({modo})"
+        self.stdout.write(self.style.SUCCESS(f"=== {movidos} de {len(resultados)} folio(s) de PEG hacia {destino} ==="))
+        for folio, res, motivo in resultados:
+            self.stdout.write("")
+            if res is None:
+                self.stdout.write(self.style.WARNING(f"{folio}: no avanzó. {motivo}"))
+                continue
+            exp = res.expediente
+            self.stdout.write(
+                f"{folio} · {exp.estado.nombre} · reportes: {exp.comprobaciones.filter(tipo='reporte_mensual').count()} · "
+                f"pagado ${res.total_pagado:,.2f} de ${res.total_aprobado:,.2f}")
+            for linea in res.pasos or ["Sin cambios: ya había alcanzado ese punto."]:
+                self.stdout.write(f"  {linea}")
+        if movidos < len(resultados):
+            self.stdout.write("")
+            self.stdout.write(self.style.WARNING(
+                f"{len(resultados) - movidos} folio(s) no avanzaron; el motivo de cada uno está arriba."))

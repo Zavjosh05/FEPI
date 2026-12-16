@@ -142,3 +142,46 @@ def test_hu_5_2_ps_comando_lista_mueve_y_muestra_el_estado(catalogos):
         out = StringIO()
         call_command("ps_por_folio", "estado", "--folio", folio, stdout=out)
         assert "Verificación: Sin verificar" in out.getvalue()
+
+
+def test_hu_5_2_ps_mueve_un_grupo_de_folios_o_todos_y_deja_fuera_a_los_demas(catalogos):
+    """Varios folios van a la misma etapa uno por uno; «todos» mueve los de PS y el que no puede avanzar se reporta."""
+    with reloj.en("2026-12-15 10:00", tic=2):
+        escenario.cargar_inicio(["PS"])
+        escenario.avanzar("publicada", ["PS"])
+        f1, f2, f3, *resto = _folios()
+
+        resultados = srv.mover_grupo([f"{f1}, {f2}", f1.lower()], "vale")
+        assert [f for f, _, _ in resultados] == [f1, f2]
+        assert all(res is not None and not motivo for _, res, motivo in resultados)
+        assert all(not srv.resolver_expediente(f).vales.get().surtido for f in (f1, f2))
+        assert not srv.resolver_expediente(f3).vales.exists()
+
+        escenario.cargar(["CC"])
+        folio_cc = escenario.expedientes("CC").first().folio
+        resultados = srv.mover_grupo([f3, folio_cc], "firmada")
+        assert resultados[0][1].expediente.estado.clave == "contratada"
+        assert resultados[1][1] is None and "en PS" in resultados[1][2]
+
+        resultados = srv.mover_grupo(["todos"], "planta")
+        assert {f for f, _, _ in resultados} == set(_folios())
+        assert all(res.expediente.estado.clave == "planta_entregada" for _, res, _ in resultados)
+
+        with pytest.raises(ValidationError, match="o «todos»"):
+            srv.mover_grupo([" ", ","], "vale")
+
+
+def test_hu_5_2_ps_comando_con_varios_folios(catalogos):
+    with reloj.en("2026-12-15 10:00", tic=2):
+        escenario.cargar_inicio(["PS"])
+        escenario.avanzar("publicada", ["PS"])
+        f1, f2, f3, *_ = _folios()
+        out = StringIO()
+        call_command("ps_por_folio", "mover", "--hasta", "firmada", "--folio", f1, f2, stdout=out)
+        txt = out.getvalue()
+        assert "=== 2 de 2 folio(s) de PS hacia «contrato firmado» ===" in txt
+        assert f1 in txt and f2 in txt and f3 not in txt
+
+        out = StringIO()
+        call_command("ps_por_folio", "estado", "--folio", f1, f2, stdout=out)
+        assert out.getvalue().count("Folio:") == 2

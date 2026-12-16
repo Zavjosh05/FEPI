@@ -14,6 +14,9 @@ ejercicio, eligiendo el punto de parada dentro de la ministración destino:
 
 Usa únicamente los servicios del sistema (sin saltar validaciones ni crear registros por fuera), respeta lo que ya se
 capturó a mano en pantalla o en el portal, y nunca modifica otros expedientes de PEG.
+
+``mover_grupo`` lleva varios folios (o ``todos`` los de PEG del ejercicio) al mismo destino, uno por uno y cada uno en su
+propia transacción: si uno no puede avanzar, se anota el motivo y los demás siguen.
 """
 import os
 from dataclasses import dataclass
@@ -198,3 +201,33 @@ def mover_registro(folio, hasta, modo="verificado"):
         if exp.estado.clave != "ejercicio_cerrado":
             raise ValidationError(pasos[-1] if pasos else "No se pudo cerrar el expediente.")
     return _resultado(exp, pasos)
+
+
+TODOS = "todos"
+
+
+def folios_de(seleccion):
+    """Folios a mover: los indicados (sin repetir, en el orden dado) o, con «todos», los de PEG del ejercicio por registro."""
+    elegidos = []
+    for parte in seleccion or []:
+        for f in str(parte).replace(",", " ").split():
+            if f.lower() == TODOS:
+                return list(expedientes_peg().values_list("folio", flat=True))
+            if f.upper() not in (e.upper() for e in elegidos):
+                elegidos.append(f)
+    if not elegidos:
+        raise ValidationError("Indica uno o varios folios de PEG, o «todos». Usa «listar» para consultar los disponibles.")
+    return elegidos
+
+
+def mover_grupo(seleccion, hasta, modo="verificado"):
+    """Lleva varios folios al mismo destino. Devuelve ``[(folio, ResultadoMovimiento | None, motivo)]``, uno por folio."""
+    if os.environ.get("CARGAR_DEMO") != "1" or not plazos.modo_atemporal_activo():
+        raise ValidationError("El avance por folio requiere la demostración y la vigencia de pruebas activas.")
+    salida = []
+    for folio in folios_de(seleccion):
+        try:
+            salida.append((folio, mover_registro(folio, hasta, modo), ""))
+        except ValidationError as e:
+            salida.append((folio, None, "; ".join(e.messages)))
+    return salida
