@@ -33,6 +33,21 @@ from pagos.models import EstadoSolicitud, Pago
 pytestmark = pytest.mark.django_db
 
 
+def _pagos_peg_siguen_el_flujo(clave="PEG"):
+    """W-81 · Ningún depósito de PEG existe sin que el CASPEG haya validado antes los tres meses de su ministración
+    (D-170): cada periodo con reporte, evaluación enviada y acuerdo de validación registrado antes del pago."""
+    pagos_peg = Pago.objects.filter(solicitud__expediente__ejercicio__programa__clave=clave).select_related("solicitud__expediente")
+    for pago in pagos_peg:
+        exp, n = pago.solicitud.expediente, pago.solicitud.ministracion
+        cubiertos = reportes.periodos_de_ministracion(exp, n)
+        assert len(cubiertos) == 3, (exp.folio, n)
+        for p in cubiertos:
+            s = reportes.situacion(exp, p)
+            assert s["reporte"] is not None and s["envio"] is not None and s["validacion"] is not None, (exp.folio, n, p["clave"])
+            assert s["validacion"].registrado <= pago.registrado_en, (exp.folio, n, p["clave"])
+    return pagos_peg.count()
+
+
 def _momento(anio, mes, dia, hora=10):
     return timezone.make_aware(datetime.combine(date(anio, mes, dia), time(hora, 0)))
 
@@ -81,6 +96,7 @@ def test_peg_atemporal_hitos_granulares_3_reportes_por_ministracion(settings, fe
             assert all(getattr(p, "recepcion_verificada_en", None) for p in pagos_exp)
             assert exp.comprobaciones.filter(tipo="evidencia_informe_nucleo").exists()
             assert exp.estado.clave == "ejercicio_cerrado"
+        assert _pagos_peg_siguen_el_flujo() == 4 * len(firmadas)
 
 
 def test_ps_y_rhf_vale_emitido_y_planta(settings):
@@ -244,6 +260,7 @@ def test_cierre_variado_puebla_todos_los_indicadores_y_documentos_en_cierre(sett
         assert cerrado.comprobaciones.filter(tipo="reporte_mensual").count() == 12
         assert cerrado.comprobaciones.filter(tipo="evidencia_informe_nucleo").exists()
         assert Pago.objects.filter(solicitud__expediente=cerrado, recepcion_verificada_en__isnull=False).count() == 4
+        assert _pagos_peg_siguen_el_flujo() >= 4
 
     # El expediente reintegrado expone su comprobante de depósito de reintegro en la carpeta 08.
     reint = next(e for e in exps if e.estado.clave == "reintegrada")
