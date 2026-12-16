@@ -121,8 +121,9 @@ def test_sprint_3_la_ejecucion_se_comprueba_se_verifica_y_cobra_la_segunda_minis
 
 def test_sprint_3_peg_guardabosques_reportan_se_evaluan_y_cobran_dos_ministraciones(contratadas, usuarios, pdf):
     """HU-4.1 y HU-4.3 en Guardabosques: dos Guardabosques firman el 16-jun y entregan en la Delegación sus reportes; la Delegación los
-    revisa, la Dirección de Protección Forestal los evalúa y envía cada periodo al CASPEG, que lo valida. Quien cumple cobra la
-    ministración 1 (junio) y la 2 (julio y agosto); quien no entregó agosto queda señalado y su segunda ministración no se solicita."""
+    revisa, la Dirección de Protección Forestal los evalúa y envía cada periodo al CASPEG, que lo valida. Cada ministración cubre tres
+    meses (D-170): los dos cobran la ministración 1 (junio a agosto); quien cumple de septiembre a noviembre cobra la 2, y quien no
+    entregó noviembre queda señalado y su segunda ministración no se solicita."""
     from ejecucion import reportes
 
     from .test_hu_4_3 import _reporte, _validar
@@ -133,6 +134,9 @@ def test_sprint_3_peg_guardabosques_reportan_se_evaluan_y_cobran_dos_ministracio
     dpf, finanzas = u["dir_dpf"], u["finanzas"]
     for exp in (a, b):
         solicitudes.adjuntar_comprobante(delegado_de(u, exp), exp, pdf("cuenta.pdf"))
+    assert [p["clave"] for p in reportes.periodos_de_ministracion(a, 1)] == ["2026-06", "2026-07", "2026-08"]
+    assert [p["clave"] for p in reportes.periodos_de_ministracion(a, 2)] == ["2026-09", "2026-10", "2026-11"]
+
     def periodo(clave, entregan, fecha_revision, fecha_eval, fecha_acuerdo):
         for exp, dia in entregan:
             c = _reporte(u, exp, clave, pdf, dia)
@@ -148,28 +152,34 @@ def test_sprint_3_peg_guardabosques_reportan_se_evaluan_y_cobran_dos_ministracio
     junio = periodo("2026-06", [(a, "2026-07-02 10:00"), (b, "2026-07-02 11:00")], "2026-07-03 10:00", "2026-07-08 11:00",
                     "2026-07-09 11:00")
     assert (junio.cumplen, junio.no_entregaron) == (2, 0) and junio.acuse.tipo == "evaluacion_reportes"
+    with reloj.en("2026-07-10 10:00"):                                   # con junio validado todavía no alcanza
+        with pytest.raises(ValidationError, match="Julio 2026"):
+            solicitudes.enviar_solicitud(dpf, a, 1)
+    periodo("2026-07", [(a, "2026-08-04 10:00"), (b, "2026-08-04 11:00")], "2026-08-05 10:00", "2026-08-10 11:00", "2026-08-11 11:00")
+    periodo("2026-08", [(a, "2026-09-02 10:00"), (b, "2026-09-02 11:00")], "2026-09-03 10:00", "2026-09-08 11:00", "2026-09-10 11:00")
     for exp in (a, b):
-        with reloj.en("2026-07-10 10:00"):
+        with reloj.en("2026-09-11 10:00"):
             sol = solicitudes.enviar_solicitud(dpf, exp, 1)
             pagos.revisar_solicitud(finanzas, sol, "aceptada")
             sol.refresh_from_db()
             pagos.registrar_pago(finanzas, sol, f"DEP-{exp.pk:04d}", timezone.localdate())
         exp.refresh_from_db()
         assert exp.estado.clave == "pagada" and sol.importe == Decimal("6387.50")
-    julio = periodo("2026-07", [(a, "2026-08-04 10:00"), (b, "2026-08-04 11:00")], "2026-08-05 10:00", "2026-08-08 11:00",
-                    "2026-08-10 11:00")
-    agosto = periodo("2026-08", [(a, "2026-09-02 10:00")], "2026-09-03 10:00", "2026-09-08 11:00", "2026-09-10 11:00")
-    assert (julio.cumplen, agosto.cumplen, agosto.no_entregaron) == (2, 1, 1)
-    with reloj.en("2026-09-11 10:00"):
-        sol2 = solicitudes.enviar_solicitud(dpf, a, 2)                   # cumplió julio y agosto, validados por el CASPEG
+    septiembre = periodo("2026-09", [(a, "2026-10-02 10:00"), (b, "2026-10-02 11:00")], "2026-10-05 10:00", "2026-10-08 11:00",
+                         "2026-10-09 11:00")
+    periodo("2026-10", [(a, "2026-11-03 10:00"), (b, "2026-11-03 11:00")], "2026-11-04 10:00", "2026-11-10 11:00", "2026-11-11 11:00")
+    noviembre = periodo("2026-11", [(a, "2026-12-01 10:00")], "2026-12-02 10:00", "2026-12-09 11:00", "2026-12-10 11:00")
+    assert (septiembre.cumplen, noviembre.cumplen, noviembre.no_entregaron) == (2, 1, 1)
+    with reloj.en("2026-12-11 10:00"):
+        sol2 = solicitudes.enviar_solicitud(dpf, a, 2)                   # cumplió septiembre a noviembre, validados por el CASPEG
         assert sol2.ministracion == 2 and all(s["cumple"] for s in sol2.soportes)
         pagos.revisar_solicitud(finanzas, sol2, "aceptada")
         sol2.refresh_from_db()
         pagos.registrar_pago(finanzas, sol2, "DEP-A-0002", timezone.localdate())
         soporte_b = {s["clave"]: s for s in solicitudes.soportes(b, 2)}["evaluacion_reportes"]
-        assert not soporte_b["cumple"] and "Agosto 2026: no entregó su reporte" in soporte_b["detalle"]
+        assert not soporte_b["cumple"] and "Noviembre 2026: no entregó su reporte" in soporte_b["detalle"]
         with pytest.raises(ValidationError, match="no entregó"):
             solicitudes.enviar_solicitud(dpf, b, 2)
     a.refresh_from_db()
     assert a.estado.clave == "pagada" and sorted(a.solicitudes_pago.filter(estado="pagada").values_list("ministracion", flat=True)) == [1, 2]
-    assert [e.nombre_periodo for e in reportes.periodos_senalados(b)] == ["Agosto 2026"] and not reportes.periodos_senalados(a)
+    assert [e.nombre_periodo for e in reportes.periodos_senalados(b)] == ["Noviembre 2026"] and not reportes.periodos_senalados(a)

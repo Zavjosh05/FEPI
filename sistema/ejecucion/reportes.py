@@ -323,7 +323,9 @@ def periodos_por_evaluar(usuario):
             if en_curso and not atemporal:
                 continue
             filas = tabla_del_periodo(ej, p["clave"], usuario, hoy)
-            sin_enviar = filas_sin_enviar(filas, en_curso or atemporal)
+            # El piloto adelanta el envío; vencido el plazo, marca «no entregó» como siempre. Solo la demostración
+            # atemporal (D-171) no marca ausencias automáticas.
+            sin_enviar = filas_sin_enviar(filas, en_curso or modo_atemporal_activo())
             if not sin_enviar:
                 continue
             pendientes = [f for f in sin_enviar if f["estado"] in (POR_REVISAR, POR_EVALUAR)]
@@ -466,7 +468,7 @@ def enviar_evaluacion(usuario, ejercicio, periodo, momento=None, expedientes=Non
     if en_curso and not atemporal:
         raise ValidationError(f"El plazo de entrega de {p['nombre']} todavía no termina. "
                               f"Se puede entregar hasta el {limite:%d/%m/%Y} inclusive.")
-    filas = filas_sin_enviar(tabla_del_periodo(ejercicio, periodo, usuario, hoy), en_curso or atemporal)
+    filas = filas_sin_enviar(tabla_del_periodo(ejercicio, periodo, usuario, hoy), en_curso or modo_atemporal_activo())
     if expedientes is not None:
         ids = {e.pk for e in expedientes}
         filas = [f for f in filas if f["expediente"].pk in ids]

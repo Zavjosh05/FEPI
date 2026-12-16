@@ -279,7 +279,8 @@ def test_hu_4_3_peg_cada_paso_de_la_validacion_ocurre_despues_de_su_antecedente(
     assert s["validacion"] == acuerdo != previo
     momentos = [reporte.enviada_en, reporte.revisada_en, s["evaluacion"].evaluada_en, s["envio"].enviado_en, acuerdo.registrado]
     assert momentos == sorted(momentos) and len(set(momentos)) == 5
-    assert solicitudes.FUENTES["evaluacion_reportes"](a, 1)[0]
+    ok, detalle, *_ = solicitudes.FUENTES["evaluacion_reportes"](a, 1)       # la ministración 1 cubre tres meses (D-170)
+    assert not ok and "Junio" not in detalle and "Julio 2026" in detalle and "Agosto 2026" in detalle
     ok, detalle, *_ = solicitudes.FUENTES["evaluacion_reportes"](b, 1)
     assert not ok and "no entregó" in detalle
     orden = ["comprobacion", "reporte_revisado", "reporte_evaluado", "evaluacion_enviada"]
