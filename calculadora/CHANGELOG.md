@@ -6,6 +6,11 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ## Sin publicar
 
+### Muestra de interfaz
+
+- **C-41**. Resumen municipal con mapa, polígono oficial, vegetación ampliada y CSV de la consulta.
+  La muestra se genera en `muestra/` sin cambiar las páginas publicadas ni el método de cálculo.
+
 ### Corregido
 
 - **`--salida` en la carpeta de los compuestos daba ceros sin avisar** (C-34): los índices guardados

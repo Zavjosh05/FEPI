@@ -12,6 +12,20 @@ en `../docs/` (`mapa_edomex.html` y el sitio `calculadora/`).
 > **Estado: prototipo.** El umbral de NDVI es provisional (falta calibrarlo con puntos de
 > referencia) y todavía no se tienen los polígonos de reforestación de los programas.
 
+## Muestra local de la interfaz (C-41)
+
+Ejecuta `python muestra/generar.py` desde `calculadora/` y abre `muestra/Calculadora.html` en el navegador.
+La muestra combina el archivo único publicado con las cuadrículas de la zona ampliada. El HTML se genera
+localmente y requiere internet para cargar las mismas bibliotecas de visualización que la página publicada.
+Las capas anuales de MapBiomas siguen disponibles solo en el sitio. El generador comprueba los puntos de
+inserción en el HTML y avisa si una nueva versión de la página cambia su estructura.
+
+En **Resumen** elige un municipio y compara dos años. **Polígono oficial** superpone la zona de referencia
+en las vistas compatibles sin modificar el cálculo. **Incluir arbustos y otra vegetación** cambia a la serie
+rápida de la zona ampliada. Ambos controles se pueden activar juntos en **Cambio de cobertura**. En el teléfono
+están sobre el mapa. **Ampliar mapa** conserva la selección. **Descargar CSV** guarda la consulta del resumen.
+La pestaña **Municipios** conserva la descarga de la tabla completa.
+
 ## Qué calcula
 
 **Masa forestal = superficie con cobertura arbórea (ha)**, no biomasa. El balance se hace por
