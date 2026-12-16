@@ -154,6 +154,33 @@ su ejercicio y `registrar_peg` (`pruebas/fixtures_m2.py`) registra como el núcl
 sin superficie ni polígono, y valida con la Dirección de Protección Forestal (`PEG_SOLICITUD` en `fixtures_m3.py` para los
 contratos).
 
+## Avanzar un folio de Guardabosques en la demostración
+
+Abre [PEG/por_folio.bat](scripts_prueba/PEG/por_folio.bat) con la demostración actualizada y en marcha.
+Escribe el folio que registraste en ventanilla o uno de la lista. Con `estado` puedes consultar el avance
+y las rutas del expediente digital y su ZIP. Para avanzar se requieren `CARGAR_DEMO=1` y la vigencia
+de pruebas activa. Elige un expediente de PEG 2026 aprobado con notificación disponible o ya formalizado.
+Completa antes el dictamen y la publicación si faltan.
+
+Elige una ministración de 1 a 4 y el punto donde quieres continuar a mano. La herramienta completa las
+ministraciones anteriores, conserva los reportes válidos y la fecha de firma, y genera los documentos
+de demostración que correspondan. Si falta formalizar, usa el contrato con firmas autógrafas simuladas.
+Cada ministración cubre tres meses con la configuración actual de demostración.
+
+| Parada | Qué queda listo | Qué puedes hacer después |
+| --- | --- | --- |
+| `reportes` | Reportes validados por CASPEG | Solicitar el pago |
+| `solicitud` | Solicitud aceptada por Finanzas | Registrar el depósito |
+| `enviado` | Depósito registrado | Confirmar en el portal y subir el acuse |
+| `verificado` | Recepción confirmada y verificada | Continuar a la siguiente ministración |
+
+El destino `cierre` completa los cuatro depósitos, la evidencia del informe al núcleo y la conciliación
+antes de cerrar el expediente. Repetir una etapa completada conserva el avance.
+
+Desde WSL, dentro de `sistema/`, puedes dejar el tercer depósito pendiente de confirmación con
+`bash scripts_prueba/peg_ministraciones.sh 3 FOLIO enviado`. Sustituye `FOLIO` por el de tu caso.
+Para consultar usa `bash scripts_prueba/peg_ministraciones.sh estado FOLIO`.
+
 ## Usuarios de demostración
 
 Contraseña de prueba para todos: **`Probosque2026`** (solo para demostración; nunca en un servidor real).

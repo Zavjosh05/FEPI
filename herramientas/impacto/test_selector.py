@@ -31,6 +31,17 @@ class Reglas(unittest.TestCase):
             plan.agregar(p, " ".join(tabla.values()), "control")
             self.assertEqual(plan.completas, {})
 
+    def test_avance_peg_por_folio_desde_lanzador_y_comando(self):
+        for archivo in ("scripts_prueba/peg_ministraciones.bat", "scripts_prueba/peg_ministraciones.sh",
+                        "scripts_prueba/PEG/por_folio.bat", "nucleo/peg_ministraciones.py",
+                        "nucleo/management/commands/peg_ministraciones.py"):
+            plan = seleccionar(self.indice, ["sistema/" + archivo])
+            self.assertFalse(plan.completas, archivo)
+            self.assertIn("sistema/pruebas/test_nucleo_peg_ministraciones.py", plan.archivos)
+            if archivo.endswith(".py"):
+                self.assertIn("sistema/pruebas/test_firmas_autografas_pdf.py", plan.archivos)
+                self.assertIn("sistema/pruebas/test_expediente_digital_completo.py", plan.archivos)
+
     def test_aisla_una_prueba_del_navegador(self):
         ruta = "sistema/pruebas/e2e/test_recorrido_captura_local.py"
         self.assertEqual(set(seleccionar(self.indice, [ruta]).archivos), {ruta})
