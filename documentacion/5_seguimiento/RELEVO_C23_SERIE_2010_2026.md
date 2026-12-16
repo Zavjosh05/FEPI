@@ -136,3 +136,10 @@ Leer primero `AGENTS.md` (secciones 1 a 9) y `calculadora/README.md`.
      - En la zona ampliada, la «copa» NDVI ≥ 0.51 de oct-dic incluye el 84 % del matorral VSa/ y el 52 % del pastizal inducido, que no son árboles. Hace falta un umbral o una temporada propia para esa zona.
      - Defecto sin corregir: si `--salida` es la misma carpeta que `--compuestos` y no se usa `--bloques`, el resultado sale en cero sin avisar.
    - **Batería:** 180 pasan y 2 se omiten.
+8. **16-dic-2026, tarde. C-32 y C-33 hechos.** Commits locales, sin subir:
+   - **C-32 copa separada** (`1a2c002`): en la zona INEGI ampliada, la copa se parte en «bosque con copa» (claves B, S, M, VSA/; igual a la serie de la zona arbolada) y «otra vegetación verde» (matorral y pastizal, no son árboles), tomadas de los `vegetacion_*.csv` sin volver a correr. 2025: 459,947 + 368,991 ha. Atiende el primer pendiente del punto 7 con la opción rápida; el umbral o la temporada propia para matorral y pastizal sigue sin hacerse.
+   - **C-33 uso del suelo con MapBiomas** (`311fc01` datos, `5a3dee8` página):
+     - `calculadora/src/transiciones_mapbiomas.py`: matrices 8×8 de usos agrupados para los 120 pares 2010–2025 a 30 m (área por píxel en el elipsoide; cuadra con la plataforma a < 0.01 %), salidas en `resultados/validacion_mapbiomas/uso_suelo/` (0.9 MB);
+     - página, pestaña «Incendios y uso», plegable «Antes y después del uso del suelo · MapBiomas»: base = uso del año «Desde», deslizador por capas, cursor y clic; reutiliza las capas PNG de C-30 (malla de 90 m: ubica, no cuenta); por municipio solo pares consecutivos y 2010→2025.
+   - **Batería:** 202 pasan y 2 se omiten.
+   - **Pendiente que sigue:** el defecto de `--salida` = `--compuestos` sin `--bloques`.
