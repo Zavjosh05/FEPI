@@ -437,6 +437,20 @@ pares 2010–2025. Las hectáreas salen de las matrices de transición a 30 m de
 mapa reutiliza las capas anuales del C-30 llevadas a uso en el navegador. Solo en el sitio; el archivo único da la
 tabla.
 
+**Uso a seguir (C-37).** Un selector sobre el mismo plegable cambia el uso que se sigue: Bosque (por omisión, las capas
+de arriba) o matorral y otra vegetación, pastizal, agrícola, urbano e infraestructura, agua, o suelo desnudo, nieve y
+otros. Con un uso U, las capas son U → cada otro uso (pérdidas, tonos cálidos, % del área de U en el año «Desde»),
+cada otro uso → U (ganancias, tonos fríos, % de lo que no era U), otros cambios que no involucran a U y sin cambio;
+solo las que tienen hectáreas en el estado, en orden de hectáreas. Una línea da el balance de U (área inicial →
+final, pierde, gana y neto) del estado o del municipio. Las pérdidas suman el área inicial de U menos la diagonal de
+la matriz (pruebas: `pruebas/test_c37_uso_a_seguir.py`).
+
+**Encabezado con la superficie forestal (C-36).** El encabezado fijo trae, siempre visibles (compactas en el teléfono), la
+«Superficie forestal» de la zona INEGI Serie VII ampliada (≈ PROBOSQUE en la línea pequeña) y el «Bosque con copa medido» del
+año «Hasta» (o del año de «Un año»), que es la parte arbolada medida con satélite. Con un municipio elegido pasan a ser las
+cifras del municipio. En la tarjeta «Superficie forestal» del Resumen la cifra principal es la INEGI ampliada; MapBiomas y
+PROBOSQUE son cifras de contraste. Solo presentación (pruebas: `pruebas/test_c36_encabezado.py`).
+
 **Destino del bosque perdido según MapBiomas (C-35).** En «Incendios y uso», debajo del destino del clasificador
 propio (que solo tienen las comparaciones de la serie oficial), un bloque rotulado como segunda fuente da a qué uso
 pasó el bosque perdido según MapBiomas en el par elegido (agrícola, pastizal, urbano, matorral y otra vegetación, agua,

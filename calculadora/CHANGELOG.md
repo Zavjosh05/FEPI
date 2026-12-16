@@ -43,6 +43,16 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Agregado
 
+- **«Uso a seguir» en el antes y después del uso del suelo** (C-37). Selector en el plegable de MapBiomas: Bosque (por
+  omisión, las capas de C-33 sin cambios) o cualquier otro uso U. Con U, una capa por cada uso al que pasó U (pérdidas,
+  tonos cálidos, % del área de U en el año inicial), una por cada uso del que llegó (ganancias, tonos fríos, % de lo que
+  no era U), los otros cambios y sin cambio, con línea de balance (inicial → final, pierde, gana, neto). Cifras de las
+  matrices a 30 m. Prueba: `pruebas/test_c37_uso_a_seguir.py`.
+- **Encabezado con la superficie forestal** (C-36). El encabezado fijo muestra «Superficie forestal» (zona INEGI Serie VII
+  ampliada, 1,073,834 ha, con ≈ PROBOSQUE en la línea pequeña) y «Bosque con copa medido» del año «Hasta» (o del año en «Un
+  año»); con un municipio, las dos cifras son las del municipio. En la tarjeta «Superficie forestal» la cifra principal pasa
+  a ser la INEGI ampliada y MapBiomas y PROBOSQUE quedan como contraste. Solo presentación. Prueba:
+  `pruebas/test_c36_encabezado.py`.
 - **Serie rápida con incendios en la página** (C-35, parte 2). `mapa_interactivo.py` acepta, además de la rápida
   principal y la oficial, series rápidas más cortas que solo aportan sus comparaciones (`unir_comparaciones`). Regla
   de unión (`gana`): la oficial gana; entre rápidas, la que midió los incendios (`incendios_medidos`); entre iguales, la
