@@ -188,7 +188,7 @@ def reporte_peg(info, numero, mes, actividad, resultado):
 
 
 def _casos_guia():
-    """``herramientas/casos_guia.py``: los cinco casos desde el registro de cada programa (G-32)."""
+    """``herramientas/casos_guia.py``: los diez casos desde el registro de cada programa (G-32)."""
     global _MOD_CASOS
     if _MOD_CASOS is None:
         ruta = Path(__file__).resolve().parent / "casos_guia.py"
@@ -2304,7 +2304,7 @@ def html_guia(clave, info, secciones, carpetas, ruta):
                  [(f"<code>{c}/</code>", e(para), "<br>".join(f"<code>{e(a)}</code>" for a, _ in archivos)) for c, para, archivos in carpetas]),
           "<p>La firma electrónica de prueba (<code>.cer</code>, <code>.key</code>, contraseña <strong>Probosque2026</strong>) está en "
           "<code>../firma_electronica/</code>, común a los seis programas.</p>"]
-    if not info.get("variante"):     # G-32: los cinco casos que suben juntos con los .bat
+    if not info.get("variante"):     # G-32 y G-44: los diez casos que suben juntos con los .bat
         h.append(_casos_guia().html_casos(clave, en_linea=_en_linea, tabla=_tabla))
 
     # Paso 1: registro en el orden de la pantalla

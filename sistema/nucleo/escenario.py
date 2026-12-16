@@ -8,7 +8,7 @@ listas para cargar solo el programa elegido) o ``DEMO_ESCENARIO=corto`` (los sei
   de 2026.
 - ``cargar [--programa CLAVE ...]``: registra las solicitudes de ``SOLICITUDES`` (de un programa o de varios) y las lleva
   hasta donde dice su destino. Las factibles y las rechazadas en dictamen quedan «Dictaminada», listas para el Comité.
-- ``cargar_inicio [--programa CLAVE ...]`` (G-32): registra los cinco casos de ``nucleo/casos_inicio/`` de cada programa,
+- ``cargar_inicio [--programa CLAVE ...]`` (G-32): registra los diez casos de ``nucleo/casos_inicio/`` de cada programa,
   recién recibidos en la ventanilla, para subirlos juntos desde el principio.
 - ``avanzar``: lleva las solicitudes del escenario hasta una etapa posterior (``ETAPAS``) para que acompañen a la que una
   persona tramita a mano. Las tres primeras etapas (visita, validación y dictamen) solo mueven los casos que empezaron en el
@@ -107,6 +107,7 @@ class Solicitud:
     prueba: tuple = ()
     estados: dict = field(default_factory=dict)
     captura_extra: tuple = ()
+    lista_espera: bool = False      # G-44: factible que el Comité deja en lista de espera (el recurso no alcanza)
 
 
 S = Solicitud
@@ -676,7 +677,7 @@ def cargar(programas=None):
     return creadas
 
 
-# ----------------------------------------------------------------------------- cinco casos desde el registro (G-32)
+# ----------------------------------------------------------------------------- diez casos desde el registro (G-32 y G-44)
 def _perfil_de(s):
     if s.caso:
         from .casos_inicio import perfil_de
@@ -732,9 +733,16 @@ def _registrar_caso(u, ejercicio, s, i, n):
     return _recargar(exp)
 
 
+def _numero_caso(clave, caso):
+    """Número del caso para su teléfono y su RFC: distinto en cada programa (los casos 6 a 10 de G-44 van aparte para
+    no cambiar los datos de los cinco primeros, que ya traen las guías)."""
+    i = PROGRAMAS.index(clave)
+    return 60 + 6 * i + caso if caso <= 5 else 10 + 6 * i + caso      # dos cifras: el celular las lleva al final
+
+
 @transaction.atomic
 def cargar_inicio(programas=None):
-    """Registra los cinco casos de cada programa (``nucleo/casos_inicio``) recién recibidos en la ventanilla, unos días
+    """Registra los diez casos de cada programa (``nucleo/casos_inicio``) recién recibidos en la ventanilla, unos días
     hábiles antes de hoy para que la convocatoria siga abierta. Los que ya estén registrados no se repiten. Puede convivir
     con las solicitudes del escenario de siempre. Devuelve los folios nuevos."""
     elegidos = _normalizar_programas(programas)
@@ -757,8 +765,8 @@ def cargar_inicio(programas=None):
                 if _expediente_del_caso(clave, s) is not None:
                     continue
                 try:
-                    with _paso(registro, 9, 10 * (i + 1)):
-                        exp = _registrar_caso(u, ejercicio, s, i, 60 + 6 * PROGRAMAS.index(clave) + s.caso)
+                    with _paso(registro, *divmod(9 * 60 + 10 * (i + 1), 60)):
+                        exp = _registrar_caso(u, ejercicio, s, i, _numero_caso(clave, s.caso))
                 except ValidationError as e:
                     raise ValidationError(f"{clave} · caso {s.caso} ({s.perfil}): {'; '.join(e.messages)}") from e
                 folios.append(f"{exp.folio} · {_perfil_de(s)} · {exp.estado.nombre}")
@@ -847,12 +855,12 @@ def _dictaminar(u, exp):
                            s.motivo if no else "Cumple los criterios técnicos de elegibilidad de las reglas.",
                            verificacion_revisada(exp, priorizacion=True))
         exp = _recargar(exp)
-        if no:
-            return [f"{exp.folio}: dictamen técnico no factible"]
+    # G-44: el no apto en el técnico también recibe su jurídico, para quedar «Dictaminada» y llegar al Comité con los demás
     no = s.destino == JURIDICO_NO
     juridico.dictaminar(u["juridica"], exp, "no_procedente" if no else "procedente",
                         s.motivo if no else "Documentación legal completa y vigente.", propiedad=_propiedad(exp, s))
-    return [f"{exp.folio}: dictámenes técnico y jurídico {'(jurídico no procedente)' if no else 'favorables'}"]
+    texto = {TECNICO_NO: "(técnico no factible)", JURIDICO_NO: "(jurídico no procedente)"}.get(s.destino, "favorables")
+    return [f"{exp.folio}: dictámenes técnico y jurídico {texto}"]
 
 
 # ----------------------------------------------------------------------------- avanzar
@@ -907,6 +915,12 @@ def _comite(u, clave, en_espera=True):
         sesion.resoluciones.exclude(motivo_ajuste="").exists() or faltan_espera <= 0   # ya las hay de una sesión anterior
     if not ajustada and len(propias) > faltan_espera:
         for orden, res in enumerate(propias[-faltan_espera:], 1):
+            aprobacion.ajustar(st, res, ResultadoListado.LISTA_ESPERA, orden,
+                               "El recurso del ejercicio no alcanza para esta solicitud.")
+    for res in beneficiarias:            # G-44: casos desde el registro que el Comité deja en lista de espera
+        s = caso_de(res.expediente) if es_inicio(res.expediente) else None
+        if s is not None and s.lista_espera and not res.motivo_ajuste:
+            orden = sesion.resoluciones.filter(resultado=ResultadoListado.LISTA_ESPERA).count() + 1
             aprobacion.ajustar(st, res, ResultadoListado.LISTA_ESPERA, orden,
                                "El recurso del ejercicio no alcanza para esta solicitud.")
     integrantes = [x["clave"] for x in sesiones.integrantes_sesion(sesion)]

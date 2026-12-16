@@ -1,5 +1,6 @@
-"""PSAHEM (pago por servicios ambientales): cinco casos desde el registro (G-32). Ver la descripción de las claves en
+"""PSAHEM (pago por servicios ambientales): diez casos desde el registro (G-32 y G-44). Ver la descripción de las claves en
 ``__init__``. El pago es por cheque de la Fiduciaria (FIPASAHEM) que entrega la Delegación; no lleva Vale de Planta."""
+from . import detenido_en_comite
 
 # Estados con que queda un caso que sigue todo el trámite, etapa por etapa (los .bat 02 a 12).
 _COMPLETO = {"visita": "visita_realizada", "validada": "validada", "dictaminada": "dictaminada", "comite": "aprobada",
@@ -50,4 +51,41 @@ CASOS = [
          prueba=("Dependencia de la Administración Pública propietaria del predio (PSA-REQ-20).",
                  "Cuenca media y baja, 28 ha."),
          estados=dict(_COMPLETO)),
+    # G-44 · Casos 6 a 10: dos más que cumplen, uno en lista de espera y dos no aptos en el dictamen.
+    dict(caso=6, perfil="Ejidatario en cuenca alta", delegacion="del_amecameca", municipio="Amecameca",
+         predio="Parcela Tomacoco Alto", tipo="fisica", propiedad="certificado_parcelario",
+         persona=("Clemente", "Rosales", "Juárez", "1970-08-08", "H"), segunda=("Yolanda", "Rosales", "Juárez"),
+         modalidad="cuenca_alta", ha=23, calle="Calle Iztaccíhuatl", grado_estudios="secundaria",
+         prueba=("Cumple: persona física ejidataria con certificado parcelario.", "Cuenca alta, 23 ha."),
+         estados=dict(_COMPLETO)),
+    dict(caso=7, perfil="Propietaria en cuenca media y baja", delegacion="del_toluca", municipio="Xalatlaco",
+         predio="Bosque Los Encinos de Xalatlaco", tipo="fisica", propiedad="escritura",
+         persona=("Cecilia", "Montes", "Arellano", "1985-12-12", "M"), segunda=("Jorge", "Montes", "Arellano"),
+         modalidad="cuenca_media_baja", ha=24, grupos=("afromexicanas",), calle="Calle 5 de Mayo",
+         grado_estudios="licenciatura",
+         prueba=("Cumple: persona física propietaria con escritura.", "Cuenca media y baja, 24 ha; un grupo prioritario."),
+         estados=dict(_COMPLETO)),
+    dict(caso=8, perfil="Propietario en lista de espera", delegacion="del_valle", municipio="Valle de Bravo",
+         predio="Bosque El Cerrillo", tipo="fisica", propiedad="escritura",
+         persona=("Arturo", "Vilchis", "Mercado", "1966-04-21", "H"), segunda=("Elena", "Vilchis", "Mercado"),
+         modalidad="cuenca_alta", ha=22, calle="Calle Pagaza", lista_espera=True,
+         prueba=("Cumple los dictámenes técnico y jurídico.", "El Comité la deja en lista de espera: el recurso del ejercicio no alcanza (ajuste con motivo)."),
+         estados=detenido_en_comite(_COMPLETO, "lista_espera")),
+    dict(caso=9, perfil="Propietaria no apta en el dictamen técnico", delegacion="del_toluca", municipio="Zinacantepec",
+         predio="Rancho La Huerta", tipo="fisica", propiedad="escritura",
+         persona=("Adriana", "Castañeda", "Real", "1978-06-06", "M"), segunda=("Pablo", "Castañeda", "Real"),
+         modalidad="cuenca_media_baja", ha=25, calle="Calle Aldama", destino="tecnico_no",
+         motivo="La cobertura forestal del predio es menor a la que piden las Reglas para el pago por servicios ambientales.",
+         prueba=("No apta: la Dirección emite dictamen técnico no factible con su motivo.",
+                 "El Comité solo la registra como no factible; no recibe cheque."),
+         estados=detenido_en_comite(_COMPLETO, "no_factible")),
+    dict(caso=10, perfil="Usufructuario no apto en el dictamen jurídico", delegacion="del_amecameca", municipio="Atlautla",
+         predio="Monte Tlalamac", tipo="fisica", propiedad="usufructo",
+         persona=("Nicanor", "Galeana", "Pastrana", "1958-09-14", "H"), segunda=("Olga", "Galeana", "Pastrana"),
+         modalidad="cuenca_alta", ha=21, calle="Calle Popocatépetl", estado_civil="viudo", grado_estudios="primaria",
+         destino="juridico_no",
+         motivo="El contrato de usufructo está vencido: no se acredita la legal posesión del predio.",
+         prueba=("No apto: dictamen técnico favorable y jurídico no procedente (usufructo vencido).",
+                 "El Comité solo lo registra como no factible."),
+         estados=detenido_en_comite(_COMPLETO, "no_factible")),
 ]

@@ -31,7 +31,7 @@ def _folios():
 def test_hu_5_2_ps_mueve_un_solo_folio_por_vale_planta_pagos_y_cierre(catalogos):
     """El folio elegido pasa por vale, planta, M1, aviso, verificación, M2 y cierre; el testigo no se mueve."""
     with reloj.en("2026-12-15 10:00", tic=2):
-        assert len(escenario.cargar_inicio(["PS"])) == 5
+        assert len(escenario.cargar_inicio(["PS"])) == 10
         assert escenario.avanzar("publicada", ["PS"]).problemas == []
         objetivo, testigo = _folios()[:2]
         estado_testigo = srv.resolver_expediente(testigo).estado.clave
@@ -165,7 +165,11 @@ def test_hu_5_2_ps_mueve_un_grupo_de_folios_o_todos_y_deja_fuera_a_los_demas(cat
 
         resultados = srv.mover_grupo(["todos"], "planta")
         assert {f for f, _, _ in resultados} == set(_folios())
-        assert all(res.expediente.estado.clave == "planta_entregada" for _, res, _ in resultados)
+        # G-44: los casos en lista de espera o no factibles no avanzan y se reportan con su motivo
+        detenidos = {e.folio for e in escenario.expedientes("PS") if e.estado.clave in ("lista_espera", "no_factible")}
+        assert len(detenidos) == 3
+        assert all(res.expediente.estado.clave == "planta_entregada" for f, res, _ in resultados if f not in detenidos)
+        assert all(res is None and motivo for f, res, motivo in resultados if f in detenidos)
 
         with pytest.raises(ValidationError, match="o «todos»"):
             srv.mover_grupo([" ", ","], "vale")

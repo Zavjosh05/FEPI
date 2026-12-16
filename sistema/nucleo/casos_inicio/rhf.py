@@ -1,10 +1,11 @@
-"""Restauración Hidrológico-Forestal: cinco casos desde el registro (G-32). Ver la descripción de las claves en ``__init__``.
+"""Restauración Hidrológico-Forestal: diez casos desde el registro (G-32 y G-44). Ver la descripción de las claves en ``__init__``.
 
 Las cuatro modalidades del programa (RFI Modalidad uno y dos, Bosques de Agua y Preservación de reforestaciones), dos núcleos
 agrarios (ejido y comunidad) con su Comisariado, una sociedad por su representante legal y dos personas físicas, en las tres
 Delegaciones. La Modalidad uno no lleva planta (ROP 7.2.1.1): no recibe Vale de Planta. Cada polígono es un solo cuadro de la
 superficie solicitada, mayor que el mínimo de 0.25 ha por polígono (ROP 5 c).
 """
+from . import detenido_en_comite
 
 # Estados con que queda un caso que sigue todo el trámite, etapa por etapa (los .bat 02 a 12).
 _COMPLETO = {"visita": "visita_realizada", "validada": "validada", "dictaminada": "dictaminada", "comite": "aprobada",
@@ -76,4 +77,43 @@ CASOS = [
                  "La Dirección devuelve el contrato de usufructo: aviso de faltantes, notificación y otra copia.",
                  "RFI Modalidad dos con superficie pequeña (1.5 ha); un grupo prioritario (repatriadas)."),
          estados={**_COMPLETO, "validada": "faltantes"}),
+    # G-44 · Casos 6 a 10: dos más que cumplen, uno en lista de espera y dos no aptos en el dictamen.
+    dict(caso=6, perfil="Propietario con Modalidad dos", delegacion="del_toluca", municipio="Temoaya",
+         predio="Rancho Los Pinos de Temoaya", tipo="fisica", propiedad="escritura",
+         persona=("Raymundo", "Garduño", "Peralta", "1974-05-16", "H"), segunda=("Celia", "Garduño", "Peralta"),
+         modalidad="rfi_modalidad_dos", ha=3, desglose={"rhf_mod_dos_ha": 3}, calle="Calle Reforma",
+         prueba=("Cumple: persona física propietaria con escritura.", "RFI Modalidad dos (3 ha) con Vale de Planta."),
+         estados=dict(_COMPLETO)),
+    dict(caso=7, perfil="Ejidataria con Bosques de Agua", delegacion="del_amecameca", municipio="Tlalmanalco",
+         predio="Parcela Agua Escondida", tipo="fisica", propiedad="certificado_parcelario",
+         persona=("Rosario", "Nava", "Elizalde", "1980-02-08", "M"), segunda=("Fidel", "Nava", "Elizalde"),
+         modalidad="bosques_de_agua", ha=2, desglose={"rhf_bosques_agua_ha": 2}, grupos=("mujeres_cuidadoras",),
+         calle="Calle San Rafael", grado_estudios="secundaria",
+         prueba=("Cumple: persona física ejidataria con certificado parcelario.",
+                 "Bosques de Agua (2 ha) con un grupo prioritario."),
+         estados=dict(_COMPLETO)),
+    dict(caso=8, perfil="Propietaria en lista de espera", delegacion="del_valle", municipio="Amanalco",
+         predio="Rancho San Jerónimo", tipo="fisica", propiedad="escritura",
+         persona=("Viviana", "Reyna", "Albarrán", "1987-07-03", "M"), segunda=("Martín", "Reyna", "Albarrán"),
+         modalidad="rfi_modalidad_dos", ha=2, desglose={"rhf_mod_dos_ha": 2}, calle="Calle del Río", lista_espera=True,
+         prueba=("Cumple los dictámenes técnico y jurídico.", "El Comité la deja en lista de espera: el recurso del ejercicio no alcanza (ajuste con motivo)."),
+         estados=detenido_en_comite(_COMPLETO, "lista_espera")),
+    dict(caso=9, perfil="Propietario no apto en el dictamen técnico", delegacion="del_toluca", municipio="Ocoyoacac",
+         predio="Predio Loma Larga", tipo="fisica", propiedad="escritura",
+         persona=("Teófilo", "Bernal", "Quezada", "1965-10-10", "H"), segunda=("Inés", "Bernal", "Quezada"),
+         modalidad="rfi_modalidad_dos", ha=2, desglose={"rhf_mod_dos_ha": 2}, calle="Calle Abasolo",
+         destino="tecnico_no",
+         motivo="El predio no presenta degradación hidrológica que justifique la restauración en la visita de campo.",
+         prueba=("No apto: la Dirección emite dictamen técnico no factible con su motivo.",
+                 "El Comité solo lo registra como no factible; no recibe Vale de Planta."),
+         estados=detenido_en_comite(_COMPLETO, "no_factible")),
+    dict(caso=10, perfil="Poseedora no apta en el dictamen jurídico", delegacion="del_valle", municipio="Villa de Allende",
+         predio="Paraje El Tepozán", tipo="fisica", propiedad="constancia_posesion",
+         persona=("Eulalia", "Pichardo", "Linares", "1962-03-27", "M"), segunda=("Gonzalo", "Pichardo", "Linares"),
+         modalidad="rfi_modalidad_dos", ha=1.5, desglose={"rhf_mod_dos_ha": 1.5}, calle="Callejón Hidalgo",
+         estado_civil="viudo", grado_estudios="primaria", destino="juridico_no",
+         motivo="La constancia de posesión está vencida: no se acredita la legal posesión del predio.",
+         prueba=("No apta: dictamen técnico favorable y jurídico no procedente (constancia vencida).",
+                 "El Comité solo la registra como no factible."),
+         estados=detenido_en_comite(_COMPLETO, "no_factible")),
 ]

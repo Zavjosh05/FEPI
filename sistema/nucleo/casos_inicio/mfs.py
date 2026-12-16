@@ -1,10 +1,11 @@
-"""Manejo Forestal Sustentable: cinco casos desde el registro (G-32). Ver la descripción de las claves en ``__init__``.
+"""Manejo Forestal Sustentable: diez casos desde el registro (G-32 y G-44). Ver la descripción de las claves en ``__init__``.
 
 Dos núcleos agrarios (ejido y comunidad) con Comisariado propio, una sociedad por su representante legal y dos personas
 físicas (propietaria y poseedor), en las tres Delegaciones. Cubren Estudios Técnicos Forestales maderables, combinados,
 no maderables y de UMA, y la certificación FSC de cadena de custodia. MFS no lleva Vale de Planta y no admite «Ya obra
 en PROBOSQUE» (no tiene refrendo). Los grupos prioritarios son los del FO-PB-501-B.
 """
+from . import detenido_en_comite
 
 # Estados con que queda un caso que sigue todo el trámite, etapa por etapa (los .bat 02 a 12).
 _COMPLETO = {"visita": "visita_realizada", "validada": "validada", "dictaminada": "dictaminada", "comite": "aprobada",
@@ -81,4 +82,44 @@ CASOS = [
                  "Grupo prioritario afromexicano marcado.",
                  "Sin documentos opcionales: los condicionales quedan «No aplica»."),
          estados=dict(_COMPLETO)),
+    # G-44 · Casos 6 a 10: dos más que cumplen, uno en lista de espera y dos no aptos en el dictamen.
+    dict(caso=6, perfil="Propietario con UMA de aves", delegacion="del_toluca", municipio="Temoaya",
+         predio="Rancho La Golondrina", tipo="fisica", propiedad="escritura",
+         persona=("Efraín", "Colín", "Becerra", "1968-07-21", "H"), segunda=("Marta", "Colín", "Becerra"),
+         modalidad="etf_uma", ha=25, levantado_por="prestador", extra={"recursos_aprovechar": "UMA de aves canoras"},
+         calle="Calle Independencia", grado_estudios="bachillerato",
+         prueba=("Cumple: persona física propietaria con escritura.", "ETF 9 de UMA con prestador y RFN."),
+         estados=dict(_COMPLETO)),
+    dict(caso=7, perfil="Sociedad con hongo y resina", delegacion="del_amecameca", municipio="Tlalmanalco",
+         predio="Bosque Zavaleta", tipo="juridica_colectiva", organizacion="Productos del Bosque Zavaleta, S.P.R. de R.L.",
+         persona=("Angélica", "Durán", "Quintana", "1983-04-05", "M"), segunda=("Hugo", "Durán", "Ledesma"),
+         modalidad="etf_no_maderables", ha=20, representante_legal=True, levantado_por="prestador",
+         opcionales=("MFS-REQ-19",), calle="Carretera a San Rafael", grado_estudios="licenciatura",
+         prueba=("Cumple: persona jurídico colectiva por su representante legal.", "ETF 7 no maderables, 20 ha."),
+         estados=dict(_COMPLETO)),
+    dict(caso=8, perfil="Poseedora con UMA en lista de espera", delegacion="del_valle", municipio="Valle de Bravo",
+         predio="Rancho Cerro Gordo", tipo="fisica", propiedad="constancia_posesion",
+         persona=("Natalia", "Estrada", "Peñaloza", "1975-09-30", "M"),
+         segunda=("Omar", "Estrada", "Peñaloza"), modalidad="etf_uma", ha=22, levantado_por="prestador",
+         extra={"recursos_aprovechar": "UMA de venado cola blanca"}, calle="Calle del Bosque", lista_espera=True,
+         prueba=("Cumple los dictámenes técnico y jurídico.", "El Comité la deja en lista de espera: el recurso del ejercicio no alcanza (ajuste con motivo)."),
+         estados=detenido_en_comite(_COMPLETO, "lista_espera")),
+    dict(caso=9, perfil="Propietaria no apta en el dictamen técnico", delegacion="del_amecameca", municipio="Ecatzingo",
+         predio="Rancho Los Ailes", tipo="fisica", propiedad="escritura",
+         persona=("Consuelo", "Lozano", "Ibáñez", "1966-01-11", "M"), segunda=("Mauricio", "Lozano", "Ibáñez"),
+         modalidad="etf_uma", ha=24, levantado_por="prestador", extra={"recursos_aprovechar": "UMA de conejo montés"},
+         calle="Calle Matamoros", destino="tecnico_no",
+         motivo="El estudio no demuestra la población mínima de la especie para la UMA en la superficie del predio.",
+         prueba=("No apta: la Dirección emite dictamen técnico no factible con su motivo.",
+                 "El Comité solo la registra como no factible."),
+         estados=detenido_en_comite(_COMPLETO, "no_factible")),
+    dict(caso=10, perfil="Poseedor no apto en el dictamen jurídico", delegacion="del_toluca", municipio="Xalatlaco",
+         predio="Paraje Tlaltecahuacán", tipo="fisica", propiedad="constancia_posesion",
+         persona=("Benigno", "Salazar", "Ocaña", "1960-11-28", "H"), segunda=("Rebeca", "Salazar", "Ocaña"),
+         modalidad="etf_uma", ha=26, levantado_por="prestador", extra={"recursos_aprovechar": "UMA de venado cola blanca"},
+         calle="Calle Galeana", estado_civil="viudo", grado_estudios="primaria", destino="juridico_no",
+         motivo="La constancia de posesión está vencida: no se acredita la legal posesión del predio.",
+         prueba=("No apto: dictamen técnico favorable y jurídico no procedente (constancia vencida).",
+                 "El Comité solo lo registra como no factible."),
+         estados=detenido_en_comite(_COMPLETO, "no_factible")),
 ]

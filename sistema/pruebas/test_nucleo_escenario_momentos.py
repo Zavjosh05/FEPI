@@ -1,6 +1,6 @@
 """W-77 · Parte 1: cada script de prueba (``.bat``) deja completo lo de su etapa y nada de las siguientes (etapas 01 a 07).
 
-Los cinco casos de cada programa (``nucleo/casos_inicio``) se cargan con ``cargar_inicio`` y suben con ``avanzar`` etapa por
+Los diez casos de cada programa (``nucleo/casos_inicio``) se cargan con ``cargar_inicio`` y suben con ``avanzar`` etapa por
 etapa, de la carga a la notificación del resultado. Después de cada etapa se revisa, caso por caso, lo que debe existir
 (visita, validación, dictámenes llenos, resolución del Comité, publicación y notificación con su fecha) y que no exista nada
 de las etapas posteriores (validación antes de tiempo, dictámenes, Comité, publicación, contrato, planta, pagos,
@@ -99,7 +99,7 @@ def _revisar(etapa, exp, caso):
 
 @pytest.mark.parametrize("clave", CON_CASOS)
 def test_w77_cada_etapa_deja_lo_suyo_y_nada_de_las_siguientes(sistema_de_prueba, clave):
-    assert len(escenario.cargar_inicio([clave])) == 5
+    assert len(escenario.cargar_inicio([clave])) == 10
     de_caso = {escenario._perfil_de(s): s for s in escenario.casos_inicio(clave)}
     for etapa in ETAPAS:
         if etapa != "cargar":
@@ -115,7 +115,7 @@ def test_w77_cada_etapa_deja_lo_suyo_y_nada_de_las_siguientes(sistema_de_prueba,
 
 
 @pytest.mark.parametrize("hasta", ["dictaminada", "notificada"])
-def test_w77_pedir_una_etapa_de_un_jalon_deja_a_los_cinco_casos_completos(sistema_de_prueba, hasta):
+def test_w77_pedir_una_etapa_de_un_jalon_deja_a_los_casos_completos(sistema_de_prueba, hasta):
     """Sin pasar por los scripts intermedios: el caso con faltante entrega otra copia, se valida y se dictamina con los
     demás (antes se quedaba en «faltantes» sin dictámenes)."""
     escenario.cargar_inicio(CON_CASOS)
@@ -126,7 +126,7 @@ def test_w77_pedir_una_etapa_de_un_jalon_deja_a_los_cinco_casos_completos(sistem
     for exp in escenario.expedientes(CON_CASOS):
         if escenario.es_inicio(exp):
             problemas = _revisar(hasta, exp, de_caso[exp.programa.clave, escenario.perfil(exp)])
-            if exp.estado.clave != {"dictaminada": "dictaminada", "notificada": "notificada"}[hasta]:
+            if exp.estado.clave != de_caso[exp.programa.clave, escenario.perfil(exp)].estados[hasta]:   # G-44
                 problemas.append(f"quedó en «{exp.estado.clave}»")
             if problemas:
                 hallazgos[exp.folio] = problemas

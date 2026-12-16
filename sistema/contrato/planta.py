@@ -390,9 +390,11 @@ def validar_vale(usuario, vale, hoy=None):
 def registrar_salida(usuario, vale, especie, cantidad, salido_en=None, observaciones="", momento=None):
     """El personal del vivero registra una salida de planta contra un vale vigente (especie, cantidad, fecha y hora)."""
     exigir_unidad(usuario, TipoUnidad.VIVERO)
-    ahora = momento or timezone.now()
-    salido_en = salido_en or ahora
     vale = ValePlanta.objects.get(pk=vale.pk)
+    ahora = momento or timezone.now()
+    if momento is None and vale.entregado_en and ahora < vale.entregado_en:   # P-206: sin hora capturada, «ahora» nunca queda antes del paso anterior (el reloj del equipo puede atrasarse)
+        ahora = vale.entregado_en
+    salido_en = salido_en or ahora
     if salido_en > ahora:
         raise ValidationError("La fecha y la hora de la salida no pueden ser futuras.")
     base_entrega = _referencia_fecha(vale.entregado_en, salido_en)

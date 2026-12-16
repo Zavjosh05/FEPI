@@ -9,7 +9,7 @@ class Command(BaseCommand):
     help = ("Escenario corto para probar el Comité y lo que sigue: «preparar» deja usuarios y catálogos sin solicitudes, "
             "«cargar --programa CLAVE» inyecta las solicitudes de un programa, «avanzar --hasta ETAPA --programa CLAVE» "
             "las lleva a esa etapa, «estado [--programa CLAVE]» muestra dónde va cada una y «plazos» mantiene vigentes las "
-            "fechas límite del ejercicio, las convocatorias de demostración y todos los plazos de etapa. «cargar --inicio» registra los cinco casos de cada programa recién recibidos "
+            "fechas límite del ejercicio, las convocatorias de demostración y todos los plazos de etapa. «cargar --inicio» registra los diez casos de cada programa recién recibidos "
             "en la ventanilla, para subirlos juntos desde el registro (visita, validada, dictaminada y las demás etapas). «agregar --programa CLAVE [--cuantas N] [--destino D]» registra "
             "solicitudes adicionales en cualquier momento.")
 
@@ -19,7 +19,7 @@ class Command(BaseCommand):
         parser.add_argument("--programa", nargs="+", type=str.upper, choices=escenario.PROGRAMAS, default=None,
                             help="Programas sobre los que actúa (p. ej. --programa CC).")
         parser.add_argument("--inicio", action="store_true",
-                            help="Al cargar, los cinco casos de cada programa desde el registro (nucleo/casos_inicio).")
+                            help="Al cargar, los diez casos de cada programa desde el registro (nucleo/casos_inicio).")
         parser.add_argument("--extra", type=int, default=0,
                             help="Al cargar un programa, cuántas solicitudes adicionales factibles se registran además.")
         parser.add_argument("--cuantas", type=int, default=2, help="Cuántas solicitudes registra «agregar».")

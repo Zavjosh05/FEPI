@@ -118,7 +118,7 @@ def registrar_notificacion(usuario, notificacion, medio=MedioNotificacion.PERSON
         raise ValidationError("La notificación ya se registró.")
     if medio not in MedioNotificacion.values:
         raise ValidationError("Medio de notificación no reconocido.")
-    ahora = timezone.now()
+    ahora = max(timezone.now(), notificacion.enviada_en)   # P-206: sin hora capturada, «ahora» nunca queda antes del paso anterior (el reloj del equipo puede atrasarse)
     cuando = fecha_hora or ahora
     if cuando > ahora:
         raise ValidationError("La fecha de la notificación no puede ser futura.")

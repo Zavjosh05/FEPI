@@ -1,9 +1,9 @@
-"""Sección «Cinco casos desde el registro» de las guías de llenado (G-32).
+"""Sección «Diez casos desde el registro» de las guías de llenado (G-32 y G-44).
 
 Lee los casos de ``sistema/nucleo/casos_inicio/`` (sin Django) y arma, para cada programa que los tenga:
 
 - cómo se cargan y suben con los ``.bat`` de ``sistema/scripts_prueba/``;
-- un resumen de los cinco casos (quién solicita, dónde, modalidad y qué revisa cada uno);
+- un resumen de los diez casos (quién solicita, dónde, modalidad y qué revisa cada uno);
 - la captura de cada caso en el orden de la pantalla, con lo que se marca y lo que se deja sin marcar, para registrarlo a mano;
 - el estado en que queda cada caso después de cada ``.bat``.
 
@@ -194,16 +194,18 @@ def _captura(clave, c, cat):
 
 
 def html_casos(clave, *, en_linea, tabla):
-    """Bloque HTML de los cinco casos, o cadena vacía si el programa todavía no tiene casos."""
+    """Bloque HTML de los diez casos, o cadena vacía si el programa todavía no tiene casos."""
     lista = casos(clave)
     if not lista:
         return ""
     cat = _catalogos(clave)
     etapas = [x for x in ETAPAS_INICIO if x in BATS]
-    h = [f"<h2>Cinco casos desde el registro (scripts por etapa)</h2>",
-         "<div class='caja'><strong>Para qué sirven.</strong> Son cinco solicitudes distintas de "
+    h = [f"<h2>Diez casos desde el registro (scripts por etapa)</h2>",
+         "<div class='caja'><strong>Para qué sirven.</strong> Son diez solicitudes distintas de "
          f"{e(clave)}: otras personas, otros tipos de persona y núcleos agrarios, otros municipios y Delegaciones, y "
-         "opciones marcadas o sin marcar. <code>01_cargar.bat</code> las deja «Solicitud recibida» con su acuse; cada "
+         "opciones marcadas o sin marcar. Los casos 1 a 7 cumplen y siguen todo el trámite; el 8 cumple pero el Comité lo "
+         "deja en lista de espera; el 9 no es apto en el dictamen técnico y el 10 en el jurídico."
+         " <code>01_cargar.bat</code> las deja «Solicitud recibida» con su acuse; cada "
          "<code>.bat</code> siguiente las sube <strong>juntas</strong> una etapa. Entre un <code>.bat</code> y otro "
          "revisa en pantalla lo que dice la tabla de cada caso. También puedes registrar a mano cualquiera de ellos con su "
          "tabla de captura: los demás campos van como en el Paso 1.</div>",
@@ -223,18 +225,21 @@ def html_casos(clave, *, en_linea, tabla):
         resumen.append([str(c["caso"]), f"<strong>{e(c['perfil'])}</strong>", quien if c.get("guardabosque") else e(quien),
                         f"<code>{e(c['delegacion'])}</code><br>{e(c['municipio'])}",
                         "<br>".join(en_linea(e(x)) for x in c.get("prueba", ()))])
-    h.append("<h3>Los cinco casos</h3>")
+    h.append("<h3>Los diez casos</h3>")
     h.append(tabla(["#", "Caso", "Solicita", "Ventanilla y municipio", "Qué revisa"], resumen, {0: "n"},
                    ["4%", "20%", "22%", "16%", "38%"]))
-    renglones = []
-    for x in etapas:
-        fila = [f"<code>{BATS[x][0]}</code>"]
-        for c in lista:
-            clave_estado = "recibida" if x == "cargar" else c.get("estados", {}).get(x, "")
-            fila.append(e(cat["estados"].get(clave_estado, clave_estado)))
-        renglones.append(fila)
     h.append("<h3>Dónde queda cada caso después de cada .bat</h3>")
-    h.append(tabla(["Archivo", *[f"Caso {c['caso']}" for c in lista]], renglones, anchos=["16%"] + ["16.8%"] * 5))
+    for inicio in range(0, len(lista), 5):          # de cinco en cinco para que quepa en la hoja (G-44)
+        bloque = lista[inicio:inicio + 5]
+        renglones = []
+        for x in etapas:
+            fila = [f"<code>{BATS[x][0]}</code>"]
+            for c in bloque:
+                clave_estado = "recibida" if x == "cargar" else c.get("estados", {}).get(x, "")
+                fila.append(e(cat["estados"].get(clave_estado, clave_estado)))
+            renglones.append(fila)
+        h.append(tabla(["Archivo", *[f"Caso {c['caso']}" for c in bloque]], renglones,
+                       anchos=["16%"] + ["16.8%"] * len(bloque)))
     for c in lista:
         h.append(f"<h3>{e(perfil_de(c))}</h3>")
         if c.get("faltante"):
@@ -243,8 +248,15 @@ def html_casos(clave, *, en_linea, tabla):
                      f"Dirección devuelve <code>{e(rc)}</code> («{e(obs)}»), la Delegación notifica el aviso y el caso queda "
                      "«Aviso de faltantes». En <code>04_dictamen.bat</code> se entrega otra copia, se reenvía, se valida y "
                      "se dictamina junto con los demás.</p>")
+        if c.get("lista_espera"):
+            h.append("<p class='aviso'><strong>Lista de espera:</strong> en <code>05_comite.bat</code> el Comité la deja "
+                     "en lista de espera con su motivo (el recurso del ejercicio no alcanza); los <code>.bat</code> "
+                     "siguientes ya no la mueven.</p>")
         if c.get("destino", "factible") != "factible":
-            h.append(f"<p class='aviso'><strong>Dictamen no favorable:</strong> {e(c.get('motivo', ''))}</p>")
+            cual = {"tecnico_no": "Dictamen técnico no factible", "juridico_no": "Dictamen jurídico no procedente"}.get(
+                c["destino"], "Dictamen no favorable")
+            h.append(f"<p class='aviso'><strong>{cual}</strong> en <code>04_dictamen.bat</code>: {e(c.get('motivo', ''))} "
+                     "En <code>05_comite.bat</code> el Comité la registra como no factible y ahí se queda.</p>")
         renglones = []
         seccion = None
         for sec, campo, valor in _captura(clave, c, cat):

@@ -1,4 +1,4 @@
-"""Guardabosques: cinco casos desde el registro (G-32). Ver la descripción de las claves en ``__init__``.
+"""Guardabosques: diez casos desde el registro (G-32 y G-44). Ver la descripción de las claves en ``__init__``.
 
 Solicita el núcleo agrario y la persona beneficiaria es la que designa su Asamblea. Son cinco núcleos distintos (una persona
 por núcleo, ROP 8.1.2 k) en las tres Delegaciones, con criterios 8.1.2 marcados y sin marcar. PEG no lleva visita de campo
@@ -7,6 +7,7 @@ verificado (envío y recepción con acuse de depósito); en «cerrada» se recor
 disponibles y se cierra el expediente (``ejercicio_cerrado`` cuando están habilitados todos los periodos del ejercicio; si
 la fecha de firma limita los periodos disponibles, queda en ``pagada`` sin fallo).
 """
+from . import detenido_en_comite
 
 # Estados con que queda un caso que sigue todo el trámite, etapa por etapa (los .bat 02 a 12).
 # Nota: cuando la fecha de firma deja meses en los cuatro grupos de ministración, «cerrada» llega a
@@ -87,4 +88,60 @@ CASOS = [
                  "Captura la clave del núcleo en el RAN (campo opcional).",
                  "Guardabosque de 58 años."),
          estados=dict(_COMPLETO)),
+    # G-44 · Casos 6 a 10: dos más que cumplen, uno en lista de espera y dos no aptos en el dictamen. Cada uno es otro
+    # núcleo agrario (una persona por núcleo, ROP 8.1.2 k).
+    dict(caso=6, perfil="Ejido con guardabosque mujer en zona crítica", delegacion="del_toluca", municipio="Ocoyoacac",
+         predio="Ejido San Jerónimo Acazulco", organizacion="Ejido San Jerónimo Acazulco", tipo="nucleo_agrario",
+         propiedad="carpeta_basica", modalidad="apoyo_monetario_guardabosque", ha=None,
+         persona=("Celestino", "Romero", "Juárez", "1962-07-07", "H"),
+         comisariado={"secretario": ("Agustina", "Flores", "Neri", "1973-08-08", "M"),
+                      "tesorero": ("Rufino", "Peña", "Arce", "1967-09-09", "H")},
+         guardabosque=("Maribel", "Romero", "Torres", "1990-10-10", "M"), calle="Calle del Monte",
+         predio_extra=dict(_VIGENCIA), extra={"peg_criterio_zona_critica": True},
+         prueba=("Cumple: guardabosque mujer (criterio g) automático) y zona crítica marcada.",),
+         estados=dict(_COMPLETO)),
+    dict(caso=7, perfil="Comunidad con guardabosque en ANP", delegacion="del_valle", municipio="Donato Guerra",
+         predio="Comunidad San Martín Obispo", organizacion="Comunidad San Martín Obispo", tipo="nucleo_agrario",
+         propiedad="carpeta_basica", modalidad="apoyo_monetario_guardabosque", ha=None,
+         persona=("Fidencio", "Morales", "Becerril", "1959-01-21", "H"),
+         comisariado={"secretario": ("Gregoria", "Sánchez", "Díaz", "1971-02-22", "M"),
+                      "tesorero": ("Anacleto", "Hernández", "Lara", "1966-03-23", "H")},
+         guardabosque=("Joel", "Morales", "Cuevas", "1985-04-24", "H"), calle="Domicilio conocido",
+         predio_extra=dict(_VIGENCIA), extra={"peg_criterio_anp": True, "peg_criterio_sin_otro_apoyo": True},
+         prueba=("Cumple: criterios e) ANP estatal y b) sin otro apoyo marcados.",),
+         estados=dict(_COMPLETO)),
+    dict(caso=8, perfil="Ejido en lista de espera", delegacion="del_amecameca", municipio="Atlautla",
+         predio="Ejido San Juan Tehuixtitlán", organizacion="Ejido San Juan Tehuixtitlán", tipo="nucleo_agrario",
+         propiedad="carpeta_basica", modalidad="apoyo_monetario_guardabosque", ha=None,
+         persona=("Melquiades", "Torres", "Vega", "1963-05-25", "H"),
+         comisariado={"secretario": ("Josefina", "Ramírez", "Islas", "1975-06-26", "M"),
+                      "tesorero": ("Porfirio", "Ortiz", "Lima", "1969-07-27", "H")},
+         guardabosque=("Samuel", "Torres", "Ugalde", "1993-08-28", "H"), calle="Calle Principal",
+         predio_extra=dict(_VIGENCIA), extra={}, lista_espera=True,
+         prueba=("Cumple los dictámenes técnico y jurídico; sin criterios marcados.", "El Comité la deja en lista de espera: el recurso del ejercicio no alcanza (ajuste con motivo)."),
+         estados=detenido_en_comite(_COMPLETO, "lista_espera")),
+    dict(caso=9, perfil="Ejido no apto en el dictamen técnico", delegacion="del_toluca", municipio="Xalatlaco",
+         predio="Ejido San Francisco Xalatlaco", organizacion="Ejido San Francisco Xalatlaco", tipo="nucleo_agrario",
+         propiedad="carpeta_basica", modalidad="apoyo_monetario_guardabosque", ha=None,
+         persona=("Baltazar", "Quiroz", "Mendoza", "1960-09-29", "H"),
+         comisariado={"secretario": ("Paulina", "Vázquez", "Rico", "1974-10-30", "M"),
+                      "tesorero": ("Crispín", "Aguilar", "Nieto", "1965-11-01", "H")},
+         guardabosque=("Ramiro", "Quiroz", "Salas", "1982-12-02", "H"), calle="Calle Ejido",
+         predio_extra=dict(_VIGENCIA), extra={}, destino="tecnico_no",
+         motivo="El núcleo agrario no tiene superficie forestal en las zonas de atención del programa.",
+         prueba=("No apto: la Dirección emite dictamen técnico no factible con su motivo.",
+                 "El CASPEG solo lo registra como no factible; no hay contrato ni reportes."),
+         estados=detenido_en_comite(_COMPLETO, "no_factible")),
+    dict(caso=10, perfil="Comunidad no apta en el dictamen jurídico", delegacion="del_valle", municipio="Villa de Allende",
+         predio="Comunidad San Pablo Malacatepec", organizacion="Comunidad San Pablo Malacatepec", tipo="nucleo_agrario",
+         propiedad="carpeta_basica", modalidad="apoyo_monetario_guardabosque", ha=None,
+         persona=("Tiburcio", "Lagunas", "Ochoa", "1957-01-03", "H"),
+         comisariado={"secretario": ("Matilde", "Escobar", "Ruiz", "1972-02-04", "M"),
+                      "tesorero": ("Edmundo", "Salinas", "Rosas", "1968-03-05", "H")},
+         guardabosque=("Bruno", "Lagunas", "Vélez", "1988-04-06", "H"), calle="Domicilio conocido, barrio centro",
+         predio_extra=dict(_VIGENCIA), extra={}, destino="juridico_no",
+         motivo="La carpeta básica muestra un conflicto agrario sin resolver sobre los terrenos del núcleo.",
+         prueba=("No apta: dictamen técnico favorable y jurídico no procedente (conflicto agrario en la carpeta básica).",
+                 "El CASPEG solo la registra como no factible."),
+         estados=detenido_en_comite(_COMPLETO, "no_factible")),
 ]

@@ -2031,6 +2031,786 @@
     "11_pago.bat": "pagada",
     "12_cierre.bat": "pagada"
    }
+  },
+  {
+   "caso": 6,
+   "perfil": "Caso 6 · Ejido con guardabosque mujer en zona crítica",
+   "ventanilla": "del_toluca",
+   "captura": [
+    {
+     "seccion": "1. Programa",
+     "campo": "Tipo de persona",
+     "valor": "Núcleo agrario"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Modalidad",
+     "valor": "Apoyo monetario individual para cada Guardabosque registrado"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Es refrendo",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Nombre del ejido o comunidad",
+     "valor": "Ejido San Jerónimo Acazulco"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Comisariado · Presidencia",
+     "valor": "Celestino Romero Juárez · CURP ROJC620707HMCMRL00"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Comisariado · Secretaría",
+     "valor": "Agustina Flores Neri · CURP FONA730808MMCLRG03"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Comisariado · Tesorería",
+     "valor": "Rufino Peña Arce · CURP PEAR670909HMCNRF05"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Guardabosque designado · Nombre",
+     "valor": "Maribel Romero Torres"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Guardabosque · CURP",
+     "valor": "ROTM901010MMCMRR05"
+    },
+    {
+     "seccion": "3. Guardabosque",
+     "campo": "Fecha de nacimiento",
+     "valor": "10/10/1990"
+    },
+    {
+     "seccion": "3. Guardabosque",
+     "campo": "Sexo",
+     "valor": "Mujer"
+    },
+    {
+     "seccion": "3. Domicilio",
+     "campo": "Calle",
+     "valor": "Calle del Monte"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Municipio",
+     "valor": "Ocoyoacac"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Nombre del predio",
+     "valor": "Ejido San Jerónimo Acazulco"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Localidad",
+     "valor": "Ocoyoacac"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Inicio de vigencia del Órgano de Representación (Comisariado)",
+     "valor": "01/06/2024"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Término de vigencia del Órgano de Representación (debe cubrir la fecha de recepción)",
+     "valor": "31/05/2027"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 a) Pertenece a comunidad o pueblo originario (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 b) Núcleo agrario sin otro apoyo de PROBOSQUE (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 c) Superficie en zona crítica de tala ilegal, incendios o plagas (5 pts)",
+     "valor": "Marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 d) Infraestructura activa de recarga y cosecha de agua pluvial (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 e) Superficie forestal dentro de ANP estatal (4 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 f) Poligonal Bosque de Agua o cuencas Lerma/Balsas/Pánuco (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 h) Víctima u ofendida en delito con perspectiva de género (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Cobeneficiaria",
+     "campo": "Registrar una persona cobeneficiaria",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "6. Documentos",
+     "campo": "Documento de propiedad",
+     "valor": "Carpeta básica del núcleo agrario"
+    },
+    {
+     "seccion": "7. Declaratoria",
+     "campo": "Declaratoria oficial",
+     "valor": "Marcar"
+    }
+   ],
+   "estados_por_bat": {
+    "01_cargar.bat": "recibida",
+    "02_visita.bat": "recibida",
+    "03_validacion.bat": "validada",
+    "04_dictamen.bat": "dictaminada",
+    "05_comite.bat": "aprobada",
+    "06_publicar.bat": "publicada",
+    "07_notificar.bat": "notificada",
+    "08_contrato.bat": "contrato_en_delegacion",
+    "09_firma.bat": "contratada",
+    "10_planta.bat": "contratada",
+    "11_pago.bat": "pagada",
+    "12_cierre.bat": "pagada"
+   }
+  },
+  {
+   "caso": 7,
+   "perfil": "Caso 7 · Comunidad con guardabosque en ANP",
+   "ventanilla": "del_valle",
+   "captura": [
+    {
+     "seccion": "1. Programa",
+     "campo": "Tipo de persona",
+     "valor": "Núcleo agrario"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Modalidad",
+     "valor": "Apoyo monetario individual para cada Guardabosque registrado"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Es refrendo",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Nombre del ejido o comunidad",
+     "valor": "Comunidad San Martín Obispo"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Comisariado · Presidencia",
+     "valor": "Fidencio Morales Becerril · CURP MOBF590121HMCRCD02"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Comisariado · Secretaría",
+     "valor": "Gregoria Sánchez Díaz · CURP SADG710222MMCNZR04"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Comisariado · Tesorería",
+     "valor": "Anacleto Hernández Lara · CURP HELA660323HMCRRN05"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Guardabosque designado · Nombre",
+     "valor": "Joel Morales Cuevas"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Guardabosque · CURP",
+     "valor": "MOCJ850424HMCRVL02"
+    },
+    {
+     "seccion": "3. Guardabosque",
+     "campo": "Fecha de nacimiento",
+     "valor": "24/04/1985"
+    },
+    {
+     "seccion": "3. Guardabosque",
+     "campo": "Sexo",
+     "valor": "Hombre"
+    },
+    {
+     "seccion": "3. Domicilio",
+     "campo": "Calle",
+     "valor": "Domicilio conocido"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Municipio",
+     "valor": "Donato Guerra"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Nombre del predio",
+     "valor": "Comunidad San Martín Obispo"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Localidad",
+     "valor": "Donato Guerra"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Inicio de vigencia del Órgano de Representación (Comisariado)",
+     "valor": "01/06/2024"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Término de vigencia del Órgano de Representación (debe cubrir la fecha de recepción)",
+     "valor": "31/05/2027"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 a) Pertenece a comunidad o pueblo originario (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 b) Núcleo agrario sin otro apoyo de PROBOSQUE (5 pts)",
+     "valor": "Marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 c) Superficie en zona crítica de tala ilegal, incendios o plagas (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 d) Infraestructura activa de recarga y cosecha de agua pluvial (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 e) Superficie forestal dentro de ANP estatal (4 pts)",
+     "valor": "Marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 f) Poligonal Bosque de Agua o cuencas Lerma/Balsas/Pánuco (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 h) Víctima u ofendida en delito con perspectiva de género (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Cobeneficiaria",
+     "campo": "Registrar una persona cobeneficiaria",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "6. Documentos",
+     "campo": "Documento de propiedad",
+     "valor": "Carpeta básica del núcleo agrario"
+    },
+    {
+     "seccion": "7. Declaratoria",
+     "campo": "Declaratoria oficial",
+     "valor": "Marcar"
+    }
+   ],
+   "estados_por_bat": {
+    "01_cargar.bat": "recibida",
+    "02_visita.bat": "recibida",
+    "03_validacion.bat": "validada",
+    "04_dictamen.bat": "dictaminada",
+    "05_comite.bat": "aprobada",
+    "06_publicar.bat": "publicada",
+    "07_notificar.bat": "notificada",
+    "08_contrato.bat": "contrato_en_delegacion",
+    "09_firma.bat": "contratada",
+    "10_planta.bat": "contratada",
+    "11_pago.bat": "pagada",
+    "12_cierre.bat": "pagada"
+   }
+  },
+  {
+   "caso": 8,
+   "perfil": "Caso 8 · Ejido en lista de espera",
+   "ventanilla": "del_amecameca",
+   "captura": [
+    {
+     "seccion": "1. Programa",
+     "campo": "Tipo de persona",
+     "valor": "Núcleo agrario"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Modalidad",
+     "valor": "Apoyo monetario individual para cada Guardabosque registrado"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Es refrendo",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Nombre del ejido o comunidad",
+     "valor": "Ejido San Juan Tehuixtitlán"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Comisariado · Presidencia",
+     "valor": "Melquiades Torres Vega · CURP TOVM630525HMCRGL01"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Comisariado · Secretaría",
+     "valor": "Josefina Ramírez Islas · CURP RAIJ750626MMCMSS05"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Comisariado · Tesorería",
+     "valor": "Porfirio Ortiz Lima · CURP OILP690727HMCRMR03"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Guardabosque designado · Nombre",
+     "valor": "Samuel Torres Ugalde"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Guardabosque · CURP",
+     "valor": "TOUS930828HMCRGM07"
+    },
+    {
+     "seccion": "3. Guardabosque",
+     "campo": "Fecha de nacimiento",
+     "valor": "28/08/1993"
+    },
+    {
+     "seccion": "3. Guardabosque",
+     "campo": "Sexo",
+     "valor": "Hombre"
+    },
+    {
+     "seccion": "3. Domicilio",
+     "campo": "Calle",
+     "valor": "Calle Principal"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Municipio",
+     "valor": "Atlautla"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Nombre del predio",
+     "valor": "Ejido San Juan Tehuixtitlán"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Localidad",
+     "valor": "Atlautla"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Inicio de vigencia del Órgano de Representación (Comisariado)",
+     "valor": "01/06/2024"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Término de vigencia del Órgano de Representación (debe cubrir la fecha de recepción)",
+     "valor": "31/05/2027"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 a) Pertenece a comunidad o pueblo originario (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 b) Núcleo agrario sin otro apoyo de PROBOSQUE (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 c) Superficie en zona crítica de tala ilegal, incendios o plagas (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 d) Infraestructura activa de recarga y cosecha de agua pluvial (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 e) Superficie forestal dentro de ANP estatal (4 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 f) Poligonal Bosque de Agua o cuencas Lerma/Balsas/Pánuco (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 h) Víctima u ofendida en delito con perspectiva de género (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Cobeneficiaria",
+     "campo": "Registrar una persona cobeneficiaria",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "6. Documentos",
+     "campo": "Documento de propiedad",
+     "valor": "Carpeta básica del núcleo agrario"
+    },
+    {
+     "seccion": "7. Declaratoria",
+     "campo": "Declaratoria oficial",
+     "valor": "Marcar"
+    }
+   ],
+   "estados_por_bat": {
+    "01_cargar.bat": "recibida",
+    "02_visita.bat": "recibida",
+    "03_validacion.bat": "validada",
+    "04_dictamen.bat": "dictaminada",
+    "05_comite.bat": "lista_espera",
+    "06_publicar.bat": "lista_espera",
+    "07_notificar.bat": "lista_espera",
+    "08_contrato.bat": "lista_espera",
+    "09_firma.bat": "lista_espera",
+    "10_planta.bat": "lista_espera",
+    "11_pago.bat": "lista_espera",
+    "12_cierre.bat": "lista_espera"
+   }
+  },
+  {
+   "caso": 9,
+   "perfil": "Caso 9 · Ejido no apto en el dictamen técnico",
+   "ventanilla": "del_toluca",
+   "captura": [
+    {
+     "seccion": "1. Programa",
+     "campo": "Tipo de persona",
+     "valor": "Núcleo agrario"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Modalidad",
+     "valor": "Apoyo monetario individual para cada Guardabosque registrado"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Es refrendo",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Nombre del ejido o comunidad",
+     "valor": "Ejido San Francisco Xalatlaco"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Comisariado · Presidencia",
+     "valor": "Baltazar Quiroz Mendoza · CURP QUMB600929HMCRNL09"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Comisariado · Secretaría",
+     "valor": "Paulina Vázquez Rico · CURP VARP741030MMCZCL01"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Comisariado · Tesorería",
+     "valor": "Crispín Aguilar Nieto · CURP AUNC651101HMCGTR08"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Guardabosque designado · Nombre",
+     "valor": "Ramiro Quiroz Salas"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Guardabosque · CURP",
+     "valor": "QUSR821202HMCRLM01"
+    },
+    {
+     "seccion": "3. Guardabosque",
+     "campo": "Fecha de nacimiento",
+     "valor": "02/12/1982"
+    },
+    {
+     "seccion": "3. Guardabosque",
+     "campo": "Sexo",
+     "valor": "Hombre"
+    },
+    {
+     "seccion": "3. Domicilio",
+     "campo": "Calle",
+     "valor": "Calle Ejido"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Municipio",
+     "valor": "Xalatlaco"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Nombre del predio",
+     "valor": "Ejido San Francisco Xalatlaco"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Localidad",
+     "valor": "Xalatlaco"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Inicio de vigencia del Órgano de Representación (Comisariado)",
+     "valor": "01/06/2024"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Término de vigencia del Órgano de Representación (debe cubrir la fecha de recepción)",
+     "valor": "31/05/2027"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 a) Pertenece a comunidad o pueblo originario (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 b) Núcleo agrario sin otro apoyo de PROBOSQUE (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 c) Superficie en zona crítica de tala ilegal, incendios o plagas (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 d) Infraestructura activa de recarga y cosecha de agua pluvial (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 e) Superficie forestal dentro de ANP estatal (4 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 f) Poligonal Bosque de Agua o cuencas Lerma/Balsas/Pánuco (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 h) Víctima u ofendida en delito con perspectiva de género (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Cobeneficiaria",
+     "campo": "Registrar una persona cobeneficiaria",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "6. Documentos",
+     "campo": "Documento de propiedad",
+     "valor": "Carpeta básica del núcleo agrario"
+    },
+    {
+     "seccion": "7. Declaratoria",
+     "campo": "Declaratoria oficial",
+     "valor": "Marcar"
+    }
+   ],
+   "estados_por_bat": {
+    "01_cargar.bat": "recibida",
+    "02_visita.bat": "recibida",
+    "03_validacion.bat": "validada",
+    "04_dictamen.bat": "dictaminada",
+    "05_comite.bat": "no_factible",
+    "06_publicar.bat": "no_factible",
+    "07_notificar.bat": "no_factible",
+    "08_contrato.bat": "no_factible",
+    "09_firma.bat": "no_factible",
+    "10_planta.bat": "no_factible",
+    "11_pago.bat": "no_factible",
+    "12_cierre.bat": "no_factible"
+   }
+  },
+  {
+   "caso": 10,
+   "perfil": "Caso 10 · Comunidad no apta en el dictamen jurídico",
+   "ventanilla": "del_valle",
+   "captura": [
+    {
+     "seccion": "1. Programa",
+     "campo": "Tipo de persona",
+     "valor": "Núcleo agrario"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Modalidad",
+     "valor": "Apoyo monetario individual para cada Guardabosque registrado"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Es refrendo",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Nombre del ejido o comunidad",
+     "valor": "Comunidad San Pablo Malacatepec"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Comisariado · Presidencia",
+     "valor": "Tiburcio Lagunas Ochoa · CURP LAOT570103HMCGCB00"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Comisariado · Secretaría",
+     "valor": "Matilde Escobar Ruiz · CURP EORM720204MMCSZT02"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Comisariado · Tesorería",
+     "valor": "Edmundo Salinas Rosas · CURP SARE680305HMCLSD02"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Guardabosque designado · Nombre",
+     "valor": "Bruno Lagunas Vélez"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Guardabosque · CURP",
+     "valor": "LAVB880406HMCGLR01"
+    },
+    {
+     "seccion": "3. Guardabosque",
+     "campo": "Fecha de nacimiento",
+     "valor": "06/04/1988"
+    },
+    {
+     "seccion": "3. Guardabosque",
+     "campo": "Sexo",
+     "valor": "Hombre"
+    },
+    {
+     "seccion": "3. Domicilio",
+     "campo": "Calle",
+     "valor": "Domicilio conocido, barrio centro"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Municipio",
+     "valor": "Villa de Allende"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Nombre del predio",
+     "valor": "Comunidad San Pablo Malacatepec"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Localidad",
+     "valor": "Villa de Allende"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Inicio de vigencia del Órgano de Representación (Comisariado)",
+     "valor": "01/06/2024"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Término de vigencia del Órgano de Representación (debe cubrir la fecha de recepción)",
+     "valor": "31/05/2027"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 a) Pertenece a comunidad o pueblo originario (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 b) Núcleo agrario sin otro apoyo de PROBOSQUE (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 c) Superficie en zona crítica de tala ilegal, incendios o plagas (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 d) Infraestructura activa de recarga y cosecha de agua pluvial (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 e) Superficie forestal dentro de ANP estatal (4 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 f) Poligonal Bosque de Agua o cuencas Lerma/Balsas/Pánuco (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Criterios 8.1.2",
+     "campo": "Criterio 8.1.2 h) Víctima u ofendida en delito con perspectiva de género (5 pts)",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "5. Cobeneficiaria",
+     "campo": "Registrar una persona cobeneficiaria",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "6. Documentos",
+     "campo": "Documento de propiedad",
+     "valor": "Carpeta básica del núcleo agrario"
+    },
+    {
+     "seccion": "7. Declaratoria",
+     "campo": "Declaratoria oficial",
+     "valor": "Marcar"
+    }
+   ],
+   "estados_por_bat": {
+    "01_cargar.bat": "recibida",
+    "02_visita.bat": "recibida",
+    "03_validacion.bat": "validada",
+    "04_dictamen.bat": "dictaminada",
+    "05_comite.bat": "no_factible",
+    "06_publicar.bat": "no_factible",
+    "07_notificar.bat": "no_factible",
+    "08_contrato.bat": "no_factible",
+    "09_firma.bat": "no_factible",
+    "10_planta.bat": "no_factible",
+    "11_pago.bat": "no_factible",
+    "12_cierre.bat": "no_factible"
+   }
   }
  ]
 }

@@ -1,11 +1,11 @@
 """W-77 · Parte 2: contrato, firma, planta, pagos y cierre (etapas 08 a 12) en los seis programas.
 
-Comprueba la matriz de momentos 08 a 12 sobre los cinco casos de cada programa (``cargar_inicio`` + ``avanzar``):
+Comprueba la matriz de momentos 08 a 12 sobre los diez casos de cada programa (``cargar_inicio`` + ``avanzar``):
 - En cada etapa existe lo que le toca y nada de las posteriores.
 - PS (incluidos los casos sin recurso, plantaciones navideñas) integra entregable con archivo y verificación en la
   carpeta 07 del Expediente digital y vale/salida en la carpeta 06.
 - PEG nunca regresa vacío en silencio en ``_cerrar_peg``: paga la primera ministración si falta, explica cuando un grupo
-  no tiene meses en cada corrida, registra la evidencia al núcleo y cierra los cinco casos con la vigencia de pruebas.
+  no tiene meses en cada corrida, registra la evidencia al núcleo y cierra los casos que siguen el trámite con la vigencia de pruebas.
 """
 import pytest
 from django.apps import apps
@@ -168,15 +168,16 @@ def _revisar_momento(etapa, exp):
 
 @pytest.mark.parametrize("clave", CON_CASOS)
 def test_w77_matriz_momentos_08_a_12_en_los_seis_programas(sistema_de_prueba, clave):
-    """P2.3 · Cada etapa de 08 (contrato) a 12 (cierre) deja lo suyo y nada de las posteriores en los 5 casos."""
-    assert len(escenario.cargar_inicio([clave])) == 5
+    """P2.3 · Cada etapa de 08 (contrato) a 12 (cierre) deja lo suyo y nada de las posteriores en los casos que siguen el
+    trámite (G-44: los que quedaron en lista de espera o no factibles en el Comité no llegan al contrato)."""
+    assert len(escenario.cargar_inicio([clave])) == 10
     assert escenario.avanzar("notificada", [clave]).problemas == []
     for etapa in ETAPAS_CIERRE:
         avance = escenario.avanzar(etapa, [clave])
         assert avance.problemas == [], f"{clave} · {etapa}: {avance.problemas}"
         hallazgos = {}
         for exp in escenario.expedientes(clave):
-            if escenario.es_inicio(exp):
+            if escenario.es_inicio(exp) and exp.estado.clave not in ("lista_espera", "no_factible"):
                 probs = _revisar_momento(etapa, escenario._recargar(exp))
                 if probs:
                     hallazgos[exp.folio] = probs
@@ -204,19 +205,22 @@ def test_w77_p2_1_ps_sin_recurso_navidenas_cierra_con_carpeta_07_completa(sistem
     assert any(el["clase"] == "acuse" and "planta" in el["obj"].tipo for el in carp06)
 
 
-def test_w77_p2_2_peg_cinco_casos_cierran_con_vigencia_de_pruebas(catalogos, settings):
-    """P2.2 (H-5) · Con vigencia de pruebas activa (C3.2) y firma en junio, los 5 casos de PEG cierran con 4 depósitos."""
+def test_w77_p2_2_peg_casos_cierran_con_vigencia_de_pruebas(catalogos, settings):
+    """P2.2 (H-5) · Con vigencia de pruebas activa (C3.2) y firma en junio, los casos de PEG que siguen el trámite cierran
+    con 4 depósitos; los que el CASPEG dejó en lista de espera o no factibles no se mueven (G-44)."""
     settings.SESION_INMEDIATA_DEMO = True
     settings.PILOTO_SIN_FECHAS = False
     settings.VIGENCIA_PRUEBAS = True
     with reloj.en("2026-06-16 10:00", tic=2):
-        assert len(escenario.cargar_inicio(["PEG"])) == 5
+        assert len(escenario.cargar_inicio(["PEG"])) == 10
         assert escenario.avanzar("firmada", ["PEG"]).problemas == []
     with reloj.en("2027-01-12 10:00", tic=2):
         avance = escenario.avanzar("cerrada", ["PEG"])
         assert avance.problemas == [], avance.problemas
         for exp in escenario.expedientes("PEG"):
             exp = escenario._recargar(exp)
+            if exp.estado.clave in ("lista_espera", "no_factible"):
+                continue
             assert _revisar_momento("cerrada", exp) == []
             assert exp.estado.clave == "ejercicio_cerrado", exp.folio
             pagos_ = list(Pago.objects.filter(solicitud__expediente=exp).order_by("solicitud__ministracion"))
@@ -227,7 +231,7 @@ def test_w77_p2_2_peg_cinco_casos_cierran_con_vigencia_de_pruebas(catalogos, set
 def test_w77_p2_2_cerrar_peg_nunca_regresa_vacio_en_silencio(sistema_de_prueba):
     """P2.2 (H-5) · Si falta la primera ministración la paga; si un grupo no tiene meses lo explica en cada corrida."""
     with reloj.en("2026-12-15 10:00", tic=2):
-        assert len(escenario.cargar_inicio(["PEG"])) == 5
+        assert len(escenario.cargar_inicio(["PEG"])) == 10
         assert escenario.avanzar("firmada", ["PEG"]).problemas == []
         u = escenario._usuarios()
         exp = escenario.expedientes("PEG").first()

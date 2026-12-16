@@ -228,6 +228,8 @@ def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, 
     if contrato is None or not contrato.enviado:
         raise ValidationError("El contrato todavía no se envía a la Delegación.")
     ahora = momento or timezone.now()
+    if momento is None and ahora < contrato.enviado_en:   # P-206: sin hora capturada, «ahora» nunca queda antes del paso anterior (el reloj del equipo puede atrasarse)
+        ahora = contrato.enviado_en
     if firmado_en is None:
         firmado_en = ahora
     if firmado_en > ahora:
