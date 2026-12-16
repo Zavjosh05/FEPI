@@ -1019,6 +1019,13 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
         indice["mapbiomas"] = mb
         archivos["mapbiomas.json"] = mb_mun
         archivos.update(mb_capas)
+        # Antes y después del uso del suelo (C-33): matrices de transición a 30 m; las capas son las mismas del C-30
+        uso, uso_est, uso_mun = preparar_uso_mapbiomas(mapbiomas, nombres)
+        if uso:
+            indice["uso_mapbiomas"] = uso
+            archivos["uso_mapbiomas.json"] = uso_est
+            if uso_mun:
+                archivos["uso_mapbiomas_municipios.json"] = uso_mun
     indice["archivos"] = sorted(k for k in archivos if k != "indice.json")
     archivos["indice.json"] = indice
     return archivos
@@ -1236,6 +1243,37 @@ def preparar_mapbiomas(carpeta, nombres):
     return resumen, detalle, capas
 
 
+def preparar_uso_mapbiomas(carpeta, nombres):
+    """Antes y después del uso del suelo con MapBiomas (C-33), de `uso_suelo/` (src/transiciones_mapbiomas.py):
+    (resumen para indice.json, uso_mapbiomas.json con las 120 matrices del estado, uso_mapbiomas_municipios.json
+    con las de los pares consecutivos y el largo por municipio). Las capas son `mapbiomas/mapbiomas_AAAA.png` (C-30)
+    llevadas a uso con `uso_de_valor`; las hectáreas salen siempre de las matrices a 30 m."""
+    ruta = Path(carpeta) / "uso_suelo" / "transiciones_uso.json"
+    if not ruta.exists():
+        print(f"Aviso: no se encontró {ruta}; la página no tendrá el antes y después del uso del suelo.")
+        return None, None, None
+    t = json.loads(ruta.read_text(encoding="utf-8"))
+    estado = {"usos": [{"id": u["id"], "nombre": u["nombre"], "descripcion": u["descripcion"]} for u in t["usos"]],
+              "anios": t["anios"], "total_ha": t["total_ha"], "area_ha": t["area_ha"], "transiciones": t["transiciones"]}
+    municipios, pares_mun = None, []
+    rm = Path(carpeta) / "uso_suelo" / "transiciones_uso_municipios.json"
+    if rm.exists():
+        m = json.loads(rm.read_text(encoding="utf-8"))
+        por_clave = {_clave_nombre(n): n for n in nombres}
+        municipios = {"pares": m["pares"], "K": m["K"],
+                      "ha": {par: {por_clave.get(_clave_nombre(u), u): v for u, v in fila.items()}
+                             for par, fila in m["ha"].items()}}
+        pares_mun = m["pares"]
+        faltan = [n for n in nombres if n not in municipios["ha"][pares_mun[0]]]
+        if faltan:
+            print(f"Aviso: uso del suelo MapBiomas sin {len(faltan)} municipio(s): {', '.join(faltan[:5])}")
+    resumen = {"anios": t["anios"], "pares_municipio": pares_mun, "total_ha": t["total_ha"],
+               "capas": {"archivo": "mapbiomas/mapbiomas_{anio}.png", "uso_de_valor": t["capas"]["uso_de_valor"],
+                         "exacta": t["capas"]["exacta"]},
+               "generado": t.get("generado")}
+    return resumen, estado, municipios
+
+
 def _json(obj):
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
 
@@ -1255,8 +1293,9 @@ def _pagina(plantilla, nombre, titulo, datos_embebidos, fragmento):
 
 
 # Las capas anuales de MapBiomas (16 PNG, ~8.8 MB, ~11.7 MB en base64) van solo en el sitio: en el archivo
-# único lo inflarían ~40 %. Ahí quedan la tarjeta, la evolución, el balance y las fuentes (C-30).
-SOLO_SITIO = ("mapbiomas/mapbiomas_",)
+# único lo inflarían ~40 %. Ahí quedan la tarjeta, la evolución, el balance y las fuentes (C-30). Tampoco van las
+# matrices de uso del suelo por municipio (C-33, ~0.5 MB): el archivo único da solo la tabla del estado.
+SOLO_SITIO = ("mapbiomas/mapbiomas_", "uso_mapbiomas_municipios.json")
 
 
 def escribir_archivo_unico(archivos, plantilla, salida, fragmento):
@@ -1265,6 +1304,8 @@ def escribir_archivo_unico(archivos, plantilla, salida, fragmento):
     idx["archivos"] = [k for k in idx["archivos"] if not k.startswith(SOLO_SITIO)]
     if idx.get("mapbiomas"):
         idx["mapbiomas"] = {**idx["mapbiomas"], "capas": {**idx["mapbiomas"]["capas"], "anios": [], "solo_sitio": True}}
+    if idx.get("uso_mapbiomas"):  # C-33: sin capas ni municipios; la página muestra la tabla del estado
+        idx["uso_mapbiomas"] = {**idx["uso_mapbiomas"], "pares_municipio": [], "solo_sitio": True}
     archivos["indice.json"] = idx
     embebidos = {k: ("data:image/png;base64," + base64.b64encode(v).decode("ascii")) if isinstance(v, bytes) else v
                  for k, v in archivos.items()}

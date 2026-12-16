@@ -712,6 +712,66 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   --mb-pastizal: #4a4f3c; --mb-cultivos: #5f5638; --mb-construida: #8a8580; --mb-agua: #36506a;
   --mb-otra: #5a5046; --mb-sin: #2c2e29; --mb-ref: #c0c4b8;
 }
+/* C-33: antes y después del uso del suelo con MapBiomas. Base: los 8 usos en tonos apagados (contexto, con su
+   nombre en la leyenda y el cursor). Capas de cambio: las cuatro pérdidas de bosque en tonos cálidos y la ganancia
+   en azul, validadas con el validador del skill dataviz en los dos temas con todos los pares (claro: pasan todas
+   las pruebas, el dorado pide rótulos; oscuro: CVD 6.9 en la franja permitida con codificación secundaria, que dan
+   el nombre y las hectáreas de cada capa junto al deslizador, el cursor y el clic); «otros cambios» y «sin cambio»
+   son neutros. */
+:root {
+  --us-1: #2e7a42; --us-2: #9fae7e; --us-3: #d5d9b8; --us-4: #e8dcae; --us-5: #8d8782; --us-6: #a6bfd6;
+  --us-7: #c4b39c; --us-8: #e2e2dc;
+  --ut-1: #e4572e; --ut-2: #e0aa00; --ut-3: #932020; --ut-4: #c2399b; --ut-5: #257de0; --ut-6: #6f6a78; --ut-7: #d4d4cc;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --us-1: #2a7a45; --us-2: #5f6b4a; --us-3: #4a4f3c; --us-4: #5f5638; --us-5: #8a8580; --us-6: #36506a;
+    --us-7: #6b5c4b; --us-8: #2c2e29;
+    --ut-1: #aa561f; --ut-2: #b79200; --ut-3: #ec5a68; --ut-4: #9c4793; --ut-5: #338ced; --ut-6: #a9a4b2; --ut-7: #3b3e37;
+  }
+}
+:root[data-theme="dark"] {
+  --us-1: #2a7a45; --us-2: #5f6b4a; --us-3: #4a4f3c; --us-4: #5f5638; --us-5: #8a8580; --us-6: #36506a;
+  --us-7: #6b5c4b; --us-8: #2c2e29;
+  --ut-1: #aa561f; --ut-2: #b79200; --ut-3: #ec5a68; --ut-4: #9c4793; --ut-5: #338ced; --ut-6: #a9a4b2; --ut-7: #3b3e37;
+}
+.uso-mb { padding: 14px 18px; border-left: 4px solid var(--accent); }
+.uso-mb > summary { cursor: pointer; font-weight: 650; color: var(--accent); }
+.uso-mb > summary span { color: var(--ink-2); font-weight: 400; margin-left: 12px; }
+.uso-mb-contenido { display: grid; gap: 12px; margin-top: 14px; }
+.uso-mb-contenido > p, .uso-mb-aviso { margin: 0; color: var(--ink-2); font-size: .92rem; max-width: 100ch; }
+.uso-mb-rejilla { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(270px, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 880px) { .uso-mb-rejilla { grid-template-columns: minmax(0, 1fr); } }
+.uso-mb-lienzo { position: relative; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); }
+.uso-mb-lienzo svg { display: block; width: 100%; height: auto; cursor: crosshair; touch-action: none; }
+.uso-mb-lienzo image { image-rendering: pixelated; }
+.uso-mb-lienzo .uso-base.atenuada { opacity: .3; }
+.uso-mb-lienzo .uso-u { fill: transparent; stroke: var(--limites); stroke-width: .5; vector-effect: non-scaling-stroke; }
+.uso-mb-lienzo .uso-u.sel { stroke: var(--sel); stroke-width: 2; }
+.uso-mb-lienzo .zoom-botones { top: 8px; right: 8px; }
+.uso-mb-lienzo .globo { min-width: 220px; }
+.uso-mb-ctrl { display: grid; gap: 10px; min-width: 0; }
+.uso-mb-ctrl h3 { font: 600 .95rem var(--f-titulo); margin: 4px 0 0; }
+.uso-mb-ctrl label { font-size: .9rem; color: var(--ink-2); }
+.uso-mb-ctrl input[type=range] { width: 100%; accent-color: var(--accent); }
+.uso-mb-marcas { display: flex; justify-content: space-between; font-size: .72rem; color: var(--ink-3); margin-top: -6px; }
+.uso-mb-capas { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.uso-mb-capas .capa-btn { width: 100%; text-align: left; align-items: flex-start; }
+.uso-mb-capas .capa-btn .muestra { margin-top: 3px; }
+.uso-mb-capas .capa-nombre { flex: 1 1 auto; }
+.uso-mb-capas .capa-nombre small { display: block; font-weight: 400; font-size: .76rem; color: var(--ink-3); }
+.uso-mb-capas .capa-cifras { text-align: right; white-space: nowrap; }
+.uso-mb-capas .capa-pct { display: block; font-weight: 400; font-size: .76rem; color: var(--ink-3); }
+.uso-mb-leyenda { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0; padding: 0; list-style: none; font-size: .84rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.uso-mb-leyenda li { display: contents; }
+.uso-mb-leyenda .muestra { width: 11px; height: 11px; border-radius: 2px; display: inline-block; margin-right: 6px; vertical-align: -1px; }
+.uso-mb-leyenda .cifra-ha { text-align: right; }
+.uso-mb table { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .84rem; }
+.uso-mb th, .uso-mb td { padding: 3px 0 3px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.uso-mb th:first-child, .uso-mb td:first-child { text-align: left; padding-left: 0; }
+.uso-mb td.diag { color: var(--ink-3); }
+.uso-mb details > summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.uso-mb .tabla-detalle { overflow-x: auto; max-width: 100%; }
 .tarjeta-superficie h2 small { font: 400 .95rem var(--f-texto); color: var(--ink-3); }
 .tarjeta-superficie .sf-cifra.sf-principal b { font-size: 2rem; }
 .tarjeta-superficie .sf-cifra { max-width: 34ch; }
@@ -962,6 +1022,36 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   <section class="panel" id="panel-incendios" role="tabpanel" aria-labelledby="tab-incendios" tabindex="0" hidden>
     <section class="tarjeta evolucion incendios" id="incendios" aria-labelledby="incendios-titulo" hidden></section>
     <section class="tarjeta evolucion destino" id="destino" aria-labelledby="destino-titulo" hidden></section>
+    <details class="tarjeta uso-mb" id="uso-mb" hidden>
+      <summary>Antes y después del uso del suelo · MapBiomas <span id="uso-mb-resumen"></span></summary>
+      <p class="uso-mb-aviso" id="uso-mb-aviso" role="note" hidden></p>
+      <div class="uso-mb-contenido" id="uso-mb-contenido" hidden>
+        <p id="uso-mb-intro"></p>
+        <p class="uso-mb-aviso" id="uso-mb-solo-sitio" role="note" hidden>El mapa de este antes y después va solo en el sitio publicado (las capas anuales de MapBiomas no caben en este archivo único). Aquí van las hectáreas de cada capa y la tabla de transiciones del estado.</p>
+        <div class="uso-mb-rejilla">
+          <div class="uso-mb-lienzo" id="uso-mb-lienzo">
+            <svg id="uso-mb-mapa" role="img" aria-label="Mapa del uso del suelo y sus cambios entre los dos años"><g class="uso-zoom"><image class="uso-base" x="0" y="0"></image><image class="uso-capas" x="0" y="0"></image><g class="uso-unidades"></g><path class="contorno"></path></g></svg>
+            <div class="zoom-botones"><button type="button" id="uso-mb-ver-todo" aria-label="Ver todo el estado">⤢</button></div>
+            <div class="cargando" id="uso-mb-cargando" role="status" hidden>Cargando capas…</div>
+            <div class="globo" id="uso-mb-globo" hidden></div>
+            <div class="capa-clic" id="uso-mb-clic" role="status" aria-live="polite" hidden></div>
+          </div>
+          <div class="uso-mb-ctrl">
+            <div id="uso-mb-control">
+              <label for="uso-mb-deslizador">Capas de cambio sobre el uso de <b id="uso-mb-anio-base"></b>: <b id="uso-mb-n"></b></label>
+              <input type="range" id="uso-mb-deslizador" min="0" max="7" step="1" value="6">
+              <div class="uso-mb-marcas" aria-hidden="true"><span>Solo la base</span><span>Todas</span></div>
+            </div>
+            <p class="pie-graf" id="uso-mb-quien" style="margin:0"></p>
+            <ol class="uso-mb-capas" id="uso-mb-capas" aria-label="Capas de cambio con sus hectáreas"></ol>
+            <h3 id="uso-mb-leyenda-titulo">Uso del suelo</h3>
+            <ul class="uso-mb-leyenda" id="uso-mb-leyenda"></ul>
+          </div>
+        </div>
+        <details id="uso-mb-tabla-det"><summary>Ver como tabla (matriz de transición)</summary><div class="tabla-detalle" tabindex="0"><table id="uso-mb-tabla"></table></div></details>
+        <p class="pie-graf" id="uso-mb-nota" style="margin:0"></p>
+      </div>
+    </details>
     <details class="tarjeta" id="historico" hidden>
       <summary>Comparar bosque, uso del suelo e incendios <span id="historico-resumen">Mapa actual · Descargar CSV</span></summary>
       <div class="selector-anios" id="hist-controles" hidden>
@@ -1392,7 +1482,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     Object.assign(st, nuevo);
     if (!st.aislarIncendios) capasPrevias = null;
     if (soloDetalle) {
-      marcarSeleccion(); pintarDetalle(); pintarBalance(); pintarIncendios(); pintarDestino(); pintarCapasComp(); pintarEvolucion(); pintarMapbiomas();
+      marcarSeleccion(); pintarDetalle(); pintarBalance(); pintarIncendios(); pintarDestino(); pintarUsoMB(); pintarCapasComp(); pintarEvolucion(); pintarMapbiomas();
       if (st.vista === "mapbiomas") pintarLeyenda();
       if (st.vista === "tipo_bosque" || st.vista === "uso_suelo") pintarLeyenda();
     } else pintarTodo();
@@ -4647,7 +4737,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   }
   let pintado = false;
   function pintarTodo() {
-    pintarVistas(); pintarCabecera(); pintarEvolucion(); pintarBalance(); pintarIncendios(); pintarDestino(); pintarEncabezados(); pintarCoropletas(); pintarLeyenda(); pintarTabla();
+    pintarVistas(); pintarCabecera(); pintarEvolucion(); pintarBalance(); pintarIncendios(); pintarDestino(); pintarUsoMB(); pintarEncabezados(); pintarCoropletas(); pintarLeyenda(); pintarTabla();
     marcarSeleccion(); pintarDetalle(); pintarRaster(); pintarPuntos(); pintarPie();
     pintado = true;
   }
@@ -4803,6 +4893,257 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       <p><strong>Método.</strong> ${metodo}</p>
       <p><strong>Fuentes.</strong> Contiene datos modificados de Copernicus Sentinel ${anios} (ESA, vía Earth Search en AWS)${tieneLandsat ? " y Landsat Collection 2 Level-2 (USGS/NASA)" : ""}. Fuente: INEGI, Conjunto de datos vectoriales de uso del suelo y vegetación, escala 1:250 000, serie VII. Fuente: CONAFOR, Concentrado Nacional de Polígonos de Incendios Forestales, vía IDEFOR.${D.validacion ? " Hansen/UMD/Google/USGS/NASA, Global Forest Change 2000–2025 v1.13 (CC BY 4.0)." : ""} Análisis propio; no es una postura oficial del INEGI ni de CONAFOR.</p>`;
   }
+
+  // ---------- Antes y después del uso del suelo con MapBiomas (C-33) ----------
+  // Base: el uso del año inicial (la capa anual de MapBiomas del C-30, en la malla de la página, llevada a 8 usos con
+  // uso_de_valor). Encima, el deslizador agrega por capas las celdas que cambiaron de uso entre los dos años. Las
+  // hectáreas salen de las matrices de transición a 30 m (uso_mapbiomas.json), nunca del conteo de celdas.
+  const UM = D.uso_mapbiomas || null;
+  const elUso = document.getElementById("uso-mb");
+  const uso$ = id => document.getElementById("uso-mb-" + id);
+  const USO_CAPAS = [
+    { k: "b_agr", nombre: "Bosque → agrícola", token: "--ut-1", den: "bosque", p: (a, b) => a === 1 && b === 4 },
+    { k: "b_pas", nombre: "Bosque → pastizal", token: "--ut-2", den: "bosque", p: (a, b) => a === 1 && b === 3 },
+    { k: "b_urb", nombre: "Bosque → urbano", que: "urbano e infraestructura", token: "--ut-3", den: "bosque", p: (a, b) => a === 1 && b === 5 },
+    { k: "b_otr", nombre: "Bosque → otros usos", que: "matorral, agua, suelo desnudo o nieve", token: "--ut-4", den: "bosque", p: (a, b) => a === 1 && ![1, 3, 4, 5].includes(b) },
+    { k: "ganancia", nombre: "Ganancia hacia bosque", que: "de cualquier otro uso", token: "--ut-5", den: "no_bosque", p: (a, b) => a !== 1 && b === 1 },
+    { k: "otros", nombre: "Otros cambios de uso", que: "de un uso no boscoso a otro", token: "--ut-6", den: "no_bosque", p: (a, b) => a !== 1 && b !== 1 && a !== b },
+    { k: "sin", nombre: "Sin cambio", token: "--ut-7", den: "total", p: (a, b) => a === b },
+  ];
+  const USO_LUT = new Uint8Array(81);  // (uso inicial × 9 + uso final) → capa 1..7
+  for (let x = 1; x <= 8; x++) for (let y = 1; y <= 8; y++) USO_LUT[x * 9 + y] = USO_CAPAS.findIndex(c => c.p(x, y)) + 1;
+  const usoTabla = new Uint8Array(256).fill(8);
+  if (UM) Object.entries(UM.capas.uso_de_valor).forEach(([v, u]) => { usoTabla[+v] = u; });
+  let USO = null, USOMUN = null, usoN = 6, usoTurno = 0, usoActual = null, usoListo = false;
+  const usoAnios = {}, usoPares = {}, usoUrl = {};
+  const usoConMapa = () => !!(UM && !UM.solo_sitio && MB && MB.capas && MB.capas.anios && MB.capas.anios.length);
+  const usoNombre = u => USO ? (USO.usos.find(x => x.id === u) || {}).nombre || "Sin dato" : "";
+  function usoFuera() {
+    if (enAnio()) return "En «Un año» no hay cambio de uso: es una comparación entre dos años. Cambia a «Comparar años».";
+    const a0 = UM.anios[0], a1 = UM.anios[UM.anios.length - 1];
+    if (st.desde >= a0 && st.hasta <= a1 && st.desde < st.hasta) return "";
+    const pre = D.periodos.some(p => p.preliminar && (p.actual === st.hasta || p.base === st.desde && p.actual > a1));
+    return `MapBiomas México (colección 1.1) cubre ${a0}–${a1}: el par ${st.desde} → ${st.hasta} sale de ese rango${st.hasta > a1 ? ` (${st.hasta}${pre ? " es la temporada preliminar y" : ""} no tiene mapa de MapBiomas)` : ""}. Elige en el selector dos años entre ${a0} y ${a1}.`;
+  }
+  const usoPar = () => `${st.desde}_${st.hasta}`;
+  // Matriz 8 × 8 (fila = uso en «Desde», columna = uso en «Hasta») del estado o de un municipio (si la hay)
+  function usoMatriz(par, quien) {
+    if (!quien) return USO.transiciones[par] || null;
+    const v = USOMUN && USOMUN.ha[par] && USOMUN.ha[par][quien];
+    if (!v) return null;
+    const K = USOMUN.K;
+    return Array.from({ length: K }, (_, i) => v.slice(i * K, (i + 1) * K));
+  }
+  const usoQuien = () => st.sel && usoMatriz(usoPar(), st.sel) ? st.sel : null;
+  function usoTotales(M) {
+    const K = M.length;
+    const total = M.reduce((s, f) => s + f.reduce((t, x) => t + x, 0), 0), bosque = M[0].reduce((t, x) => t + x, 0);
+    const capas = USO_CAPAS.map(c => { let s = 0; for (let i = 0; i < K; i++) for (let j = 0; j < K; j++) if (c.p(i + 1, j + 1)) s += M[i][j]; return s; });
+    return { capas, den: { bosque, no_bosque: total - bosque, total }, inicio: M.map(f => f.reduce((t, x) => t + x, 0)), fin: M[0].map((_, j) => M.reduce((t, f) => t + f[j], 0)) };
+  }
+  const usoDenTxt = (den, a) => den === "bosque" ? `del bosque de ${a}` : den === "no_bosque" ? `de lo no boscoso de ${a}` : "del territorio";
+  async function cargarUso() {
+    if (!USO) USO = await leer("uso_mapbiomas.json");
+    if (!USOMUN && UM.pares_municipio && UM.pares_municipio.length && archivosSet.has("uso_mapbiomas_municipios.json"))
+      USOMUN = await leer("uso_mapbiomas_municipios.json");
+  }
+  function usoDeAnio(a) {
+    if (!usoAnios[a]) {
+      usoAnios[a] = leerClases(`mapbiomas_${a}.png`, urlArchivo(`mapbiomas/mapbiomas_${a}.png`), 1).then(cls => {
+        const u = new Uint8Array(cls.length);
+        for (let j = 0; j < cls.length; j++) u[j] = usoTabla[cls[j]];
+        return u;
+      });
+      usoAnios[a].catch(() => { delete usoAnios[a]; });
+    }
+    return usoAnios[a];
+  }
+  function usoCapasDe(a, b) {
+    const clave = `${a}_${b}`;
+    if (!usoPares[clave]) {
+      Object.keys(usoPares).forEach(k => { delete usoPares[k]; });  // solo el par a la vista
+      usoPares[clave] = Promise.all([usoDeAnio(a), usoDeAnio(b)]).then(([ua, ub]) => {
+        const out = new Uint8Array(ua.length);
+        for (let j = 0; j < out.length; j++) { const x = ua[j], y = ub[j]; if (x && y) out[j] = USO_LUT[x * 9 + y]; }
+        return { ua, ub, cap: out };
+      });
+      usoPares[clave].catch(() => { delete usoPares[clave]; });
+    }
+    return usoPares[clave];
+  }
+  function usoImagen(clave, vals, colores) {
+    const k = [clave, temaOscuro(), ...colores.map(c => c ? c.join(",") : "-")].join("|");
+    if (!usoUrl[k]) {
+      const c = document.createElement("canvas"); c.width = W; c.height = H;
+      const ctx = c.getContext("2d"), img = ctx.createImageData(W, H), d = img.data;
+      for (let j = 0; j < vals.length; j++) {
+        const col = colores[vals[j]];
+        if (col) { const o = j * 4; d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255; }
+      }
+      ctx.putImageData(img, 0, 0);
+      usoUrl[k] = c.toDataURL("image/png");
+    }
+    return usoUrl[k];
+  }
+  const usoColor = tok => hex(getComputedStyle(document.documentElement).getPropertyValue(tok));
+  function usoPintarCapas() {
+    const svgU = uso$("mapa");
+    svgU.dataset.capas = String(usoN);
+    uso$("n").textContent = usoN === 0 ? "ninguna (solo la base)" : `${usoN} de ${USO_CAPAS.length}`;
+    document.querySelectorAll("#uso-mb-capas .capa-btn").forEach((b, i) => {
+      b.setAttribute("aria-pressed", String(i < usoN));
+      b.closest("li").dataset.visible = String(i < usoN);
+    });
+    if (!usoActual) return;
+    const colores = [null, ...USO_CAPAS.map((c, i) => i < usoN ? usoColor(c.token) : null)];
+    svgU.querySelector(".uso-capas").setAttribute("href", usoImagen(`capas_${usoActual.par}_${usoN}`, usoActual.cap, colores));
+    svgU.querySelector(".uso-base").classList.toggle("atenuada", usoN > 0);
+  }
+  async function usoPintarMapa(yo) {
+    const svgU = uso$("mapa"), [a, b] = [st.desde, st.hasta];
+    svgU.dataset.listo = "false";
+    uso$("cargando").hidden = false;
+    try {
+      const r = await usoCapasDe(a, b);
+      if (yo !== usoTurno) return;
+      usoActual = { par: `${a}_${b}`, a, b, ...r };
+      const base = [null, ...[1, 2, 3, 4, 5, 6, 7, 8].map(u => usoColor(`--us-${u}`))];
+      svgU.querySelector(".uso-base").setAttribute("href", usoImagen(`base_${a}`, r.ua, base));
+      svgU.querySelector(".uso-base").dataset.anio = a;
+      usoPintarCapas();
+      svgU.dataset.par = usoActual.par;
+      svgU.dataset.listo = "true";
+    } catch (e) {
+      if (yo !== usoTurno) return;
+      uso$("aviso").hidden = false;
+      uso$("aviso").textContent = `No se pudieron leer las capas de MapBiomas: ${e && e.message || e}.`;
+    } finally {
+      if (yo === usoTurno) uso$("cargando").hidden = true;
+    }
+  }
+  function usoPintarCifras() {
+    const par = usoPar(), [a, b] = [st.desde, st.hasta], quien = usoQuien();
+    const M = usoMatriz(par, quien), T = usoTotales(M), Te = quien ? usoTotales(usoMatriz(par, null)) : T;
+    const nombre = quien || D.titulo;
+    uso$("anio-base").textContent = a;
+    uso$("quien").innerHTML = `Hectáreas de <b>${esc(nombre)}</b>, ${a} → ${b} (matriz a 30 m).${st.sel && !quien ? ` Por municipio solo hay pares consecutivos y ${UM.anios[0]} → ${UM.anios[UM.anios.length - 1]}${UM.solo_sitio ? ", en el sitio publicado" : ""}; aquí van las del estado.` : ""}`;
+    uso$("capas").innerHTML = USO_CAPAS.map((c, i) => {
+      const v = T.capas[i], d = T.den[c.den];
+      const pctV = d > 0 ? nf1.format(v / d * 100) + " %" : "—";
+      return `<li data-capa="${c.k}" data-k="${i + 1}" data-ha="${v.toFixed(2)}" data-ha-estado="${Te.capas[i].toFixed(2)}" data-visible="${i < usoN}">
+        <button type="button" class="capa-btn" aria-pressed="${i < usoN}" aria-label="${esc(c.nombre)}: ${ha(v)}, ${pctV} ${usoDenTxt(c.den, a)}. Clic: mostrar hasta esta capa">
+        <span class="muestra" style="background:var(${c.token})"></span><span class="capa-nombre">${esc(c.nombre)}${c.que ? `<small>${esc(c.que)}</small>` : ""}</span>
+        <span class="capa-cifras"><span class="capa-ha">${ha(v)}</span><span class="capa-pct">${pctV} ${usoDenTxt(c.den, a)}</span></span></button></li>`;
+    }).join("");
+    uso$("capas").querySelectorAll(".capa-btn").forEach((btn, i) => btn.addEventListener("click", () => {
+      usoN = usoN === i + 1 ? i : i + 1;
+      uso$("deslizador").value = String(usoN);
+      usoPintarCapas();
+    }));
+    uso$("leyenda-titulo").textContent = `Uso del suelo en ${a} (la base) y en ${b}`;
+    uso$("leyenda").innerHTML = USO.usos.filter((u, i) => T.inicio[i] > 0 || T.fin[i] > 0).map(u => `<li data-uso="${u.id}"><span title="${esc(u.descripcion)}"><span class="muestra" style="background:var(--us-${u.id})"></span>${esc(u.nombre)}</span><span class="cifra-ha">${ha(T.inicio[u.id - 1])} → ${ha(T.fin[u.id - 1])}</span></li>`).join("");
+    const usos = USO.usos;
+    uso$("tabla").innerHTML = `<caption class="pie-graf" style="text-align:left;caption-side:top">${esc(nombre)}: hectáreas que pasaron del uso de ${a} (filas) al de ${b} (columnas); la diagonal es lo que no cambió.</caption>
+      <thead><tr><th>${a} \\ ${b}</th>${usos.map(u => `<th>${esc(u.nombre)}</th>`).join("")}<th>Total ${a}</th></tr></thead>
+      <tbody>${usos.map((u, i) => `<tr data-uso="${u.id}"><td>${esc(u.nombre)}</td>${M[i].map((x, j) => `<td${i === j ? ' class="diag"' : ""}>${nf.format(Math.round(x))}</td>`).join("")}<td>${nf.format(Math.round(T.inicio[i]))}</td></tr>`).join("")}
+      <tr><td>Total ${b}</td>${T.fin.map(x => `<td>${nf.format(Math.round(x))}</td>`).join("")}<td>${nf.format(Math.round(T.den.total))}</td></tr></tbody>`;
+    const perd = T.capas.slice(0, 4).reduce((s, x) => s + x, 0);
+    uso$("intro").innerHTML = `La base es el uso del suelo de ${a} según MapBiomas; el deslizador agrega encima, una por una, las celdas que cambiaron de uso hasta ${b}. ${esc(nombre)}: el bosque pierde ${ha(perd)} (${T.den.bosque > 0 ? nf1.format(perd / T.den.bosque * 100) : "—"} % del de ${a}) y gana ${ha(T.capas[4])}. Pasa el cursor por un punto para ver su uso en los dos años; con un clic, el total de su capa.`;
+    const ruido = (MB && MB.ruido) || [], consecutivo = b === a + 1 ? ruido.find(r => r.par === `${a}_${b}`) : null;
+    const ultimo = UM.anios[UM.anios.length - 1];
+    uso$("nota").innerHTML = `${MB ? mbCitaHTML() : "Fuente: MapBiomas México, colección 1.1 (Landsat 30 m), licencia CC BY 4.0."} Usos agrupados de su leyenda: ${usos.filter(u => u.id < 8).map(u => `${esc(u.nombre).toLowerCase()} (${esc(u.descripcion).toLowerCase()})`).join("; ")}. Hectáreas de la matriz de transición a resolución completa (cada píxel de 30 m con su área en el elipsoide; cuadra con la plataforma a menos de 0.01 %); el mapa usa la malla de ${nf.format(D.celda)} m de la página (la clase del píxel más cercano al centro de cada celda), así que sirve para ubicar los cambios, no para contarlos. <strong>Cautela:</strong> MapBiomas cambia de clase entre 1.2 y 1.6 % del estado de un año al siguiente en casi todos los pares (ruido de clasificación)${consecutivo ? `; en ${a} → ${b}, ${nf1.format(consecutivo.clase_pct)} %` : ""}.${b === ultimo ? ` ${ultimo} es el último año de la colección y 2024 → 2025 es un pico (3.6 % de cambio de clase, +43,892 ha de ganancia de bosque): esos cambios pueden ser del filtro temporal y no del terreno.` : ""}`;
+    uso$("resumen").textContent = `${a} → ${b}: el bosque pierde ${ha(Te.capas.slice(0, 4).reduce((s, x) => s + x, 0))} y gana ${ha(Te.capas[4])}`;
+  }
+  function pintarUsoMB() {
+    if (!elUso) return;
+    if (!UM) { elUso.hidden = true; return; }
+    elUso.hidden = false;
+    const fuera = usoFuera();
+    if (fuera) uso$("resumen").textContent = enAnio() ? "Solo en «Comparar años»" : `${st.desde} → ${st.hasta}: fuera de ${UM.anios[0]}–${UM.anios[UM.anios.length - 1]}`;
+    else if (!elUso.open) uso$("resumen").textContent = `${st.desde} → ${st.hasta} · mapa por capas y matriz de transición`;
+    if (!elUso.open) return;
+    const yo = ++usoTurno;
+    uso$("aviso").hidden = !fuera;
+    uso$("aviso").textContent = fuera;
+    uso$("contenido").hidden = !!fuera;
+    elUso.dataset.estado = fuera ? "fuera" : "cargando";
+    if (fuera) return;
+    const conMapa = usoConMapa();
+    uso$("lienzo").hidden = !conMapa;
+    uso$("control").hidden = !conMapa;
+    uso$("solo-sitio").hidden = conMapa;
+    if (!conMapa) uso$("tabla-det").open = true;
+    if (conMapa && !usoListo) usoMontar();
+    cargarUso().then(() => {
+      if (yo !== usoTurno) return;
+      usoPintarCifras();
+      elUso.dataset.estado = "listo";
+      uso$("mapa").querySelectorAll(".uso-u").forEach(p => p.classList.toggle("sel", p.dataset.nombre === st.sel));
+      if (conMapa) return usoPintarMapa(yo);
+    }).catch(e => {
+      if (yo !== usoTurno) return;
+      uso$("aviso").hidden = false;
+      uso$("aviso").textContent = `No se pudieron cargar las transiciones de MapBiomas: ${e && e.message || e}.`;
+    });
+  }
+  function usoPunto(e) {
+    if (!usoActual) return null;
+    const [mx, my] = d3.pointer(e, uso$("mapa").querySelector(".uso-zoom"));
+    if (mx < 0 || my < 0 || mx >= W || my >= H) return null;
+    const j = Math.floor(my) * W + Math.floor(mx), k = usoActual.cap[j];
+    const pth = e.target.closest && e.target.closest("path[data-nombre]");
+    return { j, k, ua: usoActual.ua[j], ub: usoActual.ub[j], capa: k ? USO_CAPAS[k - 1] : null, municipio: pth ? pth.dataset.nombre : null };
+  }
+  function usoPosicion(el, e) {
+    const caja = uso$("lienzo").getBoundingClientRect();
+    let x = e.clientX - caja.left + 14, y = e.clientY - caja.top + 14;
+    el.hidden = false;
+    if (x + el.offsetWidth > caja.width) x = Math.max(4, e.clientX - caja.left - el.offsetWidth - 14);
+    if (y + el.offsetHeight > caja.height) y = Math.max(4, e.clientY - caja.top - el.offsetHeight - 14);
+    el.style.left = x + "px"; el.style.top = y + "px";
+  }
+  function usoMontar() {
+    usoListo = true;
+    const svgU = uso$("mapa");
+    svgU.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svgU.style.aspectRatio = `${W} / ${H}`;
+    svgU.querySelectorAll("image").forEach(im => { im.setAttribute("width", W); im.setAttribute("height", H); });
+    const gU = d3.select(svgU).select(".uso-zoom");
+    gU.select(".uso-unidades").selectAll("path").data(D.unidades).join("path").attr("class", "uso-u").attr("d", u => u.d).attr("data-nombre", u => u.nombre);
+    gU.select(".contorno").attr("d", D.contorno);
+    const zoomU = d3.zoom().scaleExtent([1, 16]).translateExtent([[0, 0], [W, H]]).on("zoom", ev => gU.attr("transform", ev.transform));
+    d3.select(svgU).call(zoomU);
+    uso$("ver-todo").addEventListener("click", () => d3.select(svgU).transition().duration(reduceMotion ? 0 : 300).call(zoomU.transform, d3.zoomIdentity));
+    uso$("deslizador").addEventListener("input", e => { usoN = +e.target.value; usoPintarCapas(); uso$("clic").hidden = true; });
+    const globo = uso$("globo");
+    svgU.addEventListener("mousemove", e => {
+      const pt = usoPunto(e);
+      if (!pt || !pt.ua) { globo.hidden = true; return; }
+      const [a, b] = [usoActual.a, usoActual.b], vis = pt.capa && pt.k <= usoN;
+      globo.innerHTML = `<b>${esc(pt.municipio || D.titulo)}</b><dl class="globo-uso" data-capa="${pt.capa ? pt.capa.k : "ninguna"}" data-uso-antes="${pt.ua}" data-uso-despues="${pt.ub}">
+        <dt>${a}</dt><dd><span class="muestra-inline" style="background:var(--us-${pt.ua})"></span>${esc(usoNombre(pt.ua))}</dd>
+        <dt>${b}</dt><dd><span class="muestra-inline" style="background:var(--us-${pt.ub})"></span>${esc(usoNombre(pt.ub))}</dd>
+        <dt>Capa</dt><dd>${pt.capa ? `<span class="muestra-inline" style="background:var(${pt.capa.token})"></span>${esc(pt.capa.nombre)}${vis ? "" : " (oculta)"}` : "—"}</dd></dl>${vis ? `<small>Clic: total de esta capa</small>` : ""}`;
+      usoPosicion(globo, e);
+    });
+    svgU.addEventListener("mouseleave", () => { globo.hidden = true; });
+    svgU.addEventListener("click", e => {
+      const pt = usoPunto(e), el = uso$("clic");
+      if (!pt || !pt.capa || pt.k > usoN) { el.hidden = true; return; }
+      const par = usoActual.par, i = pt.k - 1, c = pt.capa;
+      const Te = usoTotales(usoMatriz(par, null)), Mm = pt.municipio ? usoMatriz(par, pt.municipio) : null, Tm = Mm ? usoTotales(Mm) : null;
+      const linea = (T, quien) => `<dt>${esc(quien)}</dt><dd>${ha(T.capas[i])}${T.den[c.den] > 0 ? ` · ${nf1.format(T.capas[i] / T.den[c.den] * 100)} %` : ""}</dd>`;
+      el.innerHTML = `<button type="button" class="cerrar" aria-label="Cerrar">×</button><b>${esc(c.nombre)}</b><span>${usoActual.a} → ${usoActual.b}</span>
+        <dl data-capa="${c.k}" data-ha-estado="${Te.capas[i].toFixed(2)}"${Tm ? ` data-ha-municipio="${Tm.capas[i].toFixed(2)}"` : ""}>${linea(Te, D.titulo)}${Tm ? linea(Tm, pt.municipio) : ""}</dl>
+        <small>% ${usoDenTxt(c.den, usoActual.a)}.${pt.municipio && !Tm ? ` Sin cifra de ${esc(pt.municipio)} para este par: por municipio solo hay pares consecutivos y ${UM.anios[0]} → ${UM.anios[UM.anios.length - 1]}.` : ""}</small>`;
+      el.querySelector(".cerrar").addEventListener("click", () => { el.hidden = true; });
+      usoPosicion(el, e);
+    });
+  }
+  if (elUso) elUso.addEventListener("toggle", () => { if (elUso.open) pintarUsoMB(); });
+  const usoTema = () => { if (elUso && elUso.open && usoActual) usoPintarMapa(++usoTurno); };
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", usoTema);
+  new MutationObserver(usoTema).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
   // Volver a colorear el ráster si cambia el tema
   const alCambiarTema = () => { if (pintado) pintarRaster(); };

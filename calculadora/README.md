@@ -54,6 +54,8 @@ calculadora/
 │   ├── mapa_interactivo.py          Arma la página HTML interactiva (con plantilla_mapa.html)
 │   ├── plantilla_mapa.html          Diseño y código de esa página
 │   ├── validar_hansen.py            Compara la pérdida con Hansen GFC v1.13 (CF-DEV-09)
+│   ├── fuente_mapbiomas.py          MapBiomas México: recorte, estadísticas y validación (C-28)
+│   ├── transiciones_mapbiomas.py    Matrices de transición de uso del suelo MapBiomas (C-33)
 │   └── muestra_puntos.py            Puntos estratificados para fotointerpretar
 ├── pruebas/                         Pruebas de la página (pytest + Playwright)
 ├── datos/
@@ -424,6 +426,16 @@ bloque «Según MapBiomas» con la pérdida, la ganancia y el neto del par (tran
 en los pares consecutivos y 2010 → 2025; si no, la diferencia de superficie), y el mapa, la capa «MapBiomas:
 cobertura AAAA» con leyenda y clase en el cursor. Los datos salen de `resultados/validacion_mapbiomas/`
 (`--mapbiomas`, ver su `LEEME.md`); las 16 capas van solo en el sitio, no en el archivo único.
+
+**Antes y después del uso del suelo con MapBiomas (C-33).** En «Incendios y uso», un plegable con su propio mapa:
+la base es el uso del suelo de MapBiomas del año «Desde» (8 usos agrupados) y un deslizador agrega por capas las
+celdas que cambiaron de uso hasta el año «Hasta»: bosque → agrícola, → pastizal, → urbano, → otros usos, ganancia
+hacia bosque, otros cambios de uso y sin cambio, cada una con sus hectáreas y su % del uso inicial a la vista. El
+cursor da el uso del punto en los dos años y el clic el total de su capa (estado y municipio). Sirve para los 120
+pares 2010–2025. Las hectáreas salen de las matrices de transición a 30 m de
+`resultados/validacion_mapbiomas/uso_suelo/` (`python src/transiciones_mapbiomas.py`, ~50 s, ver su `LEEME.md`); el
+mapa reutiliza las capas anuales del C-30 llevadas a uso en el navegador. Solo en el sitio; el archivo único da la
+tabla.
 
 **Superficie forestal INEGI ampliada (C-31).** Segunda cifra del orden de la de PROBOSQUE: la zona de toda la
 vegetación forestal de la Serie VII (bosques, selvas, matorrales y vegetación secundaria arbórea `VSA/`, arbustiva

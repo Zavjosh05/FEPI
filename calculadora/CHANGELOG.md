@@ -39,6 +39,26 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Agregado
 
+- **Antes y después del uso del suelo con MapBiomas** (C-33, pedido de Joshua el 16-dic-2026), como el del bosque de C-29.
+  - **Datos:** `src/transiciones_mapbiomas.py` lleva la leyenda de la colección 1.1 a 8 usos (bosque; matorral y otra
+    vegetación; pastizal; agrícola; urbano e infraestructura; agua; suelo desnudo, nieve y otros; sin dato; mapeo en su
+    `LEEME.md`) y calcula a resolución nativa, con el área de cada píxel de 30 m en el elipsoide WGS84, la matriz de
+    transición de los 120 pares 2010–2025 del estado y la de cada municipio en los pares consecutivos y 2010 → 2025
+    (`resultados/validacion_mapbiomas/uso_suelo/`, 0.9 MB, ~50 s). Cuadre: áreas por año y uso contra la plataforma, menos
+    de 0.01 % (con la esfera autálica salían +0.30 %); contra `transiciones.csv` de la malla de 90 m, 3.2 % como máximo en
+    las transiciones de más de 2,000 ha. 2024 → 2025: el bosque pierde 21,034 ha (9,865 a pastizal, 9,386 a agrícola) y
+    gana 44,060.
+  - **Página:** en «Incendios y uso», el plegable «Antes y después del uso del suelo · MapBiomas» con su propio mapa: base =
+    uso del año «Desde», deslizador que agrega por capas bosque → agrícola, bosque → pastizal, bosque → urbano, bosque →
+    otros usos, ganancia hacia bosque, otros cambios de uso y sin cambio, con las hectáreas y el % del uso inicial de cada
+    capa siempre a la vista; cursor con el uso del punto en los dos años y el municipio; clic con el total de la capa en el
+    estado y, si hay matriz del par, en el municipio; tabla 8 × 8; fuente (CC BY 4.0) y cautela por el ruido anual
+    (1.2–1.6 %; 2024 → 2025 es un pico). Funciona con los 120 pares; fuera de 2010–2025 (p. ej. el preliminar 2026) lo dice.
+    No hay imágenes nuevas: usa las capas anuales del C-30 (`uso_de_valor`); las hectáreas salen de las matrices. Solo en
+    el sitio: el archivo único da las cantidades y la tabla del estado con un aviso. `uso_mapbiomas.json` (51 kB) y
+    `uso_mapbiomas_municipios.json` (482 kB) se piden al abrir la sección.
+  - Pruebas: `pruebas/test_c33_uso_suelo.py` (agrupación, matrices, cuadre, ráster sintético) y `pruebas/test_c33_pagina.py`.
+
 - **Copa de la zona ampliada separada en dos partes** (C-32, opción rápida decidida por Joshua el 16-dic-2026, sin
   volver a correr nada). La «copa» de C-31 (828,938 ha en 2025) incluía el 84 % del matorral secundario y el 52 % del
   pastizal inducido, que no son árboles. Con los `vegetacion_<b>_<a>.csv` ya calculados, la página separa:
