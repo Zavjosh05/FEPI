@@ -144,6 +144,8 @@ def enviar_a_delegacion(usuario, cheque, momento=None):
         if cheque.enviado:
             raise ValidationError(f"El cheque {cheque.numero} ya se envió a la Delegación.")
         ahora = momento or timezone.now()
+        if momento is None and cheque.cheque_registrado_en and ahora < cheque.cheque_registrado_en:   # P-206: sin hora capturada, «ahora» nunca queda antes del paso anterior (el reloj del equipo puede atrasarse)
+            ahora = cheque.cheque_registrado_en
         if cheque.cheque_registrado_en and ahora < cheque.cheque_registrado_en and not plazos.modo_atemporal_activo():
             raise ValidationError("El envío no puede ser anterior a la emisión del cheque.")
         cheque.enviado_en, cheque.enviado_por = ahora, usuario
@@ -185,6 +187,8 @@ def registrar_entrega(usuario, cheque, recibe_nombre, entregado_en=None, momento
         if not recibe_nombre:
             raise ValidationError("Indique quién recibe el cheque.")
         ahora = momento or timezone.now()
+        if momento is None and ahora < cheque.enviado_en:   # P-206: sin hora capturada, «ahora» nunca queda antes del paso anterior (el reloj del equipo puede atrasarse)
+            ahora = cheque.enviado_en
         entregado_en = entregado_en or ahora
         if entregado_en > ahora and not plazos.modo_atemporal_activo():
             raise ValidationError("La fecha y la hora de la entrega no pueden ser futuras.")

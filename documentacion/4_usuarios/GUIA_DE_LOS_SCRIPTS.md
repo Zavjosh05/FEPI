@@ -20,20 +20,20 @@ Con el sistema levantado (`docker compose up --build`), cada etapa tiene su `.ba
 | Archivo | Qué hace |
 | --- | --- |
 | `00_estado.bat` | Dónde va cada solicitud del escenario. No cambia nada |
-| `01_cargar.bat` | **Cinco casos por programa desde el registro** («Solicitud recibida», con acuse): otras personas, núcleos agrarios, Delegaciones y opciones marcadas o sin marcar. Disponibles para los seis programas |
+| `01_cargar.bat` | **Diez casos por programa desde el registro** («Solicitud recibida», con acuse): otras personas, núcleos agrarios, Delegaciones y opciones marcadas o sin marcar. Del 1 al 7 cumplen y llegan al cierre; el 8 queda en lista de espera en el Comité; el 9 no es apto en el dictamen técnico y el 10 en el jurídico. Disponibles para los seis programas |
 | `02_visita.bat` | (En las carpetas por programa, `02_visita_poligono.bat`.) Visita de campo: técnico asignado, polígono levantado y constancia (PEG no lleva visita) |
 | `03_validacion.bat` | Envío a la Dirección y validación; un caso de cada programa recibe el aviso de faltantes y su notificación |
 | `04_dictamen.bat` | Dictamen técnico y jurídico, con todos los criterios respondidos (también los de priorización, de los que sale el puntaje del Comité); el caso con faltante entrega otra copia, se valida y alcanza a los demás, aunque no se haya corrido antes `03_validacion.bat` |
 | `05_comite.bat` … `12_cierre.bat` | Comité, publicar, notificar, contrato, firma, vale de planta, primer pago y cierre según el programa. En PEG sigue los pasos de la sección 3.6. Para paradas más finas (vale sin surtir, pago sin acuse, cheque remitido) usa las carpetas por programa de la sección 7 |
 | `13_agregar.bat` | Más solicitudes cuando se quiera, también después del Comité: entran a la siguiente sesión. Pregunta cuántas y hasta dónde llegan (factible, no factible técnica o jurídica, validada o con faltantes) |
-| `01b_cargar_dictaminadas.bat` | El escenario de siempre: una solicitud por perfil ya dictaminada (o rechazada, validada, con faltantes o desechada) más 2 adicionales factibles por programa. Puede convivir con los cinco casos |
+| `01b_cargar_dictaminadas.bat` | El escenario de siempre: una solicitud por perfil ya dictaminada (o rechazada, validada, con faltantes o desechada) más 2 adicionales factibles por programa. Puede convivir con los diez casos |
 | `guardar_punto.bat` / `regresar_punto.bat` | Guarda la base y los archivos subidos para volver a ese punto. Regresar pide escribir `SI` y borra lo hecho después |
 
-**Los cinco casos suben juntos.** Cada `.bat` lleva los cinco casos de cada programa a la etapa siguiente al mismo tiempo, y entre
+**Los diez casos suben juntos.** Cada `.bat` lleva los diez casos de cada programa a la etapa siguiente al mismo tiempo, y entre
 uno y otro se revisa en pantalla lo que dice la guía de llenado del programa (`datos_prueba_programas/<CLAVE>/GUIA_DE_LLENADO_<CLAVE>.pdf`,
-sección «Cinco casos desde el registro»): quién solicita, qué se marcó y qué no, y en qué estado debe quedar cada caso después de
+sección «Diez casos desde el registro»): quién solicita, qué se marcó y qué no, y en qué estado debe quedar cada caso después de
 cada `.bat`. La misma sección trae la captura de cada caso para registrarlo a mano. Las tres primeras etapas (visita, validación y
-dictamen) solo mueven estos cinco casos; las del escenario de siempre ya vienen dictaminadas.
+dictamen) solo mueven estos diez casos; las del escenario de siempre ya vienen dictaminadas.
 
 - **Se adaptan a lo que se haga a mano.** Cada paso mira el estado del expediente y sigue desde ahí: un oficio ya emitido, un
   pago devuelto por Finanzas, un vale entregado sin surtir, un cheque a medias, una evaluación de reportes sin validar o una
@@ -43,7 +43,7 @@ dictamen) solo mueven estos cinco casos; las del escenario de siempre ya vienen 
 - **Todos los programas a la vez.** Las etapas corren un proceso por programa al mismo tiempo (los seis, de Comité a firma,
   en menos de dos minutos). La carga va en un solo proceso porque los folios de los acuses son un mismo contador.
 - Si sale «no puede ser anterior…», es el reloj de WSL que se atrasó unos segundos: vuelva a correr el mismo `.bat`.
-- Desde PowerShell se puede hacer lo mismo sin preguntas: `wsl -e bash scripts_prueba/correr.sh "avanzar --hasta comite" CC PS` (los cinco casos: `wsl -e bash scripts_prueba/correr.sh "cargar --inicio" PS PEG`).
+- Desde PowerShell se puede hacer lo mismo sin preguntas: `wsl -e bash scripts_prueba/correr.sh "avanzar --hasta comite" CC PS` (los diez casos: `wsl -e bash scripts_prueba/correr.sh "cargar --inicio" PS PEG`).
 
 ---
 

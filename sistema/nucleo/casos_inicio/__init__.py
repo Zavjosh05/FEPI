@@ -1,14 +1,18 @@
-"""Cinco casos por programa que empiezan en el registro y que los scripts de prueba suben de etapa a la vez (G-32).
+"""Diez casos por programa que empiezan en el registro y que los scripts de prueba suben de etapa a la vez (G-32 y G-44).
 
-``escenario_prueba cargar --inicio`` registra los cinco casos de cada programa en la ventanilla («Solicitud recibida», con su
+``escenario_prueba cargar --inicio`` registra los diez casos de cada programa en la ventanilla («Solicitud recibida», con su
 acuse); después cada ``avanzar --hasta ETAPA`` los lleva juntos a la etapa siguiente: visita de campo, envío y validación de la
 Dirección, dictámenes, Comité, publicación, notificación, contrato, firma, planta, pago y cierre. Las guías de llenado
-(``herramientas/generar_datos_prueba_programas.py``) muestran los mismos cinco casos para capturarlos a mano o seguirlos.
+(``herramientas/generar_datos_prueba_programas.py``) muestran los mismos diez casos para capturarlos a mano o seguirlos.
+
+En cada programa los casos 1 a 7 cumplen y siguen todo el trámite (G-44 agregó el 6 y el 7); el 8 cumple los dictámenes pero
+el Comité lo deja en lista de espera; el 9 no es apto en el dictamen técnico y el 10 no es apto en el jurídico: esos dos
+quedan «No factible» en la sesión del Comité.
 
 Cada programa tiene su archivo (``ps.py``, ``peg.py``…) con una lista ``CASOS`` de diccionarios. Este paquete no usa Django:
 el generador de las guías lo lee sin base de datos. Claves de cada caso:
 
-- ``caso`` (1 a 5) y ``perfil``: cómo se le conoce en la bandeja y en la guía («Caso 3 · Ejido con mantenimiento»).
+- ``caso`` (1 a 10) y ``perfil``: cómo se le conoce en la bandeja y en la guía («Caso 3 · Ejido con mantenimiento»).
 - ``delegacion`` (usuario de la ventanilla), ``municipio``, ``predio`` y, opcional, ``localidad``.
 - ``persona``: (nombre, primer apellido, segundo apellido, nacimiento AAAA-MM-DD, sexo H/M) de la persona física, de quien
   representa a la sociedad o de quien preside el Comisariado.
@@ -29,6 +33,7 @@ el generador de las guías lo lee sin base de datos. Claves de cada caso:
 - ``faltante``: (requisito, observación) que la Dirección devuelve en la validación; el caso pasa por el aviso de faltantes,
   la notificación y la entrega de otra copia, y alcanza a los demás en la etapa siguiente.
 - ``destino``: ``factible`` (por omisión), ``tecnico_no`` o ``juridico_no``; ``motivo`` del dictamen no favorable.
+- ``lista_espera``: ``True`` si, con dictámenes favorables, el Comité la deja en lista de espera (G-44).
 - ``calle``, ``estado_civil`` y ``grado_estudios`` del FO-PB-502.
 - ``prueba``: qué revisa este caso (lista de frases para la guía).
 - ``estados``: {etapa: clave del estado} con que queda el caso después de cada ``.bat``; lo comprueba
@@ -44,6 +49,13 @@ PROGRAMAS = ("CC", "MFS", "PS", "RHF", "PSA", "PEG")
 ETAPAS_INICIO = ("cargar", "visita", "validada", "dictaminada", "comite", "publicada", "notificada", "contrato", "firmada",
                  "planta", "pagada", "cerrada")
 PREFIJO_PERFIL = "Caso "
+
+
+def detenido_en_comite(completo, estado):
+    """Estados de un caso que sigue el trámite hasta los dictámenes y desde el Comité se queda en ``estado`` (``lista_espera``
+    o ``no_factible``)."""
+    despues = ETAPAS_INICIO[ETAPAS_INICIO.index("comite"):]
+    return {k: (estado if k in despues else v) for k, v in completo.items()}
 
 
 def casos(clave):

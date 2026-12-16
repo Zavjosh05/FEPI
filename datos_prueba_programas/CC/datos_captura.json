@@ -2200,6 +2200,736 @@
     "11_pago.bat": "pagada",
     "12_cierre.bat": "ejercicio_cerrado"
    }
+  },
+  {
+   "caso": 6,
+   "perfil": "Caso 6 · Ejidatario con plantación maderable chica",
+   "ventanilla": "del_toluca",
+   "captura": [
+    {
+     "seccion": "1. Programa",
+     "campo": "Tipo de persona",
+     "valor": "Persona física"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Modalidad",
+     "valor": "Plantación forestal comercial maderable"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Es refrendo",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Se solicita por medio de representante legal",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Calidad jurídica",
+     "valor": "Otro: Ejidatario(a)"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Ninguno",
+     "valor": "Marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Grupos de mujeres y/o pueblos indígenas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Comunidad y/o grupo de personas que se autorreconocen como afromexicanas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Personas con enfermedades crónico degenerativas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Repatriadas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Nombre de la persona solicitante",
+     "valor": "Hilario Cruz Morales"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "CURP",
+     "valor": "CUMH720418HMCRRL03"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Segunda persona beneficiaria",
+     "valor": "Delfina Cruz Morales"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Nombre(s) y apellidos",
+     "valor": "Hilario Cruz Morales"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Fecha de nacimiento · Sexo",
+     "valor": "18/04/1972 · Hombre"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Estado civil · Grado de estudios",
+     "valor": "casado · secundaria"
+    },
+    {
+     "seccion": "3. Domicilio",
+     "campo": "Calle",
+     "valor": "Calle Hidalgo"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Municipio",
+     "valor": "Temoaya"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Nombre del predio",
+     "valor": "Parcela El Capulín"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Localidad",
+     "valor": "Temoaya"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Superficie solicitada (ha)",
+     "valor": "5"
+    },
+    {
+     "seccion": "6. Documentos",
+     "campo": "Documento de propiedad",
+     "valor": "Certificado parcelario"
+    },
+    {
+     "seccion": "7. Declaratoria",
+     "campo": "Declaratoria oficial",
+     "valor": "Marcar"
+    }
+   ],
+   "estados_por_bat": {
+    "01_cargar.bat": "recibida",
+    "02_visita.bat": "visita_realizada",
+    "03_validacion.bat": "validada",
+    "04_dictamen.bat": "dictaminada",
+    "05_comite.bat": "aprobada",
+    "06_publicar.bat": "publicada",
+    "07_notificar.bat": "notificada",
+    "08_contrato.bat": "contrato_en_delegacion",
+    "09_firma.bat": "contratada",
+    "10_planta.bat": "contratada",
+    "11_pago.bat": "pagada",
+    "12_cierre.bat": "ejercicio_cerrado"
+   }
+  },
+  {
+   "caso": 7,
+   "perfil": "Caso 7 · Propietaria joven con reforestación",
+   "ventanilla": "del_valle",
+   "captura": [
+    {
+     "seccion": "1. Programa",
+     "campo": "Tipo de persona",
+     "valor": "Persona física"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Modalidad",
+     "valor": "Reforestación (de cuatro o más años)"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Es refrendo",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Se solicita por medio de representante legal",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Calidad jurídica",
+     "valor": "Propietario(a)"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Ninguno",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Grupos de mujeres y/o pueblos indígenas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Comunidad y/o grupo de personas que se autorreconocen como afromexicanas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Personas con enfermedades crónico degenerativas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género",
+     "valor": "Marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Repatriadas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Nombre de la persona solicitante",
+     "valor": "Daniela Arriaga Colín"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "CURP",
+     "valor": "AICD981107MMCRLN06"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Segunda persona beneficiaria",
+     "valor": "Saúl Arriaga Colín"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Nombre(s) y apellidos",
+     "valor": "Daniela Arriaga Colín"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Fecha de nacimiento · Sexo",
+     "valor": "07/11/1998 · Mujer"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Estado civil · Grado de estudios",
+     "valor": "soltero · licenciatura"
+    },
+    {
+     "seccion": "3. Domicilio",
+     "campo": "Calle",
+     "valor": "Calle Presa Victoria"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Municipio",
+     "valor": "Villa Victoria"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Nombre del predio",
+     "valor": "Rancho El Mirador"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Localidad",
+     "valor": "Villa Victoria"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Superficie solicitada (ha)",
+     "valor": "3"
+    },
+    {
+     "seccion": "6. Documentos",
+     "campo": "Documento de propiedad",
+     "valor": "Escritura pública"
+    },
+    {
+     "seccion": "7. Declaratoria",
+     "campo": "Declaratoria oficial",
+     "valor": "Marcar"
+    }
+   ],
+   "estados_por_bat": {
+    "01_cargar.bat": "recibida",
+    "02_visita.bat": "visita_realizada",
+    "03_validacion.bat": "validada",
+    "04_dictamen.bat": "dictaminada",
+    "05_comite.bat": "aprobada",
+    "06_publicar.bat": "publicada",
+    "07_notificar.bat": "notificada",
+    "08_contrato.bat": "contrato_en_delegacion",
+    "09_firma.bat": "contratada",
+    "10_planta.bat": "contratada",
+    "11_pago.bat": "pagada",
+    "12_cierre.bat": "ejercicio_cerrado"
+   }
+  },
+  {
+   "caso": 8,
+   "perfil": "Caso 8 · Propietario en lista de espera",
+   "ventanilla": "del_amecameca",
+   "captura": [
+    {
+     "seccion": "1. Programa",
+     "campo": "Tipo de persona",
+     "valor": "Persona física"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Modalidad",
+     "valor": "Reforestación (de cuatro o más años)"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Es refrendo",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Se solicita por medio de representante legal",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Calidad jurídica",
+     "valor": "Propietario(a)"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Ninguno",
+     "valor": "Marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Grupos de mujeres y/o pueblos indígenas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Comunidad y/o grupo de personas que se autorreconocen como afromexicanas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Personas con enfermedades crónico degenerativas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Repatriadas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Nombre de la persona solicitante",
+     "valor": "Cristóbal Pineda Rivas"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "CURP",
+     "valor": "PIRC670212HMCNVR04"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Segunda persona beneficiaria",
+     "valor": "Amparo Pineda Rivas"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Nombre(s) y apellidos",
+     "valor": "Cristóbal Pineda Rivas"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Fecha de nacimiento · Sexo",
+     "valor": "12/02/1967 · Hombre"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Estado civil · Grado de estudios",
+     "valor": "casado · bachillerato"
+    },
+    {
+     "seccion": "3. Domicilio",
+     "campo": "Calle",
+     "valor": "Avenida Morelos"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Municipio",
+     "valor": "Atlautla"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Nombre del predio",
+     "valor": "Rancho Tlalcuatitla"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Localidad",
+     "valor": "Atlautla"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Superficie solicitada (ha)",
+     "valor": "4"
+    },
+    {
+     "seccion": "6. Documentos",
+     "campo": "Documento de propiedad",
+     "valor": "Escritura pública"
+    },
+    {
+     "seccion": "7. Declaratoria",
+     "campo": "Declaratoria oficial",
+     "valor": "Marcar"
+    }
+   ],
+   "estados_por_bat": {
+    "01_cargar.bat": "recibida",
+    "02_visita.bat": "visita_realizada",
+    "03_validacion.bat": "validada",
+    "04_dictamen.bat": "dictaminada",
+    "05_comite.bat": "lista_espera",
+    "06_publicar.bat": "lista_espera",
+    "07_notificar.bat": "lista_espera",
+    "08_contrato.bat": "lista_espera",
+    "09_firma.bat": "lista_espera",
+    "10_planta.bat": "lista_espera",
+    "11_pago.bat": "lista_espera",
+    "12_cierre.bat": "lista_espera"
+   }
+  },
+  {
+   "caso": 9,
+   "perfil": "Caso 9 · Propietaria no apta en el dictamen técnico",
+   "ventanilla": "del_toluca",
+   "captura": [
+    {
+     "seccion": "1. Programa",
+     "campo": "Tipo de persona",
+     "valor": "Persona física"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Modalidad",
+     "valor": "Reforestación (de cuatro o más años)"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Es refrendo",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Se solicita por medio de representante legal",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Calidad jurídica",
+     "valor": "Propietario(a)"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Ninguno",
+     "valor": "Marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Grupos de mujeres y/o pueblos indígenas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Comunidad y/o grupo de personas que se autorreconocen como afromexicanas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Personas con enfermedades crónico degenerativas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Repatriadas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Nombre de la persona solicitante",
+     "valor": "Guadalupe Herrera Solís"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "CURP",
+     "valor": "HESG760825MMCRLD08"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Segunda persona beneficiaria",
+     "valor": "Emilio Herrera Solís"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Nombre(s) y apellidos",
+     "valor": "Guadalupe Herrera Solís"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Fecha de nacimiento · Sexo",
+     "valor": "25/08/1976 · Mujer"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Estado civil · Grado de estudios",
+     "valor": "casado · bachillerato"
+    },
+    {
+     "seccion": "3. Domicilio",
+     "campo": "Calle",
+     "valor": "Calle Juárez"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Municipio",
+     "valor": "Ocoyoacac"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Nombre del predio",
+     "valor": "Predio La Cañada Seca"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Localidad",
+     "valor": "Ocoyoacac"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Superficie solicitada (ha)",
+     "valor": "4"
+    },
+    {
+     "seccion": "6. Documentos",
+     "campo": "Documento de propiedad",
+     "valor": "Escritura pública"
+    },
+    {
+     "seccion": "7. Declaratoria",
+     "campo": "Declaratoria oficial",
+     "valor": "Marcar"
+    }
+   ],
+   "estados_por_bat": {
+    "01_cargar.bat": "recibida",
+    "02_visita.bat": "visita_realizada",
+    "03_validacion.bat": "validada",
+    "04_dictamen.bat": "dictaminada",
+    "05_comite.bat": "no_factible",
+    "06_publicar.bat": "no_factible",
+    "07_notificar.bat": "no_factible",
+    "08_contrato.bat": "no_factible",
+    "09_firma.bat": "no_factible",
+    "10_planta.bat": "no_factible",
+    "11_pago.bat": "no_factible",
+    "12_cierre.bat": "no_factible"
+   }
+  },
+  {
+   "caso": 10,
+   "perfil": "Caso 10 · Poseedor no apto en el dictamen jurídico",
+   "ventanilla": "del_valle",
+   "captura": [
+    {
+     "seccion": "1. Programa",
+     "campo": "Tipo de persona",
+     "valor": "Persona física"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Modalidad",
+     "valor": "Reforestación (de cuatro o más años)"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Es refrendo",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "1. Programa",
+     "campo": "Se solicita por medio de representante legal",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Calidad jurídica",
+     "valor": "Poseedor(a)"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Ninguno",
+     "valor": "Marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Grupos de mujeres y/o pueblos indígenas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Comunidad y/o grupo de personas que se autorreconocen como afromexicanas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Personas con enfermedades crónico degenerativas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Víctimas u ofendidas en delitos investigados o juzgados con perspectiva de género",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Repatriadas",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Grupo prioritario · Mujeres cuidadoras de hijas e hijos menores de edad, de mujeres privadas de su libertad por resolución judicial",
+     "valor": "Sin marcar"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Nombre de la persona solicitante",
+     "valor": "Saturnino Garcés Mondragón"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "CURP",
+     "valor": "GAMS610530HMCRNT09"
+    },
+    {
+     "seccion": "2. Persona solicitante",
+     "campo": "Segunda persona beneficiaria",
+     "valor": "Bertha Garcés Lugo"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Nombre(s) y apellidos",
+     "valor": "Saturnino Garcés Mondragón"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Fecha de nacimiento · Sexo",
+     "valor": "30/05/1961 · Hombre"
+    },
+    {
+     "seccion": "3. FO-PB-502",
+     "campo": "Estado civil · Grado de estudios",
+     "valor": "viudo · primaria"
+    },
+    {
+     "seccion": "3. Domicilio",
+     "campo": "Calle",
+     "valor": "Camino Real"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Municipio",
+     "valor": "Donato Guerra"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Nombre del predio",
+     "valor": "Paraje Los Tejocotes"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Localidad",
+     "valor": "Donato Guerra"
+    },
+    {
+     "seccion": "4. Predio",
+     "campo": "Superficie solicitada (ha)",
+     "valor": "3"
+    },
+    {
+     "seccion": "6. Documentos",
+     "campo": "Documento de propiedad",
+     "valor": "Constancia de posesión"
+    },
+    {
+     "seccion": "7. Declaratoria",
+     "campo": "Declaratoria oficial",
+     "valor": "Marcar"
+    }
+   ],
+   "estados_por_bat": {
+    "01_cargar.bat": "recibida",
+    "02_visita.bat": "visita_realizada",
+    "03_validacion.bat": "validada",
+    "04_dictamen.bat": "dictaminada",
+    "05_comite.bat": "no_factible",
+    "06_publicar.bat": "no_factible",
+    "07_notificar.bat": "no_factible",
+    "08_contrato.bat": "no_factible",
+    "09_firma.bat": "no_factible",
+    "10_planta.bat": "no_factible",
+    "11_pago.bat": "no_factible",
+    "12_cierre.bat": "no_factible"
+   }
   }
  ]
 }

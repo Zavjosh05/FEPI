@@ -1,4 +1,4 @@
-"""G-32 · Cinco casos por programa desde el registro, que los scripts suben de etapa a la vez.
+"""G-32 y G-44 · Diez casos por programa desde el registro, que los scripts suben de etapa a la vez.
 
 Cada programa con casos en ``nucleo/casos_inicio/`` se registra con ``cargar_inicio`` y sube con ``avanzar`` por cada etapa de
 los ``.bat`` (02_visita … 12_cierre). Después de cada etapa, cada caso debe estar en el estado que declara su ``estados``.
@@ -26,10 +26,14 @@ def _estados(clave):
 @pytest.mark.parametrize("clave", CON_CASOS)
 def test_g32_los_casos_del_programa_estan_completos(clave):
     lista = casos(clave)
-    assert [c["caso"] for c in lista] == [1, 2, 3, 4, 5]
+    assert [c["caso"] for c in lista] == list(range(1, 11))
     personas = [c.get("guardabosque") or c["persona"] for c in lista]
-    assert len({p[:3] for p in personas}) == 5, "cada caso es otra persona"
-    assert len({c["predio"] for c in lista}) == 5
+    assert len({p[:3] for p in personas}) == 10, "cada caso es otra persona"
+    assert len({c["predio"] for c in lista}) == 10
+    # G-44: casos que cumplen, uno en lista de espera y dos no aptos (técnico y jurídico) en cada programa
+    assert [c.get("destino", "factible") for c in lista].count("tecnico_no") >= 1
+    assert [c.get("destino", "factible") for c in lista].count("juridico_no") >= 1
+    assert any(c.get("lista_espera") for c in lista)
     for c in lista:
         faltan = [e for e in escenario.ETAPAS if e not in c.get("estados", {})]
         assert not faltan, f"caso {c['caso']}: falta el estado esperado de {faltan}"
@@ -38,7 +42,7 @@ def test_g32_los_casos_del_programa_estan_completos(clave):
 @pytest.mark.parametrize("clave", CON_CASOS)
 def test_g32_cinco_casos_suben_juntos_desde_el_registro(sistema_de_prueba, clave):
     folios = escenario.cargar_inicio([clave])
-    assert len(folios) == 5
+    assert len(folios) == 10
     assert set(_estados(clave).values()) == {"recibida"}
     assert escenario.cargar_inicio([clave]) == []                    # repetir no duplica
     esperado_de = {escenario._perfil_de(s): s.estados for s in escenario.casos_inicio(clave)}

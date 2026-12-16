@@ -96,7 +96,7 @@ def test_hu_5_2_peg_mover_un_solo_registro_por_ministraciones_y_modos(catalogos)
     """El script mueve únicamente el folio elegido paso a paso: reportes → solicitud → enviado → verificado → M2..M4 → cierre."""
 
     with reloj.en("2026-12-15 10:00", tic=2):
-        assert len(escenario.cargar_inicio(["PEG"])) == 5
+        assert len(escenario.cargar_inicio(["PEG"])) == 10
         assert escenario.avanzar("firmada", ["PEG"]).problemas == []
         folios = list(escenario.expedientes("PEG").order_by("id").values_list("folio", flat=True))
         objetivo, testigo = folios[0], folios[1]
@@ -248,7 +248,9 @@ def test_hu_5_2_peg_mueve_un_grupo_de_folios_y_deja_fuera_a_los_demas(catalogos)
         assert not srv.resolver_expediente(f3).solicitudes_pago.exists()
 
         resultados = srv.mover_grupo(["todos"], "1", "reportes")
-        assert len(resultados) == 5 and all(res is not None for _, res, _ in resultados)
+        detenidos = {e.folio for e in escenario.expedientes("PEG") if e.estado.clave in ("lista_espera", "no_factible")}   # G-44
+        assert len(resultados) == 10 and len(detenidos) == 3
+        assert all(res is not None for f, res, _ in resultados if f not in detenidos)
 
 
 def test_hu_4_3_evaluacion_atemporal_sin_piloto(contratadas, client, usuarios, settings):
@@ -274,7 +276,7 @@ def test_hu_1_1_peg_carga_despues_de_vencer_documentos_y_representacion(catalogo
     from recepcion.formularios_dinamicos import validar_archivo_requisito
 
     with reloj.en("2029-12-31 23:55", tic=2):
-        assert len(escenario.cargar_inicio(["PEG"])) == 5
+        assert len(escenario.cargar_inicio(["PEG"])) == 10
         requisito = peg.requisitos.get(clave="PEG-REQ-08")
         validar_archivo_requisito(peg, requisito, pdf("constancia.pdf"), fecha_documento=date(2026, 1, 2))
         settings.VIGENCIA_PRUEBAS = False

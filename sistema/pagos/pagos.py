@@ -263,6 +263,8 @@ def remitir_a_fiduciaria(usuario, solicitud, oficio="", observaciones="", moment
             raise ValidationError(f"La solicitud {solicitud.folio} está «{solicitud.get_estado_display().lower()}»: solo se "
                                   "remite una solicitud aceptada por Administración y Finanzas.")
         ahora = momento or timezone.now()
+        if momento is None and ahora < solicitud.enviada_en:   # P-206: sin hora capturada, «ahora» nunca queda antes del paso anterior (el reloj del equipo puede atrasarse)
+            ahora = solicitud.enviada_en
         if ahora < solicitud.enviada_en and not plazos.modo_atemporal_activo():
             raise ValidationError("La remisión no puede ser anterior al envío de la solicitud.")
         venc = plazos.vencimiento(exp, USO_REMISION, fecha_evento=solicitud.enviada_en)

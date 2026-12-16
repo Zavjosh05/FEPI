@@ -238,7 +238,7 @@ def test_cierre_variado_puebla_todos_los_indicadores_y_documentos_en_cierre(sett
     settings.VIGENCIA_PRUEBAS = True
     settings.PILOTO_SIN_FECHAS = True
 
-    assert len(escenario.cargar_inicio([clave])) == 5
+    assert len(escenario.cargar_inicio([clave])) == 10
     av = escenario.avanzar("cierre_variado", [clave])
     assert av.problemas == [], av.problemas
 
