@@ -849,7 +849,7 @@
      "obligatorio": true,
      "valor": "En persona, en la Delegación o en el predio",
      "archivo": false,
-     "nota": ""
+     "nota": "la «Cita a firma del contrato» es otro renglón: regístrala igual cuando la entregues"
     },
     {
      "clave": "observaciones",
@@ -916,8 +916,25 @@
    "id": "contrato",
    "quien": "dir_dpf",
    "donde": "Expediente → «Elaborar el contrato»",
-   "campos": [],
-   "boton": "Elaborar el contrato → Enviar a la Delegación",
+   "campos": [
+    {
+     "clave": "lugar_celebracion",
+     "campo": "Lugar de celebración",
+     "obligatorio": true,
+     "valor": "Amecameca, Estado de México",
+     "archivo": false,
+     "nota": "viene «Ciudad de México»: cámbialo por la localidad donde se firmará"
+    },
+    {
+     "clave": "fecha_hora_celebracion",
+     "campo": "Fecha y hora de celebración",
+     "obligatorio": true,
+     "valor": "{ahora}",
+     "archivo": false,
+     "nota": "viene llena; déjala"
+    }
+   ],
+   "boton": "Elaborar el contrato; después, en la pestaña «Contrato», «Enviar a la Delegación»",
    "resultado": "Contrato «Elaborado» y acuse del envío."
   },
   {
@@ -967,7 +984,7 @@
     }
    ],
    "boton": "Registrar la firma",
-   "resultado": "«Contrato firmado» y, en «Documentos», el acuse «Acceso al portal de personas beneficiarias» con la CURP de la cuenta y su código."
+   "resultado": "«Contrato firmado» y, en «Documentos y acuses», el acuse «Acceso al portal de personas beneficiarias» con la CURP de la cuenta y su código."
   },
   {
    "id": "oficio_cuenta",
@@ -1167,9 +1184,9 @@
      "clave": "aceptar",
      "campo": "Revisión",
      "obligatorio": true,
-     "valor": "«Aceptar»",
+     "valor": "«Aceptar la solicitud»",
      "archivo": false,
-     "nota": ""
+     "nota": "después aparecen la referencia y la fecha"
     },
     {
      "clave": "referencia",

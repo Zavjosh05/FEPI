@@ -101,6 +101,9 @@ LOGIN_REDIRECT_URL = "nucleo:bandeja"
 LOGOUT_REDIRECT_URL = "nucleo:entrar"
 
 LANGUAGE_CODE = "es-mx"
+# Único idioma del sistema: sin esta lista, LocaleMiddleware toma el idioma del navegador y un navegador en inglés
+# recibía las fechas largas en inglés («Wednesday 16 de December»), también en los acuses PDF que se guardan.
+LANGUAGES = [("es-mx", "Español (México)")]
 TIME_ZONE = "America/Mexico_City"
 USE_I18N = True
 USE_TZ = True

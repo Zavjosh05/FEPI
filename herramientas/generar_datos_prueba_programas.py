@@ -758,7 +758,7 @@ CASOS = {
         "solicitante": {
             "nombre": "María Guadalupe Ramírez Flores",
             "nombres": "María Guadalupe", "primer_apellido": "Ramírez", "segundo_apellido": "Flores",
-            "curp": curp_con_dv("RAFM881105MMCLRN0"), "rfc": "RAFM8811059K3",
+            "curp": curp_con_dv("RAFG881105MMCMLD0"), "rfc": "RAFG8811059K3",
             "fecha_nacimiento": "1988-11-05", "sexo": "M", "estado_civil": "soltero",
             "grado_estudios": "licenciatura", "tipo_identificacion": "INE",
             "folio_identificacion": "IDMEX88110503", "telefono": "5979773050",
@@ -776,7 +776,7 @@ CASOS = {
             "pmf_vigente": "no", "predio_certificado": "no", "otro_programa_apoyo": "no",
             "ps_maderable_ha": 4.0,
         },
-        "tecnico_sugerido": "Ing. Patricia Hernández Gómez (Delegación Amecameca — PS NO usa RFN)",
+        "tecnico_sugerido": "Ing. Carlos Alberto Morales Reyes (Delegación Amecameca — PS NO usa RFN)",
         "docs_etapas_posteriores": [
             ("contrato_firmado_PS.pdf", "Contrato de Adhesión firmado — Plantaciones Sustentables"),
             ("comprobante_cuenta_bancaria_PS.pdf", "Estado de cuenta bancario — PS"),
@@ -1704,7 +1704,7 @@ def operacion_de(clave, info):
          "resultado": "«Visita cerrada»; quedan la constancia de visita técnica y el polígono en GeoJSON, KML y SHP (unas 9.99 ha)."},
         {"id": "enviar_direccion", "quien": deleg, "donde": "Expediente → pestaña «Requisitos»", "campos": [],
          "boton": "Enviar expediente digital a la Dirección",
-         "resultado": "Estado «En revisión de la Dirección» y acuse de envío en «Documentos»."},
+         "resultado": "Estado «En revisión de la Dirección» y acuse de envío en «Documentos y acuses»."},
         {"id": "validar", "quien": direc, "donde": "Bandeja → tu folio → «Validar expediente»", "campos": [],
          "boton": "Validar expediente",
          "resultado": "Estado «Validado · en dictamen». (Variante opcional: marcar un requisito como «Faltante» con su observación y «Emitir aviso de faltantes»; la Delegación registra la notificación, lo entrega y reenvía.)"},
@@ -1754,7 +1754,8 @@ def operacion_de(clave, info):
          "resultado": "Acuse AC-… de la publicación; tu folio aparece en /contrato/resultados/ (sin sesión) y pasa a «Resultados publicados»."},
         {"id": "notificacion", "quien": deleg, "donde": "Expediente → botón «Notificar a la persona beneficiaria»",
          "campos": [
-             _c("medio", "Medio (renglón «Resultados»)", "En persona, en la Delegación o en el predio"),
+             _c("medio", "Medio (renglón «Resultados»)", "En persona, en la Delegación o en el predio",
+                nota="la «Cita a firma del contrato» es otro renglón: regístrala igual cuando la entregues"),
              _c("observaciones", "Observaciones", "Se entregó en la ventanilla de la Delegación.", obligatorio=False),
          ],
          "boton": "Registrar notificación",
@@ -1769,8 +1770,13 @@ def operacion_de(clave, info):
          ],
          "boton": "Registrar la revisión",
          "resultado": "La versión del modelo queda «Validada»; el modelo deja de decir «BORRADOR»."},
-        {"id": "contrato", "quien": direc, "donde": "Expediente → «Elaborar el contrato»", "campos": [],
-         "boton": "Elaborar el contrato → Enviar a la Delegación",
+        {"id": "contrato", "quien": direc, "donde": "Expediente → «Elaborar el contrato»",
+         "campos": [
+             _c("lugar_celebracion", "Lugar de celebración", f"{info['municipio']}, Estado de México",
+                nota="viene «Ciudad de México»: cámbialo por la localidad donde se firmará"),
+             _c("fecha_hora_celebracion", "Fecha y hora de celebración", "{ahora}", nota="viene llena; déjala"),
+         ],
+         "boton": "Elaborar el contrato; después, en la pestaña «Contrato», «Enviar a la Delegación»",
          "resultado": "Contrato «Elaborado» y acuse AC-… del envío; estado «Contrato en la Delegación · por firmar»."},
         {"id": "firma", "quien": deleg, "donde": "Expediente → «Registrar la firma del contrato»",
          "campos": [
@@ -1779,17 +1785,17 @@ def operacion_de(clave, info):
              _c("archivo", "Contrato firmado (PDF)", "03_firma/contrato_firmado_CC.pdf", archivo=True),
          ],
          "boton": "Registrar la firma",
-         "resultado": "«Contrato firmado»; en «Documentos» aparece el acuse «Acceso al portal de personas beneficiarias» con dos códigos (acceso y consulta)."},
-        {"id": "oficio_cuenta", "quien": deleg, "donde": "Bandeja → panel «Oficios por emitir» → tu folio",
+         "resultado": "«Contrato firmado»; en «Documentos y acuses» aparece el acuse «Acceso al portal de personas beneficiarias» con dos códigos (acceso y consulta)."},
+        {"id": "oficio_cuenta", "quien": deleg, "donde": "Bandeja → aviso «Contratos firmados por emitir el oficio de solicitud de pago» → tu folio (pestaña «Pagos»)",
          "campos": [_c("comprobante", "Comprobante de la cuenta bancaria", "04_oficio_y_cuenta/comprobante_cuenta_bancaria_CC.pdf", archivo=True)],
-         "boton": "Emitir el oficio y, después, guardar el comprobante",
+         "boton": "«Emitir el oficio de solicitud de pago»; después sube el comprobante (el número de cuenta se llena solo) y «Guardar»",
          "resultado": "Oficio OFP-CC-2026-… y «Recibido el …» en el comprobante."},
         {"id": "solicitud_m1", "quien": direc, "donde": "Expediente → «Solicitar la ministración 1»", "campos": [],
          "boton": "Enviar la solicitud a Administración y Finanzas",
          "resultado": "«Enviada a Administración y Finanzas el …»; estado «Ministración solicitada»."},
         {"id": "pago_m1", "quien": "finanzas", "donde": "Expediente → «Revisar la solicitud de pago de la ministración 1»",
          "campos": [
-             _c("aceptar", "Revisión", "«Aceptar»"),
+             _c("aceptar", "Revisión", "«Aceptar la solicitud»", nota="después aparecen la referencia y la fecha"),
              _c("referencia", "Referencia", "SPEI-CC-2026-0001"),
              _c("fecha_pago", "Fecha del pago", "{hoy}"),
          ],
@@ -1798,12 +1804,12 @@ def operacion_de(clave, info):
         {"id": "portal", "quien": "Persona beneficiaria (sin usuario del sistema)", "donde": "/portal/entrar/ → «Primer acceso»",
          "campos": [
              _c("curp", "CURP", s.get("curp", "")),
-             _c("codigo", "Código de acceso", "El primero del acuse «Acceso al portal»", nota="pestaña «Documentos» del expediente"),
+             _c("codigo", "Código de acceso", "El primero del acuse «Acceso al portal»", nota="pestaña «Documentos y acuses» del expediente"),
              _c("contrasena", "Contraseña y confirmación", "Bosque-Seguro-2026"),
              _c("aviso_termino", "Envío 1 · Tipo", "Aviso de término de actividades", nota="fecha del hecho: hoy; descripción: «Concluimos la reforestación del predio.»"),
              _c("informe_final", "Envío 2 · Tipo y archivo", "Informe Final · 05_comprobacion_en_ventanilla/informe_final_FO_PB_509_A.pdf", archivo=True),
          ],
-         "boton": "Enviar (una vez por envío)",
+         "boton": "Enviar a la Delegación (una vez por envío)",
          "resultado": "Dos envíos en la lista y estado «Comprobación enviada»."},
         {"id": "verificacion", "quien": deleg, "donde": "Expediente → pestaña «Ejecución»",
          "campos": [
@@ -1820,7 +1826,7 @@ def operacion_de(clave, info):
          "resultado": "Soporte «Verificación en campo: Completo» y solicitud enviada."},
         {"id": "pago_m2", "quien": "finanzas", "donde": "Expediente → «Revisar la solicitud de pago de la ministración 2»",
          "campos": [
-             _c("aceptar", "Revisión", "«Aceptar»"),
+             _c("aceptar", "Revisión", "«Aceptar la solicitud»", nota="después aparecen la referencia y la fecha"),
              _c("referencia", "Referencia", "SPEI-CC-2026-0002"),
              _c("fecha_pago", "Fecha del pago", "{hoy}"),
          ],
@@ -1828,7 +1834,7 @@ def operacion_de(clave, info):
          "resultado": "Ministración 2 «Pagada»."},
         {"id": "cierre", "quien": direc, "donde": "Expediente → pestaña «Seguimiento»", "campos": [],
          "boton": "Cerrar el expediente",
-         "resultado": "«Expediente cerrado el …» y estado «Ejercicio cerrado». Con eso la persona aparece en el padrón (/padron/) cuando se publica."},
+         "resultado": "«Cerrado con resultados finales el …» con su acuse y estado «Ejercicio cerrado». Con eso la persona aparece en el padrón (/padron/) cuando se publica."},
     ]
     return _ajustar_persona_moral(pasos, info) if info["tipo_persona"] == "juridica_colectiva" else pasos
 
@@ -1844,7 +1850,7 @@ def _ajustar_persona_moral(pasos, info):
             if p["id"] == "firma" and c["clave"] == "firmante_nombre":
                 c.update(valor=rep["nombre"], nota=f"representante legal de {s['nombre']}")
         if p["id"] == "firma":
-            p["resultado"] = ("«Contrato firmado»; en «Documentos» aparece el acuse «Acceso al portal de personas "
+            p["resultado"] = ("«Contrato firmado»; en «Documentos y acuses» aparece el acuse «Acceso al portal de personas "
                               "beneficiarias» solo con el folio y el código de consulta (sin CURP no hay cuenta).")
             if p["id"] == "verificacion" and c["clave"] == "revisar":
                 c.update(campo="Entregas de ventanilla", valor="No se marcan: solo se revisa lo que llega por el portal")
@@ -1887,13 +1893,15 @@ def _operacion_ps(info):
              _c("importar", "Importar archivo (GeoJSON, KML, SHP .zip o CSV de puntos)", "02_visita_tecnica/puntos_visita_tecnica_tlalmanalco.csv",
                 archivo=True, nota="la tabla de vértices se llena con 4 puntos"),
              _c("confirmaciones", "Confirmaciones de campo", "Sí en cada una", nota="y las mediciones que pida, con valores que cumplan"),
+             _c("tipo_cobertura", "Tipo de cobertura", "Terreno agropecuario o sin cobertura forestal",
+                nota="se pide al contestar las confirmaciones; sin él la visita no se cierra"),
              _c("resultado", "Resultado *", "Verificado: coincide con el terreno declarado"),
          ],
          "boton": "Cerrar visita y generar constancia + GeoJSON/KML/SHP",
          "resultado": "«Visita cerrada»; quedan la constancia de visita técnica y el polígono en GeoJSON, KML y SHP (unas 4 ha)."},
         {"id": "enviar_direccion", "quien": deleg, "donde": "Expediente → pestaña «Requisitos»", "campos": [],
          "boton": "Enviar expediente digital a la Dirección",
-         "resultado": "Estado «En revisión de la Dirección» y acuse de envío en «Documentos»."},
+         "resultado": "Estado «En revisión de la Dirección» y acuse de envío en «Documentos y acuses»."},
         {"id": "validar", "quien": direc, "donde": "Bandeja → tu folio → «Validar expediente»", "campos": [],
          "boton": "Validar expediente",
          "resultado": "Estado «Validado · en dictamen»."},
@@ -1943,7 +1951,8 @@ def _operacion_ps(info):
          "resultado": "Acuse AC-… de la publicación; tu folio aparece en /contrato/resultados/ (sin sesión) y pasa a «Resultados publicados»."},
         {"id": "notificacion", "quien": deleg, "donde": "Expediente → botón «Notificar a la persona beneficiaria»",
          "campos": [
-             _c("medio", "Medio (renglón «Resultados»)", "En persona, en la Delegación o en el predio"),
+             _c("medio", "Medio (renglón «Resultados»)", "En persona, en la Delegación o en el predio",
+                nota="la «Cita a firma del contrato» es otro renglón: regístrala igual cuando la entregues"),
              _c("observaciones", "Observaciones", "Se entregó en la ventanilla de la Delegación.", obligatorio=False),
          ],
          "boton": "Registrar notificación",
@@ -1958,8 +1967,13 @@ def _operacion_ps(info):
          ],
          "boton": "Registrar la revisión",
          "resultado": "La versión del modelo queda «Validada»; el modelo deja de decir «BORRADOR»."},
-        {"id": "contrato", "quien": direc, "donde": "Expediente → «Elaborar el contrato»", "campos": [],
-         "boton": "Elaborar el contrato → Enviar a la Delegación",
+        {"id": "contrato", "quien": direc, "donde": "Expediente → «Elaborar el contrato»",
+         "campos": [
+             _c("lugar_celebracion", "Lugar de celebración", f"{info['municipio']}, Estado de México",
+                nota="viene «Ciudad de México»: cámbialo por la localidad donde se firmará"),
+             _c("fecha_hora_celebracion", "Fecha y hora de celebración", "{ahora}", nota="viene llena; déjala"),
+         ],
+         "boton": "Elaborar el contrato; después, en la pestaña «Contrato», «Enviar a la Delegación»",
          "resultado": "Contrato «Elaborado» y acuse AC-… del envío; estado «Contrato en la Delegación · por firmar»."},
         {"id": "firma", "quien": deleg, "donde": "Expediente → «Registrar la firma del contrato»",
          "campos": [
@@ -1968,11 +1982,11 @@ def _operacion_ps(info):
              _c("archivo", "Contrato firmado (PDF)", "03_firma/contrato_firmado_PS.pdf", archivo=True),
          ],
          "boton": "Registrar la firma",
-         "resultado": "«Contrato firmado»; en «Documentos» aparece el acuse «Acceso al portal de personas beneficiarias» con dos códigos (acceso y consulta)."},
+         "resultado": "«Contrato firmado»; en «Documentos y acuses» aparece el acuse «Acceso al portal de personas beneficiarias» con dos códigos (acceso y consulta)."},
         {"id": "vale_planta", "quien": deleg, "donde": "Bandeja → panel «Vales de Planta por entregar» → tu folio",
          "campos": [
              _c("propuesta", "Planta propuesta", "4180", nota="1,100 piezas por ha × 3.8 ha factibles; solo se revisa"),
-             _c("vivero", "Vivero", vivero),
+             _c("vivero", "Vivero", vivero, nota="cámbialo: viene elegido otro vivero"),
              _c("pino_patula", "Pino patula (piezas)", "3000"),
              _c("oyamel", "Oyamel (piezas)", "1180"),
          ],
@@ -1986,16 +2000,16 @@ def _operacion_ps(info):
          ],
          "boton": "Registrar la salida (una vez por especie)",
          "resultado": "Las dos salidas en la lista y estado «Planta entregada»."},
-        {"id": "oficio_cuenta", "quien": deleg, "donde": "Bandeja → panel «Oficios por emitir» → tu folio",
+        {"id": "oficio_cuenta", "quien": deleg, "donde": "Bandeja → aviso «Contratos firmados por emitir el oficio de solicitud de pago» → tu folio (pestaña «Pagos»)",
          "campos": [_c("comprobante", "Comprobante de la cuenta bancaria", "complementarios/comprobante_cuenta_bancaria_PS.pdf", archivo=True)],
-         "boton": "Emitir el oficio y, después, guardar el comprobante",
+         "boton": "«Emitir el oficio de solicitud de pago»; después sube el comprobante (el número de cuenta se llena solo) y «Guardar»",
          "resultado": "Oficio OFP-PS-2026-… y «Recibido el …» en el comprobante."},
         {"id": "solicitud_m1", "quien": direc, "donde": "Expediente → «Solicitar la ministración 1»", "campos": [],
          "boton": "Enviar la solicitud a Administración y Finanzas",
          "resultado": "«Enviada a Administración y Finanzas el …»; estado «Ministración solicitada»."},
         {"id": "pago_m1", "quien": "finanzas", "donde": "Expediente → «Revisar la solicitud de pago de la ministración 1»",
          "campos": [
-             _c("aceptar", "Revisión", "«Aceptar»"),
+             _c("aceptar", "Revisión", "«Aceptar la solicitud»", nota="después aparecen la referencia y la fecha"),
              _c("referencia", "Referencia", "SPEI-PS-2026-0001"),
              _c("fecha_pago", "Fecha del pago", "{hoy}"),
          ],
@@ -2004,12 +2018,12 @@ def _operacion_ps(info):
         {"id": "portal", "quien": "Persona beneficiaria (sin usuario del sistema)", "donde": "/portal/entrar/ → «Primer acceso»",
          "campos": [
              _c("curp", "CURP", s.get("curp", "")),
-             _c("codigo", "Código de acceso", "El primero del acuse «Acceso al portal»", nota="pestaña «Documentos» del expediente"),
+             _c("codigo", "Código de acceso", "El primero del acuse «Acceso al portal»", nota="pestaña «Documentos y acuses» del expediente"),
              _c("contrasena", "Contraseña y confirmación", "Bosque-Seguro-2026"),
              _c("aviso_termino", "Envío · Tipo", "Aviso de término de actividades", nota="fecha del hecho: hoy; descripción: «Concluimos la plantación del predio.»"),
          ],
-         "boton": "Enviar",
-         "resultado": "El envío aparece en la lista del portal."},
+         "boton": "Enviar a la Delegación",
+         "resultado": "«Envío registrado» con su acuse; aparece en «Mis envíos a la Delegación»."},
         {"id": "verificacion", "quien": deleg, "donde": "Expediente → pestaña «Ejecución»",
          "campos": [
              _c("revisar", "Envío del portal", "«Marcar como revisado»"),
@@ -2026,7 +2040,7 @@ def _operacion_ps(info):
          "resultado": "Soporte «Verificación en campo: Completo» y solicitud enviada."},
         {"id": "pago_m2", "quien": "finanzas", "donde": "Expediente → «Revisar la solicitud de pago de la ministración 2»",
          "campos": [
-             _c("aceptar", "Revisión", "«Aceptar»"),
+             _c("aceptar", "Revisión", "«Aceptar la solicitud»", nota="después aparecen la referencia y la fecha"),
              _c("referencia", "Referencia", "SPEI-PS-2026-0002"),
              _c("fecha_pago", "Fecha del pago", "{hoy}"),
          ],
@@ -2034,7 +2048,7 @@ def _operacion_ps(info):
          "resultado": "Ministración 2 (30 %) «Pagada»."},
         {"id": "cierre", "quien": direc, "donde": "Expediente → pestaña «Seguimiento»", "campos": [],
          "boton": "Cerrar el expediente",
-         "resultado": "«Expediente cerrado el …» y estado «Ejercicio cerrado». Con eso la persona aparece en el padrón (/padron/) cuando se publica."},
+         "resultado": "«Cerrado con resultados finales el …» con su acuse y estado «Ejercicio cerrado». Con eso la persona aparece en el padrón (/padron/) cuando se publica."},
     ]
 
 
@@ -2085,7 +2099,8 @@ def _operacion_peg(info):
          "boton": "Publicar los listados", "resultado": "Acuse AC-… de la publicación."},
         {"id": "notificacion", "quien": deleg, "donde": "Expediente → botón «Notificar a la persona beneficiaria»",
          "campos": [
-             _c("medio", "Medio (renglón «Resultados»)", "En persona, en la Delegación o en el predio"),
+             _c("medio", "Medio (renglón «Resultados»)", "En persona, en la Delegación o en el predio",
+                nota="la «Cita a firma del contrato» es otro renglón: regístrala igual cuando la entregues"),
              _c("observaciones", "Observaciones", "Se entregó en la ventanilla de la Delegación.", obligatorio=False),
          ],
          "boton": "Registrar notificación", "resultado": "«Notificación registrada»."},
@@ -2098,8 +2113,13 @@ def _operacion_peg(info):
              _c("observaciones", "juridica: Observaciones", "Cláusulas conformes con las Reglas de Operación."),
          ],
          "boton": "Registrar la revisión", "resultado": "La versión del modelo queda «Validada»."},
-        {"id": "contrato", "quien": direc, "donde": "Expediente → «Elaborar el contrato»", "campos": [],
-         "boton": "Elaborar el contrato → Enviar a la Delegación", "resultado": "Contrato «Elaborado» y acuse del envío."},
+        {"id": "contrato", "quien": direc, "donde": "Expediente → «Elaborar el contrato»",
+         "campos": [
+             _c("lugar_celebracion", "Lugar de celebración", f"{info['municipio']}, Estado de México",
+                nota="viene «Ciudad de México»: cámbialo por la localidad donde se firmará"),
+             _c("fecha_hora_celebracion", "Fecha y hora de celebración", "{ahora}", nota="viene llena; déjala"),
+         ],
+         "boton": "Elaborar el contrato; después, en la pestaña «Contrato», «Enviar a la Delegación»", "resultado": "Contrato «Elaborado» y acuse del envío."},
         {"id": "firma", "quien": deleg, "donde": "Expediente → «Registrar la firma del contrato»",
          "campos": [
              _c("firmante_nombre", "Nombre de quien firma", "Francisco Javier Nava Ortiz", nota="presidente del comisariado"),
@@ -2109,7 +2129,7 @@ def _operacion_peg(info):
              _c("credencial_folio", "Folio de la credencial", "CRED-PEG-2026-0001"),
          ],
          "boton": "Registrar la firma",
-         "resultado": "«Contrato firmado» y, en «Documentos», el acuse «Acceso al portal de personas beneficiarias» con la CURP de la cuenta y su código."},
+         "resultado": "«Contrato firmado» y, en «Documentos y acuses», el acuse «Acceso al portal de personas beneficiarias» con la CURP de la cuenta y su código."},
         {"id": "oficio_cuenta", "quien": deleg, "donde": "Expediente → pestaña «Pagos» (PEG paga por depósito: no lleva oficio)",
          "campos": [_c("comprobante", "Comprobante de la cuenta bancaria", "complementarios/comprobante_cuenta_guardabosque_PEG.pdf", archivo=True)],
          "boton": "Guardar el comprobante", "resultado": "«Recibido el …» en el comprobante de la cuenta."},
@@ -2149,7 +2169,7 @@ def _operacion_peg(info):
          "resultado": "Soporte «Evaluación de reportes» completo y solicitud enviada."},
         {"id": "pago_m1", "quien": "finanzas", "donde": "Expediente → «Revisar la solicitud de pago de la ministración 1»",
          "campos": [
-             _c("aceptar", "Revisión", "«Aceptar»"),
+             _c("aceptar", "Revisión", "«Aceptar la solicitud»", nota="después aparecen la referencia y la fecha"),
              _c("referencia", "Referencia", "SPEI-PEG-2026-0001"),
              _c("fecha_pago", "Fecha del pago", "{hoy}"),
          ],
@@ -2161,7 +2181,8 @@ def _operacion_peg(info):
 
 
 def _valor_visible(valor):
-    return {"{hoy}": "La fecha de hoy", "{manana}": "La fecha de mañana"}.get(valor, valor)
+    return {"{hoy}": "La fecha de hoy", "{manana}": "La fecha de mañana",
+            "{ahora}": "La fecha y hora actuales"}.get(valor, valor)
 
 
 def _html_operacion(op, ruta):

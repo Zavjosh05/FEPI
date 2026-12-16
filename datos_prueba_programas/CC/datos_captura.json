@@ -888,7 +888,7 @@
    "donde": "Expediente → pestaña «Requisitos»",
    "campos": [],
    "boton": "Enviar expediente digital a la Dirección",
-   "resultado": "Estado «En revisión de la Dirección» y acuse de envío en «Documentos»."
+   "resultado": "Estado «En revisión de la Dirección» y acuse de envío en «Documentos y acuses»."
   },
   {
    "id": "validar",
@@ -1113,7 +1113,7 @@
      "obligatorio": true,
      "valor": "En persona, en la Delegación o en el predio",
      "archivo": false,
-     "nota": ""
+     "nota": "la «Cita a firma del contrato» es otro renglón: regístrala igual cuando la entregues"
     },
     {
      "clave": "observaciones",
@@ -1180,8 +1180,25 @@
    "id": "contrato",
    "quien": "dir_drff",
    "donde": "Expediente → «Elaborar el contrato»",
-   "campos": [],
-   "boton": "Elaborar el contrato → Enviar a la Delegación",
+   "campos": [
+    {
+     "clave": "lugar_celebracion",
+     "campo": "Lugar de celebración",
+     "obligatorio": true,
+     "valor": "Amecameca, Estado de México",
+     "archivo": false,
+     "nota": "viene «Ciudad de México»: cámbialo por la localidad donde se firmará"
+    },
+    {
+     "clave": "fecha_hora_celebracion",
+     "campo": "Fecha y hora de celebración",
+     "obligatorio": true,
+     "valor": "{ahora}",
+     "archivo": false,
+     "nota": "viene llena; déjala"
+    }
+   ],
+   "boton": "Elaborar el contrato; después, en la pestaña «Contrato», «Enviar a la Delegación»",
    "resultado": "Contrato «Elaborado» y acuse AC-… del envío; estado «Contrato en la Delegación · por firmar»."
   },
   {
@@ -1215,12 +1232,12 @@
     }
    ],
    "boton": "Registrar la firma",
-   "resultado": "«Contrato firmado»; en «Documentos» aparece el acuse «Acceso al portal de personas beneficiarias» con dos códigos (acceso y consulta)."
+   "resultado": "«Contrato firmado»; en «Documentos y acuses» aparece el acuse «Acceso al portal de personas beneficiarias» con dos códigos (acceso y consulta)."
   },
   {
    "id": "oficio_cuenta",
    "quien": "del_amecameca",
-   "donde": "Bandeja → panel «Oficios por emitir» → tu folio",
+   "donde": "Bandeja → aviso «Contratos firmados por emitir el oficio de solicitud de pago» → tu folio (pestaña «Pagos»)",
    "campos": [
     {
      "clave": "comprobante",
@@ -1231,7 +1248,7 @@
      "nota": ""
     }
    ],
-   "boton": "Emitir el oficio y, después, guardar el comprobante",
+   "boton": "«Emitir el oficio de solicitud de pago»; después sube el comprobante (el número de cuenta se llena solo) y «Guardar»",
    "resultado": "Oficio OFP-CC-2026-… y «Recibido el …» en el comprobante."
   },
   {
@@ -1251,9 +1268,9 @@
      "clave": "aceptar",
      "campo": "Revisión",
      "obligatorio": true,
-     "valor": "«Aceptar»",
+     "valor": "«Aceptar la solicitud»",
      "archivo": false,
-     "nota": ""
+     "nota": "después aparecen la referencia y la fecha"
     },
     {
      "clave": "referencia",
@@ -1294,7 +1311,7 @@
      "obligatorio": true,
      "valor": "El primero del acuse «Acceso al portal»",
      "archivo": false,
-     "nota": "pestaña «Documentos» del expediente"
+     "nota": "pestaña «Documentos y acuses» del expediente"
     },
     {
      "clave": "contrasena",
@@ -1321,7 +1338,7 @@
      "nota": ""
     }
    ],
-   "boton": "Enviar (una vez por envío)",
+   "boton": "Enviar a la Delegación (una vez por envío)",
    "resultado": "Dos envíos en la lista y estado «Comprobación enviada»."
   },
   {
@@ -1390,9 +1407,9 @@
      "clave": "aceptar",
      "campo": "Revisión",
      "obligatorio": true,
-     "valor": "«Aceptar»",
+     "valor": "«Aceptar la solicitud»",
      "archivo": false,
-     "nota": ""
+     "nota": "después aparecen la referencia y la fecha"
     },
     {
      "clave": "referencia",
@@ -1420,7 +1437,7 @@
    "donde": "Expediente → pestaña «Seguimiento»",
    "campos": [],
    "boton": "Cerrar el expediente",
-   "resultado": "«Expediente cerrado el …» y estado «Ejercicio cerrado». Con eso la persona aparece en el padrón (/padron/) cuando se publica."
+   "resultado": "«Cerrado con resultados finales el …» con su acuse y estado «Ejercicio cerrado». Con eso la persona aparece en el padrón (/padron/) cuando se publica."
   }
  ],
  "casos_inicio": [

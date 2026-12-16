@@ -21,10 +21,10 @@ Con el sistema levantado (`docker compose up --build`), cada etapa tiene su `.ba
 | --- | --- |
 | `00_estado.bat` | Dónde va cada solicitud del escenario. No cambia nada |
 | `01_cargar.bat` | **Cinco casos por programa desde el registro** («Solicitud recibida», con acuse): otras personas, núcleos agrarios, Delegaciones y opciones marcadas o sin marcar. Disponibles para los seis programas |
-| `02_visita.bat` | Visita de campo: técnico asignado, polígono levantado y constancia (PEG no lleva visita) |
+| `02_visita.bat` | (En las carpetas por programa, `02_visita_poligono.bat`.) Visita de campo: técnico asignado, polígono levantado y constancia (PEG no lleva visita) |
 | `03_validacion.bat` | Envío a la Dirección y validación; un caso de cada programa recibe el aviso de faltantes y su notificación |
 | `04_dictamen.bat` | Dictamen técnico y jurídico, con todos los criterios respondidos (también los de priorización, de los que sale el puntaje del Comité); el caso con faltante entrega otra copia, se valida y alcanza a los demás, aunque no se haya corrido antes `03_validacion.bat` |
-| `05_comite.bat` … `12_cierre.bat` | Comité, publicar, notificar, contrato, firma, vale de planta, primer pago y cierre según el programa. En PEG sigue los pasos de la sección 3.6 |
+| `05_comite.bat` … `12_cierre.bat` | Comité, publicar, notificar, contrato, firma, vale de planta, primer pago y cierre según el programa. En PEG sigue los pasos de la sección 3.6. Para paradas más finas (vale sin surtir, pago sin acuse, cheque remitido) usa las carpetas por programa de la sección 7 |
 | `13_agregar.bat` | Más solicitudes cuando se quiera, también después del Comité: entran a la siguiente sesión. Pregunta cuántas y hasta dónde llegan (factible, no factible técnica o jurídica, validada o con faltantes) |
 | `01b_cargar_dictaminadas.bat` | El escenario de siempre: una solicitud por perfil ya dictaminada (o rechazada, validada, con faltantes o desechada) más 2 adicionales factibles por programa. Puede convivir con los cinco casos |
 | `guardar_punto.bat` / `regresar_punto.bat` | Guarda la base y los archivos subidos para volver a ese punto. Regresar pide escribir `SI` y borra lo hecho después |
@@ -314,22 +314,27 @@ wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta pa
 wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta cerrada --programa PEG
 ```
 
-**Prueba corta.** Para comenzar con cinco solicitudes recibidas, usa `01_cargar.bat PEG` y avanza en orden hasta
-`11_pago.bat PEG`. Comprueba el primer reporte validado por el CASPEG y el primer depósito con recepción verificada.
-Si prefieres confirmar a mano, detente antes de ese pago y sigue la guía de llenado del programa.
+**Prueba corta.** Lo más sencillo es la carpeta `scripts_prueba/PEG/` (sección 7), que no pregunta el programa:
+`01_cargar.bat` y en orden hasta `09_m1_tres_reportes_listos.bat`, que deja los tres reportes de la ministración 1
+validados por el CASPEG. Para pagar a mano sigue la guía de llenado; `10a_m1_pagar_para_portal.bat` paga y deja el
+acuse pendiente en el portal del Guardabosque, y `10b_m1_acuse_verificado.bat` lo confirma y verifica. Con los `.bat`
+de la raíz es lo mismo: `01_cargar.bat PEG` hasta `11_pago.bat PEG`.
 
-**Prueba anual.** Ejecuta `12_cierre.bat PEG` o el último comando del bloque. El script procesa los reportes y
-los depósitos restantes, registra la evidencia del informe al núcleo y cierra cuando los cuatro grupos tienen
-periodos. Repite el comando para comprobar que conserva los pagos y acuses. La distribución es de prueba.
+**Prueba anual.** En `scripts_prueba/PEG/` corre `11_m2_reportes_y_pago.bat`, `12_m3_…`, `13_m4_…` y
+`14_informe_nucleo_y_cierre.bat` (o `12_cierre.bat PEG` de la raíz, o el último comando del bloque). El script
+procesa los reportes y los depósitos restantes, registra la evidencia del informe al núcleo y cierra. Repite el
+comando para comprobar que conserva los pagos y acuses.
 
-| Firma | Pago 1 | Pago 2 | Pago 3 | Pago 4 | Estado esperado |
+Cada ministración cubre **tres reportes mensuales** (D-170, supuesto configurable en `datos/ejecucion.json`):
+
+| Modo | Ministración 1 | Ministración 2 | Ministración 3 | Ministración 4 | Estado esperado |
 | --- | --- | --- | --- | --- | --- |
-| Enero | Enero | Febrero y marzo | Abril y mayo | Junio a diciembre | Ejercicio cerrado |
-| Junio | Junio | Julio y agosto | Septiembre y octubre | Noviembre y diciembre | Ejercicio cerrado |
-| Diciembre | Diciembre | Sin meses | Sin meses | Sin meses | Pagada, pendiente de definición del reparto |
+| Demostración (atemporal, `CARGAR_DEMO=1`) | Enero a marzo | Abril a junio | Julio a septiembre | Octubre a diciembre | Ejercicio cerrado, con cualquier fecha de firma |
+| Oficial, firma en enero | Enero a marzo | Abril a junio | Julio a septiembre | Octubre a diciembre | Ejercicio cerrado |
+| Oficial, firma en julio | Julio a septiembre | Octubre a diciembre | Sin meses | Sin meses | Pago detenido en la ministración 3, con su motivo, hasta que PROBOSQUE defina el reparto |
 
 **Prueba manual.** En `datos_prueba_programas/PEG/` elige un PDF por mes desde la firma en
-`02_reporte_mensual_por_el_portal/`. Tras cada depósito, el Guardabosque confirma la recepción en su portal.
+`02_reporte_mensual_por_el_portal/` (doce, uno por mes; tres por ministración). Tras cada depósito, el Guardabosque confirma la recepción en su portal.
 Puede adjuntar el archivo correspondiente de `complementarios/`, desde `acuse_deposito_ministracion_1_PEG.pdf`
 hasta `acuse_deposito_ministracion_4_PEG.pdf`, o generar la constancia. Delegación o Finanzas verifica cada acuse.
 Antes del cierre, adjunta `complementarios/evidencia_informe_nucleo_PEG.pdf` en «Enviar otro documento».
@@ -372,7 +377,7 @@ La Delegación del folio se reconoce por sus letras: `AME` es `del_amecameca`, `
 - **Se puede repetir el mismo comando.** Lo que ya está cargado o avanzado se omite sin duplicar, también con `inyectar_registros.py` el mismo día.
 - **Opciones extra de `inyectar_registros.py`.** Cambia `:2` por `:1`, `:2` o `:3`. Agrega `-e HASTA=registro` antes de `-v` si quieres dejarlas recién recibidas en ventanilla (sin dictaminar), o `-e SIMULAR=1 -e ARCHIVOS_RAIZ=/tmp/simulacion` para ensayar sin guardar nada.
 - **En PS, una solicitud solo recibe planta.** Es de plantaciones navideñas: según las reglas no lleva dinero, así que termina en «Planta entregada».
-- **Llega hasta el cierre del expediente.** Con `--hasta cerrada` quedan listas para el padrón, que se publica en pantalla. Prueba los refrendos a mano. En PEG revisa la fecha de firma según la sección 3.6.
+- **Llega hasta el cierre del expediente.** Con `--hasta cerrada` quedan listas para el padrón, que se publica en pantalla. Prueba los refrendos a mano. En PEG, en demostración cierra con cualquier fecha de firma; fuera de ella revisa la tabla de la sección 3.6.
 - **Las fechas límite están abiertas.** Las reglas piden terminar los trabajos el 13 de noviembre (CC), el 30 de septiembre (PS) y el 30 de septiembre o de octubre (RHF). En la base de prueba se mueven al 31 de diciembre para que el aviso de término y el informe no salgan vencidos. Si ves las fechas oficiales, corre `wsl docker compose exec web python manage.py escenario_prueba plazos`.
 - **Revisa el calendario de prueba.** En Docker con carga de demostración, `VIGENCIA_PRUEBAS=1` permite seguir registrando en las convocatorias de demostración después del 20 de diciembre y al cambiar de año. Las convocatorias oficiales conservan su cierre. Con la opción apagada, las cinco de demostración con fecha de cierre reciben hasta el 20 de diciembre de 2026. PEG recibe hasta el fin del ejercicio.
 
@@ -398,7 +403,7 @@ Más detalle de la instalación en la [Guía de inicio](GUIA_DE_INICIO.md).
 
 ---
 
-## 4. Scripts específicos por programa y modo atemporal (W-79)
+## 7. Scripts específicos por programa y modo atemporal (W-79)
 
 En `sistema/scripts_prueba/` existen **6 subcarpetas listas para doble clic sin pedir clave de programa** (`PEG/`, `PS/`, `RHF/`, `PSA/`, `CC/` y `MFS/`), además de los `.bat` generales de la raíz (que se conservan para retrocompatibilidad).
 

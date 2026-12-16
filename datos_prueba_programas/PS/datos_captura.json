@@ -15,7 +15,7 @@
   "delegacion_ajena": "del_toluca",
   "superficie_bajo_minimo": 0.7,
   "superficie_numeral": "ROP PS 7.2 Concepto I (mínimo 1 ha; mantenimiento admite 0.5 ha)",
-  "curp_digito_erroneo": "RAFM881105MMCLRN05",
+  "curp_digito_erroneo": "RAFG881105MMCMLD08",
   "texto_largo_archivo": "pruebas_negativas/texto_largo.txt"
  },
  "antecedentes": {
@@ -279,14 +279,14 @@
     {
      "name": "curp",
      "etiqueta": "CURP",
-     "mostrar": "RAFM881105MMCLRN04",
-     "enviar": "RAFM881105MMCLRN04"
+     "mostrar": "RAFG881105MMCMLD07",
+     "enviar": "RAFG881105MMCMLD07"
     },
     {
      "name": "rfc",
      "etiqueta": "RFC",
-     "mostrar": "RAFM8811059K3",
-     "enviar": "RAFM8811059K3"
+     "mostrar": "RAFG8811059K3",
+     "enviar": "RAFG8811059K3"
     },
     {
      "name": "telefono",
@@ -742,7 +742,7 @@
     {
      "name": "visita_tecnico",
      "etiqueta": "Técnico de campo",
-     "mostrar": "Opcional: Ing. Patricia Hernández Gómez (Delegación Amecameca — PS NO usa RFN)",
+     "mostrar": "Opcional: Ing. Carlos Alberto Morales Reyes (Delegación Amecameca — PS NO usa RFN)",
      "enviar": null
     },
     {
@@ -860,6 +860,14 @@
      "nota": "y las mediciones que pida, con valores que cumplan"
     },
     {
+     "clave": "tipo_cobertura",
+     "campo": "Tipo de cobertura",
+     "obligatorio": true,
+     "valor": "Terreno agropecuario o sin cobertura forestal",
+     "archivo": false,
+     "nota": "se pide al contestar las confirmaciones; sin él la visita no se cierra"
+    },
+    {
      "clave": "resultado",
      "campo": "Resultado *",
      "obligatorio": true,
@@ -877,7 +885,7 @@
    "donde": "Expediente → pestaña «Requisitos»",
    "campos": [],
    "boton": "Enviar expediente digital a la Dirección",
-   "resultado": "Estado «En revisión de la Dirección» y acuse de envío en «Documentos»."
+   "resultado": "Estado «En revisión de la Dirección» y acuse de envío en «Documentos y acuses»."
   },
   {
    "id": "validar",
@@ -1102,7 +1110,7 @@
      "obligatorio": true,
      "valor": "En persona, en la Delegación o en el predio",
      "archivo": false,
-     "nota": ""
+     "nota": "la «Cita a firma del contrato» es otro renglón: regístrala igual cuando la entregues"
     },
     {
      "clave": "observaciones",
@@ -1169,8 +1177,25 @@
    "id": "contrato",
    "quien": "dir_drff",
    "donde": "Expediente → «Elaborar el contrato»",
-   "campos": [],
-   "boton": "Elaborar el contrato → Enviar a la Delegación",
+   "campos": [
+    {
+     "clave": "lugar_celebracion",
+     "campo": "Lugar de celebración",
+     "obligatorio": true,
+     "valor": "Tlalmanalco, Estado de México",
+     "archivo": false,
+     "nota": "viene «Ciudad de México»: cámbialo por la localidad donde se firmará"
+    },
+    {
+     "clave": "fecha_hora_celebracion",
+     "campo": "Fecha y hora de celebración",
+     "obligatorio": true,
+     "valor": "{ahora}",
+     "archivo": false,
+     "nota": "viene llena; déjala"
+    }
+   ],
+   "boton": "Elaborar el contrato; después, en la pestaña «Contrato», «Enviar a la Delegación»",
    "resultado": "Contrato «Elaborado» y acuse AC-… del envío; estado «Contrato en la Delegación · por firmar»."
   },
   {
@@ -1204,7 +1229,7 @@
     }
    ],
    "boton": "Registrar la firma",
-   "resultado": "«Contrato firmado»; en «Documentos» aparece el acuse «Acceso al portal de personas beneficiarias» con dos códigos (acceso y consulta)."
+   "resultado": "«Contrato firmado»; en «Documentos y acuses» aparece el acuse «Acceso al portal de personas beneficiarias» con dos códigos (acceso y consulta)."
   },
   {
    "id": "vale_planta",
@@ -1225,7 +1250,7 @@
      "obligatorio": true,
      "valor": "Vivero Forestal de demostración (personal con usuario)",
      "archivo": false,
-     "nota": ""
+     "nota": "cámbialo: viene elegido otro vivero"
     },
     {
      "clave": "pino_patula",
@@ -1283,7 +1308,7 @@
   {
    "id": "oficio_cuenta",
    "quien": "del_amecameca",
-   "donde": "Bandeja → panel «Oficios por emitir» → tu folio",
+   "donde": "Bandeja → aviso «Contratos firmados por emitir el oficio de solicitud de pago» → tu folio (pestaña «Pagos»)",
    "campos": [
     {
      "clave": "comprobante",
@@ -1294,7 +1319,7 @@
      "nota": ""
     }
    ],
-   "boton": "Emitir el oficio y, después, guardar el comprobante",
+   "boton": "«Emitir el oficio de solicitud de pago»; después sube el comprobante (el número de cuenta se llena solo) y «Guardar»",
    "resultado": "Oficio OFP-PS-2026-… y «Recibido el …» en el comprobante."
   },
   {
@@ -1314,9 +1339,9 @@
      "clave": "aceptar",
      "campo": "Revisión",
      "obligatorio": true,
-     "valor": "«Aceptar»",
+     "valor": "«Aceptar la solicitud»",
      "archivo": false,
-     "nota": ""
+     "nota": "después aparecen la referencia y la fecha"
     },
     {
      "clave": "referencia",
@@ -1347,7 +1372,7 @@
      "clave": "curp",
      "campo": "CURP",
      "obligatorio": true,
-     "valor": "RAFM881105MMCLRN04",
+     "valor": "RAFG881105MMCMLD07",
      "archivo": false,
      "nota": ""
     },
@@ -1357,7 +1382,7 @@
      "obligatorio": true,
      "valor": "El primero del acuse «Acceso al portal»",
      "archivo": false,
-     "nota": "pestaña «Documentos» del expediente"
+     "nota": "pestaña «Documentos y acuses» del expediente"
     },
     {
      "clave": "contrasena",
@@ -1376,8 +1401,8 @@
      "nota": "fecha del hecho: hoy; descripción: «Concluimos la plantación del predio.»"
     }
    ],
-   "boton": "Enviar",
-   "resultado": "El envío aparece en la lista del portal."
+   "boton": "Enviar a la Delegación",
+   "resultado": "«Envío registrado» con su acuse; aparece en «Mis envíos a la Delegación»."
   },
   {
    "id": "verificacion",
@@ -1453,9 +1478,9 @@
      "clave": "aceptar",
      "campo": "Revisión",
      "obligatorio": true,
-     "valor": "«Aceptar»",
+     "valor": "«Aceptar la solicitud»",
      "archivo": false,
-     "nota": ""
+     "nota": "después aparecen la referencia y la fecha"
     },
     {
      "clave": "referencia",
@@ -1483,7 +1508,7 @@
    "donde": "Expediente → pestaña «Seguimiento»",
    "campos": [],
    "boton": "Cerrar el expediente",
-   "resultado": "«Expediente cerrado el …» y estado «Ejercicio cerrado». Con eso la persona aparece en el padrón (/padron/) cuando se publica."
+   "resultado": "«Cerrado con resultados finales el …» con su acuse y estado «Ejercicio cerrado». Con eso la persona aparece en el padrón (/padron/) cuando se publica."
   }
  ],
  "casos_inicio": [
