@@ -51,7 +51,10 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
   368,991 ha arbustos y otra veg.), las tarjetas de cifras clave de «Comparar años» y «Un año» (con aviso explícito
   y conservando la pérdida por incendio medida solo en la zona arbolada), la tarjeta «Superficie forestal», el panel
   y tabla de evolución ampliada (con columna «Total ampliada»), el balance de zona ampliada, el detalle del municipio
-  y la tabla de municipios. Prueba: `pruebas/test_c39_marcador_zona_ampliada.py`.
+  y la tabla de municipios; en el sitio publicado (`docs/calculadora/`) también cambia el mapa en vivo con 61
+  cuadrículas PNG bajo demanda (`cuadriculas_ampliada/`, 16 anuales + 45 pares comparables, solo sitio para no inflar
+  el archivo único) en Cobertura y cambio, Antes y después por capas, Un año y coropleta de Cambio neto por municipio.
+  Prueba: `pruebas/test_c39_marcador_zona_ampliada.py`.
 - **Pares entre fuentes en la página** (C-38). `mapa_interactivo.py` acepta la carpeta de `src/pares_entre_fuentes.py`
   (reconocida por `pares.json`): sus 71 pares solo llenan los que no tiene ninguna otra carpeta, con las fuentes de la
   serie rápida, su cuadrícula ya reducida y el cuadre del bosque por año contra la serie. La página muestra el balance,

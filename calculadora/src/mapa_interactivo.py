@@ -1105,12 +1105,14 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
         "probosque": SUPERFICIE_FORESTAL_PROBOSQUE,
         "calculadora_ha": round(float(zona_calc)) if zona_calc else None,
         "calculadora_que": "zona arbolada de INEGI Serie VII: bosques, selvas, matorrales y vegetación secundaria arbórea"}
-    # Zona INEGI ampliada (C-31): resumen estatal en el índice; municipios y pares en zona_ampliada.json
+    # Zona INEGI ampliada (C-31/C-39): resumen estatal en el índice; municipios y pares en zona_ampliada.json;
+    # cuadrículas PNG (solo sitio) para pintar el mapa cuando el marcador «Incluir arbustos y otra vegetación» está activo
     if zona_ampliada and Path(zona_ampliada).exists():
         za, za_mun = preparar_zona_ampliada(zona_ampliada, nombres)
         if za:
             indice["zona_ampliada"] = za
             archivos["zona_ampliada.json"] = za_mun
+            archivos.update(preparar_cuadriculas_zona_ampliada(zona_ampliada, f, ancho_px, za["anios"], za["pares"]))
     # Superficie forestal según MapBiomas (C-30): el resumen estatal va en el índice (la tarjeta del Resumen se
     # ve al abrir); los municipios y las capas anuales se piden solo al consultarlos
     mb, mb_mun, mb_capas = preparar_mapbiomas(mapbiomas, nombres) if mapbiomas else (None, None, {})
@@ -1258,6 +1260,35 @@ def preparar_zona_ampliada(carpeta, nombres):
     return resumen, {"municipios": municipios, "pares": pares_mun}
 
 
+def preparar_cuadriculas_zona_ampliada(carpeta, f, ancho_px, anios, pares):
+    """Cuadrículas PNG de la zona INEGI ampliada (C-39, solo sitio) en la misma malla que la serie principal:
+    bosque_AAAA.png (densidad por año) y cambio_B_A.png (clases de cambio para cada par comparable)."""
+    carpeta = Path(carpeta)
+    salida = {}
+    ruta_bits = carpeta / "bosque_por_anio.tif"
+    if ruta_bits.exists():
+        N = len(anios)
+
+        def densidad(c):
+            c_bits = c if (c.dtype != np.uint8 or N <= 8) else c.astype(np.uint16)
+            uno = c_bits.dtype.type(1)
+            for t in range(N):
+                frac = ((c_bits >> c_bits.dtype.type(t)) & uno).mean(axis=(1, 3))
+                yield np.where(frac == 0, 0, 1 + np.searchsorted(CORTES_DENSIDAD, frac, side="right")).astype(np.uint8)
+
+        for a, arr in zip(anios, leer_por_celdas(ruta_bits, f, densidad, N)):
+            salida[f"cuadriculas_ampliada/bosque_{a}.png"] = _png_clases(arr)
+    for clave, info in (pares or {}).items():
+        if not info.get("comparable", True):
+            continue
+        ruta_cambio = carpeta / f"cambio_{clave}.tif"
+        if not ruta_cambio.exists():
+            continue
+        cambio, _, _, _ = leer_cambio_agregado(ruta_cambio, ancho_px)
+        salida[f"cuadriculas_ampliada/cambio_{clave}.png"] = _png_clases(cambio)
+    return salida
+
+
 def preparar_mapbiomas(carpeta, nombres):
     """Superficie forestal de MapBiomas para la página (C-30), de los CSV versionados de C-28:
     (resumen para indice.json, mapbiomas.json por municipio, {ruta: PNG} de las capas anuales).
@@ -1391,10 +1422,9 @@ def _pagina(plantilla, nombre, titulo, datos_embebidos, fragmento):
     return html.replace("<!--FIN_HEAD-->", "")
 
 
-# Las capas anuales de MapBiomas (16 PNG, ~8.8 MB, ~11.7 MB en base64) van solo en el sitio: en el archivo
-# único lo inflarían ~40 %. Ahí quedan la tarjeta, la evolución, el balance y las fuentes (C-30). Tampoco van las
-# matrices de uso del suelo por municipio (C-33, ~0.5 MB): el archivo único da solo la tabla del estado.
-SOLO_SITIO = ("mapbiomas/mapbiomas_", "uso_mapbiomas_municipios.json")
+# Las capas anuales de MapBiomas (16 PNG, ~8.8 MB), las matrices de uso del suelo por municipio (C-33, ~0.5 MB)
+# y las cuadrículas de la zona INEGI ampliada (C-39, 65 PNG) van solo en el sitio para no inflar el archivo único.
+SOLO_SITIO = ("mapbiomas/mapbiomas_", "uso_mapbiomas_municipios.json", "cuadriculas_ampliada/")
 
 
 def escribir_archivo_unico(archivos, plantilla, salida, fragmento):

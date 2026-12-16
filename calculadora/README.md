@@ -461,8 +461,10 @@ vegetación» (C-39, desactivado por omisión; sincronizado con `?ampliada=1`): 
 vegetación herbácea y pastizal de la zona INEGI ampliada en el encabezado fijo (en 2025: 828,938 ha = 459,947 ha copa +
 368,991 ha arbustos y otra veg.), en las cifras clave de «Comparar años» y «Un año» (con aviso claro y manteniendo la
 pérdida por incendio medida en la zona arbolada), en la tarjeta de superficie, en el detalle municipal, en la tabla de
-municipios y en los paneles de evolución y balance ampliados (pruebas: `pruebas/test_c36_encabezado.py` y
-`pruebas/test_c39_marcador_zona_ampliada.py`).
+municipios y en los paneles de evolución y balance ampliados; en el sitio publicado además cambia en vivo el mapa
+(Cobertura y cambio, Antes y después por capas, Un año y coropleta de Cambio neto) con las 61 cuadrículas PNG de
+`cuadriculas_ampliada/` cargadas bajo demanda (solo en el sitio, fuera del archivo único) (pruebas:
+`pruebas/test_c36_encabezado.py` y `pruebas/test_c39_marcador_zona_ampliada.py`).
 
 **Destino del bosque perdido según MapBiomas (C-35).** En «Incendios y uso», debajo del destino del clasificador
 propio (que solo tienen las comparaciones de la serie oficial), un bloque rotulado como segunda fuente da a qué uso

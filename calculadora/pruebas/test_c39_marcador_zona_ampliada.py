@@ -173,3 +173,45 @@ def test_c39_movil_sin_desborde_y_archivo_unico(abrir, servidor, indice):
         page2.locator("#toggle-ampliada").click()
         page2.wait_for_function(f"() => document.querySelector('#cifra-sup-copa')?.dataset.ha === '{tot25}'")
         assert reg2.errores == [], reg2.errores
+
+
+def test_c39_mapa_cambia_en_vivo_con_cuadriculas_ampliadas(abrir, servidor, indice):
+    from playwright.sync_api import expect
+
+    _za(indice)
+    assert "cuadriculas_ampliada/bosque_2025.png" in indice["archivos"]
+    assert "cuadriculas_ampliada/cambio_2024_2025.png" in indice["archivos"]
+
+    # 1. Comparar años -> Mapa -> Cobertura y cambio
+    page, reg = abrir(servidor + "?modo=comparar&desde=2024&hasta=2025&pestana=mapa")
+    assert not any("cuadriculas_ampliada/" in u for u in reg.peticiones), reg.peticiones
+    page.wait_for_function("() => document.querySelector('#mapa image.raster')?.getAttribute('data-capa') === 'cambio_2024_2025.png'")
+
+    # Activar marcador: el mapa cambia a cuadriculas_ampliada/cambio_2024_2025.png
+    page.locator("#toggle-ampliada").click()
+    page.wait_for_function("() => document.querySelector('#mapa image.raster')?.getAttribute('data-capa') === 'cuadriculas_ampliada/cambio_2024_2025.png'")
+    assert any("cuadriculas_ampliada/cambio_2024_2025.png" in u for u in reg.peticiones), reg.peticiones
+    expect(page.locator("#leyenda-titulo")).to_contain_text("zona ampliada")
+
+    # Antes y después por capas usa bosque_2024 + cambio_2024_2025 ampliados
+    page.locator("#vistas button[data-vista='comparador']").click()
+    page.wait_for_function("() => document.querySelector('#mapa image.raster')?.getAttribute('data-capa') === 'cuadriculas_ampliada/bosque_2024.png'")
+    page.wait_for_function("() => document.querySelector('#mapa image.raster-despues')?.getAttribute('data-capa') === 'cuadriculas_ampliada/cambio_2024_2025.png'")
+    expect(page.locator("#capas-quien")).to_contain_text("con arbustos y otra vegetación")
+
+    # Cambio neto por municipio (coropleta) usa la zona ampliada
+    page.locator("#vistas button[data-vista='neto']").click()
+    expect(page.locator("#leyenda-titulo")).to_contain_text("zona ampliada")
+
+    # Desactivar marcador en Cobertura vuelve al ráster arbolado
+    page.locator("#vistas button[data-vista='cobertura']").click()
+    page.locator("#toggle-ampliada").click()
+    page.wait_for_function("() => document.querySelector('#mapa image.raster')?.getAttribute('data-capa') === 'cambio_2024_2025.png'")
+    assert reg.errores == [], reg.errores
+
+    # 2. Un año -> Mapa -> Bosque 2025 ampliado
+    page2, reg2 = abrir(servidor + "?modo=anio&anio=2025&pestana=mapa&ampliada=1")
+    page2.wait_for_function("() => document.querySelector('#mapa image.raster')?.getAttribute('data-capa') === 'cuadriculas_ampliada/bosque_2025.png'")
+    expect(page2.locator("#leyenda-titulo")).to_contain_text("Bosque + otra vegetación 2025")
+    assert reg2.errores == [], reg2.errores
+
