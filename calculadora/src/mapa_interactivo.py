@@ -1029,6 +1029,39 @@ def _clave_nombre(nombre):
     return normalize("NFD", str(nombre)).encode("ascii", "ignore").decode().lower().strip()
 
 
+def copa_separada_ampliada(carpeta, anios):
+    """Separa la copa de la zona ampliada en sus dos partes (C-32), con los vegetacion_<b>_<a>.csv ya calculados:
+    «arb» = claves de la zona arbolada (CLASES_FORESTALES) y «otra» = el complemento (matorral secundario,
+    herbácea, pastizal). Regresa (anual, pares): anual[(unidad, parte)] = {anio: copa} y
+    pares[clave][(unidad, parte)] = (base, actual, perdida, ganancia, neto); zonas[(unidad, parte)] = ha.
+    No vuelve a correr nada."""
+    from prototipo_masa_forestal import CLASES_FORESTALES
+    carpeta = Path(carpeta)
+    anual, pares, zonas = {}, {}, {}
+    for ruta in sorted(carpeta.glob("vegetacion_*.csv")):
+        clave = ruta.stem.removeprefix("vegetacion_")
+        b, a = (int(x) for x in clave.split("_"))
+        v = pd.read_csv(ruta)
+        with warnings.catch_warnings():  # pandas avisa que la expresión tiene grupos; no se usan
+            warnings.simplefilter("ignore", UserWarning)
+            es_arb = v["clave"].astype(str).str.contains(CLASES_FORESTALES, regex=True)
+        v["parte"] = es_arb.map({True: "arb", False: "otra"})
+        v["perdida"] = v["perdida_incendio_ha"].fillna(0) + v["otras_perdidas_ha"].fillna(0)
+        cols = ["zona_forestal_ha", "bosque_base_ha", "bosque_actual_ha", "perdida", "ganancia_ha", "cambio_neto_ha"]
+        g = v.groupby(["unidad", "parte"])[cols].sum()
+        for (u, parte), r in g.iterrows():
+            zonas[(u, parte)] = float(r["zona_forestal_ha"])
+            pares.setdefault(clave, {})[(u, parte)] = (
+                float(r["bosque_base_ha"]), float(r["bosque_actual_ha"]), float(r["perdida"]),
+                float(r["ganancia_ha"]), float(r["cambio_neto_ha"]))
+            # el año a sale del par (a-1, a); el primer año, del par que lo tiene de base
+            if b + 1 == a or (b == anios[0] and a == anios[1]):
+                anual.setdefault((u, parte), {})[a] = float(r["bosque_actual_ha"])
+            if b == anios[0] and a == anios[1]:
+                anual.setdefault((u, parte), {})[b] = float(r["bosque_base_ha"])
+    return anual, pares, zonas
+
+
 def preparar_zona_ampliada(carpeta, nombres):
     """Serie de la zona INEGI ampliada para la página (C-31): (resumen para indice.json, zona_ampliada.json).
     Solo cifras (sin rásters): la zona y el bosque con copa por año del Estado y de cada municipio, y la
@@ -1046,6 +1079,11 @@ def preparar_zona_ampliada(carpeta, nombres):
     tot = s.groupby("anio")[["zona_forestal_ha", "bosque_ha", "bosque_sin_encadenar_ha"]].sum(min_count=1)
     estado = {"bosque": [r2(tot.loc[a, "bosque_ha"]) for a in anios],
               "sin_encadenar": [r2(tot.loc[a, "bosque_sin_encadenar_ha"]) for a in anios]}
+    # C-32: la copa separada en bosque con copa (zona arbolada) y otra vegetación verde (el complemento)
+    anual, pares_sep, zonas_sep = copa_separada_ampliada(carpeta, anios)
+    unidades = {u for u, _ in anual}
+    for parte in ("arb", "otra"):
+        estado[parte] = [r2(sum(anual[(u, parte)].get(a, np.nan) for u in unidades if (u, parte) in anual)) for a in anios]
     zona_mun = s.groupby("unidad")["zona_forestal_ha"].first()
     municipios = {}
     for n, g in s.groupby("unidad"):
@@ -1054,6 +1092,10 @@ def preparar_zona_ampliada(carpeta, nombres):
         g = g.set_index("anio")
         municipios[n] = {"zona": r2(zona_mun[n]), "bosque": [r2(g.loc[a, "bosque_ha"]) if a in g.index else None
                                                              for a in anios]}
+        for parte in ("arb", "otra"):
+            # un municipio sin filas en los vegetacion_*.csv no tiene esa parte de la zona: 0 ha
+            municipios[n][parte] = [r2(anual.get((n, parte), {}).get(a, 0.0)) for a in anios]
+            municipios[n]["zona_" + parte] = r2(zonas_sep.get((n, parte), 0.0))
     pares, pares_mun = {}, {}
     for ruta in sorted(carpeta.glob("balance_*.csv")):
         clave = ruta.stem.removeprefix("balance_")
@@ -1064,8 +1106,21 @@ def preparar_zona_ampliada(carpeta, nombres):
         pares[clave] = {"base": r2(b["bosque_base_ha"].sum()), "actual": r2(b["bosque_actual_ha"].sum()),
                         "perdida": r2(perd.sum()), "ganancia": r2(b["ganancia_ha"].sum()),
                         "neto": r2(b["cambio_neto_ha"].sum()), "comparable": bool(comparable)}
-        pares_mun[clave] = {n: [r2(x), r2(y), r2(z)] for n, x, y, z in
-                            zip(b["unidad"], perd, b["ganancia_ha"], b["cambio_neto_ha"]) if n in nombres}
+        sep = pares_sep.get(clave, {})
+        for parte in ("arb", "otra"):  # C-32: base, actual, pérdida, ganancia y neto de cada parte
+            t = np.array([v for (u, p_), v in sep.items() if p_ == parte]).sum(axis=0) if sep else None
+            pares[clave][parte] = None if t is None else {
+                k: r2(x) for k, x in zip(("base", "actual", "perdida", "ganancia", "neto"), t)}
+        # [pérdida, ganancia, neto] del total y, seguidos, los de la zona arbolada y los de la otra vegetación
+        pares_mun[clave] = {}
+        for n, x, y, z in zip(b["unidad"], perd, b["ganancia_ha"], b["cambio_neto_ha"]):
+            if n not in nombres:
+                continue
+            fila = [r2(x), r2(y), r2(z)]
+            for parte in ("arb", "otra"):
+                t = sep.get((n, parte))
+                fila += [r2(t[2]), r2(t[3]), r2(t[4])] if t else [None, None, None]
+            pares_mun[clave][n] = fila
     clases = meta.get("clases_forestales") or ""
     from prototipo_masa_forestal import CLASES_FORESTALES
     # Zona y copa del último año por grupo de claves: la zona arbolada de siempre y lo que suma cada grupo nuevo
@@ -1086,6 +1141,8 @@ def preparar_zona_ampliada(carpeta, nombres):
     resumen = {
         "carpeta": carpeta.name, "anios": anios, "zona_ha": r2(meta.get("zona_forestal_ha")),
         "clases": clases, "clases_arbolada": CLASES_FORESTALES,
+        "zona_arbolada_ha": r2(sum(v for (u, p_), v in zonas_sep.items() if p_ == "arb")),
+        "zona_otra_ha": r2(sum(v for (u, p_), v in zonas_sep.items() if p_ == "otra")),
         "grupos": [g for g, _ in ZONA_AMPLIADA_GRUPOS],
         "umbral": meta.get("umbral_ndvi"), "tramos": meta.get("tramos"), "reinicios": meta.get("reinicios_cadena"),
         "fuentes_anios": fuentes_de(meta, anios), "estado": estado, "pares": pares, "desglose": desglose,

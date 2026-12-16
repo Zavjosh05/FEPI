@@ -137,7 +137,7 @@ def test_c31_tarjeta_muestra_la_zona_ampliada(abrir, servidor, indice):
     expect(cifra).to_be_visible()
     expect(cifra).to_contain_text("INEGI ampliada")
     expect(cifra).to_contain_text(f"{miles(za['zona_ha'])} ha")
-    expect(cifra).to_contain_text(f"con copa medida 2025: {miles(copa)} ha")
+    expect(cifra).to_contain_text("bosque con copa")  # C-32: copa separada en dos renglones
     expect(cifra).to_have_attribute("data-anio", "2025")
     assert int(cifra.get_attribute("data-zona-ha")) == round(za["zona_ha"])
     tres = tarjeta.locator("#superficie-tres-cifras")
@@ -151,7 +151,8 @@ def test_c31_tarjeta_muestra_la_zona_ampliada(abrir, servidor, indice):
     page.goto(servidor + "?modo=anio&anio=2013")
     esperar_lista(page)
     c13, _ = _copa_csv(2013)
-    expect(page.locator("#superficie-ampliada")).to_contain_text(f"con copa medida 2013: {miles(c13)} ha")
+    expect(page.locator("#superficie-ampliada")).to_contain_text("bosque con copa")
+    assert abs(int(page.locator("#superficie-ampliada").get_attribute("data-ha")) + int(page.locator("#superficie-ampliada").get_attribute("data-otra-ha")) - c13) < 1.5
     assert reg.errores == [], reg.errores
 
 
@@ -173,14 +174,14 @@ def test_c31_evolucion_balance_y_fuentes(abrir, servidor, indice):
     ev = page.locator("#evolucion-ampliada")
     expect(ev).to_be_visible()
     has = ev.locator(".ev-col").evaluate_all("cs => cs.map(c => Number(c.dataset.ha))")
-    assert has == [round(v) for v in za["estado"]["bosque"]]
+    assert has == [round(v) for v in za["estado"]["arb"]]  # C-32: la barra de abajo es el bosque con copa
     assert ev.locator(".rejilla-y text").first.text_content() == "0"
     expect(ev.locator("#za-ref-zona")).to_contain_text("Zona ampliada")
     # Un municipio: se pide zona_ampliada.json y salen sus cifras
     page.goto(servidor + "?modo=comparar&desde=2017&hasta=2020&mun=Amecameca&pestana=evolucion")
     page.wait_for_function("() => document.querySelector('#superficie-ampliada')?.dataset.zonaHa")
     c20, z20 = _copa_csv(2020, "Amecameca")
-    assert int(page.locator("#superficie-ampliada").get_attribute("data-ha")) == round(c20)
+    assert abs(int(page.locator("#superficie-ampliada").get_attribute("data-ha")) + int(page.locator("#superficie-ampliada").get_attribute("data-otra-ha")) - c20) < 1.5
     assert int(page.locator("#superficie-ampliada").get_attribute("data-zona-ha")) == round(z20)
     expect(page.locator("#evolucion-za-titulo")).to_contain_text("Amecameca")
     # Fuentes y método: claves sumadas e hipótesis

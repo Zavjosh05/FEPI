@@ -436,8 +436,11 @@ lo mismo que la serie rápida. La tarjeta «Superficie forestal» suma «INEGI a
 umbral ese año (828,938 ha en 2025) y una línea con las tres cifras (MapBiomas, INEGI ampliada y PROBOSQUE);
 Evolución, un panel con esa serie en barras y la superficie de la zona como referencia; el Resumen, un bloque
 «Zona INEGI ampliada» con la pérdida, la ganancia y el neto del par, y «Fuentes y método», las claves, la
-hipótesis y la cautela: fuera de la zona arbolada el compuesto de octubre a diciembre también pasa el umbral en
-matorral y pastizal verdes. Solo van sus cifras (`--zona-ampliada`, `zona_ampliada.json` de 270 kB al elegir un
+hipótesis. **Copa separada (C-32):** fuera de la zona arbolada el compuesto de octubre a diciembre también pasa el
+umbral en matorral y pastizal verdes, que no son árboles; por eso la tarjeta, la evolución (barras apiladas) y el
+balance dan por separado el «bosque con copa» (claves `^(B|S|M|VSA/)`, la misma cifra que la zona arbolada) y la «otra
+vegetación verde (matorral secundario y pastizal; no son árboles)», que salen de los `vegetacion_*.csv` ya calculados
+(`copa_separada_ampliada` en `mapa_interactivo.py`, sin volver a correr nada). Solo van sus cifras (`--zona-ampliada`, `zona_ampliada.json` de 270 kB al elegir un
 municipio), sin rásters; las comparaciones, «Un año» y la serie oficial a 10 m siguen en la zona arbolada.
 
 Tiene dos modos:

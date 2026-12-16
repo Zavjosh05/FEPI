@@ -39,6 +39,19 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Agregado
 
+- **Copa de la zona ampliada separada en dos partes** (C-32, opción rápida decidida por Joshua el 16-dic-2026, sin
+  volver a correr nada). La «copa» de C-31 (828,938 ha en 2025) incluía el 84 % del matorral secundario y el 52 % del
+  pastizal inducido, que no son árboles. Con los `vegetacion_<b>_<a>.csv` ya calculados, la página separa:
+  - **Bosque con copa** = claves de la zona arbolada `^(B|S|M|VSA/)`: 432,065 ha (2010), 457,386 (2017) y 459,947 (2025).
+  - **Otra vegetación verde (matorral secundario y pastizal; no son árboles)** = el complemento: 248,392, 340,013 y
+    368,991 ha. La superficie de la zona (1,073,834 ha: 512,576 arbolada + 561,258 el resto) no cambia.
+  - **Cuadre:** el bosque con copa coincide con la serie de la zona arbolada en cada año y municipio (0.02 ha) y en
+    los 49 pares (base, actual, pérdida, ganancia y neto); las dos partes suman la copa de la zona ampliada.
+  - **Página:** la tarjeta da dos renglones; la evolución, barras apiladas (abajo el bosque con copa con el color del
+    tramo de fuente y arriba, atenuada y con borde punteado, la otra vegetación) con leyenda y tabla de las dos partes;
+    el balance, el bloque de cada parte y el total. `zona_ampliada.json` trae la separación (y `indice.json`, la del Estado).
+  - Pruebas: `pruebas/test_c32_copa_separada.py` (las de C-31 se ajustaron a los dos renglones).
+
 - **Superficie forestal INEGI ampliada** (C-31, pedido de Joshua el 16-dic-2026 como segunda opción tras MapBiomas).
   El profesor pidió una superficie forestal del orden de la de PROBOSQUE (1,065,367 ha); la zona arbolada de siempre
   (`^(B|S|M|VSA/)`) mide 512,576 ha.
