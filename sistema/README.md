@@ -181,6 +181,32 @@ Desde WSL, dentro de `sistema/`, puedes dejar el tercer depósito pendiente de c
 `bash scripts_prueba/peg_ministraciones.sh 3 FOLIO enviado`. Sustituye `FOLIO` por el de tu caso.
 Para consultar usa `bash scripts_prueba/peg_ministraciones.sh estado FOLIO`.
 
+## Avanzar un folio de Plantaciones Sustentables en la demostración
+
+Abre [PS/por_folio.bat](scripts_prueba/PS/por_folio.bat) con la demostración en marcha. Muestra los folios de PS
+2026 y pregunta el folio y la etapa. Mueve solo ese folio; los demás casos de PS se quedan como estaban. Se requieren
+`CARGAR_DEMO=1` y la vigencia de pruebas activa. Cada etapa hace también las anteriores que falten, respeta lo que ya
+se capturó en pantalla y se puede repetir sin duplicar nada.
+
+| Etapa | Qué queda listo | Qué puedes hacer después |
+| --- | --- | --- |
+| `visita`, `validada`, `dictaminada` | Visita con polígono, validación y dictámenes (solo los casos del escenario) | Correr `PS/05_comite.bat` y `PS/06_publicar.bat`, que son de todo el listado |
+| `notificada`, `contrato`, `firmada` | Notificación, contrato en la Delegación y firma | Emitir el Vale de Planta |
+| `vale` | Vale de Planta emitido sin surtir | Surtirlo en pantalla con `vivero` |
+| `planta` | Vale surtido y salida del vivero | Solicitar la primera ministración |
+| `m1` | Primera ministración pagada | Entregar el aviso de término |
+| `aviso` | Aviso de término entregado, sin verificar | Registrar la verificación en campo |
+| `verificada` | Verificación con superficie y sobrevivencia | Pagar la segunda ministración |
+| `m2` | Ministraciones restantes pagadas, sin cerrar | Cerrar el expediente |
+| `cierre` | Expediente en «Ejercicio cerrado» | Revisar resultados finales |
+
+Un folio que todavía espera el Comité o la publicación no avanza más allá del dictamen: el aviso indica qué `.bat`
+de todo el listado falta correr. En la plantación navideña sin recurso monetario, `m1` y `m2` no hacen nada y el
+cierre llega directo desde la planta.
+
+Desde WSL, dentro de `sistema/`, puedes dejar un vale listo para el vivero con
+`bash scripts_prueba/ps_por_folio.sh vale FOLIO` y consultar con `bash scripts_prueba/ps_por_folio.sh estado FOLIO`.
+
 ## Usuarios de demostración
 
 Contraseña de prueba para todos: **`Probosque2026`** (solo para demostración; nunca en un servidor real).

@@ -423,6 +423,18 @@ En demostración (`CARGAR_DEMO=1`, `VIGENCIA_PRUEBAS=1` o `PILOTO_SIN_FECHAS=1`)
 | `scripts_prueba/CC/` | `01_cargar.bat` … `09_firma.bat`, `10_pago_m1.bat`, `11_aviso_informe_y_verificacion.bat`, `12_pago_m2_y_cierre.bat` | `11` carga aviso de término + Informe final `FO-PB-509-A` y registra la verificación en campo. |
 | `scripts_prueba/MFS/` | `01_cargar.bat` … `09_firma_y_pstf.bat`, `10_pago_m1.bat`, `11_entregable_y_revision.bat`, `12_pago_m2_y_cierre.bat` | `11` carga bitácora ETF o solicitud de auditoría FSC y completa la revisión documental. |
 
+### Un solo folio de PS (`PS/por_folio.bat`)
+
+`PS/por_folio.bat` mueve **un solo folio de PS** sin tocar los demás, igual que `PEG/por_folio.bat` en Guardabosques. Al abrirlo con doble clic lista los folios, pide el folio y la etapa, y confirma antes de avanzar. Desde PowerShell, en la carpeta `sistema`:
+
+```powershell
+.\scripts_prueba\PS\por_folio.bat listar
+.\scripts_prueba\PS\por_folio.bat vale PS-2026-AME-0001
+.\scripts_prueba\PS\por_folio.bat estado PS-2026-AME-0001
+```
+
+Etapas: `visita`, `validada`, `dictaminada`, `notificada`, `contrato`, `firmada`, `vale` (vale sin surtir), `planta` (vale surtido), `m1` (primera ministración), `aviso` (aviso de término), `verificada`, `m2` (ministraciones restantes sin cerrar) y `cierre`. El Comité y la publicación son de todo el listado: si el folio espera alguno de los dos, el script lo dice y hay que correr `PS/05_comite.bat` o `PS/06_publicar.bat`. Detalle en el `README.md` del sistema.
+
 ### Ejemplos de hitos granulares desde PowerShell
 
 ```powershell
