@@ -43,6 +43,73 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Agregado
 
+- **Polígono oficial INEGI Serie VII ampliado, filtros por municipio y limpieza de textos** (C-40).
+  - Nueva capa `cuadriculas/zona_oficial_ampliada.png` (162 kB, 5 grupos) y resumen `zona_oficial_ampliada.json`
+    (1,073,834 ha en el estado y su desglose municipal) con vista dedicada **«Polígono oficial (INEGI)»** y control
+    de superposición **«Polígono oficial (1.07 M ha)»** sobre el mapa activo (disponibles en «Comparar años» y «Un
+    año», tanto en el sitio como en el archivo único).
+  - **Selección de capas dentro de cada municipio:** las vistas **«Tipo de bosque»**, **«Uso de suelo (Serie VII)»** y
+    **«Polígono oficial (INEGI)»** ahora están disponibles en ambos modos, muestran una máscara de enfoque sobre el
+    municipio elegido, informan la clase exacta bajo el cursor y permiten activar, desactivar o aislar («Solo»,
+    «Todas», «Ninguna») cada tipo o uso tanto desde la leyenda como directamente desde el panel de detalle municipal.
+  - **Textos para usuario final:** se quitaron las expresiones regulares visibles (`^(B|S|M|VSA/)`, etc.) y las notas
+    internas de desarrollo en «Fuentes y método», y se renombró el cierre a **«Qué no cubre esta herramienta»**.
+  - Prueba: `pruebas/test_c40_poligono_oficial_y_filtros_usv.py`.
+- **Marcador «Incluir arbustos y otra vegetación» en la página** (C-39). Control interactivo en el encabezado fijo
+  (`#incluir-otra-veg`, desactivado por omisión para conservar la vista de bosque con copa y la carga perezosa de
+  `zona_ampliada.json`). Al activarlo (o abrir con `?ampliada=1`), suma la «otra vegetación verde» (matorral
+  secundario `VSa/`, herbáceas `VSh/`, `PH/VW/VT/VHH` y pastizales `PI/PC` de la zona INEGI Serie VII ampliada,
+  1,073,834 ha) a las cifras principales: actualiza el encabezado fijo (en 2025: 828,938 ha = 459,947 ha copa +
+  368,991 ha arbustos y otra veg.), las tarjetas de cifras clave de «Comparar años» y «Un año» (con aviso explícito
+  y conservando la pérdida por incendio medida solo en la zona arbolada), la tarjeta «Superficie forestal», el panel
+  y tabla de evolución ampliada (con columna «Total ampliada»), el balance de zona ampliada, el detalle del municipio
+  y la tabla de municipios; en el sitio publicado (`docs/calculadora/`) también cambia el mapa en vivo con 61
+  cuadrículas PNG bajo demanda (`cuadriculas_ampliada/`, 16 anuales + 45 pares comparables, solo sitio para no inflar
+  el archivo único) en Cobertura y cambio, Antes y después por capas, Un año y coropleta de Cambio neto por municipio.
+  Prueba: `pruebas/test_c39_marcador_zona_ampliada.py`.
+- **Pares entre fuentes en la página** (C-38). `mapa_interactivo.py` acepta la carpeta de `src/pares_entre_fuentes.py`
+  (reconocida por `pares.json`): sus 71 pares solo llenan los que no tiene ninguna otra carpeta, con las fuentes de la
+  serie rápida, su cuadrícula ya reducida y el cuadre del bosque por año contra la serie. La página muestra el balance,
+  el mapa y el detalle de todo par con `comparable: false` con la insignia «Fuentes distintas» y el aviso de que parte
+  de la pérdida o ganancia puede ser solo por el cambio de fuente; incendio y destino propio, «sin dato». Prueba:
+  `pruebas/test_c38_entre_fuentes_pagina.py`.
+- **«Uso a seguir» en el antes y después del uso del suelo** (C-37). Selector en el plegable de MapBiomas: Bosque (por
+  omisión, las capas de C-33 sin cambios) o cualquier otro uso U. Con U, una capa por cada uso al que pasó U (pérdidas,
+  tonos cálidos, % del área de U en el año inicial), una por cada uso del que llegó (ganancias, tonos fríos, % de lo que
+  no era U), los otros cambios y sin cambio, con línea de balance (inicial → final, pierde, gana, neto). Cifras de las
+  matrices a 30 m. Prueba: `pruebas/test_c37_uso_a_seguir.py`.
+- **Encabezado con la superficie forestal** (C-36). El encabezado fijo muestra «Superficie forestal» (zona INEGI Serie VII
+  ampliada, 1,073,834 ha, con ≈ PROBOSQUE en la línea pequeña) y «Bosque con copa medido» del año «Hasta» (o del año en «Un
+  año»); con un municipio, las dos cifras son las del municipio. En la tarjeta «Superficie forestal» la cifra principal pasa
+  a ser la INEGI ampliada y MapBiomas y PROBOSQUE quedan como contraste. Solo presentación. Prueba:
+  `pruebas/test_c36_encabezado.py`.
+- **Serie rápida con incendios en la página** (C-35, parte 2). `mapa_interactivo.py` acepta, además de la rápida
+  principal y la oficial, series rápidas más cortas que solo aportan sus comparaciones (`unir_comparaciones`). Regla
+  de unión (`gana`): la oficial gana; entre rápidas, la que midió los incendios (`incendios_medidos`); entre iguales, la
+  serie sobre la corrida directa. `cuadre_complementaria` exige que el bosque base y actual de cada par y unidad sea el
+  de ese año en la principal (±0.5 ha) o detiene la página. Un par sin polígonos de CONAFOR en una carpeta que sí midió
+  incendios dice por qué. El índice trae `carpeta` por comparación (las pruebas la usan para leer sus CSV). En la
+  página, el balance por año separa el incendio en el grupo «Periodo» de esas comparaciones y las barras de año (de la
+  principal) lo dicen «sin dato»; ya no se da por hecho que una comparación rápida no separa el incendio. Pruebas:
+  `pruebas/test_c35_incendios_rapida.py` (carpetas sintéticas, sin red, más verificación en vivo con
+  `resultados/edomex_serie_2017_2023_incendios/`: 4,761 incendios CONAFOR 2017–2023, cuadre exacto de 0.00 ha
+  contra la serie rápida principal, y página regenerada con las cinco carpetas).
+
+- **Destino del bosque perdido según MapBiomas** (C-35, parte 1 de 2, pedido de Joshua el 16-dic-2026). En «Incendios y
+  uso», la tarjeta «A qué uso pasó el terreno perdido» trae debajo del clasificador propio un bloque rotulado «Segunda
+  fuente, aparte de la medición propia» con la fila «bosque» de la matriz de transición a 30 m de C-33 para el par
+  elegido: bosque → agrícola, → pastizal, → urbano e infraestructura, → matorral y otra vegetación, → agua y → suelo
+  desnudo, nieve y otros (y «sin dato» si lo hubiera), en ha y % del bosque perdido, del estado y, si hay matriz del par
+  (pares consecutivos y 2010 → 2025), del municipio elegido. Aclara que es la pérdida de bosque de MapBiomas (su
+  definición, ~1.28 millones de ha), no las «otras pérdidas» de la medición propia, y que no se restan entre sí; incluye
+  lo quemado. Así los pares de la serie rápida, donde el clasificador propio dice «sin dato», tienen destino; en
+  2023 → 2024, 2023 → 2025 y 2024 → 2025 siguen las cifras del clasificador propio y MapBiomas va debajo. Colores de las
+  capas de C-33 (`--ut-1` a `--ut-4`; matorral, agua y suelo desnudo forman ahí «Bosque → otros usos»). Fuera de
+  2010–2025 (el preliminar 2026) dice «sin dato». Carga perezosa: `uso_mapbiomas.json` (51 kB) se pide al abrir la
+  pestaña y `uso_mapbiomas_municipios.json` solo con un municipio elegido en un par que lo tenga; el archivo único da el
+  estado. Pruebas: `pruebas/test_c35_destino_mapbiomas.py`; ajustada la de carga inicial de `test_c33_pagina.py`. La
+  parte 2 (pérdida por incendio de 2019–2022 con la serie rápida) va aparte.
+
 - **Antes y después del uso del suelo con MapBiomas** (C-33, pedido de Joshua el 16-dic-2026), como el del bosque de C-29.
   - **Datos:** `src/transiciones_mapbiomas.py` lleva la leyenda de la colección 1.1 a 8 usos (bosque; matorral y otra
     vegetación; pastizal; agrícola; urbano e infraestructura; agua; suelo desnudo, nieve y otros; sin dato; mapeo en su

@@ -329,8 +329,8 @@ def _embebidos():
 
 def test_hu_7_1_archivo_unico_trae_los_mismos_datos_que_el_sitio(indice):
     # C-30: las capas anuales de MapBiomas van solo en el sitio (inflarían el archivo único ~40 %); C-33: también
-    # las matrices de uso del suelo por municipio
-    solo_sitio = lambda r: r.startswith(("mapbiomas/mapbiomas_", "uso_mapbiomas_municipios.json"))
+    # las matrices de uso del suelo por municipio; C-39: las cuadrículas de la zona INEGI ampliada
+    solo_sitio = lambda r: r.startswith(("mapbiomas/mapbiomas_", "uso_mapbiomas_municipios.json", "cuadriculas_ampliada/"))
     emb = _embebidos()
     assert set(emb) == {r for r in indice["archivos"] if not solo_sitio(r)} | {"indice.json"}
 

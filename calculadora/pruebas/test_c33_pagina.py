@@ -91,7 +91,8 @@ def _cantidades(page):
 
 
 def test_c33_carga_inicial_sin_uso_del_suelo(abrir, servidor, indice):
-    """El índice trae solo el resumen; las matrices y las capas se piden al abrir la sección."""
+    """El índice trae solo el resumen; las capas y las matrices municipales se piden al abrir la sección. Desde C-35
+    la pestaña pide las del estado (51 kB) para el destino del bosque perdido según MapBiomas."""
     um = indice["uso_mapbiomas"]
     assert um["anios"] == list(range(2010, 2026)) and um["capas"]["exacta"] is True
     page, reg = abrir()
@@ -99,7 +100,8 @@ def test_c33_carga_inicial_sin_uso_del_suelo(abrir, servidor, indice):
     pestana(page, "incendios")
     expect(page.locator("#uso-mb")).to_be_visible()
     assert not page.locator("#uso-mb").evaluate("d => d.open")
-    assert not any(r.startswith("uso_mapbiomas") for r in reg.datos(servidor))
+    page.wait_for_function("document.getElementById('destino-mb').dataset.estado !== 'cargando'")
+    assert not any(r.startswith(("uso_mapbiomas_municipios", "mapbiomas/")) for r in reg.datos(servidor))
     assert reg.errores == [], reg.errores
 
 

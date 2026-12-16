@@ -437,6 +437,50 @@ pares 2010–2025. Las hectáreas salen de las matrices de transición a 30 m de
 mapa reutiliza las capas anuales del C-30 llevadas a uso en el navegador. Solo en el sitio; el archivo único da la
 tabla.
 
+**Uso a seguir (C-37).** Un selector sobre el mismo plegable cambia el uso que se sigue: Bosque (por omisión, las capas
+de arriba) o matorral y otra vegetación, pastizal, agrícola, urbano e infraestructura, agua, o suelo desnudo, nieve y
+otros. Con un uso U, las capas son U → cada otro uso (pérdidas, tonos cálidos, % del área de U en el año «Desde»),
+cada otro uso → U (ganancias, tonos fríos, % de lo que no era U), otros cambios que no involucran a U y sin cambio;
+solo las que tienen hectáreas en el estado, en orden de hectáreas. Una línea da el balance de U (área inicial →
+final, pierde, gana y neto) del estado o del municipio. Las pérdidas suman el área inicial de U menos la diagonal de
+la matriz (pruebas: `pruebas/test_c37_uso_a_seguir.py`).
+
+**Pares entre fuentes (C-38).** Con la carpeta `resultados/edomex_serie_2010_2025_rapida_entre_fuentes/` como cuarta
+carpeta, la página tiene los 120 pares de 2010–2025: sus 71 pares (los que cruzan un cambio de fuente) solo llenan los
+que no trae ninguna otra carpeta. En todo par entre fuentes se ven el balance, el mapa y el detalle por municipio con la
+insignia «Fuentes distintas» y el aviso de que parte de la pérdida o ganancia puede ser solo por el cambio de fuente
+(tómese como referencia); la pérdida por incendio y el destino propio quedan «sin dato». Para regenerar, agregar la
+carpeta al final de las de siempre (pruebas: `pruebas/test_c38_entre_fuentes_pagina.py`).
+
+**Encabezado con la superficie forestal (C-36) y marcador de zona ampliada (C-39).** El encabezado fijo trae, siempre visibles (compactas en el teléfono), la
+«Superficie forestal» de la zona INEGI Serie VII ampliada (≈ PROBOSQUE en la línea pequeña) y el «Bosque con copa medido» del
+año «Hasta» (o del año de «Un año»), que es la parte arbolada medida con satélite. Con un municipio elegido pasan a ser las
+cifras del municipio. En la tarjeta «Superficie forestal» del Resumen la cifra principal es la INEGI ampliada; MapBiomas y
+PROBOSQUE son cifras de contraste. Junto a los controles del encabezado va además el marcador «Incluir arbustos y otra
+vegetación» (C-39, desactivado por omisión; sincronizado con `?ampliada=1`): al activarlo incluye matorral secundario,
+vegetación herbácea y pastizal de la zona INEGI ampliada en el encabezado fijo (en 2025: 828,938 ha = 459,947 ha copa +
+368,991 ha arbustos y otra veg.), en las cifras clave de «Comparar años» y «Un año» (con aviso claro y manteniendo la
+pérdida por incendio medida en la zona arbolada), en la tarjeta de superficie, en el detalle municipal, en la tabla de
+municipios y en los paneles de evolución y balance ampliados; en el sitio publicado además cambia en vivo el mapa
+(Cobertura y cambio, Antes y después por capas, Un año y coropleta de Cambio neto) con las 61 cuadrículas PNG de
+`cuadriculas_ampliada/` cargadas bajo demanda (solo en el sitio, fuera del archivo único) (pruebas:
+`pruebas/test_c36_encabezado.py` y `pruebas/test_c39_marcador_zona_ampliada.py`).
+
+**Polígono oficial INEGI ampliado y filtros de capas por municipio (C-40).** Se agrega la capa estática
+`cuadriculas/zona_oficial_ampliada.png` (162 kB, 5 grupos) y su resumen `zona_oficial_ampliada.json` (1,073,834 ha) con
+vista propia **«Polígono oficial (INEGI)»** y casilla de superposición sobre el mapa activo. Además, **«Tipo de bosque»**,
+**«Uso de suelo (Serie VII)»** y **«Polígono oficial (INEGI)»** quedan disponibles en ambos modos, atenúan el resto del
+estado al elegir un municipio y permiten activar, desactivar o aislar («Solo» / «Todas» / «Ninguna») cada tipo o uso desde
+la leyenda y desde el panel de detalle municipal, con la clase exacta del punto bajo el cursor (pruebas:
+`pruebas/test_c40_poligono_oficial_y_filtros_usv.py`).
+
+**Destino del bosque perdido según MapBiomas (C-35).** En «Incendios y uso», debajo del destino del clasificador
+propio (que solo tienen las comparaciones de la serie oficial), un bloque rotulado como segunda fuente da a qué uso
+pasó el bosque perdido según MapBiomas en el par elegido (agrícola, pastizal, urbano, matorral y otra vegetación, agua,
+suelo desnudo y otros; ha y % del bosque perdido), del estado y, si hay matriz del par, del municipio. Sale de la fila
+«bosque» de las matrices de C-33; es la pérdida de bosque de MapBiomas, no las «otras pérdidas» de la medición propia,
+y no se restan entre sí. Se pide solo con la pestaña abierta.
+
 **Superficie forestal INEGI ampliada (C-31).** Segunda cifra del orden de la de PROBOSQUE: la zona de toda la
 vegetación forestal de la Serie VII (bosques, selvas, matorrales y vegetación secundaria arbórea `VSA/`, arbustiva
 `VSa/` y herbácea `VSh/`, pastizal halófilo, pradera de alta montaña, tular y vegetación halófila hidrófila) más el
@@ -565,6 +609,14 @@ Se puede pedir solo una de las dos (`--salida` o `--sitio`).
   «Cambio de fuente: no comparable» y no dan cambio neto; en la evolución esos años dicen «cambio
   de fuente» y la línea se corta.
 - La pérdida por incendio de la serie rápida es «sin dato» (no calcula el dNBR por incendio).
+- **Serie rápida con incendios (C-35).** Puede ir una tercera carpeta de serie rápida, más corta, corrida con
+  `--incendios` (p. ej. `serie --anios 2017 … 2023 --pares clave --fuentes rapidas --incendios …`): solo aporta sus
+  comparaciones (no la evolución, la tendencia ni «Un año») y, en sus pares, gana a la rápida principal porque midió
+  los incendios; la oficial sigue ganando en los suyos. Antes de armar la página se comprueba que su bosque base y
+  actual de cada par y municipio cuadre con el de ese año en la principal (±0.5 ha); si no, se detiene. Un par suyo sin
+  polígonos de CONAFOR (antes de 2019) dice «sin dato» con ese motivo. En el balance por año, el grupo «Periodo»
+  separa el incendio y las barras de año (de la principal) no. El índice dice de qué carpeta salió cada comparación
+  (`carpeta`).
 
 #### Superficies comparables
 

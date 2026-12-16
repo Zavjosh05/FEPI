@@ -4,7 +4,7 @@
   superior fija; al abrir solo se ve el Resumen; la pestaña va en la URL y se maneja con el teclado.
 - Evolución del bosque en barras desde cero, coloreadas por fuente, con la serie oficial aparte y una línea en
   cada cambio de fuente (Estado y municipio).
-- Todos los pares del mismo tramo de fuente; los que cruzan un tramo dicen «Cambio de fuente: no comparable».
+- Todos los pares del mismo tramo de fuente; los que cruzan un tramo (C-38) se ven con la insignia «Fuentes distintas».
 - Balance del periodo por año (pérdida abajo, ganancia arriba) y el grupo «Periodo» con el neto del par.
 - Antes y después por capas: bosque del año inicial y, encima, pérdida, ganancia y sin cambio con sus hectáreas,
   información del punto al pasar el cursor y total de la capa al hacer clic.
@@ -173,10 +173,17 @@ def test_c29_todos_los_pares_del_mismo_tramo_y_no_comparables(abrir, indice):
     c = _par(indice, 2018, 2023)
     _elegir_par(page, c)
     expect(page.locator("#balance")).to_be_visible()
-    # Un par entre tramos sin comparación: «Cambio de fuente: no comparable», con el bosque de cada año
-    assert (2011, 2014) not in pares
     page.select_option("#hasta", "2014")
     page.select_option("#desde", "2011")
+    if (2011, 2014) in pares:
+        # C-38: el par entre tramos tiene su balance (carpeta de pares entre fuentes), con la insignia y el aviso
+        expect(page.locator("#cifra-fuentes-distintas")).to_be_visible(timeout=30_000)
+        expect(page.locator("#cifras")).to_contain_text("Bosque 2011")
+        expect(page.locator("#pista")).to_contain_text("Fuentes distintas")
+        expect(page.locator("#balance-fuentes-distintas")).to_be_visible()
+        assert reg.errores == [], reg.errores
+        return
+    # Un par entre tramos sin comparación: «Cambio de fuente: no comparable», con el bosque de cada año
     nc = page.locator("#cifra-no-comparable")
     expect(nc).to_be_visible(timeout=30_000)
     expect(nc).to_contain_text("No comparable")

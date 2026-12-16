@@ -473,8 +473,9 @@ def test_bloque_a_multisensor_divisor_badges_y_aviso_cruce_eras(abrir, indice):
         assert page.locator("#estado-barra .badge-sensor-landsat").count() == 1
         assert page.locator("#estado-barra .badge-sensor-sentinel2").count() == 1
         if reinicios:
-            expect(page.locator("#aviso")).to_contain_text("Cambio de fuente: no comparable")
-            expect(page.locator("#cifra-no-comparable")).to_contain_text("No comparable")
+            # C-38: el par entre fuentes muestra sus cifras con la insignia «Fuentes distintas» y el aviso
+            expect(page.locator("#aviso")).to_contain_text("tómalo como referencia")
+            expect(page.locator("#cifra-fuentes-distintas")).to_contain_text("Fuentes distintas")
         else:
             expect(page.locator("#aviso")).to_contain_text("Cambio de sensor entre eras")
 

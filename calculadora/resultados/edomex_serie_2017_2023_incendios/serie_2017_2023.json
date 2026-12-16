@@ -1,0 +1,126 @@
+{
+ "anios": [
+  2017,
+  2018,
+  2019,
+  2020,
+  2021,
+  2022,
+  2023
+ ],
+ "ventana": [
+  "11-01",
+  "12-31"
+ ],
+ "umbral_ndvi": 0.51,
+ "umbral_pedido": "0.51",
+ "margen_cambio": 0.1,
+ "fuentes": "rapidas",
+ "fuentes_anios": {
+  "2017": {
+   "sensor": "Sentinel-2 Q4",
+   "grupo": "sentinel2",
+   "resolucion_m": 20,
+   "calidad": "alta",
+   "nota": "Mosaico trimestral Q4 de Sentinel-2 armonizado (20 m → 10 m)"
+  },
+  "2018": {
+   "sensor": "Sentinel-2 Q4",
+   "grupo": "sentinel2",
+   "resolucion_m": 20,
+   "calidad": "alta",
+   "nota": "Mosaico trimestral Q4 de Sentinel-2 armonizado (20 m → 10 m)"
+  },
+  "2019": {
+   "sensor": "Sentinel-2 Q4",
+   "grupo": "sentinel2",
+   "resolucion_m": 20,
+   "calidad": "alta",
+   "nota": "Mosaico trimestral Q4 de Sentinel-2 armonizado (20 m → 10 m)"
+  },
+  "2020": {
+   "sensor": "Sentinel-2 Q4",
+   "grupo": "sentinel2",
+   "resolucion_m": 20,
+   "calidad": "alta",
+   "nota": "Mosaico trimestral Q4 de Sentinel-2 armonizado (20 m → 10 m)"
+  },
+  "2021": {
+   "sensor": "Sentinel-2 Q4",
+   "grupo": "sentinel2",
+   "resolucion_m": 20,
+   "calidad": "alta",
+   "nota": "Mosaico trimestral Q4 de Sentinel-2 armonizado (20 m → 10 m)"
+  },
+  "2022": {
+   "sensor": "Sentinel-2 Q4",
+   "grupo": "sentinel2",
+   "resolucion_m": 20,
+   "calidad": "alta",
+   "nota": "Mosaico trimestral Q4 de Sentinel-2 armonizado (20 m → 10 m)"
+  },
+  "2023": {
+   "sensor": "Sentinel-2 Q4",
+   "grupo": "sentinel2",
+   "resolucion_m": 20,
+   "calidad": "alta",
+   "nota": "Mosaico trimestral Q4 de Sentinel-2 armonizado (20 m → 10 m)"
+  }
+ },
+ "pares": "clave",
+ "reinicios_cadena": [],
+ "tramos": [
+  [
+   2017,
+   2023
+  ]
+ ],
+ "tendencia": "recta de mínimos cuadrados de todos los años",
+ "escenas": {
+  "2017": 9,
+  "2018": 9,
+  "2019": 9,
+  "2020": 9,
+  "2021": 9,
+  "2022": 9,
+  "2023": 9
+ },
+ "incendios_por_periodo": {
+  "2017_2018": 0,
+  "2018_2019": 227,
+  "2019_2020": 1090,
+  "2020_2021": 1509,
+  "2021_2022": 1002,
+  "2022_2023": 933
+ },
+ "nubes_max": 60,
+ "escenas_max": null,
+ "bloques": true,
+ "fecha": "2026-12-16T14:29:04",
+ "clases_forestales": "^(B|S|M|VSA/)",
+ "zona_forestal_ha": 512575.73,
+ "destino": {
+  "2017_2018": null,
+  "2018_2019": null,
+  "2019_2020": null,
+  "2020_2021": null,
+  "2021_2022": null,
+  "2022_2023": null
+ },
+ "bosque_por_anio": {
+  "archivo": "bosque_por_anio.tif",
+  "bits": {
+   "0": 2017,
+   "1": 2018,
+   "2": 2019,
+   "3": 2020,
+   "4": 2021,
+   "5": 2022,
+   "6": 2023
+  }
+ },
+ "anio_perdida": {
+  "archivo": "anio_perdida.tif",
+  "valor": "año - 2000 del último año en que el píxel dejó de ser bosque; 0 sin pérdida"
+ }
+}
