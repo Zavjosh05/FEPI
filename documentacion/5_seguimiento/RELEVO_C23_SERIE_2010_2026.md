@@ -121,3 +121,18 @@ Leer primero `AGENTS.md` (secciones 1 a 9) y `calculadora/README.md`.
      - Nunca subir `main` ni force-push.
      - `git add` solo con rutas propias: otras personas trabajan en el mismo árbol, en `sistema/`, `herramientas/` y `datos_prueba_programas/`.
      - Batería: `.venv/Scripts/python.exe -m pytest calculadora/pruebas -q -p no:cacheprovider`, desde la raíz.
+7. **16-dic-2026, ~7:30. C-28 a C-31 hechos.** Commits locales, sin subir:
+   - **C-28 MapBiomas** (`db7dea3`, `b4c8617`):
+     - estadísticas oficiales de la API, colección 1.1;
+     - ráster recortado de 40 MB en `datos/edomex/mapbiomas/`, ignorado por git;
+     - ruido anual de 1.2–1.6 % y transiciones.
+   - **C-29 interfaz** (`94d323f`): pestañas, evolución en barras, 50 pares comparables, balance por año y antes y después por capas.
+   - **C-30 MapBiomas en la página** (`6582e91`): superficie forestal de 1,281,495 ha en 2025.
+   - **C-31 INEGI ampliada** (`379aec8`, `e1487b7`, `4046a02`):
+     - zona de 1,073,834 ha: B, S, M, VSA/, VSa/, VSh/, PH, VW, VT, VHH, PI y PC;
+     - compuestos del complemento en `datos/compuestos_rapidos_zona_ampliada/` (785 MB), unidos con `--compuestos-extra`;
+     - serie en `resultados/edomex_serie_2010_2025_zona_ampliada/`.
+   - **Pendientes:**
+     - En la zona ampliada, la «copa» NDVI ≥ 0.51 de oct-dic incluye el 84 % del matorral VSa/ y el 52 % del pastizal inducido, que no son árboles. Hace falta un umbral o una temporada propia para esa zona.
+     - Defecto sin corregir: si `--salida` es la misma carpeta que `--compuestos` y no se usa `--bloques`, el resultado sale en cero sin avisar.
+   - **Batería:** 180 pasan y 2 se omiten.
