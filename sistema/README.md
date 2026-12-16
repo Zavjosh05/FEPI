@@ -154,6 +154,22 @@ su ejercicio y `registrar_peg` (`pruebas/fixtures_m2.py`) registra como el núcl
 sin superficie ni polígono, y valida con la Dirección de Protección Forestal (`PEG_SOLICITUD` en `fixtures_m3.py` para los
 contratos).
 
+## Ejecutar los scripts de la demostración
+
+En Windows, abre los `.bat` con WSL disponible. Para consultar sin modificar datos, desde `sistema/`
+ejecuta `wsl -e bash scripts_prueba/correr.sh estado PS PEG`. Los scripts de avance usan el servicio
+`web` de Docker Compose. Si Docker está instalado y el servicio está detenido, el script se detiene
+para evitar cambiar de base por accidente.
+
+En una instalación nativa sin Docker, el responsable del equipo puede configurar en WSL el ejecutable
+local `~/.config/fepi/gestionar-demo`. Debe usar la misma aplicación, base y carpeta de archivos que
+el servidor de demostración, comprobar el directorio de trabajo y aceptar únicamente los comandos
+`escenario_prueba`, `ps_por_folio` y `peg_ministraciones`. Debe pasar los argumentos a `manage.py` y
+devolver su código de salida. Conserva las credenciales fuera del repositorio. Guardar y restaurar
+puntos de prueba con `punto.sh` requiere Docker.
+
+Si falla un programa, revisa el resumen por programa antes de repetir. Los demás pueden haber avanzado.
+
 ## Avanzar un folio de Guardabosques en la demostración
 
 Abre [PEG/por_folio.bat](scripts_prueba/PEG/por_folio.bat) con la demostración actualizada y en marcha.

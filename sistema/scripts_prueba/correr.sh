@@ -4,17 +4,14 @@
 #   bash scripts_prueba/correr.sh "avanzar --hasta comite" CC PS
 #   bash scripts_prueba/correr.sh "avanzar --hasta pagada"          (todos los programas cargados)
 #   bash scripts_prueba/correr.sh cargar CC                         (la carga va en un solo proceso)
-set -u
+set -uo pipefail
 cd "$(dirname "$0")/.."
 orden=$1
 shift
 programas=$(echo "$*" | tr ',;a-z' '  A-Z')
-manage() { docker compose exec -T web python manage.py escenario_prueba "$@"; }
+manage() { gestionar_demo escenario_prueba "$@"; }
 
-if ! docker compose ps --status running --services 2>/dev/null | grep -qx web; then
-    echo "El sistema no está levantado. En la carpeta sistema: docker compose up --build"
-    exit 1
-fi
+source scripts_prueba/gestor.sh || exit 1
 
 case $orden in
     estado*|programas*)
@@ -30,20 +27,30 @@ case $orden in
         ;;
     *)
         if [ -z "$programas" ]; then
-            programas=$(manage programas | tr -d '\r')
+            programas=$(manage programas | tr -d '\r') || exit 1
         fi
         if [ -z "$programas" ]; then
             echo "No hay programas cargados. Primero: 01_cargar.bat"
             exit 1
         fi
-        temporal=$(mktemp -d)
+        for p in $programas; do
+            if [[ ! $p =~ ^[A-Z0-9_]+$ ]]; then
+                echo "Clave de programa inválida." >&2
+                exit 1
+            fi
+        done
+        temporal=$(mktemp -d) || exit 1
         echo "Corriendo a la vez: $programas"
+        procesos=()
         for p in $programas; do
             # shellcheck disable=SC2086
             manage $orden --programa "$p" >"$temporal/$p.txt" 2>&1 &
+            procesos+=("$!")
         done
-        wait
         estado=0
+        for proceso in "${procesos[@]}"; do
+            wait "$proceso" || estado=1
+        done
         for p in $programas; do
             echo
             echo "===== $p ====="
@@ -57,5 +64,5 @@ esac
 echo
 echo "===== Dónde va cada solicitud ====="
 # shellcheck disable=SC2086
-manage estado ${programas:+--programa $programas}
-exit $estado
+manage estado ${programas:+--programa $programas} || estado=1
+exit "$estado"

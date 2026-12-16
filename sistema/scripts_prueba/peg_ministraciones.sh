@@ -12,12 +12,9 @@ uso() {
     echo "En lugar de los folios se puede escribir «todos»." >&2
     exit 2
 }
-if ! docker compose ps --status running --services 2>/dev/null | grep -qx web; then
-    echo "Levante la demostración en sistema con docker compose up --build." >&2
-    exit 1
-fi
+source scripts_prueba/gestor.sh || exit 1
 peg() {
-    docker compose exec -T web python manage.py peg_ministraciones "$@"
+    gestionar_demo peg_ministraciones "$@"
 }
 accion=${1:-listar}
 [[ $# -gt 0 ]] && shift

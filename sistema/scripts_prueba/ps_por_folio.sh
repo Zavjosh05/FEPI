@@ -13,12 +13,9 @@ uso() {
     echo "Etapas: $ETAPAS" >&2
     exit 2
 }
-if ! docker compose ps --status running --services 2>/dev/null | grep -qx web; then
-    echo "Levante la demostración en sistema con docker compose up --build." >&2
-    exit 1
-fi
+source scripts_prueba/gestor.sh || exit 1
 ps_folio() {
-    docker compose exec -T web python manage.py ps_por_folio "$@"
+    gestionar_demo ps_por_folio "$@"
 }
 accion=${1:-listar}
 [[ $# -gt 0 ]] && shift
