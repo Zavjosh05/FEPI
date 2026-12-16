@@ -479,10 +479,11 @@ def revisar_captura(datos):
                         if not fecha_doc:
                             errores_docs.append(f"{req.clave}: indique la fecha de la documentación que obra en PROBOSQUE.")
                             continue
-                        if fecha_doc > hoy:
+                        if fecha_doc > hoy and not plazos.modo_atemporal_activo():
                             errores_docs.append(f"{req.clave}: la fecha de la documentación que obra en PROBOSQUE no puede ser futura.")
                             continue
-                    elif not fecha_doc or fecha_doc > hoy or (minima_refrendo and fecha_doc < minima_refrendo):
+                    elif not fecha_doc or (not plazos.modo_atemporal_activo() and (
+                            fecha_doc > hoy or (minima_refrendo and fecha_doc < minima_refrendo))):
                         errores_docs.append(f"{req.clave}: la documentación en archivo de PROBOSQUE no está vigente o falta su fecha.")
                         continue
                 elif archivo is None:
@@ -945,6 +946,8 @@ def documentacion_vigente(expediente, fecha_documento):
     Si las reglas no fijan antigüedad (PEG 8.1.2 k: basta el escrito de ratificación), vale con su fecha."""
     if fecha_documento is None:
         return False
+    if plazos.modo_atemporal_activo():
+        return True
     minima = fecha_minima_vigente(expediente)
     if minima is None:
         return fecha_documento <= timezone.localtime(expediente.fecha_recepcion).date()
@@ -1056,7 +1059,7 @@ def revisar_requisito(usuario, revision, estado, archivo=None, en_archivo_probos
                 if permite_siempre:
                     if not fecha_documento:
                         raise ValidationError("Indique la fecha de la documentación que obra en PROBOSQUE.")
-                    if fecha_documento > timezone.localdate():
+                    if fecha_documento > timezone.localdate() and not plazos.modo_atemporal_activo():
                         raise ValidationError("La fecha de la documentación que obra en PROBOSQUE no puede ser futura.")
                 elif not documentacion_vigente(exp, fecha_documento):
                     plazo = vigencia_refrendo(exp)
@@ -1378,9 +1381,10 @@ def registrar_poligono(usuario, expediente, geom, origen, levantado_por, respons
         raise ValidationError("Indique o seleccione el técnico responsable del levantamiento.")
     if fecha_levantamiento is None:
         fecha_levantamiento = timezone.localdate()
-    if fecha_levantamiento > timezone.localdate():
+    if fecha_levantamiento > timezone.localdate() and not plazos.modo_atemporal_activo():
         raise ValidationError("La fecha del levantamiento del polígono no puede ser futura.")
-    if expediente.fecha_recepcion and fecha_levantamiento < timezone.localtime(expediente.fecha_recepcion).date():
+    if (not plazos.modo_atemporal_activo() and expediente.fecha_recepcion
+            and fecha_levantamiento < timezone.localtime(expediente.fecha_recepcion).date()):
         raise ValidationError(
             f"La fecha del levantamiento del polígono no puede ser anterior a la recepción de la solicitud "
             f"({timezone.localtime(expediente.fecha_recepcion):%d/%m/%Y})."
@@ -1717,9 +1721,10 @@ def registrar_resultado_visita(usuario, visita, fecha_realizada, resultado, *, g
         raise ValidationError("Elija un resultado válido para la visita de campo.")
     if fecha_realizada is None:
         fecha_realizada = timezone.localdate()
-    if fecha_realizada > timezone.localdate():
+    if fecha_realizada > timezone.localdate() and not plazos.modo_atemporal_activo():
         raise ValidationError("La fecha de realización de la visita no puede ser futura.")
-    if exp.fecha_recepcion and fecha_realizada < timezone.localtime(exp.fecha_recepcion).date():
+    if (not plazos.modo_atemporal_activo() and exp.fecha_recepcion
+            and fecha_realizada < timezone.localtime(exp.fecha_recepcion).date()):
         raise ValidationError(
             f"La fecha de realización de la visita no puede ser anterior a la recepción de la solicitud "
             f"({timezone.localtime(exp.fecha_recepcion):%d/%m/%Y})."

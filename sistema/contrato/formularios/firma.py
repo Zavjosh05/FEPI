@@ -15,7 +15,7 @@ class FirmaForm(Bs, forms.Form):
 
     firmado_en = forms.DateTimeField(
         label="Fecha y hora de la firma", required=False, widget=FECHA_HORA,
-        help_text="Si se deja vacía se usa el momento actual; no puede ser futura ni anterior al envío del contrato.")
+        help_text="Si se deja vacía se usa el momento actual. Fuera de la demostración no puede ser futura ni anterior al envío del contrato.")
     firmante = forms.ChoiceField(label="Firma", choices=Firmante.choices, initial=Firmante.PERSONA,
                                  widget=forms.RadioSelect)
     tipo_firma = forms.ChoiceField(label="Modalidad de registro", choices=TipoFirma.choices, initial=TipoFirma.AUTOGRAFA,

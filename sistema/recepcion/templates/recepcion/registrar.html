@@ -717,7 +717,7 @@
                          aria-label="Fecha del documento que obra en PROBOSQUE"
                          data-depende-campo="doc_archivo_pb_{{ req.clave }}" data-depende-valor="true"{% if not item.en_archivo_previo %} disabled{% endif %}>
                   <div class="w-100 form-text mt-0" data-prueba="ayuda-obra-en-probosque">
-                    {% if item.permite_archivo_probosque_siempre %}Márquelo si este documento ya está en los archivos físicos o digitales de algún área de PROBOSQUE{% if req.fundamento %} (ROP {{ req.fundamento }}){% endif %}: el requisito se da por cumplido sin subir archivo y en el expediente queda «Obra en PROBOSQUE» con la fecha del documento, que no puede ser futura.{% else %}En refrendo, márquelo si la documentación del ejercicio anterior sigue vigente en PROBOSQUE: no se sube de nuevo y se revisa que su fecha esté dentro de la vigencia.{% endif %}
+                    {% if demostracion_atemporal %}En la demostración, indique la fecha del documento que ya obra en PROBOSQUE. Puede usar un ejemplo vencido sin subirlo nuevamente.{% elif item.permite_archivo_probosque_siempre %}Márquelo si este documento ya está en los archivos físicos o digitales de algún área de PROBOSQUE{% if req.fundamento %} (ROP {{ req.fundamento }}){% endif %}: el requisito se da por cumplido sin subir archivo y en el expediente queda «Obra en PROBOSQUE» con la fecha del documento, que no puede ser futura.{% else %}En refrendo, márquelo si la documentación del ejercicio anterior sigue vigente en PROBOSQUE: no se sube de nuevo y se revisa que su fecha esté dentro de la vigencia.{% endif %}
                   </div>
                   {% if item.doc_anterior_probosque %}
                   <div class="w-100 small text-success">

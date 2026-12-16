@@ -236,7 +236,7 @@ def emitir_vale(usuario, expediente, vivero, renglones, carta=None, motivo_ajust
     situacion = situacion_para_emitir(expediente, timezone.localtime(ahora).date())
     if not situacion["puede"]:
         raise ValidationError(situacion["motivo"])
-    if entregado_en is not None:
+    if entregado_en is not None and not plazos.modo_atemporal_activo():
         if entregado_en > ahora:
             raise ValidationError("La fecha y la hora de entrega del vale no pueden ser futuras.")
         estado = expediente.estado.clave
@@ -393,10 +393,10 @@ def registrar_salida(usuario, vale, especie, cantidad, salido_en=None, observaci
     ahora = momento or timezone.now()
     salido_en = salido_en or ahora
     vale = ValePlanta.objects.get(pk=vale.pk)
-    if salido_en > ahora:
+    if salido_en > ahora and not plazos.modo_atemporal_activo():
         raise ValidationError("La fecha y la hora de la salida no pueden ser futuras.")
     base_entrega = _referencia_fecha(vale.entregado_en, salido_en)
-    if salido_en < base_entrega:
+    if salido_en < base_entrega and not plazos.modo_atemporal_activo():
         raise ValidationError("La salida no puede ser anterior a la entrega del vale "
                               f"({timezone.localtime(vale.entregado_en):%d/%m/%Y %H:%M} h).")
     dia_ahora = timezone.localtime(ahora).date()

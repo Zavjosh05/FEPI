@@ -96,6 +96,12 @@
     {% endfor %}
   </div>
   {% endif %}
+  {% if demostracion_atemporal and user.is_authenticated %}
+  <div class="small text-secondary mb-2" data-prueba="modo-atemporal">
+    <strong>Demostración.</strong> Puedes practicar entregas y generar acuses fuera de plazo.
+    Las fechas oficiales se muestran como referencia.
+  </div>
+  {% endif %}
   {% block contenido %}{% endblock %}
 </main>
 <footer class="contenedor px-3 pb-4 small">

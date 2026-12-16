@@ -17,7 +17,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from nucleo import reglas
+from nucleo import plazos, reglas
 from nucleo.catalogos import datos_formularios
 
 RE_CURP = re.compile(
@@ -248,6 +248,9 @@ def validar_vigencia_documento(ejercicio, requisito, fecha_documento, fecha_refe
     fn = _parse_fecha(fecha_documento)
     if fn is None:
         raise ValidationError(f"{requisito.clave}: la fecha de expedición del documento no es válida.")
+    # En demostración se conserva la fecha capturada y se valida el archivo, aunque el ejemplo haya caducado.
+    if plazos.modo_atemporal_activo():
+        return
     hoy = fecha_referencia or timezone.localdate()
     if fn > hoy:
         raise ValidationError(f"{requisito.clave}: la fecha de expedición ({fn:%d/%m/%Y}) no puede ser futura.")
@@ -969,7 +972,7 @@ def validar_datos_solicitud(ejercicio, tipo_persona, modalidad, superficie_solic
         fin = _parse_fecha(predio_extra.get("vigencia_representacion_fin"))
         if ini and fin and fin < ini:
             errores.append("La fecha de término de vigencia del Órgano de Representación no puede ser anterior al inicio.", campo="din_vigencia_representacion_fin")
-        if fin and fin < hoy:
+        if fin and fin < hoy and not plazos.modo_atemporal_activo():
             errores.append(
                 f"La representación del Órgano del Comisariado venció el {fin:%d/%m/%Y} y debe estar vigente en la "
                 f"fecha de recepción ({hoy:%d/%m/%Y}, ROP PEG 8.1.1.2).",

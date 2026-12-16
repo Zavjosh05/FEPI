@@ -12,7 +12,7 @@ from django.core.files.base import ContentFile
 from django.db import transaction
 from django.utils import timezone
 
-from nucleo import archivos, reglas
+from nucleo import archivos, plazos, reglas
 from nucleo.acuses import emitir_acuse
 from nucleo.models import Documento, Evento, TipoDocumento
 from nucleo.trazabilidad import registra_usuario
@@ -795,7 +795,7 @@ def publicar_en_cola(usuario, exp, *, fecha, lugar, motivo_correccion_tipo="", m
         raise ValidationError(problema)
     if fecha is None:
         raise ValidationError({"fecha_programada": "Indique la fecha propuesta de la visita de campo."})
-    if exp.fecha_recepcion and fecha < timezone.localtime(exp.fecha_recepcion).date():
+    if exp.fecha_recepcion and fecha < timezone.localtime(exp.fecha_recepcion).date() and not plazos.modo_atemporal_activo():
         raise ValidationError({
             "fecha_programada": (
                 f"La fecha propuesta de la visita no puede ser anterior a la recepción de la solicitud "
@@ -886,7 +886,7 @@ def tomar_visita(usuario, pk, *, fecha=None, lugar=None):
         exp = visita.expediente
         if exp.delegacion_id != tec.delegacion_id or not tec.programas.filter(pk=exp.programa.pk).exists():
             raise PermissionDenied("Esta visita no es de su Delegación o de los programas que atiende.")
-        if fecha is not None and fecha < timezone.localdate():
+        if fecha is not None and fecha < timezone.localdate() and not plazos.modo_atemporal_activo():
             raise ValidationError("La fecha de la visita no puede ser anterior a hoy.")
         anterior = (visita.fecha_programada, visita.lugar_reunion)
         visita.tecnico = tec

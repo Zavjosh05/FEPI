@@ -30,7 +30,7 @@ def _folios():
 
 def test_hu_5_2_ps_mueve_un_solo_folio_por_vale_planta_pagos_y_cierre(catalogos):
     """El folio elegido pasa por vale, planta, M1, aviso, verificación, M2 y cierre; el testigo no se mueve."""
-    with reloj.en("2026-12-15 10:00", tic=2):
+    with reloj.en("2026-12-15 10:00", tic=2) as reloj_demo:
         assert len(escenario.cargar_inicio(["PS"])) == 5
         assert escenario.avanzar("publicada", ["PS"]).problemas == []
         objetivo, testigo = _folios()[:2]
@@ -48,6 +48,9 @@ def test_hu_5_2_ps_mueve_un_solo_folio_por_vale_planta_pagos_y_cierre(catalogos)
         assert "vigente" in r.resumen["vale"]
         assert not srv.mover_registro(objetivo, "vale").pasos
 
+        # La demostración se retoma otro año, después de vencer el vale de este folio.
+        reloj_demo.ir_a("2028-02-29 23:50")
+        assert vale.vigente()
         r = srv.mover_registro(objetivo, "planta")
         assert r.expediente.estado.clave == "planta_entregada"
         assert r.expediente.vales.get().surtido

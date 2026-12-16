@@ -9,6 +9,7 @@ from decimal import Decimal
 from django.db.models import Q
 from django.utils import timezone
 
+from nucleo import plazos
 from nucleo.catalogos import datos_formularios
 from nucleo.models import Documento, Expediente, TipoDocumento
 from nucleo.montos import ORDEN_APROBADA, SIN_APOYO
@@ -138,7 +139,7 @@ def documentos_en_probosque_vigentes(antecedentes, *, fecha_referencia=None, max
 
     ``max_anios=None``: las reglas no fijan antigüedad (PEG 8.1.2 k)."""
     hoy = fecha_referencia or timezone.localdate()
-    if max_anios is None:
+    if max_anios is None or plazos.modo_atemporal_activo():
         limite = date.min
     else:
         try:
@@ -162,7 +163,7 @@ def documentos_en_probosque_vigentes(antecedentes, *, fecha_referencia=None, max
 
 
 def _doc_vigente(fecha_doc, fecha_ref, max_anios=3):
-    if fecha_doc is None:
+    if fecha_doc is None or plazos.modo_atemporal_activo():
         return True
     try:
         limite = fecha_ref.replace(year=fecha_ref.year - max_anios)

@@ -17,7 +17,7 @@ class ValeForm(Bs, forms.Form):
     vivero = forms.ModelChoiceField(label="Vivero que entrega la planta", queryset=Unidad.objects.none(), empty_label=None)
     fecha_hora = forms.DateTimeField(
         label="Fecha y hora de entrega del vale", required=False, widget=FECHA_HORA,
-        help_text="Si se deja vacía se usa el momento actual; no puede ser futura.")
+        help_text="Si se deja vacía se usa el momento actual. Fuera de la demostración no puede ser futura.")
     carta_compromiso = campo_archivo("Carta compromiso (PDF, JPG o PNG)")
     planta_disponible = forms.BooleanField(
         label="El vivero confirma que hay planta disponible", required=False,
@@ -46,7 +46,7 @@ class SalidaForm(Bs, forms.Form):
     cantidad = forms.IntegerField(label="Cantidad (piezas)", min_value=1)
     fecha_hora = forms.DateTimeField(
         label="Fecha y hora de la salida", required=False, widget=FECHA_HORA,
-        help_text="Si se deja vacía se usa el momento actual; no puede ser futura ni anterior a la entrega del vale.")
+        help_text="Si se deja vacía se usa el momento actual. Fuera de la demostración no puede ser futura ni anterior a la entrega del vale.")
     observaciones = forms.CharField(label="Observaciones", required=False, widget=forms.Textarea(attrs={"rows": 1}))
 
     def __init__(self, *args, vale=None, **kwargs):

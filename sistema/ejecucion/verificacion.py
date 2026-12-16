@@ -250,9 +250,9 @@ def registrar_verificacion(usuario, expediente, tipo_documento, archivo, fecha_v
         raise ValidationError("Falta el documento de la verificación.")
     ahora = momento or timezone.now()
     hoy = timezone.localtime(ahora).date()
-    if fecha_visita and fecha_visita > hoy:
+    if fecha_visita and fecha_visita > hoy and not plazos.modo_atemporal_activo():
         raise ValidationError("La fecha de la visita no puede ser posterior al registro.")
-    if fecha_visita:
+    if fecha_visita and not plazos.modo_atemporal_activo():
         contrato = getattr(expediente, "contrato", None)
         if contrato is not None and contrato.firmado_en and fecha_visita < timezone.localtime(contrato.firmado_en).date():
             raise ValidationError(

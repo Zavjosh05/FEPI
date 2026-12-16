@@ -37,6 +37,12 @@
 </nav>
 <main class="contenedor py-3 px-3">
   {% if messages %}<div id="mensajes" aria-live="polite" data-prueba="mensajes-flotantes">{% for m in messages %}<div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %}" role="{% if m.tags == 'error' or m.tags == 'warning' %}alert{% else %}status{% endif %}">{{ m }}</div>{% endfor %}</div>{% endif %}
+  {% if demostracion_atemporal and user.is_authenticated %}
+  <div class="small text-secondary mb-2" data-prueba="modo-atemporal">
+    <strong>Demostración.</strong> Puedes practicar entregas y generar acuses fuera de plazo.
+    Las fechas oficiales se muestran como referencia.
+  </div>
+  {% endif %}
   {% block contenido %}{% endblock %}
 </main>
 <footer class="contenedor px-3 pb-4 small">

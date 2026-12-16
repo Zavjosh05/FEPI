@@ -203,9 +203,9 @@ def registrar_envio(usuario, expediente, tipo, archivo=None, descripcion="", fec
     if t.get("fecha_hecho"):
         if not fecha_hecho:
             raise ValidationError(f"Falta la fecha: {t['fecha_hecho'].lower()}.")
-        if fecha_hecho > hoy:
+        if fecha_hecho > hoy and not plazos.modo_atemporal_activo():
             raise ValidationError("La fecha del hecho no puede ser posterior al envío.")
-        if tipo == "aviso_termino":
+        if tipo == "aviso_termino" and not plazos.modo_atemporal_activo():
             contrato = getattr(expediente, "contrato", None)
             if contrato is not None and contrato.firmado_en and fecha_hecho < timezone.localtime(contrato.firmado_en).date():
                 raise ValidationError(

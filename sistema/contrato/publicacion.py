@@ -184,7 +184,7 @@ def publicar(usuario, sesion, momento=None, lugares=""):
     if Publicacion.objects.filter(sesion=sesion).exists():
         raise ValidationError("Los listados de esta sesión ya se publicaron.")
     ahora = momento or timezone.now()
-    if ahora < sesion.acta_fecha:
+    if ahora < sesion.acta_fecha and not plazos.modo_atemporal_activo():
         raise ValidationError("La publicación no puede ser anterior al acta del Comité.")
     resoluciones = filas_por_publicar(sesion)
     if not resoluciones:

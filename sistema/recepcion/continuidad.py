@@ -22,7 +22,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from nucleo import archivos
+from nucleo import archivos, plazos
 from nucleo.models import (
     Documento, Evento, Expediente, TipoDocumento, TipoUnidad, expedientes_visibles, puede_ver_expediente,
 )
@@ -105,7 +105,7 @@ def evaluar(ejercicio, antecedente, *, modalidad=None, superficie_ha=None, datos
     antes, ahora = presidente(previos), presidente(datos_nuevos)
     return antecedentes.evaluar_seguimiento(
         ejercicio, [antecedente], modalidad=modalidad, superficie_ha=superficie_ha, poligono_geom=poligono,
-        organo_vigente=fin is None or fin >= timezone.localdate(),
+        organo_vigente=fin is None or fin >= timezone.localdate() or plazos.modo_atemporal_activo(),
         organo_cambio=bool(antes and ahora and antes != ahora),
         curp=exp.solicitante.curp, nombre_solicitante=exp.solicitante.nombre,
     )

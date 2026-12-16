@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from nucleo import plazos
 from nucleo.models import Ejercicio, TipoUnidad
 
 from .. import reportes
@@ -52,8 +53,9 @@ def pagina(request):
         return render(request, "ejecucion/reportes/pagina.html", contexto)
     cfg = reportes.datos_reportes()["programas"][ejercicio.programa.clave]
     hoy = timezone.localdate()
+    adelantar = reportes.permite_adelantar()
     todos = [p for p in (ejercicio.datos or {}).get("periodos_reportes", [])
-             if isinstance(p, dict) and (reportes._fecha(p["inicio"]) <= hoy or reportes.piloto_sin_fechas())]
+             if isinstance(p, dict) and (reportes._fecha(p["inicio"]) <= hoy or adelantar)]
     clave = request.GET.get("periodo")
     periodo = next((p for p in todos if p["clave"] == clave), None)
     if periodo is None and todos:
@@ -61,14 +63,14 @@ def pagina(request):
         periodo = (terminados or todos)[-1]
     contexto.update({"cfg": cfg, "periodos": todos, "periodo": periodo,
                      "limite_entrega": reportes.fecha_limite_periodo(periodo) if periodo else None,
-                     "piloto": reportes.piloto_sin_fechas()})
+                     "piloto": adelantar, "atemporal": plazos.modo_atemporal_activo()})
     contexto["periodo_terminado"] = bool(periodo and contexto["limite_entrega"] < hoy)
     if periodo is not None and tipo != TipoUnidad.SECRETARIA_COMITE:
         filas = reportes.tabla_del_periodo(ejercicio, periodo["clave"], request.user, hoy)
         sin_enviar = reportes.filas_sin_enviar(filas, not contexto["periodo_terminado"])
         pendientes = [f for f in sin_enviar if f["estado"] in (reportes.POR_REVISAR, reportes.POR_EVALUAR)]
         contexto.update({"filas": filas, "resumen": reportes.resumen(filas), "pendientes": pendientes, "por_enviar": len(sin_enviar),
-                         "puede_enviar": tipo == TipoUnidad.DIRECCION and (contexto["periodo_terminado"] or reportes.piloto_sin_fechas()) and bool(sin_enviar)
+                         "puede_enviar": tipo == TipoUnidad.DIRECCION and (contexto["periodo_terminado"] or adelantar) and bool(sin_enviar)
                                          and not pendientes})
     if periodo is not None and tipo != TipoUnidad.SECRETARIA_COMITE:
         columnas = [p for p in todos if p["clave"]]

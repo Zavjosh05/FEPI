@@ -51,6 +51,25 @@ def test_hu_5_3_cada_cheque_esta_asociado_a_su_persona_y_a_su_ministracion_con_f
     assert "Fecha y hora del envío" in dict(c.acuse_envio.contenido["renglones"])
 
 
+def test_hu_5_3_demo_remite_y_envia_cheque_al_retroceder_el_reloj(aceptada, usuarios, settings):
+    _, sol = aceptada("PSA")
+    momento = sol.enviada_en - timedelta(days=1)
+    with pytest.raises(ValidationError, match="anterior al envío"):
+        pagos.remitir_a_fiduciaria(usuarios["comite"], sol, "ST-01", momento=momento)
+    settings.VIGENCIA_PRUEBAS = True
+    remision = pagos.remitir_a_fiduciaria(usuarios["comite"], sol, "ST-01", momento=momento)
+    assert remision.acuse_id and remision.remitida_en == momento
+    sol.refresh_from_db()
+    cheque = cheques.emitir_cheque(usuarios["fiduciaria"], sol, "CHQ-7005", fecha_emision=timezone.localdate() + timedelta(days=8))
+    settings.VIGENCIA_PRUEBAS = False
+    with pytest.raises(ValidationError, match="anterior a la emisión"):
+        cheques.enviar_a_delegacion(usuarios["fiduciaria"], cheque, momento=momento)
+    settings.VIGENCIA_PRUEBAS = True
+    cheques.enviar_a_delegacion(usuarios["fiduciaria"], cheque, momento=momento)
+    cheque.refresh_from_db()
+    assert cheque.acuse_envio_id and cheque.enviado_en == momento
+
+
 def test_hu_5_3_el_envio_avisa_a_la_persona_por_conducto_de_la_delegacion(remitida, usuarios):
     exp, sol = remitida()
     c = cheques.emitir_cheque(usuarios["fiduciaria"], sol, "CHQ-7002")

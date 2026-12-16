@@ -103,9 +103,10 @@ def emitir_cheque(usuario, solicitud, numero, importe=None, fecha_emision=None, 
             raise ValidationError(f"El importe del cheque (${importe:,.2f}) debe ser igual al solicitado (${solicitud.importe:,.2f}).")
         hoy = timezone.localdate()
         fecha_emision = fecha_emision or hoy
-        if fecha_emision > hoy:
+        if fecha_emision > hoy and not plazos.modo_atemporal_activo():
             raise ValidationError("La fecha de emisión no puede ser futura.")
-        if fecha_emision < timezone.localtime(solicitud.remision.remitida_en).date():
+        if (not plazos.modo_atemporal_activo()
+                and fecha_emision < timezone.localtime(solicitud.remision.remitida_en).date()):
             raise ValidationError("El cheque no puede emitirse antes de que se solicite el pago a la Fiduciaria.")
         ahora = momento or timezone.now()
         cheque = solicitud.pago
@@ -143,7 +144,7 @@ def enviar_a_delegacion(usuario, cheque, momento=None):
         if cheque.enviado:
             raise ValidationError(f"El cheque {cheque.numero} ya se envió a la Delegación.")
         ahora = momento or timezone.now()
-        if cheque.cheque_registrado_en and ahora < cheque.cheque_registrado_en:
+        if cheque.cheque_registrado_en and ahora < cheque.cheque_registrado_en and not plazos.modo_atemporal_activo():
             raise ValidationError("El envío no puede ser anterior a la emisión del cheque.")
         cheque.enviado_en, cheque.enviado_por = ahora, usuario
         cheque.acuse_envio = emitir_acuse(
@@ -185,9 +186,9 @@ def registrar_entrega(usuario, cheque, recibe_nombre, entregado_en=None, momento
             raise ValidationError("Indique quién recibe el cheque.")
         ahora = momento or timezone.now()
         entregado_en = entregado_en or ahora
-        if entregado_en > ahora:
+        if entregado_en > ahora and not plazos.modo_atemporal_activo():
             raise ValidationError("La fecha y la hora de la entrega no pueden ser futuras.")
-        if entregado_en < cheque.enviado_en:
+        if entregado_en < cheque.enviado_en and not plazos.modo_atemporal_activo():
             raise ValidationError("La entrega no puede ser anterior al envío del cheque a la Delegación.")
         cheque.entregado_en, cheque.entregado_por, cheque.recibe_nombre = entregado_en, usuario, recibe_nombre
         venc = plazos.vencimiento(exp, USO_COBRO, fecha_evento=entregado_en)
@@ -225,9 +226,9 @@ def registrar_cobro(usuario, cheque, fecha_cobro=None):
             raise ValidationError("El cheque ya está registrado como cobrado.")
         hoy = timezone.localdate()
         fecha_cobro = fecha_cobro or hoy
-        if fecha_cobro > hoy:
+        if fecha_cobro > hoy and not plazos.modo_atemporal_activo():
             raise ValidationError("La fecha del cobro no puede ser futura.")
-        if fecha_cobro < timezone.localtime(cheque.entregado_en).date():
+        if fecha_cobro < timezone.localtime(cheque.entregado_en).date() and not plazos.modo_atemporal_activo():
             raise ValidationError("El cobro no puede ser anterior a la entrega del cheque.")
         from nucleo.plazos import modo_atemporal_activo
 

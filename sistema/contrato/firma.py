@@ -230,9 +230,9 @@ def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, 
     ahora = momento or timezone.now()
     if firmado_en is None:
         firmado_en = ahora
-    if firmado_en > ahora:
+    if firmado_en > ahora and not plazos.modo_atemporal_activo():
         raise ValidationError("La fecha y la hora de la firma no pueden ser futuras.")
-    if firmado_en < contrato.enviado_en:
+    if firmado_en < contrato.enviado_en and not plazos.modo_atemporal_activo():
         raise ValidationError("La firma no puede ser anterior al envío del contrato a la Delegación "
                               f"({timezone.localtime(contrato.enviado_en):%d/%m/%Y %H:%M} h).")
     if firmante not in Firmante.values:

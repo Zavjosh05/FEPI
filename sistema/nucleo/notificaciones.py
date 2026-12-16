@@ -21,7 +21,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from . import correo, extensiones
+from . import correo, extensiones, plazos
 from .acuses import emitir_acuse
 from .models import (
     Evento, MedioNotificacion, Notificacion, TipoNotificacion, TipoUnidad, puede_ver_expediente,
@@ -120,9 +120,9 @@ def registrar_notificacion(usuario, notificacion, medio=MedioNotificacion.PERSON
         raise ValidationError("Medio de notificación no reconocido.")
     ahora = timezone.now()
     cuando = fecha_hora or ahora
-    if cuando > ahora:
+    if cuando > ahora and not plazos.modo_atemporal_activo():
         raise ValidationError("La fecha de la notificación no puede ser futura.")
-    if cuando < notificacion.enviada_en.replace(microsecond=0):
+    if cuando < notificacion.enviada_en.replace(microsecond=0) and not plazos.modo_atemporal_activo():
         raise ValidationError("La notificación no puede ser anterior a su envío a la Delegación.")
     cuando = max(cuando, notificacion.enviada_en)   # W-77: la pantalla captura al segundo; el mismo segundo del envío vale
     manda = enviar_correo and medio == MedioNotificacion.CORREO and fecha_hora is None

@@ -332,3 +332,17 @@ def test_hu_4_1_trazabilidad_de_los_envios_por_el_portal_y_en_ventanilla(pagada,
     assert any(f["usuario"] == persona and f["tipo"] == "Alta" for f in filas)
     assert any(f["usuario"] == revisa and f["tipo"] == "Cambio" for f in filas)
     assert any(f["usuario"] == deleg for f in _filas_de(ventanilla_exp, "Comprobación"))
+
+
+@pytest.mark.parametrize("fecha", [date(2025, 2, 1), date(2029, 12, 31)])
+def test_hu_4_1_demo_recibe_aviso_fuera_de_fecha_con_hora_de_recepcion(pagada, cuenta_portal, pdf, settings, fecha):
+    exp = _pagada(pagada, "CC")
+    with reloj.en("2026-11-12 09:15:30"):
+        persona = cuenta_portal(exp)
+        settings.VIGENCIA_PRUEBAS = False
+        with pytest.raises(ValidationError, match="fecha"):
+            comprobaciones.registrar_envio(persona, exp, "aviso_termino", fecha_hecho=fecha, archivo=pdf("aviso.pdf"))
+        settings.VIGENCIA_PRUEBAS = True
+        aviso = comprobaciones.registrar_envio(persona, exp, "aviso_termino", fecha_hecho=fecha, archivo=pdf("aviso.pdf"))
+        assert aviso.fecha_hecho == fecha and aviso.archivo
+        assert dict(aviso.acuse.contenido["renglones"])["Fecha y hora"].startswith("12/11/2026 09:15:30")

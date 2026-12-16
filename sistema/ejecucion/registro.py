@@ -136,7 +136,7 @@ def _paso_periodo(usuario, exp, s):
         return None
     if abierto and s["evaluacion"] is None:
         return _espera("Guardabosque", texto, f"Falta entregar el reporte de {mes}. El plazo termina el {limite:%d/%m/%Y}.", limite)
-    if abierto and not reportes.piloto_sin_fechas():
+    if abierto and not reportes.permite_adelantar():
         return _espera(TipoUnidad.DIRECCION.label, texto,
                        f"La evaluación de {mes} se envía al terminar el plazo de entrega, el {limite:%d/%m/%Y}.", limite)
 

@@ -25,7 +25,7 @@ class EntregaForm(Bs, forms.Form):
     fecha_hora = forms.DateTimeField(
         label="Fecha y hora de la notificación", required=False, initial=ahora_local,
         widget=forms.DateTimeInput(attrs={"type": "datetime-local", "step": "1"}, format="%Y-%m-%dT%H:%M:%S"),
-        help_text="Cuándo se notificó a la persona; no puede ser futura ni anterior al envío. Con «Correo electrónico» "
+        help_text="Cuándo se notificó a la persona. Fuera de la demostración no puede ser futura ni anterior al envío. Con «Correo electrónico» "
                   "déjela vacía para que el sistema mande el aviso y registre la hora del envío, o escríbala para "
                   "registrar un correo que ya envió.")
     observaciones = forms.CharField(label="Observaciones", required=False, widget=forms.Textarea(attrs={"rows": 2}))

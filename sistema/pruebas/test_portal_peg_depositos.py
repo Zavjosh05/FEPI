@@ -235,3 +235,19 @@ def test_c1_4_despues_del_cuarto_pago_la_cuenta_sigue_y_no_quedan_acciones(guard
     assert re.findall(r'data-estado-deposito="(\w+)"', html) == ["verificado"] * 4
     assert "form-confirmar-deposito" not in html and 'data-pendiente="deposito:' not in html
     assert sum(1 for c in exp.comprobaciones.filter(tipo="acuse_deposito") if c.acuse) == 4
+
+
+@pytest.mark.parametrize("adjuntar", [True, False])
+def test_hu_5_2_demo_recibe_acuse_firmado_o_genera_constancia_sin_espera(
+        guardabosque, usuarios, client, settings, pdf, adjuntar):
+    exp = guardabosque
+    dia = _pagar_ministracion(usuarios, exp, 1)
+    settings.VIGENCIA_PRUEBAS = True
+    with reloj.en(_momento(dia, 12)):
+        _entrar(client, exp)
+        datos = {"archivo": pdf("acuse.pdf")} if adjuntar else {}
+        fecha = dia + timedelta(days=30 if adjuntar else -30)
+        _confirmar(client, exp, 1, fecha_recepcion=fecha.isoformat(), **datos)
+        acuse = exp.comprobaciones.get(tipo="acuse_deposito")
+        assert acuse.archivo and acuse.acuse_id
+        assert _pago(exp, 1).recepcion_estado == "recibido_por_verificar"

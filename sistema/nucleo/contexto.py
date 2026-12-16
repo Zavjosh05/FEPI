@@ -59,10 +59,13 @@ def armar_menu(usuario, unidad, url_activa=""):
 
 def sistema(request):
     """Variables comunes de las plantillas."""
+    from .plazos import modo_atemporal_activo
+
     usuario = getattr(request, "user", None)
     unidad = getattr(usuario, "unidad", None) if usuario and usuario.is_authenticated else None
     url_activa = request.resolver_match.url_name if getattr(request, "resolver_match", None) else ""
     return {
+        "demostracion_atemporal": modo_atemporal_activo(),
         "menu_extra": armar_menu(usuario, unidad, url_activa),
         "unidad_actual": unidad,
         "MAPA_TESELAS_URL": settings.MAPA_TESELAS_URL,

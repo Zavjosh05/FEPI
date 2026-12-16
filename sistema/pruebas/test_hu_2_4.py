@@ -259,3 +259,13 @@ def test_hu_2_4_pantalla_de_la_sesion_de_seguimiento(cc, listados, usuarios, cli
     assert e1.estado.clave == "aprobada"
     html = client.get(f"/dictamen/beneficiarios/?ejercicio={cc.pk}").content.decode()
     assert "Reasignación · acuerdo" in html and b1.folio in html   # b1 aparece entre las que salieron
+
+
+def test_hu_2_4_demo_cierra_seguimiento_sin_esperar_la_cita(cc, validada, usuarios, settings):
+    exp = validada()
+    sesion = _sesion(usuarios, cc)
+    settings.VIGENCIA_PRUEBAS = True
+    seguimiento.registrar_acuerdo(usuarios["comite"], sesion, "caso_fortuito", "Atender el caso", [exp], causa="Aviso")
+    seguimiento.cerrar_sesion(usuarios["comite"], sesion, "Cierre de demostración")
+    sesion.refresh_from_db()
+    assert sesion.estado == "celebrada" and sesion.acta_fecha < sesion.fecha_hora

@@ -187,13 +187,14 @@ def registrar_pago(usuario, solicitud, referencia, fecha_pago, importe=None, tip
         hoy = timezone.localtime(ahora).date()
         if fecha_pago is None:
             raise ValidationError("Indique la fecha del pago.")
-        if fecha_pago > hoy:
+        if fecha_pago > hoy and not plazos.modo_atemporal_activo():
             raise ValidationError("La fecha del pago no puede ser futura.")
-        if fecha_pago < timezone.localtime(solicitud.enviada_en).date():
+        if fecha_pago < timezone.localtime(solicitud.enviada_en).date() and not plazos.modo_atemporal_activo():
             raise ValidationError("El pago no puede ser anterior al envío de la solicitud "
                                   f"({timezone.localtime(solicitud.enviada_en):%d/%m/%Y}).")
         aceptacion = solicitud.revisiones.filter(resultado=ResultadoRevision.ACEPTADA).order_by("-revisada_en").first()
-        if aceptacion is not None and fecha_pago < timezone.localtime(aceptacion.revisada_en).date():
+        if (not plazos.modo_atemporal_activo()
+                and aceptacion is not None and fecha_pago < timezone.localtime(aceptacion.revisada_en).date()):
             raise ValidationError("El pago no puede ser anterior a la aceptación de la solicitud "
                                   f"({timezone.localtime(aceptacion.revisada_en):%d/%m/%Y}).")
         from ejecucion import reportes as mod_reportes
@@ -262,7 +263,7 @@ def remitir_a_fiduciaria(usuario, solicitud, oficio="", observaciones="", moment
             raise ValidationError(f"La solicitud {solicitud.folio} está «{solicitud.get_estado_display().lower()}»: solo se "
                                   "remite una solicitud aceptada por Administración y Finanzas.")
         ahora = momento or timezone.now()
-        if ahora < solicitud.enviada_en:
+        if ahora < solicitud.enviada_en and not plazos.modo_atemporal_activo():
             raise ValidationError("La remisión no puede ser anterior al envío de la solicitud.")
         venc = plazos.vencimiento(exp, USO_REMISION, fecha_evento=solicitud.enviada_en)
         vence = venc.vencimiento if venc is not None else None
@@ -422,9 +423,9 @@ def confirmar_recepcion_pago(usuario, pago, archivo=None, fecha_recepcion=None, 
         if pago.recepcion_estado == "recibido_por_verificar":
             raise ValidationError("La recepción de este pago ya se confirmó y está pendiente de verificación.")
         fecha_rec = fecha_recepcion or pago.fecha_pago or hoy
-        if fecha_rec > hoy:
+        if fecha_rec > hoy and not plazos.modo_atemporal_activo():
             raise ValidationError("La fecha de recepción no puede ser futura.")
-        if pago.fecha_pago and fecha_rec < pago.fecha_pago:
+        if pago.fecha_pago and fecha_rec < pago.fecha_pago and not plazos.modo_atemporal_activo():
             raise ValidationError(f"La fecha de recepción no puede ser anterior a la fecha del pago "
                                   f"({pago.fecha_pago:%d/%m/%Y}).")
 

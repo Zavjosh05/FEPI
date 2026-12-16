@@ -249,3 +249,34 @@ def test_hu_5_2_peg_mueve_un_grupo_de_folios_y_deja_fuera_a_los_demas(catalogos)
 
         resultados = srv.mover_grupo(["todos"], "1", "reportes")
         assert len(resultados) == 5 and all(res is not None for _, res, _ in resultados)
+
+
+def test_hu_4_3_evaluacion_atemporal_sin_piloto(contratadas, client, usuarios, settings):
+    settings.PILOTO_SIN_FECHAS = False
+    with reloj.en("2026-06-15 10:00", tic=2) as demo:
+        _, (exp,) = contratadas("PEG", cuantas=1)
+        client.force_login(usuarios["dir_dpf"])
+        url = reverse("ejecucion:reportes")
+        consulta = {"ejercicio": exp.ejercicio_id, "periodo": "2026-12"}
+        vista = client.get(url, consulta)
+        assert vista.context["periodo"]["clave"] == "2026-12"
+        assert len(vista.context["periodos"]) == 12
+        assert not vista.context["puede_enviar"]
+        demo.ir_a("2028-01-01 00:01")
+        client.force_login(usuarios["dir_dpf"])  # La sesión de 2026 ya caducó.
+        vista = client.get(url, consulta)
+        assert vista.context["por_enviar"] == 0
+        assert not vista.context["puede_enviar"]
+
+
+def test_hu_1_1_peg_carga_despues_de_vencer_documentos_y_representacion(catalogos, peg, pdf, settings):
+    from datetime import date
+    from recepcion.formularios_dinamicos import validar_archivo_requisito
+
+    with reloj.en("2029-12-31 23:55", tic=2):
+        assert len(escenario.cargar_inicio(["PEG"])) == 5
+        requisito = peg.requisitos.get(clave="PEG-REQ-08")
+        validar_archivo_requisito(peg, requisito, pdf("constancia.pdf"), fecha_documento=date(2026, 1, 2))
+        settings.VIGENCIA_PRUEBAS = False
+        with pytest.raises(ValidationError, match="90 días"):
+            validar_archivo_requisito(peg, requisito, pdf("constancia.pdf"), fecha_documento=date(2026, 1, 2))

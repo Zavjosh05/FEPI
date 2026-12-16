@@ -43,7 +43,7 @@
         <div class="row g-2 align-items-end">
           <div class="col-6">
             <label class="form-label small mb-0" for="fecha-{{ v.pk }}">Fecha propuesta (confírmela o ajústela)</label>
-            <input type="date" name="fecha_programada" id="fecha-{{ v.pk }}" min="{{ hoy_iso }}" class="form-control form-control-sm" value="{{ v.fecha_programada|date:'Y-m-d' }}">
+            <input type="date" name="fecha_programada" id="fecha-{{ v.pk }}" {% if not demostracion_atemporal %}min="{{ hoy_iso }}"{% endif %} class="form-control form-control-sm" value="{{ v.fecha_programada|date:'Y-m-d' }}">
           </div>
           <div class="col-6">
             <label class="form-label small mb-0" for="lugar-{{ v.pk }}">Lugar de reunión</label>

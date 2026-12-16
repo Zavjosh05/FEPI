@@ -45,6 +45,14 @@ def test_hu_3_1_listados_autorizados_quedan_publicados_con_fecha_hora_acuse_y_hi
     assert pub.renglones.count() == 3
 
 
+def test_hu_3_1_demo_publica_con_acta_al_retroceder_el_reloj(aprobadas, usuarios, settings):
+    sesion, _ = aprobadas("PS")
+    settings.VIGENCIA_PRUEBAS = True
+    momento = sesion.acta_fecha - timedelta(days=1)
+    pub = publicacion.publicar(usuarios["dir_drff"], sesion, momento=momento)
+    assert pub.publicada_en == momento and pub.acuse_id
+
+
 def test_hu_3_1_no_se_publica_sin_autorizacion_ni_antes_del_acta(aprobadas, usuarios, cc):
     sesion, exps = aprobadas("CC", autoriza=False)
     with pytest.raises(ValidationError, match="no autorizó la publicación"):

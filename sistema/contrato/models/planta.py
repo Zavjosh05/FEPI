@@ -78,7 +78,7 @@ class ValePlanta(models.Model):
 
         if self.surtido:
             return False
-        if hoy is None and modo_atemporal_activo():
+        if modo_atemporal_activo():
             return False
         hoy = hoy or timezone.localdate()
         return self.vence_el is not None and hoy > self.vence_el

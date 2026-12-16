@@ -31,7 +31,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from dictamen.comun import exigir_acceso, exigir_programa, exigir_unidad
-from nucleo import extensiones, notificaciones
+from nucleo import extensiones, notificaciones, plazos
 from nucleo.acuses import emitir_acuse
 from nucleo.models import Evento, Expediente, TipoUnidad
 from nucleo.trazabilidad import registra_usuario
@@ -301,8 +301,14 @@ def por_revisar(usuario):
             .exclude(expediente__estado__final=True).order_by("enviada_en"))
 
 
+def permite_adelantar():
+    """La vista, la bandeja y el envío permiten adelantar los mismos periodos."""
+    return piloto_sin_fechas() or plazos.modo_atemporal_activo()
+
+
 def filas_sin_enviar(filas, plazo_abierto):
-    """Antes del corte solo el piloto permite adelantar casos. Nunca convierte devoluciones en ausencias."""
+    """La demo solo envía reportes reales, incluso después del cierre mensual."""
+    plazo_abierto = plazo_abierto or plazos.modo_atemporal_activo()
     return [f for f in filas if f["envio"] is None
             and (not plazo_abierto or (f["reporte"] is not None and f["estado"] != DEVUELTO))]
 
@@ -316,16 +322,13 @@ def periodos_por_evaluar(usuario):
         for p in (ej.datos or {}).get("periodos_reportes", []):
             if not isinstance(p, dict):
                 continue
-            from nucleo.plazos import modo_atemporal_activo
-
-            atemporal = piloto_sin_fechas() or modo_atemporal_activo()
             en_curso = fecha_limite_periodo(p) >= hoy
-            if en_curso and not atemporal:
+            if en_curso and not permite_adelantar():
                 continue
             filas = tabla_del_periodo(ej, p["clave"], usuario, hoy)
             # El piloto adelanta el envío; vencido el plazo, marca «no entregó» como siempre. Solo la demostración
             # atemporal (D-171) no marca ausencias automáticas.
-            sin_enviar = filas_sin_enviar(filas, en_curso or modo_atemporal_activo())
+            sin_enviar = filas_sin_enviar(filas, en_curso)
             if not sin_enviar:
                 continue
             pendientes = [f for f in sin_enviar if f["estado"] in (POR_REVISAR, POR_EVALUAR)]
@@ -461,14 +464,11 @@ def enviar_evaluacion(usuario, ejercicio, periodo, momento=None, expedientes=Non
     ahora = momento or timezone.now()
     hoy = timezone.localtime(ahora).date()
     limite = fecha_limite_periodo(p)
-    from nucleo.plazos import modo_atemporal_activo
-
-    atemporal = piloto_sin_fechas() or modo_atemporal_activo()
     en_curso = hoy <= limite
-    if en_curso and not atemporal:
+    if en_curso and not permite_adelantar():
         raise ValidationError(f"El plazo de entrega de {p['nombre']} todavía no termina. "
                               f"Se puede entregar hasta el {limite:%d/%m/%Y} inclusive.")
-    filas = filas_sin_enviar(tabla_del_periodo(ejercicio, periodo, usuario, hoy), en_curso or modo_atemporal_activo())
+    filas = filas_sin_enviar(tabla_del_periodo(ejercicio, periodo, usuario, hoy), en_curso)
     if expedientes is not None:
         ids = {e.pk for e in expedientes}
         filas = [f for f in filas if f["expediente"].pk in ids]

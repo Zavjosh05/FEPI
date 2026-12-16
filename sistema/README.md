@@ -170,6 +170,15 @@ puntos de prueba con `punto.sh` requiere Docker.
 
 Si falla un programa, revisa el resumen por programa antes de repetir. Los demás pueden haber avanzado.
 
+## Practicar entregas fuera de plazo
+
+Con `CARGAR_DEMO=1` y `VIGENCIA_PRUEBAS=1`, el portal y el personal ven un aviso de demostración.
+Puedes subir un ejemplo vencido, practicar con fechas futuras y generar acuses sin cambiar el reloj.
+Elige una fecha válida y completa los pasos previos. En Guardabosques, un periodo ya enviado al CASPEG
+permanece cerrado. Para usar el calendario oficial fija también `PILOTO_SIN_FECHAS=0` y pon las otras
+dos opciones en `0`. Reinicia el servidor después de cambiar la configuración.
+Consulta el [alcance y la propuesta de recepción extemporánea](../documentacion/5_seguimiento/PRUEBAS_ATEMPORALES.md).
+
 ## Avanzar un folio de Guardabosques en la demostración
 
 Abre [PEG/por_folio.bat](scripts_prueba/PEG/por_folio.bat) con la demostración actualizada y en marcha.
