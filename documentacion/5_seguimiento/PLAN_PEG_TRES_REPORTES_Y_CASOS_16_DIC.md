@@ -193,7 +193,7 @@ Reglas:
 | Plan | Hecho | (este commit) | |
 | T1 Demo PEG | Hecho | ver `git log -- sistema/ejecucion/demo.py` | La demo toma los meses de `periodos_de_ministracion`; M1 se valida el 15-sep y se paga el 22-sep; San Bartolo entrega los tres meses y falta desde septiembre. 21/21 de demo, incluida una prueba nueva en modo atemporal (el de Docker). No hizo falta tocar `pagos/demo.py` |
 | T2 Rápidas PEG | Hecho | ver `git log --grep "W-81 T2"` | Ya existía `fixtures_m5.validar_reportes` (sigue `periodos_de_ministracion`). HU-4.1 entrega septiembre; el orden de la validación comprueba que la M1 pide julio y agosto; el sprint 3 cobra M1 tras junio a agosto y M2 tras septiembre a noviembre. `test_hu_4_3_piloto_sin_fechas` destapó P-205 (regresión de W-79 en el piloto), corregida en `reportes.py`. 79/79 de PEG |
-| T3 Navegador PEG | Pendiente | | |
+| T3 Navegador PEG | Hecho | ver `git log --grep "W-81 T3"` | Sprint 3: junio por pantalla y, después de comprobar que la M1 pide julio y agosto, esos dos por servicios (`validar_reportes`); se paga en septiembre. Guía anual: firma en enero con el ejercicio desde el 1-ene (con firma en junio la M4 queda sin meses y no cierra) y cuatro ministraciones de tres meses. 3/3 en Chromium |
 | T4 Scripts PEG | Pendiente | | |
 | T5 Muchos casos | Pendiente | | |
 | T6 Cierre | Pendiente | | |

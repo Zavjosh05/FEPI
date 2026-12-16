@@ -314,16 +314,25 @@ def test_sprint_3_peg_ciclo_de_reportes_por_la_interfaz(  # noqa: F811
         page.click("button:has-text('Registrar acuerdo')")
         expect(page.locator("#tabla-acuerdos")).to_contain_text("2026-06")
 
-        # ---- 6. Dirección: solicita la ministración 1; 7. Finanzas la paga por depósito ---------------------------------
-        rel.ir_a("2026-07-10 10:00")
+        # ---- 6. La ministración 1 cubre tres meses (D-170): con junio validado todavía faltan julio y agosto, que siguen
+        #         la misma cadena (aquí por servicios; la pantalla ya se recorrió con junio) ------------------------------
+        from ejecucion import reportes
+        from pruebas.fixtures_m5 import validar_reportes
+
+        ok, detalle, *_ = reportes.fuente_evaluacion(exp, 1)
+        assert not ok and "Julio 2026" in detalle and "Agosto 2026" in detalle
+        validar_reportes(usuarios, exp, periodos=["2026-07", "2026-08"])
+
+        # ---- 7. Dirección: solicita la ministración 1; Finanzas la paga por depósito -----------------------------------
+        rel.ir_a("2026-09-11 10:00")
         r.relevo("dir_dpf")
         r.abrir(folio, "Contrato firmado")
         r.siguiente_paso("Solicitar la ministración 1")
         expect(page.locator("[data-prueba=solicitud-m1] [data-soporte=evaluacion_reportes]")).to_contain_text("Completo")
         page.click("[data-prueba=form-envio-m1] button")
         expect(page.locator("[data-prueba=envio-solicitud]")).to_contain_text("Enviada a Administración y Finanzas el")
-        rel.ir_a("2026-07-13 10:00")
-        _pagar(r, page, folio, 1, "DEP-2026-0001", "2026-07-13")
+        rel.ir_a("2026-09-14 10:00")
+        _pagar(r, page, folio, 1, "DEP-2026-0001", "2026-09-14")
 
         # ---- 8. El expediente muestra el historial por periodo -----------------------------------------------------------
         r.relevo("dir_dpf")

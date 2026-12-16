@@ -1,8 +1,9 @@
 """U46 · PEG sin el modo piloto, con el reloj del sistema controlado, y el cruce con la recepción.
 
 La guía corta (``test_guia_peg.py``) sigue en modo piloto y termina en el primer pago (D-147). Aquí el mismo folio de la
-guía se firma en junio y recorre el ejercicio: cada mes el Guardabosque entrega su reporte por el portal, la Delegación lo
-revisa (el de junio lo devuelve y se corrige), la Dirección de Protección Forestal lo evalúa y lo envía al CASPEG, el CASPEG
+guía se firma en enero (cada ministración cubre tres meses, D-170: con una firma posterior no se cubren las cuatro) y
+recorre el ejercicio: cada mes el Guardabosque entrega su reporte por el portal, la Delegación lo
+revisa (el de enero lo devuelve y se corrige), la Dirección de Protección Forestal lo evalúa y lo envía al CASPEG, el CASPEG
 lo valida y, con los periodos de cada ministración validados, se solicitan y pagan las cuatro ministraciones y se cierra.
 El cruce con la recepción registra por pantalla a la misma persona otra vez y a otra con un nombre parecido del mismo
 núcleo. La ratificación de un año anterior por pantalla ya la recorre ``test_recorrido_hu_1_1_continuidad.py`` (U49).
@@ -26,8 +27,23 @@ from pruebas.fixtures_m4 import CONTRASENA_PORTAL, _codigos
 
 pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.navegador]
 
-# Ministración → periodos que cubre (supuesto R-18: 1 mes, 2, 2 y el resto del ejercicio desde la firma en junio)
-MINISTRACIONES = {1: ["2026-06"], 2: ["2026-07", "2026-08"], 3: ["2026-09", "2026-10"], 4: ["2026-11", "2026-12"]}
+# Ministración → periodos que cubre (supuesto R-18 / D-170 de datos/ejecucion.json: tres meses desde la firma en enero)
+MINISTRACIONES = {1: ["2026-01", "2026-02", "2026-03"], 2: ["2026-04", "2026-05", "2026-06"],
+                  3: ["2026-07", "2026-08", "2026-09"], 4: ["2026-10", "2026-11", "2026-12"]}
+
+
+def _ejercicio_desde_enero():
+    """Ejercicio anual de prueba: la convocatoria real de 2026 abre en marzo, y para cubrir las cuatro ministraciones el
+    contrato se firma en enero (igual que ``test_peg_pagos_cierre.py``)."""
+    from datetime import date
+
+    from convocatorias.models import Convocatoria
+    from nucleo.models import Ejercicio
+
+    peg = Ejercicio.objects.get(programa__clave=CLAVE, anio=2026)
+    peg.fecha_inicio = date(2026, 1, 1)
+    peg.save(update_fields=["fecha_inicio"])
+    Convocatoria.objects.filter(ejercicio=peg).update(apertura_recepcion=peg.fecha_inicio)
 
 
 def _siguiente_mes(periodo, dia):
@@ -38,12 +54,13 @@ def _siguiente_mes(periodo, dia):
 
 def test_hu_4_3_guia_peg_anual_sin_piloto_hasta_el_cierre(datos_e2e, page, live_server, entrar, captura, tmp_path, settings):
     settings.PILOTO_SIN_FECHAS = False
-    with reloj.en("2026-06-08 10:00") as rel:
+    with reloj.en("2026-01-05 10:00") as rel:
         cargar_demo()
+        _ejercicio_desde_enero()
         exp = registrar_por_pantalla(CLAVE, page, entrar)
         folio, base = exp.folio, live_server.url
         r = Recorrido(page, live_server, entrar, captura, tmp_path)
-        rel.ir_a("2026-06-15 10:00")
+        rel.ir_a("2026-01-12 10:00")
         hasta_el_comprobante(r, folio)
         exp = Expediente.objects.get(folio=folio)
         assert [p["clave"] for p in reportes.periodos(exp)] == [p for ps in MINISTRACIONES.values() for p in ps]
@@ -52,11 +69,10 @@ def test_hu_4_3_guia_peg_anual_sin_piloto_hasta_el_cierre(datos_e2e, page, live_
         portal = {"curp": exp.accesos_portal.first().cuenta.usuario.username,
                   "codigo": _codigos(exp.acuses.get(tipo="alta_portal"))[0], "primera": True}
 
-        # Sin piloto, el reporte de junio no se puede entregar antes de que empiece el periodo... ni hay nada que adjuntar
-        # mientras el mes no termina: el portal dice cuándo toca.
+        # Sin piloto, un mes que no ha empezado no se puede entregar: el portal dice cuándo toca.
         _entrar_al_portal(page, base, portal)
         page.click(f"a:has-text('{folio}')")
-        expect(page.locator("[data-pendiente='reporte_mensual:2026-07']")).to_have_count(0)
+        expect(page.locator("[data-pendiente='reporte_mensual:2026-02']")).to_have_count(0)
         _salir_del_portal(page)
 
         for n, cubiertos in MINISTRACIONES.items():
@@ -64,7 +80,7 @@ def test_hu_4_3_guia_peg_anual_sin_piloto_hasta_el_cierre(datos_e2e, page, live_
                 rel.ir_a(_siguiente_mes(periodo, 2))
                 _reporte_por_portal(r, page, base, portal, folio, periodo)
                 rel.ir_a(_siguiente_mes(periodo, 3))
-                if periodo == "2026-06":
+                if periodo == "2026-01":
                     _devolver_y_corregir(r, page, base, portal, folio, periodo, rel)
                 _revisar(r, page, base, periodo, "revisado")
                 rel.ir_a(_siguiente_mes(periodo, 12))  # pasado el plazo de entrega, aunque se recorra por fin de semana
@@ -95,9 +111,9 @@ def test_hu_4_3_guia_peg_anual_sin_piloto_hasta_el_cierre(datos_e2e, page, live_
             expect(page.locator(f"[data-prueba=historial-reportes] tr[data-periodo='{periodo}']")).to_contain_text("Validada")
         exp = _cerrar(r, page, folio, exp, DIREC)
 
-    junio = list(exp.comprobaciones.filter(tipo="reporte_mensual", periodo="2026-06").order_by("enviada_en", "id"))
-    assert [c.revision_resultado for c in junio] == ["devuelto", "revisado"]
-    assert junio[0].revision_observaciones and junio[0].enviada_en < junio[1].enviada_en
+    enero = list(exp.comprobaciones.filter(tipo="reporte_mensual", periodo="2026-01").order_by("enviada_en", "id"))
+    assert [c.revision_resultado for c in enero] == ["devuelto", "revisado"]
+    assert enero[0].revision_observaciones and enero[0].enviada_en < enero[1].enviada_en
     solicitudes = exp.solicitudes_pago.order_by("ministracion")
     assert [(s.ministracion, s.estado) for s in solicitudes] == [(n, "pagada") for n in MINISTRACIONES]
     assert [s.pago.fecha_pago.isoformat() for s in solicitudes] == [
