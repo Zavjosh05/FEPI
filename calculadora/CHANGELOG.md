@@ -39,6 +39,25 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Agregado
 
+- **Estimación de la pérdida y la ganancia por especie** (C-27, HU-7.5): debajo de «Pérdida y ganancia por
+  tipo de bosque», en el balance del municipio y en el del Estado, una tabla plegable «Estimación por especie
+  (reparto del inventario)». Pérdida estimada = (incendio + otras pérdidas del tipo) × proporción de la especie
+  en el tipo; ganancia estimada = ganancia del tipo × proporción; neto. Ordenada por pérdida, a un decimal, con
+  nombre común y descarga CSV.
+  - La proporción sale de `especies_infys.reparto_por_tipo()` (clave `reparto` de `especies.json`): árboles vivos
+    del INFyS 2015–2020, con el tipo de bosque asignado por género (`GENEROS_POR_TIPO`), porque el INFyS no trae
+    la vegetación del conglomerado. Si el municipio no tiene árboles del tipo se usa la proporción estatal y la
+    fila se marca con «†» y «(estatal)». Los árboles identificados solo a género salen como «solo género».
+    Ejemplo: Amecameca 2023 → 2024, coníferas −279.8 ha → Cupressus lusitanica 57.0 % (−159.5 ha), Pinus
+    hartwegii 41.9 % (−117.1 ha) y Pinus leiophylla 1.2 % (−3.2 ha).
+  - Aviso arriba de la tabla: el satélite no distingue especies; se supone que todas las especies del tipo se
+    pierden y ganan por igual; las de «Otro» (15.2 % de los árboles) no se reparten; es una estimación.
+  - En el Estado, `especies.json` se pide solo al desplegar la tabla. Con un par «no comparable» la tabla explica
+    por qué no se estima; sin desglose por tipo no aparece.
+  - «Cómo leer las cifras» explica la regla de asignación por género. `mapa_interactivo.py` pasa la regla en
+    `indice.json` (`inventario.reparto`).
+  - Pruebas: `pruebas/test_hu_7_5_reparto_especies.py` (reparto sin red, suma por tipo igual a la pérdida del tipo
+    en Amecameca y en el Estado, respaldo estatal, aviso, CSV y par no comparable en Chromium).
 - **Serie rápida estatal de 16 años (2010–2025) y soporte `uint16`** (C-23):
   - `src/prototipo_masa_forestal.py` eleva `MAX_ANIOS = 16`, usa `uint16` en `bosque_por_anio.tif` y
     máscaras de bits cuando la serie supera 8 años (conserva `uint8` hasta 8 años), agrega `--pares clave`

@@ -328,6 +328,18 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
 .balance summary { cursor: pointer; color: var(--accent); width: fit-content; }
 .balance details table { margin-top: 6px; }
 @media (max-width: 760px) { .balance { grid-template-columns: minmax(0, 1fr); } }
+/* Estimación por especie (C-27): plegable debajo del balance por tipo de bosque */
+.balance #reparto-especies { display: grid; gap: 8px; font-size: .9rem; }
+.balance #reparto-especies > summary { font-weight: 650; font-size: 1rem; }
+.balance #reparto-especies .aviso { font-size: .86rem; padding: 8px 12px; }
+.reparto-tabla { overflow-x: auto; max-height: 24rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; }
+.reparto-tabla table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+.reparto-tabla thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.reparto-tabla th, .reparto-tabla td { text-align: left; padding: 4px 8px; vertical-align: top; }
+.reparto-tabla th:nth-child(n+3), .reparto-tabla td:nth-child(n+3) { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.reparto-tabla .comun { color: var(--ink-2); }
+.reparto-tabla .respaldo { color: var(--aviso-ink); font-weight: 650; }
+.reparto-notas { margin: 0; padding-left: 1.1rem; color: var(--ink-2); font-size: .84rem; }
 /* Uso al que pasó el terreno perdido (HU-7.4): barras horizontales, rótulo de estimación y años */
 .destino { grid-template-columns: minmax(0, 1fr); }
 .destino .estimacion { border-left: 4px solid var(--aviso-ink); }
@@ -3069,6 +3081,95 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     for (const f of Object.values(p.filas)) { const v = pct(f); if (v == null) sin++; else cuentas[binDe(v)]++; }
     return { cuentas, sin, total: cuentas.reduce((a, b) => a + b, 0) };
   }
+  // ---------- Estimación por especie (C-27): reparto de la pérdida y la ganancia de cada tipo de bosque ----------
+  // El satélite no distingue especies. La pérdida (incendio + otras) y la ganancia de cada tipo se reparten según
+  // la proporción de árboles vivos de cada especie de ese tipo en el INFyS (especies.json → reparto). Si el
+  // municipio no tiene árboles del tipo en el inventario, se usa la proporción estatal y se marca con †.
+  let repartoAbierto = false, repartoActual = null;
+  const REP = D.inventario && D.inventario.reparto;
+  const sgn1 = v => (v > 0.05 ? "+" : v < -0.05 ? "−" : "") + nf1.format(Math.abs(v));
+  function especiesDelTipo(R, municipio, tipo) {
+    if (!municipio) return [R.estado[tipo] || [], false];
+    const propio = (R.municipios[municipio] || {})[tipo];
+    return propio && propio.length ? [propio, false] : [R.estado[tipo] || [], true];
+  }
+  function nombresComunes(municipio) {
+    const m = {};
+    const agregar = r => (r.especies || []).concat(r.generos || []).forEach(f => { if (f[1] && !(f[0] in m)) m[f[0]] = f[1]; });
+    if (municipio && ESP.municipios[municipio]) agregar(ESP.municipios[municipio]);
+    Object.values(ESP.municipios).forEach(agregar);
+    return m;
+  }
+  function filasReparto(tiposMapa, municipio, sinInc) {
+    const R = ESP.reparto, otro = REP.otro || "Otro", filas = [], tipos = [];
+    R.tipos.filter(tp => tp !== otro).forEach(tp => {
+      const tv = tiposMapa[tp];
+      if (!tv) return;
+      const perd = (sinInc ? 0 : (tv[IT.inc] || 0)) + (tv[IT.otras] || 0), gan = tv[IT.gan] || 0;
+      if (!(perd > 0 || gan > 0)) return;
+      const [lista, resp] = especiesDelTipo(R, municipio, tp);
+      if (!lista.length) return;
+      tipos.push({ tipo: tp, perd, gan, resp });
+      lista.forEach(([esp, n, prop]) => filas.push({ esp, tipo: tp, n, prop, perd: perd * prop, gan: gan * prop, neto: (gan - perd) * prop, resp }));
+    });
+    filas.sort((a, b) => b.perd - a.perd || b.gan - a.gan || a.esp.localeCompare(b.esp));
+    return { filas, tipos };
+  }
+  function cuerpoReparto(p, tiposMapa, sinInc) {
+    if (noComparable(p)) return `<p class="vacio" id="reparto-no-comparable">No se estima: ${p.base} y ${p.actual} se midieron con fuentes distintas (cambio de fuente, no comparable), así que la pérdida y la ganancia de cada tipo no son un cambio del bosque que se pueda repartir.</p>`;
+    if (!ESP) return `<p class="vacio" id="reparto-cargando">Cargando el inventario…</p>`;
+    if (!ESP.reparto) return `<p class="vacio">Esta versión de los datos no trae el reparto del inventario.</p>`;
+    const { filas, tipos } = filasReparto(tiposMapa, st.sel, sinInc);
+    const lugar = st.sel || D.titulo;
+    repartoActual = { nombre: `especies-estimacion-${p.id}-${lugar}.csv`, filas, lugar, p };
+    if (!filas.length) return `<p class="vacio" id="reparto-vacio">${esc(lugar)} no tiene pérdida ni ganancia en los tipos de bosque que se reparten en ${esc(p.etiqueta)}.</p>`;
+    const comunes = nombresComunes(st.sel);
+    const conResp = tipos.filter(t => t.resp).map(t => t.tipo);
+    const otroTipo = tiposMapa[REP.otro || "Otro"];
+    const notas = [];
+    if (conResp.length) notas.push(`<li id="reparto-nota-respaldo"><span class="respaldo">†</span> Proporción estatal: el inventario no registró árboles vivos de ${conResp.map(esc).join(", ")} en ${esc(lugar)}, así que se usa el reparto del Estado.</li>`);
+    if (sinInc) notas.push(`<li>La pérdida por incendio de esta comparación es «sin dato»: se reparte solo la que se midió (otras pérdidas).</li>`);
+    if (otroTipo && (otroTipo[IT.inc] + otroTipo[IT.otras] > 0 || otroTipo[IT.gan] > 0)) notas.push(`<li>El tipo «${esc(REP.otro || "Otro")}» del balance no se reparte.</li>`);
+    if (filas.some(f => !f.esp.includes(" "))) notas.push(`<li>«Solo género»: árboles que el inventario identificó solo hasta género; van aparte de las especies de ese género.</li>`);
+    notas.push(`<li>En cada tipo, las pérdidas estimadas suman la pérdida del tipo de la tabla de arriba (salvo redondeo a un decimal).</li>`);
+    return `<div class="especies-cab"><p id="reparto-resumen">${nf.format(filas.length)} ${filas.length === 1 ? "especie" : "especies"} en ${nf.format(tipos.length)} ${tipos.length === 1 ? "tipo" : "tipos"} de bosque · ${esc(lugar)} · ${esc(p.etiqueta)}</p>
+        <button type="button" class="btn-csv" id="csv-reparto">Descargar CSV</button></div>
+      <div class="reparto-tabla" tabindex="0" role="region" aria-label="Estimación por especie"><table id="tabla-reparto"><thead><tr><th scope="col">Especie</th><th scope="col">Tipo de bosque</th><th scope="col">Proporción en el tipo</th><th scope="col">Pérdida estimada (ha)</th><th scope="col">Ganancia estimada (ha)</th><th scope="col">Neto (ha)</th></tr></thead>
+      <tbody>${filas.map(f => `<tr data-tipo="${esc(f.tipo)}" data-perdida="${f.perd}" data-ganancia="${f.gan}" data-respaldo="${f.resp ? 1 : 0}">
+        <td><i>${esc(f.esp)}</i>${f.esp.includes(" ") ? "" : ` <span class="comun">· solo género</span>`}${comunes[f.esp] ? ` <span class="comun">(${esc(comunes[f.esp])})</span>` : ""}${f.resp ? ` <span class="respaldo" title="Proporción estatal">†</span>` : ""}</td>
+        <td><span class="muestra-inline" style="background:${colorTipoBosque(f.tipo)}"></span>${esc(f.tipo)}</td>
+        <td>${nf1.format(f.prop * 100)} %${f.resp ? " (estatal)" : ""}</td><td>${sgn1(-f.perd)}</td><td>${sgn1(f.gan)}</td><td><strong>${sgn1(f.neto)}</strong></td></tr>`).join("")}</tbody></table></div>
+      <ul class="reparto-notas">${notas.join("")}</ul>`;
+  }
+  function bloqueReparto(p, tiposMapa, sinInc) {
+    if (!REP || !tiposMapa) return "";
+    const pctOtro = nf1.format((REP.pct_otro || 0) * 100);
+    return `<details class="grafica" id="reparto-especies" style="grid-column:1/-1"${repartoAbierto ? " open" : ""}>
+      <summary>Estimación por especie (reparto del inventario)</summary>
+      <div class="aviso" id="reparto-aviso" role="note"><p><strong>Es una estimación, no una medición.</strong> El satélite no distingue especies. Esta tabla reparte la pérdida y la ganancia de cada tipo de bosque según la proporción de árboles vivos de cada especie en el ${esc(D.inventario.fuente)}, con su malla de ${D.inventario.malla_km} km.</p>
+        <p>Supone que todas las especies del tipo se pierden y se ganan por igual. Las especies que caen en «${esc(REP.otro || "Otro")}» (${pctOtro} % de los árboles) no se reparten.</p></div>
+      <div id="reparto-cuerpo">${cuerpoReparto(p, tiposMapa, sinInc)}</div></details>`;
+  }
+  function activarReparto(el) {
+    const det = el.querySelector("#reparto-especies");
+    if (!det) return;
+    det.addEventListener("toggle", () => {
+      repartoAbierto = det.open;
+      if (det.open && !ESP && D.inventario) cargarEspecies().then(pintarBalance).catch(() => {
+        const c = det.querySelector("#reparto-cuerpo");
+        if (c) c.innerHTML = `<p class="vacio">No se pudo cargar el inventario. Cierra y abre de nuevo para reintentar.</p>`;
+      });
+    });
+    const btn = det.querySelector("#csv-reparto");
+    if (btn && repartoActual) btn.addEventListener("click", () => {
+      const r = repartoActual;
+      const filas = [["Territorio", "Comparación", "Especie", "Nombre común", "Tipo de bosque", "Proporción en el tipo", "Proporción de", "Pérdida estimada (ha)", "Ganancia estimada (ha)", "Neto (ha)"]];
+      const comunes = nombresComunes(st.sel);
+      r.filas.forEach(f => filas.push([r.lugar, r.p.etiqueta, f.esp, comunes[f.esp] || "", f.tipo, f.prop, f.resp ? "Estado (respaldo)" : (st.sel ? "Municipio" : "Estado"),
+        +f.perd.toFixed(1), +f.gan.toFixed(1), +f.neto.toFixed(1)]));
+      descargarCSV(r.nombre, filas);
+    });
+  }
   function pintarBalance() {
     const el = document.getElementById("balance");
     if (enAnio() || faltaNdvi()) { el.hidden = true; return; }  // sin par NDVI, el aviso va en las cifras
@@ -3136,6 +3237,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
           <div class="tabla-detalle"><table id="tabla-balance-tipos"><thead><tr><th>Tipo de bosque</th><th>Inicial (ha)</th><th>Incendio (ha)</th><th>Otras pérdidas (ha)</th><th>Ganancia (ha)</th><th>Final (ha)</th><th>Cambio neto (ha)</th></tr></thead>
           <tbody>${filasTipos}</tbody></table></div>
           <p class="pie-graf">Sentinel-2 mide pérdida y ganancia por tipo de bosque (INEGI Serie VII). Las especies registradas por municipio (pino, oyamel, encino, etc.) vienen del muestreo único del INFyS 2015–2020 y se consultan al seleccionar un municipio o en la vista «Inventario forestal».</p></div>`
+        + bloqueReparto(p, tiposMapa, sinInc)
       : "";
     el.innerHTML = `<header><h2 id="balance-titulo">Balance del periodo · ${esc(p.etiqueta)}${p.preliminar ? " (preliminar)" : ""}</h2>
         <p id="balance-resumen">${esc(quien)}: bosque inicial ${ha(v.base)} (${p.base_txt}) → bosque final ${ha(v.actual)} (${p.actual_txt}); cambio neto ${signo(v.neto)} ha${v.base >= D.minimo ? ` (${pctTxt(v.neto / v.base * 100)})` : ""}. ${st.sel ? "Quita la selección para ver el Estado." : "Elige un municipio para ver el suyo."}</p></header>
@@ -3151,6 +3253,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         <p class="pie-graf" id="hist-resumen">${pierden} pierden bosque y ${ganan} ganan, de ${hs.total} municipios con ${nf.format(D.minimo)} ha o más de bosque inicial${hs.sin ? `; los otros ${hs.sin} no entran porque tienen menos` : ""}.${infoSel}</p>
         <details><summary>Ver como tabla</summary><table id="tabla-histograma"><thead><tr><th>Cambio neto</th><th>Municipios</th></tr></thead><tbody>${hs.cuentas.map((c, k) => `<tr><td>${etqBin(k)}</td><td>${c}</td></tr>`).join("")}</tbody></table></details></div>
       ${bloqueTipos}`;
+    activarReparto(el);
   }
 
   // ---------- Incendios (HU-7.3 / CF-DEV-03): capa de puntos, tarjeta con tabla ----------
@@ -3800,6 +3903,10 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     const dobles = S ? pre.filter(p => S.anios.includes(p.base) && p.base_ha != null) : [];
     dobles.forEach(p => lectura.push(`<li id="lectura-dos-cifras"><strong>${p.base} tiene dos cifras.</strong> ${ha(totAnio("Todos", S.anios.indexOf(p.base))[IS.bosque])} con las imágenes de noviembre-diciembre (la serie${esAnioOficial(p.base) ? " oficial" : ""}) y ${ha(p.base_ha)} con las ${esc(p.meses)} (el preliminar ${p.base} → ${p.actual}). Son temporadas distintas: no se restan ni se comparan entre sí.</li>`));
     if (exact.length) lectura.push(`<li id="lectura-destino"><strong>El destino de la pérdida es una estimación.</strong> Exactitud ${exact.map(([k, v]) => `${nf1.format(v.global * 100)} % (kappa ${nf2.format(v.kappa)}) en ${k.slice(-4)}`).join(" y ")} contra muestras reservadas de la Serie VII.</li>`);
+    if (REP && REP.generos_por_tipo) {
+      const gens = Object.entries(REP.generos_por_tipo).map(([tp, gs]) => `${esc(tp)}: <i>${gs.slice(0, 6).map(esc).join(", ")}</i>${gs.length > 6 ? ` y ${gs.length - 6} géneros más` : ""}`);
+      lectura.push(`<li id="lectura-reparto"><strong>La estimación por especie reparte, no mide.</strong> El INFyS no trae el tipo de vegetación de cada sitio, así que el tipo de bosque de cada árbol${REP.solo_vivos ? " vivo" : ""} se asigna por su género (${gens.join("; ")}). Los demás géneros (pioneros, riparios, ornamentales o acompañantes como <i>Arbutus</i>) van a «${esc(REP.otro || "Otro")}» (${nf1.format((REP.pct_otro || 0) * 100)} % de los árboles) y no se reparten. La pérdida y la ganancia de cada tipo se reparten según la proporción de árboles de cada especie en el municipio, o en el Estado si el municipio no tiene árboles de ese tipo.</li>`);
+    }
     const sup = D.superficie;
     if (D.superficie_forestal) lectura.push(`<li>${superficieForestalHTML("lectura-superficie-forestal")}</li>`);
     if (sup && sup.oficial_ha && sup.malla_ha) lectura.push(`<li id="lectura-superficie"><strong>Superficie del estado.</strong> La oficial es de ${ha(sup.oficial_ha)}, según el ${esc(sup.fuente)}. Las cifras de la página suman ${ha(sup.malla_ha)}, un ${nf2.format(Math.abs(sup.diferencia_pct))} % menos, porque se miden en la proyección UTM 14N (${esc(sup.crs)}).</li>`);

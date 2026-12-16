@@ -863,6 +863,11 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
         esp = especies_infys.construir(infys, nombres)
         archivos["especies.json"] = esp
         inventario = {k: esp[k] for k in ("fuente", "periodo", "anios_campo", "malla_km", "nota", "licencia", "resumen", "textos_situacion")}
+        # Regla del reparto por especie (C-27): la página la explica sin pedir especies.json
+        inventario["reparto"] = {"generos_por_tipo": especies_infys.GENEROS_POR_TIPO,
+                                 "otro": especies_infys.TIPO_OTRO_REPARTO,
+                                 "pct_otro": esp["reparto"]["cobertura"]["pct_otro"],
+                                 "solo_vivos": esp["reparto"]["solo_vivos"]}
     else:
         print(f"Aviso: no se encontró {infys}; la página no tendrá las especies del inventario.")
     for pp in periodos:
