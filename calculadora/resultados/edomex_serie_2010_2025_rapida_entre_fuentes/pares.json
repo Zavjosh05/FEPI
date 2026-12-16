@@ -1,0 +1,743 @@
+{
+ "serie": "calculadora/resultados/edomex_serie_2010_2025_rapida",
+ "factor_cuadricula": 9,
+ "ancho_px": 2400,
+ "pares": [
+  {
+   "id": "2010_2013",
+   "base": 2010,
+   "actual": 2013,
+   "comparable": false,
+   "cambio_fuente": [
+    2013
+   ],
+   "cuadricula": "cuadriculas/cambio_2010_2013.png"
+  },
+  {
+   "id": "2010_2014",
+   "base": 2010,
+   "actual": 2014,
+   "comparable": false,
+   "cambio_fuente": [
+    2013
+   ],
+   "cuadricula": "cuadriculas/cambio_2010_2014.png"
+  },
+  {
+   "id": "2010_2015",
+   "base": 2010,
+   "actual": 2015,
+   "comparable": false,
+   "cambio_fuente": [
+    2013
+   ],
+   "cuadricula": "cuadriculas/cambio_2010_2015.png"
+  },
+  {
+   "id": "2010_2017",
+   "base": 2010,
+   "actual": 2017,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2010_2017.png"
+  },
+  {
+   "id": "2010_2018",
+   "base": 2010,
+   "actual": 2018,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2010_2018.png"
+  },
+  {
+   "id": "2010_2019",
+   "base": 2010,
+   "actual": 2019,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2010_2019.png"
+  },
+  {
+   "id": "2010_2020",
+   "base": 2010,
+   "actual": 2020,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2010_2020.png"
+  },
+  {
+   "id": "2010_2021",
+   "base": 2010,
+   "actual": 2021,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2010_2021.png"
+  },
+  {
+   "id": "2010_2022",
+   "base": 2010,
+   "actual": 2022,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2010_2022.png"
+  },
+  {
+   "id": "2010_2023",
+   "base": 2010,
+   "actual": 2023,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2010_2023.png"
+  },
+  {
+   "id": "2010_2024",
+   "base": 2010,
+   "actual": 2024,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2010_2024.png"
+  },
+  {
+   "id": "2011_2013",
+   "base": 2011,
+   "actual": 2013,
+   "comparable": false,
+   "cambio_fuente": [
+    2013
+   ],
+   "cuadricula": "cuadriculas/cambio_2011_2013.png"
+  },
+  {
+   "id": "2011_2014",
+   "base": 2011,
+   "actual": 2014,
+   "comparable": false,
+   "cambio_fuente": [
+    2013
+   ],
+   "cuadricula": "cuadriculas/cambio_2011_2014.png"
+  },
+  {
+   "id": "2011_2015",
+   "base": 2011,
+   "actual": 2015,
+   "comparable": false,
+   "cambio_fuente": [
+    2013
+   ],
+   "cuadricula": "cuadriculas/cambio_2011_2015.png"
+  },
+  {
+   "id": "2011_2016",
+   "base": 2011,
+   "actual": 2016,
+   "comparable": false,
+   "cambio_fuente": [
+    2013
+   ],
+   "cuadricula": "cuadriculas/cambio_2011_2016.png"
+  },
+  {
+   "id": "2011_2017",
+   "base": 2011,
+   "actual": 2017,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2011_2017.png"
+  },
+  {
+   "id": "2011_2018",
+   "base": 2011,
+   "actual": 2018,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2011_2018.png"
+  },
+  {
+   "id": "2011_2019",
+   "base": 2011,
+   "actual": 2019,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2011_2019.png"
+  },
+  {
+   "id": "2011_2020",
+   "base": 2011,
+   "actual": 2020,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2011_2020.png"
+  },
+  {
+   "id": "2011_2021",
+   "base": 2011,
+   "actual": 2021,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2011_2021.png"
+  },
+  {
+   "id": "2011_2022",
+   "base": 2011,
+   "actual": 2022,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2011_2022.png"
+  },
+  {
+   "id": "2011_2023",
+   "base": 2011,
+   "actual": 2023,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2011_2023.png"
+  },
+  {
+   "id": "2011_2024",
+   "base": 2011,
+   "actual": 2024,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2011_2024.png"
+  },
+  {
+   "id": "2011_2025",
+   "base": 2011,
+   "actual": 2025,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2011_2025.png"
+  },
+  {
+   "id": "2012_2014",
+   "base": 2012,
+   "actual": 2014,
+   "comparable": false,
+   "cambio_fuente": [
+    2013
+   ],
+   "cuadricula": "cuadriculas/cambio_2012_2014.png"
+  },
+  {
+   "id": "2012_2015",
+   "base": 2012,
+   "actual": 2015,
+   "comparable": false,
+   "cambio_fuente": [
+    2013
+   ],
+   "cuadricula": "cuadriculas/cambio_2012_2015.png"
+  },
+  {
+   "id": "2012_2016",
+   "base": 2012,
+   "actual": 2016,
+   "comparable": false,
+   "cambio_fuente": [
+    2013
+   ],
+   "cuadricula": "cuadriculas/cambio_2012_2016.png"
+  },
+  {
+   "id": "2012_2017",
+   "base": 2012,
+   "actual": 2017,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2012_2017.png"
+  },
+  {
+   "id": "2012_2018",
+   "base": 2012,
+   "actual": 2018,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2012_2018.png"
+  },
+  {
+   "id": "2012_2019",
+   "base": 2012,
+   "actual": 2019,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2012_2019.png"
+  },
+  {
+   "id": "2012_2020",
+   "base": 2012,
+   "actual": 2020,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2012_2020.png"
+  },
+  {
+   "id": "2012_2021",
+   "base": 2012,
+   "actual": 2021,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2012_2021.png"
+  },
+  {
+   "id": "2012_2022",
+   "base": 2012,
+   "actual": 2022,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2012_2022.png"
+  },
+  {
+   "id": "2012_2023",
+   "base": 2012,
+   "actual": 2023,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2012_2023.png"
+  },
+  {
+   "id": "2012_2024",
+   "base": 2012,
+   "actual": 2024,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2012_2024.png"
+  },
+  {
+   "id": "2012_2025",
+   "base": 2012,
+   "actual": 2025,
+   "comparable": false,
+   "cambio_fuente": [
+    2013,
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2012_2025.png"
+  },
+  {
+   "id": "2013_2017",
+   "base": 2013,
+   "actual": 2017,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2013_2017.png"
+  },
+  {
+   "id": "2013_2018",
+   "base": 2013,
+   "actual": 2018,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2013_2018.png"
+  },
+  {
+   "id": "2013_2019",
+   "base": 2013,
+   "actual": 2019,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2013_2019.png"
+  },
+  {
+   "id": "2013_2020",
+   "base": 2013,
+   "actual": 2020,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2013_2020.png"
+  },
+  {
+   "id": "2013_2021",
+   "base": 2013,
+   "actual": 2021,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2013_2021.png"
+  },
+  {
+   "id": "2013_2022",
+   "base": 2013,
+   "actual": 2022,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2013_2022.png"
+  },
+  {
+   "id": "2013_2023",
+   "base": 2013,
+   "actual": 2023,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2013_2023.png"
+  },
+  {
+   "id": "2013_2024",
+   "base": 2013,
+   "actual": 2024,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2013_2024.png"
+  },
+  {
+   "id": "2013_2025",
+   "base": 2013,
+   "actual": 2025,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2013_2025.png"
+  },
+  {
+   "id": "2014_2017",
+   "base": 2014,
+   "actual": 2017,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2014_2017.png"
+  },
+  {
+   "id": "2014_2018",
+   "base": 2014,
+   "actual": 2018,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2014_2018.png"
+  },
+  {
+   "id": "2014_2019",
+   "base": 2014,
+   "actual": 2019,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2014_2019.png"
+  },
+  {
+   "id": "2014_2020",
+   "base": 2014,
+   "actual": 2020,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2014_2020.png"
+  },
+  {
+   "id": "2014_2021",
+   "base": 2014,
+   "actual": 2021,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2014_2021.png"
+  },
+  {
+   "id": "2014_2022",
+   "base": 2014,
+   "actual": 2022,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2014_2022.png"
+  },
+  {
+   "id": "2014_2023",
+   "base": 2014,
+   "actual": 2023,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2014_2023.png"
+  },
+  {
+   "id": "2014_2024",
+   "base": 2014,
+   "actual": 2024,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2014_2024.png"
+  },
+  {
+   "id": "2014_2025",
+   "base": 2014,
+   "actual": 2025,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2014_2025.png"
+  },
+  {
+   "id": "2015_2017",
+   "base": 2015,
+   "actual": 2017,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2015_2017.png"
+  },
+  {
+   "id": "2015_2018",
+   "base": 2015,
+   "actual": 2018,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2015_2018.png"
+  },
+  {
+   "id": "2015_2019",
+   "base": 2015,
+   "actual": 2019,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2015_2019.png"
+  },
+  {
+   "id": "2015_2020",
+   "base": 2015,
+   "actual": 2020,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2015_2020.png"
+  },
+  {
+   "id": "2015_2021",
+   "base": 2015,
+   "actual": 2021,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2015_2021.png"
+  },
+  {
+   "id": "2015_2022",
+   "base": 2015,
+   "actual": 2022,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2015_2022.png"
+  },
+  {
+   "id": "2015_2023",
+   "base": 2015,
+   "actual": 2023,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2015_2023.png"
+  },
+  {
+   "id": "2015_2024",
+   "base": 2015,
+   "actual": 2024,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2015_2024.png"
+  },
+  {
+   "id": "2015_2025",
+   "base": 2015,
+   "actual": 2025,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2015_2025.png"
+  },
+  {
+   "id": "2016_2018",
+   "base": 2016,
+   "actual": 2018,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2016_2018.png"
+  },
+  {
+   "id": "2016_2019",
+   "base": 2016,
+   "actual": 2019,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2016_2019.png"
+  },
+  {
+   "id": "2016_2020",
+   "base": 2016,
+   "actual": 2020,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2016_2020.png"
+  },
+  {
+   "id": "2016_2021",
+   "base": 2016,
+   "actual": 2021,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2016_2021.png"
+  },
+  {
+   "id": "2016_2022",
+   "base": 2016,
+   "actual": 2022,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2016_2022.png"
+  },
+  {
+   "id": "2016_2023",
+   "base": 2016,
+   "actual": 2023,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2016_2023.png"
+  },
+  {
+   "id": "2016_2024",
+   "base": 2016,
+   "actual": 2024,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2016_2024.png"
+  },
+  {
+   "id": "2016_2025",
+   "base": 2016,
+   "actual": 2025,
+   "comparable": false,
+   "cambio_fuente": [
+    2017
+   ],
+   "cuadricula": "cuadriculas/cambio_2016_2025.png"
+  }
+ ]
+}
