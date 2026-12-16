@@ -2181,6 +2181,15 @@ def _ejecutar(a, anios, serie):
         sys.exit(f"--reiniciar-cadena-en: {', '.join(map(str, malos))} no es un año de la serie (sin contar el "
                  f"primero, {anios[0]}).")
     out = Path(a.salida)
+    # Los índices guardados (--guardar-indices, lo de siempre sin --bloques) se llaman ndvi_<año>.tif, igual
+    # que los compuestos: en la misma carpeta pisarían el compuesto que se está leyendo y la corrida saldría
+    # en ceros sin avisar (además de dañar el compuesto). Se rechaza antes de escribir nada.
+    if (a.guardar_indices if a.guardar_indices is not None else not a.bloques):
+        carpetas = [c for c in [getattr(a, "compuestos", None), *(getattr(a, "compuestos_extra", None) or ())] if c]
+        if any(Path(c).resolve() == out.resolve() for c in carpetas):
+            sys.exit(f"--salida ({out}) es la misma carpeta que los compuestos: los índices guardados "
+                     "(ndvi_<año>.tif) pisarían los compuestos. Usa otra carpeta de --salida, o --bloques "
+                     "sin --guardar-indices (o --no-guardar-indices).")
     out.mkdir(parents=True, exist_ok=True)
     N = len(anios)
 

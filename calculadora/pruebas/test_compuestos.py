@@ -341,3 +341,31 @@ def test_hu_7_compuesto_recortado_a_la_zona_forestal(motor, monkeypatch, tmp_pat
     with pytest.raises(SystemExit, match="no cubre"):
         _correr(pm, monkeypatch, tmp_path, "zf_mas", aoi, *zf, "--clases-forestales", "^(B|S|T)",
                 "--compuestos", str(cache))
+
+
+def test_hu_7_salida_en_la_carpeta_de_compuestos_no_los_pisa(motor, monkeypatch, tmp_path):
+    """Defecto corregido: con --salida igual a --compuestos y los índices guardados (lo de siempre sin
+    --bloques), ndvi_<año>.tif de los índices pisaba el compuesto y la corrida salía en ceros sin avisar."""
+    import hashlib
+    pm, cp = motor
+    fuente = FuenteInventada()
+    pm.registrar_fuente(fuente, [2023, 2024])
+    monkeypatch.setattr(pm, "_configurar_lectura", lambda: None)
+    aoi = _aoi(30, 20, 1450, 1300)
+    cache = tmp_path / "compuestos"
+    ref = _correr(pm, monkeypatch, tmp_path, "ref", aoi, "--bloques", "--tam-bloque", "1024",
+                  "--compuestos", str(cache))
+    huella = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(cache.iterdir()) if p.is_file()}
+    assert any(n.startswith("ndvi_") and n.endswith(".tif") for n in huella)
+
+    for modo in ([], ["--bloques", "--tam-bloque", "1024", "--guardar-indices"]):
+        with pytest.raises(SystemExit, match="misma carpeta"):
+            _correr(pm, monkeypatch, tmp_path, "compuestos", aoi, *modo, "--compuestos", str(cache))
+        actual = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(cache.iterdir()) if p.is_file()}
+        assert actual == huella  # los compuestos quedan intactos y no se escribe nada
+
+    # Sin guardar índices no hay choque de nombres: se permite y da lo mismo
+    misma = _correr(pm, monkeypatch, tmp_path, "compuestos", aoi, "--bloques", "--tam-bloque", "1024",
+                    "--compuestos", str(cache))
+    _iguales(pm, ref, misma)
+    assert float(pd.read_csv(misma / "balance_2023_2024.csv")["bosque_base_ha"].sum()) > 0

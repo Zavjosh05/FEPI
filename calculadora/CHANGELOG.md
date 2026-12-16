@@ -8,6 +8,10 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Corregido
 
+- **`--salida` en la carpeta de los compuestos daba ceros sin avisar** (C-34): los índices guardados
+  (`ndvi_<año>.tif`, lo de siempre sin `--bloques`) tienen el mismo nombre que el compuesto y lo pisaban mientras
+  se leía. Ahora la corrida se rechaza antes de escribir nada si `--salida` es la carpeta de `--compuestos` o de
+  `--compuestos-extra` y se guardan índices; con `--bloques` sin índices se permite y da idéntico.
 - **Unión de la serie oficial y la rápida, reinicio de la cadena y fuente en el encabezado** (C-26, revisión
   del 15-dic-2026):
   - **La página había perdido las cifras oficiales de 2023–2025.** Con la serie rápida en todos los pares,
