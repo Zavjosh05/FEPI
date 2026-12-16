@@ -176,3 +176,27 @@ body {font-family:var(--f-texto)}
   #opciones-cobertura .toggle-texto {font-size:13px;white-space:normal}
   #resumen-poligono>div:not(.proporcion) {justify-content:space-between}
 }
+
+.nota-base {font-size:15px;line-height:1.4;padding:12px 16px;background:var(--hover);border-radius:12px;color:var(--ink-2)}
+.mapa-tarjeta .nota-base {border-radius:0;font-size:14px}
+#serie-base {min-width:0}
+#serie-base .consulta {flex-wrap:wrap}
+#serie-base p {margin:12px 0;color:var(--ink-2)}
+.grafica-base {width:100%;max-height:310px;color:var(--accent);display:block}
+#serie-base tr.ancla {color:var(--accent);background:var(--hover);font-weight:600}
+#serie-base table {width:100%;font-variant-numeric:tabular-nums}
+#serie-base tbody th {text-align:left;font-weight:600}
+#serie-base tbody tr {cursor:default}
+#serie-base td,#serie-base th {white-space:nowrap;padding:9px 12px}
+#serie-base .desliza {overflow:auto}
+#panel-evolucion .desplegable {min-width:0}
+#resumen-poligono .riel.comparacion {position:relative;overflow:visible}
+#resumen-poligono .riel.comparacion:after {content:"";position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);left:var(--marca)}
+@media(max-width:800px) {
+  /* El desplazamiento empieza en el extremo reciente, con la base de 2021 visible. */
+  #serie-base .serie-scroll {overflow:auto;direction:rtl}
+  #serie-base .grafica-base {min-width:760px;direction:ltr}
+  #serie-base .grafica-base text {font-size:16px}
+}
+
+.grafica-base g[data-periodo]:hover rect {opacity:1;stroke:var(--ink)}

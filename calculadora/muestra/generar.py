@@ -57,20 +57,36 @@ def generar(salida):
     final = final.replace('`cambio_${p.id}.png`', "cuadriculaCambio(p)")
     final = insertar(final, '\n      return { clave: `cambio_${P().id}.png`, src: urlCuadricula(`cambio_${P().id}.png`)',
                      "\n      return { clave: cuadriculaCambio(P()), src: urlCuadricula(cuadriculaCambio(P()))")
+    final = insertar(final, '    const falta = faltaNdvi();\n    if (btnCsvMun)', '    const falta = faltaTabla();\n    if (btnCsvMun)')
+    final = insertar(final, '      if (faltaNdvi() || !tablaActualLista.length) return;',
+                     '      if (ajustada()) return exportarTablaBase(tablaActualLista);\n      if (faltaNdvi() || !tablaActualLista.length) return;')
+    final = insertar(final, '    enc.innerHTML = COLS[st.modo].map(col =>', '    enc.innerHTML = columnasActivas().map(col =>')
+    final = insertar(final, '    const txt = [notaAmp, notaBase]', '    const txt = [notaAmp, ajustada() ? "" : notaBase]')
+    final = insertar(final, '(tablaAmp ? " · con arbustos y otra vegetación" : "")', '(ajustada() ? " · Estimación base 2021 · " + concepto() : tablaAmp ? " · con arbustos y otra vegetación" : "")')
     final = insertar(final, 'let lista, tablaAmp = false;\n    if (enAnio())',
-                     'let lista, tablaAmp = false;\n    if (soloCopaINEGI()) lista = tablaCopaINEGI();\n    else if (enAnio())')
-    final = insertar(final, 'const notaAmp = tablaAmp', 'const notaAmp = soloCopaINEGI() ? "Copa dentro del polígono INEGI. La pérdida es total. Los incendios se consultan aparte." : tablaAmp')
-    final = insertar(final, 'function haCapa(k, nombre) {', 'function haCapa(k, nombre) {\n    if (soloCopaINEGI()) return superficieCopa(k, nombre);')
+                     'let lista, tablaAmp = false;\n    if (ajustada()) lista = tablaAjustada();\n    else if (enAnio())')
+    final = insertar(final, 'const notaAmp = tablaAmp', 'const notaAmp = ajustada() ? "Estimación a partir de la superficie de 2021 y las variaciones anuales. Los incendios se consultan aparte." : tablaAmp')
+    final = insertar(final, 'function haCapa(k, nombre) {', 'function haCapa(k, nombre) {\n    if (ajustada()) return superficieCopa(k, nombre);')
     final = insertar(final, 'globo.innerHTML = `<b>${esc(u.nombre)}</b>` + cuerpo;',
-                     'if (soloCopaINEGI() && ["bosque","cobertura","neto"].includes(st.vista)) cuerpo = detalleCopa(u.nombre);\n    globo.innerHTML = `<b>${esc(u.nombre)}</b>` + cuerpo;')
+                     'if (ajustada() && ["bosque","cobertura","neto","tendencia"].includes(st.vista)) cuerpo = detalleCopa(u.nombre);\n    globo.innerHTML = `<b>${esc(u.nombre)}</b>` + cuerpo;')
     final = insertar(final, 'unidades.attr("class", u => "u " + (st.vista === "tendencia"',
-                     'unidades.attr("class", u => "u " + (st.vista === "neto" && soloCopaINEGI() ? claseCopa(u.nombre) : st.vista === "tendencia"')
-    final = insertar(final, 'incTxt(x.v.inc, P())', 'soloCopaINEGI() ? "—" : incTxt(x.v.inc, P())')
-    final = insertar(final, 'sinInc ? "sin dato" : +x.v.inc.toFixed(2)', 'soloCopaINEGI() || sinInc ? "sin dato" : +x.v.inc.toFixed(2)')
+                     'unidades.attr("class", u => "u " + (st.vista === "neto" && ajustada() ? claseCopa(u.nombre) : st.vista === "tendencia"')
+    final = insertar(final, 'incTxt(x.v.inc, P())', 'ajustada() ? "—" : incTxt(x.v.inc, P())')
     final = insertar(final, 'const el = document.getElementById("detalle");\n    if (esHistorico())',
-                     'const el = document.getElementById("detalle");\n    if (soloCopaINEGI() && ["cobertura","bosque","neto"].includes(st.vista)) { pintarDetalleCopa(el); return; }\n    if (esHistorico())')
+                     'const el = document.getElementById("detalle");\n    if (ajustada() && ["cobertura","bosque","neto","tendencia"].includes(st.vista)) { pintarDetalleCopa(el); return; }\n    if (esHistorico())')
+    final = insertar(final, 'cuenta(n => amp ? zaClaseMun(n) : clase(fila(n)))',
+                     'cuenta(n => ajustada() ? claseCopa(n) : amp ? zaClaseMun(n) : clase(fila(n)))')
+    final = insertar(final, 'const claseTend = nombre => {', 'const claseTend = nombre => {\n    if (ajustada()) return tendenciaBase(nombre).clase;')
+    final = insertar(final, '    const titulo = anual ? "Impact Observatory · Sentinel-2" : fuente === "mapa" ?',
+                     '    const titulo = fuente === "mapa" && ajustada() ? "Estimación base 2021, " + concepto() : anual ? "Impact Observatory · Sentinel-2" : fuente === "mapa" ?')
+    final = insertar(final, '    } else if (fuente === "mapa") {', """
+    } else if (fuente === "mapa" && ajustada()) {
+      const m = medicionActual(muni || null);
+      html += m.neto == null ? sinDatos(m.distintas ? avisoSensor : "Sin estimación")
+        : balance("Cobertura",[[titulo,[m.inicio,m.fin,m.ganancia,m.perdida]]]);
+    } else if (fuente === "mapa") {""")
     # En el mismo ámbito del mapa para conservar su estado, las capas y los eventos de selección.
-    final = insertar(final, "  leerEstadoURL();", "  leerEstadoURL();\n" + leer("vista.js"))
+    final = insertar(final, "  leerEstadoURL();", "  leerEstadoURL();\n" + leer("vista.js") + "\n" + leer("base2021.js"))
     final = insertar(final, "    sincronizarHistorico();", "    pintarMuestra();\n    sincronizarHistorico();")
     final = insertar(final, "    st.pestana = nombre;", "    st.pestana = nombre;\n    ubicarMapa(nombre);")
     datos = json.dumps(paquete, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")

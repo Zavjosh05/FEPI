@@ -20,12 +20,23 @@ localmente y requiere internet para cargar las mismas bibliotecas de visualizaci
 Las capas anuales de MapBiomas siguen disponibles solo en el sitio. El generador comprueba los puntos de
 inserción en el HTML y avisa si una nueva versión de la página cambia su estructura.
 
-En **Resumen** elige un municipio y compara dos años. Sin interruptores se usa la medición habitual.
-**Polígono oficial** superpone el perímetro de referencia en las vistas compatibles y selecciona la copa
-arbolada de la serie rápida de INEGI ampliada. Actualiza las hectáreas iniciales y finales, el balance, el
-porcentaje cubierto en el último año (cobertura dividida entre superficie de referencia) y el CSV.
-**Incluir arbustos y otra vegetación** usa la suma de copa y otra vegetación de la misma serie. Si ya está
-activo, poner el polígono muestra la referencia y el porcentaje sin sumar la vegetación dos veces.
+En **Resumen** elige un municipio o todo el estado y consulta un año o compara dos. La muestra inicia con
+ambos interruptores activados. **Polígono oficial** toma 1,073,834 ha como base estatal de 2021 y aplica
+los cambios anuales en hectáreas. **Incluir arbustos y otra vegetación** elige si se usan las variaciones
+de toda la vegetación o solo las de copa de árboles. Al apagar **Polígono oficial** se vuelve a las
+mediciones directas. La capa del perímetro se superpone en las vistas compatibles.
+
+Para cada territorio y tipo de vegetación, la **estimación del año** es la base de 2021 más la medición
+del año menos la medición de 2021. Equivale a acumular los cambios anuales hacia adelante o hacia atrás.
+Las bases municipales se reparten en proporción a la superficie del polígono de cada municipio. Se asignan
+las seis centésimas de redondeo por restos mayores para conservar el total estatal. El porcentaje compara
+con 2021 y puede superar el 100 % si hubo un aumento. El ajuste es estadístico. El mapa conserva los
+píxeles observados y las fuentes independientes de incendios, usos del suelo y especies.
+
+En **Evolución** cada barra representa un año de 2010 a 2025. La barra ámbar y la línea punteada indican
+la base de 2021. La tabla y el CSV distinguen la estimación de la medición satelital. Las cifras anteriores
+a 2017 son orientativas. La vista ajustada omite el cambio anual en 2013 y 2017 y el balance entre sensores
+distintos. Las mediciones originales se pueden desplegar debajo de la tabla.
 
 Los datos publicados de C-32 y C-39 contienen el desglose por territorio y periodo. Las tres cuadrículas
 de cambio 2023–2024, 2023–2025 y 2024–2025 de la serie rápida arbolada se incluyen en `muestra/copa/`.

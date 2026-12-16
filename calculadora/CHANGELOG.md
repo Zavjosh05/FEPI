@@ -8,6 +8,9 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Muestra de interfaz
 
+- **C-44**. Con el polígono activo, el resumen, la evolución, los balances, los detalles del mapa,
+  las tablas y los CSV usan la base de 1,073,834 ha en 2021 y la variación en hectáreas de la serie
+  elegida. La evolución presenta una barra por año y distingue la base y los cambios de sensor.
 - **C-43**. El interruptor del polígono elige la copa de la serie rápida, con el balance de cobertura
   estatal o municipal y su capa de cambio. Con la otra vegetación activa se utiliza el total de la zona.
 

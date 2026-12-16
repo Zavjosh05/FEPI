@@ -111,10 +111,10 @@
 
   function superficieCopa(k, nombre) {
     const m = medicionActual(nombre);
-    if (m.neto == null) return null;
+    if (m.perdida == null) return null;
     if (k === "perdida") return m.perdida;
     if (k === "ganancia") return m.ganancia;
-    return m.inicio - m.perdida;
+    return m.observadaInicial - m.perdida;
   }
 
   function claseCopa(nombre) {
@@ -122,7 +122,7 @@
     return m.neto == null || m.inicio < D.minimo ? "poco" : claseCortes(m.neto / m.inicio * 100, CORTES);
   }
 
-  function tablaCopaINEGI() {
+  function tablaAjustada() {
     return Object.keys(ZAMUN.municipios).flatMap(nombre => {
       const {inicio, fin, zona, neto, perdida, ganancia} = medicionActual(nombre);
       if (fin == null || (!enAnio() && neto == null)) return [];
@@ -134,17 +134,18 @@
 
   function detalleCopa(nombre) {
     const {b,a,inicio,fin,neto} = medicionActual(nombre);
-    const fila = (anio, valor) => "<dt>Copa " + anio + "</dt><dd>" + (valor == null ? "Sin dato" : ha(valor)) + "</dd>";
-    return "<dl>" + (enAnio() ? "" : fila(b,inicio)) + fila(a,fin) +
+    const fila = (anio, valor) => " <dt>Estimación " + anio + "</dt><dd>" + (valor == null ? "Sin dato" : ha(valor)) + "</dd>";
+    const tasa = st.vista === "tendencia" ? tendenciaBase(nombre).tasa : null;
+    return "<dl>" + (tasa == null ? "" : "<dt>Tendencia anual</dt><dd>" + pct2Txt(tasa) + "</dd>") + (enAnio() ? "" : fila(b,inicio)) + fila(a,fin) +
       (neto == null ? "" : "<dt>Cambio neto</dt><dd>" + signo(neto) + " ha</dd>") + "</dl>";
   }
 
   function pintarDetalleCopa(el) {
-    el.innerHTML = "<h3>" + esc(st.sel || D.titulo) + "</h3><p>Copa en el polígono de INEGI</p>" + detalleCopa(st.sel)
+    el.innerHTML = "<h3>" + esc(st.sel || D.titulo) + "</h3><p>Estimación base 2021 · " + concepto() + "</p>" + detalleCopa(st.sel)
       + (st.sel ? '<button class="comp-volver" type="button">Ver todo el estado</button>' : "")
-      + (S ? graficaSerie(st.sel) : "");
+      + graficaAjustada(st.sel,true);
     if (st.sel) el.querySelector(".comp-volver").onclick = () => ver("buscar-limpiar").click();
-    activarGraficas(el);
+
   }
 
   // Las tarjetas y la descarga usan la misma fila del municipio o el total solicitado.
@@ -184,6 +185,10 @@
         }
       }
     }
+    if (ajustada()) {
+      r.observadaInicial = r.inicio;
+      return ajustarPeriodo(r,nombre);
+    }
     return r;
   }
 
@@ -215,12 +220,13 @@
     actualizarBotonLimpiar();
     const r = medicionActual(), lugar = st.sel || D.titulo;
     const {a,b,ampliada,par,fin,inicio,neto,perdida,ganancia} = r;
-    const cobertura = ampliada ? "Bosque y otra vegetación" : r.copa ? "Copa dentro del polígono INEGI" : "Bosque con copa";
+    pintarSerieBase(r,lugar);
+    const cobertura = ajustada() ? "Estimación base 2021 · " + concepto() : ampliada ? "Bosque y otra vegetación" : "Bosque con copa";
     const periodo = enAnio() ? String(a) : b + " – " + a;
     const disponible = Number.isFinite(neto);
     const pct = disponible && inicio > 0 ? pctTxt(neto * 100 / inicio) : "";
     const valor = n => n == null ? "Sin dato" : ha(n);
-    const estado = r.distintas ? "Fuentes distintas" : par?.preliminar ? "Preliminar" : "";
+    const estado = r.distintas ? "Fuentes distintas" : r.referencia ? "Referencia entre sensores" : par?.preliminar ? "Preliminar" : "";
     ver("lugar").textContent = lugar;
     ver("lectura").textContent = [cobertura,periodo,estado].filter(Boolean).join("   ·   ");
     const tarjeta = (titulo,numero,nota,clase = "") =>
@@ -235,20 +241,21 @@
     ficha.hidden = !oficial;
     if (!oficial) ficha.replaceChildren();
     if (oficial) {
+      const escala = Math.max(105, (porcentaje ?? 0) + 3);
       const proporcion = porcentaje == null ? "Sin dato" : nf1.format(porcentaje) + " %";
-      ficha.innerHTML = `<div><span>Superficie oficial · INEGI</span><b>${valor(ref)}</b></div>
-        <div class="proporcion"><div class="riel"><div style="width:${Math.min(100,porcentaje ?? 0)}%"></div></div></div>
-        <div><span>Porcentaje cubierto en ${a}</span><b>${proporcion}</b></div>
+      ficha.innerHTML = `<div><span>Base 2021 · INEGI</span><b>${valor(ref)}</b></div>
+        <div class="proporcion"><div class="riel comparacion" style="--marca:${10000/escala}%"><div style="width:${100*(porcentaje ?? 0)/escala}%"></div></div></div>
+        <div><span>${a} respecto a 2021</span><b>${proporcion}</b></div>
         ${coropleta() ? "<small>Esta vista por municipio permite consultar el porcentaje. Para ver el polígono sobre el mapa, elige la capa de cobertura.</small>" : ""}`;
     }
     ver("indicadores").classList.toggle("anual",enAnio());
     ver("indicadores").innerHTML = enAnio()
-      ? tarjeta(cobertura,valor(fin),"Cobertura detectada en " + a,"actual")
-      : tarjeta("Cobertura en " + b, valor(inicio),"Inicio del periodo") +
-        tarjeta("Cobertura en " + a,valor(fin),"Fin del periodo","actual") +
+      ? tarjeta(cobertura,valor(fin),(oficial ? "Estimación en " : "Cobertura detectada en ") + a,"actual")
+      : tarjeta((oficial ? "Estimación en " : "Cobertura en ") + b, valor(inicio),"Inicio del periodo") +
+        tarjeta((oficial ? "Estimación en " : "Cobertura en ") + a,valor(fin),"Fin del periodo","actual") +
         tarjeta("Cambio neto",cambio,disponible ? (pct || "Sin base porcentual") : "Revisa las fuentes del periodo",
           disponible && neto ? (neto < 0 ? "baja" : "sube") : "");
-    const max = Math.max(ganancia,perdida,1);
+    const max = Math.max(ganancia ?? 0,perdida ?? 0,1);
     const barra = (nombre,cantidad,color) =>
       `<div class="renglon"><span>${nombre}</span><b>${valor(cantidad)}</b></div><div class="riel"><div style="background:var(--c-${color});width:${100*cantidad/max}%"></div></div>`;
     const incendio = par && (esSinDatos(par) || esParcial(par)) ? sinCapaTxt(par) : "";
@@ -263,38 +270,46 @@
       if (incendio) informe += aviso("Incendios · Datos incompletos. " + incendio + ". No se puede determinar la pérdida total por fuego.");
       if (par?.preliminar) informe += aviso("Medición preliminar de otra temporada. Interpreta el cambio con cautela.");
     } else informe = "<h3>Lectura del año</h3><p>La cobertura indica cuántas hectáreas tenían vegetación detectable en el año seleccionado. El interruptor Polígono oficial permite comparar esta medición con la superficie de referencia de INEGI.</p>";
-    if (r.copa && fin != null) informe += '<div class="metodo">Se mide la copa de árboles dentro del polígono INEGI con la serie rápida. Activa la otra vegetación para sumar arbustos y pastizales.</div>';
-    if (r.copa && fin == null) informe += aviso("La serie del polígono no cubre el año elegido. El mapa conserva la capa de referencia disponible.");
-    if (ampliada) informe += '<div class="metodo">' + esc("La serie ampliada ya incluye el polígono INEGI. La cobertura suma árboles y otra vegetación. " +
-      (r.z?.bosque != null ? ha(r.z.arb) + " de copa y " + ha(r.z.otra) + " de otra vegetación en " + a + "." : "Sin medición ampliada para " + a + ".")) + "</div>";
-
+    if (oficial) {
+      if (fin == null) informe += aviso("Sin estimación para el año seleccionado. La serie ajustada comprende 2010–2025.");
+      else {
+        const variacion = (centesimas(fin)-centesimas(ref))/100;
+        informe += `<div class="metodo"><b>Cómo se calcula</b><br>${valor(ref)} de base en 2021 ${signo(variacion)} ha de variación acumulada en ${concepto()}. La medición satelital de ${a} es ${valor(r.observada)}.</div>`;
+      }
+      if (ref && porcentaje > 100) informe += '<div class="metodo">Un valor mayor a 100 % indica crecimiento respecto a 2021. El límite geográfico sigue siendo el mismo.</div>';
+      if (r.referencia) informe += aviso("Antes de 2017 se usa otro sensor. Las estimaciones de esos años son orientativas respecto a 2021.");
+    } else if (ampliada && r.z?.bosque != null) {
+      informe += `<div class="metodo">Medición satelital de ${a} · ${ha(r.z.arb)} de copa y ${ha(r.z.otra)} de otra vegetación.</div>`;
+    }
     ver("informe").innerHTML = informe;
     if (st.vista === "cobertura" && par) {
       const titulo = ver("leyenda-titulo");
       titulo.textContent = "Capas · " + (ampliada && hayCambioAmp(par) ? "zona ampliada" : "zona arbolada");
       // La leyenda original describe toda la capa estatal, incluso con un municipio seleccionado.
       if (st.sel) titulo.textContent += " · totales estatales";
-      if (r.copa) {
+      if (oficial) {
         const total = medicionActual(null);
-        const valores = [null, total.inicio - total.perdida, null, total.perdida, total.ganancia];
+        const valores = [null, total.perdida == null ? null : total.observadaInicial - total.perdida, null, total.perdida, total.ganancia];
         for (const control of ver("leyenda").querySelectorAll("input[data-k]")) {
           const k = Number(control.dataset.k), etiqueta = control.parentElement;
           etiqueta.querySelector(".cifra-ha").textContent = Number.isFinite(valores[k]) ? ha(valores[k]) : "sin dato";
           if (k === 2) etiqueta.closest("li").hidden = true;
           if (k === 3) etiqueta.querySelector(".muestra").nextSibling.textContent = "Pérdida total";
         }
-        ver("nota-mapa").textContent = "Copa dentro del polígono INEGI · Serie rápida.";
+        ver("nota-mapa").textContent = "La leyenda muestra la cobertura medida y los cambios observados.";
       } else if (incendio) {
         const fuego = ver("leyenda").querySelector('[data-k="2"]')?.parentElement.querySelector(".cifra-ha");
         if (fuego) fuego.textContent = esSinDatos(par) ? "sin dato" : "datos parciales";
       }
     }
-    if (st.vista === "bosque" && (st.sel || r.copa)) {
-      ver("nota-mapa").textContent = "Cobertura detectada en " + lugar + " en " + a + " · " + valor(fin);
+    if (oficial && st.vista === "neto") ver("nota-mapa").textContent = "Cambio respecto a la estimación inicial de cada municipio. La leyenda indica el número de municipios.";
+    if (oficial && st.vista === "tendencia") ver("nota-mapa").textContent = "Variación porcentual media anual sobre la estimación de 2010, descontando los saltos por cambio de sensor.";
+    if (st.vista === "bosque" && (st.sel || oficial)) {
+      ver("nota-mapa").textContent = (oficial ? "Estimación en " : "Cobertura detectada en ") + lugar + " en " + a + " · " + valor(fin);
     }
     ver("analisis").hidden = !disponible || ampliada || r.copa;
     ver("exportar-consulta").onclick = () => descargarCSV("cobertura-" + a + ".csv",[
-      ["Territorio","Cobertura","Año inicial","Año final","Inicio (ha)","Final (ha)","Cambio (ha)","Pérdida (ha)","Ganancia (ha)","Superficie oficial INEGI (ha)","Porcentaje cubierto (%)","Estado","Limitación de incendios"],
-      [lugar,cobertura,enAnio() ? "" : b,a,inicio,fin,neto,perdida,ganancia,oficial ? ref : null,oficial && porcentaje != null ? porcentaje.toFixed(1) : null,estado,incendio]
+      ["Territorio","Cobertura","Año inicial","Año final","Inicio (ha)","Final (ha)","Cambio (ha)","Pérdida (ha)","Ganancia (ha)","Base 2021 (ha)","Respecto a 2021 (%)","Medición satelital final (ha)","Estado","Limitación de incendios"],
+      [lugar,cobertura,enAnio() ? "" : b,a,inicio,fin,neto,perdida,ganancia,oficial ? ref : null,oficial && porcentaje != null ? porcentaje.toFixed(3) : null,oficial ? r.observada : fin,estado,incendio]
     ]);
   }
