@@ -180,7 +180,7 @@ def test_c1_4_sin_cuenta_otra_cuenta_y_personal_no_confirman(guardabosque, usuar
         assert "form-confirmar-deposito" not in html and 'data-prueba="confirmar-deposito"' not in html
         assert client.post(url, datos).status_code == 403
     # Otra persona beneficiaria con su propia cuenta.
-    with reloj.en(FIRMA):
+    with reloj.en("2026-06-16 10:00"):
         _, (otro,) = contratadas("CC")
         ajena = cuenta_portal(otro)
     client.logout()

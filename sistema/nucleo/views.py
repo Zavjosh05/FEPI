@@ -956,6 +956,26 @@ def formato_estandar_pdf(request, folio, clave):
     return resp
 
 
+
+@login_required
+@xframe_options_sameorigin
+def revision_satelital_pdf(request, folio):
+    """W-79 (4.4) · Ficha PDF al vuelo de la última Revisión Satelital del expediente."""
+    from ejecucion import satelital
+    from .models import Expediente
+
+    exp = get_object_or_404(Expediente, folio=folio)
+    if not puede_ver_expediente(request.user, exp):
+        raise PermissionDenied("No tiene permiso para consultar esta revisión satelital.")
+    rev = exp.revisiones_satelitales.select_related("poligono", "registrada_por").order_by("-registrada_en", "-pk").first()
+    if rev is None:
+        raise Http404("El expediente no cuenta con revisión satelital registrada.")
+    pdf = satelital.generar_ficha_satelital_pdf(rev)
+    disp = "attachment" if request.GET.get("descargar") in ("1", "si", "sí") else "inline"
+    resp = HttpResponse(pdf, content_type="application/pdf")
+    resp["Content-Disposition"] = f'{disp}; filename="Revision_satelital-{exp.folio}.pdf"'
+    return resp
+
 @login_required
 @xframe_options_sameorigin
 def descargar_documento(request, pk):

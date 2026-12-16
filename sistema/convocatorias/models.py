@@ -197,14 +197,24 @@ class Convocatoria(models.Model):
             }
         if self.abre_recepcion and self.recepcion_permanente:
             return {"clave": "abierta", "etiqueta": "Recepción permanente", "color": "success", "abierta": True}
-        if self.cierre_recepcion and hoy <= self.cierre_recepcion:
+        cierre = self.cierre_vigente
+        if cierre and hoy <= cierre:
             return {
                 "clave": "abierta",
-                "etiqueta": f"Recepción abierta hasta el {self.cierre_recepcion:%d/%m/%Y}",
+                "etiqueta": f"Recepción abierta hasta el {cierre:%d/%m/%Y}",
                 "color": "success",
                 "abierta": True,
             }
-        if self.cierre_recepcion and hoy > self.cierre_recepcion:
+        if cierre and hoy > cierre:
+            from nucleo.plazos import modo_atemporal_activo
+
+            if modo_atemporal_activo() and self.fechas_demostracion:
+                return {
+                    "clave": "abierta",
+                    "etiqueta": f"Recepción abierta (demostración · cierre {cierre:%d/%m/%Y})",
+                    "color": "success",
+                    "abierta": True,
+                }
             if self.fecha_resultados and hoy >= self.fecha_resultados:
                 return {"clave": "resultados", "etiqueta": "Resultados publicados", "color": "primary", "abierta": False}
             return {"clave": "cerrada", "etiqueta": "Cerrada", "color": "secondary", "abierta": False}

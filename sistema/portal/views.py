@@ -169,6 +169,149 @@ def documento(request, folio, pk):
     return FileResponse(doc.archivo.open("rb"), filename=Path(doc.archivo.name).name, as_attachment=adjunto)
 
 
+@xframe_options_sameorigin
+def contrato_firmado(request, folio):
+    """W-79 (4.4) · Descarga del contrato firmado del expediente propio desde el portal."""
+    from pathlib import Path
+    from contrato.models import Contrato
+
+    exp = _expediente_permitido(request, folio)
+    contrato = Contrato.objects.filter(expediente=exp).first()
+    if contrato is None or not contrato.archivo_firmado:
+        raise Http404("No existe el contrato firmado.")
+    adjunto = request.GET.get("descargar") in ("1", "si", "sí")
+    return FileResponse(
+        contrato.archivo_firmado.open("rb"),
+        filename=Path(contrato.archivo_firmado.name).name,
+        as_attachment=adjunto,
+    )
+
+
+@xframe_options_sameorigin
+def adendum_archivo(request, folio, pk):
+    """W-79 (4.4) · Descarga de un adendum formalizado del expediente propio desde el portal."""
+    from pathlib import Path
+    from contrato.models import Adendum
+
+    exp = _expediente_permitido(request, folio)
+    ad = Adendum.objects.filter(pk=pk, contrato__expediente=exp).first()
+    if ad is None or not ad.archivo:
+        raise Http404("No existe el adendum.")
+    adjunto = request.GET.get("descargar") in ("1", "si", "sí")
+    return FileResponse(ad.archivo.open("rb"), filename=Path(ad.archivo.name).name, as_attachment=adjunto)
+
+
+@xframe_options_sameorigin
+def vale_pdf(request, folio, pk):
+    """W-79 (4.4) · Descarga del PDF del Vale de Planta del expediente propio desde el portal."""
+    from pathlib import Path
+    from contrato.models import ValePlanta
+
+    exp = _expediente_permitido(request, folio)
+    vale = ValePlanta.objects.filter(pk=pk, expediente=exp).first()
+    if vale is None or not vale.archivo:
+        raise Http404("No existe el vale de planta.")
+    adjunto = request.GET.get("descargar") in ("1", "si", "sí")
+    return FileResponse(
+        vale.archivo.open("rb"),
+        content_type="application/pdf",
+        filename=Path(vale.archivo.name).name,
+        as_attachment=adjunto,
+    )
+
+
+@xframe_options_sameorigin
+def vale_carta(request, folio, pk):
+    """W-79 (4.4) · Descarga de la carta compromiso de vale anticipado del expediente propio."""
+    from pathlib import Path
+    from contrato.models import ValePlanta
+
+    exp = _expediente_permitido(request, folio)
+    vale = ValePlanta.objects.filter(pk=pk, expediente=exp).first()
+    if vale is None or not vale.carta_compromiso:
+        raise Http404("No existe la carta compromiso del vale.")
+    adjunto = request.GET.get("descargar") in ("1", "si", "sí")
+    return FileResponse(
+        vale.carta_compromiso.open("rb"),
+        filename=Path(vale.carta_compromiso.name).name,
+        as_attachment=adjunto,
+    )
+
+
+@xframe_options_sameorigin
+def solicitud_pdf(request, folio):
+    """W-79 (4.4) · Solicitud Única o Declaratoria PDF al vuelo para el expediente propio en el portal."""
+    from django.http import HttpResponse
+    from nucleo.acuses import _pdf
+    from recepcion.solicitud_pdf import FormatoSolicitudNoDisponible, contexto_solicitud_pdf
+
+    exp = _expediente_permitido(request, folio)
+    solo_decl = request.GET.get("solo_declaratoria") in ("1", "si", "sí", "true")
+    try:
+        ctx = contexto_solicitud_pdf(exp, solo_declaratoria=solo_decl)
+    except FormatoSolicitudNoDisponible as exc:
+        return HttpResponse(str(exc), status=409, content_type="text/plain; charset=utf-8")
+    html = render_to_string("recepcion/pdf/solicitud_generada.html", ctx)
+    pdf = _pdf(html)
+    disp = "attachment" if request.GET.get("descargar") in ("1", "si", "sí") else "inline"
+    prefijo = "Declaratoria" if solo_decl else f"Solicitud_{exp.programa.clave}"
+    resp = HttpResponse(pdf, content_type="application/pdf")
+    resp["Content-Disposition"] = f'{disp}; filename="{prefijo}-{exp.folio}.pdf"'
+    return resp
+
+
+@xframe_options_sameorigin
+def fo_pb_502_pdf(request, folio):
+    """W-79 (4.4) · FO-PB-502 PDF al vuelo para el expediente propio en el portal."""
+    from django.http import HttpResponse
+    from django.utils import timezone
+    from nucleo.acuses import _pdf
+
+    exp = _expediente_permitido(request, folio)
+    if exp.programa.clave == "PEG":
+        raise Http404("FO-PB-502 no aplica a PEG.")
+    f502 = (exp.datos_solicitud or {}).get("fo_pb_502") or {}
+    html = render_to_string("recepcion/pdf/fo_pb_502.html", {
+        "exp": exp,
+        "f502": f502,
+        "numero_interior": (f502.get("dom_num_int") or "").strip() or "S/N",
+        "fecha_local": timezone.localtime(exp.fecha_recepcion),
+    })
+    pdf = _pdf(html)
+    disp = "attachment" if request.GET.get("descargar") in ("1", "si", "sí") else "inline"
+    resp = HttpResponse(pdf, content_type="application/pdf")
+    resp["Content-Disposition"] = f'{disp}; filename="FO_PB_502-{exp.folio}.pdf"'
+    return resp
+
+
+@xframe_options_sameorigin
+def verificacion_archivo(request, folio, pk):
+    """W-79 (4.4) · Acta/resumen de verificación concluida del expediente propio en el portal."""
+    from pathlib import Path
+    from ejecucion.models import Verificacion
+
+    exp = _expediente_permitido(request, folio)
+    verif = Verificacion.objects.filter(pk=pk, expediente=exp).first()
+    if verif is None or not verif.archivo:
+        raise Http404("No existe el documento de verificación.")
+    adjunto = request.GET.get("descargar") in ("1", "si", "sí")
+    return FileResponse(verif.archivo.open("rb"), filename=Path(verif.archivo.name).name, as_attachment=adjunto)
+
+
+@xframe_options_sameorigin
+def solicitud_persona_archivo(request, folio, pk):
+    """W-79 (4.4) · Archivo de solicitud de seguimiento del expediente propio en el portal."""
+    from pathlib import Path
+    from seguimiento.models import SolicitudPersona
+
+    exp = _expediente_permitido(request, folio)
+    sol = SolicitudPersona.objects.filter(pk=pk, expediente=exp).first()
+    if sol is None or not sol.archivo:
+        raise Http404("No existe el archivo de solicitud.")
+    adjunto = request.GET.get("descargar") in ("1", "si", "sí")
+    return FileResponse(sol.archivo.open("rb"), filename=Path(sol.archivo.name).name, as_attachment=adjunto)
+
+
 @require_POST
 def salir(request):
     request.session.pop(SESION_CONSULTA, None)

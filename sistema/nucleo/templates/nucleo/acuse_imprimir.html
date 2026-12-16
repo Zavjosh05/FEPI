@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load firmas_tags %}
 {% block titulo %}Imprimir acuse {{ acuse.folio }}{% endblock %}
 {% block contenido %}
 <style>
@@ -11,7 +12,8 @@
   .hoja-acuse { background: #fff; border: 1px solid #d7e2da; border-radius: .5rem; padding: 1.75rem; max-width: 920px; margin: 0 auto; }
   .encabezado-acuse { border-bottom: 2px solid #1f5130; padding-bottom: .75rem; margin-bottom: 1rem; }
   .sello-box { background: #f4f8f5; border: 1px solid #c5dacb; border-radius: .35rem; padding: .75rem 1rem; font-size: .82rem; word-break: break-all; }
-  .linea-firma { border-top: 1px solid #333; padding-top: .35rem; margin-top: 3rem; font-size: .85rem; }
+  .linea-firma { border-top: 1px solid #333; padding-top: .35rem; margin-top: .25rem; font-size: .85rem; }
+  .trazo-firma { min-height: 54px; display: flex; align-items: flex-end; justify-content: center; gap: .5rem; }
 </style>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-imprimir">
@@ -114,8 +116,36 @@
   {% endif %}
 
   <div class="row text-center mt-4">
-    <div class="col-6"><div class="linea-firma">Nombre y firma de quien entrega o recibe</div></div>
-    <div class="col-6"><div class="linea-firma">Nombre, firma y sello del personal de PROBOSQUE</div></div>
+    {% if acuse.expediente %}
+    <div class="col-6">
+      <div class="trazo-firma">{% firma_autografa acuse.expediente.solicitante.nombre "Persona beneficiaria / solicitante" %}</div>
+      <div class="linea-firma">
+        <strong>{{ acuse.expediente.solicitante.nombre }}</strong><br>
+        <span class="text-secondary small">Persona beneficiaria / solicitante</span>
+      </div>
+    </div>
+    <div class="col-6">
+      <div class="trazo-firma">
+        {% firma_autografa acuse.emitido_por "Personal de PROBOSQUE" %}
+        {% sello_probosque acuse.unidad.nombre fecha_local %}
+      </div>
+      <div class="linea-firma">
+        <strong>{{ acuse.emitido_por }}</strong><br>
+        <span class="text-secondary small">Personal emisor de PROBOSQUE{% if acuse.unidad %} · {{ acuse.unidad.nombre }}{% endif %}</span>
+      </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+      <div class="trazo-firma">
+        {% firma_autografa acuse.emitido_por "Personal de PROBOSQUE" %}
+        {% sello_probosque acuse.unidad.nombre fecha_local %}
+      </div>
+      <div class="linea-firma mx-auto" style="max-width:340px">
+        <strong>{{ acuse.emitido_por }}</strong><br>
+        <span class="text-secondary small">Personal emisor de PROBOSQUE{% if acuse.unidad %} · {{ acuse.unidad.nombre }}{% endif %}</span>
+      </div>
+    </div>
+    {% endif %}
   </div>
 </div>
 

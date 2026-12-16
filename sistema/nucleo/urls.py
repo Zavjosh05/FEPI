@@ -29,6 +29,7 @@ urlpatterns = [
     path("expediente/<str:folio>/digital/zip/", views.expediente_digital_zip, name="expediente_digital_zip"),
     path("expediente/<str:folio>/digital/documento/<int:pk>/identificacion/", views.documento_identificacion_pdf, name="documento_identificacion"),
     path("expediente/<str:folio>/digital/formato/<str:clave>/", views.formato_estandar_pdf, name="formato_estandar_pdf"),
+    path("expediente/<str:folio>/digital/satelital/", views.revision_satelital_pdf, name="revision_satelital_pdf"),
     path("expediente/<str:folio>/correccion/solicitar/", views.solicitar_correccion_vista, name="solicitar_correccion"),
     path("expediente/<str:folio>/correccion/reconfirmar/", views.reconfirmar_paso_vista, name="reconfirmar_paso"),
     path("correcciones/<int:pk>/resolver/", views.resolver_correccion_vista, name="resolver_correccion"),

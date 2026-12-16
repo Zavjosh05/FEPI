@@ -176,6 +176,26 @@ def archivo_solicitud(request, pk):
     return responder_archivo(request, s.archivo)
 
 
+def archivo_adendum(request, pk):
+    """W-79 (4.4) · Descarga protegida del archivo de un Adendum."""
+    from contrato.models import Adendum
+
+    ad = Adendum.objects.filter(pk=pk).select_related("contrato__expediente").first()
+    if ad is None or not ad.archivo:
+        raise Http404
+    expediente_visible(request, ad.contrato.expediente.folio)
+    return responder_archivo(request, ad.archivo)
+
+
+def archivo_prorroga(request, pk):
+    """W-79 (4.4) · Descarga protegida del archivo de una Prórroga."""
+    pr = Prorroga.objects.filter(pk=pk).select_related("expediente").first()
+    if pr is None or not pr.archivo:
+        raise Http404
+    expediente_visible(request, pr.expediente.folio)
+    return responder_archivo(request, pr.archivo)
+
+
 def contexto_reasignacion_exp(request, exp):
     u = request.user
     es_deleg = u.tipo_unidad == TipoUnidad.DELEGACION and u.unidad_id == exp.delegacion_id

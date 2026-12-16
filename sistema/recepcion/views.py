@@ -930,7 +930,11 @@ def _pagina_expediente(request, exp, pestana, form_poligono=None, errores_poligo
             contexto["form_reasignar_visita"] = ReasignarTecnicoForm(expediente=exp, auto_id="id_reasig_%s")
             contexto["form_resultado_visita"] = ResultadoVisitaForm(auto_id="id_resvis_%s")
     if pestana == "documentos":
-        from nucleo.expediente_digital import nombre_archivo_documento, nombre_explicito_documento
+        from nucleo.expediente_digital import (
+            arbol_expediente,
+            nombre_archivo_documento,
+            nombre_explicito_documento,
+        )
 
         docs_lista = list(
             exp.documentos.select_related("registrado_por", "unidad", "requisito", "expediente__ejercicio__programa")
@@ -940,6 +944,25 @@ def _pagina_expediente(request, exp, pestana, form_poligono=None, errores_poligo
             doc.nombre_explicito = nombre_explicito_documento(doc)
             doc.nombre_archivo_explicito = nombre_archivo_documento(doc)
         contexto["documentos_expediente"] = docs_lista
+
+        arbol = arbol_expediente(exp, para_portal=False)
+        docs_unificados = []
+        etapa_por_acuse = {}
+        for grupo in arbol:
+            for elem in grupo["elementos"]:
+                item = dict(elem)
+                item["etapa_nombre"] = grupo["nombre"]
+                item["etapa_carpeta"] = grupo["carpeta"]
+                if item.get("categoria") == "Acuse":
+                    etapa_por_acuse[item.get("id")] = grupo["nombre"]
+                else:
+                    docs_unificados.append(item)
+        acuses_lista = list(exp.acuses.select_related("emitido_por", "unidad").order_by("fecha_hora", "id"))
+        for ac in acuses_lista:
+            ac.etapa_nombre = etapa_por_acuse.get(ac.pk, "")
+        contexto["expediente_digital_etapas"] = arbol
+        contexto["documentos_unificados"] = docs_unificados
+        contexto["acuses_expediente"] = acuses_lista
     if pestana == "trazabilidad":
         from nucleo.trazabilidad import historial_expediente
 

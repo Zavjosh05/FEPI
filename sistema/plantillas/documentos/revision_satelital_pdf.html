@@ -1,0 +1,47 @@
+{% extends "documentos/_base_pdf.html" %}
+{% block cuerpo %}
+<table>
+  <tr><th>Programa y ejercicio</th><td>{{ exp.ejercicio.programa.nombre }} {{ exp.ejercicio.anio }}</td></tr>
+  <tr><th>Folio de solicitud</th><td>{{ exp.folio }}</td></tr>
+  <tr><th>Predio y municipio</th><td>{{ exp.predio.nombre }}, {{ exp.predio.municipio.nombre }}</td></tr>
+  <tr><th>Persona solicitante / beneficiaria</th><td>{{ exp.solicitante.nombre }}</td></tr>
+  <tr><th>Delegación</th><td>{{ exp.delegacion.nombre }}</td></tr>
+  <tr><th>Fecha de revisión satelital</th><td>{{ fecha_revision_local|date:"d/m/Y H:i:s" }} h (hora del centro de México)</td></tr>
+  <tr><th>Registrada por</th><td>{{ revision.registrada_por }}{% if revision.unidad %} · {{ revision.unidad.nombre }}{% endif %}</td></tr>
+  <tr><th>Resultado preliminar</th><td><strong>{{ revision.get_resultado_display }}</strong></td></tr>
+  {% if revision.poligono_id %}
+  <tr><th>Polígono analizado</th><td>Superficie {{ revision.poligono.superficie_ha }} ha (levantado {{ revision.poligono.fecha_levantamiento|date:"d/m/Y"|default:"—" }})</td></tr>
+  {% endif %}
+</table>
+
+<h2>Análisis preliminar y motivo</h2>
+<div class="nota">{{ revision.motivo|default:"Sin observaciones registradas." }}</div>
+
+{% if cifras_filas %}
+<h2>Cifras satelitales (Sentinel-2 · Calculadora forestal)</h2>
+<table class="detalle">
+  <thead><tr><th>Indicador</th><th>Valor</th></tr></thead>
+  <tbody>
+  {% for etiqueta, valor in cifras_filas %}
+    <tr><td>{{ etiqueta }}</td><td>{{ valor }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+{% if revision.corridas %}
+<h2>Corridas y capas consultadas</h2>
+<table class="detalle">
+  <thead><tr><th>Capa / Corrida</th></tr></thead>
+  <tbody>
+  {% for c in revision.corridas %}
+    <tr><td>{{ c }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+<div class="nota">
+  <strong>Carácter estrictamente preliminar (gabinete):</strong> Esta ficha satelital es un apoyo previo a la verificación en campo (HU-4.2). No cambia el estado del expediente ni autoriza o bloquea pagos por sí sola.
+</div>
+{% endblock %}

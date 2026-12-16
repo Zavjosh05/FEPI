@@ -359,12 +359,12 @@
         "tipo_reporte": "reporte_mensual",
         "primer_periodo": "mes_de_la_firma",
         "meses_por_ministracion": {
-          "1": 1,
-          "2": 2,
-          "3": 2,
-          "4": null
+          "1": 3,
+          "2": 3,
+          "3": 3,
+          "4": 3
         },
-        "supuesto_correspondencia": "Las ROP no dicen qué meses cubre cada ministración (R-18; reglas/PEG.json, periodos_reportes y ministraciones). Supuesto configurable: cada ministración cubre los meses que van desde la ministración previa. Se reporta desde el mes de la firma del contrato (Convocatoria base quinta, actividad VII, línea 9534) y la ministración 1 cubre ese primer mes, la 2 los dos siguientes, la 3 los dos siguientes y la 4 el resto del ejercicio. Por confirmar con el cliente.",
+        "supuesto_correspondencia": "Las ROP no dicen qué meses cubre cada ministración (R-18, D-170; reglas/PEG.json, periodos_reportes y ministraciones). Supuesto configurable: cada una de las 4 ministraciones cubre 3 reportes mensuales consecutivos (4 × 3 = 12 meses del ejercicio). En modo oficial se cuentan desde el mes de la firma del contrato (Convocatoria base quinta, actividad VII, línea 9534); en modo atemporal de demostración se exponen los 12 meses del ejercicio. Por confirmar con el cliente.",
         "supuesto_periodos": "Los 12 periodos son los meses calendario del ejercicio (derivados: las ROP hablan de «reportes mensuales» sin publicar el calendario de entrega) y las 4 ministraciones del 25 % son un supuesto del archivo de reglas (R-18).",
         "fundamento_revision": "ROP PEG 8.1.7 l) (líneas 8814 y 8815): los reportes se entregan en las oficinas de la Delegación; Convocatoria base quinta, actividad VII (líneas 9534 a 9538): se revisan mensualmente desde la firma; 10.1 fr. XV (línea 9028): la Delegación recaba el acuse de recibo del depósito.",
         "fundamento_evaluacion": "ROP PEG, glosario «Evaluación interna» (líneas 8433 y 8434) y 10.1 fr. XIII (líneas 9024 y 9025): la Dirección de Protección Forestal evalúa los reportes para constatar el cumplimiento de las actividades comprometidas.",

@@ -298,7 +298,7 @@ def test_hu_5_1_oficios_por_emitir_solo_donde_el_pago_lo_pide_y_queda_por_pagar(
         solicitudes.emitir_oficio(deleg_cc, cc)
 
 
-def test_hu_5_1_el_siguiente_paso_de_peg_no_sugiere_el_oficio(client, contratadas, usuarios, pdf):
+def test_hu_5_1_el_siguiente_paso_de_peg_no_sugiere_el_oficio(client, contratadas, usuarios, pdf, monkeypatch):
     """RU-32: en PEG no hay oficio. Se pide la cuenta, luego el reporte y, en la Dirección, lo que falta de la evaluación;
     el control de cada paso está en la pantalla a la que lleva."""
     from ejecucion import comprobaciones, reportes
@@ -308,6 +308,7 @@ def test_hu_5_1_el_siguiente_paso_de_peg_no_sugiere_el_oficio(client, contratada
 
     with reloj.en("2026-06-16 10:00"):
         _, (exp,) = contratadas("PEG")
+    monkeypatch.setitem(reportes.config(exp), "meses_por_ministracion", {"1": 1, "2": 2, "3": 2, "4": None})
     deleg, dpf = delegado_de(usuarios, exp), usuarios["dir_dpf"]
 
     def paso(usuario, cuando):

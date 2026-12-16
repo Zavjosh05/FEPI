@@ -1,4 +1,4 @@
-<!doctype html>
+{% load firmas_tags %}<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -16,8 +16,14 @@
   th, td { text-align: left; vertical-align: top; padding: 3px 6px; border-bottom: 1px solid #ddd; font-size: 9pt; }
   th { background: #eef3ef; }
   .datos th { width: 32%; background: none; font-weight: normal; color: #444; }
-  .firmas td { border: none; width: 50%; text-align: center; padding-top: 40px; }
-  .firmas span { border-top: 1px solid #333; display: inline-block; width: 82%; padding-top: 3px; font-size: 8.5pt; }
+  .firmas { margin-top: 24px; width: 100%; page-break-inside: avoid; break-inside: avoid; }
+  .firmas td { border: none; width: 50%; text-align: center; vertical-align: bottom; padding: 8px 10px 4px 10px; }
+  .firma-trazo { min-height: 46px; text-align: center; margin-bottom: -4px; }
+  .firma-trazo svg { max-width: 155px; max-height: 48px; vertical-align: bottom; }
+  .firma-linea { border-top: 1px solid #333; width: 84%; margin: 4px auto 3px auto; }
+  .firma-nombre { font-size: 8.5pt; font-weight: bold; color: #1d1d1d; }
+  .firma-cargo { font-size: 7.8pt; color: #444; }
+  .sello-svg { display: inline-block; vertical-align: middle; max-width: 76px; max-height: 76px; margin-left: 4px; }
   .pie { margin-top: 16px; font-size: 7.5pt; color: #666; }
 </style>
 </head>
@@ -42,7 +48,23 @@
     <tbody>{% for r in renglones %}<tr><td>{{ r.especie }}</td><td>{{ r.cantidad }}</td></tr>{% endfor %}
     <tr><th>Total</th><th>{{ total }}</th></tr></tbody>
   </table>
-  <table class="firmas"><tr><td><span>Por PROBOSQUE<br>{{ exp.delegacion.nombre }}</span></td><td><span>La persona beneficiaria<br>{{ exp.solicitante.nombre }}</span></td></tr></table>
+  <table class="firmas"><tr>
+    <td>
+      <div class="firma-trazo">
+        {% if vale.entregado_por %}{% firma_autografa vale.entregado_por exp.delegacion.nombre ancho=150 alto=48 %}{% else %}{% firma_autografa exp.delegacion.nombre "Por PROBOSQUE" ancho=150 alto=48 %}{% endif %}
+        {% sello_probosque exp.delegacion.nombre fecha "PROBOSQUE · VALE" "#4a2c5a" 76 %}
+      </div>
+      <div class="firma-linea"></div>
+      <div class="firma-nombre">{% if vale.entregado_por %}{{ vale.entregado_por.get_full_name|default:vale.entregado_por }}{% else %}{{ exp.delegacion.nombre }}{% endif %}</div>
+      <div class="firma-cargo">Por PROBOSQUE · {{ exp.delegacion.nombre }}</div>
+    </td>
+    <td>
+      <div class="firma-trazo">{% firma_autografa exp.solicitante.nombre "La persona beneficiaria" ancho=160 alto=48 %}</div>
+      <div class="firma-linea"></div>
+      <div class="firma-nombre">{{ exp.solicitante.nombre }}</div>
+      <div class="firma-cargo">La persona beneficiaria</div>
+    </td>
+  </tr></table>
   <div class="pie">Un vale vencido no es válido: el vivero no entrega planta con él. Documento generado por el Sistema de programas de PROBOSQUE.</div>
 </body>
 </html>

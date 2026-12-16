@@ -74,18 +74,23 @@ def tipo_de_envio(expediente, clave):
 
 def periodos(expediente):
     """Meses cubiertos por el contrato, incluidos los futuros para el calendario y las ministraciones."""
+    from nucleo.plazos import modo_atemporal_activo
+
     contrato = getattr(expediente, "contrato", None)
     if not contrato or not contrato.firmado:
         return []
+    todos = [p for p in (expediente.ejercicio.datos or {}).get("periodos_reportes", []) if isinstance(p, dict)]
+    if modo_atemporal_activo():
+        return todos
     desde = timezone.localtime(contrato.firmado_en).date()
-    return [p for p in (expediente.ejercicio.datos or {}).get("periodos_reportes", [])
-            if isinstance(p, dict) and date.fromisoformat(p["fin"]) >= desde]
+    return [p for p in todos if date.fromisoformat(p["fin"]) >= desde]
 
 
 def periodo_iniciado(periodo, hoy):
+    from nucleo.plazos import modo_atemporal_activo
     from .reportes import piloto_sin_fechas
 
-    return date.fromisoformat(periodo["inicio"]) <= hoy or piloto_sin_fechas()
+    return date.fromisoformat(periodo["inicio"]) <= hoy or piloto_sin_fechas() or modo_atemporal_activo()
 
 
 def periodos_disponibles(expediente, hoy=None):

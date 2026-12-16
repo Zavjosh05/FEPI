@@ -32,10 +32,14 @@ def _verificar_plantacion(exp, delegacion, pdf):
     ("PEG", "2026-06-16", ("2026-07-20", "2026-09-21", "2026-11-20", "2027-01-20")),
 ])
 def test_hu_4_1_el_acceso_se_conserva_tras_cada_pago(
-        programa, firma, fechas_pago, firmado, usuarios, client, pdf, settings):
+        programa, firma, fechas_pago, firmado, usuarios, client, pdf, settings, monkeypatch):
+    from ejecucion import reportes
+
     settings.PILOTO_SIN_FECHAS = False
     with reloj.en(f"{firma} 10:00"):
         exp = firmado(programa, curp=CURPS.get(programa))
+        if programa == "PEG":
+            monkeypatch.setitem(reportes.config(exp), "meses_por_ministracion", {"1": 1, "2": 2, "3": 2, "4": None})
         acuse, codigo, _ = _activar(exp)
         curp = exp.beneficiaria.curp
         titular = cuentas.primer_acceso(curp, codigo, CONTRASENA_PORTAL)

@@ -205,7 +205,8 @@ def nombres_sugeridos(expediente):
 @registra_usuario
 def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, archivo, verificacion,
                     elementos=None, observaciones="", momento=None, tipo_firma=TipoFirma.AUTOGRAFA,
-                    certificado_efirma=None, llave_efirma=None, contrasena_efirma=""):
+                    certificado_efirma=None, llave_efirma=None, contrasena_efirma="",
+                    autogenerar_pdf=False):
     """La Delegación registra el contrato firmado (firma autógrafa digitalizada o firma electrónica e.firma X.509).
 
     ``verificacion``: claves de los puntos verificados (deben ser todos). ``elementos``: ``{clave: {"archivo", "dato"}}``
@@ -240,7 +241,8 @@ def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, 
         raise ValidationError("Indique el nombre de quien firma.")
     if tipo_firma not in TipoFirma.values:
         raise ValidationError("Tipo de firma no reconocido.")
-    _validar_archivo(archivo, "el contrato firmado digitalizado")
+    if archivo is not None or not autogenerar_pdf:
+        _validar_archivo(archivo, "el contrato firmado digitalizado")
     sello_efirma = None
     if tipo_firma == TipoFirma.ELECTRONICA:
         sello_efirma = firma_electronica.firmar_registro(
@@ -305,6 +307,25 @@ def registrar_firma(usuario, expediente, firmado_en, firmante, firmante_nombre, 
     en_programada = not fuera_de_plazo and not (
         programada is not None and programada.tiene_fecha and dia_firma > programada.vencimiento
     )
+    if archivo is None:
+        from . import contratos as mod_contratos
+
+        efirma_bloque = None
+        if sello_efirma:
+            efirma_bloque = {
+                "firmante_nombre": sello_efirma.get("firmante_nombre") or firmante_nombre.strip(),
+                "firmante_rfc_curp": sello_efirma.get("firmante_rfc_curp", ""),
+                "certificado_serie": sello_efirma.get("certificado_serie", ""),
+                "certificado_emisor": sello_efirma.get("certificado_emisor", ""),
+                "cadena_original": sello_efirma.get("cadena_original", ""),
+                "sello_digital": sello_efirma.get("sello_digital", ""),
+            }
+        archivo = mod_contratos.generar_contrato_firmado_pdf(
+            contrato,
+            firmantes={"beneficiaria": firmante_nombre.strip(), "probosque": str(usuario)},
+            fecha_firma=firmado_en,
+            efirma_bloque=efirma_bloque,
+        )
     contenido = _contenido(archivo)
     with transaction.atomic():
         contrato.estado = EstadoContrato.FIRMADO

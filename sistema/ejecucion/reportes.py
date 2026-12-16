@@ -114,7 +114,7 @@ def ministracion_de_periodo(expediente, clave):
 
 
 def grupos_ministracion(expediente):
-    """Reparto vigente de periodos por ministración (supuesto R-18: 1, 2, 2 y meses restantes desde la firma).
+    """Reparto vigente de periodos por ministración (supuesto R-18/D-170 configurable en datos/ejecucion.json).
     Identifica los grupos sin meses asignados en firmas tardías y explica por qué se detiene el pago."""
     cfg = config(expediente)
     if cfg is None:
@@ -148,10 +148,14 @@ def grupos_ministracion(expediente):
                     f"solo alcanzan hasta la ministración {ultima_con_meses}"
                     if ultima_con_meses else "no cubren ninguna ministración"
                 )
+                reparto_txt = ", ".join(
+                    "resto" if meses_cfg[k] is None else str(meses_cfg[k])
+                    for k in sorted(meses_cfg, key=int)
+                )
                 g["motivo_detencion"] = (
                     f"Pago detenido en la ministración {g['numero']}: el contrato se firmó en {mes_firma} y los "
-                    f"{len(todos)} periodo(s) del ejercicio {cubre_txt} bajo el reparto vigente (1, 2, 2 y meses "
-                    "restantes desde la firma). Este grupo queda sin meses asignados hasta que PROBOSQUE defina "
+                    f"{len(todos)} periodo(s) del ejercicio {cubre_txt} bajo el reparto vigente ({reparto_txt} "
+                    "meses por ministración). Este grupo queda sin meses asignados hasta que PROBOSQUE defina "
                     "la distribución para firmas tardías."
                 )
     return grupos
@@ -199,7 +203,9 @@ def situacion(expediente, periodo, hoy=None):
     if ev is not None:
         estado = ev.resultado
     elif c is None:
-        automatico = fecha_limite_periodo(periodo) < hoy
+        from nucleo.plazos import modo_atemporal_activo
+
+        automatico = False if modo_atemporal_activo() else fecha_limite_periodo(periodo) < hoy
         estado = ResultadoEvaluacion.NO_ENTREGO if automatico else SIN_REPORTE
     elif rev is None:
         estado = POR_REVISAR
@@ -213,9 +219,13 @@ def situacion(expediente, periodo, hoy=None):
 
 
 def _en_vigencia_contrato(expediente, periodo, hoy):
+    from nucleo.plazos import modo_atemporal_activo
+
     contrato = getattr(expediente, "contrato", None)
     if not contrato or not contrato.firmado:
         return False
+    if modo_atemporal_activo():
+        return True
     desde = timezone.localtime(contrato.firmado_en).date()
     return _fecha(periodo["fin"]) >= desde and _fecha(periodo["inicio"]) <= hoy
 
@@ -306,11 +316,14 @@ def periodos_por_evaluar(usuario):
         for p in (ej.datos or {}).get("periodos_reportes", []):
             if not isinstance(p, dict):
                 continue
+            from nucleo.plazos import modo_atemporal_activo
+
+            atemporal = piloto_sin_fechas() or modo_atemporal_activo()
             en_curso = fecha_limite_periodo(p) >= hoy
-            if en_curso and not piloto_sin_fechas():
+            if en_curso and not atemporal:
                 continue
             filas = tabla_del_periodo(ej, p["clave"], usuario, hoy)
-            sin_enviar = filas_sin_enviar(filas, en_curso)
+            sin_enviar = filas_sin_enviar(filas, en_curso or atemporal)
             if not sin_enviar:
                 continue
             pendientes = [f for f in sin_enviar if f["estado"] in (POR_REVISAR, POR_EVALUAR)]
@@ -446,11 +459,14 @@ def enviar_evaluacion(usuario, ejercicio, periodo, momento=None, expedientes=Non
     ahora = momento or timezone.now()
     hoy = timezone.localtime(ahora).date()
     limite = fecha_limite_periodo(p)
+    from nucleo.plazos import modo_atemporal_activo
+
+    atemporal = piloto_sin_fechas() or modo_atemporal_activo()
     en_curso = hoy <= limite
-    if en_curso and not piloto_sin_fechas():
+    if en_curso and not atemporal:
         raise ValidationError(f"El plazo de entrega de {p['nombre']} todavía no termina. "
                               f"Se puede entregar hasta el {limite:%d/%m/%Y} inclusive.")
-    filas = filas_sin_enviar(tabla_del_periodo(ejercicio, periodo, usuario, hoy), en_curso)
+    filas = filas_sin_enviar(tabla_del_periodo(ejercicio, periodo, usuario, hoy), en_curso or atemporal)
     if expedientes is not None:
         ids = {e.pk for e in expedientes}
         filas = [f for f in filas if f["expediente"].pk in ids]

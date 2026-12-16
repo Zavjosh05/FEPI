@@ -74,8 +74,14 @@ class ValePlanta(models.Model):
         return self.completado_en is not None
 
     def vencido(self, hoy=None):
+        from nucleo.plazos import modo_atemporal_activo
+
+        if self.surtido:
+            return False
+        if hoy is None and modo_atemporal_activo():
+            return False
         hoy = hoy or timezone.localdate()
-        return self.vence_el is not None and hoy > self.vence_el and not self.surtido
+        return self.vence_el is not None and hoy > self.vence_el
 
     def situacion(self, hoy=None):
         """«surtido», «repuesto», «vencido» o «vigente»."""

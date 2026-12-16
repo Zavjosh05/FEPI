@@ -14,5 +14,13 @@ urlpatterns = [
     path("expediente/<str:folio>/digital/zip/", views.expediente_digital_zip, name="expediente_digital_zip"),
     path("expediente/<str:folio>/documento/<int:pk>/", views.documento, name="documento"),
     path("expediente/<str:folio>/acuse/<str:acuse_folio>/", views.acuse, name="acuse"),
+    path("expediente/<str:folio>/contrato-firmado/", views.contrato_firmado, name="contrato_firmado"),
+    path("expediente/<str:folio>/adendum/<int:pk>/", views.adendum_archivo, name="adendum_archivo"),
+    path("expediente/<str:folio>/vale/<int:pk>/pdf/", views.vale_pdf, name="vale_pdf"),
+    path("expediente/<str:folio>/vale/<int:pk>/carta/", views.vale_carta, name="vale_carta"),
+    path("expediente/<str:folio>/solicitud-pdf/", views.solicitud_pdf, name="solicitud_pdf"),
+    path("expediente/<str:folio>/fo-pb-502/", views.fo_pb_502_pdf, name="fo_pb_502_pdf"),
+    path("expediente/<str:folio>/verificacion/<int:pk>/", views.verificacion_archivo, name="verificacion_archivo"),
+    path("expediente/<str:folio>/solicitud-persona/<int:pk>/", views.solicitud_persona_archivo, name="solicitud_persona_archivo"),
     path("salir/", views.salir, name="salir"),
 ]

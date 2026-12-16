@@ -25,6 +25,73 @@ SALIDA = RAIZ / "datos_prueba_programas"
 
 _MOD_VARIACIONES = None
 _MOD_CASOS = None
+_MOD_DOCS_PRUEBA = None
+_MOD_FIRMAS_GRAFICAS = None
+
+
+def _documentos_prueba():
+    global _MOD_DOCS_PRUEBA
+    if _MOD_DOCS_PRUEBA is None:
+        ruta = SISTEMA / "nucleo" / "documentos_prueba.py"
+        spec = importlib.util.spec_from_file_location("nucleo_documentos_prueba", ruta)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _MOD_DOCS_PRUEBA = mod
+    return _MOD_DOCS_PRUEBA
+
+
+def _firmas_graficas():
+    global _MOD_FIRMAS_GRAFICAS
+    if _MOD_FIRMAS_GRAFICAS is None:
+        ruta = SISTEMA / "nucleo" / "firmas_graficas.py"
+        spec = importlib.util.spec_from_file_location("nucleo_firmas_graficas", ruta)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _MOD_FIRMAS_GRAFICAS = mod
+    return _MOD_FIRMAS_GRAFICAS
+
+
+def pdf_firmado(titulo, lineas, firmantes, con_sello=False):
+    """W-79 (3.3) · Genera un PDF de prueba con trazos de firma autógrafa (rúbrica) y sello opcional."""
+    import hashlib
+    import random
+
+    dp = _documentos_prueba()
+    semilla = hashlib.sha256((titulo + "|" + "|".join(str(x) for x in lineas)).encode("utf-8")).hexdigest()
+    rng = random.Random(semilla)
+    pag = dp.Pagina(rng, escaneo=False)
+    pag.membrete("PROBOSQUE · DOCUMENTO DE PRUEBA", "Sistema de programas forestales 2026", derecha=("EJEMPLO FICTICIO", "SIN VALIDEZ OFICIAL"))
+    pag.titulo(titulo, tam=12)
+    for linea in lineas:
+        pag.parrafo(str(linea), tam=9.5, despues=5)
+    personas = [(str(n), str(c)) for n, c in (firmantes or []) if str(n).strip()]
+    if not personas:
+        personas = [("Persona beneficiaria", "Firma de conformidad")]
+    sello_txt = ("PROBOSQUE", "ESTADO DE MEXICO", "PRUEBA 2026") if con_sello else None
+    pag.firmas(personas, firmadas=True, sello=sello_txt)
+    return dp._armar([pag], titulo, "Documento de prueba generado para demostración · Sin validez oficial.")
+
+
+def _firmantes_info(info, fname=""):
+    sol = info.get("solicitante") or {}
+    if isinstance(sol.get("guardabosque"), dict) and sol["guardabosque"].get("nombre_completo"):
+        persona = sol["guardabosque"]["nombre_completo"]
+        cargo_p = "Persona Guardabosque"
+    else:
+        persona = sol.get("nombre_completo") or sol.get("nombre") or info.get("predio") or "Persona beneficiaria"
+        cargo_p = "Persona beneficiaria / solicitante"
+    nombre_archivo = (fname or "").lower()
+    if "contrato_firmado" in nombre_archivo:
+        return [
+            (persona, cargo_p),
+            (f"Delegación {info.get('municipio', 'PROBOSQUE')}", "Por PROBOSQUE"),
+        ], True
+    if "informe_final" in nombre_archivo or "fo_pb_509" in nombre_archivo or "aviso_termino" in nombre_archivo:
+        return [(persona, cargo_p), (info.get("predio", "Núcleo / Predio"), "Vo. Bo. / Recepción")], True
+    if "minuta" in nombre_archivo or "bitacora" in nombre_archivo or "propuesta" in nombre_archivo or "fo_pb_520" in nombre_archivo:
+        tecnico = (info.get("tecnico_sugerido") or "Personal técnico forestal").split("(")[0].strip()[:60]
+        return [(persona, cargo_p), (tecnico, "Prestador / Personal técnico")], True
+    return [(persona, cargo_p)], False
 
 # Un ejemplo distinto por periodo. El calendario del contrato determina cuáles se entregan.
 REPORTES_PEG = [
@@ -59,13 +126,22 @@ def soportes_peg(info, reglas):
         if n == 1:
             continue
         monto = Decimal(str(reglas["montos"][0]["monto"])) * reglas["ministraciones"][n - 1]["porcentaje"] / 100
-        archivos[archivo] = pdf_simple(f"PEG 2026 - Acuse de depósito de la ministración {n}", [
-            *datos, f"Referencia: DEP-PEG-2026-{n:04d}", f"Importe recibido: ${monto:,.2f} MXN",
-            "Confirmo la recepción del depósito en mi cuenta. Firma simulada de la persona beneficiaria.", prueba])
-    archivos[INFORME_PEG] = pdf_simple("PEG 2026 - Constancia de informe al núcleo agrario", [
-        *datos, "El comisariado recibió el informe de actividades del ejercicio 2026 y la bitácora de recorridos.",
-        "Se comunicaron las acciones de vigilancia, prevención de incendios y conservación del bosque.",
-        "Recepción y firma simuladas del comisariado.", prueba])
+        guardabosque = info["solicitante"]["guardabosque"]["nombre_completo"]
+        archivos[archivo] = pdf_firmado(
+            f"PEG 2026 - Acuse de depósito de la ministración {n}",
+            [*datos, f"Referencia: DEP-PEG-2026-{n:04d}", f"Importe recibido: ${monto:,.2f} MXN",
+             "Confirmo la recepción del depósito en mi cuenta bancaria.", prueba],
+            [(guardabosque, "Persona Guardabosque"), ("PROBOSQUE", "Recepción de acuse")],
+            con_sello=True,
+        )
+    guardabosque = info["solicitante"]["guardabosque"]["nombre_completo"]
+    archivos[INFORME_PEG] = pdf_firmado(
+        "PEG 2026 - Constancia de informe al núcleo agrario",
+        [*datos, "El comisariado recibió el informe de actividades del ejercicio 2026 y la bitácora de recorridos.",
+         "Se comunicaron las acciones de vigilancia, prevención de incendios y conservación del bosque.", prueba],
+        [(guardabosque, "Persona Guardabosque"), (f"Comisariado · {info['predio']}", "Recepción y Vo. Bo.")],
+        con_sello=True,
+    )
     return archivos
 
 
@@ -73,16 +149,28 @@ def reporte_peg(info, numero, mes, actividad, resultado):
     from html import escape
     from weasyprint import HTML
 
-    persona = escape(info["solicitante"]["guardabosque"]["nombre_completo"])
-    nucleo = escape(info["predio"])
+    fg = _firmas_graficas()
+    persona_raw = info["solicitante"]["guardabosque"]["nombre_completo"]
+    nucleo_raw = info["predio"]
+    persona = escape(persona_raw)
+    nucleo = escape(nucleo_raw)
+    firma_gb = fg.firma_autografa_svg(persona_raw, "Persona Guardabosque", ancho=165, alto=48)
+    firma_com = fg.firma_autografa_svg(f"Comisariado de {nucleo_raw}", "Visto bueno · Comisariado", ancho=165, alto=48)
+    sello_com = fg.sello_institucional_svg(nucleo_raw, f"2026-{numero:02d}", "COMISARIADO · PEG", "#2b4d38", 72)
     return HTML(string=f"""<!doctype html><html lang="es"><meta charset="utf-8">
     <style>
-      @page {{ size: A4; margin: 24mm 21mm; }}
-      body {{ font: 12pt/1.5 sans-serif; color: #193934 }}
+      @page {{ size: A4; margin: 22mm 20mm; }}
+      body {{ font: 11.5pt/1.45 sans-serif; color: #193934 }}
       header {{ border-top: 6pt solid #16604d; padding-top: 12pt; font-size: 10pt; letter-spacing: 1pt }}
-      h1 {{ margin: 26pt 0 0; font-size: 23pt }} h2 {{ margin: 0 0 22pt; color: #16604d }}
-      section {{ background: #edf5f1; padding: 15pt }} h3 {{ margin: 24pt 0 3pt; font-size: 13pt }}
-      p {{ margin: 0 }} footer {{ margin-top: 42pt; padding-top: 12pt; border-top: 1pt solid #94aea6; font-size: 10pt }}
+      h1 {{ margin: 22pt 0 0; font-size: 22pt }} h2 {{ margin: 0 0 18pt; color: #16604d }}
+      section {{ background: #edf5f1; padding: 14pt }} h3 {{ margin: 18pt 0 3pt; font-size: 12.5pt }}
+      p {{ margin: 0 }}
+      .firmas {{ width: 100%; border-collapse: collapse; margin-top: 32pt; break-inside: avoid; }}
+      .firmas td {{ width: 50%; text-align: center; vertical-align: bottom; padding: 6pt 10pt; }}
+      .linea {{ border-top: 1pt solid #193934; width: 85%; margin: 4pt auto; }}
+      .nom {{ font-size: 9.5pt; font-weight: bold; }}
+      .cargo {{ font-size: 8.5pt; color: #476861; }}
+      footer {{ margin-top: 18pt; padding-top: 8pt; border-top: 1pt solid #94aea6; font-size: 8.5pt; color: #567 }}
     </style>
     <header>PROGRAMA ESTATAL DE GUARDABOSQUES · PEG 2026</header>
     <h1>Reporte mensual de actividades</h1><h2>{mes.capitalize()} 2026 · 2026-{numero:02d}</h2>
@@ -91,7 +179,11 @@ def reporte_peg(info, numero, mes, actividad, resultado):
     <h3>Actividad realizada</h3><p>{actividad}</p>
     <h3>Resultado del recorrido</h3><p>{resultado}</p>
     <h3>Registro del mes</h3><p>Bitácora PEG-2026-{numero:02d} · {6 + numero % 5} recorridos de vigilancia.</p>
-    <footer>Firma de prueba · {persona}<br>Datos ficticios para el portal de demostración. Sin validez oficial.</footer>
+    <table class="firmas"><tr>
+      <td><div>{firma_gb}</div><div class="linea"></div><div class="nom">{persona}</div><div class="cargo">Persona Guardabosque</div></td>
+      <td><div>{firma_com}{sello_com}</div><div class="linea"></div><div class="nom">Comisariado · {nucleo}</div><div class="cargo">Visto bueno del núcleo agrario</div></td>
+    </tr></table>
+    <footer>Datos ficticios para el portal de demostración. Sin validez oficial.</footer>
     </html>""").write_pdf()
 
 
@@ -2622,9 +2714,25 @@ def _contenido_archivos(clave, info, reglas, reqs_en_base=None):
         if fname.startswith("comprobante_cuenta_"):
             archivos[fname] = _estado_cuenta(clave, info, desc)
             continue
-        archivos[fname] = pdf_simple(desc, [f"Programa: {_prog(clave)} - {info['nombre']}",
-                                            f"Predio / Nucleo: {info['predio']} ({info['municipio']})",
-                                            "Archivo de prueba para recorrido completo del tramite."])
+        _palabras_firmables = (
+            "contrato", "carta_compromiso", "propuesta", "fo_pb_520", "informe_final",
+            "fo_pb_509", "aviso_termino", "minuta", "bitacora", "acuse_deposito",
+            "evidencia_informe", "acta", "auditoria", "solicitud_",
+        )
+        if any(k in fname.lower() for k in _palabras_firmables):
+            firms, con_sello = _firmantes_info(info, fname)
+            archivos[fname] = pdf_firmado(
+                desc,
+                [f"Programa: {_prog(clave)} - {info['nombre']}",
+                 f"Predio / Nucleo: {info['predio']} ({info['municipio']})",
+                 "Archivo de prueba firmado para recorrido completo del tramite."],
+                firms,
+                con_sello=con_sello,
+            )
+        else:
+            archivos[fname] = pdf_simple(desc, [f"Programa: {_prog(clave)} - {info['nombre']}",
+                                                f"Predio / Nucleo: {info['predio']} ({info['municipio']})",
+                                                "Archivo de prueba para recorrido completo del tramite."])
 
     # Pruebas negativas comunes (§6.3)
     archivos["archivo_extension_no_permitida.txt"] = (
@@ -2687,13 +2795,19 @@ def _contenido_archivos(clave, info, reglas, reqs_en_base=None):
                 "superficie levantada y fotos de evidencia (marcando 'sin coordenadas' si falta EXIF GPS).",
             ],
         )
-        archivos[f"minuta_visita_tecnica_{clave}.pdf"] = pdf_simple(f"Minuta de la visita tecnica de campo - {_prog(clave)}", [
-            f"Programa: {_prog(clave)} - {info['nombre']}",
-            f"Predio / Nucleo: {info['predio']} ({info['municipio']})",
-            f"Tecnico: {info['tecnico_sugerido'][:90]}",
-            "Resultado: poligono levantado en campo con GPS; ver archivo GeoJSON adjunto.",
-            "Archivo de prueba para la visita tecnica de campo (HU-1.3).",
-        ])
+        _firms_min, _ = _firmantes_info(info, f"minuta_visita_tecnica_{clave}.pdf")
+        archivos[f"minuta_visita_tecnica_{clave}.pdf"] = pdf_firmado(
+            f"Minuta de la visita tecnica de campo - {_prog(clave)}",
+            [
+                f"Programa: {_prog(clave)} - {info['nombre']}",
+                f"Predio / Nucleo: {info['predio']} ({info['municipio']})",
+                f"Tecnico: {info['tecnico_sugerido'][:90]}",
+                "Resultado: poligono levantado en campo con GPS; ver archivo GeoJSON adjunto.",
+                "Archivo de prueba para la visita tecnica de campo (HU-1.3).",
+            ],
+            _firms_min,
+            con_sello=True,
+        )
     cont_var, desc_var = _variaciones().archivos_variaciones(
         clave, info, reglas, set(reqs_en_base or ()),
         pdf_simple=pdf_simple, pdf_requisito=pdf_requisito, jpg_160x200=jpg_160x200,

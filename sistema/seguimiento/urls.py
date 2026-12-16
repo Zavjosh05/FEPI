@@ -15,6 +15,8 @@ urlpatterns = [
     path("expediente/<str:folio>/prorroga/", reasignacion.solicitar_prorroga, name="solicitar_prorroga"),
     path("prorroga/<int:pk>/resolver/", reasignacion.resolver_prorroga, name="resolver_prorroga"),
     path("solicitud/<int:pk>/archivo/", reasignacion.archivo_solicitud, name="archivo_solicitud"),
+    path("adendum/<int:pk>/archivo/", reasignacion.archivo_adendum, name="archivo_adendum"),
+    path("prorroga/<int:pk>/archivo/", reasignacion.archivo_prorroga, name="archivo_prorroga"),
     # HU-6.2: incumplimientos y reintegros
     path("incumplimientos/", incumplimientos.pagina, name="incumplimientos"),
     path("expediente/<str:folio>/omision/", incumplimientos.avisar, name="avisar_omision"),

@@ -250,8 +250,9 @@ def test_hu_4_3_la_evaluacion_del_periodo_se_envia_al_caspeg_con_fecha_hora_y_ac
 
 
 # ----------------------------------------------------------------------------- validación del CASPEG y pago
-def test_hu_4_3_el_caspeg_valida_la_evaluacion_y_la_ministracion_pide_esa_validacion(dos, usuarios, pdf):
+def test_hu_4_3_el_caspeg_valida_la_evaluacion_y_la_ministracion_pide_esa_validacion(dos, usuarios, pdf, monkeypatch):
     a, b = dos
+    monkeypatch.setitem(reportes.config(a), "meses_por_ministracion", {"1": 1, "2": 2, "3": 2, "4": None})
     with reloj.en(JULIO):
         fuente = solicitudes.FUENTES["evaluacion_reportes"]
     assert fuente is reportes.fuente_evaluacion                               # HU-4.3 reemplaza la fuente de HU-2.4
@@ -274,8 +275,9 @@ def test_hu_4_3_el_caspeg_valida_la_evaluacion_y_la_ministracion_pide_esa_valida
     assert ac.tipo == "validacion_reportes" and seguimiento.tipo_acuerdo("validacion_reportes")["unidad"] == "DPF"
 
 
-def test_hu_4_3_la_validacion_no_cuenta_si_es_anterior_al_envio_o_de_otro_periodo(dos, usuarios, pdf):
+def test_hu_4_3_la_validacion_no_cuenta_si_es_anterior_al_envio_o_de_otro_periodo(dos, usuarios, pdf, monkeypatch):
     a, b = dos
+    monkeypatch.setitem(reportes.config(a), "meses_por_ministracion", {"1": 1, "2": 2, "3": 2, "4": None})
     _validar(usuarios, a.ejercicio, "2026-06", [a], "2026-07-02 11:00")      # antes de que se envíe la evaluación
     _junio_completo(usuarios, a, b, pdf)
     assert not solicitudes.FUENTES["evaluacion_reportes"](a, 1)[0]
@@ -287,8 +289,9 @@ def test_hu_4_3_la_validacion_no_cuenta_si_es_anterior_al_envio_o_de_otro_period
     assert solicitudes.FUENTES["evaluacion_reportes"](a, 1)[0]
 
 
-def test_hu_4_3_la_ministracion_se_paga_a_quien_cumplio_y_no_a_quien_no_cumplio_o_no_entrego(dos, usuarios, pdf):
+def test_hu_4_3_la_ministracion_se_paga_a_quien_cumplio_y_no_a_quien_no_cumplio_o_no_entrego(dos, usuarios, pdf, monkeypatch):
     a, b = dos
+    monkeypatch.setitem(reportes.config(a), "meses_por_ministracion", {"1": 1, "2": 2, "3": 2, "4": None})
     dpf, finanzas = usuarios["dir_dpf"], usuarios["finanzas"]
     for exp in (a, b):
         solicitudes.adjuntar_comprobante(delegado_de(usuarios, exp), exp, pdf("cuenta.pdf"))
@@ -335,8 +338,8 @@ def test_hu_4_3_la_ministracion_se_paga_a_quien_cumplio_y_no_a_quien_no_cumplio_
 def test_hu_4_3_que_periodos_cubre_cada_ministracion_es_un_supuesto_configurable(dos, monkeypatch):
     a, _ = dos
     cubre = {n: [p["clave"] for p in reportes.periodos_de_ministracion(a, n)] for n in (1, 2, 3, 4)}
-    assert cubre == {1: ["2026-06"], 2: ["2026-07", "2026-08"], 3: ["2026-09", "2026-10"], 4: ["2026-11", "2026-12"]}
-    assert reportes.periodos_de_ministracion(a, 5) == [] and reportes.ministracion_de_periodo(a, "2026-09") == 3
+    assert cubre == {1: ["2026-06", "2026-07", "2026-08"], 2: ["2026-09", "2026-10", "2026-11"], 3: ["2026-12"], 4: []}
+    assert reportes.periodos_de_ministracion(a, 5) == [] and reportes.ministracion_de_periodo(a, "2026-09") == 2
     cfg = reportes.config(a)
     assert "supuesto" in cfg["supuesto_correspondencia"].lower() and "R-18" in cfg["supuesto_correspondencia"]
     monkeypatch.setitem(cfg["meses_por_ministracion"], "1", 2)                # configurable en datos/ejecucion.json
