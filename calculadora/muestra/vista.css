@@ -31,11 +31,9 @@ body {font-family:var(--f-texto)}
 #modos {padding:3px;border-radius:9px;background:var(--bg);border:1px solid var(--line)}
 #modos button {border:none;background:transparent;font:600 14px var(--f-texto);padding:5px 13px;border-radius:6px;color:var(--ink-2)}
 #modos button[aria-checked=true] {background:var(--accent);color:var(--accent-ink)}
-#toggle-ampliada {margin-left:auto;align-self:center}
-#toggle-ampliada .toggle-texto {font-size:15px;max-width:none}
 #ir-seccion,#abrir-filtros {display:none}
 #panel-resumen {gap:18px}
-.consulta,.renglon,.ref {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.consulta,.renglon {display:flex;align-items:center;justify-content:space-between;gap:10px}
 #lugar {font-size:clamp(26px,2.6vw,36px);font-weight:600;letter-spacing:-.035em;line-height:1.15}
 #lectura {font-size:17px;color:var(--ink-2);margin-top:4px;white-space:pre-wrap}
 .accion,#abrir-filtros,.enlace {display:inline-flex;align-items:center;gap:8px;border-radius:8px;font:600 15px var(--f-texto);cursor:pointer;padding:9px 15px;border:1px solid var(--line);color:var(--accent);background:var(--surface)}
@@ -59,8 +57,6 @@ body {font-family:var(--f-texto)}
 #selector-vista {padding:0 9px;font-size:16px;max-width:100%}
 .enlace {border:0;padding:4px;margin-left:auto;color:var(--accent)}
 #panel-mapa #ampliar {display:none}
-#toggle-oficial {background:transparent;font-size:15px;border:none}
-#toggle-oficial input {height:16px;width:16px}
 .lienzo {background-color:var(--bg);background-image:radial-gradient(var(--line) .8px, transparent .8px);background-size:14px 14px}
 #mini #mapa {height:clamp(310px,41vh,490px)}
 #mini section.tarjeta {padding:12px 16px}
@@ -75,8 +71,6 @@ body {font-family:var(--f-texto)}
 .riel div {height:100%;border-radius:6px}
 .resultado {font-size:17px;margin:17px 0;color:var(--ink)}
 .nota-consulta {background:var(--aviso-bg);color:var(--aviso-ink);font-size:15px;border-radius:9px;padding:12px 15px;margin-top:10px}
-.ref {margin-top:18px;border-top:1px solid var(--line);padding-top:15px;color:var(--ink-2);font-size:15px;flex-wrap:wrap}
-.ref b {color:var(--ink)}
 .desplegable {min-width:0;padding:15px 20px}
 .desplegable>summary {cursor:pointer;font-weight:600;color:var(--accent);font-size:17px}
 .desplegable[open]>summary {margin-bottom:16px}
@@ -96,7 +90,6 @@ body {font-family:var(--f-texto)}
   #ir-seccion {display:block;margin-left:auto;padding:0 6px}
   #abrir-filtros {display:inline-flex}
   #controles:not(.abierto) {display:none}
-  #toggle-ampliada {margin-left:0}
   .barra-sup-int,.pagina {padding-inline:16px}
   .muestra-grid {grid-template-columns:1fr}
 }
@@ -125,34 +118,61 @@ body {font-family:var(--f-texto)}
   #lectura {font-size:14px;white-space:normal}
   #exportar-consulta {font-size:0;gap:0;padding:10px}
   .mapa-tarjeta .barra {padding:9px 12px;gap:4px}
-  #selector-vista {width:100%}
-  #toggle-oficial,.enlace {padding:5px 0;font-size:14px}
+  #mini #selector-vista {width:calc(100% - 114px);min-width:0;font-size:14px}
+  #panel-mapa #selector-vista {width:100%}
+  .enlace {padding:5px 0;font-size:14px}
   #mini #mapa {height:300px}
   #informe {padding:16px}
   .desplegable {padding:12px 14px}
 }
-#toggle-oficial:has(input:checked) {color:var(--accent);background:var(--hover)}
 #mini .lienzo {padding-block:10px}
 #mini #leyenda-titulo {color:var(--ink-2)}
 #mini #leyenda {align-items:center}
 #mini #leyenda .leyenda-acciones {flex-basis:100%}
 #informe .metodo {font-size:15px;margin-top:12px;padding:12px 15px;background:var(--hover);border-radius:9px}
 @media(max-width:1040px) {
-  .mapa-tarjeta #toggle-ampliada {margin-left:0}
   .mapa-tarjeta .barra {justify-content:flex-start}
 }
 @media(max-width:660px) {
-  .mapa-tarjeta #toggle-ampliada {order:4;width:100%;justify-content:center}
-  #toggle-oficial {padding-inline:6px}
-  .mapa-tarjeta #toggle-ampliada .toggle-texto {font-size:14px}
 }
 @media(max-width:355px) {
   #btn-tema {font-size:0;width:32px;height:32px;padding:7px}
   .dato span {font-size:13px}
 }
-
 @media(max-width:640px) {
   #controles .buscar>.etiqueta,#controles .selector-anios .etiqueta {position:static;width:auto;height:auto;overflow:visible;clip:auto;clip-path:none}
   #controles .buscar-campo {flex:1;min-width:0}
   #controles .buscar input {width:100%}
+}
+
+#opciones-cobertura {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto}
+#opciones-cobertura .toggle-texto {max-width:none;font-size:14px}
+#indicadores.anual {grid-template-columns:1fr}
+#resumen-poligono {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px 30px;padding:15px 22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radio)}
+#resumen-poligono>div:not(.proporcion) {display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#resumen-poligono span {color:var(--ink-2);font-size:16px}
+#resumen-poligono b {font-size:21px;color:var(--accent);white-space:nowrap}
+#resumen-poligono .riel {margin:0;height:11px}
+#resumen-poligono .riel div {background:var(--accent)}
+#resumen-poligono small {grid-column:1/-1}
+@media(min-width:1041px) and (max-width:1279px) {
+  #opciones-cobertura {display:grid;gap:4px}
+  #opciones-cobertura .toggle-ampliada {min-height:30px}
+  #controles .buscar>label {position:absolute;clip-path:inset(50%)}
+  #controles .buscar input {width:145px}
+  .barra-sup #controles {gap:8px;padding-block:8px}
+}
+@media(max-width:1040px) {
+  #opciones-cobertura {margin-left:0;order:4}
+  #resumen-poligono {grid-template-columns:1fr 1fr;gap:10px;padding:13px;align-items:stretch}
+  #resumen-poligono .proporcion {grid-row:2;grid-column:1/-1}
+  #resumen-poligono>div:not(.proporcion) {flex-direction:column;gap:3px;align-items:flex-start}
+  #resumen-poligono span {font-size:14px}
+  #resumen-poligono b {font-size:18px}
+}
+@media(max-width:660px) {
+  #opciones-cobertura {display:grid;width:100%;grid-template-columns:1fr 1.6fr;gap:6px}
+  #opciones-cobertura .toggle-ampliada {padding:5px 7px;gap:6px;border-radius:12px;height:100%;white-space:normal}
+  #opciones-cobertura .toggle-texto {font-size:13px;white-space:normal}
+  #resumen-poligono>div:not(.proporcion) {justify-content:space-between}
 }

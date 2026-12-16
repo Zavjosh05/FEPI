@@ -21,7 +21,8 @@ Las capas anuales de MapBiomas siguen disponibles solo en el sitio. El generador
 inserción en el HTML y avisa si una nueva versión de la página cambia su estructura.
 
 En **Resumen** elige un municipio y compara dos años. **Polígono oficial** superpone la zona de referencia
-en las vistas compatibles sin modificar el cálculo. **Incluir arbustos y otra vegetación** cambia a la serie
+en las vistas compatibles. El resumen y el CSV muestran la superficie de INEGI y el porcentaje cubierto
+en el año final (cobertura seleccionada dividida entre superficie oficial). El cambio anual se conserva. **Incluir arbustos y otra vegetación** cambia a la serie
 rápida de la zona ampliada. Ambos controles se pueden activar juntos en **Cambio de cobertura**. En el teléfono
 están sobre el mapa. **Ampliar mapa** conserva la selección. **Descargar CSV** guarda la consulta del resumen.
 La pestaña **Municipios** conserva la descarga de la tabla completa.

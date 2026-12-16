@@ -8,6 +8,7 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Muestra de interfaz
 
+- **C-42**. Dos interruptores contiguos. El polígono añade superficie de referencia y porcentaje cubierto al resumen y al CSV.
 - **C-41**. Resumen municipal con mapa, polígono oficial, vegetación ampliada y CSV de la consulta.
   La muestra se genera en `muestra/` sin cambiar las páginas publicadas ni el método de cálculo.
 

@@ -28,7 +28,18 @@
   ver("vistas").hidden = true;
   barraMapa.insertAdjacentHTML("afterbegin", '<select id="selector-vista" aria-label="Capa del mapa"></select>');
   barraMapa.insertAdjacentHTML("beforeend", '<button type="button" class="enlace" id="ampliar">Ampliar mapa ↗</button>');
-  ver("toggle-oficial").querySelector("span").textContent = "Polígono oficial";
+  const interruptores = document.createElement("div");
+  interruptores.id = "opciones-cobertura";
+  interruptores.setAttribute("role","group");
+  interruptores.setAttribute("aria-label","Polígono y vegetación");
+  elToggleOficial.className = "toggle-ampliada";
+  const rotuloOficial = elToggleOficial.querySelector("span");
+  rotuloOficial.className = "toggle-texto";
+  rotuloOficial.textContent = "Polígono oficial";
+  rotuloOficial.before(elToggleAmpliada.querySelector(".toggle-pista").cloneNode());
+  elToggleOficial.title = "Ver la superficie oficial de INEGI y la proporción cubierta en el territorio elegido";
+  interruptores.append(elToggleOficial, elToggleAmpliada);
+  elVerPoligonoOficial.addEventListener("change", pintarMuestra);
   ver("selector-vista").onchange = e => {
     const opcion = [...ver("vistas").children].find(b => b.dataset.vista === e.target.value);
     if (opcion) opcion.click();
@@ -45,14 +56,14 @@
     ver("abrir-filtros").textContent = abierto ? "Cerrar filtros" : "Filtros";
   };
   const compacto = matchMedia("(max-width:1040px)");
-  function ubicarInterruptor() {
+  function ubicarInterruptores() {
     // En móvil las opciones del mapa quedan visibles incluso con los filtros cerrados.
     const destino = compacto.matches && ["mapa","resumen"].includes(st.pestana) ? barraMapa : filtros;
-    destino.append(ver("toggle-ampliada"));
+    destino.append(interruptores);
   }
-  compacto.addEventListener("change",ubicarInterruptor);
+  compacto.addEventListener("change",ubicarInterruptores);
   function ubicarMapa(nombre) {
-    ubicarInterruptor();
+    ubicarInterruptores();
     ver("ir-seccion").value = nombre;
     if (nombre === "resumen") {
       ver("mini").append(mapaVivo, leyendaViva);
@@ -164,10 +175,22 @@
       `<article class="dato ${clase}"><span>${titulo}</span><strong>${numero}</strong><small>${nota}</small></article>`;
     const cambio = disponible ? signo(neto) + " ha" : r.distintas ? "No comparable" : "Sin dato";
     const ref = r.zona ?? (st.sel ? ZAMUN?.municipios[st.sel]?.zona : ZA?.zona_ha);
-    const zona = tarjeta("Superficie forestal de referencia",valor(ref),"INEGI · Serie VII ampliada");
+    const porcentaje = Number.isFinite(fin) && ref > 0 ? 100 * fin / ref : null;
+    const oficial = st.verPoligonoOficial;
+    elToggleOficial.hidden = !CAPAS_USV?.zona_oficial;
+    elToggleOficial.classList.toggle("activa", oficial);
+    const ficha = ver("resumen-poligono");
+    ficha.hidden = !oficial;
+    if (oficial) {
+      const proporcion = porcentaje == null ? "Sin dato" : nf1.format(porcentaje) + " %";
+      ficha.innerHTML = `<div><span>Superficie oficial · INEGI</span><b>${valor(ref)}</b></div>
+        <div class="proporcion"><div class="riel"><div style="width:${Math.min(100,porcentaje ?? 0)}%"></div></div></div>
+        <div><span>Porcentaje cubierto en ${a}</span><b>${proporcion}</b></div>
+        ${coropleta() ? "<small>Esta vista por municipio permite consultar el porcentaje. Para ver el polígono sobre el mapa, elige la capa de cobertura.</small>" : ""}`;
+    }
+    ver("indicadores").classList.toggle("anual",enAnio());
     ver("indicadores").innerHTML = enAnio()
-      ? zona + tarjeta(cobertura,valor(fin),"Cobertura detectada en " + a,"actual") +
-        tarjeta("Proporción de la superficie", fin != null && ref ? nf1.format(fin / ref * 100) + " %" : "Sin dato","Respecto al polígono de referencia")
+      ? tarjeta(cobertura,valor(fin),"Cobertura detectada en " + a,"actual")
       : tarjeta("Cobertura en " + b, valor(inicio),"Inicio del periodo") +
         tarjeta("Cobertura en " + a,valor(fin),"Fin del periodo","actual") +
         tarjeta("Cambio neto",cambio,disponible ? (pct || "Sin base porcentual") : "Revisa las fuentes del periodo",
@@ -186,10 +209,10 @@
         : aviso(r.distintas ? "Las fuentes son diferentes. No se puede atribuir la diferencia a un cambio en el terreno." : "No hay balance disponible para este periodo y cobertura.");
       if (incendio) informe += aviso("Incendios · Datos incompletos. " + incendio + ". No se puede determinar la pérdida total por fuego.");
       if (par?.preliminar) informe += aviso("Medición preliminar de otra temporada. Interpreta el cambio con cautela.");
-    } else informe = "<h3>Lectura del año</h3><p>La superficie de referencia delimita la zona forestal. La cobertura indica cuántas hectáreas de esa zona tenían vegetación detectable en el año seleccionado.</p>";
+    } else informe = "<h3>Lectura del año</h3><p>La cobertura indica cuántas hectáreas tenían vegetación detectable en el año seleccionado. El interruptor Polígono oficial permite comparar esta medición con la superficie de referencia de INEGI.</p>";
     if (ampliada) informe += '<div class="metodo">' + esc("La serie rápida cambia también la medición de copa. " +
       (r.z?.bosque != null ? ha(r.z.arb) + " de copa y " + ha(r.z.otra) + " de otra vegetación en " + a + "." : "Sin medición ampliada para " + a + ".")) + "</div>";
-    if (!enAnio()) informe += `<div class="ref">Polígono de referencia · INEGI <b>${valor(ref)}</b></div>`;
+
     ver("informe").innerHTML = informe;
     if (st.vista === "cobertura" && par) {
       const titulo = ver("leyenda-titulo");
@@ -206,7 +229,7 @@
     }
     ver("analisis").hidden = !disponible || ampliada;
     ver("exportar-consulta").onclick = () => descargarCSV("cobertura-" + a + ".csv",[
-      ["Territorio","Cobertura","Año inicial","Año final","Inicio (ha)","Final (ha)","Cambio (ha)","Pérdida (ha)","Ganancia (ha)","Referencia INEGI (ha)","Estado","Limitación de incendios"],
-      [lugar,cobertura,enAnio() ? "" : b,a,inicio,fin,neto,perdida,ganancia,ref,estado,incendio]
+      ["Territorio","Cobertura","Año inicial","Año final","Inicio (ha)","Final (ha)","Cambio (ha)","Pérdida (ha)","Ganancia (ha)","Superficie oficial INEGI (ha)","Porcentaje cubierto (%)","Estado","Limitación de incendios"],
+      [lugar,cobertura,enAnio() ? "" : b,a,inicio,fin,neto,perdida,ganancia,oficial ? ref : null,oficial && porcentaje != null ? porcentaje.toFixed(1) : null,estado,incendio]
     ]);
   }
