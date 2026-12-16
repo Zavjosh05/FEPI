@@ -43,6 +43,18 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Agregado
 
+- **Polígono oficial INEGI Serie VII ampliado, filtros por municipio y limpieza de textos** (C-40).
+  - Nueva capa `cuadriculas/zona_oficial_ampliada.png` (162 kB, 5 grupos) y resumen `zona_oficial_ampliada.json`
+    (1,073,834 ha en el estado y su desglose municipal) con vista dedicada **«Polígono oficial (INEGI)»** y control
+    de superposición **«Polígono oficial (1.07 M ha)»** sobre el mapa activo (disponibles en «Comparar años» y «Un
+    año», tanto en el sitio como en el archivo único).
+  - **Selección de capas dentro de cada municipio:** las vistas **«Tipo de bosque»**, **«Uso de suelo (Serie VII)»** y
+    **«Polígono oficial (INEGI)»** ahora están disponibles en ambos modos, muestran una máscara de enfoque sobre el
+    municipio elegido, informan la clase exacta bajo el cursor y permiten activar, desactivar o aislar («Solo»,
+    «Todas», «Ninguna») cada tipo o uso tanto desde la leyenda como directamente desde el panel de detalle municipal.
+  - **Textos para usuario final:** se quitaron las expresiones regulares visibles (`^(B|S|M|VSA/)`, etc.) y las notas
+    internas de desarrollo en «Fuentes y método», y se renombró el cierre a **«Qué no cubre esta herramienta»**.
+  - Prueba: `pruebas/test_c40_poligono_oficial_y_filtros_usv.py`.
 - **Marcador «Incluir arbustos y otra vegetación» en la página** (C-39). Control interactivo en el encabezado fijo
   (`#incluir-otra-veg`, desactivado por omisión para conservar la vista de bosque con copa y la carga perezosa de
   `zona_ampliada.json`). Al activarlo (o abrir con `?ampliada=1`), suma la «otra vegetación verde» (matorral

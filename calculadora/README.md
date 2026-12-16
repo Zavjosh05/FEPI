@@ -466,6 +466,14 @@ municipios y en los paneles de evolución y balance ampliados; en el sitio publi
 `cuadriculas_ampliada/` cargadas bajo demanda (solo en el sitio, fuera del archivo único) (pruebas:
 `pruebas/test_c36_encabezado.py` y `pruebas/test_c39_marcador_zona_ampliada.py`).
 
+**Polígono oficial INEGI ampliado y filtros de capas por municipio (C-40).** Se agrega la capa estática
+`cuadriculas/zona_oficial_ampliada.png` (162 kB, 5 grupos) y su resumen `zona_oficial_ampliada.json` (1,073,834 ha) con
+vista propia **«Polígono oficial (INEGI)»** y casilla de superposición sobre el mapa activo. Además, **«Tipo de bosque»**,
+**«Uso de suelo (Serie VII)»** y **«Polígono oficial (INEGI)»** quedan disponibles en ambos modos, atenúan el resto del
+estado al elegir un municipio y permiten activar, desactivar o aislar («Solo» / «Todas» / «Ninguna») cada tipo o uso desde
+la leyenda y desde el panel de detalle municipal, con la clase exacta del punto bajo el cursor (pruebas:
+`pruebas/test_c40_poligono_oficial_y_filtros_usv.py`).
+
 **Destino del bosque perdido según MapBiomas (C-35).** En «Incendios y uso», debajo del destino del clasificador
 propio (que solo tienen las comparaciones de la serie oficial), un bloque rotulado como segunda fuente da a qué uso
 pasó el bosque perdido según MapBiomas en el par elegido (agrícola, pastizal, urbano, matorral y otra vegetación, agua,

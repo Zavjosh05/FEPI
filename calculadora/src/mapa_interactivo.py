@@ -148,6 +148,36 @@ CLASES_USO_SUELO = [
     {"id": 7, "nombre": "Otra vegetación no forestal", "color": "#8d99ae", "rgb": [141, 153, 174]},
     {"id": 8, "nombre": "Sin vegetación aparente", "color": "#bcaaa4", "rgb": [188, 170, 164]},
 ]
+PALETA_ZONA_OFICIAL = [
+    (0, 0, 0, 0),          # 0: fuera del polígono forestal ampliado
+    (27, 94, 32, 215),     # 1: Zona arbolada (#1b5e20)
+    (102, 187, 106, 215),  # 2: Vegetación secundaria arbustiva (#66bb6a)
+    (158, 157, 36, 215),   # 3: Vegetación secundaria herbácea (#9e9d24)
+    (0, 137, 123, 215),    # 4: Pradera, tular y pastizal halófilo (#00897b)
+    (212, 160, 86, 215),   # 5: Pastizal inducido y cultivado (#d4a056)
+]
+CLASES_ZONA_OFICIAL = [
+    {"id": 1, "nombre": "Zona arbolada (bosques, selva baja y matorral)", "color": "#1b5e20", "rgb": [27, 94, 32]},
+    {"id": 2, "nombre": "Vegetación secundaria arbustiva", "color": "#66bb6a", "rgb": [102, 187, 106]},
+    {"id": 3, "nombre": "Vegetación secundaria herbácea", "color": "#9e9d24", "rgb": [158, 157, 36]},
+    {"id": 4, "nombre": "Pradera, tular y pastizal halófilo", "color": "#00897b", "rgb": [0, 137, 123]},
+    {"id": 5, "nombre": "Pastizal inducido y cultivado", "color": "#d4a056", "rgb": [212, 160, 86]},
+]
+
+
+def grupo_zona_oficial(clave: str) -> int:
+    c = str(clave or "").strip()
+    if re.search(CLASES_FORESTALES, c):
+        return 1
+    if c.startswith("VSa/"):
+        return 2
+    if c.startswith("VSh/"):
+        return 3
+    if c in ("PH", "VW", "VT", "VHH"):
+        return 4
+    if c in ("PI", "PC"):
+        return 5
+    return 0
 # Desglose del resumen (estado y municipios): (clave, nombre, clase del mapa, color). La zona forestal
 # se parte en con copa (bosque NDVI del año) y sin copa; «sin_clave» son huecos de la Serie VII.
 RESUMEN_USO = [
@@ -981,6 +1011,15 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
         archivos["cuadriculas/tipo_bosque.png"] = png_tipo
         archivos["cuadriculas/uso_suelo_serie_vii.png"] = png_uso
         archivos["uso_suelo_serie_vii.json"] = resumen_uso
+        png_of, res_of = preparar_zona_oficial(ruta_usv, malla, zona_ampliada, nombres)
+        if png_of and res_of:
+            archivos["cuadriculas/zona_oficial_ampliada.png"] = png_of
+            archivos["zona_oficial_ampliada.json"] = res_of
+            capas_usv["zona_oficial"] = {
+                "archivo": "cuadriculas/zona_oficial_ampliada.png",
+                "resumen": "zona_oficial_ampliada.json",
+                "clases": CLASES_ZONA_OFICIAL,
+            }
 
     # Especies registradas en el INFyS (HU-7.5): agregado por municipio, archivo propio que se pide al consultarlo
     inventario = None
@@ -1258,6 +1297,53 @@ def preparar_zona_ampliada(carpeta, nombres):
                       "terreno preferentemente forestal es una hipótesis sin confirmar que acerca la zona a su cifra"),
     }
     return resumen, {"municipios": municipios, "pares": pares_mun}
+
+
+def preparar_zona_oficial(ruta_usv, malla, carpeta_za, nombres, campo_clase="CLAVE"):
+    """Polígono oficial de la superficie forestal INEGI Serie VII ampliada (1,073,834 ha):
+    PNG indexado con 5 grupos + JSON de hectáreas por estado y municipio."""
+    import geopandas as gpd
+    from rasterio.features import rasterize
+    from rasterio.transform import from_bounds
+
+    (alto, ancho), _f, (izq, abajo, der, arriba), crs = malla
+    crs_metrico = crs if (crs is not None and crs.is_projected) else "EPSG:32614"
+    tr = from_bounds(izq, abajo, der, arriba, ancho, alto)
+
+    usv = gpd.read_file(ruta_usv).to_crs(crs_metrico)
+    clave_txt = usv[campo_clase].fillna("").astype(str)
+    pares = [(geom, g) for geom, g in zip(usv.geometry, (grupo_zona_oficial(c) for c in clave_txt))
+             if g and geom is not None and not geom.is_empty]
+    if not pares:
+        return None, None
+    arr = rasterize(pares, out_shape=(alto, ancho), transform=tr, fill=0, dtype=np.uint8)
+    png = png_indexado(arr, PALETA_ZONA_OFICIAL)
+
+    por_mun = {n: [0.0] * len(CLASES_ZONA_OFICIAL) for n in nombres}
+    veg_csv = None
+    if carpeta_za and Path(carpeta_za).exists():
+        cand = sorted(Path(carpeta_za).glob("vegetacion_*.csv"))
+        veg_csv = cand[-1] if cand else None
+    if veg_csv is not None:
+        v = pd.read_csv(veg_csv)
+        col_c = next((c for c in ("clave", "CLAVE", "clase") if c in v.columns), None)
+        if col_c and "unidad" in v.columns and "zona_forestal_ha" in v.columns:
+            for _, row in v.iterrows():
+                u = str(row["unidad"])
+                g = grupo_zona_oficial(row[col_c])
+                if g and u in por_mun:
+                    por_mun[u][g - 1] += float(row["zona_forestal_ha"] or 0.0)
+    totales = [round(sum(vals[i] for vals in por_mun.values()), 2) for i in range(len(CLASES_ZONA_OFICIAL))]
+    por_mun_r = {n: [round(x, 2) for x in vals] for n, vals in por_mun.items()}
+    resumen = {
+        "fuente": FUENTE_USV_SERIE_VII,
+        "clases": [c["nombre"] for c in CLASES_ZONA_OFICIAL],
+        "colores": [c["color"] for c in CLASES_ZONA_OFICIAL],
+        "totales": totales,
+        "total_ha": round(sum(totales), 2),
+        "por_mun": por_mun_r,
+    }
+    return png, resumen
 
 
 def preparar_cuadriculas_zona_ampliada(carpeta, f, ancho_px, anios, pares):
