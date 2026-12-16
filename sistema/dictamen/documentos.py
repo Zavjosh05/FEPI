@@ -208,6 +208,31 @@ def fundamentacion_juridica(dictamen):
     }
 
 
+def puntaje_para_pdf(dictamen):
+    """Desglose del puntaje de selección guardado en el dictamen (PEG y PSAHEM, 8.1.2) para su documento: una fila por
+    criterio con su texto, numeral, si cumple, puntos y máximo, y de dónde salió la respuesta. ``None`` si el programa no
+    califica por puntaje."""
+    puntaje = (dictamen.analisis or {}).get("puntaje")
+    if not isinstance(puntaje, dict) or "total" not in puntaje:
+        return None
+    priorizacion = [i for i in (dictamen.verificacion or []) if str(i.get("clave", "")).startswith("priorizacion-")]
+    por_clave = {i["clave"]: i for i in priorizacion}
+    filas = []
+    for n, d in enumerate(puntaje.get("detalle") or [], 1):
+        criterio = str(d.get("criterio") or "")
+        # PEG guarda el inciso («8.1.2 a)») y PSAHEM el texto: se completa con el criterio de la lista de verificación.
+        item = por_clave.get(f"priorizacion-{n}") if criterio.startswith("8.1.2") else None
+        texto = (item or {}).get("texto") or criterio
+        numeral = criterio if criterio.startswith("8.1.2") else ""
+        puntos, maximo = int(d.get("puntos") or 0), int(d.get("maximo") or 0)
+        cumple = d.get("cumple")
+        if cumple is None:
+            cumple = puntos > 0
+        filas.append({"numeral": numeral, "texto": texto, "cumple": bool(cumple), "puntos": puntos, "maximo": maximo,
+                      "origen": d.get("origen") or ""})
+    return {"total": int(puntaje["total"]), "maximo": sum(f["maximo"] for f in filas), "filas": filas}
+
+
 def html_tecnico(dictamen, folio, plazo=None):
     analisis = dictamen.analisis or {}
     poligono = None
@@ -219,6 +244,7 @@ def html_tecnico(dictamen, folio, plazo=None):
         "ubicacion_texto": dict(UbicacionMunicipio.choices).get(analisis.get("ubicacion_municipio"), "—"),
         "croquis": croquis_svg(poligono.geom) if poligono is not None else "",
         "fundamentacion": fundamentacion_tecnica(dictamen),
+        "puntaje": puntaje_para_pdf(dictamen),
     })
     return render_to_string("dictamen/pdf/dictamen_tecnico.html", contexto)
 

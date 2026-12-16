@@ -49,6 +49,32 @@ def obligaciones_pendientes(expediente):
     return pendientes
 
 
+def obligaciones_contrato(expediente, cumplio, pendientes):
+    """Listado final de las obligaciones del contrato de la persona beneficiaria (y del núcleo agrario en PEG), las mismas del
+    anexo de derechos y obligaciones del contrato (``reglas/<CLAVE>.json``), con su situación al cierre:
+
+    - «Cumplida»: cierre con resultados y sin obligaciones pendientes;
+    - «Cumplida, con pendientes del apartado IV»: cierre con resultados pero con algo por atender;
+    - «No cumplida»: el apoyo se canceló o terminó sin concluir las actividades."""
+    from contrato.clausulas import datos_contrato
+
+    reglas = expediente.ejercicio.datos or {}
+    if cumplio and not pendientes:
+        situacion, clase = "Cumplida", "ok"
+    elif cumplio:
+        situacion, clase = "Cumplida, con pendientes del apartado IV", "pend"
+    else:
+        situacion, clase = "No cumplida", "no"
+    obligado = "Persona Guardabosque" if expediente.programa.clave == "PEG" else "Persona beneficiaria"
+    filas = [{"parte": obligado, "numeral": o.get("numeral", ""), "texto": o.get("texto", ""), "situacion": situacion,
+              "clase": clase} for o in reglas.get("obligaciones", [])]
+    if expediente.programa.clave == "PEG":
+        nucleo = datos_contrato()["partes"].get("nucleo_peg") or {}
+        filas += [{"parte": nucleo.get("nombre", "Núcleo agrario"), "numeral": o.get("numeral", ""), "texto": o.get("texto", ""),
+                   "situacion": situacion, "clase": clase} for o in nucleo.get("obligaciones", [])]
+    return filas
+
+
 def contexto(expediente, usuario=None, momento=None):
     c = expediente.cierre
     fila = srv.resultado_expediente(expediente)
@@ -65,7 +91,7 @@ def contexto(expediente, usuario=None, momento=None):
         "cumplio": cumplio, "pendientes": pendientes, "tipo_cierre": srv.datos_cierre()["cierre_expediente"]["tipos"][c.tipo],
         "fundamento": srv.datos_cierre()["cierre_expediente"]["fundamento"], "lugar": lugar,
         "fecha_cierre": timezone.localtime(c.cerrado_en), "emitido": timezone.localtime(momento or timezone.now()),
-        "usuario": usuario,
+        "usuario": usuario, "obligaciones": obligaciones_contrato(expediente, cumplio, pendientes),
     }
 
 

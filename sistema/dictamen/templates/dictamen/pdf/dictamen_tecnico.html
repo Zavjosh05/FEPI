@@ -30,7 +30,23 @@
   {% endif %}{% empty %}<tr><td colspan="4" class="gris">Las reglas del programa no traen criterios técnicos.</td></tr>{% endfor %}
   </tbody>
 </table>
+{% if puntaje %}
+<p><strong>Puntaje de selección ({{ exp.ejercicio.programa.clave }} 8.1.2): {{ puntaje.total }} de {{ puntaje.maximo }} puntos.</strong></p>
+<table class="tabla">
+  <thead><tr><th style="width:9%">Numeral</th><th>Criterio de priorización</th><th style="width:11%">Revisión</th><th style="width:10%">Puntos</th><th style="width:20%">Origen</th></tr></thead>
+  <tbody>
+  {% for f in puntaje.filas %}
+  <tr><td>{{ f.numeral|default:"8.1.2" }}</td><td>{{ f.texto|truncatechars:220 }}</td>
+      <td>{% if f.cumple %}<span class="ok">Cumple</span>{% else %}No cumple{% endif %}</td>
+      <td>{{ f.puntos }} de {{ f.maximo }}</td><td>{{ f.origen|capfirst }}</td></tr>
+  {% endfor %}
+  <tr><td></td><td><strong>Total</strong></td><td></td><td><strong>{{ puntaje.total }} de {{ puntaje.maximo }}</strong></td><td></td></tr>
+  </tbody>
+</table>
+<p class="nota">El puntaje no decide la factibilidad: ordena las solicitudes factibles, de mayor a menor, en la propuesta de listados al Comité.</p>
+{% else %}
 <p class="nota">Los criterios de priorización de las reglas no se califican aquí: ordenan las solicitudes factibles en la propuesta de listados al Comité.</p>
+{% endif %}
 
 <h2>{% if usa_pol %}IV{% else %}III{% endif %}. Plazo de dictaminación y fundamentación de la factibilidad</h2>
 <p>{% if dictamen.fecha_limite %}{% if plazo %}{% if plazo.cantidad %}{{ plazo.texto_plazo }} {% endif %}({{ plazo.fundamento }}). {% endif %}Fecha límite: <strong>{{ dictamen.fecha_limite|date:"d/m/Y" }}</strong>. El dictamen se emite <strong>{% if dictamen.dentro_de_plazo %}dentro{% else %}fuera{% endif %} del plazo</strong>.{% else %}Las reglas del programa no fijan plazo de dictaminación.{% endif %}</p>

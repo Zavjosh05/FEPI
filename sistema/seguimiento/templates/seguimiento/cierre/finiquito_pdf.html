@@ -11,6 +11,8 @@
   .dictamen { margin: 10px 0; padding: 8px 10px; border: 2px solid; font-size: 10pt; text-align: center; font-weight: bold; }
   .cumple { border-color: #1f5130; color: #1f5130; background: #eef6f0; } .no-cumple { border-color: #8a1c1c; color: #8a1c1c; background: #fbeeee; }
   .pend { color: #8a1c1c; } .ok { color: #1f5130; }
+  table.tabla { width: 100%; border-collapse: collapse; } table.tabla th, table.tabla td { text-align: left; vertical-align: top; padding: 3px 5px; border-bottom: 1px solid #ddd; font-size: 8.2pt; }
+  table.tabla th { background: #eef3ef; } table.tabla tr { page-break-inside: avoid; } td.no { color: #8a1c1c; font-weight: bold; } td.ok { font-weight: bold; }
   .clausula { margin: 4px 0; text-align: justify; } .clausula b { color: #1f5130; }
   .nota { background: #f6f6f6; padding: 6px; font-size: 7.8pt; margin-top: 8px; }
   .firmas { margin-top: 18px; width: 100%; border-collapse: collapse; page-break-inside: avoid; break-inside: avoid; }
@@ -85,6 +87,18 @@ detectara una irregularidad, se procederá conforme a las Reglas de Operación y
 Obligados del Estado de México y Municipios; el padrón público solo muestra las columnas que las reglas permiten.</p>
 <p class="clausula"><b>QUINTA. Constancia.</b> Leída la presente y enteradas las partes de su contenido y alcance, la firman de conformidad en el lugar,
 fecha y hora indicados, en dos tantos, quedando uno en el expediente {{ exp.folio }}.</p>
+
+<h2>VI. Cumplimiento de las obligaciones del contrato</h2>
+<p class="clausula">Obligaciones que el contrato {% if contrato and contrato.folio %}{{ contrato.folio }} {% endif %}impone conforme a las Reglas de Operación
+{{ ejercicio.anio }} del {{ programa.nombre }} (anexo de derechos y obligaciones), con su situación al cierre del expediente.</p>
+<table class="tabla" data-prueba="finiquito-obligaciones">
+  <thead><tr><th style="width:16%">Parte</th><th style="width:11%">Numeral</th><th>Obligación</th><th style="width:20%">Situación</th></tr></thead>
+  <tbody>
+  {% for o in obligaciones %}<tr><td>{{ o.parte }}</td><td>{{ o.numeral }}</td><td>{{ o.texto|truncatechars:260 }}</td><td class="{{ o.clase }}">{{ o.situacion }}</td></tr>
+  {% empty %}<tr><td colspan="4">Las reglas del programa no traen obligaciones para la persona beneficiaria.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% if obligaciones %}<p class="clausula">{% if cumplio and not pendientes %}Se hace constar que <b>se cumplieron las obligaciones del contrato</b> listadas.{% elif cumplio %}Se cumplieron las obligaciones listadas, salvo lo señalado en el apartado IV.{% else %}Las obligaciones listadas no se cumplieron por la cancelación o terminación del apoyo.{% endif %}</p>{% endif %}
 
 <table class="firmas">
   <tr>
