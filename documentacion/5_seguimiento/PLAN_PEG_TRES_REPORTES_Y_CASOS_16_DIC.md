@@ -191,7 +191,7 @@ Reglas:
 | Tarea | Estado | Commit | Notas |
 | --- | --- | --- | --- |
 | Plan | Hecho | (este commit) | |
-| T1 Demo PEG | Pendiente | | Primero, comprobar si `DEMO_ESCENARIO=completo` arranca en Docker |
+| T1 Demo PEG | Hecho | ver `git log -- sistema/ejecucion/demo.py` | La demo toma los meses de `periodos_de_ministracion`; M1 se valida el 15-sep y se paga el 22-sep; San Bartolo entrega los tres meses y falta desde septiembre. 21/21 de demo, incluida una prueba nueva en modo atemporal (el de Docker). No hizo falta tocar `pagos/demo.py` |
 | T2 Rápidas PEG | Pendiente | | |
 | T3 Navegador PEG | Pendiente | | |
 | T4 Scripts PEG | Pendiente | | |

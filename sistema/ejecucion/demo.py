@@ -9,18 +9,18 @@ del PEG siguen a la fecha de corte (``nucleo/demo_calendario.py``, por omisión 
   70 %) y Aserradero La Cumbre (certificación FSC de cadena de custodia, 50 %) quedan pagados y esperan su entregable (Bitácora
   o solicitud de auditoría, HU-4.1); Predio El Mirador queda contratado. El polígono lo levanta el prestador con RFN.
 - **PEG** (CASPEG; la Dirección de Protección Forestal es la Instancia Ejecutora): solicitan los núcleos agrarios y la persona
-  beneficiaria es el Guardabosque. Sesión del CASPEG el 9-jun, firma el 16-jun (10 días hábiles desde la aprobación),
-  validación de los reportes de junio el 7-jul y depósito del 25 % el 14-jul en Ejido San Juan y Ejido San Bartolo; Ejido
-  Santa Ana queda contratado. La cuenta del portal de Margarito Sánchez Ruiz (usuario ``SARM800101HMCNZR09``) queda activa con
+  beneficiaria es el Guardabosque. Sesión del CASPEG el 9-jun, firma el 16-jun (10 días hábiles desde la aprobación). Cada
+  ministración cubre tres reportes mensuales (D-170, ``reportes.periodos_de_ministracion``): el CASPEG valida los tres de la
+  primera el 15-sep y el depósito del 25 % sale el 22-sep en Ejido San Juan y Ejido San Bartolo; Ejido Santa Ana queda
+  contratado. La cuenta del portal de Margarito Sánchez Ruiz (usuario ``SARM800101HMCNZR09``) queda activa con
   la contraseña de demostración.
 - Una solicitud recién recibida de cada programa (Predio Agua Fría en MFS y Ejido San Lorenzo en PEG).
 
 **HU-4.1 · Envío de comprobaciones** (``_comprobaciones``): en MFS, Bosque Los Volcanes entrega su Bitácora en la Delegación el
 2-oct (queda por verificar y su segunda ministración tiene soporte) y Aserradero La Cumbre sigue esperando su solicitud de
-auditoría; en PEG, Margarito Sánchez Ruiz envía por el portal sus reportes de junio a octubre (el de octubre, del 4-nov, está
-por revisar en la Delegación; cargada después de noviembre, también los meses que hayan terminado antes de la fecha de corte, y
-el último es el que queda por revisar: ``_reportes_san_juan``) y la Delegación recaba su acuse de depósito; Ejido San Bartolo
-entrega en ventanilla los de junio y julio (le falta agosto). Del lote de pagos (``pagos/demo.py``): Predio La Ciénega (CC)
+auditoría; en PEG, Margarito Sánchez Ruiz envía por el portal sus reportes desde el mes de la firma (los meses que hayan
+terminado antes de la fecha de corte; el último queda por revisar en la Delegación: ``_reportes_san_juan``) y la Delegación
+recaba su acuse de depósito; Ejido San Bartolo entrega en ventanilla los tres de la primera ministración y ninguno después. Del lote de pagos (``pagos/demo.py``): Predio La Ciénega (CC)
 avisa el término el 10-nov y entrega su Informe Final el 17-nov, Plantación La Mesa (PS) avisa el término el 28-sep y Manantial Alto (RHF, Restauración Forestal
 Integral Modalidad uno, que concluye en octubre) el 28-oct.
 
@@ -31,13 +31,13 @@ solicitar en $2,000 (la parte proporcional: 1.8 ha × $5,000 menos los $7,000 ya
 el 9-nov, en plazo por concluir en octubre; Predio La Ciénega (pago único) se verifica el 18-nov con el Informe Final firmado y
 el área da por concluidas sus actividades el 19-nov.
 
-**HU-4.3 · Evaluación de reportes** (PEG; ``_reportes_junio`` y ``_evaluaciones``): los reportes de junio (San Juan por el portal el
-3-jul, San Bartolo en ventanilla el 6-jul) se revisan, se evalúan «cumple» y la Dirección de Protección Forestal envía la evaluación
-del periodo al CASPEG el 6-jul, que la valida el 7-jul con su acuerdo de seguimiento: de ahí sale el depósito del 14-jul. Santa Ana
-no entrega ningún reporte y queda «no entregó» (señalado) en todos los periodos. Julio y agosto se evalúan el 6-ago y el 4-sep y el
-CASPEG los valida el 15-sep: San Juan cobra su segunda ministración (22-sep); San Bartolo entregó julio pero no agosto, así que
-queda «no entregó» en agosto y su segunda ministración no se puede solicitar. Septiembre (San Juan, con observaciones) queda por
-evaluar y el reporte de octubre de San Juan por revisar en la Delegación.
+**HU-4.3 · Evaluación de reportes** (PEG; ``_reportes_primera`` y ``_evaluaciones``): los tres meses de la primera ministración
+(con la firma en junio, junio, julio y agosto) se reportan el 3-jul, el 4-ago y el 3-sep (San Juan por el portal, San Bartolo en
+ventanilla), la Delegación los revisa, la Dirección de Protección Forestal los evalúa «cumple» y envía cada periodo al CASPEG
+(8-jul, 10-ago y 8-sep), que los valida juntos el 15-sep con su acuerdo de seguimiento: de ahí sale el depósito del 22-sep. Santa
+Ana no entrega ningún reporte y queda «no entregó» (señalado) en todos los periodos. El primer mes de la segunda ministración
+(septiembre, San Juan con observaciones) se evalúa y se envía el 8-oct: San Bartolo ya no entregó y queda señalado. La segunda
+ministración no se puede solicitar hasta que el CASPEG valide sus tres meses; el último reporte de San Juan queda por revisar.
 """
 from datetime import date, timedelta
 
@@ -83,10 +83,13 @@ CALENDARIO = {
                 notificacion="2026-06-22", contrato="2026-06-23", firma="2026-06-26", oficio="2026-06-29", solicitud="2026-07-01",
                 revision="2026-07-03", pago="2026-07-07"),
     "PEG": dict(registro="2026-03-24", tecnico="2026-04-20", juridico="2026-04-27", sesion="2026-06-09", publicacion="2026-06-11",
-                notificacion="2026-06-12", contrato="2026-06-12", firma="2026-06-16", validacion="2026-07-09",
-                solicitud="2026-07-10", revision="2026-07-10", pago="2026-07-14"),
+                notificacion="2026-06-12", contrato="2026-06-12", firma="2026-06-16", validacion="2026-09-15",
+                solicitud="2026-09-17", revision="2026-09-21", pago="2026-09-22"),
 }
-PERIODO_VALIDADO = "2026-06"  # PEG: reportan desde el mes de la firma (Convocatoria base quinta, VII)
+# PEG: reportan desde el mes de la firma (Convocatoria base quinta, VII); cada ministración cubre tres meses (D-170). Fechas
+# en que se entrega, se evalúa y se envía al CASPEG cada mes de la primera ministración.
+ENTREGAS_PRIMERA = (("2026-07-03", "2026-07-06", "2026-07-08"), ("2026-08-04", "2026-08-06", "2026-08-10"),
+                    ("2026-09-03", "2026-09-04", "2026-09-08"))
 
 
 def _direccion(u, clave):
@@ -165,8 +168,9 @@ def _lote(u, ejercicio, clave):
                                              "Estado de cuenta bancario (demostración)")
     if clave == "PEG":
         _portal_demo()
-        _reportes_junio(u, ejercicio, [exp for exp, _ in exps])
-        _validar_reportes(u, ejercicio, [(PERIODO_VALIDADO, "junio", [exp for exp, _ in exps])], c["validacion"])
+        todos = [exp for exp, _ in exps]
+        periodos = _reportes_primera(u, ejercicio, todos)
+        _validar_reportes(u, ejercicio, [(p["clave"], p["nombre"].lower(), todos) for p in periodos], c["validacion"])
     for exp in pagados:
         with paso(c["solicitud"], 10):
             sol = solicitudes.enviar_solicitud(direccion, exp, 1, "Solicitud de demostración.")
@@ -238,19 +242,25 @@ def _revisar(u, c, fecha, resultado="revisado", observaciones="", hora=16):
         return reportes.revisar(_delegacion(u, c.expediente), c, resultado, observaciones)
 
 
-def _reportes_san_juan():
-    """Reportes mensuales de San Juan por el portal: ``[(periodo, fecha de envío, revisión o None)]``. Julio a septiembre van
-    fijos; desde octubre, uno por cada mes que terminó antes de la fecha de corte (``meses_terminados``), enviado el segundo día
-    hábil del mes siguiente (o la fecha de corte, si ésta llega antes) y revisado ese día, salvo el último, que queda por revisar
-    en la Delegación. Con el corte de referencia (19-nov) es solo octubre, enviado el 4-nov."""
-    filas = [("2026-07", "2026-08-04", ("revisado", "")), ("2026-08", "2026-09-03", ("revisado", "")),
-             ("2026-09", "2026-10-05", ("con_observaciones", "Falta la evidencia fotográfica de dos recorridos."))]
-    meses = meses_terminados("2026-10")
-    for i, periodo in enumerate(meses):
-        anio, mes = map(int, periodo.split("-"))
-        fin = dias_habiles.sumar_meses(date(anio, mes, 1), 1) - timedelta(days=1)
+def _reportes_san_juan(san_juan):
+    """Reportes de San Juan por el portal después de la primera ministración: ``[(periodo, fecha de envío, revisión o None)]``.
+    El primero (septiembre, con la firma en junio) llega el 5-oct con observaciones; desde octubre, uno por cada mes que terminó
+    antes de la fecha de corte (``meses_terminados``), enviado el segundo día hábil del mes siguiente (o la fecha de corte, si ésta
+    llega antes) y revisado ese día, salvo el último, que queda por revisar en la Delegación."""
+    from . import reportes
+
+    resto = [p["clave"] for p in reportes.periodos(san_juan)[len(reportes.periodos_de_ministracion(san_juan, 1)):]]
+    if not resto:
+        return []
+    filas = [(resto[0], "2026-10-05", ("con_observaciones", "Falta la evidencia fotográfica de dos recorridos."))]
+    meses = meses_terminados("2026-10")[:len(resto) - 1]
+    for i, mes in enumerate(meses):
+        anio, m = map(int, mes.split("-"))
+        fin = dias_habiles.sumar_meses(date(anio, m, 1), 1) - timedelta(days=1)
         envio = min(habil(fin, 2), fecha_corte())
-        filas.append((periodo, envio, None if i == len(meses) - 1 else ("revisado", "")))
+        filas.append((resto[1 + i], envio, None if i == len(meses) - 1 else ("revisado", "")))
+    if not meses:
+        filas[0] = (resto[0], "2026-10-05", None)
     return filas
 
 
@@ -266,7 +276,7 @@ def _comprobaciones(u):
     san_juan = exp_de("Ejido San Juan")
     margarito = Usuario.objects.filter(username="SARM800101HMCNZR09", cuenta_externa__activada_en__isnull=False).first()
     if san_juan is not None and margarito is not None:
-        for periodo, fecha, revision in _reportes_san_juan():
+        for periodo, fecha, revision in _reportes_san_juan(san_juan):
             if san_juan.comprobaciones.filter(tipo="reporte_mensual", periodo=periodo).exists():
                 continue
             c = _envio(margarito, san_juan, "reporte_mensual", fecha, 9, periodo=periodo,
@@ -274,12 +284,8 @@ def _comprobaciones(u):
             if revision:
                 _revisar(u, c, fecha, *revision)
         if not san_juan.comprobaciones.filter(tipo="acuse_deposito").exists():
-            c = _envio(_delegacion(u, san_juan), san_juan, "acuse_deposito", "2026-07-16", fecha_hecho=date(2026, 7, 14))
-            _revisar(u, c, "2026-07-16")
-    san_bartolo = exp_de("Ejido San Bartolo")
-    if san_bartolo is not None and not san_bartolo.comprobaciones.filter(tipo="reporte_mensual", periodo="2026-07").exists():
-        c = _envio(_delegacion(u, san_bartolo), san_bartolo, "reporte_mensual", "2026-08-05", periodo="2026-07")
-        _revisar(u, c, "2026-08-05")  # agosto no lo entrega: «no entregó»
+            c = _envio(_delegacion(u, san_juan), san_juan, "acuse_deposito", "2026-09-24", fecha_hecho=date(2026, 9, 22))
+            _revisar(u, c, "2026-09-24")
     for nombre, fecha, termino in (("Plantación La Mesa", "2026-09-28", date(2026, 9, 25)),
                                    ("Manantial Alto", "2026-10-28", date(2026, 10, 27)),
                                    ("Predio La Ciénega", "2026-11-10", date(2026, 11, 9))):
@@ -339,31 +345,35 @@ def _verificaciones(u):
 
 
 # ----------------------------------------------------------------------------- HU-4.3
-def _reportes_junio(u, ejercicio, exps):
-    """HU-4.3 (primer periodo, antes del primer depósito): los reportes de junio de San Juan (portal, 3-jul) y San Bartolo
-    (ventanilla, 6-jul) se revisan, la Dirección los evalúa «cumple» y envía la evaluación del periodo al CASPEG el 6-jul. Santa
-    Ana no entregó: «no entregó» en automático."""
+def _reportes_primera(u, ejercicio, exps):
+    """HU-4.3 (antes del primer depósito): cada mes de la primera ministración (``reportes.periodos_de_ministracion``) lo
+    entregan San Juan (portal) y San Bartolo (ventanilla); la Delegación lo revisa, la Dirección de Protección Forestal lo evalúa
+    «cumple» y envía el periodo al CASPEG. Santa Ana no entregó: «no entregó» en automático. Devuelve los periodos."""
     from . import reportes
 
     por_predio = {e.predio.nombre: e for e in exps}
     margarito = Usuario.objects.filter(username="SARM800101HMCNZR09", cuenta_externa__activada_en__isnull=False).first()
     direccion = u["dir_dpf"]
     san_juan, san_bartolo = por_predio["Ejido San Juan"], por_predio["Ejido San Bartolo"]
-    c1 = _envio(margarito, san_juan, "reporte_mensual", "2026-07-03", 9, periodo="2026-06",
-                descripcion="Recorridos de vigilancia y brechas cortafuego.")
-    _revisar(u, c1, "2026-07-03")
-    c2 = _envio(_delegacion(u, san_bartolo), san_bartolo, "reporte_mensual", "2026-07-06", 10, periodo="2026-06")
-    _revisar(u, c2, "2026-07-06", hora=12)
-    for exp in (san_juan, san_bartolo):
-        with paso("2026-07-06", 14):
-            reportes.evaluar_periodo(direccion, exp, "2026-06", "cumple")
-    with paso("2026-07-08", 15):
-        reportes.enviar_evaluacion(direccion, ejercicio, "2026-06")
+    periodos = reportes.periodos_de_ministracion(san_juan, 1)
+    for p, (entrega, evaluacion, envio) in zip(periodos, ENTREGAS_PRIMERA):
+        c1 = _envio(margarito, san_juan, "reporte_mensual", entrega, 9, periodo=p["clave"],
+                    descripcion="Recorridos de vigilancia y brechas cortafuego.")
+        _revisar(u, c1, entrega, hora=11)
+        c2 = _envio(_delegacion(u, san_bartolo), san_bartolo, "reporte_mensual", entrega, 12, periodo=p["clave"])
+        _revisar(u, c2, entrega, hora=13)
+        for exp in (san_juan, san_bartolo):
+            with paso(evaluacion, 14):
+                reportes.evaluar_periodo(direccion, exp, p["clave"], "cumple")
+        with paso(envio, 15):
+            reportes.enviar_evaluacion(direccion, ejercicio, p["clave"])
+    return periodos
 
 
 def _evaluaciones(u):
-    """HU-4.3: julio y agosto se evalúan y se envían al CASPEG (10-ago y 8-sep), que los valida el 15-sep; San Juan cobra su segunda
-    ministración y San Bartolo, que no entregó agosto, no (idempotente por periodo)."""
+    """HU-4.3: el primer mes de la segunda ministración se evalúa y se envía al CASPEG el 8-oct: San Juan cumple (con
+    observaciones de la Delegación) y San Bartolo, que ya no entregó, queda señalado. La segunda ministración espera a que el
+    CASPEG valide sus tres meses (idempotente por periodo)."""
     from . import reportes
     from .models import EnvioEvaluacion
 
@@ -375,24 +385,14 @@ def _evaluaciones(u):
             .select_related("predio")}
     if not {"Ejido San Juan", "Ejido San Bartolo", "Ejido Santa Ana"} <= set(exps):
         return
-    san_juan, san_bartolo = exps["Ejido San Juan"], exps["Ejido San Bartolo"]
-    if EnvioEvaluacion.objects.filter(ejercicio=ejercicio, periodo="2026-07").exists():
+    san_juan = exps["Ejido San Juan"]
+    segunda = reportes.periodos_de_ministracion(san_juan, 2)
+    if not segunda or EnvioEvaluacion.objects.filter(ejercicio=ejercicio, periodo=segunda[0]["clave"]).exists():
         return
-    # El reporte de julio de los dos llegó en agosto; el de agosto solo lo entregó San Juan (3-sep).
-    for exp in (san_juan, san_bartolo):
-        with paso("2026-08-06", 14):
-            reportes.evaluar_periodo(direccion, exp, "2026-07", "cumple")
-    with paso("2026-08-10", 15):
-        reportes.enviar_evaluacion(direccion, ejercicio, "2026-07")
-    with paso("2026-09-04", 14):
-        reportes.evaluar_periodo(direccion, san_juan, "2026-08", "cumple")
-    with paso("2026-09-08", 15):
-        reportes.enviar_evaluacion(direccion, ejercicio, "2026-08")
-    todos = list(exps.values())
-    _validar_reportes(u, ejercicio, [("2026-07", "julio", todos), ("2026-08", "agosto", todos)], "2026-09-15")
-    with paso("2026-09-17", 10):
-        sol = solicitudes.enviar_solicitud(direccion, san_juan, 2, "Segunda ministración con la evaluación de julio y agosto validada.")
-    with paso("2026-09-21", 10):
-        pagos.revisar_solicitud(u["finanzas"], sol, "aceptada", "Soportes completos.")
-    with paso("2026-09-22", 11):
-        pagos.registrar_pago(u["finanzas"], sol, f"DEP-{sol.pk:06d}", cuando("2026-09-22").date())
+    reporte = reportes.reporte_vigente(san_juan, segunda[0]["clave"])
+    if reporte is None or reportes.revision_vigente(reporte) is None:
+        return
+    with paso("2026-10-07", 14):
+        reportes.evaluar_periodo(direccion, san_juan, segunda[0]["clave"], "cumple")
+    with paso("2026-10-08", 15):
+        reportes.enviar_evaluacion(direccion, ejercicio, segunda[0]["clave"])

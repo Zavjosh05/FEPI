@@ -58,9 +58,10 @@ def test_nucleo_demo_de_mfs_y_peg_lista_para_comprobar_e_idempotente(catalogos):
     assert Pago.objects.get(solicitud__expediente=pagadas.get(predio__nombre="Aserradero La Cumbre")).importe == Decimal("70000.00")  # 50 % FSC
     san_juan = pagadas.get(predio__nombre="Ejido San Juan")
     pagos_sj = Pago.objects.filter(solicitud__expediente=san_juan).order_by("solicitud__ministracion")
-    pago = pagos_sj.first()   # la segunda (22-sep) la cobra con la evaluación de HU-4.3
-    assert pagos_sj.count() == 2 and pago.tipo == "deposito" and pago.importe == Decimal("6387.50")
-    assert pagos_sj.count() == 2 and ejecucion_reportes.periodos_senalados(san_juan) == []
+    pago = pagos_sj.first()   # la primera (22-sep), con los tres meses que cubre validados por el CASPEG (D-170)
+    assert pagos_sj.count() == 1 and pago.tipo == "deposito" and pago.importe == Decimal("6387.50")
+    assert ejecucion_reportes.fuente_evaluacion(san_juan, 1)[0] and not ejecucion_reportes.fuente_evaluacion(san_juan, 2)[0]
+    assert ejecucion_reportes.periodos_senalados(san_juan) == []
     assert [e.resultado for e in ejecucion_reportes.periodos_senalados(pagadas.get(predio__nombre="Ejido San Bartolo"))] == ["no_entrego"]
     assert san_juan.beneficiaria.nombre == "Margarito Sánchez Ruiz"
     assert CuentaExterna.objects.get(usuario__username="SARM800101HMCNZR09").activada_en
@@ -70,13 +71,32 @@ def test_nucleo_demo_de_mfs_y_peg_lista_para_comprobar_e_idempotente(catalogos):
     assert {c.medio for c in reportes} == {"portal"} and reportes.filter(revisada_en__isnull=True).count() == 1
     assert san_juan.comprobaciones.filter(tipo="acuse_deposito", medio="ventanilla").count() == 1
     bartolo = pagadas.get(predio__nombre="Ejido San Bartolo")
-    assert sorted(bartolo.comprobaciones.values_list("periodo", flat=True)) == ["2026-06", "2026-07"]
+    assert sorted(bartolo.comprobaciones.values_list("periodo", flat=True)) == ["2026-06", "2026-07", "2026-08"]
     assert all(c.acuse and c.enviada_en.year == 2026 for c in san_juan.comprobaciones.all())
     assert Expediente.objects.filter(
         predio__nombre__in=["Predio Agua Fría", "Ejido San Lorenzo"],
         estado__clave__in=["recibida", "visita_programada", "visita_realizada"],
     ).count() == 2
     assert not Expediente.objects.filter(fecha_recepcion__year__gt=2026).exists()
+
+
+def test_nucleo_demo_de_peg_carga_en_modo_atemporal_con_tres_reportes_por_ministracion(catalogos, settings):
+    """W-81: en Docker (``CARGAR_DEMO=1``) la demostración corre en modo atemporal y la primera ministración cubre otros
+    meses del ejercicio; aun así carga y solo paga con los tres meses de la ministración validados por el CASPEG (D-170)."""
+    from ejecucion import demo
+    from ejecucion import reportes as ejecucion_reportes
+    from pagos.models import Pago
+
+    settings.VIGENCIA_PRUEBAS = True
+    crear_usuarios()
+    with reloj.en("2031-03-01 08:00"):
+        assert demo.cargar_demo() == 8
+        assert demo.cargar_demo() == 0
+    for nombre in ("Ejido San Juan", "Ejido San Bartolo"):
+        exp = Expediente.objects.get(predio__nombre=nombre)
+        assert len(ejecucion_reportes.periodos_de_ministracion(exp, 1)) == 3
+        assert ejecucion_reportes.fuente_evaluacion(exp, 1)[0], nombre
+        assert Pago.objects.filter(solicitud__expediente=exp).count() == 1
 
 
 def test_nucleo_demo_de_seguimiento_lista_de_espera_y_sustituciones_e_idempotente(catalogos):
