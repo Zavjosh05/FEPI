@@ -245,6 +245,13 @@ def test_cierre_variado_puebla_todos_los_indicadores_y_documentos_en_cierre(sett
     ej = escenario._ejercicio(clave)
     exps = list(ej.expedientes.select_related("estado", "contrato"))
     estados = {e.estado.clave for e in exps}
+    # W-81: varios casos de cada final, según la tabla del escenario.
+    cuenta = {k: sum(e.estado.clave == k for e in exps) for k in escenario.CASOS_CIERRE_VARIADO}
+    assert all(cuenta[k] >= n for k, n in escenario.CASOS_CIERRE_VARIADO.items()), cuenta
+    if clave == "PS":                       # idempotente: una segunda corrida no agrega casos
+        total = len(exps)
+        assert escenario.avanzar("cierre_variado", [clave]).problemas == []
+        assert ej.expedientes.count() == total
     assert "ejercicio_cerrado" in estados
     assert "en_devolucion" in estados
     assert "reintegrada" in estados

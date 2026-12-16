@@ -871,7 +871,8 @@ def _comite(u, clave, en_espera=True):
     """Sesión de aprobación con todas las dictaminadas del programa (también las tramitadas a mano). Si ya hay una sesión de
     aprobación abierta, por ejemplo una que se empezó en pantalla, la continúa en vez de crear otra; si no hay factibles, el
     acta solo registra las no factibles. La última factible del escenario queda en lista de espera, como cuando el recurso
-    no alcanza, salvo que el listado ya traiga ajustes hechos a mano o el ejercicio ya tenga una en espera."""
+    no alcanza, salvo que el listado ya traiga ajustes hechos a mano o el ejercicio ya tenga una en espera. Con un número en
+    ``en_espera`` (W-81, ``cierre_variado``) deja en espera las últimas factibles hasta que el ejercicio tenga esas."""
     from dictamen import aprobacion, sesiones
     from dictamen.models import EstadoSesion, ResultadoListado, SesionComite, TipoSesion
 
@@ -901,12 +902,13 @@ def _comite(u, clave, en_espera=True):
                               f"{timezone.localtime(sesion.fecha_hora):%d/%m/%Y a las %H:%M} h: el acta se registra después.")
     beneficiarias = list(sesion.resoluciones.filter(resultado=ResultadoListado.BENEFICIARIA).order_by("orden"))
     propias = [r for r in beneficiarias if r.expediente.observaciones.startswith(MARCA) and not es_inicio(r.expediente)]
+    faltan_espera = int(en_espera) - Expediente.objects.filter(ejercicio=ejercicio, estado__clave="lista_espera").count()
     ajustada = sesion.resoluciones.filter(resultado=ResultadoListado.LISTA_ESPERA).exists() or \
-        sesion.resoluciones.exclude(motivo_ajuste="").exists() or \
-        Expediente.objects.filter(ejercicio=ejercicio, estado__clave="lista_espera").exists()   # ya hay una de una sesión anterior
-    if en_espera and not ajustada and len(propias) > 1:
-        aprobacion.ajustar(st, propias[-1], ResultadoListado.LISTA_ESPERA, 1,
-                           "El recurso del ejercicio no alcanza para esta solicitud.")
+        sesion.resoluciones.exclude(motivo_ajuste="").exists() or faltan_espera <= 0   # ya las hay de una sesión anterior
+    if not ajustada and len(propias) > faltan_espera:
+        for orden, res in enumerate(propias[-faltan_espera:], 1):
+            aprobacion.ajustar(st, res, ResultadoListado.LISTA_ESPERA, orden,
+                               "El recurso del ejercicio no alcanza para esta solicitud.")
     integrantes = [x["clave"] for x in sesiones.integrantes_sesion(sesion)]
     con_voto = any(x["voto"] for x in sesiones.integrantes_sesion(sesion))
     aprobacion.registrar_acta(
@@ -1468,14 +1470,35 @@ def _verificada(u, exp):
     return hechas
 
 
+# W-81 · Cuántos casos debe tener cada final del ejercicio después de ``cierre_variado``. Se agregan solo los que faltan, así
+# que se puede correr varias veces y respeta lo hecho a mano. ``no_factible`` alterna dictamen técnico y jurídico.
+CASOS_CIERRE_VARIADO = {
+    "ejercicio_cerrado": 3,     # cumplieron y concluyeron (en PEG, doce reportes y cuatro depósitos verificados)
+    "en_devolucion": 2,         # incumplieron: requerimiento de devolución emitido, saldo por cobrar
+    "reintegrada": 2,           # incumplieron y ya devolvieron el recurso, con su comprobante
+    "lista_espera": 2,          # factibles sin recurso en el ejercicio
+    "no_factible": 2,           # no aptos: uno por dictamen técnico y otro por jurídico
+    "faltantes": 1,             # la solicitud no completó sus documentos
+}
+
+
+def _agregar_folios(clave, cuantas, destino):
+    folios = []
+    while cuantas > 0:
+        lote = min(cuantas, 10)
+        agregados, _ = agregar(clave, cuantas=lote, destino=destino)
+        folios += [str(item).split(" · ", 1)[0].strip() for item in agregados]
+        cuantas -= lote
+    return folios
+
+
 def _cierre_variado(u, clave):
-    """W-79 · Puebla el cierre del ejercicio con todos los tipos de casos para demostración ante el cliente:
-    - los casos concluidos normalmente en ``ejercicio_cerrado`` (en PEG con 12 reportes y 4 depósitos verificados),
-    - 1 caso en ``en_devolucion`` (incumplimiento con requerimiento emitido y saldo exigible > 0),
-    - 1 caso en ``reintegrada`` (incumplimiento con reintegro depositado y comprobante PDF en carpeta 08),
-    - 1 caso en ``lista_espera`` y 1 caso ``no_factible`` para que todas las cifras de Análisis del ejercicio
-      (aprobados, espera, incumplimientos, deudoras, saldo exigible, reintegrado, liberado y tasas) tengan datos reales.
-    Es idempotente: si ya existe un caso en cada situación, no crea duplicados.
+    """W-79 y W-81 · Puebla el cierre del ejercicio con varios casos de cada final para la demostración ante el cliente,
+    según ``CASOS_CIERRE_VARIADO``: concluidos en ``ejercicio_cerrado`` (en PEG con 12 reportes y 4 depósitos
+    verificados), incumplimientos con devolución por cobrar (``en_devolucion``) y ya reintegrados (``reintegrada``, con
+    comprobante en la carpeta 08), lista de espera, no factibles (técnico y jurídico) y documentación incompleta. Así todas
+    las cifras de Análisis del ejercicio (aprobados, espera, incumplimientos, deudoras, saldo exigible, reintegrado,
+    liberado y tasas) tienen datos. Es idempotente: solo agrega los casos que falten para llegar a cada cifra.
     """
     from dictamen import seguimiento as dictamen_seguimiento
     from seguimiento import incumplimientos, reasignacion
@@ -1487,21 +1510,24 @@ def _cierre_variado(u, clave):
     direccion = _direccion(u, clave)
     hechas = []
 
-    falta_dev = not Expediente.objects.filter(ejercicio=ej, estado__clave="en_devolucion").exists()
-    falta_reint = not Expediente.objects.filter(ejercicio=ej, estado__clave="reintegrada").exists()
-    falta_espera = not Expediente.objects.filter(ejercicio=ej, estado__clave="lista_espera").exists()
-    falta_rech = not Expediente.objects.filter(ejercicio=ej, estado__clave="no_factible").exists()
+    def falta(estado):
+        return max(0, CASOS_CIERRE_VARIADO[estado] - Expediente.objects.filter(ejercicio=ej, estado__clave=estado).count())
 
-    cuantos_factibles = int(falta_dev) + int(falta_reint) + int(falta_espera)
-    folios_factibles = []
-    if cuantos_factibles:
-        agregados, _ = agregar(clave, cuantas=cuantos_factibles, destino=FACTIBLE)
-        folios_factibles = [str(item).split(" · ", 1)[0].strip() for item in agregados]
+    falta_dev, falta_reint, falta_espera = falta("en_devolucion"), falta("reintegrada"), falta("lista_espera")
+    falta_cerr, falta_rech, falta_docs = falta("ejercicio_cerrado"), falta("no_factible"), falta("faltantes")
+
+    cuantos_factibles = falta_dev + falta_reint + falta_espera + falta_cerr
+    folios_factibles = _agregar_folios(clave, cuantos_factibles, FACTIBLE) if cuantos_factibles else []
     if falta_rech:
-        agregar(clave, cuantas=1, destino=TECNICO_NO)
+        primero_juridico = falta_rech < CASOS_CIERRE_VARIADO["no_factible"]   # ya hay uno (el técnico del escenario)
+        for i in range(falta_rech):
+            _agregar_folios(clave, 1, JURIDICO_NO if (i + primero_juridico) % 2 else TECNICO_NO)
+    if falta_docs:
+        _agregar_folios(clave, falta_docs, FALTANTES)
+        hechas.append(f"{clave}: {falta_docs} solicitud(es) con documentación incompleta")
 
     if cuantos_factibles or falta_rech:
-        hechas += _comite(u, clave, en_espera=falta_espera)
+        hechas += _comite(u, clave, en_espera=CASOS_CIERRE_VARIADO["lista_espera"] if falta_espera else False)
         hechas += _publicar(u, clave)
 
     if not CuentaReintegro.objects.filter(programa=ej.programa, vigente=True).exists():
@@ -1555,10 +1581,15 @@ def _cierre_variado(u, clave):
     aprobados_nuevos = list(
         Expediente.objects.filter(folio__in=folios_factibles, estado__clave="publicada").order_by("id")
     )
-    if falta_dev and aprobados_nuevos:
-        _procesar_incumplimiento(aprobados_nuevos.pop(0), comprobar_reintegro=False)
-    if falta_reint and aprobados_nuevos:
-        _procesar_incumplimiento(aprobados_nuevos.pop(0), comprobar_reintegro=True)
+    for _ in range(falta_dev):
+        if aprobados_nuevos:
+            _procesar_incumplimiento(aprobados_nuevos.pop(0), comprobar_reintegro=False)
+    for _ in range(falta_reint):
+        if aprobados_nuevos:
+            _procesar_incumplimiento(aprobados_nuevos.pop(0), comprobar_reintegro=True)
+    for exp in aprobados_nuevos[:falta_cerr]:      # cumplen: recorren el trámite completo hasta el cierre
+        for paso_fn in (_notificar, _contrato, _firma, _planta, _pago, _cerrar):
+            hechas += paso_fn(u, _recargar(exp))
 
     hechas += _cierre_ejercicio(u, clave)
     return hechas

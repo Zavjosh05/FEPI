@@ -435,4 +435,15 @@ wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta ve
 wsl docker compose exec web python manage.py escenario_prueba avanzar --hasta cierre_variado --programa PEG
 ```
 
-Para poblar **Resultados finales y Análisis del ejercicio** con todos los casos posibles (expedientes cerrados con 12 reportes en PEG, adeudo pendiente en `en_devolucion`, incumplimiento con reintegro comprobado en `reintegrada`, `lista_espera`, `no_factible`, padrón publicado e informe anual enviado), ejecuta `14_cierre_con_todos_los_casos.bat` (o el script equivalente dentro de cada carpeta de programa).
+Para poblar **Resultados finales y Análisis del ejercicio** con todos los casos posibles, ejecuta `14_cierre_con_todos_los_casos.bat` (o el script equivalente dentro de cada carpeta de programa). Agrega solicitudes hasta que cada programa tenga, como mínimo:
+
+| Final del ejercicio | Casos | Qué se ve |
+| --- | --- | --- |
+| Concluido (`ejercicio_cerrado`) | 3 | Cumplieron. En PEG, con 12 reportes y cuatro depósitos verificados |
+| Por devolver (`en_devolucion`) | 2 | Incumplieron. Requerimiento emitido y saldo por cobrar |
+| Reintegrado (`reintegrada`) | 2 | Incumplieron y devolvieron el recurso. El comprobante está en la carpeta 08 |
+| Lista de espera | 2 | Factibles sin recurso en el ejercicio |
+| No factible | 2 | Uno por dictamen técnico y otro por jurídico |
+| Documentación incompleta (`faltantes`) | 1 | No completó sus documentos |
+
+Además publica el padrón y envía el informe anual. Se puede correr varias veces: solo agrega lo que falte y respeta lo hecho a mano. Las cifras están en `CASOS_CIERRE_VARIADO` de `sistema/nucleo/escenario.py`.
