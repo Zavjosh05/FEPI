@@ -264,6 +264,12 @@ el presupuesto (~155 MB por año de Sentinel-2 en el estado, ~1.7 GB para 2010�
 zona de interés serían ~680 MB por año). A cambio, las corridas que los usen necesitan un umbral
 numérico (el estado usa 0.51) y hay que regenerarlos si se amplía la zona forestal.
 
+**Complementos (`--compuestos-extra`, C-31).** Para una zona forestal más grande no hace falta rehacer los
+compuestos: se genera solo lo que falta (`compuesto --clases-forestales` con las claves nuevas, en otra carpeta) y
+la corrida lee los dos, `--compuestos datos/compuestos_rapidos --compuestos-extra
+datos/compuestos_rapidos_zona_ampliada`. Deben tener los mismos parámetros, la misma malla y las mismas escenas, o
+la corrida se detiene; juntos dan los mismos valores que un solo compuesto de toda la zona.
+
 Después, cualquier corrida con los mismos parámetros de lectura usa esa carpeta:
 `serie ... --bloques --compuestos datos/compuestos`. Una corrida sobre una zona menor (un
 municipio) también la usa, siempre que esté dentro de la zona del compuesto.
@@ -418,6 +424,21 @@ bloque «Según MapBiomas» con la pérdida, la ganancia y el neto del par (tran
 en los pares consecutivos y 2010 → 2025; si no, la diferencia de superficie), y el mapa, la capa «MapBiomas:
 cobertura AAAA» con leyenda y clase en el cursor. Los datos salen de `resultados/validacion_mapbiomas/`
 (`--mapbiomas`, ver su `LEEME.md`); las 16 capas van solo en el sitio, no en el archivo único.
+
+**Superficie forestal INEGI ampliada (C-31).** Segunda cifra del orden de la de PROBOSQUE: la zona de toda la
+vegetación forestal de la Serie VII (bosques, selvas, matorrales y vegetación secundaria arbórea `VSA/`, arbustiva
+`VSa/` y herbácea `VSh/`, pastizal halófilo, pradera de alta montaña, tular y vegetación halófila hidrófila) más el
+pastizal inducido y el cultivado: `--clases-forestales '^(B|S|M|VSA/|VSa/|VSh/|(PH|VW|VT|VHH|PI|PC)$)'`
+(`CLASES_FORESTALES_AMPLIADA`), 1,073,834 ha, un 0.8 % más que PROBOSQUE. Que PROBOSQUE cuente el pastizal
+inducido es una hipótesis sin confirmar. Su serie rápida 2010–2025 está en
+`resultados/edomex_serie_2010_2025_zona_ampliada/` (ver su `LEEME.md`); dentro de la zona arbolada da exactamente
+lo mismo que la serie rápida. La tarjeta «Superficie forestal» suma «INEGI ampliada (zona)» con lo que pasa el
+umbral ese año (828,938 ha en 2025) y una línea con las tres cifras (MapBiomas, INEGI ampliada y PROBOSQUE);
+Evolución, un panel con esa serie en barras y la superficie de la zona como referencia; el Resumen, un bloque
+«Zona INEGI ampliada» con la pérdida, la ganancia y el neto del par, y «Fuentes y método», las claves, la
+hipótesis y la cautela: fuera de la zona arbolada el compuesto de octubre a diciembre también pasa el umbral en
+matorral y pastizal verdes. Solo van sus cifras (`--zona-ampliada`, `zona_ampliada.json` de 270 kB al elegir un
+municipio), sin rásters; las comparaciones, «Un año» y la serie oficial a 10 m siguen en la zona arbolada.
 
 Tiene dos modos:
 

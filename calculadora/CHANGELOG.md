@@ -39,6 +39,26 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Agregado
 
+- **Superficie forestal INEGI ampliada** (C-31, pedido de Joshua el 16-dic-2026 como segunda opción tras MapBiomas).
+  El profesor pidió una superficie forestal del orden de la de PROBOSQUE (1,065,367 ha); la zona arbolada de siempre
+  (`^(B|S|M|VSA/)`) mide 512,576 ha.
+  - **Zona:** `CLASES_FORESTALES_AMPLIADA = ^(B|S|M|VSA/|VSa/|VSh/|(PH|VW|VT|VHH|PI|PC)$)`: toda la vegetación forestal
+    de la Serie VII más el pastizal inducido y el cultivado, 1,073,834 ha (+0.8 %). Que PROBOSQUE cuente el pastizal
+    inducido como terreno preferentemente forestal es una hipótesis sin confirmar.
+  - **`--compuestos-extra`** (`serie` y `correr`) y `Compuesto.agregar_complemento`: un compuesto con los mismos
+    parámetros, malla y escenas completa los píxeles que el principal no guarda. Así solo se generó lo que faltaba
+    (`datos/compuestos_rapidos_zona_ampliada/`, 785 MB, ignorada por git) y no se tocaron los 690 MB de siempre.
+  - **Serie** `resultados/edomex_serie_2010_2025_zona_ampliada/` (15 min 35 s, sin red): 680,458 ha en 2010, 797,399 en
+    2017 y 828,938 en 2025. Dentro de la zona arbolada da IDÉNTICO a la serie rápida (0 diferencias en 2,000 filas
+    municipio × año; `bosque_por_anio.tif` igual en los 49.2 millones de píxeles con bosque) y la zona arbolada con el
+    complemento da las 36 comparaciones 2017–2025 IDÉNTICAS. Fuera de ella pasa el umbral el 84 % del matorral
+    secundario y el 52 % del pastizal inducido: el compuesto es de octubre a diciembre, al final de las lluvias.
+  - **Página:** cifra «INEGI ampliada (zona)» en la tarjeta «Superficie forestal» con lo que pasa el umbral del año y la
+    explicación de las tres cifras; panel en Evolución; bloque «Zona INEGI ampliada» del balance del par (los 49 pares,
+    solo cifras); claves, hipótesis y cautela en «Fuentes y método». La medición propia y la serie oficial a 10 m se
+    rotulan «zona arbolada». Las comparaciones no cambian.
+  - Pruebas: `pruebas/test_c31_zona_ampliada.py`.
+
 - **Superficie forestal según MapBiomas en la página** (C-30, aprobado por Joshua el 16-dic-2026). El profesor
   pidió que la superficie forestal del estado fuera del orden de la de PROBOSQUE (~1 millón de ha); la medición
   propia (bosque con copa dentro de la zona forestal de INEGI, ~460 mil ha) mide otra cosa. Se toma primero el

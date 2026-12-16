@@ -169,6 +169,16 @@ SUPERFICIE_FORESTAL_PROBOSQUE = {
     "tipo": "cifra de PROBOSQUE, fuente secundaria",
     "veg_secundaria_arbustiva_herbacea_ha": 258_629,
 }
+# Zona «superficie forestal INEGI ampliada» (C-31): serie rápida 2010-2025 con toda la vegetación forestal de la
+# Serie VII más el pastizal inducido y el cultivado. Va aparte: nunca entra en las comparaciones de la página.
+ZONA_AMPLIADA = Path(__file__).resolve().parents[1] / "resultados" / "edomex_serie_2010_2025_zona_ampliada"
+ZONA_AMPLIADA_GRUPOS = [  # (grupo, expresión de sus claves) para explicar qué se suma; la zona es la expresión de la corrida
+    ("Bosques (B*)", r"^B"), ("Selva baja caducifolia (S*)", r"^S"), ("Matorrales (M*)", r"^M"),
+    ("Vegetación secundaria arbórea (VSA/)", r"^VSA/"), ("Vegetación secundaria arbustiva (VSa/)", r"^VSa/"),
+    ("Vegetación secundaria herbácea (VSh/)", r"^VSh/"),
+    ("Pastizal halófilo, pradera de alta montaña, tular y vegetación halófila hidrófila (PH, VW, VT, VHH)",
+     r"^(PH|VW|VT|VHH)$"),
+    ("Pastizal inducido y cultivado (PI, PC; hipótesis)", r"^(PI|PC)$")]
 # MapBiomas México (C-28 y C-30): superficie forestal oficial de la plataforma por año, estado y municipio
 MAPBIOMAS = Path(__file__).resolve().parents[1] / "resultados" / "validacion_mapbiomas"
 MAPBIOMAS_TIPOS = [("templado", "Bosque templado", "bosque_templado_ha"),
@@ -803,7 +813,7 @@ def _orden_periodo(x, max_lapso):
 
 
 def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, conafor=None, infys=None,
-                zona_forestal=None, limite=None, hansen=None, mapbiomas=None):
+                zona_forestal=None, limite=None, hansen=None, mapbiomas=None, zona_ampliada=None):
     """Todos los archivos de datos de la página: {ruta relativa a datos/: dict (JSON) o bytes (PNG)}.
     Los dos modos de salida usan exactamente estos archivos."""
     periodos, series = {}, []
@@ -995,7 +1005,13 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
     indice["superficie_forestal"] = {
         "probosque": SUPERFICIE_FORESTAL_PROBOSQUE,
         "calculadora_ha": round(float(zona_calc)) if zona_calc else None,
-        "calculadora_que": "INEGI Serie VII: bosques, selvas, matorrales y vegetación secundaria arbórea"}
+        "calculadora_que": "zona arbolada de INEGI Serie VII: bosques, selvas, matorrales y vegetación secundaria arbórea"}
+    # Zona INEGI ampliada (C-31): resumen estatal en el índice; municipios y pares en zona_ampliada.json
+    if zona_ampliada and Path(zona_ampliada).exists():
+        za, za_mun = preparar_zona_ampliada(zona_ampliada, nombres)
+        if za:
+            indice["zona_ampliada"] = za
+            archivos["zona_ampliada.json"] = za_mun
     # Superficie forestal según MapBiomas (C-30): el resumen estatal va en el índice (la tarjeta del Resumen se
     # ve al abrir); los municipios y las capas anuales se piden solo al consultarlos
     mb, mb_mun, mb_capas = preparar_mapbiomas(mapbiomas, nombres) if mapbiomas else (None, None, {})
@@ -1003,7 +1019,7 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
         indice["mapbiomas"] = mb
         archivos["mapbiomas.json"] = mb_mun
         archivos.update(mb_capas)
-        indice["archivos"] = sorted(k for k in archivos if k != "indice.json")
+    indice["archivos"] = sorted(k for k in archivos if k != "indice.json")
     archivos["indice.json"] = indice
     return archivos
 
@@ -1011,6 +1027,72 @@ def armar_datos(carpetas, unidades, campo_unidad, titulo, ancho_px, validacion, 
 def _clave_nombre(nombre):
     from unicodedata import normalize
     return normalize("NFD", str(nombre)).encode("ascii", "ignore").decode().lower().strip()
+
+
+def preparar_zona_ampliada(carpeta, nombres):
+    """Serie de la zona INEGI ampliada para la página (C-31): (resumen para indice.json, zona_ampliada.json).
+    Solo cifras (sin rásters): la zona y el bosque con copa por año del Estado y de cada municipio, y la
+    pérdida, la ganancia y el neto de cada par que calculó la serie. No entra en las comparaciones."""
+    carpeta = Path(carpeta)
+    meta = meta_serie(carpeta)
+    rutas = sorted(carpeta.glob("serie_*.csv"))
+    if not meta or not rutas:
+        print(f"Aviso: no se encontró la serie de la zona ampliada en {carpeta}; la página no la tendrá.")
+        return None, None
+    s = pd.read_csv(rutas[0])
+    s = s[s["tipo_bosque"] == TODOS]
+    anios = [int(a) for a in meta["anios"]]
+    r2 = lambda v: round(float(v), 2) if pd.notna(v) else None  # noqa: E731
+    tot = s.groupby("anio")[["zona_forestal_ha", "bosque_ha", "bosque_sin_encadenar_ha"]].sum(min_count=1)
+    estado = {"bosque": [r2(tot.loc[a, "bosque_ha"]) for a in anios],
+              "sin_encadenar": [r2(tot.loc[a, "bosque_sin_encadenar_ha"]) for a in anios]}
+    zona_mun = s.groupby("unidad")["zona_forestal_ha"].first()
+    municipios = {}
+    for n, g in s.groupby("unidad"):
+        if n not in nombres:
+            continue
+        g = g.set_index("anio")
+        municipios[n] = {"zona": r2(zona_mun[n]), "bosque": [r2(g.loc[a, "bosque_ha"]) if a in g.index else None
+                                                             for a in anios]}
+    pares, pares_mun = {}, {}
+    for ruta in sorted(carpeta.glob("balance_*.csv")):
+        clave = ruta.stem.removeprefix("balance_")
+        b = pd.read_csv(ruta)
+        cj = carpeta / f"corrida_{clave}.json"
+        comparable = json.loads(cj.read_text(encoding="utf-8")).get("comparable", True) if cj.exists() else True
+        perd = b["perdida_incendio_ha"].fillna(0) + b["otras_perdidas_ha"].fillna(0)
+        pares[clave] = {"base": r2(b["bosque_base_ha"].sum()), "actual": r2(b["bosque_actual_ha"].sum()),
+                        "perdida": r2(perd.sum()), "ganancia": r2(b["ganancia_ha"].sum()),
+                        "neto": r2(b["cambio_neto_ha"].sum()), "comparable": bool(comparable)}
+        pares_mun[clave] = {n: [r2(x), r2(y), r2(z)] for n, x, y, z in
+                            zip(b["unidad"], perd, b["ganancia_ha"], b["cambio_neto_ha"]) if n in nombres}
+    clases = meta.get("clases_forestales") or ""
+    from prototipo_masa_forestal import CLASES_FORESTALES
+    # Zona y copa del último año por grupo de claves: la zona arbolada de siempre y lo que suma cada grupo nuevo
+    desglose = []
+    ruta_v = carpeta / f"vegetacion_{anios[-2]}_{anios[-1]}.csv" if len(anios) > 1 else None
+    if ruta_v is not None and ruta_v.exists():
+        v = pd.read_csv(ruta_v)
+        cl = v["clave"].astype(str)
+        def contiene(e):
+            with warnings.catch_warnings():  # pandas avisa que la expresión tiene grupos; no se usan
+                warnings.simplefilter("ignore", UserWarning)
+                return cl.str.contains(e, regex=True)
+        arbolada = contiene(CLASES_FORESTALES)
+        grupos = [("Zona arbolada (B, S, M, VSA/)", arbolada)] + [
+            (g, ~arbolada & contiene(e)) for g, e in ZONA_AMPLIADA_GRUPOS if (~arbolada & contiene(e)).any()]
+        desglose = [{"grupo": g, "zona": r2(v.loc[m, "zona_forestal_ha"].sum()), "copa": r2(v.loc[m, "bosque_actual_ha"].sum())}
+                    for g, m in grupos]
+    resumen = {
+        "carpeta": carpeta.name, "anios": anios, "zona_ha": r2(meta.get("zona_forestal_ha")),
+        "clases": clases, "clases_arbolada": CLASES_FORESTALES,
+        "grupos": [g for g, _ in ZONA_AMPLIADA_GRUPOS],
+        "umbral": meta.get("umbral_ndvi"), "tramos": meta.get("tramos"), "reinicios": meta.get("reinicios_cadena"),
+        "fuentes_anios": fuentes_de(meta, anios), "estado": estado, "pares": pares, "desglose": desglose,
+        "hipotesis": ("PROBOSQUE no publica qué claves suma; contar el pastizal inducido (PI) y el cultivado (PC) como "
+                      "terreno preferentemente forestal es una hipótesis sin confirmar que acerca la zona a su cifra"),
+    }
+    return resumen, {"municipios": municipios, "pares": pares_mun}
 
 
 def preparar_mapbiomas(carpeta, nombres):
@@ -1182,6 +1264,9 @@ def main():
                         "junto a --unidades; si no existe, la unión de las unidades)")
     p.add_argument("--hansen", default="datos/edomex/hansen",
                    help="recortes de Hansen GFC de src/validar_hansen.py, para comparar el bosque en Alcances")
+    p.add_argument("--zona-ampliada", default=str(ZONA_AMPLIADA),
+                   help="serie de la zona INEGI ampliada (C-31) para la tarjeta de superficie forestal, su evolución y "
+                        "su balance; va aparte de las comparaciones. Vacío para omitirla")
     p.add_argument("--mapbiomas", default=str(MAPBIOMAS),
                    help="carpeta de la validación con MapBiomas (src/fuente_mapbiomas.py), para la superficie forestal "
                         "oficial de la plataforma, su evolución, su balance y su capa (C-30); vacío para omitirla")
@@ -1190,7 +1275,8 @@ def main():
         p.error("falta --salida, --sitio o los dos")
 
     archivos = armar_datos(a.carpetas, a.unidades, a.campo_unidad, a.titulo, a.ancho_px, a.validacion,
-                           a.incendios, a.infys, a.zona_forestal, a.limite_estatal, a.hansen, a.mapbiomas)
+                           a.incendios, a.infys, a.zona_forestal, a.limite_estatal, a.hansen, a.mapbiomas,
+                           a.zona_ampliada)
     if a.historico:
         from historico import generar
         h = archivos["historico.json"] = generar(archivos)
