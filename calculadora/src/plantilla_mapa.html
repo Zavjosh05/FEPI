@@ -805,6 +805,43 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   .bs-cifra b { font-size: 1rem; } .bs-cifra small { font-size: .66rem; }
 }
 @media print { .bs-cifras { display: none; } }
+/* C-39: marcador para incluir arbustos, vegetación secundaria y pastizal (zona INEGI ampliada) */
+.toggle-ampliada {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px 5px 8px;
+  font: 600 .84rem/1.2 var(--f-texto); color: var(--ink-2); min-height: 34px; max-width: 100%;
+  transition: border-color .15s, background .15s, color .15s;
+}
+.toggle-ampliada:hover { background: var(--hover); color: var(--ink); }
+.toggle-ampliada:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.toggle-ampliada.activa { border-color: var(--accent); background: var(--hover); color: var(--ink); }
+.toggle-ampliada input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.toggle-pista {
+  position: relative; width: 32px; height: 18px; border-radius: 999px; flex: none;
+  background: var(--line); transition: background .15s;
+}
+.toggle-pista::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, .22); transition: transform .15s;
+}
+.toggle-ampliada input:checked + .toggle-pista { background: var(--accent); }
+.toggle-ampliada input:checked + .toggle-pista::after { transform: translateX(14px); }
+.toggle-texto { min-width: 0; }
+#cifra-sup-copa.ampliada-activa b { color: var(--accent); }
+.insignia-ampliada {
+  display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px;
+  background: var(--accent); color: var(--accent-ink); font: 600 .76rem/1.3 var(--f-texto);
+  vertical-align: middle; letter-spacing: .01em;
+}
+.za-total-incluido { display: inline-block; margin-top: 4px; color: var(--ink); }
+.ampliada-incluida { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.ampliada-incluida .evo-graf .ev-barra.ev-otra { fill-opacity: .88; stroke-dasharray: none; }
+.ampliada-incluida .leyenda-graf .muestra-atenuada { opacity: .88; border-style: solid; }
+.detalle-ampliada { border-left: 3px solid var(--accent); }
+@media (max-width: 640px) {
+  .toggle-ampliada { font-size: .8rem; padding: 4px 10px 4px 7px; }
+}
+@media print { .toggle-ampliada { display: none; } }
 .tarjeta-superficie .sf-cifra { max-width: 34ch; }
 .sf-tipos { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; padding: 0; list-style: none; font-size: .9rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .sf-tipos li { display: inline-flex; align-items: center; gap: 6px; }
@@ -939,6 +976,11 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
           </span>
           <datalist id="lista-unidades"></datalist>
         </div>
+        <label class="toggle-ampliada" id="toggle-ampliada" hidden title="Incluye matorral secundario, vegetación herbácea y pastizal de la zona INEGI Serie VII ampliada">
+          <input type="checkbox" id="incluir-otra-veg">
+          <span class="toggle-pista" aria-hidden="true"></span>
+          <span class="toggle-texto">Incluir arbustos y otra vegetación</span>
+        </label>
       </div>
     </div>
     <div class="pestanas" role="tablist" aria-label="Secciones de la página" id="pestanas">
@@ -1352,7 +1394,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
                usvUso: CAPAS_USV && CAPAS_USV.uso_suelo ? Object.fromEntries(CAPAS_USV.uso_suelo.clases.map(c => [c.id, true])) : {},
                aislarIncendios: false, compPos: 50, compCapa: "ndvi", previo: null, filtroNucleo: "todos",
                orden: { col: "neto", asc: true }, soloBosque: true, incendios: false, ordenInc: { col: "en_bosque", asc: false },
-               pestana: "resumen", capasComp: { perdida: true, ganancia: true, estable: true } };
+               pestana: "resumen", capasComp: { perdida: true, ganancia: true, estable: true }, incluirOtra: false };
   let capasPrevias = null;
   const P = () => D.periodos[st.p];
   const enAnio = () => st.modo === "anio";
@@ -1478,7 +1520,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     const tareas = [];
     if (D.inventario && (e.sel || e.vista === "inventario")) tareas.push(cargarEspecies());
     if (MB && (e.sel || e.vista === "mapbiomas")) tareas.push(cargarMapbiomas());
-    if (ZA && e.sel) tareas.push(cargarZonaAmpliada());
+    if (ZA && (e.sel || e.incluirOtra)) tareas.push(cargarZonaAmpliada());
     const todosLosAnios = () => { if (S) { S.anios.forEach((a, t) => tareas.push(cargarAnio(t))); tareas.push(cargarTendencias()); } };
     if (e.modo === "anio") {
       if (e.t >= 0) tareas.push(cargarAnio(e.t));
@@ -2243,6 +2285,21 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
   const ZA = D.zona_ampliada || null;
   let ZAMUN = null;
   async function cargarZonaAmpliada() { if (ZA && !ZAMUN) ZAMUN = await leer("zona_ampliada.json"); }
+  const usaAmpliada = () => !!(st.incluirOtra && ZA);
+  const elToggleAmpliada = document.getElementById("toggle-ampliada");
+  const elIncluirOtra = document.getElementById("incluir-otra-veg");
+  function sincronizarToggleAmpliada() {
+    if (!elToggleAmpliada || !elIncluirOtra) return;
+    elToggleAmpliada.hidden = !ZA;
+    elIncluirOtra.checked = usaAmpliada();
+    elToggleAmpliada.classList.toggle("activa", usaAmpliada());
+  }
+  if (elIncluirOtra) {
+    elIncluirOtra.addEventListener("change", () => {
+      if (!ZA) return;
+      actualizar(e => { e.incluirOtra = elIncluirOtra.checked; });
+    });
+  }
   const zaUltimo = () => ZA.anios[ZA.anios.length - 1];
   const zaAnio = a => Math.min(Math.max(a, ZA.anios[0]), zaUltimo());
   const zaTramos = () => (ZA.tramos || [[ZA.anios[0], zaUltimo()]]);
@@ -2265,7 +2322,10 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     const az = zaAnio(a), v = zaValores(nombre, az), fuera = az !== a ? ` (la serie llega a ${az})` : "";
     if (!v) return `<div class="sf-cifra sf-principal" id="superficie-ampliada" data-fuente="inegi_ampliada"><span class="etiqueta">INEGI ampliada (zona)</span><b>${nombre && !ZAMUN ? "Cargando…" : "Sin dato"}</b><small>${nombre ? esc(nombre) : ""}</small></div>`;
     const pc = (x, z) => x == null || !z ? "sin dato" : `${ha(x)} (${nf1.format(x / z * 100)} %)`;
-    return `<div class="sf-cifra sf-principal" id="superficie-ampliada" data-fuente="inegi_ampliada" data-zona-ha="${Math.round(v.zona)}" data-anio="${az}" data-ha="${v.arb == null ? "" : Math.round(v.arb)}" data-otra-ha="${v.otra == null ? "" : Math.round(v.otra)}"><span class="etiqueta">Superficie forestal · INEGI ampliada${nombre ? ` de ${esc(nombre)}` : ""}</span><b>${ha(v.zona)}</b><small>${az}${fuera}: <span id="za-copa-arb">bosque con copa: ${pc(v.arb, v.zonaArb)} de la zona arbolada</span> · <span id="za-copa-otra">Otra vegetación verde (matorral secundario y pastizal; no son árboles): ${pc(v.otra, v.zonaOtra)} del resto de la zona</span></small></div>`;
+    const extraInc = usaAmpliada() && v.bosque != null
+      ? `<br><span id="za-total-incluido" class="za-total-incluido">Incluido en las cifras (${az}): <strong>${ha(v.bosque)}</strong> (${nf1.format(v.bosque / v.zona * 100)} % de la zona ampliada)</span>`
+      : "";
+    return `<div class="sf-cifra sf-principal" id="superficie-ampliada" data-fuente="inegi_ampliada" data-zona-ha="${Math.round(v.zona)}" data-anio="${az}" data-ha="${v.arb == null ? "" : Math.round(v.arb)}" data-otra-ha="${v.otra == null ? "" : Math.round(v.otra)}"${v.bosque != null ? ` data-total-ha="${Math.round(v.bosque)}"` : ""}><span class="etiqueta">Superficie forestal · INEGI ampliada${nombre ? ` de ${esc(nombre)}` : ""}</span><b>${ha(v.zona)}</b><small>${az}${fuera}: <span id="za-copa-arb">bosque con copa: ${pc(v.arb, v.zonaArb)} de la zona arbolada</span> · <span id="za-copa-otra">Otra vegetación verde (matorral secundario y pastizal; no son árboles): ${pc(v.otra, v.zonaOtra)} del resto de la zona</span>${extraInc}</small></div>`;
   }
   // Evolución de la copa dentro de la zona ampliada (pestaña Evolución): barras desde cero por tramo de fuente,
   // con la superficie de la zona como referencia. Aparte de la evolución de la zona arbolada.
@@ -2274,6 +2334,8 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     if (!el) return;
     if (!ZA) { el.hidden = true; return; }
     el.hidden = false;
+    const inc = usaAmpliada();
+    el.classList.toggle("ampliada-incluida", inc);
     const nombre = st.sel, quien = nombre || D.titulo, anios = ZA.anios;
     const vals = anios.map(a => zaValores(nombre, a));
     if (!vals.some(v => v && v.arb != null)) {
@@ -2311,20 +2373,21 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       if (!v || v.arb == null) return "";
       const p = vals[t - 1], seguido = t && !zaEsReinicio(a) && p && p.arb != null;
       const d = seguido ? signo(v.arb - p.arb) : (t ? "cambio de fuente" : "—"), d2 = seguido ? signo((v.otra || 0) - (p.otra || 0)) : (t ? "cambio de fuente" : "—");
-      return `<tr data-anio="${a}"><td>${a}</td><td>${n0(v.arb)}</td><td>${d}</td><td>${n0(v.otra)}</td><td>${d2}</td><td>${nf1.format((v.arb + (v.otra || 0)) / v.zona * 100)} %</td></tr>`;
+      const tot = v.arb + (v.otra || 0);
+      return `<tr data-anio="${a}"><td>${a}</td><td>${n0(v.arb)}</td><td>${d}</td><td>${n0(v.otra)}</td><td>${d2}</td>${inc ? `<td><strong>${n0(tot)}</strong></td>` : ""}<td>${nf1.format(tot / v.zona * 100)} %</td></tr>`;
     }).join("");
     const tramos = zaTramos().map(([x0, x1]) => zaTramoDe(x0));
-    el.innerHTML = `<header><h2 id="evolucion-za-titulo">Copa en la zona INEGI ampliada · ${esc(quien)}, ${anios[0]}–${zaUltimo()}</h2>
+    el.innerHTML = `<header><h2 id="evolucion-za-titulo">Copa en la zona INEGI ampliada · ${esc(quien)}, ${anios[0]}–${zaUltimo()}${inc ? `<span class="insignia-ampliada">Incluida en las cifras</span>` : ""}</h2>
         <p>La misma medición que arriba (serie rápida, umbral NDVI ${ZA.umbral != null ? nf2.format(ZA.umbral) : ""}${(ZA.reinicios || []).length ? `, cadena reiniciada en ${listaAnios(ZA.reinicios)}` : ""}), pero dentro de una zona más grande: toda la vegetación forestal de la Serie VII más el pastizal inducido y el cultivado (${ha(zona)}${nombre ? " en el municipio" : ""}). <strong>Separada en dos partes:</strong> el <b>bosque con copa</b> son las claves de la zona arbolada (B, S, M, VSA/) y es la misma cifra que la evolución de arriba; la <b>otra vegetación verde</b> (matorral secundario y pastizal; no son árboles) es lo que pasa el umbral NDVI en el resto de la zona, donde el verde de octubre a diciembre no indica arbolado. No se encadena con la evolución de la zona arbolada ni con las comparaciones.</p></header>
       <div class="evo-graf" id="za-barras">
         <svg viewBox="0 0 ${w} ${h}" role="group" aria-label="Bosque con copa y otra vegetación verde por año dentro de la zona INEGI ampliada en ${esc(quien)}, barras apiladas desde cero">
           ${rejilla}<line class="base-y" x1="${m.l}" x2="${w - m.r}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}"></line>
           <g class="eje-x">${cols}</g>${lineaZona}${cambios}
         </svg>
-        <ul class="leyenda-graf">${tramos.map(tr => `<li><span class="muestra" style="background:var(${tr.token})"></span>${esc(tr.nombre)} (${tr.x0}–${tr.x1})</li>`).join("")}<li id="za-leyenda-otra"><span class="muestra muestra-atenuada" aria-hidden="true"></span>Tono atenuado arriba de cada barra: otra vegetación verde (matorral secundario y pastizal; no son árboles)</li><li><span class="muestra-linea" aria-hidden="true"></span>Superficie de la zona ampliada</li></ul>
+        <ul class="leyenda-graf">${tramos.map(tr => `<li><span class="muestra" style="background:var(${tr.token})"></span>${esc(tr.nombre)} (${tr.x0}–${tr.x1})</li>`).join("")}<li id="za-leyenda-otra"><span class="muestra muestra-atenuada" aria-hidden="true"></span>${inc ? "Parte superior de cada barra (incluida en las cifras): otra vegetación verde (matorral secundario y pastizal)" : "Tono atenuado arriba de cada barra: otra vegetación verde (matorral secundario y pastizal; no son árboles)"}</li><li><span class="muestra-linea" aria-hidden="true"></span>Superficie de la zona ampliada</li></ul>
         <p class="pie-graf">Hectáreas. El color de abajo (bosque con copa) marca el tramo de fuente; el eje empieza en cero. Los niveles de tramos distintos no se comparan.</p>
       </div>
-      <details id="za-tabla"><summary>Tabla por año</summary><div class="tabla-detalle" tabindex="0"><table><thead><tr><th>Año</th><th>Bosque con copa (ha)</th><th>Cambio (ha)</th><th>Otra vegetación verde (ha)</th><th>Cambio (ha)</th><th>Ambas, % de la zona</th></tr></thead><tbody>${filas}</tbody></table></div></details>`;
+      <details id="za-tabla"><summary>Tabla por año</summary><div class="tabla-detalle" tabindex="0"><table><thead><tr><th>Año</th><th>Bosque con copa (ha)</th><th>Cambio (ha)</th><th>Otra vegetación verde (ha)</th><th>Cambio (ha)</th>${inc ? "<th>Total ampliada (ha)</th>" : ""}<th>Ambas, % de la zona</th></tr></thead><tbody>${filas}</tbody></table></div></details>`;
   }
   // Balance del par en la zona ampliada (Resumen): bloque aparte, con los pares que calculó su serie
   function pintarBalanceZA() {
@@ -2332,8 +2395,10 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     if (!el) return;
     if (!ZA || enAnio()) { el.hidden = true; return; }
     el.hidden = false;
+    const inc = usaAmpliada();
+    el.classList.toggle("ampliada-incluida", inc);
     const b = st.desde, a = st.hasta, quien = st.sel || D.titulo, clave = `${b}_${a}`, par = ZA.pares[clave];
-    const tit = `<h2 id="balance-za-titulo">Zona INEGI ampliada · ${b} → ${a} · ${esc(quien)}</h2>`;
+    const tit = `<h2 id="balance-za-titulo">Zona INEGI ampliada · ${b} → ${a} · ${esc(quien)}${inc ? `<span class="insignia-ampliada">Activa en las cifras principales</span>` : ""}</h2>`;
     if (!par) { el.innerHTML = `<header>${tit}</header><p id="balance-za-resumen">La serie de la zona ampliada no calculó este par (calcula los del mismo tramo de fuente y los que cruzan un cambio de fuente clave).</p>`; return; }
     if (!par.comparable) { el.innerHTML = `<header>${tit}</header><p id="balance-za-resumen"><strong>Cambio de fuente: no comparable.</strong> ${b} y ${a} se midieron con fuentes distintas.</p>`; return; }
     const f = (o, g) => o ? { perdida: o.perdida, ganancia: o.ganancia, neto: o.neto, b0: o.base, b1: o.actual } : null;
@@ -2362,15 +2427,18 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         tile("Ganancia total", "+" + nf.format(Math.round(v.ganancia)), "ha", "--bp-gan"),
         tile("Cambio neto total", signo(v.neto), "ha", "--bp-neto")].join("")}</section>`;
   }
-  // C-36: cifras fijas del encabezado: superficie forestal (zona INEGI ampliada) y bosque con copa medido
+  // C-36 y C-39: cifras fijas del encabezado: superficie forestal (zona INEGI ampliada) y bosque medido
+  // (solo copa por omisión; con el marcador C-39 activo suma arbustos, vegetación secundaria y pastizal).
   function pintarCifrasSup() {
+    sincronizarToggleAmpliada();
     const el = document.getElementById("cifras-superficie");
     if (!el) return;
     const sf = D.superficie_forestal, pb = sf && sf.probosque, a = anioSuperficie(), nombre = st.sel;
-    let zona = null, nota = "";
+    let zona = null, nota = "", zaVal = null;
+    const az = ZA ? zaAnio(a) : a;
     if (ZA) {
-      const v = nombre ? (ZAMUN ? zaValores(nombre, zaAnio(a)) : null) : { zona: ZA.zona_ha };
-      if (v) zona = v.zona;
+      zaVal = nombre ? (ZAMUN ? zaValores(nombre, az) : null) : zaValores(null, az);
+      if (zaVal) zona = zaVal.zona;
       else if (nombre && !ZAMUN) { zona = null; nota = "Cargando…"; }
       else { zona = ZA.zona_ha; nota = `sin dato del municipio; se muestra el estado`; }
     }
@@ -2378,8 +2446,14 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
     const base = ZA ? "INEGI Serie VII ampliada" : "PROBOSQUE";
     const sup = ZA ? zona : (pb ? pb.ha : null);
     const detalle = ZA ? (nombre && !nota ? esc(nombre) : nombre && nota ? esc(nota) : `${base}${pb ? ` (≈ PROBOSQUE ${ha(pb.ha)})` : ""}`) : "PROBOSQUE";
+    let bloqueCopa;
+    if (usaAmpliada() && zaVal && zaVal.bosque != null) {
+      bloqueCopa = `<div class="bs-cifra ampliada-activa" id="cifra-sup-copa" data-ha="${Math.round(zaVal.bosque)}" data-anio="${az}" data-modo-ampliada="1"><span class="bs-rotulo">Bosque + otra vegetación (${az})</span><b>${ha(zaVal.bosque)}</b><small>${ha(zaVal.arb)} copa + ${ha(zaVal.otra)} arbustos y otra veg.</small></div>`;
+    } else {
+      bloqueCopa = `<div class="bs-cifra" id="cifra-sup-copa"${propio != null ? ` data-ha="${Math.round(propio)}" data-anio="${a}"` : ""}><span class="bs-rotulo">Bosque con copa medido (${a})</span><b>${propio != null ? ha(propio) : "Sin dato"}</b><small>la parte arbolada, medida con satélite</small></div>`;
+    }
     el.innerHTML = `<div class="bs-cifra" id="cifra-sup-forestal"${sup != null ? ` data-ha="${Math.round(sup)}"` : ""}><span class="bs-rotulo">Superficie forestal${nombre ? ` · ${esc(nombre)}` : ""}</span><b>${sup != null ? ha(sup) : "…"}</b><small>${detalle}</small></div>`
-      + `<div class="bs-cifra" id="cifra-sup-copa"${propio != null ? ` data-ha="${Math.round(propio)}" data-anio="${a}"` : ""}><span class="bs-rotulo">Bosque con copa medido (${a})</span><b>${propio != null ? ha(propio) : "Sin dato"}</b><small>la parte arbolada, medida con satélite</small></div>`;
+      + bloqueCopa;
   }
   function pintarMapbiomas() { pintarCifrasSup(); pintarSuperficie(); pintarEvolucionMB(); pintarBalanceMB(); pintarEvolucionZA(); pintarBalanceZA(); }
   // Comparación que cruza un reinicio de la cadena (C-26): nunca se presenta como cambio del bosque
@@ -2466,17 +2540,41 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
             return `<li><span class="muestra-inline" style="background:${colorTipoBosque(x.tp)}"></span><span class="t-nom">${esc(x.tp)}</span><span class="t-val">${n0(x.val)} ha (${ptp})</span></li>`;
           }).join("")}</ul></div>`
         : "";
-      elCifras.innerHTML = [
-        tile(`Bosque ${a}`, nf.format(r[IS.bosque]), "hectáreas"),
-        tile("Zona forestal", nf.format(r[IS.zona]), "hectáreas (INEGI Serie VII)"),
-        tile("% de la zona forestal", pctZona(r) == null ? "—" : nf1.format(pctZona(r)) + " %", `con cobertura arbórea en ${a}`),
-        bloqueTipos,
-      ].join("");
-      notas = [`Dentro de la zona forestal quedan ${nf2.format(r[IS.zona] - totalBosque)} ha fuera de la cobertura arbórea estimada. Para consultar el resto del territorio, abre «Uso de suelo (Serie VII)».`,
-        `Cobertura arbórea de ${a} medida con ${imagenesTxt(infoA)} dentro de la zona forestal de INEGI Serie VII (umbral NDVI ≥ ${nf2.format(oficial ? OF.umbral : S.umbral)}). Para ver pérdidas, ganancias o incendios entre dos años, cambia a «Comparar años».`];
-      if (oficial) notas.push(`<strong>${a} sale de la serie oficial</strong> (Sentinel-2 a 10 m, noviembre-diciembre, con incendios y destino). La evolución de arriba usa la serie rápida en todos los años, así que su punto de ${a} es otro (${ha(S.tot.Todos[t][IS.bosque])}); el oficial va aparte, como rombo.`);
-      else if (esReinicio(a)) notas.push(`<strong>Cambio de fuente en ${a}:</strong> aquí empieza un tramo nuevo de la serie (${esc(infoA.sensor)}); su bosque es solo el umbral y su cambio desde ${a - 1} no es comparable.`);
-      if (infoA.calidad === "baja") notas.push(`Calidad reducida en ${a} (${esc(infoA.sensor)}): ${esc(infoA.nota || "menor cobertura de imagen válida.")}`);
+      const zvAnio = usaAmpliada() && ZA.anios.includes(a) ? zaValores(null, a) : null;
+      if (zvAnio && zvAnio.bosque != null) {
+        const pctAmp = zvAnio.zona > 0 ? zvAnio.bosque / zvAnio.zona * 100 : null;
+        const pctArb = zvAnio.bosque > 0 ? nf1.format(zvAnio.arb / zvAnio.bosque * 100) + " %" : "—";
+        const pctOtra = zvAnio.bosque > 0 ? nf1.format(zvAnio.otra / zvAnio.bosque * 100) + " %" : "—";
+        pistaAnio.textContent = `Bosque + otra vegetación ${a}: serie rápida en zona INEGI Serie VII ampliada (${ha(zvAnio.zona)}).`;
+        document.getElementById("subtitulo").textContent =
+          `Superficie con cobertura arbórea más arbustos, vegetación secundaria y pastizal dentro de la zona forestal ampliada en ${a}, medida con ${imagenesTxt(infoFuenteAnio(a))}.`;
+        elCifras.innerHTML = [
+          tile(`Bosque + otra veg. ${a}`, nf.format(Math.round(zvAnio.bosque)), `hectáreas · ${n0(zvAnio.arb)} copa + ${n0(zvAnio.otra)} otra`),
+          tile("Zona forestal ampliada", nf.format(Math.round(zvAnio.zona)), "hectáreas (INEGI Serie VII ampliada)"),
+          tile("% de la zona ampliada", pctAmp == null ? "—" : nf1.format(pctAmp) + " %", `con cobertura vegetal medida en ${a}`),
+          `<div class="cifra cifra-tipos"><span class="etiqueta">Desglose de la zona ampliada</span><ul class="cifra-tipos-lista">`
+            + `<li><span class="muestra-inline" style="background:var(--c-estable)"></span><span class="t-nom">Bosque con copa (zona arbolada)</span><span class="t-val">${n0(zvAnio.arb)} ha (${pctArb})</span></li>`
+            + `<li><span class="muestra-inline" style="background:var(--c-ganancia)"></span><span class="t-nom">Arbustos, secundaria y pastizal</span><span class="t-val">${n0(zvAnio.otra)} ha (${pctOtra})</span></li>`
+            + `</ul></div>`,
+        ].join("");
+        notas = [
+          `<strong id="aviso-ampliada">Incluyendo arbustos y otra vegetación (zona INEGI ampliada):</strong> suma el bosque con copa (${ha(zvAnio.arb)}) y la otra vegetación verde —matorral secundario, herbáceas y pastizal— (${ha(zvAnio.otra)}) dentro de ${ha(zvAnio.zona)}. Desactiva el marcador de arriba para volver solo al bosque con copa.`,
+          `Medición de la serie rápida con ${imagenesTxt(infoFuenteAnio(a))} (umbral NDVI ≥ ${nf2.format(ZA.umbral != null ? ZA.umbral : S.umbral)}). El mapa sigue mostrando la zona arbolada.`,
+        ];
+      } else {
+        elCifras.innerHTML = [
+          tile(`Bosque ${a}`, nf.format(r[IS.bosque]), "hectáreas"),
+          tile("Zona forestal", nf.format(r[IS.zona]), "hectáreas (INEGI Serie VII)"),
+          tile("% de la zona forestal", pctZona(r) == null ? "—" : nf1.format(pctZona(r)) + " %", `con cobertura arbórea en ${a}`),
+          bloqueTipos,
+        ].join("");
+        notas = [`Dentro de la zona forestal quedan ${nf2.format(r[IS.zona] - totalBosque)} ha fuera de la cobertura arbórea estimada. Para consultar el resto del territorio, abre «Uso de suelo (Serie VII)».`,
+          `Cobertura arbórea de ${a} medida con ${imagenesTxt(infoA)} dentro de la zona forestal de INEGI Serie VII (umbral NDVI ≥ ${nf2.format(oficial ? OF.umbral : S.umbral)}). Para ver pérdidas, ganancias o incendios entre dos años, cambia a «Comparar años».`];
+        if (usaAmpliada()) notas.unshift(`<strong id="aviso-ampliada">Marcador de zona ampliada activo:</strong> la serie ampliada cubre ${ZA.anios[0]}–${zaUltimo()}; ${a} solo tiene cifra en la zona arbolada.`);
+        if (oficial) notas.push(`<strong>${a} sale de la serie oficial</strong> (Sentinel-2 a 10 m, noviembre-diciembre, con incendios y destino). La evolución de arriba usa la serie rápida en todos los años, así que su punto de ${a} es otro (${ha(S.tot.Todos[t][IS.bosque])}); el oficial va aparte, como rombo.`);
+        else if (esReinicio(a)) notas.push(`<strong>Cambio de fuente en ${a}:</strong> aquí empieza un tramo nuevo de la serie (${esc(infoA.sensor)}); su bosque es solo el umbral y su cambio desde ${a - 1} no es comparable.`);
+        if (infoA.calidad === "baja") notas.push(`Calidad reducida en ${a} (${esc(infoA.sensor)}): ${esc(infoA.nota || "menor cobertura de imagen válida.")}`);
+      }
     } else {
       const p = P(), tt = p.tot, neto = tt.actual - tt.base;
       const ib = infoPer(p, p.base), ia = infoPer(p, p.actual);
@@ -2492,28 +2590,68 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
         ? `<div class="cifra cifra-accion${st.aislarIncendios ? " activa" : ""}" id="cifra-incendio" role="button" tabindex="0" aria-pressed="${st.aislarIncendios}"><span class="etiqueta"><span class="muestra" style="background:var(--c-incendio)"></span>Pérdida por incendio</span><b>${nf.format(tt.inc)}</b><small>${incNota}</small><small class="accion-pista">${st.aislarIncendios ? "Mostrando solo incendios · clic para ver todo" : "Clic para aislar incendios en el mapa"}</small></div>`
         : tile("Pérdida por incendio", esSinDatos(p) ? "sin dato" : nf.format(tt.inc), incNota, "--c-incendio");
       const ncTxt = `cambio de fuente en ${listaAnios(p.cambio_fuente || [])}`;
-      elCifras.innerHTML = nc ? [
-        `<div class="cifra cifra-fuentes" id="cifra-fuentes-distintas" role="note"><span class="etiqueta">${INSIGNIA_FUENTES}${ncTxt}</span><small>${esc(textoFuentesDistintas(p))}</small></div>`,
-        tile(`Bosque ${p.base_txt}`, nf.format(tt.base), `hectáreas · ${esc(ib.sensor)}`),
-        tile(`Bosque ${p.actual_txt}`, nf.format(tt.actual), `hectáreas · ${esc(ia.sensor)}`),
-        tile("Cambio neto", signo(neto), `ha · ${pctTxt(neto / tt.base * 100)} · referencia`),
-        tile("Pérdida por incendio", "sin dato", "no se mide entre fuentes", "--c-incendio"),
-        tile("Otras pérdidas", nf.format(tt.otras), "ha · referencia", "--c-otra"),
-        tile("Ganancia", nf.format(tt.gan), "ha · referencia", "--c-ganancia"),
-      ].join("") : [
-        tile(`Bosque ${p.base_txt}`, nf.format(tt.base), "hectáreas"),
-        tile(`Bosque ${p.actual_txt}`, nf.format(tt.actual), "hectáreas"),
-        tile("Cambio neto", signo(neto), `ha · ${pctTxt(neto / tt.base * 100)}`),
-        tarjetaInc,
-        tile("Otras pérdidas", nf.format(tt.otras), "ha · por verificar", "--c-otra"),
-        tile("Ganancia", nf.format(tt.gan), "ha", "--c-ganancia"),
-      ].join("");
+      const claveZA = `${p.base}_${p.actual}`, parZA = usaAmpliada() ? ZA.pares[claveZA] : null;
+      const zv0 = usaAmpliada() ? zaValores(null, p.base) : null, zv1 = usaAmpliada() ? zaValores(null, p.actual) : null;
+      if (usaAmpliada() && parZA && parZA.comparable) {
+        const netoZA = parZA.neto;
+        const incNotaAmp = esSinDatos(p) ? sinCapaTxt(p) : esParcial(p) ? `ha · solo zona arbolada · parcial` : "ha · solo zona arbolada";
+        const tarjetaIncAmp = incInteractivo
+          ? `<div class="cifra cifra-accion${st.aislarIncendios ? " activa" : ""}" id="cifra-incendio" role="button" tabindex="0" aria-pressed="${st.aislarIncendios}"><span class="etiqueta"><span class="muestra" style="background:var(--c-incendio)"></span>Pérdida por incendio</span><b>${nf.format(tt.inc)}</b><small>${incNotaAmp}</small><small class="accion-pista">${st.aislarIncendios ? "Mostrando solo incendios · clic para ver todo" : "Clic para aislar incendios en el mapa"}</small></div>`
+          : tile("Pérdida por incendio", esSinDatos(p) ? "sin dato" : nf.format(tt.inc), incNotaAmp, "--c-incendio");
+        document.getElementById("subtitulo").textContent =
+          `Superficie con cobertura arbórea más arbustos, vegetación secundaria y pastizal dentro de la zona INEGI ampliada (${p.base} → ${p.actual}, serie rápida).`;
+        elCifras.innerHTML = [
+          tile(`Bosque + otra veg. ${p.base_txt}`, nf.format(Math.round(parZA.base)), `hectáreas · ${n0(parZA.arb.base)} copa + ${n0(parZA.otra.base)} otra`),
+          tile(`Bosque + otra veg. ${p.actual_txt}`, nf.format(Math.round(parZA.actual)), `hectáreas · ${n0(parZA.arb.actual)} copa + ${n0(parZA.otra.actual)} otra`),
+          tile("Cambio neto", signo(netoZA), `ha · ${pctTxt(netoZA / parZA.base * 100)}`),
+          tarjetaIncAmp,
+          tile("Pérdida total (zona ampliada)", nf.format(Math.round(parZA.perdida)), `ha · ${n0(parZA.arb.perdida)} copa + ${n0(parZA.otra.perdida)} otra`, "--c-otra"),
+          tile("Ganancia (zona ampliada)", nf.format(Math.round(parZA.ganancia)), `ha · ${n0(parZA.arb.ganancia)} copa + ${n0(parZA.otra.ganancia)} otra`, "--c-ganancia"),
+        ].join("");
+        notas = [
+          `<strong id="aviso-ampliada">Incluyendo arbustos y otra vegetación (zona INEGI ampliada):</strong> las cifras de arriba suman el bosque con copa (${ha(parZA.arb.actual)} en ${p.actual}) y la otra vegetación verde —matorral secundario, herbáceas y pastizal— (${ha(parZA.otra.actual)} en ${p.actual}) dentro de ${ha(ZA.zona_ha)}. La pérdida por incendio solo se mide en la zona arbolada; el mapa y los polígonos siguen mostrando la zona arbolada.`,
+          ...p.notas,
+        ];
+      } else if (usaAmpliada() && nc && zv0 && zv1 && zv0.bosque != null && zv1.bosque != null) {
+        const netoRef = zv1.bosque - zv0.bosque;
+        elCifras.innerHTML = [
+          `<div class="cifra cifra-fuentes" id="cifra-fuentes-distintas" role="note"><span class="etiqueta">${INSIGNIA_FUENTES}${ncTxt}</span><small>${esc(textoFuentesDistintas(p))}</small></div>`,
+          tile(`Bosque + otra veg. ${p.base_txt}`, nf.format(Math.round(zv0.bosque)), `hectáreas · ${esc(ib.sensor)}`),
+          tile(`Bosque + otra veg. ${p.actual_txt}`, nf.format(Math.round(zv1.bosque)), `hectáreas · ${esc(ia.sensor)}`),
+          tile("Cambio neto", signo(netoRef), `ha · ${pctTxt(netoRef / zv0.bosque * 100)} · referencia`),
+          tile("Pérdida por incendio", "sin dato", "no se mide entre fuentes", "--c-incendio"),
+          tile("Otras pérdidas", nf.format(tt.otras), "ha · solo zona arbolada", "--c-otra"),
+          tile("Ganancia", nf.format(tt.gan), "ha · solo zona arbolada", "--c-ganancia"),
+        ].join("");
+        notas = [
+          `<strong id="aviso-ampliada">Incluyendo arbustos y otra vegetación (zona INEGI ampliada):</strong> los totales de ${p.base} (${ha(zv0.bosque)}) y ${p.actual} (${ha(zv1.bosque)}) suman copa más otra vegetación verde dentro de ${ha(ZA.zona_ha)}.`,
+          `<span id="aviso-fuentes-distintas">${INSIGNIA_FUENTES}${esc(textoFuentesDistintas(p))}</span>${SIN_DATO_FUENTES} La serie se reinicia en ${listaAnios(p.cambio_fuente || [])}.`,
+        ];
+      } else {
+        elCifras.innerHTML = nc ? [
+          `<div class="cifra cifra-fuentes" id="cifra-fuentes-distintas" role="note"><span class="etiqueta">${INSIGNIA_FUENTES}${ncTxt}</span><small>${esc(textoFuentesDistintas(p))}</small></div>`,
+          tile(`Bosque ${p.base_txt}`, nf.format(tt.base), `hectáreas · ${esc(ib.sensor)}`),
+          tile(`Bosque ${p.actual_txt}`, nf.format(tt.actual), `hectáreas · ${esc(ia.sensor)}`),
+          tile("Cambio neto", signo(neto), `ha · ${pctTxt(neto / tt.base * 100)} · referencia`),
+          tile("Pérdida por incendio", "sin dato", "no se mide entre fuentes", "--c-incendio"),
+          tile("Otras pérdidas", nf.format(tt.otras), "ha · referencia", "--c-otra"),
+          tile("Ganancia", nf.format(tt.gan), "ha · referencia", "--c-ganancia"),
+        ].join("") : [
+          tile(`Bosque ${p.base_txt}`, nf.format(tt.base), "hectáreas"),
+          tile(`Bosque ${p.actual_txt}`, nf.format(tt.actual), "hectáreas"),
+          tile("Cambio neto", signo(neto), `ha · ${pctTxt(neto / tt.base * 100)}`),
+          tarjetaInc,
+          tile("Otras pérdidas", nf.format(tt.otras), "ha · por verificar", "--c-otra"),
+          tile("Ganancia", nf.format(tt.gan), "ha", "--c-ganancia"),
+        ].join("");
+        notas = nc ? [`<span id="aviso-fuentes-distintas">${INSIGNIA_FUENTES}${esc(textoFuentesDistintas(p))}</span>${SIN_DATO_FUENTES} La serie se reinicia en ${listaAnios(p.cambio_fuente || [])}.`] : [...p.notas];
+        if (usaAmpliada()) notas.unshift(`<strong id="aviso-ampliada">Marcador de zona ampliada activo:</strong> la serie de la zona INEGI ampliada cubre ${ZA.anios[0]}–${zaUltimo()}; este periodo (${p.base} → ${p.actual}) solo se mide en la zona arbolada.`);
+      }
       const btnInc = document.getElementById("cifra-incendio");
       if (btnInc) {
         btnInc.addEventListener("click", alternarAislarIncendios);
         btnInc.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); alternarAislarIncendios(); } });
       }
-      notas = nc ? [`<span id="aviso-fuentes-distintas">${INSIGNIA_FUENTES}${esc(textoFuentesDistintas(p))}</span>${SIN_DATO_FUENTES} La serie se reinicia en ${listaAnios(p.cambio_fuente || [])}.`] : [...p.notas];
       if (!nc && ib.grupo !== ia.grupo) {
         notas.push(`<strong>Cambio de sensor entre eras:</strong> ${p.base} usa ${esc(ib.sensor)} (${ib.resolucion_m} m) y ${p.actual} usa ${esc(ia.sensor)} (${ia.resolucion_m} m). La diferencia de resolución y calibración puede introducir variaciones aparentes, especialmente en bordes de bosque.`);
       }
@@ -3568,8 +3706,12 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       const a = S.anios[st.t];
       if (st.sel) {
         const s = serieAnio(st.sel), r = s && s[st.t];
+        const zv = usaAmpliada() && ZAMUN && ZA.anios.includes(a) ? zaValores(st.sel, a) : null;
+        const resumenAmp = zv && zv.bosque != null
+          ? `<div class="detalle-activo-resumen detalle-ampliada" id="detalle-ampliada"><span class="etiqueta">Zona ampliada · ${a} (con arbustos y otra veg.)</span><dl><dt>Bosque + otra vegetación</dt><dd><b>${ha(zv.bosque)}</b></dd><dt>Bosque con copa / otra veg.</dt><dd>${n0(zv.arb)} / ${n0(zv.otra)} ha</dd><dt>Zona forestal ampliada</dt><dd>${ha(zv.zona)} (${zv.zona > 0 ? nf1.format(zv.bosque / zv.zona * 100) + " %" : "—"})</dd></dl></div>`
+          : "";
         const resumenAnio = r ? `<dl><dt>Bosque ${a}</dt><dd>${ha(r[IS.bosque])}</dd><dt>Zona forestal</dt><dd>${ha(r[IS.zona])}</dd><dt>Fuera de la cobertura arbórea estimada en esa zona</dt><dd>${nf2.format(r[IS.zona] - r[IS.bosque])} ha</dd><dt>% de la zona forestal</dt><dd>${pctZona(r) == null ? "—" : nf1.format(pctZona(r)) + " %"}</dd></dl>` : "";
-        el.innerHTML = `<h3>${esc(st.sel)}</h3>` + resumenAnio + `<button class="comp-volver" type="button">Ver todo el estado</button>` + tiposAnio(st.sel) + seccionUsoSuelo(st.sel);
+        el.innerHTML = `<h3>${esc(st.sel)}</h3>` + resumenAmp + resumenAnio + `<button class="comp-volver" type="button">Ver todo el estado</button>` + tiposAnio(st.sel) + seccionUsoSuelo(st.sel);
       } else {
         el.innerHTML = `<h3>Detalle · ${a}</h3><p class="vacio">Toca un municipio en el mapa o en la tabla, o búscalo por nombre, para ver su cobertura y composición por tipo de bosque en ${a}. Abajo, el total estatal.</p>`
           + tiposAnio(null) + seccionUsoSuelo(null);
@@ -3595,7 +3737,17 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
           <dt>Cambio neto</dt><dd>${signo(fAct[I.neto])} ha${fAct[I.base] >= D.minimo ? ` (${pctTxt(pct(fAct))})` : ""}</dd>
           <dt>Incendio / otras / ganancia</dt><dd>${incTxt(fAct[I.inc], pAct)} / ${n0(fAct[I.otras])} / ${n0(fAct[I.gan])}</dd></dl></div>`
       : "";
-    el.innerHTML = `<h3>${esc(st.sel)}</h3>` + avisoDet + (S ? graficaSerie(st.sel) : "") + resumenActivo + `
+    const resumenAmpComp = (() => {
+      if (!usaAmpliada() || !ZAMUN) return "";
+      const clave = `${pAct.base}_${pAct.actual}`, r = (ZAMUN.pares[clave] || {})[st.sel];
+      const v0 = zaValores(st.sel, pAct.base), v1 = zaValores(st.sel, pAct.actual);
+      if (!v0 || !v1 || v0.bosque == null || v1.bosque == null) return "";
+      return `<div class="detalle-activo-resumen detalle-ampliada" id="detalle-ampliada"><span class="etiqueta">Zona ampliada · ${esc(pAct.etiqueta)} (con arbustos y otra veg.)</span><dl>
+        <dt>Inicial → final</dt><dd><b>${n0(v0.bosque)} → ${n0(v1.bosque)} ha</b></dd>
+        <dt>${pAct.actual} (copa / otra veg.)</dt><dd>${n0(v1.arb)} / ${n0(v1.otra)} ha</dd>
+        ${r ? `<dt>Cambio neto ampliado</dt><dd>${signo(r[2])} ha</dd><dt>Pérdida / ganancia</dt><dd>−${n0(r[0])} / +${n0(r[1])} ha</dd>` : ""}</dl></div>`;
+    })();
+    el.innerHTML = `<h3>${esc(st.sel)}</h3>` + avisoDet + resumenAmpComp + (S ? graficaSerie(st.sel) : "") + resumenActivo + `
       <h4>Comparaciones de años consecutivos${cols.length < D.periodos.length ? ` (${cols.length} de ${D.periodos.length}; las demás, con el selector «Desde → Hasta»)` : ""}</h4>
       <div class="tabla-detalle" tabindex="0"><table><thead><tr><th>Hectáreas</th>${cols.map(c => `<th class="${c.act ? "col-activa" : ""}" title="${c.p.etiqueta}${c.p.preliminar ? " · preliminar" : ""}">${c.p.corto}</th>`).join("")}</tr></thead>
       <tbody>${filas.map(([etq, campo]) => `<tr><td>${etq}</td>${cols.map(c => `<td class="${c.act ? "col-activa" : ""}">${c.f ? (campo === "neto" ? signo(c.f[I.neto]) : campo === "inc" ? incTxt(c.f[I.inc], c.p) : n0(c.f[I[campo]])) : "—"}</td>`).join("")}</tr>`).join("")}
@@ -4610,17 +4762,39 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       document.getElementById("tabla-titulo").textContent = `Municipios · ${enAnio() ? st.anio : `${st.desde} → ${st.hasta}`} · sin datos`;
       return;
     }
-    let lista;
+    let lista, tablaAmp = false;
     if (enAnio()) {
-      const t = st.t;
-      lista = Object.keys(S.filas).map(nombre => {
-        const s = serieAnio(nombre), r = s && s[t];
-        if (!r) return null;
-        return { nombre, v: { bosque: r[IS.bosque], zona: r[IS.zona], pzona: pctZona(r) }, conBosque: r[IS.bosque] > 0 };
-      }).filter(Boolean);
+      const t = st.t, a = S.anios[t];
+      if (usaAmpliada() && ZAMUN && ZA.anios.includes(a)) {
+        tablaAmp = true;
+        lista = Object.keys(ZAMUN.municipios).map(nombre => {
+          const v = zaValores(nombre, a);
+          if (!v || v.bosque == null) return null;
+          return { nombre, v: { bosque: v.bosque, zona: v.zona, pzona: v.zona > 0 ? v.bosque / v.zona * 100 : null }, conBosque: v.bosque > 0 };
+        }).filter(Boolean);
+      } else {
+        lista = Object.keys(S.filas).map(nombre => {
+          const s = serieAnio(nombre), r = s && s[t];
+          if (!r) return null;
+          return { nombre, v: { bosque: r[IS.bosque], zona: r[IS.zona], pzona: pctZona(r) }, conBosque: r[IS.bosque] > 0 };
+        }).filter(Boolean);
+      }
     } else {
-      lista = Object.entries(P().filas).map(([nombre, f]) => ({ nombre, f, conBosque: f[I.base] > 0,
-        v: { base: f[I.base], inc: f[I.inc], otras: f[I.otras], gan: f[I.gan], actual: f[I.actual], neto: f[I.neto], pct: pct(f) } }));
+      const p = P(), clave = `${p.base}_${p.actual}`, parZA = usaAmpliada() ? ZA.pares[clave] : null;
+      const paresMun = parZA && parZA.comparable && ZAMUN ? ZAMUN.pares[clave] : null;
+      if (paresMun) {
+        tablaAmp = true;
+        lista = Object.keys(ZAMUN.municipios).map(nombre => {
+          const r = paresMun[nombre], v0 = zaValores(nombre, p.base), v1 = zaValores(nombre, p.actual), f = p.filas[nombre];
+          if (!r || !v0 || !v1 || v0.bosque == null || v1.bosque == null) return null;
+          const base = v0.bosque, actual = v1.bosque, neto = r[2];
+          return { nombre, f, conBosque: base > 0,
+            v: { base, inc: f ? f[I.inc] : 0, otras: r[0], gan: r[1], actual, neto, pct: base >= D.minimo ? neto / base * 100 : null } };
+        }).filter(Boolean);
+      } else {
+        lista = Object.entries(p.filas).map(([nombre, f]) => ({ nombre, f, conBosque: f[I.base] > 0,
+          v: { base: f[I.base], inc: f[I.inc], otras: f[I.otras], gan: f[I.gan], actual: f[I.actual], neto: f[I.neto], pct: pct(f) } }));
+      }
     }
     if (st.soloBosque) lista = lista.filter(x => x.conBosque);
     if (!COLS[st.modo].some(c => c.c === st.orden.col)) st.orden = enAnio() ? { col: "bosque", asc: false } : { col: "neto", asc: true };
@@ -4639,7 +4813,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       ? x => `<td>${num(x.v.bosque)}</td><td>${num(x.v.zona)}</td><td>${x.v.pzona == null ? "—" : nf1.format(x.v.pzona) + " %"}</td>`
       : x => `<td>${n0(x.v.base)}</td><td>${incTxt(x.v.inc, P())}</td><td>${n0(x.v.otras)}</td><td>${n0(x.v.gan)}</td>
           <td>${n0(x.v.actual)}</td><td>${signo(x.v.neto)}</td>
-          <td>${x.v.pct == null ? "—" : `<span class="chip" style="background:var(--div-${clase(x.f).slice(1)})"></span>${pctTxt(x.v.pct)}`}</td>`;
+          <td>${x.v.pct == null ? "—" : `<span class="chip" style="background:var(--div-${claseCortes(x.v.pct, CORTES).slice(1)})"></span>${pctTxt(x.v.pct)}`}</td>`;
     const tb = document.getElementById("filas");
     tablaActualLista = lista;
     tb.innerHTML = lista.map(x => `<tr tabindex="0" data-n="${esc(x.nombre)}" aria-selected="${x.nombre === st.sel}"><td>${esc(x.nombre)}</td>${celdas(x)}</tr>`).join("");
@@ -4647,9 +4821,15 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       tr.addEventListener("click", () => seleccionar(tr.dataset.n, true));
       tr.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); seleccionar(tr.dataset.n, true); } });
     });
-    const nt = document.getElementById("nota-tabla"), txt = enAnio() ? "" : notaInc(P());
+    const nt = document.getElementById("nota-tabla");
+    const notaBase = enAnio() ? "" : notaInc(P());
+    const notaAmp = tablaAmp
+      ? (enAnio() ? "Cifras de la zona INEGI Serie VII ampliada (bosque con copa + arbustos, secundaria y pastizal)."
+                  : "Cifras de la zona INEGI Serie VII ampliada: «Otras pérdidas» muestra la pérdida total en esa zona; «Incendio» se mide solo en la zona arbolada.")
+      : "";
+    const txt = [notaAmp, notaBase].filter(Boolean).join(" ");
     nt.hidden = !txt; nt.textContent = txt;
-    document.getElementById("tabla-titulo").textContent = enAnio() ? `Municipios · ${S.anios[st.t]}` : `Municipios · ${P().etiqueta}${P().preliminar ? " (preliminar)" : ""}`;
+    document.getElementById("tabla-titulo").textContent = (enAnio() ? `Municipios · ${S.anios[st.t]}` : `Municipios · ${P().etiqueta}${P().preliminar ? " (preliminar)" : ""}`) + (tablaAmp ? " · con arbustos y otra vegetación" : "");
   }
 
   // ---------- Selección, búsqueda, modos, periodos ----------
@@ -4756,6 +4936,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       if (st.sel) qs.set("mun", st.sel);
       if (st.filtroNucleo === "nucleo") qs.set("nucleo", "nucleo");
       if (st.pestana && st.pestana !== "resumen") qs.set("pestana", st.pestana);
+      if (st.incluirOtra) qs.set("ampliada", "1");
       const apagadas = Object.keys(st.capasComp).filter(k => !st.capasComp[k]);
       if (apagadas.length) qs.set("sin_capas", apagadas.join(","));
       const nueva = `${location.pathname}?${qs.toString()}${location.hash}`;
@@ -4783,6 +4964,7 @@ table.municipios { width: 100%; border-collapse: collapse; font-variant-numeric:
       if (PESTANAS.includes(pes)) st.pestana = pes;
       const nuc = qs.get("nucleo");
       if (nuc === "nucleo" && tiposNucleoLista.length) st.filtroNucleo = "nucleo";
+      if (qs.get("ampliada") === "1" && ZA) st.incluirOtra = true;
       derivar(st);
       const vsUrl = vistasDe(st.modo, D.periodos[st.p]);
       const v = qs.get("vista");

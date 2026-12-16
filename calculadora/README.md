@@ -452,11 +452,17 @@ insignia «Fuentes distintas» y el aviso de que parte de la pérdida o ganancia
 (tómese como referencia); la pérdida por incendio y el destino propio quedan «sin dato». Para regenerar, agregar la
 carpeta al final de las de siempre (pruebas: `pruebas/test_c38_entre_fuentes_pagina.py`).
 
-**Encabezado con la superficie forestal (C-36).** El encabezado fijo trae, siempre visibles (compactas en el teléfono), la
+**Encabezado con la superficie forestal (C-36) y marcador de zona ampliada (C-39).** El encabezado fijo trae, siempre visibles (compactas en el teléfono), la
 «Superficie forestal» de la zona INEGI Serie VII ampliada (≈ PROBOSQUE en la línea pequeña) y el «Bosque con copa medido» del
 año «Hasta» (o del año de «Un año»), que es la parte arbolada medida con satélite. Con un municipio elegido pasan a ser las
 cifras del municipio. En la tarjeta «Superficie forestal» del Resumen la cifra principal es la INEGI ampliada; MapBiomas y
-PROBOSQUE son cifras de contraste. Solo presentación (pruebas: `pruebas/test_c36_encabezado.py`).
+PROBOSQUE son cifras de contraste. Junto a los controles del encabezado va además el marcador «Incluir arbustos y otra
+vegetación» (C-39, desactivado por omisión; sincronizado con `?ampliada=1`): al activarlo incluye matorral secundario,
+vegetación herbácea y pastizal de la zona INEGI ampliada en el encabezado fijo (en 2025: 828,938 ha = 459,947 ha copa +
+368,991 ha arbustos y otra veg.), en las cifras clave de «Comparar años» y «Un año» (con aviso claro y manteniendo la
+pérdida por incendio medida en la zona arbolada), en la tarjeta de superficie, en el detalle municipal, en la tabla de
+municipios y en los paneles de evolución y balance ampliados (pruebas: `pruebas/test_c36_encabezado.py` y
+`pruebas/test_c39_marcador_zona_ampliada.py`).
 
 **Destino del bosque perdido según MapBiomas (C-35).** En «Incendios y uso», debajo del destino del clasificador
 propio (que solo tienen las comparaciones de la serie oficial), un bloque rotulado como segunda fuente da a qué uso

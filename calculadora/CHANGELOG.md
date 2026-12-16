@@ -43,6 +43,15 @@ Los cambios importantes del proyecto se anotan aquí. El formato sigue
 
 ### Agregado
 
+- **Marcador «Incluir arbustos y otra vegetación» en la página** (C-39). Control interactivo en el encabezado fijo
+  (`#incluir-otra-veg`, desactivado por omisión para conservar la vista de bosque con copa y la carga perezosa de
+  `zona_ampliada.json`). Al activarlo (o abrir con `?ampliada=1`), suma la «otra vegetación verde» (matorral
+  secundario `VSa/`, herbáceas `VSh/`, `PH/VW/VT/VHH` y pastizales `PI/PC` de la zona INEGI Serie VII ampliada,
+  1,073,834 ha) a las cifras principales: actualiza el encabezado fijo (en 2025: 828,938 ha = 459,947 ha copa +
+  368,991 ha arbustos y otra veg.), las tarjetas de cifras clave de «Comparar años» y «Un año» (con aviso explícito
+  y conservando la pérdida por incendio medida solo en la zona arbolada), la tarjeta «Superficie forestal», el panel
+  y tabla de evolución ampliada (con columna «Total ampliada»), el balance de zona ampliada, el detalle del municipio
+  y la tabla de municipios. Prueba: `pruebas/test_c39_marcador_zona_ampliada.py`.
 - **Pares entre fuentes en la página** (C-38). `mapa_interactivo.py` acepta la carpeta de `src/pares_entre_fuentes.py`
   (reconocida por `pares.json`): sus 71 pares solo llenan los que no tiene ninguna otra carpeta, con las fuentes de la
   serie rápida, su cuadrícula ya reducida y el cuadre del bosque por año contra la serie. La página muestra el balance,
