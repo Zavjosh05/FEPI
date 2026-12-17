@@ -48,7 +48,8 @@ NO_APLICA["PEG"]["visita"] = "Sin visita de campo ni polígono. El caso sigue en
 
 def que_hace(clave, etapa):
     if clave == "PEG" and etapa == "pagada":
-        return "Primer reporte validado por el CASPEG, depósito, acuse y verificación de envío y recepción."
+        return ("Reportes del primer grupo de meses (hasta tres) revisados, evaluados por la Dirección y validados por el "
+                "CASPEG; depósito, acuse y verificación de envío y recepción.")
     if clave == "PEG" and etapa == "cerrada":
         return ("Procesa los grupos restantes con reportes y depósitos verificados. Si los cuatro tienen meses, "
                 "registra el informe al núcleo y cierra. La tabla muestra la firma de diciembre, con un solo grupo.")

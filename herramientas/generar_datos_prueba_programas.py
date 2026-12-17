@@ -111,6 +111,42 @@ REPORTES_PEG = [
 
 
 ACUSES_PEG = {n: f"acuse_deposito_ministracion_{n}_PEG.pdf" for n in range(1, 5)}
+
+MESES_ES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre",
+            "diciembre")
+
+
+def meses_por_ministracion_peg():
+    """Reparto de meses por ministración de PEG del sistema (``datos/ejecucion.json``, D-170), para que la guía no se quede
+    con un reparto anterior."""
+    datos = json.loads((SISTEMA / "datos" / "ejecucion.json").read_text(encoding="utf-8"))
+    cfg = datos["reportes"]["programas"]["PEG"]["meses_por_ministracion"]
+    return {int(n): cfg[n] for n in sorted(cfg, key=int)}
+
+
+def _texto_meses_peg():
+    cantidades = list(meses_por_ministracion_peg().values())
+    if len(set(cantidades)) == 1:
+        return f"{cantidades[0]} meses"
+    return ", ".join(str(c) for c in cantidades[:-1]) + f" y {cantidades[-1]} meses, en ese orden"
+
+
+def meses_de_cada_pago_peg(mes_firma):
+    """Texto de los meses que cubre cada pago si el contrato se firma en ``mes_firma`` (1 a 12): los reportes empiezan el
+    mes de la firma y cada ministración toma los siguientes según el reparto del sistema."""
+    restantes = list(range(mes_firma, 13))
+    textos = {}
+    for n, cantidad in meses_por_ministracion_peg().items():
+        tramo, restantes = restantes[:cantidad], restantes[cantidad:]
+        if not tramo:
+            textos[n] = "Sin meses (el pago se detiene)"
+        elif len(tramo) == 1:
+            textos[n] = MESES_ES[tramo[0] - 1].capitalize()
+        elif len(tramo) == 2:
+            textos[n] = f"{MESES_ES[tramo[0] - 1].capitalize()} y {MESES_ES[tramo[1] - 1]}"
+        else:
+            textos[n] = f"{MESES_ES[tramo[0] - 1].capitalize()} a {MESES_ES[tramo[-1] - 1]}"
+    return textos
 INFORME_PEG = "evidencia_informe_nucleo_PEG.pdf"
 
 
@@ -614,6 +650,8 @@ DATOS_PASO_31 = {
             2: "Entra con `del_toluca`: Amecameca no aparece en «Municipio»; en «¿El predio está en otro municipio?» escribe Amecameca → Delegación Amecameca con dirección, teléfono y horario.",
             3: "No aplica en PEG (sin superficie). Prueba variante negativa: órgano de representación vencido (`2022-01-01` a `2025-01-01`, ROP 8.1.1.2) → bloquea el registro.",
             4: "No aplica polígono en PEG; prueba archivo con extensión `.txt`, `documento_vacio.pdf`, `pdf_falso.pdf` y fotografía distinta a `.jpg` 160×200 px.",
+            5: "No hay FO-PB-502: prueba la CURP del Guardabosque. Con la correcta, «Llenar con la CURP» llena su fecha de nacimiento, sexo y entidad, que dan los criterios g) mujer e i) joven.",
+            6: "No hay grupos prioritarios del FO-PB-501-A (solicita el núcleo agrario) ni FO-PB-502: deja vacío el número interior del domicilio del Guardabosque y se acepta.",
             7: "Omite el acta del órgano de representación (`PEG-REQ-04`) → Aviso de faltantes, sin acuse.",
             9: "No aplica en PEG (sin visita técnica de campo ni polígono; pasa directo de recepción completa a envío a `dir_dpf`).",
             12: "Criterios de selección PEG (8.1.2 a–i) con puntaje y cálculo automático de mujer/joven.",
@@ -2286,13 +2324,14 @@ def html_guia(clave, info, secciones, carpetas, ruta):
               "hay un PDF por mes. Selecciona el periodo en el portal y adjunta el archivo del mismo mes. "
               "Si el contrato comienza después de enero, usa solo los periodos habilitados desde la firma.</p>"]
         h += ["<div style='break-inside: avoid'><h2>Recorrido anual de PEG · hasta cuatro ministraciones</h2>",
-              "<p>El caso de prueba reparte el monto en cuatro partes iguales. Cada mes requiere su propio reporte. "
-              "Delegación revisa, <code>dir_dpf</code> evalúa y el CASPEG valida cada periodo del grupo antes "
-              "de solicitar el depósito. Los grupos y porcentajes son supuestos de la demostración.</p>",
+              "<p>El caso de prueba reparte el monto en cuatro partes iguales. Cada mes requiere su propio reporte y "
+              f"cada pago cubre {_texto_meses_peg()}, contados desde el "
+              "mes de la firma (reparto de <code>sistema/datos/ejecucion.json</code>). Delegación revisa, "
+              "<code>dir_dpf</code> evalúa y el CASPEG valida cada periodo del grupo antes de solicitar el depósito. "
+              "Los grupos y porcentajes son supuestos de la demostración.</p>",
               _tabla(["Pago", "Firma en enero", "Firma en junio", "Acuse opcional en complementarios/"],
-                     [[str(n), enero, junio, f"<code>{ACUSES_PEG[n]}</code>"] for n, enero, junio in (
-                         (1, "Enero", "Junio"), (2, "Febrero y marzo", "Julio y agosto"),
-                         (3, "Abril y mayo", "Septiembre y octubre"), (4, "Junio a diciembre", "Noviembre y diciembre"))]),
+                     [[str(n), meses_de_cada_pago_peg(1)[n], meses_de_cada_pago_peg(6)[n], f"<code>{ACUSES_PEG[n]}</code>"]
+                      for n in meses_por_ministracion_peg()]),
               "<p>Después de cada pago, entra al portal como Guardabosque y elige <strong>Confirmar recepción</strong>. "
               "Indica la fecha real de recepción y adjunta el acuse o deja que el portal lo genere. Si hay observaciones, "
               "envía el acuse corregido. Delegación verifica el envío y la recepción antes del siguiente pago.</p>",
