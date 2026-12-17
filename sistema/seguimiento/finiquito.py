@@ -75,6 +75,25 @@ def obligaciones_contrato(expediente, cumplio, pendientes):
     return filas
 
 
+def graduacion(expediente, cumplio, pendientes):
+    """Graduación de la persona beneficiaria (numeral 8.2 de las reglas de cada programa, ``datos/seguimiento.json``) con su
+    situación al cierre: concluida si el expediente se cerró con resultados y sin obligaciones pendientes; en PEG, además, se
+    completa con el acuerdo del CASPEG que cierra el programa en el ejercicio. ``None`` si el programa no la trae."""
+    cfg = (srv.datos_cierre().get("graduacion") or {}).get("programas", {}).get(expediente.programa.clave)
+    if not cfg:
+        return None
+    if not cumplio:
+        situacion, clase = "No procede: el apoyo se canceló o terminó sin concluir las actividades comprometidas.", "no"
+    elif pendientes:
+        situacion, clase = "Pendiente: quedan las obligaciones del apartado IV por atender.", "pend"
+    elif cfg.get("requiere_acuerdo_comite"):
+        situacion, clase = ("Proceso cumplido; la graduación se completa cuando el CASPEG sesione y acuerde el cierre del PEG "
+                            "en el ejercicio."), "pend"
+    else:
+        situacion, clase = "Concluida: la persona beneficiaria se gradúa del programa.", "ok"
+    return {**cfg, "situacion": situacion, "clase": clase, "concluida": clase == "ok"}
+
+
 def contexto(expediente, usuario=None, momento=None):
     c = expediente.cierre
     fila = srv.resultado_expediente(expediente)
@@ -91,7 +110,7 @@ def contexto(expediente, usuario=None, momento=None):
         "cumplio": cumplio, "pendientes": pendientes, "tipo_cierre": srv.datos_cierre()["cierre_expediente"]["tipos"][c.tipo],
         "fundamento": srv.datos_cierre()["cierre_expediente"]["fundamento"], "lugar": lugar,
         "fecha_cierre": timezone.localtime(c.cerrado_en), "emitido": timezone.localtime(momento or timezone.now()),
-        "usuario": usuario, "obligaciones": obligaciones_contrato(expediente, cumplio, pendientes),
+        "usuario": usuario, "obligaciones": obligaciones_contrato(expediente, cumplio, pendientes), "graduacion": graduacion(expediente, cumplio, pendientes),
     }
 
 

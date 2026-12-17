@@ -142,6 +142,42 @@
         "texto": "ROP PEG 10.1 fr. XV: cada depósito debe contar con acuse de recibo verificado. Se mantiene como aviso (sin bloquear el cierre) mientras PROBOSQUE no autorice cambiar el criterio a error."
       }
     },
+    "graduacion": {
+        "nota": "Graduación de las personas beneficiarias, numeral 8.2 de las reglas de cada programa (texto de la Gaceta del 27-ene-2026). La constancia de finiquito la hace constar al cierre (G-49). En PEG se completa con el acuerdo del CASPEG que cierra el programa en el ejercicio, que el sistema todavía no registra.",
+        "programas": {
+          "PSA": {
+            "numeral": "8.2",
+            "linea": 2180,
+            "texto": "Cuando la persona beneficiaria reciba el apoyo y haya cumplido el total de las actividades comprometidas en el Contrato de Adhesión o Convenio de Concertación, para lo cual se podrán realizar visitas de campo y evaluación documental para comprobar la ejecución de las acciones que permitan conservar, restaurar, proteger, incrementar y fomentar los recursos forestales del predio objeto del apoyo."
+          },
+          "RHF": {
+            "numeral": "8.2",
+            "linea": 3427,
+            "texto": "Se refiere a la recepción del apoyo, dándose por concluido cuando la persona beneficiaria haya cumplido con las actividades comprometidas en el Contrato de Adhesión, o en su caso el ajuste respectivo, para lo cual se podrán realizar visitas de campo y evaluación documentadas para comprobar la ejecución de dichas acciones."
+          },
+          "CC": {
+            "numeral": "8.2",
+            "linea": 4762,
+            "texto": "Se refiere a la recepción del apoyo, dándose por concluido cuando la persona beneficiaria haya concluido con el total de las actividades comprometidas en el Contrato de Adhesión, o en su caso el ajuste respectivo, para lo cual se podrán realizar visitas de campo y evaluación documentadas para comprobar la ejecución de dichas acciones."
+          },
+          "PS": {
+            "numeral": "8.2",
+            "linea": 6064,
+            "texto": "Se refiere a la recepción del apoyo, dándose por concluidos cuando la persona beneficiaria haya cumplido con las actividades comprometidas en el Contrato de Adhesión, o en su caso el ajuste respectivo, para lo cual se podrán realizar visitas de campo y evaluación documentadas para comprobar la ejecución de dichas acciones."
+          },
+          "MFS": {
+            "numeral": "8.2",
+            "linea": 7923,
+            "texto": "La Graduación se dará cuando la persona beneficiaria reciba el recurso económico y haya cumplido con el total de las actividades comprometidas en el Contrato de Adhesión; para lo cual se presentará copia de la Bitácora para la autorización del Estudio Técnico Forestal de la vertiente aprobada o la autorización obtenida. En el caso de Certificación Internacional FSC la solicitud de auditoria para la certificación o para el mantenimiento a la certificación."
+          },
+          "PEG": {
+            "numeral": "8.2",
+            "linea": 8888,
+            "requiere_acuerdo_comite": true,
+            "texto": "La graduación de las personas beneficiarias del PEG, se determinará considerando el cumplimiento del proceso en sus diferentes etapas, desde el inicio, desarrollo, operación, seguimiento y evaluación, y una vez que el CASPEG sesione y acuerde el cierre del PEG en el ejercicio fiscal correspondiente. La persona beneficiaria dejará de desempeñarse como Guardabosque, al finalizar el periodo del órgano de representación del núcleo agrario o al término de sus obligaciones."
+          }
+        }
+      },
     "cierre_expediente": {
       "desde": {
         "concluida": "con_resultados",

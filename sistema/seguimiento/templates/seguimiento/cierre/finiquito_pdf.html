@@ -101,6 +101,14 @@ fecha y hora indicados, en dos tantos, quedando uno en el expediente {{ exp.foli
 </table>
 {% if obligaciones %}<p class="clausula">{% if cumplio and not pendientes %}Se hace constar que <b>se cumplieron las obligaciones del contrato</b> listadas.{% elif cumplio %}Se cumplieron las obligaciones listadas, salvo lo señalado en el apartado IV.{% else %}Las obligaciones listadas no se cumplieron por la cancelación o terminación del apoyo.{% endif %}</p>{% endif %}
 
+{% if graduacion %}
+<h2>VII. Graduación de la persona beneficiaria</h2>
+<table class="datos" data-prueba="finiquito-graduacion">
+<tr><th>Situación</th><td class="{{ graduacion.clase }}"><b>{{ graduacion.situacion }}</b></td></tr>
+<tr><th>Fundamento</th><td>ROP {{ programa.clave }} {{ graduacion.numeral }} (línea {{ graduacion.linea }}): «{{ graduacion.texto }}»</td></tr>
+</table>
+{% endif %}
+
 <table class="firmas">
   <tr>
     <td>
