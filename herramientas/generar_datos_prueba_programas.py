@@ -2336,8 +2336,13 @@ def html_guia(clave, info, secciones, carpetas, ruta):
               "Indica la fecha real de recepción y adjunta el acuse o deja que el portal lo genere. Si hay observaciones, "
               "envía el acuse corregido. Delegación verifica el envío y la recepción antes del siguiente pago.</p>",
               f"<p>Para cerrar, registra <code>{ruta[INFORME_PEG]}</code> como evidencia del informe al núcleo agrario "
-              "y comprueba los cuatro depósitos verificados. Si la firma es en diciembre, solo hay un periodo. "
-              "El trámite queda pagado en espera de que se defina cómo repartir los grupos sin meses.</p></div>"]
+              "y comprueba los cuatro depósitos verificados.</p>",
+              "<p class='aviso'><strong>Demostración y calendario real.</strong> La tabla es la del calendario real "
+              "(<code>VIGENCIA_PRUEBAS=0</code>): con firma tardía los últimos pagos quedan sin meses y el trámite se queda "
+              "pagado, sin cerrar, hasta que se defina cómo repartir los grupos sin meses (C2.1). En la demostración de "
+              "Docker el modo atemporal está encendido por omisión: el contrato cubre los 12 meses del ejercicio aunque la "
+              "firma sea en diciembre, los cuatro pagos son enero a marzo, abril a junio, julio a septiembre y octubre a "
+              "diciembre, y el caso llega a «Ejercicio cerrado» con su constancia de finiquito.</p></div>"]
     h += ["<h2>Carpetas de este programa</h2>",
           _tabla(["Carpeta", "Para qué se usa", "Archivos"],
                  [(f"<code>{c}/</code>", e(para), "<br>".join(f"<code>{e(a)}</code>" for a, _ in archivos)) for c, para, archivos in carpetas]),

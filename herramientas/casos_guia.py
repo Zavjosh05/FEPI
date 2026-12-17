@@ -46,13 +46,20 @@ NO_APLICA = {
 NO_APLICA["PEG"]["visita"] = "Sin visita de campo ni polígono. El caso sigue en «Solicitud recibida»."
 
 
+# Lo que ve la demostración de Docker (modo atemporal, ``VIGENCIA_PRUEBAS`` encendido por omisión) cuando difiere del
+# calendario real con que se escriben los casos: en PEG el contrato cubre los 12 meses y «cerrada» llega al cierre.
+ESTADO_CALENDARIO_REAL = {("PEG", "cerrada"): "pagada"}
+ESTADO_DEMOSTRACION = {("PEG", "cerrada"): "ejercicio_cerrado"}
+
+
 def que_hace(clave, etapa):
     if clave == "PEG" and etapa == "pagada":
         return ("Reportes del primer grupo de meses (hasta tres) revisados, evaluados por la Dirección y validados por el "
                 "CASPEG; depósito, acuse y verificación de envío y recepción.")
     if clave == "PEG" and etapa == "cerrada":
-        return ("Procesa los grupos restantes con reportes y depósitos verificados. Si los cuatro tienen meses, "
-                "registra el informe al núcleo y cierra. La tabla muestra la firma de diciembre, con un solo grupo.")
+        return ("Procesa los grupos restantes: reportes validados, depósitos y acuses verificados, evidencia del informe al "
+                "núcleo y cierre del expediente. En la demostración de Docker (modo atemporal) el contrato cubre los 12 meses "
+                "del ejercicio, así que los cuatro pagos tienen meses aunque la firma sea en diciembre y el caso se cierra.")
     return NO_APLICA.get(clave, {}).get(etapa, BATS[etapa][1])
 
 
@@ -237,6 +244,8 @@ def html_casos(clave, *, en_linea, tabla):
             fila = [f"<code>{BATS[x][0]}</code>"]
             for c in bloque:
                 clave_estado = "recibida" if x == "cargar" else c.get("estados", {}).get(x, "")
+                if clave_estado == ESTADO_CALENDARIO_REAL.get((clave, x)):
+                    clave_estado = ESTADO_DEMOSTRACION[(clave, x)]
                 fila.append(e(cat["estados"].get(clave_estado, clave_estado)))
             renglones.append(fila)
         h.append(tabla(["Archivo", *[f"Caso {c['caso']}" for c in bloque]], renglones,

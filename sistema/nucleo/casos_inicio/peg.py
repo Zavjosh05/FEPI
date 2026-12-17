@@ -11,7 +11,8 @@ from . import detenido_en_comite
 
 # Estados con que queda un caso que sigue todo el trámite, etapa por etapa (los .bat 02 a 12).
 # Nota: cuando la fecha de firma deja meses en los cuatro grupos de ministración, «cerrada» llega a
-# ``ejercicio_cerrado``; con firma en diciembre hay un solo grupo y queda en ``pagada`` (reparto de firmas tardías, C2.1).
+# ``ejercicio_cerrado``; con el calendario real y firma en diciembre hay un solo grupo y queda en ``pagada`` (reparto de firmas
+# tardías, C2.1). En la demostración de Docker (modo atemporal) el contrato cubre los 12 meses y llega a ``ejercicio_cerrado``.
 _COMPLETO = {"visita": "recibida", "validada": "validada", "dictaminada": "dictaminada", "comite": "aprobada",
              "publicada": "publicada", "notificada": "notificada", "contrato": "contrato_en_delegacion",
              "firmada": "contratada", "planta": "contratada", "pagada": "pagada", "cerrada": "pagada"}
